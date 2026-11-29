@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-FRS7RRNJ.js";
+} from "./chunk-MUE3ZILO.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -74,6 +74,7 @@ import {
   composeBlogHtml,
   composeBlogMarkdown,
   composeSocialPostText,
+  conformTargetFor,
   countWords,
   findCapabilityByTopic,
   fitBlogTargetQuery,
@@ -87,9 +88,10 @@ import {
   pageRouteCapabilityTitles,
   preferCapabilityOfferUrls,
   productRequiresBlogPillar,
+  strictSizeProblem,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-3URDGMBJ.js";
+} from "./chunk-B2IRFJMP.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
   EXCLUSIVE_ACCOUNT_SOURCES,
@@ -108,6 +110,14 @@ import {
   weightsForShare
 } from "./chunk-WG7OO7GM.js";
 import {
+  FIT_PNG_KEY,
+  OVERLAY_PNG_KEY,
+  OVERLAY_TEXT_MAX,
+  postOverlayText,
+  readPngText,
+  withPngText
+} from "./chunk-OOHGDEQB.js";
+import {
   FEED_SAFE_ZONE,
   SHORT_FORM_SAFE_ZONE,
   applyGeoHashtagPolicy,
@@ -115,9 +125,10 @@ import {
   brandNameForGeoPolicy,
   gbp4x3Enabled,
   geoHashtagPolicyForBrand,
+  imageSizeFromBytes,
   isLocationHashtag,
   logoBox
-} from "./chunk-R2Z5DDAW.js";
+} from "./chunk-LCZ43IXV.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -1415,6 +1426,22 @@ function readableOn(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111827" : "#ffffff";
 }
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastRatio(a, b) {
+  if (!HEX.test(a) || !HEX.test(b)) return 1;
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+function bandTextColor(band, text) {
+  if (contrastRatio(band, text) >= 4.5) return text;
+  return contrastRatio(band, "#ffffff") >= contrastRatio(band, "#111827") ? "#ffffff" : "#111827";
+}
 function resolveBrandStyle(kit, fallback) {
   var _a, _b, _c, _d, _e, _f;
   const c = (_a = kit.tokens) == null ? void 0 : _a.colors;
@@ -1481,7 +1508,7 @@ function fitHeadlineBand(input) {
   let fontSize = Math.round(
     input.width * (chars <= 16 ? 0.085 : chars <= 28 ? 0.062 : chars <= 44 ? 0.048 : chars <= 58 ? 0.04 : 0.034)
   );
-  const minFont = Math.max(28, Math.round(input.width * 0.026));
+  const minFont = Math.max(40, Math.round(input.width * 0.04));
   const lineHeight = 1.12;
   const avgChar = 0.58;
   for (let i = 0; i < 16; i++) {
@@ -1517,8 +1544,11 @@ async function composePostImage(input) {
   const src = `data:${input.sceneMime};base64,${input.scene.toString("base64")}`;
   const fit = input.fit || "cover";
   const objectPosition = input.objectPosition || (fit === "cover" ? "center top" : "center");
-  const mediaH = height - band;
+  const topInset = input.headline && input.ratio === "9:16" ? Math.round(height * SHORT_FORM_SAFE_ZONE.top) : 0;
+  const mediaH = height - band - topInset;
+  const headColor = bandTextColor(input.style.primary, input.style.text);
   const children = [];
+  if (topInset) children.push(h("div", { style: { height: topInset, flexShrink: 0, display: "flex" } }));
   if (input.headline) {
     children.push(
       h(
@@ -1552,7 +1582,7 @@ async function composePostImage(input) {
                 fontSize,
                 fontWeight: 800,
                 lineHeight: 1.12,
-                color: input.style.text,
+                color: headColor,
                 fontFamily: "Brand",
                 maxWidth: layout.textMaxWidth,
                 textWrap: "balance"
@@ -1670,7 +1700,9 @@ async function composePostImage(input) {
     fonts: font ? [{ name: "Brand", data: font, weight: 800, style: "normal" }] : []
   });
   const png = new Resvg(svg, { fitTo: { mode: "original" } }).render().asPng();
-  return { bytes: Buffer.from(png), width, height, logo: logoRect };
+  let marked = input.headline ? withPngText(png, OVERLAY_PNG_KEY, JSON.stringify({ text: input.headline })) : png;
+  marked = withPngText(marked, FIT_PNG_KEY, JSON.stringify({ fit, ratio: input.ratio, screenshot: Boolean(input.screenshot) }));
+  return { bytes: Buffer.from(marked), width, height, logo: logoRect, overlayText: input.headline || null };
 }
 var TEXTY = /\b(text|overlay|headline|font|typography|caption|words?|letters?|reads|title|slogan|logo|tagline|label)\b/i;
 var DEVICE_SURFACE = /\b(screen|screens|monitor|monitors|laptop|laptops|desktop|desktops|tablet|tablets|iphone|android|phone|phones|smartphone|smartphones|keyboard|keyboards|dashboard|dashboards|ui|interface|interfaces|display|displays|signage|poster|posters|billboard|billboards|whiteboard|whiteboards|chalkboard|chalkboards|neon)\b/i;
@@ -1850,13 +1882,14 @@ async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layo
       style,
       fit: layout.fit,
       objectPosition: layout.objectPosition,
+      screenshot: layout.screenshot,
       logo: cfg.logo,
       fetch: cfg.fetch
     });
   } catch (err) {
     return { ok: false, error: `Image could not be rendered. ${err instanceof Error ? err.message : ""}`.trim() };
   }
-  return stored(
+  const saved = stored(
     await store({
       filename: `post-${Date.now()}.png`,
       mimeType: "image/png",
@@ -1866,6 +1899,7 @@ async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layo
     }),
     "Image was made but could not be stored."
   );
+  return saved.ok ? __spreadProps(__spreadValues({}, saved), { overlayText: post.overlayText }) : saved;
 }
 async function generatePostImage(cfg, input) {
   var _a, _b;
@@ -1887,11 +1921,21 @@ async function generatePostImage(cfg, input) {
         visual: "",
         source: "site"
       };
-      const saved2 = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, frameStyle, {
-        headline: null,
-        fit: "cover",
-        objectPosition: "center"
+      const headline = videoStill ? null : postOverlayText(visual.overlayText, input.overlayFallback) || null;
+      let saved2 = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, frameStyle, {
+        headline,
+        fit: "frame",
+        objectPosition: "center",
+        screenshot: true
       });
+      if (!saved2.ok && headline && /brand font/i.test(saved2.error)) {
+        saved2 = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, frameStyle, {
+          headline: null,
+          fit: "frame",
+          objectPosition: "center",
+          screenshot: true
+        });
+      }
       return saved2.ok ? __spreadProps(__spreadValues({}, saved2), { model: "site", source: "site", sourceUrl: siteScene.url }) : saved2;
     }
     if (!cfg.openaiKey) return { ok: false, error: "OPENAI_API_KEY is not set." };
@@ -1899,7 +1943,7 @@ async function generatePostImage(cfg, input) {
       return { ok: false, error: "The brand kit has no colors. Add brand colors to the kit to render on-brand images." };
     }
     const saved = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, style, {
-      headline: visual.overlayText,
+      headline: postOverlayText(visual.overlayText, input.overlayFallback) || null,
       fit: "cover",
       objectPosition: "center"
     });
@@ -1938,7 +1982,7 @@ async function generatePostImage(cfg, input) {
         continue;
       }
       const saved = await composeAndStore(cfg, store, scene.bytes, scene.mime, visual, style, {
-        headline: videoStill ? null : visual.overlayText,
+        headline: videoStill ? null : postOverlayText(visual.overlayText, input.overlayFallback) || null,
         fit,
         // Cover: prefer top so heads stay in frame. Contain: never crops.
         objectPosition: fit === "cover" ? "center top" : "center"
@@ -3082,7 +3126,7 @@ async function draftAiPost(cfg, input) {
     if (!siteScene) aiBytes = file.bytes;
     return input.store(file);
   };
-  const image = siteScene || input.aiImages === true || linkedin && input.aiImages !== false ? await generatePostImage(cfg, { visual: draft.visual, style, store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources }) : {
+  const image = siteScene || input.aiImages === true || linkedin && input.aiImages !== false ? await generatePostImage(cfg, { visual: draft.visual, style, store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources, overlayFallback: draft.hook }) : {
     ok: false,
     error: "No real site screenshot fits this post. Pick a gallery image, or opt in to AI images."
   };
@@ -3106,6 +3150,8 @@ async function draftAiPost(cfg, input) {
       imageSource: image.ok ? image.source : null,
       imageSourceUrl: image.ok ? image.sourceUrl : null,
       imageError: image.ok ? null : image.error,
+      // PLAT-548: the on-screen caption burned into this image (Approve checks it).
+      imageOverlay: image.ok && image.overlayText ? { text: image.overlayText, url: image.url } : null,
       needsImage: image.ok ? false : true,
       syntheticMedia: image.ok && image.source === "ai"
     }, mediaUse ? { mediaUse } : {}), {
@@ -3151,7 +3197,7 @@ async function redrawPostImage(cfg, input) {
     } catch (e) {
       return { ok: false, error: "Could not download the gallery image." };
     }
-    const out = await generatePostImage(cfg, { visual: input.meta.post.visual, style, store: input.store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources });
+    const out = await generatePostImage(cfg, { visual: input.meta.post.visual, style, store: input.store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources, overlayFallback: input.meta.post.hook });
     if (!out.ok) return out;
     return __spreadProps(__spreadValues({}, out), { source: "gallery", sourceUrl: url });
   }
@@ -3178,8 +3224,240 @@ async function redrawPostImage(cfg, input) {
     // Redraw after text-stuck Fill: escalate no-text / strip devices from attempt 1.
     preferSafeScene: input.source === "ai",
     visualStyle: input.visualStyle,
-    imageSources: input.imageSources
+    imageSources: input.imageSources,
+    overlayFallback: input.meta.post.hook
   });
+}
+
+// src/ai/add-caption.ts
+var CAPTION_DEFAULT_STYLE = {
+  primary: "#0f172a",
+  secondary: "#1e293b",
+  accent: "#38bdf8",
+  text: "#ffffff",
+  font: "Inter",
+  visual: "",
+  source: "site"
+};
+function captionHeadline(raw) {
+  return postOverlayText(String(raw || "").replace(/\s+/g, " ").trim());
+}
+function captionRatioFor(channel, format, linkUrl) {
+  const ratio = preferredAspectForNetwork(channel, { format, linkUrl });
+  return POST_CANVAS[ratio] ? ratio : "1:1";
+}
+async function burnCaptionOnImage(input) {
+  const headline = captionHeadline(input.headline);
+  if (!headline) return { ok: false, error: `Type a caption (up to ${OVERLAY_TEXT_MAX} characters).` };
+  if (!input.image.length) return { ok: false, error: "The image is empty." };
+  try {
+    const out = await composePostImage({
+      scene: input.image,
+      sceneMime: input.mime,
+      headline,
+      ratio: input.ratio,
+      style: input.style || CAPTION_DEFAULT_STYLE,
+      fit: input.fit || "cover",
+      objectPosition: "center",
+      fetch: input.fetch
+    });
+    return { ok: true, bytes: out.bytes, width: out.width, height: out.height, overlayText: headline, ratio: input.ratio };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: /brand font/i.test(msg) ? "Could not load the brand font. Try Add caption again." : `Caption could not be drawn. ${msg}`.trim() };
+  }
+}
+async function download(url, fetchImpl) {
+  if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
+  try {
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) return { error: "Could not download the image." };
+    const mime = (res.headers.get("content-type") || "").split(";")[0].trim() || "image/png";
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (!bytes.length) return { error: "Could not download the image." };
+    if (!mime.startsWith("image/")) return { error: "That link is not an image." };
+    return { bytes, mime };
+  } catch (e) {
+    return { error: "Could not download the image." };
+  }
+}
+async function addCaptionToImageUrl(cfg, input) {
+  var _a;
+  const fetchImpl = cfg.fetch || fetch;
+  const got = await download(input.imageUrl.trim(), fetchImpl);
+  if ("error" in got) return { ok: false, error: got.error };
+  const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const burned = await burnCaptionOnImage({
+    image: got.bytes,
+    mime: got.mime,
+    headline: input.headline,
+    ratio: captionRatioFor(input.channel, input.format, input.linkUrl),
+    style,
+    fit: input.fit,
+    fetch: cfg.fetch
+  });
+  if (!burned.ok) return burned;
+  if (input.preview) {
+    return {
+      ok: true,
+      overlayText: burned.overlayText,
+      width: burned.width,
+      height: burned.height,
+      previewDataUrl: `data:image/png;base64,${burned.bytes.toString("base64")}`
+    };
+  }
+  if (!input.store) return { ok: false, error: "This workspace has no image storage for captions." };
+  const saved = await input.store({
+    filename: `caption-${Date.now()}.png`,
+    mimeType: "image/png",
+    bytes: burned.bytes,
+    width: burned.width,
+    height: burned.height
+  });
+  if (!saved.ok) return { ok: false, error: saved.error || "The captioned image could not be stored." };
+  return { ok: true, overlayText: burned.overlayText, url: saved.url, assetId: saved.id, width: burned.width, height: burned.height };
+}
+function captionedAiMeta(aiMeta, input) {
+  const meta = __spreadValues({}, aiMeta || {});
+  const firstOriginal = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl ? meta.imageOriginalUrl : input.originalUrl;
+  meta.imageOverlay = { text: input.text, url: input.url };
+  meta.imageOriginalUrl = firstOriginal;
+  meta.imageCaptionedAt = (/* @__PURE__ */ new Date()).toISOString();
+  return meta;
+}
+async function addCaptionToSocialPost(cfg, input) {
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  if (!post) return { ok: false, error: "Post not found." };
+  if (!["draft", "failed"].includes(post.status)) return { ok: false, error: "Only a draft or failed post can get a caption. Edit an approved post back to draft first." };
+  const from = (input.imageUrl || post.imageUrls[0] || "").trim();
+  if (!from || !post.imageUrls.includes(from)) return { ok: false, error: "That image is not on this post." };
+  const out = await addCaptionToImageUrl(cfg, {
+    imageUrl: from,
+    headline: input.headline,
+    channel: post.channel,
+    format: post.format,
+    linkUrl: post.linkUrl,
+    kit: input.kit,
+    styleFallback: input.styleFallback,
+    style: input.style,
+    fit: input.fit,
+    store: input.store,
+    preview: input.preview
+  });
+  if (!out.ok || input.preview || !out.url) return out;
+  const meta = captionedAiMeta(post.aiMeta, { text: out.overlayText, url: out.url, originalUrl: from });
+  if (!await input.desk.captionSocialPostImage(input.workspaceId, input.postId, from, out.url, meta)) {
+    return { ok: false, error: "That post changed while the caption was added. Reload and try again." };
+  }
+  return out;
+}
+
+// src/ai/refit.ts
+var REFIT_STATUSES = ["draft", "failed", "scheduled"];
+async function download2(url, fetchImpl) {
+  if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
+  try {
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) return { error: `Could not download the image (${res.status}).` };
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (!bytes.length) return { error: "The image is empty." };
+    const size = imageSizeFromBytes(bytes);
+    if (!size) return { error: "That file is not a PNG, JPEG, WebP or GIF image." };
+    return { bytes, mime: size.mime };
+  } catch (e) {
+    return { error: "Could not download the image." };
+  }
+}
+function checkPost(post, imageUrl) {
+  if (!post) return { error: "Post not found." };
+  if (!REFIT_STATUSES.includes(post.status)) return { error: "Only a draft, scheduled or failed post can be refit. Published posts stay as they are." };
+  if (post.videoUrl) return { error: "This post is a video. Refit is for stills." };
+  const meta = post.aiMeta || {};
+  if (typeof meta.bufferPostId === "string" && meta.bufferPostId) {
+    return { error: "Buffer already holds this post, so its image cannot be swapped here. Change it in Buffer." };
+  }
+  const from = (imageUrl || post.imageUrls[0] || "").trim();
+  if (!from || !post.imageUrls.includes(from)) return { error: "That image is not on this post." };
+  return { from };
+}
+function targetFor(post) {
+  const t = conformTargetFor({ channel: post.channel, format: post.format === "carousel" ? "feed" : post.format, kind: "image", linkUrl: post.linkUrl || null });
+  return t.ok ? t.target : null;
+}
+function refitAiMeta(aiMeta, input) {
+  const meta = __spreadValues({}, aiMeta || {});
+  if (!(typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl)) meta.imageOriginalUrl = input.originalUrl;
+  meta.imageFit = { url: input.url, fit: input.fit, at: (/* @__PURE__ */ new Date()).toISOString() };
+  if (input.overlayText) meta.imageOverlay = { text: input.overlayText, url: input.url };
+  else delete meta.imageOverlay;
+  return meta;
+}
+async function refitSocialPostImage(cfg, input) {
+  var _a, _b;
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post, input.imageUrl);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const meta = p.aiMeta || {};
+  const source = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl || typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl) && meta.imageSourceUrl || checked.from;
+  const fetchImpl = cfg.fetch || fetch;
+  let got = await download2(source, fetchImpl);
+  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl);
+  if ("error" in got) return { ok: false, error: got.error };
+  const stamp = meta.imageOverlay;
+  const draft = meta.post;
+  const headline = (stamp == null ? void 0 : stamp.url) === checked.from && stamp.text || postOverlayText((_a = draft == null ? void 0 : draft.visual) == null ? void 0 : _a.overlayText, (draft == null ? void 0 : draft.hook) || p.caption.split("\n").find((l) => l.trim()) || "") || null;
+  const style = (_b = input.style) != null ? _b : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const ratio = captionRatioFor(p.channel, p.format, p.linkUrl);
+  let composed;
+  try {
+    composed = await composePostImage({
+      scene: got.bytes,
+      sceneMime: got.mime,
+      headline,
+      ratio,
+      style: style || CAPTION_DEFAULT_STYLE,
+      fit: "frame",
+      objectPosition: "center",
+      screenshot: true,
+      fetch: cfg.fetch
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: /brand font/i.test(msg) ? "Could not load the brand font. Try Refit again." : `Refit could not draw the image. ${msg}`.trim() };
+  }
+  const sizeProblem = strictSizeProblem({ width: composed.width, height: composed.height }, targetFor(p));
+  if (sizeProblem) return { ok: false, error: `Refit made ${composed.width}x${composed.height}, which this channel does not take. ${sizeProblem}` };
+  const saved = await input.store({ filename: `refit-${Date.now()}.png`, mimeType: "image/png", bytes: composed.bytes, width: composed.width, height: composed.height });
+  if (!saved.ok) return { ok: false, error: saved.error || "The refit image could not be stored." };
+  const nextMeta = refitAiMeta(meta, { url: saved.url, originalUrl: checked.from, fit: "frame", overlayText: composed.overlayText });
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, saved.url, nextMeta)) {
+    return { ok: false, error: "That post changed while it was refit (published, publishing, or handed to Buffer). Reload and check it." };
+  }
+  return { ok: true, url: saved.url, width: composed.width, height: composed.height, note: `Refit to ${composed.width}x${composed.height}, framed (nothing cropped). Time, copy and status unchanged.` };
+}
+async function replaceSocialPostImage(cfg, input) {
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post, input.imageUrl);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const newUrl = input.newUrl.trim();
+  if (!/^https:\/\//i.test(newUrl)) return { ok: false, error: "Upload the new image first; it needs a public https URL." };
+  const got = await download2(newUrl, cfg.fetch || fetch);
+  if ("error" in got) return { ok: false, error: got.error };
+  const size = imageSizeFromBytes(got.bytes);
+  const sizeProblem = strictSizeProblem(size, targetFor(p));
+  if (sizeProblem) return { ok: false, error: sizeProblem.replace(/ Use Conform.*$/, " Make the file at that size, or use Refit to platform canvas.") };
+  const overlay = readPngText(got.bytes, OVERLAY_PNG_KEY);
+  const fitMark = readPngText(got.bytes, FIT_PNG_KEY);
+  const overlayText = overlay ? String(JSON.parse(overlay).text || "") || null : null;
+  const fit = fitMark && JSON.parse(fitMark).fit === "cover" ? "cover" : "operator";
+  if (fit === "cover") return { ok: false, error: "That file is a cover-cropped screenshot. Use Refit to platform canvas instead." };
+  const nextMeta = refitAiMeta(p.aiMeta, { url: newUrl, originalUrl: checked.from, fit: "operator", overlayText });
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, newUrl, nextMeta)) {
+    return { ok: false, error: "That post changed while the image was replaced. Reload and check it." };
+  }
+  return { ok: true, url: newUrl, width: size.width, height: size.height, note: `Replaced with ${size.width}x${size.height} as is. Time, copy and status unchanged.` };
 }
 
 // src/ai/r2.ts
@@ -3394,6 +3672,7 @@ export {
   CALENDAR_LONG_FORM_MINUTE,
   CALENDAR_SLOT_HOUR,
   CALENDAR_SLOT_MINUTE,
+  CAPTION_DEFAULT_STYLE,
   CLIENT_SITE_PROOF_IMAGES,
   CLIENT_SITE_PROOF_PATH,
   DEFAULT_CADENCE_WINDOW_WEEKS,
@@ -3433,6 +3712,8 @@ export {
   SOCIAL_VISUAL_TYPES,
   VIDEO_WINDOW_DAYS,
   WEAK_CTA_PATTERNS,
+  addCaptionToImageUrl,
+  addCaptionToSocialPost,
   aiSubjectAllowed,
   applyChunkToProgress,
   applyClusterLinks,
@@ -3441,6 +3722,7 @@ export {
   applyResearchedHashtags,
   assembleBlogCluster,
   assetAllowed,
+  bandTextColor,
   blockedKeysForBrand,
   blogFaqJsonLd,
   blogImageExcludeKey,
@@ -3450,12 +3732,16 @@ export {
   buildDefaultBeatSheet,
   buildMonthlySprintScorecard,
   buildSocialWriterSystemPrompt,
+  burnCaptionOnImage,
   cadenceChannelsEquivalent,
   cadenceSnapshotForBrand,
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
   capabilityTopic,
   captionAllowsStaffDeskPortal,
+  captionHeadline,
+  captionRatioFor,
+  captionedAiMeta,
   channelCadencePlan,
   channelCadenceSnapshot,
   clientSiteProofForDomain,
@@ -3468,6 +3754,7 @@ export {
   composeBlogHtml,
   composePostImage,
   composeSocialPostText,
+  contrastRatio,
   countBlogInlineImages,
   countWaitingDrafts,
   detectHashtagPlatform,
@@ -3565,7 +3852,10 @@ export {
   r2PresignedGetUrl,
   r2PutObject,
   redrawPostImage,
+  refitAiMeta,
+  refitSocialPostImage,
   repairBlogPost,
+  replaceSocialPostImage,
   researchSocialHashtags,
   resolveBrandStyle,
   resolveSecondaryKeywords,

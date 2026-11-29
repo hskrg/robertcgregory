@@ -101,7 +101,6 @@ __export(index_exports, {
   BUYER_FONT_SANS_ALLOWLIST: () => BUYER_FONT_SANS_ALLOWLIST,
   BUYER_THEME_COLOR_ALLOWLIST: () => BUYER_THEME_COLOR_ALLOWLIST,
   CADENCE_MONTH_WEEKS: () => CADENCE_MONTH_WEEKS,
-  CFJC_ADS_END_ON: () => CFJC_ADS_END_ON,
   CHANNEL_CADENCE_V2: () => CHANNEL_CADENCE_V2,
   CHANNEL_OFF_LABEL: () => CHANNEL_OFF_LABEL,
   CORE_BLOCKS: () => CORE_BLOCKS,
@@ -149,6 +148,7 @@ __export(index_exports, {
   MANAGED_APP_RETAINER_FEATURES: () => MANAGED_APP_RETAINER_FEATURES,
   MANAGED_APP_RETAINER_LABELS: () => MANAGED_APP_RETAINER_LABELS,
   MANAGED_HOSTING_SETTING_KEY: () => MANAGED_HOSTING_SETTING_KEY,
+  MARKETING_BRAND_ORG_IDS: () => MARKETING_BRAND_ORG_IDS,
   MARKETING_CHANNELS: () => MARKETING_CHANNELS,
   MARKETING_HOUSE_STYLE_VERSION: () => MARKETING_HOUSE_STYLE_VERSION,
   MARKETING_ORG_IDS: () => MARKETING_ORG_IDS,
@@ -278,6 +278,7 @@ __export(index_exports, {
   SOCIAL_VISUAL_TYPES: () => SOCIAL_VISUAL_TYPES,
   STAFF_CUSTOMER_CRM_SCHEMA_SQL: () => STAFF_CUSTOMER_CRM_SCHEMA_SQL,
   STAFF_ROLES_CONTRACT: () => STAFF_ROLES_CONTRACT,
+  STAFF_SURFACE_BRANDS: () => STAFF_SURFACE_BRANDS,
   TIKTOK_AUTO_LABEL: () => TIKTOK_AUTO_LABEL,
   TIKTOK_ON_HOLD_LABEL: () => TIKTOK_ON_HOLD_LABEL,
   US_PROSPECT_STATES: () => US_PROSPECT_STATES,
@@ -345,6 +346,9 @@ __export(index_exports, {
   composeBlogHtml: () => composeBlogHtml,
   composeBlogMarkdown: () => composeBlogMarkdown,
   composeSocialPostText: () => composeSocialPostText,
+  configureClientOrgs: () => configureClientOrgs,
+  configuredClientOrgs: () => configuredClientOrgs,
+  configuredReservedDomainRoots: () => configuredReservedDomainRoots,
   contrastRatio: () => contrastRatio,
   countWords: () => countWords,
   customerBrandLiteIncluded: () => customerBrandLiteIncluded,
@@ -371,6 +375,7 @@ __export(index_exports, {
   extractPhones: () => extractPhones,
   extractSuggestedEmail: () => extractSuggestedEmail,
   extractSuggestedEmails: () => extractSuggestedEmails,
+  findClientOrg: () => findClientOrg,
   fitBlogTargetQuery: () => fitBlogTargetQuery,
   flattenDigest: () => flattenDigest,
   fleetSliceSeriesQuery: () => fleetSliceSeriesQuery,
@@ -440,6 +445,8 @@ __export(index_exports, {
   longFormFlag: () => longFormFlag,
   looksLikeParentOrgName: () => looksLikeParentOrgName,
   mailboxCapLimit: () => mailboxCapLimit,
+  marketingOrgIds: () => marketingOrgIds,
+  marketingOrgLabel: () => marketingOrgLabel,
   mergeGoals: () => mergeGoals,
   metaAdsSurface: () => metaAdsSurface,
   moduleById: () => moduleById,
@@ -460,6 +467,7 @@ __export(index_exports, {
   normalizeSlug: () => normalizeSlug,
   normalizeSuggestedEmail: () => normalizeSuggestedEmail,
   normalizeWebsite: () => normalizeWebsite,
+  onClientOrgsChange: () => onClientOrgsChange,
   orderActionBlocked: () => orderActionBlocked,
   orderBillingEventFromStripe: () => orderBillingEventFromStripe,
   orderDueForRemoval: () => orderDueForRemoval,
@@ -513,6 +521,7 @@ __export(index_exports, {
   registrableDomain: () => registrableDomain,
   renderMerge: () => renderMerge,
   renderStep: () => renderStep,
+  resolveClientOrgs: () => resolveClientOrgs,
   resolveCustomerLifecycle: () => resolveCustomerLifecycle,
   resolveEnterpriseStaffRole: () => resolveEnterpriseStaffRole,
   resolveOutboundBrand: () => resolveOutboundBrand,
@@ -1319,7 +1328,7 @@ var MODULE_GROUP_LABEL = {
 };
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -2304,6 +2313,64 @@ function blogFaqJsonLd(faq) {
   };
 }
 
+// src/client-orgs.ts
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps(__spreadValues({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configureClientOrgs(config) {
+  const s = store();
+  const previous = { orgs: [...s.config.orgs], reservedDomainRoots: [...s.config.reservedDomainRoots] };
+  s.config = {
+    orgs: (config.orgs || []).map(cleanProfile).filter((p) => p.id),
+    reservedDomainRoots: (config.reservedDomainRoots || []).map(cleanId).filter(Boolean)
+  };
+  for (const listener of s.listeners) listener();
+  return previous;
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function configuredReservedDomainRoots() {
+  return store().config.reservedDomainRoots;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
+function findClientOrg(workspaceId, clients) {
+  var _a, _b;
+  const id = cleanId(String(workspaceId || ""));
+  if (!id) return null;
+  const list = resolveClientOrgs(clients);
+  for (const p of list) {
+    if (p.id === id || ((_a = p.aliases) == null ? void 0 : _a.includes(id))) return p;
+  }
+  for (const p of list) {
+    if ((_b = p.aliasFragments) == null ? void 0 : _b.some((frag) => id.includes(frag))) return p;
+  }
+  return null;
+}
+
 // src/customer-crm.ts
 var CUSTOMER_CRM_CONTRACT_VERSION = "customer-crm.v1";
 var CUSTOMER_LIFECYCLE_STAGES = ["lead", "onboarding", "active", "churned"];
@@ -2951,7 +3018,7 @@ var FLIPPA_SCHOOL_CLAIM_TIERS = {
     "Budget and bank sync (after Plaid connect)"
   ],
   never: [
-    "Stone Hill www.shmspto.org or live school roster",
+    "The original school customer's live domain or live school roster",
     "legacy CMS, legacy CMS Members, legacy CMS Stores, or legacy CMS Events",
     "HSKRG / Pavilion brand domains or monorepo source",
     "Brand Staff SEO / SMM / Ads fleet (sell separately)",
@@ -2968,20 +3035,36 @@ function parseManagedHostingFlag(raw) {
 var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
 var SCORE_PERIODS = ["daily", "weekly", "monthly"];
 var SCORE_STATUSES = ["green", "yellow", "red", "gray"];
-var MARKETING_ORG_IDS = [
-  "pavilion",
-  "businessrocket",
-  "auraflux",
-  "fcw",
-  "cfjc"
-];
-var MARKETING_ORG_LABELS = {
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
   businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  fcw: "Flooring Clearance Warehouse",
-  cfjc: "Cash for Junk Cars Calgary"
+  auraflux: "AuraFlux"
 };
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var SOCIAL_VELOCITY_PLATFORMS = ["linkedin", "facebook", "instagram", "youtube"];
 var YELLOW_RATIO = 0.8;
 function scoreKpi(goal, actual) {
@@ -3052,7 +3135,7 @@ function buildOrgScorecard(opts) {
   });
   return {
     orgId: opts.orgId,
-    label: MARKETING_ORG_LABELS[opts.orgId],
+    label: marketingOrgLabel(opts.orgId),
     generatedAt,
     cells,
     overall: overallStatus(cells),
@@ -3077,19 +3160,32 @@ function buildFleetScorecard(opts) {
 function orgRunsOutbound(orgId) {
   return orgId === "businessrocket" || orgId === "pavilion";
 }
-function orgRunsSocial(orgId) {
-  return orgId !== "cfjc";
+function clientProfile(orgId, clients) {
+  return resolveClientOrgs(clients).find((p) => p.id === orgId) || null;
 }
-var CFJC_ADS_END_ON = "2026-11-01";
-function orgRunsAds(orgId, now = /* @__PURE__ */ new Date()) {
-  if (orgId === "fcw") return true;
-  if (orgId === "cfjc") {
-    const key = now.toISOString().slice(0, 10);
-    return key < CFJC_ADS_END_ON;
-  }
+function orgRunsSocial(orgId, clients) {
+  var _a;
+  return ((_a = clientProfile(orgId, clients)) == null ? void 0 : _a.social) !== false;
+}
+function orgRunsAds(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  var _a;
+  const ads = (_a = clientProfile(orgId, clients)) == null ? void 0 : _a.ads;
+  if (ads === true) return true;
+  if (ads && typeof ads === "object") return now.toISOString().slice(0, 10) < ads.endOn;
   return false;
 }
-function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
+var BRAND_TARGETS = {
+  "seo.organic_clicks:weekly": { pavilion: 400, businessrocket: 200, auraflux: 150 },
+  "seo.organic_impressions:weekly": { pavilion: 8e3, businessrocket: 4e3, auraflux: 3e3 },
+  "seo.organic_sessions:weekly": { pavilion: 350, businessrocket: 180, auraflux: 120 },
+  "seo.referring_domains:monthly": { businessrocket: 80 }
+};
+function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  const client = clientProfile(orgId, clients);
+  const t = (key, fallback) => {
+    var _a, _b, _c, _d;
+    return (_d = (_c = (_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? _c : (_b = BRAND_TARGETS[key]) == null ? void 0 : _b[orgId]) != null ? _d : fallback;
+  };
   const seoDaily = [
     {
       kpiId: "seo.health_open",
@@ -3104,7 +3200,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.organic_clicks",
       period: "weekly",
-      target: orgId === "pavilion" ? 400 : orgId === "businessrocket" ? 200 : orgId === "auraflux" ? 150 : orgId === "fcw" ? 80 : 120,
+      target: t("seo.organic_clicks:weekly", 120),
       direction: "at_least",
       label: "Organic clicks (28d pull)",
       channel: "seo"
@@ -3112,7 +3208,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.organic_impressions",
       period: "weekly",
-      target: orgId === "pavilion" ? 8e3 : orgId === "businessrocket" ? 4e3 : orgId === "auraflux" ? 3e3 : orgId === "fcw" ? 1500 : 2500,
+      target: t("seo.organic_impressions:weekly", 2500),
       direction: "at_least",
       label: "Organic impressions (28d pull)",
       channel: "seo"
@@ -3120,7 +3216,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.organic_sessions",
       period: "weekly",
-      target: orgId === "pavilion" ? 350 : orgId === "businessrocket" ? 180 : orgId === "auraflux" ? 120 : orgId === "fcw" ? 70 : 100,
+      target: t("seo.organic_sessions:weekly", 100),
       direction: "at_least",
       label: "Organic sessions (GA4)",
       channel: "seo"
@@ -3144,7 +3240,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.top10_keywords",
       period: "weekly",
-      target: orgId === "fcw" || orgId === "cfjc" ? 15 : 25,
+      target: t("seo.top10_keywords:weekly", 25),
       direction: "at_least",
       label: "Keywords in top 10",
       channel: "seo"
@@ -3170,7 +3266,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.referring_domains",
       period: "monthly",
-      target: orgId === "fcw" || orgId === "cfjc" ? 40 : orgId === "businessrocket" ? 80 : 50,
+      target: t("seo.referring_domains:monthly", 50),
       direction: "at_least",
       label: "Referring domains",
       channel: "seo"
@@ -3178,7 +3274,7 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "seo.backlink_wins",
       period: "monthly",
-      target: orgId === "fcw" || orgId === "cfjc" ? 2 : 4,
+      target: t("seo.backlink_wins:monthly", 4),
       direction: "at_least",
       label: "Backlink wins logged (white-hat)",
       channel: "seo"
@@ -3192,11 +3288,11 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
       channel: "seo"
     }
   ];
-  const social = orgRunsSocial(orgId) ? [
+  const social = orgRunsSocial(orgId, clients) ? [
     {
       kpiId: "social.posts_published",
       period: "weekly",
-      target: orgId === "fcw" ? 4 : 5,
+      target: t("social.posts_published:weekly", 5),
       direction: "at_least",
       label: "Social posts published this week",
       channel: "social"
@@ -3204,17 +3300,17 @@ function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date()) {
     {
       kpiId: "social.posts_published",
       period: "monthly",
-      target: orgId === "fcw" ? 16 : 20,
+      target: t("social.posts_published:monthly", 20),
       direction: "at_least",
       label: "Social posts published this month",
       channel: "social"
     }
   ] : [];
-  const ads = orgRunsAds(orgId, now) ? [
+  const ads = orgRunsAds(orgId, now, clients) ? [
     {
       kpiId: "ads.leads",
       period: "weekly",
-      target: orgId === "fcw" || orgId === "cfjc" ? 5 : 3,
+      target: t("ads.leads:weekly", 3),
       direction: "at_least",
       label: "Paid leads",
       channel: "ads"
@@ -3629,7 +3725,7 @@ function orderActionBlocked(action, order) {
       return order.stage === "live" ? null : "The customer gets a login only at hand-off.";
   }
 }
-var BRAND_DOMAIN_ROOTS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "vercel.app", "shmspto.org"];
+var BRAND_DOMAIN_ROOTS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "vercel.app"];
 var BRAND_EXACT_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com", "builds.hskrg.com"]);
 var MULTI_PART_SUFFIXES = /* @__PURE__ */ new Set([
   "co.uk",
@@ -3651,7 +3747,8 @@ var MULTI_PART_SUFFIXES = /* @__PURE__ */ new Set([
   "k12.ca.us"
 ]);
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-function normalizeCustomerDomain(input) {
+function normalizeCustomerDomain(input, opts = {}) {
+  var _a;
   let host = input.trim().toLowerCase();
   host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
   host = host.split(/[/?#]/)[0] || "";
@@ -3670,7 +3767,8 @@ function normalizeCustomerDomain(input) {
     return { ok: false, error: "That is not a valid domain name." };
   }
   if (MULTI_PART_SUFFIXES.has(host)) return { ok: false, error: "That is a public suffix, not a domain." };
-  if (BRAND_EXACT_HOSTS.has(host) || BRAND_DOMAIN_ROOTS.some((root) => host === root || host.endsWith(`.${root}`))) {
+  const roots = [...BRAND_DOMAIN_ROOTS, ...(_a = opts.reservedDomainRoots) != null ? _a : configuredReservedDomainRoots()];
+  if (BRAND_EXACT_HOSTS.has(host) || roots.some((root) => host === root || host.endsWith(`.${root}`))) {
     return { ok: false, error: "That is one of our own domains. Enter the customer domain." };
   }
   return { ok: true, domain: host };
@@ -6649,12 +6747,41 @@ function signInHeading(_brand, audience) {
   if (audience === "customer") return "Sign in to your school";
   return "Sign in";
 }
-function safeReturnTo(raw, fallback = "/") {
-  const value = String(raw || "").trim();
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) {
+var CONTROL_OR_BACKSLASH = /[\u0000-\u001F\u007F\\]/;
+var ENCODED_SLASH_START = /^\/(%2f|%5c)/i;
+var RESOLVE_ORIGIN = "https://return-to.invalid";
+function safeReturnTo(raw, fallback = "/", opts = {}) {
+  const value = String(raw != null ? raw : "").replace(/^ +| +$/g, "");
+  if (!value || CONTROL_OR_BACKSLASH.test(value)) return fallback;
+  if (value.startsWith("//")) return fallback;
+  let origin = RESOLVE_ORIGIN;
+  if (opts.allowedOrigin) {
+    try {
+      origin = new URL(opts.allowedOrigin).origin;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  const absolute = /^https?:\/\//i.test(value);
+  if (!(value.startsWith("/") || absolute && opts.allowedOrigin)) return fallback;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch (e) {
     return fallback;
   }
-  return value;
+  if (CONTROL_OR_BACKSLASH.test(decoded)) return fallback;
+  let parsed;
+  try {
+    parsed = new URL(value, origin);
+  } catch (e) {
+    return fallback;
+  }
+  if (parsed.origin !== origin || parsed.username || parsed.password) return fallback;
+  const path = parsed.pathname + parsed.search + parsed.hash;
+  if (!path.startsWith("/") || path[1] === "/" || path[1] === "\\") return fallback;
+  if (ENCODED_SLASH_START.test(path)) return fallback;
+  return path;
 }
 function loginPath(returnTo, expired = false) {
   const params = new URLSearchParams();
@@ -6809,23 +6936,20 @@ var GBP_NOT_APPLICABLE_LABEL = NOT_MANAGED_LABEL;
 var TIKTOK_ON_HOLD_LABEL = CHANNEL_OFF_LABEL;
 var TIKTOK_AUTO_LABEL = BUFFER_LABEL;
 var BUFFER_READY_LABEL = BUFFER_LABEL;
-function staffSurfaceOrg(workspaceId) {
+var STAFF_SURFACE_BRANDS = ["businessrocket", "pavilion", "auraflux"];
+function staffSurfaceOrg(workspaceId, clients) {
   const id = String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
-  if (id === "fcw" || id.includes("flooringclearance") || id.includes("flooring-clearance")) return "fcw";
-  if (id === "cfjc" || id.includes("cashforjunk") || id.includes("cash-for-junk")) return "cfjc";
+  const client = findClientOrg(id, clients);
+  if (client) return client.id;
   if (id === "auraflux" || id === "af") return "auraflux";
   if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
-  if (id === "rob-referrals" || id === "robreferrals") return "rob-referrals";
   if (id === "pavilion" || id === "op") return "pavilion";
   return "pavilion";
 }
 var BUFFER_CUTOVER_DEFAULTS = {
   businessrocket: { tiktok: true, google_business: true },
-  cfjc: { google_business: true },
   pavilion: { tiktok: true },
-  auraflux: { tiktok: true, google_business: true },
-  "rob-referrals": { tiktok: true },
-  fcw: {}
+  auraflux: { tiktok: true, google_business: true }
 };
 function bufferReady(state) {
   return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
@@ -6842,62 +6966,58 @@ function surface(mode, label, canConnect = false) {
     canConnect
   };
 }
-var KNOWN_BUFFER_WORKSPACES = /* @__PURE__ */ new Set([
-  "businessrocket",
-  "br",
-  "business-rocket",
-  "cfjc",
-  "cashforjunkcarscalgary",
-  "pavilion",
-  "op",
-  "auraflux",
-  "af",
-  "rob-referrals",
-  "robreferrals"
-]);
-function isKnownBufferWorkspace(workspaceId) {
-  return KNOWN_BUFFER_WORKSPACES.has(String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase());
+var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af"]);
+function cleanWorkspace(workspaceId) {
+  return String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
 }
-function bufferOn(workspaceId, org, channel2, buffer) {
+function isKnownBufferWorkspace(workspaceId, client) {
   var _a;
-  if (buffer && typeof buffer.cutover === "boolean") return bufferReady(buffer);
-  if (!isKnownBufferWorkspace(workspaceId)) return false;
-  return ((_a = BUFFER_CUTOVER_DEFAULTS[org]) == null ? void 0 : _a[channel2]) === true;
+  const id = cleanWorkspace(workspaceId);
+  if (client) return Boolean((_a = client.bufferWorkspaces) == null ? void 0 : _a.includes(id));
+  return BRAND_BUFFER_WORKSPACES.has(id);
 }
-function channelSurface(workspaceId, channel2, buffer) {
-  const org = staffSurfaceOrg(workspaceId);
+function bufferOn(workspaceId, org, client, channel2, buffer) {
+  if (buffer && typeof buffer.cutover === "boolean") return bufferReady(buffer);
+  if (!isKnownBufferWorkspace(workspaceId, client)) return false;
+  const defaults = client ? client.bufferDefaults : BUFFER_CUTOVER_DEFAULTS[org];
+  return (defaults == null ? void 0 : defaults[channel2]) === true;
+}
+function channelSurface(workspaceId, channel2, buffer, clients) {
+  const client = findClientOrg(workspaceId, clients);
+  const org = staffSurfaceOrg(workspaceId, clients);
   const ch = String(channel2 || "").trim().toLowerCase();
   if (ch === "google_business" || ch === "gbp") {
-    if (org === "fcw") return surface("not_managed", NOT_MANAGED_LABEL);
-    if (org === "pavilion" && isKnownBufferWorkspace(workspaceId) && !(buffer && bufferReady(buffer))) {
+    if (client == null ? void 0 : client.gbpNotManaged) return surface("not_managed", NOT_MANAGED_LABEL);
+    if (!client && org === "pavilion" && isKnownBufferWorkspace(workspaceId, null) && !(buffer && bufferReady(buffer))) {
       return surface("off", PAVILION_GBP_OFF_LABEL);
     }
-    return bufferOn(workspaceId, org, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+    return bufferOn(workspaceId, org, client, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
   if (ch === "tiktok") {
-    return bufferOn(workspaceId, org, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+    return bufferOn(workspaceId, org, client, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
   if (NATIVE_CHANNELS.has(ch)) return surface("native", NATIVE_AUTO_LABEL, true);
   return surface("off", CHANNEL_OFF_LABEL);
 }
-function gbpSurface(workspaceId, buffer) {
-  return channelSurface(workspaceId, "google_business", buffer);
+function gbpSurface(workspaceId, buffer, clients) {
+  return channelSurface(workspaceId, "google_business", buffer, clients);
 }
-function googleAdsSurface(workspaceId) {
-  const org = staffSurfaceOrg(workspaceId);
-  if (org === "fcw" || org === "cfjc") {
+function googleAdsSurface(workspaceId, clients) {
+  var _a;
+  if ((_a = findClientOrg(workspaceId, clients)) == null ? void 0 : _a.googleAdsConnect) {
     return { label: ADS_PASSKEY_BLOCKED_LABEL, canConnect: true, connected: false };
   }
   return { label: ADS_OFF_LABEL, canConnect: false, connected: false };
 }
-function metaAdsSurface(workspaceId) {
-  if (staffSurfaceOrg(workspaceId) === "fcw") {
+function metaAdsSurface(workspaceId, clients) {
+  var _a;
+  if ((_a = findClientOrg(workspaceId, clients)) == null ? void 0 : _a.metaAdsConnected) {
     return { label: "Connected", canConnect: false, connected: true };
   }
   return { label: ADS_OFF_LABEL, canConnect: false, connected: false };
 }
-function tiktokSurface(workspaceId, buffer) {
-  return channelSurface(workspaceId, "tiktok", buffer);
+function tiktokSurface(workspaceId, buffer, clients) {
+  return channelSurface(workspaceId, "tiktok", buffer, clients);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
@@ -6965,7 +7085,6 @@ function tiktokSurface(workspaceId, buffer) {
   BUYER_FONT_SANS_ALLOWLIST,
   BUYER_THEME_COLOR_ALLOWLIST,
   CADENCE_MONTH_WEEKS,
-  CFJC_ADS_END_ON,
   CHANNEL_CADENCE_V2,
   CHANNEL_OFF_LABEL,
   CORE_BLOCKS,
@@ -7013,6 +7132,7 @@ function tiktokSurface(workspaceId, buffer) {
   MANAGED_APP_RETAINER_FEATURES,
   MANAGED_APP_RETAINER_LABELS,
   MANAGED_HOSTING_SETTING_KEY,
+  MARKETING_BRAND_ORG_IDS,
   MARKETING_CHANNELS,
   MARKETING_HOUSE_STYLE_VERSION,
   MARKETING_ORG_IDS,
@@ -7142,6 +7262,7 @@ function tiktokSurface(workspaceId, buffer) {
   SOCIAL_VISUAL_TYPES,
   STAFF_CUSTOMER_CRM_SCHEMA_SQL,
   STAFF_ROLES_CONTRACT,
+  STAFF_SURFACE_BRANDS,
   TIKTOK_AUTO_LABEL,
   TIKTOK_ON_HOLD_LABEL,
   US_PROSPECT_STATES,
@@ -7209,6 +7330,9 @@ function tiktokSurface(workspaceId, buffer) {
   composeBlogHtml,
   composeBlogMarkdown,
   composeSocialPostText,
+  configureClientOrgs,
+  configuredClientOrgs,
+  configuredReservedDomainRoots,
   contrastRatio,
   countWords,
   customerBrandLiteIncluded,
@@ -7235,6 +7359,7 @@ function tiktokSurface(workspaceId, buffer) {
   extractPhones,
   extractSuggestedEmail,
   extractSuggestedEmails,
+  findClientOrg,
   fitBlogTargetQuery,
   flattenDigest,
   fleetSliceSeriesQuery,
@@ -7304,6 +7429,8 @@ function tiktokSurface(workspaceId, buffer) {
   longFormFlag,
   looksLikeParentOrgName,
   mailboxCapLimit,
+  marketingOrgIds,
+  marketingOrgLabel,
   mergeGoals,
   metaAdsSurface,
   moduleById,
@@ -7324,6 +7451,7 @@ function tiktokSurface(workspaceId, buffer) {
   normalizeSlug,
   normalizeSuggestedEmail,
   normalizeWebsite,
+  onClientOrgsChange,
   orderActionBlocked,
   orderBillingEventFromStripe,
   orderDueForRemoval,
@@ -7377,6 +7505,7 @@ function tiktokSurface(workspaceId, buffer) {
   registrableDomain,
   renderMerge,
   renderStep,
+  resolveClientOrgs,
   resolveCustomerLifecycle,
   resolveEnterpriseStaffRole,
   resolveOutboundBrand,

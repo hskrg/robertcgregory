@@ -1,6 +1,7 @@
-import { y as PublishLogEntry, o as DeskLogEvent, D as DeskLogInput, p as DeskLogFilter, l as DeskDiscrepancy, k as DeskDailyCount, Q as VerifiablePost, W as VerifyLookupCreds, X as VerifyMedia, T as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory } from './verify-run-Cj8TGaW0.js';
+import { a4 as StillFitMark, $ as SocialPrePublishHold, G as PublishLogEntry, p as DeskLogEvent, D as DeskLogInput, q as DeskLogFilter, m as DeskDiscrepancy, l as DeskDailyCount, ac as VerifiablePost, af as VerifyLookupCreds, ag as VerifyMedia, ad as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory } from './verify-run-W_iAaku5.js';
+import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import './types-Btq5LZTC.js';
+import './types-DBtTp6rW.js';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -97,6 +98,47 @@ type SocialStoreOptions = {
         code?: string;
         channel?: string;
     }) => void | Promise<void>;
+    /**
+     * PLAT-563: a scheduled post was held by the pre-publish check (nothing sent). Staff notification
+     * hook. When omitted, onPublishFailed is called with code 'held' so the existing alert still fires.
+     */
+    /**
+     * PLAT-545: measure frame jitter on the attached video at Approve (local ffmpeg, no paid API) and
+     * store it in ai_meta.videoShake; a shaky video is refused. Defaults to creativeCheck. When
+     * no ffmpeg binary is found the measure is skipped, never failed.
+     */
+    shakeCheck?: boolean;
+    /**
+     * PLAT-548: refuse Approve of a text+image post whose first image has no on-screen caption.
+     * Turn on only once the brand's Staff adapter wires Add caption (api.addCaption ->
+     * addCaptionToSocialPost), so an operator can always fix a hand-picked image. Off by default:
+     * Staff then shows a non-blocking warning instead. Generated posts always get the band.
+     */
+    requireImageCaption?: boolean;
+    /**
+     * PLAT-548: with requireImageCaption, how the caption is found: ai_meta.imageOverlay, else the
+     * PNG marker the composer writes (a ranged read, no OCR). Defaults to creativeCheck.
+     */
+    overlayCheck?: boolean;
+    /**
+     * PLAT-556: refuse Approve of a screenshot still that is cover-cropped (the file's fit record,
+     * or no record on a screenshot-sourced still). Turn on with the brand's Refit / Replace image
+     * wiring so a held post can always be fixed. Off by default.
+     */
+    requireFramedStills?: boolean;
+    /** Tests: replace the PNG head read used for the PLAT-556 fit record. null = no record / cannot read. */
+    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
+    /** Tests: replace the marker read. true / false, or null when it cannot tell. */
+    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
+    /** Tests: replace the ffmpeg measure. Return null to skip. */
+    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
+    onPublishHeld?: (info: {
+        workspaceId: string;
+        id: string;
+        reason: string;
+        channel?: string;
+        hold: SocialPrePublishHold;
+    }) => void | Promise<void>;
 };
 declare function assertSocialDesk(schemaSql: string, tables: DeskTables, columns: DeskColumns): void;
 declare function createSocialStore(opts: SocialStoreOptions): {
@@ -172,6 +214,25 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         createdAt: string;
         aiMeta: Record<string, unknown> | null;
     }>) => {
+        videoShake: {
+            score: number;
+            shaky: boolean;
+        };
+        tags?: string[];
+        categoryId?: string;
+        thumbnailUrl?: string;
+        id: string;
+        attempts: number;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string | undefined;
+        linkUrl: string | undefined;
+        imageUrls: string[];
+        videoUrl: string | undefined;
+        visibility: string;
+    } | {
+        videoShake?: undefined;
         tags?: string[];
         categoryId?: string;
         thumbnailUrl?: string;
@@ -390,6 +451,18 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         caption: string;
         scheduledAt: string;
     }, statuses: string[]): Promise<boolean>;
+    /**
+     * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
+     * and save ai_meta. The original file is not touched. Draft and failed rows only (an approved
+     * post may already be with Buffer; edit it back to draft first).
+     */
+    captionSocialPostImage(workspaceId: string, id: string, fromUrl: string, toUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    /**
+     * PLAT-556 Refit / Replace image: swap one image URL in place (carousel order kept) and save
+     * ai_meta. Draft, failed and scheduled rows; scheduled_at, caption, channel and status are not
+     * touched. Refused when Buffer already holds the post (its copy would not change).
+     */
+    refitSocialPostImage(workspaceId: string, id: string, fromUrl: string, toUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
     setSocialPostImage(workspaceId: string, id: string, imageUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
     /**
      * Records which media a draft/scheduled post uses (ai_meta.mediaUse). Never touches a
@@ -581,6 +654,12 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         url?: string;
         visibility: string;
     }): Promise<void>;
+    /**
+     * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
+     * approval cleared, last_error = the hold reason, ai_meta.prePublishHold = the flags. Never touches
+     * a row that has a platform id. Edit, then Approve, releases it to scheduled again.
+     */
+    holdSocialPostForFix(id: string, hold: SocialPrePublishHold): Promise<boolean>;
     markSocialPostFailed(id: string, failure: {
         retryInMinutes: number | null;
         code: string;
@@ -588,6 +667,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         externalId?: string;
         httpStatus?: number | null;
         metaCode?: number | null;
+        /** PLAT-563: pre-publish hold. The row is held for an operator fix, not failed. */
+        hold?: SocialPrePublishHold;
     }): Promise<void>;
     /**
      * PLAT-502 verifier: published rows whose scheduled (or published) time is in the window and

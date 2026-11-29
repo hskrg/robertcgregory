@@ -1,12 +1,27 @@
 import {
-  ffmpegConformArgs
-} from "./chunk-J6MUDB7G.js";
+  ensureFfmpegPath,
+  ffmpegAvailable,
+  resolveFfmpegPath
+} from "./chunk-YKQB2PL4.js";
+import {
+  frameShift,
+  measureVideoShake,
+  measureVideoShakeBytes,
+  parseVideoSize,
+  shakeFromGrayFrames,
+  shakeFromShifts
+} from "./chunk-4GV2CHHK.js";
 import {
   expandLongFormVoiceover
-} from "./chunk-FRS7RRNJ.js";
-import "./chunk-3URDGMBJ.js";
-import "./chunk-HC5KSW2D.js";
-import "./chunk-R2Z5DDAW.js";
+} from "./chunk-MUE3ZILO.js";
+import {
+  ffmpegConformArgs
+} from "./chunk-B2IRFJMP.js";
+import {
+  VIDEO_SHAKE_MAX_PX,
+  videoShakeMessage
+} from "./chunk-4YJTYG4G.js";
+import "./chunk-LCZ43IXV.js";
 import "./chunk-SFSXJ3OB.js";
 import "./chunk-OFA4A62T.js";
 import {
@@ -200,123 +215,10 @@ function shouldOvernightFillVideoSlots(pendingGenerateCount) {
 
 // src/video/compositor.ts
 import { mkdir as mkdir2, readFile as readFile2, rm as rm2, writeFile as writeFile2 } from "fs/promises";
-import { join as join3 } from "path";
-import { tmpdir as tmpdir3 } from "os";
+import { join as join2 } from "path";
+import { tmpdir as tmpdir2 } from "os";
 import { createHash, randomUUID as randomUUID2 } from "crypto";
 import { spawn, spawnSync as spawnSync2 } from "child_process";
-
-// src/video/ffmpeg-path.ts
-import { chmodSync, existsSync, writeFileSync } from "fs";
-import { createRequire } from "module";
-import { tmpdir } from "os";
-import { dirname, join } from "path";
-import { gunzipSync } from "zlib";
-var FFMPEG_RELEASE = "b6.1.1";
-var FFMPEG_DOWNLOAD_BASE = "https://github.com/eugeneware/ffmpeg-static/releases/download";
-function tryFfmpegStatic(from) {
-  try {
-    const req = createRequire(from);
-    const staticPath = req("ffmpeg-static");
-    if (staticPath && existsSync(
-      /*turbopackIgnore: true*/
-      staticPath
-    )) return staticPath;
-    if (staticPath) {
-      const pkgDir = dirname(req.resolve("ffmpeg-static/package.json"));
-      const bin = join(pkgDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
-      if (existsSync(
-        /*turbopackIgnore: true*/
-        bin
-      )) return bin;
-    }
-  } catch (e) {
-  }
-  return null;
-}
-function candidatePaths() {
-  const cwd = process.cwd();
-  const out = [];
-  const fromEnv = (process.env.SOCIAL_FFMPEG_PATH || "").trim();
-  if (fromEnv) out.push(fromEnv);
-  out.push(join(cwd, "bin", "ffmpeg"));
-  out.push(join(cwd, "web", "bin", "ffmpeg"));
-  out.push(join(cwd, "frontend", "bin", "ffmpeg"));
-  out.push(join(tmpdir(), "hskrg-ffmpeg"));
-  out.push("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg");
-  return out;
-}
-function resolveFromStaticPackage() {
-  const cwd = process.cwd();
-  for (const from of [
-    join(cwd, "package.json"),
-    join(cwd, "node_modules", "ffmpeg-static", "package.json"),
-    join(cwd, "web", "package.json"),
-    join(cwd, "frontend", "package.json")
-  ]) {
-    const hit = tryFfmpegStatic(from);
-    if (hit) return hit;
-  }
-  return null;
-}
-function resolveFfmpegPath() {
-  for (const path of candidatePaths()) {
-    if (path && existsSync(
-      /*turbopackIgnore: true*/
-      path
-    )) return path;
-  }
-  const fromPkg = resolveFromStaticPackage();
-  if (fromPkg) return fromPkg;
-  throw new Error(
-    "ffmpeg is not available. Install ffmpeg-static, or set SOCIAL_FFMPEG_PATH to a system ffmpeg binary."
-  );
-}
-function ffmpegAvailable() {
-  try {
-    resolveFfmpegPath();
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-async function downloadFfmpegToTmp() {
-  const dest = join(tmpdir(), "hskrg-ffmpeg");
-  if (existsSync(
-    /*turbopackIgnore: true*/
-    dest
-  )) return dest;
-  const platform = process.platform;
-  const arch = process.arch;
-  const url = `${FFMPEG_DOWNLOAD_BASE}/${FFMPEG_RELEASE}/ffmpeg-${platform}-${arch}.gz`;
-  const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(12e4) });
-  if (!res.ok) {
-    throw new Error(`Failed to download ffmpeg (${res.status}) from ${url}`);
-  }
-  const compressed = Buffer.from(await res.arrayBuffer());
-  const binary = gunzipSync(compressed);
-  if (!binary.length) throw new Error("Downloaded ffmpeg binary was empty");
-  writeFileSync(dest, binary);
-  chmodSync(dest, 493);
-  return dest;
-}
-async function ensureFfmpegPath() {
-  try {
-    const hit = resolveFfmpegPath();
-    process.env.SOCIAL_FFMPEG_PATH = hit;
-    return hit;
-  } catch (e) {
-  }
-  try {
-    const downloaded = await downloadFfmpegToTmp();
-    process.env.SOCIAL_FFMPEG_PATH = downloaded;
-    return downloaded;
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    throw new Error(
-      `ffmpeg is not available. Install ffmpeg-static, stage bin/ffmpeg in the deploy, or set SOCIAL_FFMPEG_PATH. (${detail})`
-    );
-  }
-}
 
 // src/video/voiceover-pauses.ts
 var VOICEOVER_PAUSE_SENTENCE_MS = 300;
@@ -536,10 +438,30 @@ function scaleCropFilter(width, height, zoom = 1) {
   return `scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
 }
 
+// src/video/ui-still.ts
+var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
+var UI_STILL_ZOOM_END = 1.06;
+var UI_PAN_TRAVEL = 0.14;
+var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
+var UI_GUTTER_FRACTION = 0.18;
+var UI_FOCAL_Y = 0.35;
+function uiStillPanOffsets(overflow) {
+  const span = Math.max(0, overflow);
+  const inset = span * UI_GUTTER_FRACTION;
+  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
+  const lo = inset;
+  const hi = Math.max(inset, span - inset);
+  const center = span / 2;
+  const start = Math.min(hi, Math.max(lo, center - travel / 2));
+  const end = Math.min(hi, Math.max(lo, center + travel / 2));
+  return { start, end };
+}
+var KEN_BURNS_SUPERSAMPLE = 4;
+
 // src/video/assemble.ts
 import { mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
-import { join as join2 } from "path";
-import { tmpdir as tmpdir2 } from "os";
+import { join } from "path";
+import { tmpdir } from "os";
 import { randomUUID } from "crypto";
 import { spawnSync } from "child_process";
 function escapeDrawtext(text) {
@@ -583,10 +505,11 @@ function buildVerticalFilterGraph(opts) {
   const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : total;
   const fps = w >= 1280 && h <= 720 ? 24 : 30;
   const pan = (idx, seconds, zoom) => {
-    const overW = Math.round(w * zoom);
-    const overH = Math.round(h * zoom);
+    const K = KEN_BURNS_SUPERSAMPLE;
+    const overW = Math.round(w * zoom) * K;
+    const overH = Math.round(h * zoom) * K;
     const dur = Math.max(0.1, seconds);
-    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,crop=${w}:${h}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
+    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p,crop=${w * K}:${h * K}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',scale=${w}:${h}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
   };
   const audioIdx = cta > 0 ? 3 : 2;
   let audio;
@@ -628,15 +551,15 @@ async function assembleVerticalVideo(input) {
   if (!((_a = input.hookStill) == null ? void 0 : _a.length)) throw new Error("hookStill is required");
   if (!((_b = input.bodyStill) == null ? void 0 : _b.length)) throw new Error("bodyStill is required");
   if (!((_c = input.voiceoverMp3) == null ? void 0 : _c.length)) throw new Error("voiceoverMp3 is required");
-  const workDir = input.workDir || join2(tmpdir2(), `hskrg-social-vid-${randomUUID().slice(0, 8)}`);
+  const workDir = input.workDir || join(tmpdir(), `hskrg-social-vid-${randomUUID().slice(0, 8)}`);
   await mkdir(workDir, { recursive: true });
   const layout = resolveSocialVideoLayout(input.aspectRatio);
   const ctaText = (input.ctaOverlayText || "").trim();
-  const hookPath = join2(workDir, "hook.png");
-  const bodyPath = join2(workDir, "body.png");
-  const ctaPath = join2(workDir, "cta.png");
-  const audioPath = join2(workDir, "voice.mp3");
-  const outPath = join2(workDir, "out.mp4");
+  const hookPath = join(workDir, "hook.png");
+  const bodyPath = join(workDir, "body.png");
+  const ctaPath = join(workDir, "cta.png");
+  const audioPath = join(workDir, "voice.mp3");
+  const outPath = join(workDir, "out.mp4");
   await writeFile(hookPath, input.hookStill);
   await writeFile(bodyPath, input.bodyStill);
   await unlink(audioPath).catch(() => void 0);
@@ -718,9 +641,10 @@ async function assembleVerticalVideo(input) {
       reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
     };
     (_b2 = input.signal) == null ? void 0 : _b2.addEventListener("abort", onAbort, { once: true });
-    cmd.input(hookPath).inputOptions(["-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-loop", "1", "-t", String(timeline.bodySeconds)]);
+    const rate = String(layout.width >= 1280 && layout.height <= 720 ? 24 : 30);
+    cmd.input(hookPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.bodySeconds)]);
     if (timeline.ctaEndSeconds > 0 && ctaText) {
-      cmd.input(ctaPath).inputOptions(["-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
+      cmd.input(ctaPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
     }
     cmd.input(audioPath);
     cmd.complexFilter(filter).outputOptions([
@@ -773,25 +697,6 @@ async function assembleVerticalVideo(input) {
     path: outPath,
     timeline
   };
-}
-
-// src/video/ui-still.ts
-var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
-var UI_STILL_ZOOM_END = 1.06;
-var UI_PAN_TRAVEL = 0.14;
-var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
-var UI_GUTTER_FRACTION = 0.18;
-var UI_FOCAL_Y = 0.35;
-function uiStillPanOffsets(overflow) {
-  const span = Math.max(0, overflow);
-  const inset = span * UI_GUTTER_FRACTION;
-  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
-  const lo = inset;
-  const hi = Math.max(inset, span - inset);
-  const center = span / 2;
-  const start = Math.min(hi, Math.max(lo, center - travel / 2));
-  const end = Math.min(hi, Math.max(lo, center + travel / 2));
-  return { start, end };
 }
 
 // src/video/compositor.ts
@@ -851,9 +756,10 @@ function stillPrep(inputLabel, scene, opts) {
   const keep = (1 - UI_GUTTER_FRACTION * 2).toFixed(2);
   const gutter = UI_GUTTER_FRACTION.toFixed(2);
   const contentCrop = trimGutters ? `crop=w='if(gt(a\\,1)\\,iw*${keep}\\,iw)':h=ih:x='if(gt(a\\,1)\\,iw*${gutter}\\,0)':y=0,` : "";
-  const overW = Math.round(W * UI_STILL_ZOOM_END);
-  const overH = Math.round(H * UI_STILL_ZOOM_END);
-  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase`;
+  const K = KEN_BURNS_SUPERSAMPLE;
+  const overW = Math.round(W * UI_STILL_ZOOM_END) * K;
+  const overH = Math.round(H * UI_STILL_ZOOM_END) * K;
+  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p`;
   const pan = scene.cameraMotion === "pan-left";
   const panStart = UI_PAN_START.toFixed(2);
   const panTravel = UI_PAN_TRAVEL.toFixed(2);
@@ -866,7 +772,7 @@ function stillPrep(inputLabel, scene, opts) {
   }
   const xExpr = `(iw-ow)*(${panStart}+${panTravel}*t/${dur})`;
   const yExpr = `(ih-oh)*${focalY}`;
-  return `${inputLabel}${contentCrop}${cover},crop=${W}:${H}:x='${xExpr}':y='${yExpr}',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+  return `${inputLabel}${contentCrop}${cover},crop=${W * K}:${H * K}:x='${xExpr}':y='${yExpr}',scale=${W}:${H}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
 }
 function buildScenePrepFilter(sceneIndex, scene, opts) {
   const { width: W, height: H, fps, caps, isVertical } = opts;
@@ -886,13 +792,14 @@ function buildScenePrepFilter(sceneIndex, scene, opts) {
     const frames = Math.max(1, Math.round(scene.duration * fps));
     const zoomEnd = UI_STILL_ZOOM_END;
     const zoomDelta = (zoomEnd - 1).toFixed(2);
+    const K = KEN_BURNS_SUPERSAMPLE;
     if (caps.zoompan) {
-      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,zoompan=z='min(1+${zoomDelta}*on/${frames},${zoomEnd})':d=${frames}:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W * K}:${H * K}:force_original_aspect_ratio=decrease,pad=${W * K}:${H * K}:(ow-iw)/2:(oh-ih)/2,format=yuv420p,zoompan=z='min(1+${zoomDelta}*in/${frames},${zoomEnd})':d=1:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
     }
-    const overW = Math.round(W * zoomEnd);
-    const overH = Math.round(H * zoomEnd);
+    const overW = Math.round(W * zoomEnd) * K;
+    const overH = Math.round(H * zoomEnd) * K;
     const dur = Math.max(0.1, scene.duration);
-    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,crop=${W}:${H}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',setsar=1,format=yuv420p[v${i}]`;
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,format=yuv420p,crop=${W * K}:${H * K}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',scale=${W}:${H}:flags=area,setsar=1,format=yuv420p[v${i}]`;
   }
   if (isVertical) {
     if (caps.boxblur) {
@@ -1129,12 +1036,12 @@ async function encodeSceneClipSequential(opts) {
   void videoLabel;
   const args = ["-y", "-hide_banner", "-loglevel", "error"];
   if (scene.type === "image") {
-    args.push("-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
+    args.push("-framerate", String(fps), "-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
   } else {
     args.push("-i", scene.filePath);
   }
   for (const cap of opts.localCaptions) {
-    args.push("-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
+    args.push("-framerate", String(fps), "-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
   }
   args.push(
     "-filter_complex",
@@ -1168,7 +1075,7 @@ async function assembleBeatSheetVideo(input) {
   var _a, _b, _c, _d;
   if (!((_a = input.scenes) == null ? void 0 : _a.length)) throw new Error("scenes are required");
   if (!((_b = input.voiceoverMp3) == null ? void 0 : _b.length)) throw new Error("voiceoverMp3 is required");
-  const workDir = input.workDir || join3(tmpdir3(), `hskrg-beats-${randomUUID2().slice(0, 8)}`);
+  const workDir = input.workDir || join2(tmpdir2(), `hskrg-beats-${randomUUID2().slice(0, 8)}`);
   await mkdir2(workDir, { recursive: true });
   const layout = resolveSocialVideoLayout(input.aspectRatio);
   const isVertical = layout.id === "9:16";
@@ -1182,8 +1089,8 @@ async function assembleBeatSheetVideo(input) {
     xfade: false
   });
   const preferXfade = false;
-  const audioPath = join3(workDir, "voice.mp3");
-  const outPath = join3(workDir, "out.mp4");
+  const audioPath = join2(workDir, "voice.mp3");
+  const outPath = join2(workDir, "out.mp4");
   await writeFile2(audioPath, input.voiceoverMp3);
   const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
   const policy = resolveSocialVideoTimeline({
@@ -1209,7 +1116,7 @@ async function assembleBeatSheetVideo(input) {
         width: layout.width,
         height: layout.height
       });
-      const cardPath = join3(workDir, "end-card.png");
+      const cardPath = join2(workDir, "end-card.png");
       await writeFile2(cardPath, card);
       const carved = appendEndCardScene(scenes, want, cardPath);
       scenes = carved.scenes;
@@ -1228,11 +1135,11 @@ async function assembleBeatSheetVideo(input) {
     for (let c = 0; c < localCues.length; c++) {
       const png = await renderCaptionOverlayPng(localCues[c].text, layout.width, layout.height);
       if (!png) continue;
-      const pngPath = join3(workDir, `caption-s${i}-${c}.png`);
+      const pngPath = join2(workDir, `caption-s${i}-${c}.png`);
       await writeFile2(pngPath, png);
       localCaptions.push(__spreadProps(__spreadValues({}, localCues[c]), { pngPath }));
     }
-    const clipPath = join3(workDir, `scene-${String(i).padStart(2, "0")}.mp4`);
+    const clipPath = join2(workDir, `scene-${String(i).padStart(2, "0")}.mp4`);
     await encodeSceneClipSequential({
       ffmpegPath,
       scene,
@@ -1249,11 +1156,11 @@ async function assembleBeatSheetVideo(input) {
     clipPaths.push(clipPath);
     sceneStart += scene.duration;
   }
-  const listPath = join3(workDir, "concat.txt");
+  const listPath = join2(workDir, "concat.txt");
   const listBody = clipPaths.map((p) => `file '${p.replace(/'/g, `'\\''`)}'`).join("\n");
   await writeFile2(listPath, `${listBody}
 `);
-  const silentPath = join3(workDir, "silent.mp4");
+  const silentPath = join2(workDir, "silent.mp4");
   await runFfmpegOrThrow(
     ffmpegPath,
     [
@@ -1436,17 +1343,17 @@ import { access, mkdir as mkdir5, readFile as readFile4, unlink as unlink4, writ
 import { constants as fsConstants } from "fs";
 import { spawnSync as spawnSync4 } from "child_process";
 import { createHash as createHash3, randomUUID as randomUUID4 } from "crypto";
-import { dirname as dirname4, join as join6 } from "path";
-import { homedir, tmpdir as tmpdir5 } from "os";
-import { createRequire as createRequire3 } from "module";
+import { dirname as dirname3, join as join5 } from "path";
+import { homedir, tmpdir as tmpdir4 } from "os";
+import { createRequire as createRequire2 } from "module";
 import { fileURLToPath } from "url";
 
 // src/video/edge-ssml.ts
 import { createHash as createHash2, randomBytes } from "crypto";
 import { createWriteStream } from "fs";
 import { mkdir as mkdir3, unlink as unlink2 } from "fs/promises";
-import { dirname as dirname2, join as join4 } from "path";
-import { createRequire as createRequire2 } from "module";
+import { dirname, join as join3 } from "path";
+import { createRequire } from "module";
 import { finished } from "stream/promises";
 var EMPHASIS_PHRASES = [
   "slowing down",
@@ -1529,8 +1436,8 @@ function buildEdgeVoiceoverSsml(input) {
   ].join("\n");
 }
 function loadEdgeDeps() {
-  const req = createRequire2(
-    typeof __filename !== "undefined" ? __filename : join4(process.cwd(), "package.json")
+  const req = createRequire(
+    typeof __filename !== "undefined" ? __filename : join3(process.cwd(), "package.json")
   );
   let WebSocket;
   let drm;
@@ -1559,7 +1466,7 @@ async function synthesizeEdgeSsml(ssml, outPath, opts) {
   const outputFormat = (opts == null ? void 0 : opts.outputFormat) || "audio-24khz-48kbitrate-mono-mp3";
   const token = drm.generateSecMsGecToken_V2();
   const chromiumMajor = String(drm.CHROMIUM_FULL_VERSION || "143.0.0.0").split(".")[0] || "143";
-  await mkdir3(dirname2(outPath), { recursive: true });
+  await mkdir3(dirname(outPath), { recursive: true });
   await unlink2(outPath).catch(() => void 0);
   const chunks = [];
   await new Promise((resolve, reject) => {
@@ -1749,8 +1656,8 @@ async function synthesizeViaHskrgPlatform(input) {
 // src/video/voiceover-polish.ts
 import { spawnSync as spawnSync3 } from "child_process";
 import { mkdir as mkdir4, readFile as readFile3, unlink as unlink3, writeFile as writeFile3 } from "fs/promises";
-import { dirname as dirname3, join as join5 } from "path";
-import { tmpdir as tmpdir4 } from "os";
+import { dirname as dirname2, join as join4 } from "path";
+import { tmpdir as tmpdir3 } from "os";
 import { randomUUID as randomUUID3 } from "crypto";
 var VOICEOVER_PLAYBACK_RATE = 1;
 var VOICEOVER_MAX_SILENCE_SECONDS = 0.25;
@@ -1780,10 +1687,10 @@ async function unlinkQuiet(path) {
 async function polishVoiceoverAudio(input) {
   var _a, _b, _c;
   const filter = buildVoiceoverPolishFilter(input.rate);
-  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || join5(tmpdir4(), `hskrg-social-vo-polish-${randomUUID3()}.mp3`);
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || join4(tmpdir3(), `hskrg-social-vo-polish-${randomUUID3()}.mp3`);
   if (!polishEnabled(input.enabled)) {
     if ((_b = input.outPath) == null ? void 0 : _b.trim()) {
-      await mkdir4(dirname3(outPath), { recursive: true });
+      await mkdir4(dirname2(outPath), { recursive: true });
       await unlinkQuiet(outPath);
       await writeFile3(outPath, input.bytes);
     }
@@ -1800,9 +1707,9 @@ async function polishVoiceoverAudio(input) {
   }
   const ffmpegPath = await ensureFfmpegPath();
   const ext = inputExtForMime(input.mimeType);
-  const inPath = join5(tmpdir4(), `hskrg-social-vo-raw-${randomUUID3()}${ext}`);
+  const inPath = join4(tmpdir3(), `hskrg-social-vo-raw-${randomUUID3()}${ext}`);
   await writeFile3(inPath, input.bytes);
-  await mkdir4(dirname3(outPath), { recursive: true });
+  await mkdir4(dirname2(outPath), { recursive: true });
   await unlinkQuiet(outPath);
   const args = [
     "-y",
@@ -1874,20 +1781,20 @@ function mimeForPath(path) {
 function packageRootCandidates() {
   const out = [];
   try {
-    const here = dirname4(fileURLToPath(import_meta.url));
-    out.push(join6(here, ".."), join6(here, "../.."));
+    const here = dirname3(fileURLToPath(import_meta.url));
+    out.push(join5(here, ".."), join5(here, "../.."));
   } catch (e) {
   }
   try {
     const cjsDir = typeof __dirname !== "undefined" ? __dirname : "";
-    if (cjsDir) out.push(join6(cjsDir, ".."), join6(cjsDir, "../.."));
+    if (cjsDir) out.push(join5(cjsDir, ".."), join5(cjsDir, "../.."));
   } catch (e) {
   }
   try {
-    const req = createRequire3(
-      typeof __filename !== "undefined" ? __filename : join6(process.cwd(), "package.json")
+    const req = createRequire2(
+      typeof __filename !== "undefined" ? __filename : join5(process.cwd(), "package.json")
     );
-    out.push(dirname4(req.resolve("@hskrg/social/package.json")));
+    out.push(dirname3(req.resolve("@hskrg/social/package.json")));
   } catch (e) {
   }
   return [...new Set(out)];
@@ -1899,13 +1806,13 @@ function resolveArchiveVoiceoverCandidates(explicit) {
   const useBundled = (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim() === "1" || (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim().toLowerCase() === "true";
   const names = [ROB_ARCHIVE_VOICE_FILENAME, "voice_preview_bobby_g_cwn_clone.mp3"];
   const dirs = useBundled ? [
-    ...packageRootCandidates().map((root) => join6(root, "assets", "voices")),
-    join6(cwd, "vendor", "@hskrg", "social", "assets", "voices"),
-    join6(cwd, "assets", "voices"),
-    join6(home, "hskrg-voice-archive", "previews"),
-    join6(home, "pavilion", "promo-videos", "voices", "elevenlabs-archive", "previews")
+    ...packageRootCandidates().map((root) => join5(root, "assets", "voices")),
+    join5(cwd, "vendor", "@hskrg", "social", "assets", "voices"),
+    join5(cwd, "assets", "voices"),
+    join5(home, "hskrg-voice-archive", "previews"),
+    join5(home, "pavilion", "promo-videos", "voices", "elevenlabs-archive", "previews")
   ] : [];
-  const fromDirs = dirs.flatMap((dir) => names.map((n) => join6(dir, n)));
+  const fromDirs = dirs.flatMap((dir) => names.map((n) => join5(dir, n)));
   return [...new Set([explicit == null ? void 0 : explicit.trim(), envFile, ...fromDirs].filter(Boolean))];
 }
 async function firstReadable(paths) {
@@ -1923,14 +1830,14 @@ async function resolveArchiveVoiceoverPath(explicit) {
 }
 function uniqueVoiceoverOutPath(text) {
   const hash = createHash3("sha1").update(text || "").update(randomUUID4()).digest("hex").slice(0, 12);
-  return join6(tmpdir5(), `hskrg-social-vo-${hash}.mp3`);
+  return join5(tmpdir4(), `hskrg-social-vo-${hash}.mp3`);
 }
 async function loadArchiveVoiceover(outPath, explicit) {
   const src = await resolveArchiveVoiceoverPath(explicit);
   if (!src) return null;
   const bytes = await readFile4(src);
   if (!bytes.length) return null;
-  await mkdir5(dirname4(outPath), { recursive: true });
+  await mkdir5(dirname3(outPath), { recursive: true });
   await writeFile4(outPath, bytes);
   return {
     bytes,
@@ -1944,7 +1851,7 @@ async function loadArchiveVoiceover(outPath, explicit) {
 }
 async function synthesizeEdge(text, voice, rate, pitch, volume, outPath) {
   var _a;
-  await mkdir5(dirname4(outPath), { recursive: true });
+  await mkdir5(dirname3(outPath), { recursive: true });
   await unlink4(outPath).catch(() => void 0);
   try {
     const ssml = buildEdgeVoiceoverSsml({ text, voice, rate, pitch, volume });
@@ -2030,18 +1937,18 @@ async function concatPhrasesWithSilence(parts, outPath) {
   if (!parts.length) return null;
   if (parts.length === 1 && parts[0].pauseAfterMs <= 0) return parts[0].bytes;
   const ffmpegPath = await ensureFfmpegPath();
-  const work = join6(tmpdir5(), `hskrg-vo-pause-${randomUUID4()}`);
+  const work = join5(tmpdir4(), `hskrg-vo-pause-${randomUUID4()}`);
   await mkdir5(work, { recursive: true });
-  const listPath = join6(work, "list.txt");
+  const listPath = join5(work, "list.txt");
   const lines = [];
   try {
     for (let i = 0; i < parts.length; i++) {
-      const phrasePath = join6(work, `p${i}.mp3`);
+      const phrasePath = join5(work, `p${i}.mp3`);
       await writeFile4(phrasePath, parts[i].bytes);
       lines.push(`file '${phrasePath.replace(/'/g, "'\\''")}'`);
       const pauseMs = parts[i].pauseAfterMs;
       if (pauseMs > 0 && i < parts.length - 1) {
-        const silencePath = join6(work, `s${i}.mp3`);
+        const silencePath = join5(work, `s${i}.mp3`);
         const dur = (pauseMs / 1e3).toFixed(3);
         const silence = spawnSync4(
           /*turbopackIgnore: true*/
@@ -2085,7 +1992,7 @@ async function concatPhrasesWithSilence(parts, outPath) {
     return await readFile4(outPath);
   } finally {
     for (const name of ["list.txt", ...parts.map((_, i) => `p${i}.mp3`), ...parts.map((_, i) => `s${i}.mp3`)]) {
-      await unlink4(join6(work, name)).catch(() => void 0);
+      await unlink4(join5(work, name)).catch(() => void 0);
     }
   }
 }
@@ -2103,7 +2010,7 @@ async function synthesizePlatform(text, outPath, opts) {
       allowedVoiceIds: opts == null ? void 0 : opts.allowedVoiceIds
     });
     if (!(result == null ? void 0 : result.bytes.length)) throw new Error("HSKRG platform TTS returned empty audio");
-    await mkdir5(dirname4(outPath), { recursive: true });
+    await mkdir5(dirname3(outPath), { recursive: true });
     await unlink4(outPath).catch(() => void 0);
     await writeFile4(outPath, result.bytes);
     return {
@@ -2148,7 +2055,7 @@ async function synthesizeLocalClone(text, outPath) {
   if (!(bytes == null ? void 0 : bytes.length)) {
     bytes = await fetchLocalCloneBytes(text);
     if (!(bytes == null ? void 0 : bytes.length)) return null;
-    await mkdir5(dirname4(outPath), { recursive: true });
+    await mkdir5(dirname3(outPath), { recursive: true });
     await unlink4(outPath).catch(() => void 0);
     await writeFile4(outPath, bytes);
   }
@@ -2234,15 +2141,15 @@ async function synthesizeVoiceover(input) {
 
 // src/video/render.ts
 import { mkdir as mkdir6, writeFile as writeFile6 } from "fs/promises";
-import { tmpdir as tmpdir7 } from "os";
-import { join as join8 } from "path";
+import { tmpdir as tmpdir6 } from "os";
+import { join as join7 } from "path";
 import { createHash as createHash5, randomUUID as randomUUID5 } from "crypto";
 
 // src/video/cover-frame.ts
 import { spawnSync as spawnSync5 } from "child_process";
 import { mkdtemp, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
-import { tmpdir as tmpdir6 } from "os";
-import { join as join7 } from "path";
+import { tmpdir as tmpdir5 } from "os";
+import { join as join6 } from "path";
 var COVER_SIZES = {
   "youtube-long": { width: 1920, height: 1080 },
   "youtube-short": { width: 1080, height: 1920 },
@@ -2272,10 +2179,10 @@ function coverFrameArgs(input, out, target, atSeconds) {
 }
 async function extractCoverFrame(video, target, atSeconds = 1) {
   const ffmpeg = await ensureFfmpegPath();
-  const dir = await mkdtemp(join7(tmpdir6(), "cover-"));
+  const dir = await mkdtemp(join6(tmpdir5(), "cover-"));
   try {
-    const src = join7(dir, "in.mp4");
-    const out = join7(dir, "cover.jpg");
+    const src = join6(dir, "in.mp4");
+    const out = join6(dir, "cover.jpg");
     await writeFile5(src, video);
     const run = spawnSync5(
       /*turbopackIgnore: true*/
@@ -2462,9 +2369,9 @@ async function interFontFile() {
       const buf = await loadInter();
       if (!buf) return null;
       const { writeFile: writeFile7 } = await import("fs/promises");
-      const { join: join9 } = await import("path");
-      const { tmpdir: tmpdir8 } = await import("os");
-      const path = join9(tmpdir8(), "hskrg-inter-700.ttf");
+      const { join: join8 } = await import("path");
+      const { tmpdir: tmpdir7 } = await import("os");
+      const path = join8(tmpdir7(), "hskrg-inter-700.ttf");
       await writeFile7(path, Buffer.from(buf));
       return path;
     })().catch(() => null);
@@ -2676,7 +2583,17 @@ async function renderSocialVideoOnce(input, log = console.log) {
 }
 async function renderSocialVideo(input) {
   var _a;
-  const result = await renderSocialVideoCore(input);
+  const core = await renderSocialVideoCore(input);
+  let result = core;
+  if (input.shakeCheck !== false) {
+    try {
+      const shake = await measureVideoShakeBytes(core.bytes, { ffmpegPath: await ensureFfmpegPath(), signal: input.signal });
+      shake.at = (/* @__PURE__ */ new Date()).toISOString();
+      if (shake.shaky) console.warn(`social-video: ${input.postId || "draft"} shaky render, jitter ${shake.score} px`);
+      result = __spreadProps(__spreadValues({}, core), { aiMeta: __spreadProps(__spreadValues({}, core.aiMeta), { videoShake: shake }) });
+    } catch (e) {
+    }
+  }
   const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
   if (!target) return result;
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
@@ -2733,9 +2650,9 @@ async function renderSocialVideoCore(input) {
       titleCard
     });
     if (beatScenes == null ? void 0 : beatScenes.length) {
-      const dir = input.workDir || join8(tmpdir7(), `title-${randomUUID5().slice(0, 8)}`);
+      const dir = input.workDir || join7(tmpdir6(), `title-${randomUUID5().slice(0, 8)}`);
       await mkdir6(dir, { recursive: true });
-      const titlePath = join8(dir, "title-card.png");
+      const titlePath = join7(dir, "title-card.png");
       await writeFile6(titlePath, titleCard);
       beatScenes = [
         {
@@ -2943,14 +2860,14 @@ var AURAFLUX_VIDEO_SCENE_REGISTRY = [
 // src/video/conform-video.ts
 async function conformVideo(bytes, action, t, ffmpegPath) {
   const { mkdtemp: mkdtemp2, readFile: readFile6, rm: rm4, writeFile: writeFile7 } = await import("fs/promises");
-  const { tmpdir: tmpdir8 } = await import("os");
-  const { join: join9 } = await import("path");
+  const { tmpdir: tmpdir7 } = await import("os");
+  const { join: join8 } = await import("path");
   const { spawn: spawn2 } = await import("child_process");
   const bin = ffmpegPath || await ensureFfmpegPath();
-  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
+  const dir = await mkdtemp2(join8(tmpdir7(), "conform-"));
   try {
-    const input = join9(dir, "in.mp4");
-    const output = join9(dir, "out.mp4");
+    const input = join8(dir, "in.mp4");
+    const output = join8(dir, "out.mp4");
     await writeFile7(input, bytes);
     await new Promise((resolve, reject) => {
       const p = spawn2(
@@ -2984,6 +2901,7 @@ export {
   DEFAULT_SOCIAL_VOICE_PITCH,
   DEFAULT_SOCIAL_VOICE_RATE,
   HSKRG_PLATFORM_TTS_VOICE_ID,
+  KEN_BURNS_SUPERSAMPLE,
   OVERNIGHT_VIDEO_MAX_FAILURES,
   ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID,
@@ -3007,6 +2925,7 @@ export {
   UNAPPROVED_VIDEO_PREFIX,
   UNAPPROVED_VIDEO_RETENTION_MS,
   VERTICAL_UI_VIEWPORT,
+  VIDEO_SHAKE_MAX_PX,
   VOICEOVER_FADE_IN_SECONDS,
   VOICEOVER_LOUDNORM_I,
   VOICEOVER_MAX_SILENCE_SECONDS,
@@ -3051,6 +2970,7 @@ export {
   extractCoverFrame,
   ffmpegAvailable,
   focusTransformForBox,
+  frameShift,
   headlineFromPost,
   headlineIsGroundedInPost,
   houseVoiceProblem,
@@ -3064,11 +2984,14 @@ export {
   layoutTitleCard,
   logVideoBeatManifest,
   markSocialVideoGenerating,
+  measureVideoShake,
+  measureVideoShakeBytes,
   moveVideoToApprovedPrefix,
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
   padScenesToDuration,
+  parseVideoSize,
   planVideoBeats,
   polishVoiceoverAudio,
   postNeedsVideoGenerate,
@@ -3091,6 +3014,8 @@ export {
   resolveSocialVideoTimeline,
   rewriteVideoUrl,
   scaleCropFilter,
+  shakeFromGrayFrames,
+  shakeFromShifts,
   shortOfferLabel,
   shouldOvernightFillVideoSlots,
   socialVideoDurationIssue,
@@ -3116,6 +3041,7 @@ export {
   videoCtaOverlayText,
   videoCtaPillText,
   videoObjectKey,
+  videoShakeMessage,
   voiceoverFromBeats,
   wrapCtaOverlayLines
 };

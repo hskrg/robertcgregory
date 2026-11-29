@@ -45,12 +45,41 @@ function signInHeading(_brand, audience) {
   if (audience === "customer") return "Sign in to your school";
   return "Sign in";
 }
-function safeReturnTo(raw, fallback = "/") {
-  const value = String(raw || "").trim();
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) {
+var CONTROL_OR_BACKSLASH = /[\u0000-\u001F\u007F\\]/;
+var ENCODED_SLASH_START = /^\/(%2f|%5c)/i;
+var RESOLVE_ORIGIN = "https://return-to.invalid";
+function safeReturnTo(raw, fallback = "/", opts = {}) {
+  const value = String(raw != null ? raw : "").replace(/^ +| +$/g, "");
+  if (!value || CONTROL_OR_BACKSLASH.test(value)) return fallback;
+  if (value.startsWith("//")) return fallback;
+  let origin = RESOLVE_ORIGIN;
+  if (opts.allowedOrigin) {
+    try {
+      origin = new URL(opts.allowedOrigin).origin;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  const absolute = /^https?:\/\//i.test(value);
+  if (!(value.startsWith("/") || absolute && opts.allowedOrigin)) return fallback;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch (e) {
     return fallback;
   }
-  return value;
+  if (CONTROL_OR_BACKSLASH.test(decoded)) return fallback;
+  let parsed;
+  try {
+    parsed = new URL(value, origin);
+  } catch (e) {
+    return fallback;
+  }
+  if (parsed.origin !== origin || parsed.username || parsed.password) return fallback;
+  const path = parsed.pathname + parsed.search + parsed.hash;
+  if (!path.startsWith("/") || path[1] === "/" || path[1] === "\\") return fallback;
+  if (ENCODED_SLASH_START.test(path)) return fallback;
+  return path;
 }
 function loginPath(returnTo, expired = false) {
   const params = new URLSearchParams();

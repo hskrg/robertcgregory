@@ -18,6 +18,7 @@ import {
 import { isStaffOwner } from './owners'
 import { SESSION_COOKIE, sessionCookieOptions, sessionSecret, signSession } from './session'
 import { SIGN_IN_PATH } from './access'
+import { verifyStaffWarpToken, warpHostMatches } from './holdco'
 
 type Env = Record<string, string | undefined>
 
@@ -62,4 +63,20 @@ export function signOut(req: NextRequest): NextResponse {
 /** The shared sign-in screen always shows a password form; RCG Staff is Google only. */
 export function passwordSignIn(req: NextRequest): NextResponse {
   return back(req, 'password')
+}
+
+/**
+ * Holdco switch into RCG Staff: HSKRG's brand-handoff mints a short-lived warp token; this redeems
+ * it into an RCG Staff session. Owners only: a holdco operator not on RCG_STAFF_OWNERS gets no session.
+ */
+export function holdcoAccept(req: NextRequest, env: Env = process.env, now = Date.now()): NextResponse {
+  if (!env.STAFF_WARP_SECRET?.trim() || !sessionSecret(env)) return back(req, 'setup')
+  const payload = verifyStaffWarpToken(req.nextUrl.searchParams.get('t')?.trim() || '', env, now)
+  if (!payload) return back(req, 'state')
+  const host = (req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host).split(',')[0].trim().split(':')[0]
+  if (!warpHostMatches(payload.host, host)) return back(req, 'state')
+  if (!isStaffOwner(payload.email, env)) return back(req, 'owner')
+  const res = NextResponse.redirect(new URL('/staff?holdco=1', req.nextUrl.origin), 303)
+  res.cookies.set(SESSION_COOKIE, signSession(payload.email, now, env), sessionCookieOptions(env))
+  return res
 }

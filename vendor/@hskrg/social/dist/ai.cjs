@@ -802,6 +802,7 @@ __export(ai_exports, {
   CALENDAR_LONG_FORM_MINUTE: () => CALENDAR_LONG_FORM_MINUTE,
   CALENDAR_SLOT_HOUR: () => CALENDAR_SLOT_HOUR,
   CALENDAR_SLOT_MINUTE: () => CALENDAR_SLOT_MINUTE,
+  CAPTION_DEFAULT_STYLE: () => CAPTION_DEFAULT_STYLE,
   CLIENT_SITE_PROOF_IMAGES: () => CLIENT_SITE_PROOF_IMAGES,
   CLIENT_SITE_PROOF_PATH: () => CLIENT_SITE_PROOF_PATH,
   DEFAULT_CADENCE_WINDOW_WEEKS: () => DEFAULT_CADENCE_WINDOW_WEEKS,
@@ -841,6 +842,8 @@ __export(ai_exports, {
   SOCIAL_VISUAL_TYPES: () => SOCIAL_VISUAL_TYPES,
   VIDEO_WINDOW_DAYS: () => VIDEO_WINDOW_DAYS,
   WEAK_CTA_PATTERNS: () => WEAK_CTA_PATTERNS,
+  addCaptionToImageUrl: () => addCaptionToImageUrl,
+  addCaptionToSocialPost: () => addCaptionToSocialPost,
   aiSubjectAllowed: () => aiSubjectAllowed,
   applyChunkToProgress: () => applyChunkToProgress,
   applyClusterLinks: () => applyClusterLinks,
@@ -849,6 +852,7 @@ __export(ai_exports, {
   applyResearchedHashtags: () => applyResearchedHashtags,
   assembleBlogCluster: () => assembleBlogCluster,
   assetAllowed: () => assetAllowed,
+  bandTextColor: () => bandTextColor,
   blockedKeysForBrand: () => blockedKeysForBrand,
   blogFaqJsonLd: () => blogFaqJsonLd,
   blogImageExcludeKey: () => blogImageExcludeKey,
@@ -858,12 +862,16 @@ __export(ai_exports, {
   buildDefaultBeatSheet: () => buildDefaultBeatSheet,
   buildMonthlySprintScorecard: () => buildMonthlySprintScorecard,
   buildSocialWriterSystemPrompt: () => buildSocialWriterSystemPrompt,
+  burnCaptionOnImage: () => burnCaptionOnImage,
   cadenceChannelsEquivalent: () => cadenceChannelsEquivalent,
   cadenceSnapshotForBrand: () => cadenceSnapshotForBrand,
   capabilitiesForBrand: () => capabilitiesForBrand,
   capabilityBrandForWorkspace: () => capabilityBrandForWorkspace,
   capabilityTopic: () => capabilityTopic,
   captionAllowsStaffDeskPortal: () => captionAllowsStaffDeskPortal,
+  captionHeadline: () => captionHeadline,
+  captionRatioFor: () => captionRatioFor,
+  captionedAiMeta: () => captionedAiMeta,
   channelCadencePlan: () => channelCadencePlan,
   channelCadenceSnapshot: () => channelCadenceSnapshot,
   clientSiteProofForDomain: () => clientSiteProofForDomain,
@@ -876,6 +884,7 @@ __export(ai_exports, {
   composeBlogHtml: () => composeBlogHtml,
   composePostImage: () => composePostImage,
   composeSocialPostText: () => composeSocialPostText,
+  contrastRatio: () => contrastRatio,
   countBlogInlineImages: () => countBlogInlineImages,
   countWaitingDrafts: () => countWaitingDrafts,
   detectHashtagPlatform: () => detectHashtagPlatform,
@@ -973,7 +982,10 @@ __export(ai_exports, {
   r2PresignedGetUrl: () => r2PresignedGetUrl,
   r2PutObject: () => r2PutObject,
   redrawPostImage: () => redrawPostImage,
+  refitAiMeta: () => refitAiMeta,
+  refitSocialPostImage: () => refitSocialPostImage,
   repairBlogPost: () => repairBlogPost,
+  replaceSocialPostImage: () => replaceSocialPostImage,
   researchSocialHashtags: () => researchSocialHashtags,
   resolveBrandStyle: () => resolveBrandStyle,
   resolveSecondaryKeywords: () => resolveSecondaryKeywords,
@@ -1017,6 +1029,8 @@ module.exports = __toCommonJS(ai_exports);
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
@@ -1032,6 +1046,7 @@ var __spreadValues2 = (a, b) => {
     }
   return a;
 };
+var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -1241,7 +1256,7 @@ var MODULE_CATALOG = MODULE_DEFINITIONS.map(
 );
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -2013,6 +2028,36 @@ function blogFaqJsonLd(faq) {
     }))
   };
 }
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps2(__spreadValues2({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
@@ -2155,6 +2200,36 @@ var CUSTOMER_MARKETING_ENTITLEMENTS = {
 function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
   return CUSTOMER_MARKETING_ENTITLEMENTS[product].brandLite === "included";
 }
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
   "social",
   "outbound",
@@ -3132,6 +3207,7 @@ function applyGeoHashtagPolicy(tags, opts) {
   return out;
 }
 function applyGeoHashtagsToCaption(text, opts) {
+  if (isGbpChannel(opts.network)) return { text: stripGbpHashtags(String(text || ""), "google_business"), hashtags: [] };
   const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text || "").match(/#[\p{L}\p{N}_]+/gu) || []);
   const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
   const keep = new Set(hashtags.map((t) => t.toLowerCase()));
@@ -3147,10 +3223,22 @@ ${hashtags.join(" ")}`.trim();
 function isGbpChannel(channel) {
   return String(channel || "").toLowerCase().includes("google");
 }
+var URL_TOKEN = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+/giu;
+function outsideUrls(text, fn) {
+  var _a;
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(URL_TOKEN)) {
+    out += fn(text.slice(at, m.index)) + m[0];
+    at = ((_a = m.index) != null ? _a : 0) + m[0].length;
+  }
+  return out + fn(text.slice(at));
+}
+var GBP_HASHTAG = new RegExp("(?<![\\p{L}\\p{N}_&])[#\uFF03](?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu");
 function stripGbpHashtags(text, channel) {
   const src = String(text != null ? text : "");
   if (!isGbpChannel(channel)) return src;
-  return src.replace(new RegExp("(^|[\\s(])#(?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu"), "$1").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  return outsideUrls(src, (part) => part.replace(GBP_HASHTAG, "")).replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
 }
 function brandNameForGeoPolicy(workspaceOrBrand) {
   const id = workspaceOrBrand.toLowerCase();
@@ -5861,6 +5949,30 @@ var CREATIVE_PRESETS = [
 function gbp4x3Enabled(env = process.env) {
   return !/^(0|false|no|off)$/i.test(String(env.SOCIAL_GBP_4X3 || "").trim());
 }
+function creativePresetFor(input) {
+  const byId = (id) => CREATIVE_PRESETS.find((p) => p.id === id) || null;
+  const fmt = String(input.format || "feed");
+  if (input.thumbnail) return input.channel === "youtube" ? byId("youtube-thumbnail") : null;
+  if (input.channel === "linkedin" && input.kind === "image") {
+    return input.linkUrl ? byId("linkedin-link") : byId("linkedin-image");
+  }
+  if (input.channel === "google_business") {
+    if (input.kind !== "image") return null;
+    return gbp4x3Enabled(input.env) ? byId("gbp-photo-4x3") : byId("gbp-photo");
+  }
+  if (input.channel === "youtube") {
+    if (input.kind !== "video") return null;
+    return fmt === "short" ? byId("youtube-short") : byId("youtube-long");
+  }
+  if (input.channel === "instagram") {
+    if (fmt === "story") return input.kind === "video" ? byId("instagram-story-video") : byId("instagram-story-image");
+    if (input.kind === "video") return byId("instagram-reel");
+    return byId("instagram-feed");
+  }
+  if (input.channel === "tiktok") return input.kind === "video" ? byId("tiktok-video") : null;
+  if (input.channel === "facebook") return input.kind === "image" ? byId("facebook-feed") : null;
+  return null;
+}
 function safeBox(preset, width, height) {
   const z = preset.safeZone;
   const x = Math.round(width * z.left);
@@ -5873,6 +5985,127 @@ function logoBox(preset, width, height, markAspect = 1) {
   const h2 = Math.round(w / Math.max(0.2, markAspect));
   const clear = Math.round(h2 * 0.5);
   return { x: box.x + clear, y: box.y + box.h - h2 - clear, w, h: h2 };
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+
+// src/image-overlay.ts
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var OVERLAY_TEXT_MAX = 48;
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+var crcTable = null;
+function crc32(bytes) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c2 = n;
+      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+      crcTable[n] = c2 >>> 0;
+    }
+  }
+  let c = 4294967295;
+  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function latin1(text) {
+  const safe = text.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
+}
+function withPngText(png, key, value) {
+  if (!isPng(png)) return png;
+  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
+  const afterIhdr = 8 + 12 + ihdrLen;
+  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
+  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
+  const chunk = new Uint8Array(12 + data.length);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(type, 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
+  const out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, afterIhdr), 0);
+  out.set(chunk, afterIhdr);
+  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
+  return out;
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h2) => String.fromCharCode(parseInt(h2, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function postOverlayText(overlayText, fallback) {
+  const pick = (raw) => {
+    const text = String(raw || "").replace(/https?:\/\/\S+/g, "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
+    if (!text) return "";
+    const first = text.split(new RegExp("(?<=[.!?])\\s"))[0] || text;
+    if (first.length <= OVERLAY_TEXT_MAX) return first.replace(/[.,;:]+$/, "");
+    const words2 = first.split(" ");
+    let out = "";
+    for (const w of words2) {
+      if ((out ? `${out} ${w}` : w).length > OVERLAY_TEXT_MAX) break;
+      out = out ? `${out} ${w}` : w;
+    }
+    return (out || first.slice(0, OVERLAY_TEXT_MAX)).replace(/[.,;:!?-]+$/, "");
+  };
+  return pick(overlayText) || pick(fallback);
 }
 
 // src/ai/image.ts
@@ -5887,6 +6120,22 @@ var HEX = /^#[0-9a-f]{6}$/i;
 function readableOn(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111827" : "#ffffff";
+}
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastRatio(a, b) {
+  if (!HEX.test(a) || !HEX.test(b)) return 1;
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+function bandTextColor(band, text) {
+  if (contrastRatio(band, text) >= 4.5) return text;
+  return contrastRatio(band, "#ffffff") >= contrastRatio(band, "#111827") ? "#ffffff" : "#111827";
 }
 function resolveBrandStyle(kit, fallback) {
   var _a, _b, _c, _d, _e, _f;
@@ -5954,7 +6203,7 @@ function fitHeadlineBand(input) {
   let fontSize = Math.round(
     input.width * (chars <= 16 ? 0.085 : chars <= 28 ? 0.062 : chars <= 44 ? 0.048 : chars <= 58 ? 0.04 : 0.034)
   );
-  const minFont = Math.max(28, Math.round(input.width * 0.026));
+  const minFont = Math.max(40, Math.round(input.width * 0.04));
   const lineHeight = 1.12;
   const avgChar = 0.58;
   for (let i = 0; i < 16; i++) {
@@ -5990,8 +6239,11 @@ async function composePostImage(input) {
   const src = `data:${input.sceneMime};base64,${input.scene.toString("base64")}`;
   const fit = input.fit || "cover";
   const objectPosition = input.objectPosition || (fit === "cover" ? "center top" : "center");
-  const mediaH = height - band;
+  const topInset = input.headline && input.ratio === "9:16" ? Math.round(height * SHORT_FORM_SAFE_ZONE.top) : 0;
+  const mediaH = height - band - topInset;
+  const headColor = bandTextColor(input.style.primary, input.style.text);
   const children = [];
+  if (topInset) children.push(h("div", { style: { height: topInset, flexShrink: 0, display: "flex" } }));
   if (input.headline) {
     children.push(
       h(
@@ -6025,7 +6277,7 @@ async function composePostImage(input) {
                 fontSize,
                 fontWeight: 800,
                 lineHeight: 1.12,
-                color: input.style.text,
+                color: headColor,
                 fontFamily: "Brand",
                 maxWidth: layout.textMaxWidth,
                 textWrap: "balance"
@@ -6143,7 +6395,9 @@ async function composePostImage(input) {
     fonts: font ? [{ name: "Brand", data: font, weight: 800, style: "normal" }] : []
   });
   const png = new import_resvg_js.Resvg(svg, { fitTo: { mode: "original" } }).render().asPng();
-  return { bytes: Buffer.from(png), width, height, logo: logoRect };
+  let marked = input.headline ? withPngText(png, OVERLAY_PNG_KEY, JSON.stringify({ text: input.headline })) : png;
+  marked = withPngText(marked, FIT_PNG_KEY, JSON.stringify({ fit, ratio: input.ratio, screenshot: Boolean(input.screenshot) }));
+  return { bytes: Buffer.from(marked), width, height, logo: logoRect, overlayText: input.headline || null };
 }
 var TEXTY = /\b(text|overlay|headline|font|typography|caption|words?|letters?|reads|title|slogan|logo|tagline|label)\b/i;
 var DEVICE_SURFACE = /\b(screen|screens|monitor|monitors|laptop|laptops|desktop|desktops|tablet|tablets|iphone|android|phone|phones|smartphone|smartphones|keyboard|keyboards|dashboard|dashboards|ui|interface|interfaces|display|displays|signage|poster|posters|billboard|billboards|whiteboard|whiteboards|chalkboard|chalkboards|neon)\b/i;
@@ -6312,7 +6566,7 @@ async function generateBlogScene(cfg, input) {
   }
   return { ok: false, error: errors[0] || "Image generation failed." };
 }
-async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layout) {
+async function composeAndStore(cfg, store2, scene, sceneMime, visual, style, layout) {
   let post;
   try {
     post = await composePostImage({
@@ -6323,14 +6577,15 @@ async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layo
       style,
       fit: layout.fit,
       objectPosition: layout.objectPosition,
+      screenshot: layout.screenshot,
       logo: cfg.logo,
       fetch: cfg.fetch
     });
   } catch (err) {
     return { ok: false, error: `Image could not be rendered. ${err instanceof Error ? err.message : ""}`.trim() };
   }
-  return stored(
-    await store({
+  const saved = stored(
+    await store2({
       filename: `post-${Date.now()}.png`,
       mimeType: "image/png",
       bytes: post.bytes,
@@ -6339,10 +6594,11 @@ async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layo
     }),
     "Image was made but could not be stored."
   );
+  return saved.ok ? __spreadProps(__spreadValues({}, saved), { overlayText: post.overlayText }) : saved;
 }
 async function generatePostImage(cfg, input) {
   var _a, _b;
-  const { visual, style, store } = input;
+  const { visual, style, store: store2 } = input;
   const sources = ((_a = input.imageSources) == null ? void 0 : _a.length) ? new Set(input.imageSources) : null;
   const siteScene = input.siteScene && (!sources || sources.has("screenshots") || sources.has("gallery")) ? input.siteScene : null;
   const fit = input.fit || "cover";
@@ -6360,19 +6616,29 @@ async function generatePostImage(cfg, input) {
         visual: "",
         source: "site"
       };
-      const saved2 = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, frameStyle, {
-        headline: null,
-        fit: "cover",
-        objectPosition: "center"
+      const headline = videoStill ? null : postOverlayText(visual.overlayText, input.overlayFallback) || null;
+      let saved2 = await composeAndStore(cfg, store2, siteScene.bytes, siteScene.mime, visual, frameStyle, {
+        headline,
+        fit: "frame",
+        objectPosition: "center",
+        screenshot: true
       });
+      if (!saved2.ok && headline && /brand font/i.test(saved2.error)) {
+        saved2 = await composeAndStore(cfg, store2, siteScene.bytes, siteScene.mime, visual, frameStyle, {
+          headline: null,
+          fit: "frame",
+          objectPosition: "center",
+          screenshot: true
+        });
+      }
       return saved2.ok ? __spreadProps(__spreadValues({}, saved2), { model: "site", source: "site", sourceUrl: siteScene.url }) : saved2;
     }
     if (!cfg.openaiKey) return { ok: false, error: "OPENAI_API_KEY is not set." };
     if (!style) {
       return { ok: false, error: "The brand kit has no colors. Add brand colors to the kit to render on-brand images." };
     }
-    const saved = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, style, {
-      headline: visual.overlayText,
+    const saved = await composeAndStore(cfg, store2, siteScene.bytes, siteScene.mime, visual, style, {
+      headline: postOverlayText(visual.overlayText, input.overlayFallback) || null,
       fit: "cover",
       objectPosition: "center"
     });
@@ -6410,8 +6676,8 @@ async function generatePostImage(cfg, input) {
         errors.push(`${model} attempt ${attempt + 1}: blank glowing screen facing camera`);
         continue;
       }
-      const saved = await composeAndStore(cfg, store, scene.bytes, scene.mime, visual, style, {
-        headline: videoStill ? null : visual.overlayText,
+      const saved = await composeAndStore(cfg, store2, scene.bytes, scene.mime, visual, style, {
+        headline: videoStill ? null : postOverlayText(visual.overlayText, input.overlayFallback) || null,
         fit,
         // Cover: prefer top so heads stay in frame. Contain: never crops.
         objectPosition: fit === "cover" ? "center top" : "center"
@@ -6420,7 +6686,7 @@ async function generatePostImage(cfg, input) {
     }
   }
   if (videoStill && lastScene) {
-    const saved = await composeAndStore(cfg, store, lastScene.bytes, lastScene.mime, visual, style, {
+    const saved = await composeAndStore(cfg, store2, lastScene.bytes, lastScene.mime, visual, style, {
       headline: null,
       fit,
       objectPosition: fit === "cover" ? "center top" : "center"
@@ -7431,8 +7697,11 @@ function runMonthlySocialSprintPlan(opts) {
   };
 }
 
-// src/ai/index.ts
-init_feature_proof();
+// src/ai/draft.ts
+init_pavilion_marketing_ban();
+
+// src/ai/media-pick.ts
+var import_node_crypto = require("crypto");
 
 // src/ai/media-ledger.ts
 var EXCLUSIVE_ACCOUNT_SOURCES = ["creator_peaks"];
@@ -7497,7 +7766,6 @@ function pickSource(network, available, rand = Math.random(), weights, targetSha
 }
 
 // src/ai/media-pick.ts
-var import_node_crypto = require("crypto");
 function hashAssetKey(bytes) {
   return `sha256:${(0, import_node_crypto.createHash)("sha256").update(bytes).digest("hex")}`;
 }
@@ -7544,12 +7812,7 @@ async function pickMedia(input) {
   return { source: "ai", asset: ai && ok(ai) ? ai : null };
 }
 
-// src/ai/index.ts
-init_client_site_proof();
-init_gallery_catalog();
-
 // src/ai/draft.ts
-init_pavilion_marketing_ban();
 function networkDisplayName(network) {
   const n = network.trim().toLowerCase();
   if (n === "linkedin" || n.includes("linkedin")) return "LinkedIn";
@@ -7671,11 +7934,11 @@ async function draftAiPost(cfg, input) {
   }
   const linkedin = (input.network || "").toLowerCase().includes("linkedin");
   let aiBytes = null;
-  const store = async (file) => {
+  const store2 = async (file) => {
     if (!siteScene) aiBytes = file.bytes;
     return input.store(file);
   };
-  const image = siteScene || input.aiImages === true || linkedin && input.aiImages !== false ? await generatePostImage(cfg, { visual: draft.visual, style, store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources }) : {
+  const image = siteScene || input.aiImages === true || linkedin && input.aiImages !== false ? await generatePostImage(cfg, { visual: draft.visual, style, store: store2, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources, overlayFallback: draft.hook }) : {
     ok: false,
     error: "No real site screenshot fits this post. Pick a gallery image, or opt in to AI images."
   };
@@ -7699,6 +7962,8 @@ async function draftAiPost(cfg, input) {
       imageSource: image.ok ? image.source : null,
       imageSourceUrl: image.ok ? image.sourceUrl : null,
       imageError: image.ok ? null : image.error,
+      // PLAT-548: the on-screen caption burned into this image (Approve checks it).
+      imageOverlay: image.ok && image.overlayText ? { text: image.overlayText, url: image.url } : null,
       needsImage: image.ok ? false : true,
       syntheticMedia: image.ok && image.source === "ai"
     }, mediaUse ? { mediaUse } : {}), {
@@ -7744,7 +8009,7 @@ async function redrawPostImage(cfg, input) {
     } catch (e) {
       return { ok: false, error: "Could not download the gallery image." };
     }
-    const out = await generatePostImage(cfg, { visual: input.meta.post.visual, style, store: input.store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources });
+    const out = await generatePostImage(cfg, { visual: input.meta.post.visual, style, store: input.store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources, overlayFallback: input.meta.post.hook });
     if (!out.ok) return out;
     return __spreadProps(__spreadValues({}, out), { source: "gallery", sourceUrl: url });
   }
@@ -7771,9 +8036,309 @@ async function redrawPostImage(cfg, input) {
     // Redraw after text-stuck Fill: escalate no-text / strip devices from attempt 1.
     preferSafeScene: input.source === "ai",
     visualStyle: input.visualStyle,
-    imageSources: input.imageSources
+    imageSources: input.imageSources,
+    overlayFallback: input.meta.post.hook
   });
 }
+
+// src/ai/add-caption.ts
+var CAPTION_DEFAULT_STYLE = {
+  primary: "#0f172a",
+  secondary: "#1e293b",
+  accent: "#38bdf8",
+  text: "#ffffff",
+  font: "Inter",
+  visual: "",
+  source: "site"
+};
+function captionHeadline(raw) {
+  return postOverlayText(String(raw || "").replace(/\s+/g, " ").trim());
+}
+function captionRatioFor(channel, format, linkUrl) {
+  const ratio = preferredAspectForNetwork(channel, { format, linkUrl });
+  return POST_CANVAS[ratio] ? ratio : "1:1";
+}
+async function burnCaptionOnImage(input) {
+  const headline = captionHeadline(input.headline);
+  if (!headline) return { ok: false, error: `Type a caption (up to ${OVERLAY_TEXT_MAX} characters).` };
+  if (!input.image.length) return { ok: false, error: "The image is empty." };
+  try {
+    const out = await composePostImage({
+      scene: input.image,
+      sceneMime: input.mime,
+      headline,
+      ratio: input.ratio,
+      style: input.style || CAPTION_DEFAULT_STYLE,
+      fit: input.fit || "cover",
+      objectPosition: "center",
+      fetch: input.fetch
+    });
+    return { ok: true, bytes: out.bytes, width: out.width, height: out.height, overlayText: headline, ratio: input.ratio };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: /brand font/i.test(msg) ? "Could not load the brand font. Try Add caption again." : `Caption could not be drawn. ${msg}`.trim() };
+  }
+}
+async function download(url, fetchImpl) {
+  if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
+  try {
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) return { error: "Could not download the image." };
+    const mime = (res.headers.get("content-type") || "").split(";")[0].trim() || "image/png";
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (!bytes.length) return { error: "Could not download the image." };
+    if (!mime.startsWith("image/")) return { error: "That link is not an image." };
+    return { bytes, mime };
+  } catch (e) {
+    return { error: "Could not download the image." };
+  }
+}
+async function addCaptionToImageUrl(cfg, input) {
+  var _a;
+  const fetchImpl = cfg.fetch || fetch;
+  const got = await download(input.imageUrl.trim(), fetchImpl);
+  if ("error" in got) return { ok: false, error: got.error };
+  const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const burned = await burnCaptionOnImage({
+    image: got.bytes,
+    mime: got.mime,
+    headline: input.headline,
+    ratio: captionRatioFor(input.channel, input.format, input.linkUrl),
+    style,
+    fit: input.fit,
+    fetch: cfg.fetch
+  });
+  if (!burned.ok) return burned;
+  if (input.preview) {
+    return {
+      ok: true,
+      overlayText: burned.overlayText,
+      width: burned.width,
+      height: burned.height,
+      previewDataUrl: `data:image/png;base64,${burned.bytes.toString("base64")}`
+    };
+  }
+  if (!input.store) return { ok: false, error: "This workspace has no image storage for captions." };
+  const saved = await input.store({
+    filename: `caption-${Date.now()}.png`,
+    mimeType: "image/png",
+    bytes: burned.bytes,
+    width: burned.width,
+    height: burned.height
+  });
+  if (!saved.ok) return { ok: false, error: saved.error || "The captioned image could not be stored." };
+  return { ok: true, overlayText: burned.overlayText, url: saved.url, assetId: saved.id, width: burned.width, height: burned.height };
+}
+function captionedAiMeta(aiMeta, input) {
+  const meta = __spreadValues({}, aiMeta || {});
+  const firstOriginal = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl ? meta.imageOriginalUrl : input.originalUrl;
+  meta.imageOverlay = { text: input.text, url: input.url };
+  meta.imageOriginalUrl = firstOriginal;
+  meta.imageCaptionedAt = (/* @__PURE__ */ new Date()).toISOString();
+  return meta;
+}
+async function addCaptionToSocialPost(cfg, input) {
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  if (!post) return { ok: false, error: "Post not found." };
+  if (!["draft", "failed"].includes(post.status)) return { ok: false, error: "Only a draft or failed post can get a caption. Edit an approved post back to draft first." };
+  const from = (input.imageUrl || post.imageUrls[0] || "").trim();
+  if (!from || !post.imageUrls.includes(from)) return { ok: false, error: "That image is not on this post." };
+  const out = await addCaptionToImageUrl(cfg, {
+    imageUrl: from,
+    headline: input.headline,
+    channel: post.channel,
+    format: post.format,
+    linkUrl: post.linkUrl,
+    kit: input.kit,
+    styleFallback: input.styleFallback,
+    style: input.style,
+    fit: input.fit,
+    store: input.store,
+    preview: input.preview
+  });
+  if (!out.ok || input.preview || !out.url) return out;
+  const meta = captionedAiMeta(post.aiMeta, { text: out.overlayText, url: out.url, originalUrl: from });
+  if (!await input.desk.captionSocialPostImage(input.workspaceId, input.postId, from, out.url, meta)) {
+    return { ok: false, error: "That post changed while the caption was added. Reload and try again." };
+  }
+  return out;
+}
+
+// src/media-conform.ts
+function exactSizes(t) {
+  return [{ width: t.width, height: t.height }, ...t.accept || []];
+}
+function socialChannelOf(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  if (n === "instagram" || n === "linkedin" || n === "youtube" || n === "tiktok") return n;
+  return null;
+}
+function staffNetworks(channelId) {
+  return String(channelId || "").split("+").map((s) => s.trim()).filter(Boolean);
+}
+function presetsFor(input) {
+  const out = [];
+  for (const network of staffNetworks(input.channel)) {
+    const channel = socialChannelOf(network);
+    if (!channel) continue;
+    const preset = creativePresetFor({ channel, format: input.format, kind: input.kind, linkUrl: input.linkUrl, env: input.env });
+    if (preset && preset.verified !== false && !out.includes(preset)) out.push(preset);
+  }
+  return out;
+}
+function conformTargetFor(input) {
+  const presets = presetsFor(input);
+  if (!presets.length) return { ok: true, target: null, presets };
+  const sizes = (p) => exactSizes(p);
+  const key = (s) => `${s.width}x${s.height}`;
+  let shared = sizes(presets[0]);
+  for (const p of presets.slice(1)) {
+    const keys = new Set(sizes(p).map(key));
+    shared = shared.filter((s) => keys.has(key(s)));
+  }
+  if (!shared.length) {
+    const each = presets.map((p) => `${p.label} ${p.width}x${p.height}`).join(", ");
+    return {
+      ok: false,
+      presets,
+      error: `These channels need different exact sizes (${each}). Split the post into one per channel so each file can match.`
+    };
+  }
+  const preferred = presets.map((p) => ({ width: p.width, height: p.height })).find((s) => shared.some((x) => key(x) === key(s))) || shared[0];
+  const label = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
+  return {
+    ok: true,
+    presets,
+    target: {
+      kind: input.kind,
+      width: preferred.width,
+      height: preferred.height,
+      label,
+      accept: shared.filter((s) => key(s) !== key(preferred))
+    }
+  };
+}
+function strictSizeProblem(measured, target) {
+  if (!target) return null;
+  if (exactSizes(target).some((s) => s.width === measured.width && s.height === measured.height)) return null;
+  return `${target.label} must be exactly ${target.width}x${target.height}. The attached file is ${measured.width}x${measured.height}. Use Conform in Write or upload it again so Staff conforms it.`;
+}
+var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+
+// src/ai/refit.ts
+var REFIT_STATUSES = ["draft", "failed", "scheduled"];
+async function download2(url, fetchImpl) {
+  if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
+  try {
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) return { error: `Could not download the image (${res.status}).` };
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (!bytes.length) return { error: "The image is empty." };
+    const size = imageSizeFromBytes(bytes);
+    if (!size) return { error: "That file is not a PNG, JPEG, WebP or GIF image." };
+    return { bytes, mime: size.mime };
+  } catch (e) {
+    return { error: "Could not download the image." };
+  }
+}
+function checkPost(post, imageUrl) {
+  if (!post) return { error: "Post not found." };
+  if (!REFIT_STATUSES.includes(post.status)) return { error: "Only a draft, scheduled or failed post can be refit. Published posts stay as they are." };
+  if (post.videoUrl) return { error: "This post is a video. Refit is for stills." };
+  const meta = post.aiMeta || {};
+  if (typeof meta.bufferPostId === "string" && meta.bufferPostId) {
+    return { error: "Buffer already holds this post, so its image cannot be swapped here. Change it in Buffer." };
+  }
+  const from = (imageUrl || post.imageUrls[0] || "").trim();
+  if (!from || !post.imageUrls.includes(from)) return { error: "That image is not on this post." };
+  return { from };
+}
+function targetFor(post) {
+  const t = conformTargetFor({ channel: post.channel, format: post.format === "carousel" ? "feed" : post.format, kind: "image", linkUrl: post.linkUrl || null });
+  return t.ok ? t.target : null;
+}
+function refitAiMeta(aiMeta, input) {
+  const meta = __spreadValues({}, aiMeta || {});
+  if (!(typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl)) meta.imageOriginalUrl = input.originalUrl;
+  meta.imageFit = { url: input.url, fit: input.fit, at: (/* @__PURE__ */ new Date()).toISOString() };
+  if (input.overlayText) meta.imageOverlay = { text: input.overlayText, url: input.url };
+  else delete meta.imageOverlay;
+  return meta;
+}
+async function refitSocialPostImage(cfg, input) {
+  var _a, _b;
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post, input.imageUrl);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const meta = p.aiMeta || {};
+  const source = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl || typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl) && meta.imageSourceUrl || checked.from;
+  const fetchImpl = cfg.fetch || fetch;
+  let got = await download2(source, fetchImpl);
+  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl);
+  if ("error" in got) return { ok: false, error: got.error };
+  const stamp = meta.imageOverlay;
+  const draft = meta.post;
+  const headline = (stamp == null ? void 0 : stamp.url) === checked.from && stamp.text || postOverlayText((_a = draft == null ? void 0 : draft.visual) == null ? void 0 : _a.overlayText, (draft == null ? void 0 : draft.hook) || p.caption.split("\n").find((l) => l.trim()) || "") || null;
+  const style = (_b = input.style) != null ? _b : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const ratio = captionRatioFor(p.channel, p.format, p.linkUrl);
+  let composed;
+  try {
+    composed = await composePostImage({
+      scene: got.bytes,
+      sceneMime: got.mime,
+      headline,
+      ratio,
+      style: style || CAPTION_DEFAULT_STYLE,
+      fit: "frame",
+      objectPosition: "center",
+      screenshot: true,
+      fetch: cfg.fetch
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: /brand font/i.test(msg) ? "Could not load the brand font. Try Refit again." : `Refit could not draw the image. ${msg}`.trim() };
+  }
+  const sizeProblem = strictSizeProblem({ width: composed.width, height: composed.height }, targetFor(p));
+  if (sizeProblem) return { ok: false, error: `Refit made ${composed.width}x${composed.height}, which this channel does not take. ${sizeProblem}` };
+  const saved = await input.store({ filename: `refit-${Date.now()}.png`, mimeType: "image/png", bytes: composed.bytes, width: composed.width, height: composed.height });
+  if (!saved.ok) return { ok: false, error: saved.error || "The refit image could not be stored." };
+  const nextMeta = refitAiMeta(meta, { url: saved.url, originalUrl: checked.from, fit: "frame", overlayText: composed.overlayText });
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, saved.url, nextMeta)) {
+    return { ok: false, error: "That post changed while it was refit (published, publishing, or handed to Buffer). Reload and check it." };
+  }
+  return { ok: true, url: saved.url, width: composed.width, height: composed.height, note: `Refit to ${composed.width}x${composed.height}, framed (nothing cropped). Time, copy and status unchanged.` };
+}
+async function replaceSocialPostImage(cfg, input) {
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post, input.imageUrl);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const newUrl = input.newUrl.trim();
+  if (!/^https:\/\//i.test(newUrl)) return { ok: false, error: "Upload the new image first; it needs a public https URL." };
+  const got = await download2(newUrl, cfg.fetch || fetch);
+  if ("error" in got) return { ok: false, error: got.error };
+  const size = imageSizeFromBytes(got.bytes);
+  const sizeProblem = strictSizeProblem(size, targetFor(p));
+  if (sizeProblem) return { ok: false, error: sizeProblem.replace(/ Use Conform.*$/, " Make the file at that size, or use Refit to platform canvas.") };
+  const overlay = readPngText(got.bytes, OVERLAY_PNG_KEY);
+  const fitMark = readPngText(got.bytes, FIT_PNG_KEY);
+  const overlayText = overlay ? String(JSON.parse(overlay).text || "") || null : null;
+  const fit = fitMark && JSON.parse(fitMark).fit === "cover" ? "cover" : "operator";
+  if (fit === "cover") return { ok: false, error: "That file is a cover-cropped screenshot. Use Refit to platform canvas instead." };
+  const nextMeta = refitAiMeta(p.aiMeta, { url: newUrl, originalUrl: checked.from, fit: "operator", overlayText });
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, newUrl, nextMeta)) {
+    return { ok: false, error: "That post changed while the image was replaced. Reload and check it." };
+  }
+  return { ok: true, url: newUrl, width: size.width, height: size.height, note: `Replaced with ${size.width}x${size.height} as is. Time, copy and status unchanged.` };
+}
+
+// src/ai/index.ts
+init_feature_proof();
+init_client_site_proof();
+init_gallery_catalog();
 
 // src/ai/r2.ts
 var import_node_crypto2 = require("crypto");
@@ -7988,6 +8553,7 @@ function needsGalleryConfirm(meta, opts) {
   CALENDAR_LONG_FORM_MINUTE,
   CALENDAR_SLOT_HOUR,
   CALENDAR_SLOT_MINUTE,
+  CAPTION_DEFAULT_STYLE,
   CLIENT_SITE_PROOF_IMAGES,
   CLIENT_SITE_PROOF_PATH,
   DEFAULT_CADENCE_WINDOW_WEEKS,
@@ -8027,6 +8593,8 @@ function needsGalleryConfirm(meta, opts) {
   SOCIAL_VISUAL_TYPES,
   VIDEO_WINDOW_DAYS,
   WEAK_CTA_PATTERNS,
+  addCaptionToImageUrl,
+  addCaptionToSocialPost,
   aiSubjectAllowed,
   applyChunkToProgress,
   applyClusterLinks,
@@ -8035,6 +8603,7 @@ function needsGalleryConfirm(meta, opts) {
   applyResearchedHashtags,
   assembleBlogCluster,
   assetAllowed,
+  bandTextColor,
   blockedKeysForBrand,
   blogFaqJsonLd,
   blogImageExcludeKey,
@@ -8044,12 +8613,16 @@ function needsGalleryConfirm(meta, opts) {
   buildDefaultBeatSheet,
   buildMonthlySprintScorecard,
   buildSocialWriterSystemPrompt,
+  burnCaptionOnImage,
   cadenceChannelsEquivalent,
   cadenceSnapshotForBrand,
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
   capabilityTopic,
   captionAllowsStaffDeskPortal,
+  captionHeadline,
+  captionRatioFor,
+  captionedAiMeta,
   channelCadencePlan,
   channelCadenceSnapshot,
   clientSiteProofForDomain,
@@ -8062,6 +8635,7 @@ function needsGalleryConfirm(meta, opts) {
   composeBlogHtml,
   composePostImage,
   composeSocialPostText,
+  contrastRatio,
   countBlogInlineImages,
   countWaitingDrafts,
   detectHashtagPlatform,
@@ -8159,7 +8733,10 @@ function needsGalleryConfirm(meta, opts) {
   r2PresignedGetUrl,
   r2PutObject,
   redrawPostImage,
+  refitAiMeta,
+  refitSocialPostImage,
   repairBlogPost,
+  replaceSocialPostImage,
   researchSocialHashtags,
   resolveBrandStyle,
   resolveSecondaryKeywords,

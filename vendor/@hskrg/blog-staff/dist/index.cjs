@@ -187,6 +187,8 @@ module.exports = __toCommonJS(src_exports);
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
@@ -202,6 +204,7 @@ var __spreadValues2 = (a, b) => {
     }
   return a;
 };
+var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -411,7 +414,7 @@ var MODULE_CATALOG = MODULE_DEFINITIONS.map(
 );
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -767,6 +770,36 @@ function isBlogInternalTarget(href, ctx) {
   if (offers.length) return offers.some((offer) => pathMatchesOffer(normalized, offer));
   return pathMatchesOffer(normalized, "/pricing") || pathMatchesOffer(normalized, "/product") || pathMatchesOffer(normalized, "/solutions/pto-pta");
 }
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s2 = g[STORE_KEY];
+  if (!s2) {
+    s2 = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s2;
+  }
+  return s2;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p2) {
+  return __spreadProps2(__spreadValues2({}, p2), {
+    id: cleanId(p2.id),
+    aliases: (p2.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p2.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p2.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
@@ -889,6 +922,36 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p2) => p2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p2) => p2.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p2 of scorecardClients(clients)) if (!ids.includes(p2.id)) ids.push(p2.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a3;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a3 = resolveClientOrgs(clients).find((p2) => p2.id === orgId)) == null ? void 0 : _a3.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key2 of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key2];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
 var ORDER_BILLING_EVENTS = [
@@ -22601,7 +22664,7 @@ function createTokenizer(parser, initialize, from) {
       function handleConstruct(construct) {
         return start;
         function start(code4) {
-          info = store();
+          info = store2();
           currentConstruct = construct;
           if (!construct.partial) {
             context.currentConstruct = construct;
@@ -22646,7 +22709,7 @@ function createTokenizer(parser, initialize, from) {
       context.events = construct.resolveTo(context.events, context);
     }
   }
-  function store() {
+  function store2() {
     const startPoint = now();
     const startPrevious = context.previous;
     const startCurrentConstruct = context.currentConstruct;

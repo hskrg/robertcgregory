@@ -1,5 +1,6 @@
 import {
   CONFORM_PRESET_IDS,
+  channelSurface,
   conformImageBytes,
   conformImageForChannel,
   conformPlan,
@@ -7,15 +8,12 @@ import {
   describeMeasured,
   ffmpegConformArgs,
   ffmpegConformFilter,
+  pageRouteCapabilityTitles,
   socialChannelOf,
   staffMediaSpecs,
   staffNetworks,
   strictSizeProblem
-} from "./chunk-J6MUDB7G.js";
-import {
-  channelSurface,
-  pageRouteCapabilityTitles
-} from "./chunk-3URDGMBJ.js";
+} from "./chunk-B2IRFJMP.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -64,7 +62,9 @@ import {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
+  YOUTUBE_PLATFORM_TITLE_MAX,
   accountNeedsReconnect,
+  allowlistAlertBrand,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferPollNodes,
@@ -102,6 +102,7 @@ import {
   buildDeskEvent,
   canManageBufferConnection,
   captionOverlap,
+  captionTitleLine,
   checkSocialAllowlist,
   claimBufferSend,
   classifyBufferRemote,
@@ -162,9 +163,11 @@ import {
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
   planPastDueCatchUp,
+  prePublishCheck,
   publishFailureInfo,
   raiseSocialAlert,
   readPublishLog,
+  readSocialPrePublishHold,
   reconnectDueNotification,
   redactDeskMeta,
   redactDeskSecrets,
@@ -184,7 +187,10 @@ import {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialFixFieldFor,
+  socialHoldReason,
   socialNetworkLabel,
+  socialPrePublishHold,
   socialVideoQuietHours,
   sqlSocialAlertStore,
   toCatchUpQueuePost,
@@ -193,12 +199,42 @@ import {
   verifyOnDeskOpen,
   verifyTarget,
   visibleBufferChannels,
+  withCaptionTitleLine,
   withPublishLog,
   withoutBufferOwnedConnections,
-  withoutBufferOwnedRows
-} from "./chunk-HCW3DN6S.js";
+  withoutBufferOwnedRows,
+  youtubeCaptionTitleProblem,
+  youtubeTitleCount
+} from "./chunk-IZIWCQEK.js";
 import {
+  FIT_PNG_KEY,
+  IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING,
+  OVERLAY_PNG_KEY,
+  OVERLAY_TEXT_MAX,
+  STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE,
+  imageOverlayFromMeta,
+  isScreenshotStill,
+  isTextImagePost,
+  postOverlayText,
+  readPngText,
+  readStillFit,
+  stillFramingProblem,
+  withPngText
+} from "./chunk-OOHGDEQB.js";
+import {
+  VIDEO_SHAKE_MAX_PX,
+  videoShakeFor,
+  videoShakeMessage
+} from "./chunk-4YJTYG4G.js";
+import {
+  CREATIVE_OUTPUT_SAR,
+  CREATIVE_PRESETS,
   DEMO_SOCIAL_WORKSPACES,
+  FEED_SAFE_ZONE,
+  GBP_SQUARE_SAFE_ZONE,
+  SHORT_FORM_SAFE_ZONE,
   SOCIAL_CHANNEL_RULES,
   SOCIAL_MAX_ATTEMPTS,
   UNPUBLISHED_SOCIAL_WORKSPACES,
@@ -206,12 +242,33 @@ import {
   YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_TITLE_MAX,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  approveCreativeProblems,
+  brandNameForGeoPolicy,
+  bufferCreativeProblem,
+  creativeCheckMessage,
+  creativePresetFor,
   draftYoutubeSeo,
   findYoutubeInternalPageName,
+  gbp4x3Enabled,
+  gbpHashtagMessage,
+  gbpHashtagsLeft,
+  gbpSendText,
+  geoHashtagPolicyForBrand,
+  imageSizeFromBytes,
   isDemoSocialWorkspace,
   isForcedHandPostChannel,
+  isGbpChannel,
+  isLocationHashtag,
+  logoBox,
+  probeRemoteMedia,
+  publishCreativeProblems,
   replaceYoutubeDescriptionHook,
+  safeBox,
   socialRetryDelayMinutes,
+  stripGbpHashtags,
+  validateCreative,
   validateSocialPost,
   withSocialUtm,
   youtubeCategoryId,
@@ -220,32 +277,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-HC5KSW2D.js";
-import {
-  CREATIVE_OUTPUT_SAR,
-  CREATIVE_PRESETS,
-  FEED_SAFE_ZONE,
-  GBP_SQUARE_SAFE_ZONE,
-  SHORT_FORM_SAFE_ZONE,
-  applyGeoHashtagPolicy,
-  applyGeoHashtagsToCaption,
-  approveCreativeProblems,
-  brandNameForGeoPolicy,
-  bufferCreativeProblem,
-  creativeCheckMessage,
-  creativePresetFor,
-  gbp4x3Enabled,
-  geoHashtagPolicyForBrand,
-  imageSizeFromBytes,
-  isGbpChannel,
-  isLocationHashtag,
-  logoBox,
-  probeRemoteMedia,
-  publishCreativeProblems,
-  safeBox,
-  stripGbpHashtags,
-  validateCreative
-} from "./chunk-R2Z5DDAW.js";
+} from "./chunk-LCZ43IXV.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1390,8 +1422,13 @@ async function createLocalPost(accessToken, location, body, ctx) {
 }
 async function broadcastGoogleBusinessPost(opts, context) {
   const ctx = resolveSocialContext(context);
+  const gbp = gbpSendText(opts.caption);
+  if (!gbp.ok) {
+    const error = gbpHashtagMessage(gbp.tags);
+    return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
+  }
   const body = localPostBody({
-    caption: stripGbpHashtags(opts.caption, "google_business"),
+    caption: gbp.text,
     linkUrl: opts.linkUrl,
     imageUrl: opts.imageUrl
   });
@@ -1418,11 +1455,13 @@ var googleBusinessAdapter = {
   channel: "google_business",
   async publish(post, creds, ctx) {
     const c = expectProvider(creds, "google_business");
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) throw new SocialPublishError("validation", gbpHashtagMessage(gbp.tags));
     const published = await createLocalPost(
       c.accessToken,
       { accountId: c.accountId, locationId: c.locationId, title: "" },
       localPostBody({
-        caption: stripGbpHashtags(post.caption, "google_business"),
+        caption: gbp.text,
         linkUrl: post.linkUrl,
         imageUrl: post.imageUrls[0]
       }),
@@ -2063,7 +2102,7 @@ async function removeSocialPost(channel, externalId, creds, opts = {}) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -2079,10 +2118,22 @@ async function runDueSocialPosts(store, opts = {}) {
       }
       break;
     }
+    const check = prePublishCheck(post, { stage: "publish" });
+    if (!check.ok) {
+      const failure2 = {
+        message: check.reason,
+        code: "validation",
+        retryInMinutes: null,
+        hold: socialPrePublishHold(check, "publish", new Date(now()))
+      };
+      await store.markFailed(post.id, failure2);
+      ((_d = summary.held) != null ? _d : summary.held = []).push({ id: post.id, reason: check.reason });
+      continue;
+    }
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label = (_e = (_d = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _d.label) != null ? _e : post.channel;
+        const label = (_f = (_e = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _e.label) != null ? _f : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
@@ -2966,9 +3017,17 @@ async function runTokenHealthCron(deps) {
       let probe;
       let refreshed = false;
       let fresh;
+      const handed = [];
+      const watched = row2.refreshIfNeeded ? __spreadProps(__spreadValues({}, row2), {
+        refreshIfNeeded: async () => {
+          const r = await row2.refreshIfNeeded();
+          handed.push(r == null ? void 0 : r.accessToken, r == null ? void 0 : r.refreshToken);
+          return r;
+        }
+      }) : row2;
       try {
         ;
-        ({ probe, refreshed, fresh } = await probeRow(row2, deps, appKey, now));
+        ({ probe, refreshed, fresh } = await probeRow(watched, deps, appKey, now));
       } catch (err) {
         probe = bare(row2.channel, "unknown", err instanceof Error ? err.message.slice(0, 300) : "Token health check failed.");
       }
@@ -3015,7 +3074,7 @@ async function runTokenHealthCron(deps) {
           message: probe.message
         }),
         // Stored and freshly refreshed tokens (PLAT-528 follow-up).
-        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken], sink: deps.logSink, now }
+        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken, ...handed], sink: deps.logSink, now }
       );
       if (deps.onResult) {
         try {
@@ -4041,6 +4100,7 @@ export {
   DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE,
+  FIT_PNG_KEY,
   GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
@@ -4051,6 +4111,8 @@ export {
   GoogleConsentRequiredError,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -4067,6 +4129,8 @@ export {
   META_PUBLISH_SCOPES,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
+  OVERLAY_PNG_KEY,
+  OVERLAY_TEXT_MAX,
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_PAGE_ID,
@@ -4089,6 +4153,8 @@ export {
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_RUN_BUDGET_MS,
+  STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -4100,16 +4166,19 @@ export {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
+  VIDEO_SHAKE_MAX_PX,
   YOUTUBE_ANALYTICS_SCOPE,
   YOUTUBE_CATEGORY_SCIENCE_TECH,
   YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_LONG_CAP,
+  YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  allowlistAlertBrand,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferEnvKeyFallback,
@@ -4168,6 +4237,7 @@ export {
   buildDeskEvent,
   canManageBufferConnection,
   captionOverlap,
+  captionTitleLine,
   checkMetaPageToken,
   checkSocialAllowlist,
   claimBufferSend,
@@ -4228,6 +4298,9 @@ export {
   formatEt,
   formatSocialConnectionsSection,
   gbp4x3Enabled,
+  gbpHashtagMessage,
+  gbpHashtagsLeft,
+  gbpSendText,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleConsentNeeded,
@@ -4242,6 +4315,7 @@ export {
   handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope,
   healthFromExpiresAt,
+  imageOverlayFromMeta,
   imageSizeFromBytes,
   instagramAdapter,
   isBannedPavilionMarketingSource,
@@ -4260,8 +4334,10 @@ export {
   isOverduePost,
   isPavilionDemoTenantHost,
   isPublishAuthFailure,
+  isScreenshotStill,
   isSocialLogFailure,
   isTestAlertWorkspace,
+  isTextImagePost,
   lastErrorLine,
   lastOkLine,
   lateBy,
@@ -4323,6 +4399,8 @@ export {
   planPastDueCatchUp,
   planSeoApply,
   pollBufferPost,
+  postOverlayText,
+  prePublishCheck,
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
@@ -4341,7 +4419,10 @@ export {
   readBufferEnvKey,
   readImageCredit,
   readPerVideoStats,
+  readPngText,
   readPublishLog,
+  readSocialPrePublishHold,
+  readStillFit,
   readYoutubeStaffState,
   reconnectByFromRecords,
   reconnectByLine,
@@ -4402,8 +4483,11 @@ export {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialFixFieldFor,
+  socialHoldReason,
   socialLogLine,
   socialNetworkLabel,
+  socialPrePublishHold,
   socialRetryDelayMinutes,
   socialVideoQuietHours,
   sqlSocialAlertStore,
@@ -4411,6 +4495,7 @@ export {
   staffMediaSpecs,
   staffNetworks,
   stampToSeconds,
+  stillFramingProblem,
   storeBufferMapFromEnv,
   strictSizeProblem,
   stripGbpHashtags,
@@ -4437,8 +4522,12 @@ export {
   verifyOnDeskOpen,
   verifyState,
   verifyTarget,
+  videoShakeFor,
+  videoShakeMessage,
   visibleBufferChannels,
+  withCaptionTitleLine,
   withPhotoCredit,
+  withPngText,
   withPublishLog,
   withSocialUtm,
   withoutBufferOwnedConnections,
@@ -4446,6 +4535,7 @@ export {
   workspaceSocialChannels,
   youtubeAdapter,
   youtubeAnalyticsScopeRequested,
+  youtubeCaptionTitleProblem,
   youtubeCategoryId,
   youtubeChapterLines,
   youtubeConnectScopes,
@@ -4455,5 +4545,6 @@ export {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked,
+  youtubeTitleCount,
   youtubeVoiceoverFromMeta
 };

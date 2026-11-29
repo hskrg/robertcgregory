@@ -1,5 +1,5 @@
-import { buildStaffShell, locateStaffDesk } from "@hskrg/staff-app";
-import { RCG_STAFF } from "@/lib/staff/rcg-brand";
+import { locateStaffDesk } from "@hskrg/staff-app";
+import { rcgShell } from "@/lib/staff/desks";
 import { deskPlaceholder } from "@/lib/staff/placeholder";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function StaffDeskPage({ params }: { params: Promise<{ desk: string[] }> }) {
   const { desk } = await params;
   const path = `/staff/${desk.join("/")}`;
-  const model = buildStaffShell(RCG_STAFF, { owner: true });
+  const model = rcgShell();
   const p = deskPlaceholder(model, path, locateStaffDesk);
   return (
     <section data-desk-placeholder={p.id ?? "unknown"} style={{ padding: "8px 0" }}>

@@ -87,6 +87,7 @@ __export(src_exports, {
   DESK_STEPS: () => DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID: () => FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE: () => FEED_SAFE_ZONE,
+  FIT_PNG_KEY: () => FIT_PNG_KEY,
   GBP_API_ACCESS_MESSAGE: () => GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
@@ -97,6 +98,8 @@ __export(src_exports, {
   GoogleConsentRequiredError: () => GoogleConsentRequiredError,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS: () => HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT: () => HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  IMAGE_OVERLAY_MESSAGE: () => IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING: () => IMAGE_OVERLAY_WARNING,
   LINKEDIN_API_VERSION: () => LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES: () => LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM: () => LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -113,6 +116,8 @@ __export(src_exports, {
   META_PUBLISH_SCOPES: () => META_PUBLISH_SCOPES,
   NON_REFRESHABLE_EXPIRING_MS: () => NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS: () => OAUTH_STATE_TTL_MS,
+  OVERLAY_PNG_KEY: () => OVERLAY_PNG_KEY,
+  OVERLAY_TEXT_MAX: () => OVERLAY_TEXT_MAX,
   PAVILION_APPROVED_SHMS_CAPTURE_RE: () => PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE: () => PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_PAGE_ID: () => PAVILION_FACEBOOK_PAGE_ID,
@@ -135,6 +140,8 @@ __export(src_exports, {
   SOCIAL_LOG_BODY_MAX: () => SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS: () => SOCIAL_MAX_ATTEMPTS,
   SOCIAL_RUN_BUDGET_MS: () => SOCIAL_RUN_BUDGET_MS,
+  STILL_CROPPED_MESSAGE: () => STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE: () => STILL_UNVERIFIED_MESSAGE,
   SocialPublishError: () => SocialPublishError,
   TIKTOK_CHUNK_BYTES: () => TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES: () => TIKTOK_SCOPES,
@@ -146,16 +153,19 @@ __export(src_exports, {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS: () => VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS: () => VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP: () => VERIFY_ROLLBACK_CAP,
+  VIDEO_SHAKE_MAX_PX: () => VIDEO_SHAKE_MAX_PX,
   YOUTUBE_ANALYTICS_SCOPE: () => YOUTUBE_ANALYTICS_SCOPE,
   YOUTUBE_CATEGORY_SCIENCE_TECH: () => YOUTUBE_CATEGORY_SCIENCE_TECH,
   YOUTUBE_INTERNAL_PAGE_NAMES: () => YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_LONG_CAP: () => YOUTUBE_LONG_CAP,
+  YOUTUBE_PLATFORM_TITLE_MAX: () => YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_SCOPES: () => YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP: () => YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS: () => YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_TITLE_MAX: () => YOUTUBE_TITLE_MAX,
   accessTokenFresh: () => accessTokenFresh,
   accountNeedsReconnect: () => accountNeedsReconnect,
+  allowlistAlertBrand: () => allowlistAlertBrand,
   appClientKeyName: () => appClientKeyName,
   applyBufferCreateResult: () => applyBufferCreateResult,
   applyBufferEnvKeyFallback: () => applyBufferEnvKeyFallback,
@@ -214,6 +224,7 @@ __export(src_exports, {
   buildDeskEvent: () => buildDeskEvent,
   canManageBufferConnection: () => canManageBufferConnection,
   captionOverlap: () => captionOverlap,
+  captionTitleLine: () => captionTitleLine,
   checkMetaPageToken: () => checkMetaPageToken,
   checkSocialAllowlist: () => checkSocialAllowlist,
   claimBufferSend: () => claimBufferSend,
@@ -274,6 +285,9 @@ __export(src_exports, {
   formatEt: () => formatEt,
   formatSocialConnectionsSection: () => formatSocialConnectionsSection,
   gbp4x3Enabled: () => gbp4x3Enabled,
+  gbpHashtagMessage: () => gbpHashtagMessage,
+  gbpHashtagsLeft: () => gbpHashtagsLeft,
+  gbpSendText: () => gbpSendText,
   geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
   googleBusinessAdapter: () => googleBusinessAdapter,
   googleConsentNeeded: () => googleConsentNeeded,
@@ -288,6 +302,7 @@ __export(src_exports, {
   handoffApprovedBufferPost: () => handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope: () => hasYouTubeAnalyticsScope,
   healthFromExpiresAt: () => healthFromExpiresAt,
+  imageOverlayFromMeta: () => imageOverlayFromMeta,
   imageSizeFromBytes: () => imageSizeFromBytes,
   instagramAdapter: () => instagramAdapter,
   isBannedPavilionMarketingSource: () => isBannedPavilionMarketingSource,
@@ -306,8 +321,10 @@ __export(src_exports, {
   isOverduePost: () => isOverduePost,
   isPavilionDemoTenantHost: () => isPavilionDemoTenantHost,
   isPublishAuthFailure: () => isPublishAuthFailure,
+  isScreenshotStill: () => isScreenshotStill,
   isSocialLogFailure: () => isSocialLogFailure,
   isTestAlertWorkspace: () => isTestAlertWorkspace,
+  isTextImagePost: () => isTextImagePost,
   lastErrorLine: () => lastErrorLine,
   lastOkLine: () => lastOkLine,
   lateBy: () => lateBy,
@@ -369,6 +386,8 @@ __export(src_exports, {
   planPastDueCatchUp: () => planPastDueCatchUp,
   planSeoApply: () => planSeoApply,
   pollBufferPost: () => pollBufferPost,
+  postOverlayText: () => postOverlayText,
+  prePublishCheck: () => prePublishCheck,
   preservedBufferCutover: () => preservedBufferCutover,
   probeGoogleToken: () => probeGoogleToken,
   probeHealth: () => probeHealth,
@@ -387,7 +406,10 @@ __export(src_exports, {
   readBufferEnvKey: () => readBufferEnvKey,
   readImageCredit: () => readImageCredit,
   readPerVideoStats: () => readPerVideoStats,
+  readPngText: () => readPngText,
   readPublishLog: () => readPublishLog,
+  readSocialPrePublishHold: () => readSocialPrePublishHold,
+  readStillFit: () => readStillFit,
   readYoutubeStaffState: () => readYoutubeStaffState,
   reconnectByFromRecords: () => reconnectByFromRecords,
   reconnectByLine: () => reconnectByLine,
@@ -448,8 +470,11 @@ __export(src_exports, {
   socialConnectionNotifications: () => socialConnectionNotifications,
   socialConnectionsBannerText: () => socialConnectionsBannerText,
   socialConnectionsDigest: () => socialConnectionsDigest,
+  socialFixFieldFor: () => socialFixFieldFor,
+  socialHoldReason: () => socialHoldReason,
   socialLogLine: () => socialLogLine,
   socialNetworkLabel: () => socialNetworkLabel,
+  socialPrePublishHold: () => socialPrePublishHold,
   socialRetryDelayMinutes: () => socialRetryDelayMinutes,
   socialVideoQuietHours: () => socialVideoQuietHours,
   sqlSocialAlertStore: () => sqlSocialAlertStore,
@@ -457,6 +482,7 @@ __export(src_exports, {
   staffMediaSpecs: () => staffMediaSpecs,
   staffNetworks: () => staffNetworks,
   stampToSeconds: () => stampToSeconds,
+  stillFramingProblem: () => stillFramingProblem,
   storeBufferMapFromEnv: () => storeBufferMapFromEnv,
   strictSizeProblem: () => strictSizeProblem,
   stripGbpHashtags: () => stripGbpHashtags,
@@ -483,8 +509,12 @@ __export(src_exports, {
   verifyOnDeskOpen: () => verifyOnDeskOpen,
   verifyState: () => verifyState,
   verifyTarget: () => verifyTarget,
+  videoShakeFor: () => videoShakeFor,
+  videoShakeMessage: () => videoShakeMessage,
   visibleBufferChannels: () => visibleBufferChannels,
+  withCaptionTitleLine: () => withCaptionTitleLine,
   withPhotoCredit: () => withPhotoCredit,
+  withPngText: () => withPngText,
   withPublishLog: () => withPublishLog,
   withSocialUtm: () => withSocialUtm,
   withoutBufferOwnedConnections: () => withoutBufferOwnedConnections,
@@ -492,6 +522,7 @@ __export(src_exports, {
   workspaceSocialChannels: () => workspaceSocialChannels,
   youtubeAdapter: () => youtubeAdapter,
   youtubeAnalyticsScopeRequested: () => youtubeAnalyticsScopeRequested,
+  youtubeCaptionTitleProblem: () => youtubeCaptionTitleProblem,
   youtubeCategoryId: () => youtubeCategoryId,
   youtubeChapterLines: () => youtubeChapterLines,
   youtubeConnectScopes: () => youtubeConnectScopes,
@@ -501,6 +532,7 @@ __export(src_exports, {
   youtubeTags: () => youtubeTags,
   youtubeTitle: () => youtubeTitle,
   youtubeTitleBlocked: () => youtubeTitleBlocked,
+  youtubeTitleCount: () => youtubeTitleCount,
   youtubeVoiceoverFromMeta: () => youtubeVoiceoverFromMeta
 });
 module.exports = __toCommonJS(src_exports);
@@ -530,8 +562,8 @@ function stableAlertFingerprint(fingerprint, workspaceId) {
 }
 var BOARD_ALERT_SOURCE_LABEL = "source:cron";
 async function fileBoardAlert(input, fetchImpl = fetch) {
-  var _a;
-  const key = ((_a = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a.trim()) || "";
+  var _a2;
+  const key = ((_a2 = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a2.trim()) || "";
   if (isTestAlertWorkspace(input.workspaceId)) return "skipped";
   if (!key) {
     console.error(input.logTag, input.org, input.workspaceId, input.title);
@@ -924,9 +956,9 @@ function normalizeSocialError(err) {
   return new SocialPublishError("transient", message || "Unknown publish error.");
 }
 function resolveSocialContext(ctx) {
-  var _a, _b;
+  var _a2, _b;
   return {
-    fetch: (_a = ctx == null ? void 0 : ctx.fetch) != null ? _a : ((input, init) => globalThis.fetch(input, init)),
+    fetch: (_a2 = ctx == null ? void 0 : ctx.fetch) != null ? _a2 : ((input, init) => globalThis.fetch(input, init)),
     sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
   };
 }
@@ -1035,7 +1067,7 @@ async function graph(ctx, method, path, params) {
   return data;
 }
 function metaOAuthUrl(app, opts) {
-  var _a;
+  var _a2;
   const u = new URL(`https://www.facebook.com/${META_GRAPH_VERSION}/dialog/oauth`);
   u.searchParams.set("client_id", app.appId);
   u.searchParams.set("redirect_uri", opts.redirectUri);
@@ -1047,7 +1079,7 @@ function metaOAuthUrl(app, opts) {
     u.searchParams.set("override_default_response_type", "true");
     return u.toString();
   }
-  const scopes = ((_a = opts.scopes) == null ? void 0 : _a.length) ? opts.scopes : META_PUBLISH_SCOPES;
+  const scopes = ((_a2 = opts.scopes) == null ? void 0 : _a2.length) ? opts.scopes : META_PUBLISH_SCOPES;
   u.searchParams.set("scope", scopes.join(","));
   u.searchParams.set("auth_type", "rerequest");
   return u.toString();
@@ -1069,12 +1101,12 @@ async function exchangeMetaCode(app, opts, context) {
   return long.access_token;
 }
 function toChoice(p, fallbackToken = "") {
-  var _a, _b;
+  var _a2, _b;
   return {
     id: String(p.id),
     name: String(p.name || p.id),
     accessToken: String(p.access_token || fallbackToken),
-    igUserId: String(((_a = p.instagram_business_account) == null ? void 0 : _a.id) || ""),
+    igUserId: String(((_a2 = p.instagram_business_account) == null ? void 0 : _a2.id) || ""),
     igUsername: String(((_b = p.instagram_business_account) == null ? void 0 : _b.username) || "")
   };
 }
@@ -1113,7 +1145,7 @@ async function collectPages(ctx, rows, userAccessToken, seen) {
   return out;
 }
 async function listMetaPages(userAccessToken, context) {
-  var _a, _b;
+  var _a2, _b;
   const ctx = resolveSocialContext(context);
   const seen = /* @__PURE__ */ new Set();
   let direct = [];
@@ -1147,7 +1179,7 @@ async function listMetaPages(userAccessToken, context) {
     access_token: userAccessToken
   }).catch(() => null);
   const ids = [];
-  for (const scope of ((_a = inspected == null ? void 0 : inspected.data) == null ? void 0 : _a.granular_scopes) || []) {
+  for (const scope of ((_a2 = inspected == null ? void 0 : inspected.data) == null ? void 0 : _a2.granular_scopes) || []) {
     if (!((_b = scope.scope) == null ? void 0 : _b.startsWith("pages_"))) continue;
     for (const id of scope.target_ids || []) {
       if (id && !ids.includes(id)) ids.push(id);
@@ -1250,7 +1282,7 @@ async function waitForContainer(ctx, id, token, video) {
 var instagramAdapter = {
   channel: "instagram",
   async publish(post, creds, ctx) {
-    var _a;
+    var _a2;
     const c = expectProvider(creds, "meta");
     if (!c.igUserId) {
       throw new SocialPublishError(
@@ -1260,7 +1292,7 @@ var instagramAdapter = {
     }
     const ig = c.igUserId;
     const token = c.pageAccessToken;
-    const video = ((_a = post.videoUrl) == null ? void 0 : _a.trim()) || "";
+    const video = ((_a2 = post.videoUrl) == null ? void 0 : _a2.trim()) || "";
     let containerId;
     if (post.format === "story") {
       const c1 = await graph(ctx, "POST", `/${ig}/media`, __spreadProps(__spreadValues({
@@ -1404,8 +1436,8 @@ function youtubeTitle(post) {
 }
 var YOUTUBE_TAG_BUDGET = 495;
 function youtubeTags(tags, caption = "") {
-  var _a, _b;
-  const fromCaption = (_b = (_a = caption.match(/#([\p{L}\p{N}_]+)/gu)) == null ? void 0 : _a.map((tag) => tag.slice(1))) != null ? _b : [];
+  var _a2, _b;
+  const fromCaption = (_b = (_a2 = caption.match(/#([\p{L}\p{N}_]+)/gu)) == null ? void 0 : _a2.map((tag) => tag.slice(1))) != null ? _b : [];
   const out = [];
   let total = 0;
   for (const raw of [...tags || [], ...fromCaption]) {
@@ -1901,11 +1933,11 @@ function youtubeSeoFromAiMeta(aiMeta) {
   return __spreadValues(__spreadValues(__spreadValues({}, tags.length ? { tags } : {}), categoryId ? { categoryId } : {}), cover.startsWith("https://") ? { thumbnailUrl: cover } : {});
 }
 function validateSocialPost(post) {
-  var _a, _b;
+  var _a2, _b;
   const rule = SOCIAL_CHANNEL_RULES[post.channel];
   if (!rule) return [`Unknown channel ${String(post.channel)}.`];
   const problems = [];
-  const images = (_a = post.imageUrls) != null ? _a : [];
+  const images = (_a2 = post.imageUrls) != null ? _a2 : [];
   const video = ((_b = post.videoUrl) == null ? void 0 : _b.trim()) || "";
   if (!rule.available) problems.push(`${rule.label} publishing is not available yet.`);
   if (!rule.formats.includes(post.format)) {
@@ -1973,9 +2005,9 @@ function isDemoSocialWorkspace(workspaceId) {
 var SOCIAL_MAX_ATTEMPTS = 3;
 var RETRY_DELAYS_MINUTES = [10, 30, 90];
 function socialRetryDelayMinutes(attempts, retryable) {
-  var _a;
+  var _a2;
   if (!retryable || attempts >= SOCIAL_MAX_ATTEMPTS) return null;
-  return (_a = RETRY_DELAYS_MINUTES[Math.max(0, attempts - 1)]) != null ? _a : RETRY_DELAYS_MINUTES[RETRY_DELAYS_MINUTES.length - 1];
+  return (_a2 = RETRY_DELAYS_MINUTES[Math.max(0, attempts - 1)]) != null ? _a2 : RETRY_DELAYS_MINUTES[RETRY_DELAYS_MINUTES.length - 1];
 }
 function withSocialUtm(url, opts) {
   let u;
@@ -2017,12 +2049,12 @@ function isGonePostError(message) {
   return /Unsupported get request/i.test(text2) || /Object with ID\s+'[^']+'\s+does not exist/i.test(text2) || /does not exist(?:,|\.|$)/i.test(text2) || /cannot be loaded due to missing permissions/i.test(text2) || /This post is no longer available/i.test(text2);
 }
 function plainError(status, body) {
-  var _a, _b;
+  var _a2, _b;
   const clipped = body.replace(/Bearer\s+\S+/gi, "").slice(0, 180);
   let msg = "";
   try {
     const json = JSON.parse(body);
-    msg = typeof json.error === "object" && (((_a = json.error) == null ? void 0 : _a.error_user_msg) || ((_b = json.error) == null ? void 0 : _b.message)) || (typeof json.error === "string" ? json.error : "") || json.message || "";
+    msg = typeof json.error === "object" && (((_a2 = json.error) == null ? void 0 : _a2.error_user_msg) || ((_b = json.error) == null ? void 0 : _b.message)) || (typeof json.error === "string" ? json.error : "") || json.message || "";
     msg = String(msg || "");
   } catch (e) {
   }
@@ -2037,8 +2069,8 @@ function plainError(status, body) {
   return clipped.trim() || `Stats request failed (${status}).`;
 }
 function row(input, extra = {}) {
-  var _a;
-  const name = ((_a = input.label) == null ? void 0 : _a.trim()) || input.externalId;
+  var _a2;
+  const name = ((_a2 = input.label) == null ? void 0 : _a2.trim()) || input.externalId;
   return __spreadValues(__spreadValues({
     network: LABELS[input.network],
     externalId: input.externalId,
@@ -2046,8 +2078,8 @@ function row(input, extra = {}) {
   }, ZEROS), extra);
 }
 async function readOne(input, fetchImpl) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const token = ((_a = input.accessToken) == null ? void 0 : _a.trim()) || "";
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const token = ((_a2 = input.accessToken) == null ? void 0 : _a2.trim()) || "";
   if (!token) return row(input, { error: `${LABELS[input.network]} is not connected.` });
   const id = encodeURIComponent(input.externalId);
   try {
@@ -2077,8 +2109,8 @@ async function readOne(input, fetchImpl) {
       if (!res2.ok) return row(input, { error: plainError(res2.status, text3) });
       const data2 = JSON.parse(text3);
       const metrics = new Map((data2.data || []).map((m) => {
-        var _a2, _b2;
-        return [m.name, count((_b2 = (_a2 = m.values) == null ? void 0 : _a2[0]) == null ? void 0 : _b2.value)];
+        var _a3, _b2;
+        return [m.name, count((_b2 = (_a3 = m.values) == null ? void 0 : _a3[0]) == null ? void 0 : _b2.value)];
       }));
       if (!metrics.size) return row(input, { error: "Instagram returned no insights for this video." });
       return row(input, {
@@ -2116,11 +2148,11 @@ async function readOne(input, fetchImpl) {
   }
 }
 async function readPerVideoStats(input) {
-  var _a;
+  var _a2;
   if (input.demo || isDemoSocialWorkspace(input.workspaceId)) {
     return { videos: [], error: "Demo sessions do not load live stats." };
   }
-  const fetchImpl = (_a = input.fetchImpl) != null ? _a : fetch;
+  const fetchImpl = (_a2 = input.fetchImpl) != null ? _a2 : fetch;
   const videos = [];
   for (const video of input.videos) {
     if (video.network !== "youtube" && video.network !== "instagram" && video.network !== "tiktok") continue;
@@ -2172,8 +2204,383 @@ function verifyState(token, secret, now = Date.now()) {
   }
 }
 
+// src/geo-hashtags.ts
+var TAG_RE = /^#[\p{L}\p{N}_]+$/u;
+function normalizeHashtag(raw) {
+  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
+  if (!cleaned) return null;
+  const tag = `#${cleaned}`;
+  return TAG_RE.test(tag) ? tag : null;
+}
+var LOCATION_STEMS = [
+  "calgary",
+  "ashburn",
+  "virginia",
+  "northernvirginia",
+  "nova",
+  "alberta",
+  "toronto",
+  "ottawa",
+  "vancouver",
+  "montreal",
+  "edmonton",
+  "texas",
+  "florida",
+  "california",
+  "newyork",
+  "nyc",
+  "maryland",
+  "washington",
+  "district"
+];
+function geoHashtagPolicyForBrand(brandName) {
+  const brand = brandName.toLowerCase();
+  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for") || brand.includes("flooring") || brand.includes("fcw")) {
+    return { mode: "calgary", allowedStems: ["calgary"] };
+  }
+  if (brand.includes("pavilion") || brand.includes("business rocket") || brand.includes("businessrocket") || brand.includes("auraflux") || brand === "br" || brand.includes("aura flux")) {
+    return { mode: "none", allowedStems: [] };
+  }
+  return { mode: "open", allowedStems: [] };
+}
+function isLocationHashtag(tag) {
+  const original = String(tag || "").replace(/^#/, "");
+  const raw = original.toLowerCase();
+  if (!raw) return false;
+  if (LOCATION_STEMS.some((stem) => raw.includes(stem))) return true;
+  if (original.length >= 5 && /[A-Za-z]{3,}(VA|AB|ON|BC|TX|FL|CA|NY|MD|DC|NC|SC|GA|IL|OH|PA|NJ|WA|OR|AZ|CO|NV)$/.test(original)) {
+    return true;
+  }
+  return false;
+}
+function serviceAreaStems(serviceArea) {
+  const words2 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  const joined = words2.join("");
+  return [...words2, ...joined ? [joined] : []];
+}
+function applyGeoHashtagPolicy(tags, opts) {
+  const net = (opts.network || "").toLowerCase();
+  if (net.includes("google")) return [];
+  const policy = geoHashtagPolicyForBrand(opts.brandName);
+  const localOk = Boolean(opts.local) && Boolean(String(opts.serviceArea || "").trim());
+  const localStems = localOk ? serviceAreaStems(opts.serviceArea) : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of tags) {
+    const tag = normalizeHashtag(raw);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    if (isLocationHashtag(tag)) {
+      if (policy.mode === "open") {
+      } else if (policy.mode === "calgary") {
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!policy.allowedStems.some((stem) => body.includes(stem))) continue;
+      } else if (policy.mode === "none") {
+        if (!localOk) continue;
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!localStems.some((stem) => body.includes(stem))) continue;
+      }
+    }
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
+function applyGeoHashtagsToCaption(text2, opts) {
+  if (isGbpChannel(opts.network)) return { text: stripGbpHashtags(String(text2 || ""), "google_business"), hashtags: [] };
+  const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text2 || "").match(/#[\p{L}\p{N}_]+/gu) || []);
+  const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
+  const keep = new Set(hashtags.map((t) => t.toLowerCase()));
+  let next = String(text2 || "").replace(/#[\p{L}\p{N}_]+/gu, (tag) => keep.has(tag.toLowerCase()) ? tag : "");
+  next = next.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  if (hashtags.length && !/#[\p{L}\p{N}_]/u.test(next)) {
+    next = `${next}
+
+${hashtags.join(" ")}`.trim();
+  }
+  return { text: next, hashtags };
+}
+function isGbpChannel(channel) {
+  return String(channel || "").toLowerCase().includes("google");
+}
+var URL_TOKEN = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+/giu;
+function outsideUrls(text2, fn) {
+  var _a2;
+  let out = "";
+  let at = 0;
+  for (const m of text2.matchAll(URL_TOKEN)) {
+    out += fn(text2.slice(at, m.index)) + m[0];
+    at = ((_a2 = m.index) != null ? _a2 : 0) + m[0].length;
+  }
+  return out + fn(text2.slice(at));
+}
+var GBP_HASHTAG = new RegExp("(?<![\\p{L}\\p{N}_&])[#\uFF03](?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu");
+function stripGbpHashtags(text2, channel) {
+  const src = String(text2 != null ? text2 : "");
+  if (!isGbpChannel(channel)) return src;
+  return outsideUrls(src, (part) => part.replace(GBP_HASHTAG, "")).replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function gbpHashtagsLeft(text2) {
+  const found = [];
+  outsideUrls(String(text2 != null ? text2 : ""), (part) => {
+    for (const m of part.matchAll(new RegExp("[#\uFF03][\\p{L}\\p{N}_]*\\p{L}[\\p{L}\\p{N}_]*", "gu"))) found.push(m[0]);
+    return part;
+  });
+  return found;
+}
+function gbpSendText(text2) {
+  const next = stripGbpHashtags(text2, "google_business");
+  const tags = gbpHashtagsLeft(next);
+  return tags.length ? { ok: false, text: next, tags } : { ok: true, text: next };
+}
+function gbpHashtagMessage(tags) {
+  return `Google Business Profile posts cannot carry hashtags. Remove ${tags.join(" ")} from the caption.`;
+}
+function brandNameForGeoPolicy(workspaceOrBrand) {
+  const id = workspaceOrBrand.toLowerCase();
+  if (id === "pavilion" || id.includes("pavilion")) return "Pavilion";
+  if (id === "auraflux" || id.includes("auraflux") || id.includes("aura flux")) return "AuraFlux";
+  if (id === "br" || id === "businessrocket" || id.includes("business rocket")) return "Business Rocket";
+  if (id.includes("flooring") || id === "fcw") return "Flooring Clearance Warehouse";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk") || id.includes("cash for")) {
+    return "Cash for Junk Cars Calgary";
+  }
+  return workspaceOrBrand;
+}
+
+// src/image-overlay.ts
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var OVERLAY_TEXT_MAX = 48;
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+var crcTable = null;
+function crc32(bytes) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c2 = n;
+      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+      crcTable[n] = c2 >>> 0;
+    }
+  }
+  let c = 4294967295;
+  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function latin1(text2) {
+  const safe = text2.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
+}
+function withPngText(png, key, value) {
+  if (!isPng(png)) return png;
+  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
+  const afterIhdr = 8 + 12 + ihdrLen;
+  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
+  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
+  const chunk = new Uint8Array(12 + data.length);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(type, 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
+  const out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, afterIhdr), 0);
+  out.set(chunk, afterIhdr);
+  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
+  return out;
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function postOverlayText(overlayText, fallback) {
+  const pick2 = (raw) => {
+    const text2 = String(raw || "").replace(/https?:\/\/\S+/g, "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
+    if (!text2) return "";
+    const first = text2.split(new RegExp("(?<=[.!?])\\s"))[0] || text2;
+    if (first.length <= OVERLAY_TEXT_MAX) return first.replace(/[.,;:]+$/, "");
+    const words2 = first.split(" ");
+    let out = "";
+    for (const w of words2) {
+      if ((out ? `${out} ${w}` : w).length > OVERLAY_TEXT_MAX) break;
+      out = out ? `${out} ${w}` : w;
+    }
+    return (out || first.slice(0, OVERLAY_TEXT_MAX)).replace(/[.,;:!?-]+$/, "");
+  };
+  return pick2(overlayText) || pick2(fallback);
+}
+function isTextImagePost(post) {
+  const fmt = String(post.format || "");
+  if (String(post.videoUrl || "").trim()) return false;
+  if (["video", "short", "reel", "long"].includes(fmt)) return false;
+  return (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function imageOverlayFromMeta(aiMeta, imageUrl) {
+  var _a2, _b;
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  if (meta.imageOverlayConfirmed === true) return true;
+  const url = String(imageUrl || "").trim();
+  const stamp2 = meta.imageOverlay;
+  if (stamp2 && typeof stamp2 === "object" && stamp2.text && url && stamp2.url === url) return true;
+  const post = meta.post;
+  if (meta.imageSource === "ai" && ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.type) !== "video" && String(((_b = post == null ? void 0 : post.visual) == null ? void 0 : _b.overlayText) || "").trim()) return true;
+  return null;
+}
+var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
+var IMAGE_OVERLAY_WARNING = "No on-screen caption: add one when Add caption is available.";
+function readStillFit(png) {
+  const raw = readPngText(png, FIT_PNG_KEY);
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
+  } catch (e) {
+    return null;
+  }
+}
+function isScreenshotStill(aiMeta) {
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
+}
+var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
+var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
+function stillFramingProblem(input) {
+  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
+  const fitRec = meta.imageFit;
+  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
+  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
+  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
+}
+
+// src/video-shake-policy.ts
+var VIDEO_SHAKE_MAX_PX = 0.5;
+function videoShakeMessage(shake) {
+  return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
+}
+function videoShakeFor(aiMeta, videoUrl) {
+  const raw = aiMeta && typeof aiMeta === "object" ? aiMeta.videoShake : null;
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw;
+  if (typeof s.score !== "number" || !Number.isFinite(s.score)) return null;
+  const url = String(videoUrl || "").trim();
+  if (!url || String(s.videoUrl || "") !== url) return null;
+  return {
+    method: "frame-shift-v1",
+    score: s.score,
+    p95: typeof s.p95 === "number" ? s.p95 : s.score,
+    pairs: typeof s.pairs === "number" ? s.pairs : 0,
+    shaky: s.score > VIDEO_SHAKE_MAX_PX,
+    at: typeof s.at === "string" ? s.at : void 0,
+    videoUrl: url
+  };
+}
+
+// src/pre-publish.ts
+function socialFixFieldFor(message) {
+  const m = message.toLowerCase();
+  if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
+  if (m.includes("thumbnail")) return "thumbnail";
+  if (m.includes("publishing is not available")) return "channel";
+  if (m.includes("does not support") || m.includes("post as a reel")) return "format";
+  if (m.includes("private posts")) return "visibility";
+  if (m.includes("not a public https url")) return "media";
+  if (m.includes("needs a video") || m.includes("needs an image") || m.includes("take a video") || m.includes("at most") || m.includes("carousel") || m.includes("reel needs") || m.includes("story takes")) {
+    return "media";
+  }
+  return "caption";
+}
+var MEDIA_FIELDS = ["media", "thumbnail"];
+function socialHoldReason(flags, post) {
+  if (!flags.length) return "";
+  const parts = flags.map((f) => {
+    if (f.message === "YouTube title is over 70 characters.") {
+      const n = ((post == null ? void 0 : post.title) || "").replace(/\s+/g, " ").trim().length;
+      return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters${n ? ` (${n})` : ""}. Shorten the title.`;
+    }
+    return f.message;
+  });
+  return `Held: ${parts.join(" ")}`;
+}
+function prePublishCheck(post, opts = {}) {
+  var _a2, _b, _c;
+  const stage = (_a2 = opts.stage) != null ? _a2 : "publish";
+  const link = ((_b = post.linkUrl) == null ? void 0 : _b.trim()) || "";
+  let flags = validateSocialPost(post).map((message) => ({
+    field: link && message === `${post.linkUrl} is not a public https URL.` ? "link" : socialFixFieldFor(message),
+    message
+  }));
+  if (stage !== "publish") flags = flags.filter((f) => !MEDIA_FIELDS.includes(f.field));
+  if (post.videoUrl && ((_c = post.videoShake) == null ? void 0 : _c.shaky)) flags.push({ field: "media", message: videoShakeMessage(post.videoShake) });
+  if (post.imageOverlay === false && isTextImagePost(post)) flags.push({ field: "media", message: IMAGE_OVERLAY_MESSAGE });
+  if (post.stillProblem && isTextImagePost(post)) flags.push({ field: "media", message: post.stillProblem });
+  if (post.channel === "google_business") {
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) flags.push({ field: "caption", message: gbpHashtagMessage(gbp.tags) });
+  }
+  return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
+}
+function socialPrePublishHold(result2, stage, at = /* @__PURE__ */ new Date()) {
+  return { reason: result2.reason, flags: result2.flags, stage, at: at.toISOString() };
+}
+function readSocialPrePublishHold(aiMeta) {
+  const raw = aiMeta && typeof aiMeta === "object" ? aiMeta.prePublishHold : null;
+  if (!raw || typeof raw !== "object") return null;
+  const h = raw;
+  if (typeof h.reason !== "string" || !h.reason) return null;
+  const flags = Array.isArray(h.flags) ? h.flags.filter((f) => Boolean(f) && typeof f === "object").map((f) => ({ field: String(f.field || "caption"), message: String(f.message || "") })) : [];
+  const stage = h.stage === "draft" || h.stage === "approve" ? h.stage : "publish";
+  return { reason: h.reason, flags, stage, at: typeof h.at === "string" ? h.at : "" };
+}
+function youtubeTitleCount(title) {
+  const length = title.replace(/\s+/g, " ").trim().length;
+  return { length, max: YOUTUBE_TITLE_MAX, over: length > YOUTUBE_TITLE_MAX, label: `${length} / ${YOUTUBE_TITLE_MAX}` };
+}
+function captionTitleLine(caption) {
+  return caption.split("\n").map((l) => l.trim()).find(Boolean) || "";
+}
+function withCaptionTitleLine(caption, title) {
+  const next = title.replace(/\s+/g, " ").trim();
+  const lines = caption.split("\n");
+  const at = lines.findIndex((l) => l.trim());
+  if (at < 0) return next;
+  lines[at] = next;
+  return lines.join("\n");
+}
+var _a;
+var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
+function youtubeCaptionTitleProblem(caption, context) {
+  const title = captionTitleLine(caption);
+  if (!title) return "YouTube needs a title. The first line of the caption is the YouTube title.";
+  const blocked = youtubeTitleBlocked(title, context);
+  if (!blocked) return null;
+  if (blocked === "YouTube title is over 70 characters.") {
+    return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters (${youtubeTitleCount(title).length}). Shorten the first line of the caption.`;
+  }
+  return `${blocked} The first line of the caption is the YouTube title.`;
+}
+
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
@@ -2189,6 +2596,7 @@ var __spreadValues2 = (a, b) => {
     }
   return a;
 };
+var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -2398,7 +2806,7 @@ var MODULE_CATALOG = MODULE_DEFINITIONS.map(
 );
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -2651,6 +3059,49 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps2(__spreadValues2({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
+function findClientOrg(workspaceId, clients) {
+  var _a2, _b;
+  const id = cleanId(String(workspaceId || ""));
+  if (!id) return null;
+  const list = resolveClientOrgs(clients);
+  for (const p of list) {
+    if (p.id === id || ((_a2 = p.aliases) == null ? void 0 : _a2.includes(id))) return p;
+  }
+  for (const p of list) {
+    if ((_b = p.aliasFragments) == null ? void 0 : _b.some((frag) => id.includes(frag))) return p;
+  }
+  return null;
+}
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
@@ -2773,6 +3224,36 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId2, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId2];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId2)) == null ? void 0 : _a2.label) || orgId2;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
 var ORDER_BILLING_EVENTS = [
@@ -3244,23 +3725,19 @@ var NATIVE_AUTO_LABEL = "Native auto-publish";
 var CHANNEL_OFF_LABEL = "Off";
 var PAVILION_GBP_OFF_LABEL = "Off (awaiting Google verification)";
 var NOT_MANAGED_LABEL = "Not managed";
-function staffSurfaceOrg(workspaceId) {
+function staffSurfaceOrg(workspaceId, clients) {
   const id = String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
-  if (id === "fcw" || id.includes("flooringclearance") || id.includes("flooring-clearance")) return "fcw";
-  if (id === "cfjc" || id.includes("cashforjunk") || id.includes("cash-for-junk")) return "cfjc";
+  const client = findClientOrg(id, clients);
+  if (client) return client.id;
   if (id === "auraflux" || id === "af") return "auraflux";
   if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
-  if (id === "rob-referrals" || id === "robreferrals") return "rob-referrals";
   if (id === "pavilion" || id === "op") return "pavilion";
   return "pavilion";
 }
 var BUFFER_CUTOVER_DEFAULTS = {
   businessrocket: { tiktok: true, google_business: true },
-  cfjc: { google_business: true },
   pavilion: { tiktok: true },
-  auraflux: { tiktok: true, google_business: true },
-  "rob-referrals": { tiktok: true },
-  fcw: {}
+  auraflux: { tiktok: true, google_business: true }
 };
 function bufferReady(state) {
   return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
@@ -3277,40 +3754,35 @@ function surface(mode, label, canConnect = false) {
     canConnect
   };
 }
-var KNOWN_BUFFER_WORKSPACES = /* @__PURE__ */ new Set([
-  "businessrocket",
-  "br",
-  "business-rocket",
-  "cfjc",
-  "cashforjunkcarscalgary",
-  "pavilion",
-  "op",
-  "auraflux",
-  "af",
-  "rob-referrals",
-  "robreferrals"
-]);
-function isKnownBufferWorkspace(workspaceId) {
-  return KNOWN_BUFFER_WORKSPACES.has(String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase());
+var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af"]);
+function cleanWorkspace(workspaceId) {
+  return String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
 }
-function bufferOn(workspaceId, org, channel2, buffer) {
-  var _a;
+function isKnownBufferWorkspace(workspaceId, client) {
+  var _a2;
+  const id = cleanWorkspace(workspaceId);
+  if (client) return Boolean((_a2 = client.bufferWorkspaces) == null ? void 0 : _a2.includes(id));
+  return BRAND_BUFFER_WORKSPACES.has(id);
+}
+function bufferOn(workspaceId, org, client, channel2, buffer) {
   if (buffer && typeof buffer.cutover === "boolean") return bufferReady(buffer);
-  if (!isKnownBufferWorkspace(workspaceId)) return false;
-  return ((_a = BUFFER_CUTOVER_DEFAULTS[org]) == null ? void 0 : _a[channel2]) === true;
+  if (!isKnownBufferWorkspace(workspaceId, client)) return false;
+  const defaults = client ? client.bufferDefaults : BUFFER_CUTOVER_DEFAULTS[org];
+  return (defaults == null ? void 0 : defaults[channel2]) === true;
 }
-function channelSurface(workspaceId, channel2, buffer) {
-  const org = staffSurfaceOrg(workspaceId);
+function channelSurface(workspaceId, channel2, buffer, clients) {
+  const client = findClientOrg(workspaceId, clients);
+  const org = staffSurfaceOrg(workspaceId, clients);
   const ch = String(channel2 || "").trim().toLowerCase();
   if (ch === "google_business" || ch === "gbp") {
-    if (org === "fcw") return surface("not_managed", NOT_MANAGED_LABEL);
-    if (org === "pavilion" && isKnownBufferWorkspace(workspaceId) && !(buffer && bufferReady(buffer))) {
+    if (client == null ? void 0 : client.gbpNotManaged) return surface("not_managed", NOT_MANAGED_LABEL);
+    if (!client && org === "pavilion" && isKnownBufferWorkspace(workspaceId, null) && !(buffer && bufferReady(buffer))) {
       return surface("off", PAVILION_GBP_OFF_LABEL);
     }
-    return bufferOn(workspaceId, org, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+    return bufferOn(workspaceId, org, client, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
   if (ch === "tiktok") {
-    return bufferOn(workspaceId, org, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+    return bufferOn(workspaceId, org, client, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
   if (NATIVE_CHANNELS.has(ch)) return surface("native", NATIVE_AUTO_LABEL, true);
   return surface("off", CHANNEL_OFF_LABEL);
@@ -3339,8 +3811,8 @@ function nyParts(iso3) {
     day: "2-digit"
   }).formatToParts(new Date(iso3));
   const pick2 = (type) => {
-    var _a;
-    return Number(((_a = parts.find((part) => part.type === type)) == null ? void 0 : _a.value) || 0);
+    var _a2;
+    return Number(((_a2 = parts.find((part) => part.type === type)) == null ? void 0 : _a2.value) || 0);
   };
   return { year: pick2("year"), month: pick2("month"), day: pick2("day") };
 }
@@ -3614,7 +4086,7 @@ function stampToSeconds(at) {
   return Number(ms[1]) * 60 + Number(ms[2]);
 }
 function chapterProblems(chapters, format, durationSeconds) {
-  var _a;
+  var _a2;
   if (format === "short") {
     return chapters.length ? "Shorts do not use chapters. Remove them, or switch this post to a video." : null;
   }
@@ -3638,7 +4110,7 @@ function chapterProblems(chapters, format, durationSeconds) {
     if (times[i] - times[i - 1] < 10) return "Leave at least 10 seconds between chapters.";
   }
   if (chapters.length < 3) return "Add at least 3 chapters, starting at 0:00.";
-  const last = (_a = times[times.length - 1]) != null ? _a : 0;
+  const last = (_a2 = times[times.length - 1]) != null ? _a2 : 0;
   if (duration >= 60 && last > duration - 10) {
     return "The last chapter must be at least 10 seconds before the video ends.";
   }
@@ -3759,8 +4231,8 @@ function youtubeContextFromMeta(meta) {
   };
 }
 function tagsFromSpokenTitle(title) {
-  var _a;
-  const left = ((_a = title.split("|")[0]) == null ? void 0 : _a.trim()) || title;
+  var _a2;
+  const left = ((_a2 = title.split("|")[0]) == null ? void 0 : _a2.trim()) || title;
   const tags = tagList([left, ...left.split(/\s+/).filter((word) => word.length > 3 && !/^(with|from|your|this|that|into|and|the|for)$/i.test(word))]);
   return tags.slice(0, 5);
 }
@@ -4056,122 +4528,6 @@ function coerceNetworksForWorkspace(workspaceId, networks, channels) {
   const allowed = new Set(workspaceSocialChannels(workspaceId, channels));
   const list = (networks || []).map((n) => n === "meta" ? "facebook" : n).filter((n) => allowed.has(n));
   return list.length ? list : [...allowed].slice(0, 1);
-}
-
-// src/geo-hashtags.ts
-var TAG_RE = /^#[\p{L}\p{N}_]+$/u;
-function normalizeHashtag(raw) {
-  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
-  if (!cleaned) return null;
-  const tag = `#${cleaned}`;
-  return TAG_RE.test(tag) ? tag : null;
-}
-var LOCATION_STEMS = [
-  "calgary",
-  "ashburn",
-  "virginia",
-  "northernvirginia",
-  "nova",
-  "alberta",
-  "toronto",
-  "ottawa",
-  "vancouver",
-  "montreal",
-  "edmonton",
-  "texas",
-  "florida",
-  "california",
-  "newyork",
-  "nyc",
-  "maryland",
-  "washington",
-  "district"
-];
-function geoHashtagPolicyForBrand(brandName) {
-  const brand = brandName.toLowerCase();
-  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for") || brand.includes("flooring") || brand.includes("fcw")) {
-    return { mode: "calgary", allowedStems: ["calgary"] };
-  }
-  if (brand.includes("pavilion") || brand.includes("business rocket") || brand.includes("businessrocket") || brand.includes("auraflux") || brand === "br" || brand.includes("aura flux")) {
-    return { mode: "none", allowedStems: [] };
-  }
-  return { mode: "open", allowedStems: [] };
-}
-function isLocationHashtag(tag) {
-  const original = String(tag || "").replace(/^#/, "");
-  const raw = original.toLowerCase();
-  if (!raw) return false;
-  if (LOCATION_STEMS.some((stem) => raw.includes(stem))) return true;
-  if (original.length >= 5 && /[A-Za-z]{3,}(VA|AB|ON|BC|TX|FL|CA|NY|MD|DC|NC|SC|GA|IL|OH|PA|NJ|WA|OR|AZ|CO|NV)$/.test(original)) {
-    return true;
-  }
-  return false;
-}
-function serviceAreaStems(serviceArea) {
-  const words2 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
-  const joined = words2.join("");
-  return [...words2, ...joined ? [joined] : []];
-}
-function applyGeoHashtagPolicy(tags, opts) {
-  const net = (opts.network || "").toLowerCase();
-  if (net.includes("google")) return [];
-  const policy = geoHashtagPolicyForBrand(opts.brandName);
-  const localOk = Boolean(opts.local) && Boolean(String(opts.serviceArea || "").trim());
-  const localStems = localOk ? serviceAreaStems(opts.serviceArea) : [];
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const raw of tags) {
-    const tag = normalizeHashtag(raw);
-    if (!tag) continue;
-    const key = tag.toLowerCase();
-    if (seen.has(key)) continue;
-    if (isLocationHashtag(tag)) {
-      if (policy.mode === "open") {
-      } else if (policy.mode === "calgary") {
-        const body = tag.replace(/^#/, "").toLowerCase();
-        if (!policy.allowedStems.some((stem) => body.includes(stem))) continue;
-      } else if (policy.mode === "none") {
-        if (!localOk) continue;
-        const body = tag.replace(/^#/, "").toLowerCase();
-        if (!localStems.some((stem) => body.includes(stem))) continue;
-      }
-    }
-    seen.add(key);
-    out.push(tag);
-  }
-  return out;
-}
-function applyGeoHashtagsToCaption(text2, opts) {
-  const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text2 || "").match(/#[\p{L}\p{N}_]+/gu) || []);
-  const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
-  const keep = new Set(hashtags.map((t) => t.toLowerCase()));
-  let next = String(text2 || "").replace(/#[\p{L}\p{N}_]+/gu, (tag) => keep.has(tag.toLowerCase()) ? tag : "");
-  next = next.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
-  if (hashtags.length && !/#[\p{L}\p{N}_]/u.test(next)) {
-    next = `${next}
-
-${hashtags.join(" ")}`.trim();
-  }
-  return { text: next, hashtags };
-}
-function isGbpChannel(channel) {
-  return String(channel || "").toLowerCase().includes("google");
-}
-function stripGbpHashtags(text2, channel) {
-  const src = String(text2 != null ? text2 : "");
-  if (!isGbpChannel(channel)) return src;
-  return src.replace(new RegExp("(^|[\\s(])#(?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu"), "$1").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
-}
-function brandNameForGeoPolicy(workspaceOrBrand) {
-  const id = workspaceOrBrand.toLowerCase();
-  if (id === "pavilion" || id.includes("pavilion")) return "Pavilion";
-  if (id === "auraflux" || id.includes("auraflux") || id.includes("aura flux")) return "AuraFlux";
-  if (id === "br" || id === "businessrocket" || id.includes("business rocket")) return "Business Rocket";
-  if (id.includes("flooring") || id === "fcw") return "Flooring Clearance Warehouse";
-  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk") || id.includes("cash for")) {
-    return "Cash for Junk Cars Calgary";
-  }
-  return workspaceOrBrand;
 }
 
 // src/creative-specs.ts
@@ -4518,7 +4874,7 @@ function mb(n) {
   return n >= MB ? `${Math.round(n / MB * 10) / 10} MB` : `${Math.round(n / 1024)} KB`;
 }
 function validateCreative(input) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const { media, stage } = input;
   const preset = creativePresetFor(__spreadProps(__spreadValues({}, input), { kind: media.kind }));
   const errors = [];
@@ -4589,7 +4945,7 @@ function validateCreative(input) {
     } else unchecked.push("duration");
     if (typeof media.fps === "number") {
       if (cap.minFps && media.fps < cap.minFps || cap.maxFps && media.fps > cap.maxFps) {
-        errors.push({ field: "fps", code: "fps_out_of_range", message: `${preset.label} is ${media.fps} fps. Allowed is ${(_a = cap.minFps) != null ? _a : 1} to ${(_b = cap.maxFps) != null ? _b : 120} fps.` });
+        errors.push({ field: "fps", code: "fps_out_of_range", message: `${preset.label} is ${media.fps} fps. Allowed is ${(_a2 = cap.minFps) != null ? _a2 : 1} to ${(_b = cap.maxFps) != null ? _b : 120} fps.` });
       }
     }
     if (media.burnedCaptions === true) presetIssue({ field: "captions", code: "burned_captions", message: "Burned-in captions are not allowed. Re-render without captions." });
@@ -4870,8 +5226,13 @@ async function createLocalPost(accessToken, location, body, ctx) {
 }
 async function broadcastGoogleBusinessPost(opts, context) {
   const ctx = resolveSocialContext(context);
+  const gbp = gbpSendText(opts.caption);
+  if (!gbp.ok) {
+    const error = gbpHashtagMessage(gbp.tags);
+    return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
+  }
   const body = localPostBody({
-    caption: stripGbpHashtags(opts.caption, "google_business"),
+    caption: gbp.text,
     linkUrl: opts.linkUrl,
     imageUrl: opts.imageUrl
   });
@@ -4898,11 +5259,13 @@ var googleBusinessAdapter = {
   channel: "google_business",
   async publish(post, creds, ctx) {
     const c = expectProvider(creds, "google_business");
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) throw new SocialPublishError("validation", gbpHashtagMessage(gbp.tags));
     const published = await createLocalPost(
       c.accessToken,
       { accountId: c.accountId, locationId: c.locationId, title: "" },
       localPostBody({
-        caption: stripGbpHashtags(post.caption, "google_business"),
+        caption: gbp.text,
         linkUrl: post.linkUrl,
         imageUrl: post.imageUrls[0]
       }),
@@ -4959,7 +5322,7 @@ function tiktokOAuthUrl(app, opts) {
   return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
 }
 async function tokenRequest(ctx, label, params) {
-  var _a;
+  var _a2;
   const { data } = await requestJson(
     ctx,
     label,
@@ -4971,7 +5334,7 @@ async function tokenRequest(ctx, label, params) {
     },
     tiktokClassify
   );
-  const t = (_a = data == null ? void 0 : data.data) != null ? _a : data;
+  const t = (_a2 = data == null ? void 0 : data.data) != null ? _a2 : data;
   if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label}: no access token returned.`);
   return {
     accessToken: t.access_token,
@@ -5001,7 +5364,7 @@ async function refreshTikTokAccessToken(app, refreshToken, context) {
   });
 }
 async function tiktokCreatorInfo(accessToken, context) {
-  var _a;
+  var _a2;
   const ctx = resolveSocialContext(context);
   const { data } = await requestJson(
     ctx,
@@ -5010,7 +5373,7 @@ async function tiktokCreatorInfo(accessToken, context) {
     jsonPost(accessToken, {}),
     tiktokClassify
   );
-  return (_a = data == null ? void 0 : data.data) != null ? _a : {};
+  return (_a2 = data == null ? void 0 : data.data) != null ? _a2 : {};
 }
 var TIKTOK_CHUNK_BYTES = 10 * 1024 * 1024;
 var TIKTOK_SINGLE_CHUNK_MAX = 64 * 1024 * 1024;
@@ -5027,10 +5390,10 @@ function tiktokChunkPlan(size) {
 var tiktokAdapter = {
   channel: "tiktok",
   async publish(post, creds, ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a2, _b, _c, _d, _e, _f, _g;
     const c = expectProvider(creds, "tiktok");
     const creator = await tiktokCreatorInfo(c.accessToken, ctx);
-    const options = (_a = creator.privacy_level_options) != null ? _a : [];
+    const options = (_a2 = creator.privacy_level_options) != null ? _a2 : [];
     const privacyLevel = post.visibility !== "private" && options.includes("PUBLIC_TO_EVERYONE") ? "PUBLIC_TO_EVERYONE" : "SELF_ONLY";
     const bytes = await fetchMediaBytes(ctx, "TikTok", String(post.videoUrl));
     const plan = tiktokChunkPlan(bytes.byteLength);
@@ -5140,10 +5503,10 @@ async function listYouTubeChannels(accessToken, context) {
   const ctx = resolveSocialContext(context);
   const { data } = await requestJson(ctx, "YouTube channels", `${API2}/channels?part=snippet&mine=true&maxResults=50`, { headers: bearer(accessToken) });
   return (data.items || []).filter((c) => c.id).map((c) => {
-    var _a, _b;
+    var _a2, _b;
     return {
       id: String(c.id),
-      title: String(((_a = c.snippet) == null ? void 0 : _a.title) || c.id),
+      title: String(((_a2 = c.snippet) == null ? void 0 : _a2.title) || c.id),
       handle: String(((_b = c.snippet) == null ? void 0 : _b.customUrl) || "")
     };
   });
@@ -5281,14 +5644,14 @@ var AUTH = "https://www.linkedin.com/oauth/v2/authorization";
 var TOKEN = "https://www.linkedin.com/oauth/v2/accessToken";
 var API3 = "https://api.linkedin.com/rest";
 function linkedinOAuthUrl(app, opts) {
-  var _a;
+  var _a2;
   const params = new URLSearchParams({
     response_type: "code",
     client_id: app.clientId,
     redirect_uri: opts.redirectUri,
     state: opts.state,
     // PLAT-546: the shared hskrgco set unless a caller (a tenant's own LinkedIn app) passes its own.
-    scope: (((_a = opts.scopes) == null ? void 0 : _a.length) ? opts.scopes : LINKEDIN_HSKRGCO_SCOPES).join(" ")
+    scope: (((_a2 = opts.scopes) == null ? void 0 : _a2.length) ? opts.scopes : LINKEDIN_HSKRGCO_SCOPES).join(" ")
   });
   return `${AUTH}?${params}`;
 }
@@ -5398,7 +5761,7 @@ function articleTitle(post) {
   }
 }
 async function uploadImage(token, owner, url, ctx) {
-  var _a, _b;
+  var _a2, _b;
   const { data } = await requestJson(
     ctx,
     "LinkedIn image",
@@ -5409,7 +5772,7 @@ async function uploadImage(token, owner, url, ctx) {
       body: JSON.stringify({ initializeUploadRequest: { owner } })
     }
   );
-  const uploadUrl = (_a = data.value) == null ? void 0 : _a.uploadUrl;
+  const uploadUrl = (_a2 = data.value) == null ? void 0 : _a2.uploadUrl;
   const image = (_b = data.value) == null ? void 0 : _b.image;
   if (!uploadUrl || !image) throw new SocialPublishError("platform", "LinkedIn did not return an image upload.");
   const bytes = await fetchMediaBytes(ctx, "LinkedIn image", url);
@@ -5481,17 +5844,17 @@ var DEFAULT_SOCIAL_ADAPTERS = {
   linkedin: linkedinAdapter
 };
 function adapterFor(channel, adapters) {
-  var _a, _b;
+  var _a2, _b;
   const adapter = adapters[channel];
   if (!adapter) {
-    const label = (_b = (_a = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a.label) != null ? _b : channel;
+    const label = (_b = (_a2 = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a2.label) != null ? _b : channel;
     throw new SocialPublishError("config", `${label} publishing is not available yet.`);
   }
   return adapter;
 }
 function withPublishUtm(post) {
-  var _a, _b;
-  if (!((_a = post.linkUrl) == null ? void 0 : _a.trim())) return post;
+  var _a2, _b;
+  if (!((_a2 = post.linkUrl) == null ? void 0 : _a2.trim())) return post;
   try {
     const u = new URL(post.linkUrl);
     if (u.searchParams.has("utm_source")) return post;
@@ -5507,11 +5870,11 @@ function withPublishUtm(post) {
   });
 }
 async function publishSocialPost(post, creds, opts = {}) {
-  var _a, _b;
+  var _a2, _b;
   const problems = validateSocialPost(post);
   if (problems.length) throw new SocialPublishError("validation", problems.join(" "));
   if (opts.creativeCheck !== false) {
-    const creative = await publishCreativeProblems(post, (_a = opts.probeFetch) != null ? _a : fetch);
+    const creative = await publishCreativeProblems(post, (_a2 = opts.probeFetch) != null ? _a2 : fetch);
     if (creative.errors.length) {
       throw new SocialPublishError("validation", creative.errors.map((e) => e.message).join(" "));
     }
@@ -5529,8 +5892,8 @@ async function publishSocialPost(post, creds, opts = {}) {
   }
 }
 async function removeSocialPost(channel, externalId, creds, opts = {}) {
-  var _a;
-  const adapters = (_a = opts.adapters) != null ? _a : DEFAULT_SOCIAL_ADAPTERS;
+  var _a2;
+  const adapters = (_a2 = opts.adapters) != null ? _a2 : DEFAULT_SOCIAL_ADAPTERS;
   try {
     const adapter = adapterFor(channel, adapters);
     if (!adapter.remove) {
@@ -5542,31 +5905,43 @@ async function removeSocialPost(channel, externalId, creds, opts = {}) {
   }
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
-async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e;
-  const now = (_a = opts.now) != null ? _a : Date.now;
+async function runDueSocialPosts(store2, opts = {}) {
+  var _a2, _b, _c, _d, _e, _f;
+  const now = (_a2 = opts.now) != null ? _a2 : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
-  const due = await store.claimDue((_c = opts.limit) != null ? _c : 10);
+  const due = await store2.claimDue((_c = opts.limit) != null ? _c : 10);
   const summary = { claimed: due.length, published: [], failed: [] };
   for (const [index, post] of due.entries()) {
     if (index > 0 && now() - started >= budget) {
       const rest = due.slice(index);
       summary.released = [];
       for (const left of rest) {
-        if (store.release) await store.release(left.id);
+        if (store2.release) await store2.release(left.id);
         summary.released.push(left.id);
       }
       break;
     }
+    const check = prePublishCheck(post, { stage: "publish" });
+    if (!check.ok) {
+      const failure2 = {
+        message: check.reason,
+        code: "validation",
+        retryInMinutes: null,
+        hold: socialPrePublishHold(check, "publish", new Date(now()))
+      };
+      await store2.markFailed(post.id, failure2);
+      ((_d = summary.held) != null ? _d : summary.held = []).push({ id: post.id, reason: check.reason });
+      continue;
+    }
     try {
-      const creds = await store.resolveCredentials(post);
+      const creds = await store2.resolveCredentials(post);
       if (!creds) {
-        const label = (_e = (_d = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _d.label) != null ? _e : post.channel;
+        const label = (_f = (_e = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _e.label) != null ? _f : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
-      await store.markPublished(post.id, result2);
+      await store2.markPublished(post.id, result2);
       summary.published.push(post.id);
     } catch (err) {
       const e = normalizeSocialError(err);
@@ -5576,7 +5951,7 @@ async function runDueSocialPosts(store, opts = {}) {
         retryInMinutes: socialRetryDelayMinutes(post.attempts, e.retryable),
         externalId: e.externalId
       };
-      await store.markFailed(post.id, failure2);
+      await store2.markFailed(post.id, failure2);
       summary.failed.push({ id: post.id, code: e.code, error: e.message, retryInMinutes: failure2.retryInMinutes });
     }
   }
@@ -5623,7 +5998,7 @@ function isGoogleConsentRequired(err) {
   return Boolean(err && typeof err === "object" && err.consentRequired === true);
 }
 function googleOAuthUrl(app, opts) {
-  var _a;
+  var _a2;
   const scopes = [.../* @__PURE__ */ new Set([...GOOGLE_IDENTITY_SCOPES, ...opts.scopes])];
   const params = new URLSearchParams({
     client_id: app.clientId,
@@ -5632,7 +6007,7 @@ function googleOAuthUrl(app, opts) {
     scope: scopes.join(" "),
     access_type: "offline",
     include_granted_scopes: "true",
-    prompt: googlePrompt((_a = opts.consent) != null ? _a : true),
+    prompt: googlePrompt((_a2 = opts.consent) != null ? _a2 : true),
     state: opts.state
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
@@ -5720,11 +6095,11 @@ function defaultAppScopeForWorkspace(workspaceId, product) {
   return brand ? "internal_brand" : "customer_saas";
 }
 function resolveAppCredentials(appKey, env = process.env) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f;
   const row2 = SOCIAL_APP_REGISTRY[appKey];
   if (!row2) return null;
   if (row2.key && row2.keySecret) {
-    const clientId2 = ((_a = env[row2.key]) == null ? void 0 : _a.trim()) || "";
+    const clientId2 = ((_a2 = env[row2.key]) == null ? void 0 : _a2.trim()) || "";
     const clientSecret2 = ((_b = env[row2.keySecret]) == null ? void 0 : _b.trim()) || "";
     return clientId2 && clientSecret2 ? { clientId: clientId2, clientSecret: clientSecret2 } : null;
   }
@@ -5748,12 +6123,12 @@ function expiringWindowMs(input) {
   return EXPIRING_MS;
 }
 function healthFromExpiresAt(expiresAt, now = Date.now(), opts = {}) {
-  var _a;
+  var _a2;
   if (!expiresAt) return "ok";
   const t = typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt));
   if (!Number.isFinite(t)) return "ok";
   if (t <= now) return "expired";
-  if (t - now <= ((_a = opts.windowMs) != null ? _a : EXPIRING_MS)) return "expiring";
+  if (t - now <= ((_a2 = opts.windowMs) != null ? _a2 : EXPIRING_MS)) return "expiring";
   return "ok";
 }
 function tokenHealthBadge(health, expiresAt, now = Date.now(), opts) {
@@ -5795,20 +6170,20 @@ function isMetaAuthErrorCode(code) {
   return META_AUTH_ERROR_CODES.has(n);
 }
 function isPublishAuthFailure(opts) {
-  var _a;
+  var _a2;
   if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
     return isMetaAuthErrorCode(opts.metaCode);
   }
-  const status = (_a = opts.httpStatus) != null ? _a : 0;
+  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
   if (status === 401) return true;
   if (status && status !== 401) return false;
   return opts.code === "auth";
 }
 function metaErrorCodeOf(err) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   if (!err || typeof err !== "object") return null;
   const e = err;
-  for (const v of [e.metaCode, (_a = e.error) == null ? void 0 : _a.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
+  for (const v of [e.metaCode, (_a2 = e.error) == null ? void 0 : _a2.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
     if (v == null || v === "") continue;
     const n = Number(v);
     if (Number.isFinite(n)) return n;
@@ -5889,8 +6264,8 @@ function redactProviderBody(body, secrets = [], max = SOCIAL_LOG_BODY_MAX) {
   return clean2.length > max ? clean2.slice(0, max) : clean2;
 }
 function socialLogLine(entry, opts = {}) {
-  var _a, _b;
-  const secrets = (_a = opts.secrets) != null ? _a : [];
+  var _a2, _b;
+  const secrets = (_a2 = opts.secrets) != null ? _a2 : [];
   const s = (v) => v == null ? void 0 : redactSecrets(String(v), secrets).slice(0, 200);
   const line = {
     tag: "social.event",
@@ -5920,11 +6295,11 @@ var consoleSink = {
   error: (line) => console.error(line)
 };
 function logSocialEvent(entry, opts = {}) {
-  var _a;
+  var _a2;
   const line = socialLogLine(entry, opts);
   try {
     const text2 = JSON.stringify(line);
-    const sink = (_a = opts.sink) != null ? _a : consoleSink;
+    const sink = (_a2 = opts.sink) != null ? _a2 : consoleSink;
     if (isSocialLogFailure(line.outcome)) sink.error(text2);
     else sink.info(text2);
   } catch (e) {
@@ -5950,8 +6325,8 @@ function labelFor(network) {
   return LABELS2[network] || network;
 }
 async function call(network, url, init, opts, secrets) {
-  var _a, _b;
-  const fetchImpl = (_a = opts.fetch) != null ? _a : ((input, i) => globalThis.fetch(input, i));
+  var _a2, _b;
+  const fetchImpl = (_a2 = opts.fetch) != null ? _a2 : ((input, i) => globalThis.fetch(input, i));
   let res;
   try {
     res = await fetchImpl(url, __spreadProps(__spreadValues({}, init), { signal: AbortSignal.timeout((_b = opts.timeoutMs) != null ? _b : DEFAULT_TIMEOUT_MS) }));
@@ -5977,11 +6352,11 @@ function isResult(v) {
   return v.outcome !== void 0;
 }
 function result(network, outcome, fields = {}) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f;
   return __spreadValues(__spreadValues(__spreadValues({
     network,
     outcome,
-    httpStatus: (_a = fields.httpStatus) != null ? _a : null,
+    httpStatus: (_a2 = fields.httpStatus) != null ? _a2 : null,
     providerCode: (_b = fields.providerCode) != null ? _b : null,
     providerSubcode: (_c = fields.providerSubcode) != null ? _c : null,
     providerBody: (_d = fields.providerBody) != null ? _d : "",
@@ -5995,13 +6370,13 @@ function probeOutcomeForStatus(status) {
   return "unknown";
 }
 function failure(network, outcome, raw, code, detail, secrets, extra = {}) {
-  var _a;
+  var _a2;
   const reason = redactSecrets(detail || `HTTP ${raw.status}`, secrets).replace(/\s+/g, " ").trim().slice(0, 240);
   const tail = outcome === "auth" ? " Reconnect." : outcome === "transient" ? " Will retry next run." : "";
   return result(network, outcome, __spreadValues({
     httpStatus: raw.status,
     providerCode: code,
-    providerBody: redactProviderBody((_a = raw.body) != null ? _a : raw.text, secrets),
+    providerBody: redactProviderBody((_a2 = raw.body) != null ? _a2 : raw.text, secrets),
     message: `${labelFor(network)} ${raw.status}${code ? ` ${code}` : ""}: ${reason}.${tail}`.replace(/\.\./g, ".")
   }, extra));
 }
@@ -6062,9 +6437,9 @@ async function checkMetaPageToken(opts) {
   return { health, expiresAt: probe.expiresAt, lastError: probe.outcome === "ok" ? "" : probe.message };
 }
 async function probeGoogleToken(opts) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const network = opts.network || "youtube";
-  const secrets = [opts.refreshToken || "", opts.accessToken || "", ((_a = opts.app) == null ? void 0 : _a.clientSecret) || ""].filter(Boolean);
+  const secrets = [opts.refreshToken || "", opts.accessToken || "", ((_a2 = opts.app) == null ? void 0 : _a2.clientSecret) || ""].filter(Boolean);
   if (opts.refreshToken) {
     if (!opts.app) return result(network, "config", { message: "Google app credentials are not configured on this deploy." });
     const raw2 = await call(network, "https://oauth2.googleapis.com/token", {
@@ -6115,7 +6490,7 @@ async function probeGoogleToken(opts) {
   return failure(network, outcome, raw, code, b.error_description || "Google token check failed", secrets);
 }
 async function probeTikTokToken(opts) {
-  var _a, _b;
+  var _a2, _b;
   const network = "tiktok";
   const secrets = [opts.accessToken];
   if (!opts.accessToken) return result(network, "auth", { message: "TikTok: no access token stored. Reconnect." });
@@ -6126,7 +6501,7 @@ async function probeTikTokToken(opts) {
   }, opts, secrets);
   if (isResult(raw)) return raw;
   const b = raw.body && typeof raw.body === "object" ? raw.body : {};
-  const code = ((_a = b.error) == null ? void 0 : _a.code) ? String(b.error.code) : null;
+  const code = ((_a2 = b.error) == null ? void 0 : _a2.code) ? String(b.error.code) : null;
   if (raw.status >= 200 && raw.status < 300 && (!code || code === "ok")) return result(network, "ok", { httpStatus: raw.status });
   let outcome = probeOutcomeForStatus(raw.status);
   if (code && TIKTOK_AUTH_CODES.has(code)) outcome = "auth";
@@ -6212,8 +6587,8 @@ var REFRESH_MARGIN_MS = {
 };
 var DEFAULT_MARGIN_MS = 2 * 6e4;
 function refreshMarginMs(network) {
-  var _a;
-  return (_a = REFRESH_MARGIN_MS[String(network || "").toLowerCase()]) != null ? _a : DEFAULT_MARGIN_MS;
+  var _a2;
+  return (_a2 = REFRESH_MARGIN_MS[String(network || "").toLowerCase()]) != null ? _a2 : DEFAULT_MARGIN_MS;
 }
 function toMs(v) {
   if (v == null || v === "") return NaN;
@@ -6240,19 +6615,19 @@ function dropUndefined(o) {
   return o;
 }
 function tokenBlobFromGrant(grant, now = Date.now()) {
-  var _a;
+  var _a2;
   return dropUndefined({
     accessToken: grant.accessToken,
     refreshToken: grant.refreshToken || void 0,
     expiresAt: expiryMsFromSeconds(grant.expiresIn, now),
-    refreshExpiresAt: expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now),
+    refreshExpiresAt: expiryMsFromSeconds((_a2 = grant.refreshExpiresIn) != null ? _a2 : grant.refreshTokenExpiresIn, now),
     scope: grant.scope || void 0,
     openId: grant.openId || void 0
   });
 }
 function mergeRefreshedCreds(prev, grant, now = Date.now()) {
-  var _a;
-  const refreshExpiresAt = expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now);
+  var _a2;
+  const refreshExpiresAt = expiryMsFromSeconds((_a2 = grant.refreshExpiresIn) != null ? _a2 : grant.refreshTokenExpiresIn, now);
   const expiresAt = expiryMsFromSeconds(grant.expiresIn, now);
   const prevRefresh = typeof prev.refreshToken === "string" ? prev.refreshToken : void 0;
   return dropUndefined(__spreadProps(__spreadValues({}, prev), {
@@ -6289,8 +6664,8 @@ function refreshLocksInFlight() {
 }
 var defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function runLocked(opts) {
-  var _a, _b, _c, _d, _e;
-  const sleep = (_a = opts.sleep) != null ? _a : defaultSleep;
+  var _a2, _b, _c, _d, _e;
+  const sleep = (_a2 = opts.sleep) != null ? _a2 : defaultSleep;
   const now = (_b = opts.now) != null ? _b : Date.now;
   const ttl = (_c = opts.leaseTtlMs) != null ? _c : 6e4;
   let leased = false;
@@ -6334,8 +6709,8 @@ async function refreshAccountLocked(opts) {
   return p;
 }
 async function runWithConcurrency(items, fn, opts = {}) {
-  var _a, _b, _c, _d;
-  const limit = Math.max(1, Math.floor((_a = opts.concurrency) != null ? _a : 3));
+  var _a2, _b, _c, _d;
+  const limit = Math.max(1, Math.floor((_a2 = opts.concurrency) != null ? _a2 : 3));
   const jitter = Math.max(0, (_b = opts.jitterMs) != null ? _b : 0);
   const sleep = (_c = opts.sleep) != null ? _c : defaultSleep;
   const random = (_d = opts.random) != null ? _d : Math.random;
@@ -6355,9 +6730,9 @@ async function runWithConcurrency(items, fn, opts = {}) {
 
 // src/social-connections.ts
 function socialAccountHealthMigrationSql(table, opts = {}) {
-  var _a;
+  var _a2;
   if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid social account table name");
-  const alerts = (_a = opts.alertsTable) != null ? _a : "social_connection_alerts";
+  const alerts = (_a2 = opts.alertsTable) != null ? _a2 : "social_connection_alerts";
   if (!/^[a-z][a-z0-9_]*$/.test(alerts)) throw new Error("Invalid alerts table name");
   return `
 -- PLAT-529: last error / last OK on every social account row (columns, not meta jsonb).
@@ -6383,14 +6758,14 @@ create table if not exists ${alerts} (
 `.trim();
 }
 function socialConnectionFailing(c) {
-  var _a;
+  var _a2;
   if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") return true;
-  if (((_a = c.allowlist) == null ? void 0 : _a.state) === "mismatch") return true;
+  if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") return true;
   if (c.status === "error" || c.health === "revoked" || c.health === "expired" || c.health === "error") return true;
   return false;
 }
 function parseSocialConnections(raw) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f;
   if (!Array.isArray(raw)) return [];
   const str = (v) => typeof v === "string" ? v : v == null ? null : String(v);
   const out = [];
@@ -6401,7 +6776,7 @@ function parseSocialConnections(raw) {
     const allow = o.allowlist && typeof o.allowlist === "object" ? o.allowlist : null;
     out.push({
       brand: o.brand,
-      brandId: (_a = str(o.brandId)) != null ? _a : void 0,
+      brandId: (_a2 = str(o.brandId)) != null ? _a2 : void 0,
       network: o.network,
       workspaceId: (_b = str(o.workspaceId)) != null ? _b : void 0,
       accountLabel: (_c = str(o.accountLabel)) != null ? _c : void 0,
@@ -6435,8 +6810,8 @@ function memorySocialAlertStore(seed = []) {
   return {
     rows,
     get: async (k) => {
-      var _a;
-      return (_a = rows.get(k)) != null ? _a : null;
+      var _a2;
+      return (_a2 = rows.get(k)) != null ? _a2 : null;
     },
     put: async (r) => void rows.set(r.key, r),
     remove: async (k) => void rows.delete(k),
@@ -6502,9 +6877,9 @@ function socialNetworkLabel(network) {
   return NETWORK_LABELS[network] || network;
 }
 async function raiseSocialAlert(input) {
-  var _a;
+  var _a2;
   const key = socialAlertKey(input.brand, input.network, input.class);
-  const at = new Date((_a = input.now) != null ? _a : Date.now()).toISOString();
+  const at = new Date((_a2 = input.now) != null ? _a2 : Date.now()).toISOString();
   const existing = await input.store.get(key);
   const message = String(input.message || "").slice(0, 500);
   if (existing) {
@@ -6537,8 +6912,8 @@ async function raiseSocialAlert(input) {
   return { alerted: true, record };
 }
 async function resolveSocialAlert(input) {
-  var _a;
-  const classes = (_a = input.classes) != null ? _a : ["auth", "transient", "publish", "wrong_page", "not_pinned"];
+  var _a2;
+  const classes = (_a2 = input.classes) != null ? _a2 : ["auth", "transient", "publish", "wrong_page", "not_pinned"];
   const cleared = [];
   for (const c of classes) {
     const key = socialAlertKey(input.brand, input.network, c);
@@ -6551,13 +6926,13 @@ async function resolveSocialAlert(input) {
 }
 var clip = (s, n) => s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
 function socialConnectionNotifications(opts) {
-  var _a, _b, _c, _d, _e;
+  var _a2, _b, _c, _d, _e;
   const out = [];
   for (const c of opts.connections) {
     const due = !socialConnectionFailing(c) ? reconnectDueNotification(c, opts.href) : null;
     if (due) out.push(due);
     if (!socialConnectionFailing(c)) continue;
-    const cls = ((_a = c.allowlist) == null ? void 0 : _a.state) === "mismatch" ? "wrong_page" : c.failingClass && c.failingClass !== "transient" && c.failingClass !== "expiring" ? c.failingClass : "auth";
+    const cls = ((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch" ? "wrong_page" : c.failingClass && c.failingClass !== "transient" && c.failingClass !== "expiring" ? c.failingClass : "auth";
     const net = socialNetworkLabel(c.network);
     const err = c.lastError ? `: ${c.lastError.replace(/\s+/g, " ")}` : "";
     const what = cls === "wrong_page" ? `connected to ${((_b = c.allowlist) == null ? void 0 : _b.actual) || "another Page"}, expected ${(((_c = c.allowlist) == null ? void 0 : _c.expected) || []).join(" or ") || "the brand Page"}` : CLASS_TEXT[cls];
@@ -6612,10 +6987,10 @@ function lastOkLine(c) {
   return c.lastOkAt ? `Last OK ${formatEt(c.lastOkAt)}` : "Last OK: never verified";
 }
 function fleetSetupNotifications(orgs, href = "/staff/diagnostics") {
-  var _a, _b, _c, _d;
+  var _a2, _b, _c, _d;
   const out = [];
   for (const o of orgs) {
-    for (const n of [...(_b = (_a = o.social) == null ? void 0 : _a.needsSetup) != null ? _b : [], ...(_d = (_c = o.blog) == null ? void 0 : _c.needsSetup) != null ? _d : []]) {
+    for (const n of [...(_b = (_a2 = o.social) == null ? void 0 : _a2.needsSetup) != null ? _b : [], ...(_d = (_c = o.blog) == null ? void 0 : _c.needsSetup) != null ? _d : []]) {
       out.push({
         id: `fleet:${o.orgId}:${n.platform}:${n.permission}`,
         source: "fleet",
@@ -6651,9 +7026,9 @@ function createTimedCache(opts) {
       const p = start(now);
       let timer;
       const timeout = new Promise((resolve) => {
-        var _a;
+        var _a2;
         timer = setTimeout(() => resolve(void 0), opts.timeoutMs);
-        (_a = timer.unref) == null ? void 0 : _a.call(timer);
+        (_a2 = timer.unref) == null ? void 0 : _a2.call(timer);
       });
       const v = await Promise.race([p, timeout]);
       if (timer) clearTimeout(timer);
@@ -6671,12 +7046,12 @@ function createTimedCache(opts) {
   };
 }
 async function findNotificationForMute(opts) {
-  var _a;
+  var _a2;
   const fast = await opts.fast().catch(() => []);
   const hit = fast.find((n) => n.id === opts.id);
   if (hit) return hit;
   const full = await opts.full().catch(() => []);
-  return (_a = full.find((n) => n.id === opts.id)) != null ? _a : null;
+  return (_a2 = full.find((n) => n.id === opts.id)) != null ? _a2 : null;
 }
 var ET = "America/New_York";
 function formatEt(iso3) {
@@ -6693,12 +7068,12 @@ function formatEt(iso3) {
   return `${s.replace(",", "")} ET`;
 }
 function connectionLine(c) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const net = socialNetworkLabel(c.network);
   const who = c.accountLabel ? ` (${c.accountLabel})` : "";
   const parts = [];
   if (!c.connected && !socialConnectionFailing(c)) parts.push("not connected");
-  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a = c.failingSince) != null ? _a : c.lastErrorAt)}`);
+  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a2 = c.failingSince) != null ? _a2 : c.lastErrorAt)}`);
   else if (c.health === "degraded") parts.push("connected, last check could not reach the provider (retrying)");
   else parts.push("connected");
   if (((_b = c.allowlist) == null ? void 0 : _b.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
@@ -6713,14 +7088,14 @@ function connectionLine(c) {
   return `- ${c.brand} ${net}${who}: ${parts.join(" \xB7 ")}`;
 }
 function formatSocialConnectionsSection(connections, opts = {}) {
-  var _a;
+  var _a2;
   const lines = ["## Social connections"];
   const sorted = [...connections].sort(
     (a, b) => Number(socialConnectionFailing(b)) - Number(socialConnectionFailing(a)) || a.brand.localeCompare(b.brand) || a.network.localeCompare(b.network)
   );
   if (!sorted.length) lines.push("- No brand reported social connections yet.");
   for (const c of sorted) lines.push(connectionLine(c));
-  for (const m of (_a = opts.missing) != null ? _a : []) lines.push(`- ${m}: did not report social connections (brand not on @hskrg/social 1.4 yet, or slice failed)`);
+  for (const m of (_a2 = opts.missing) != null ? _a2 : []) lines.push(`- ${m}: did not report social connections (brand not on @hskrg/social 1.4 yet, or slice failed)`);
   return lines.join("\n");
 }
 function socialConnectionsDigest(connections) {
@@ -6769,8 +7144,8 @@ function normalizeRef(network, ref) {
   return v;
 }
 function checkSocialAllowlist(input) {
-  var _a, _b;
-  const list = (_a = input.allowlist) != null ? _a : defaultSocialAllowlist();
+  var _a2, _b;
+  const list = (_a2 = input.allowlist) != null ? _a2 : defaultSocialAllowlist();
   const net = input.network === "meta" ? "facebook" : input.network;
   const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
   const actual = normalizeRef(net, input.accountRef || "");
@@ -6781,18 +7156,33 @@ function checkSocialAllowlist(input) {
   if (!expected.length) return { state: "not_set", expected, actual };
   return { state: expected.includes(actual) ? "ok" : "mismatch", expected, actual };
 }
+function squash(s) {
+  return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+function allowlistAlertBrand(brand, workspaceId) {
+  const ws = String(workspaceId || "").trim();
+  const own = !ws || ws === "br" || ws === "op" || ws === "af" || squash(brand).includes(squash(ws)) || squash(ws).includes(squash(brand));
+  return own ? brand : `${brand} ${ws}`;
+}
+function legacyAllowlistAlertBrand(brand, workspaceId) {
+  const ws = String(workspaceId || "");
+  return `${brand}${ws && ws !== "br" ? ` ${ws}` : ""}`;
+}
 async function runSocialAllowlistCheck(input) {
   const out = [];
   for (const r of input.rows) {
     const res = checkSocialAllowlist({ workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef, allowlist: input.allowlist });
     let alerted = false;
-    const brand = `${input.brand}${r.workspaceId && r.workspaceId !== "br" ? ` ${r.workspaceId}` : ""}`;
+    const brand = allowlistAlertBrand(input.brand, r.workspaceId);
+    const legacy = legacyAllowlistAlertBrand(input.brand, r.workspaceId);
+    const legacyOpen = legacy !== brand && input.store ? Boolean(await input.store.get(socialAlertKey(legacy, r.network, "wrong_page"))) : false;
+    const alertBrand = legacyOpen ? legacy : brand;
     if (input.store && input.send) {
       if (res.state === "mismatch") {
         alerted = (await raiseSocialAlert({
           store: input.store,
           send: input.send,
-          brand,
+          brand: alertBrand,
           network: r.network,
           class: "wrong_page",
           message: `Connected to ${res.actual}${r.accountLabel ? ` (${r.accountLabel})` : ""}; allowed: ${res.expected.join(", ")}.`,
@@ -6801,7 +7191,7 @@ async function runSocialAllowlistCheck(input) {
           now: input.now
         })).alerted;
       } else if (res.state === "ok") {
-        await resolveSocialAlert({ store: input.store, brand, network: r.network, classes: ["wrong_page"] });
+        await resolveSocialAlert({ store: input.store, brand: alertBrand, network: r.network, classes: ["wrong_page"] });
       }
     }
     out.push(__spreadProps(__spreadValues({ workspaceId: r.workspaceId, network: r.network }, res), { alerted }));
@@ -6809,12 +7199,12 @@ async function runSocialAllowlistCheck(input) {
   return out;
 }
 function publishFailureInfo(input) {
-  var _a, _b;
+  var _a2, _b;
   const err = input.error;
   const pub = err instanceof SocialPublishError ? err : null;
   const message = err instanceof Error ? err.message : String(err != null ? err : "");
   const metaCode = metaErrorCodeOf(err);
-  const httpStatus = (_a = pub == null ? void 0 : pub.status) != null ? _a : null;
+  const httpStatus = (_a2 = pub == null ? void 0 : pub.status) != null ? _a2 : null;
   const auth = isPublishAuthFailure({ code: pub == null ? void 0 : pub.code, httpStatus, metaCode });
   const transient = !auth && (pub ? pub.retryable : false);
   return {
@@ -6898,8 +7288,8 @@ function reconnectReminderText(input) {
   return `Reconnect ${input.brand} ${net}${who} by ${formatDateEt(input.deadline.by)}: ${why} in ${left} day${left === 1 ? "" : "s"}.`;
 }
 async function syncReconnectReminder(input) {
-  var _a, _b;
-  const now = (_a = input.now) != null ? _a : Date.now();
+  var _a2, _b;
+  const now = (_a2 = input.now) != null ? _a2 : Date.now();
   const cleared = await clearReconnectReminders({
     store: input.store,
     brand: input.brand,
@@ -6947,8 +7337,8 @@ async function clearReconnectReminders(input) {
   return out;
 }
 function reconnectReminderNotifications(opts) {
-  var _a;
-  const now = (_a = opts.now) != null ? _a : Date.now();
+  var _a2;
+  const now = (_a2 = opts.now) != null ? _a2 : Date.now();
   const best = /* @__PURE__ */ new Map();
   for (const r of opts.records) {
     const p = parseReconnectReminderKey(r.key);
@@ -7010,7 +7400,7 @@ function bare(network, outcome, message, extra = {}) {
   return __spreadValues({ network, outcome, httpStatus: null, providerCode: null, providerBody: "", message, expiresAt: null }, extra);
 }
 function refreshFailureProbe(network, r) {
-  var _a, _b;
+  var _a2, _b;
   const err = String(r.error || "Refresh failed.");
   let outcome;
   if (r.code === "auth" || /\binvalid_grant\b/.test(err)) outcome = "auth";
@@ -7018,7 +7408,7 @@ function refreshFailureProbe(network, r) {
   else if (r.httpStatus) outcome = probeOutcomeForStatus(r.httpStatus);
   else if (r.code === "config") outcome = "config";
   else outcome = "unknown";
-  return bare(network, outcome, err.slice(0, 500), { httpStatus: (_a = r.httpStatus) != null ? _a : null, providerCode: (_b = r.code) != null ? _b : null });
+  return bare(network, outcome, err.slice(0, 500), { httpStatus: (_a2 = r.httpStatus) != null ? _a2 : null, providerCode: (_b = r.code) != null ? _b : null });
 }
 function logOutcome(patch) {
   if (patch.outcome === "ok") return patch.recovered ? "recovered" : "ok";
@@ -7029,7 +7419,7 @@ function logOutcome(patch) {
 var isMeta = (c) => c === "facebook" || c === "instagram" || c === "meta";
 var isGoogle = (c) => c === "youtube" || c === "google_business";
 async function probeRow(row2, deps, appKey, now) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a2, _b, _c, _d, _e, _f, _g;
   const channel = row2.channel;
   if (row2.probe) return { probe: await row2.probe(), refreshed: false };
   const common = { fetch: deps.fetch, now, env: deps.env, appKey };
@@ -7039,7 +7429,7 @@ async function probeRow(row2, deps, appKey, now) {
   }
   let refreshed = false;
   const exp = row2.expiresAt ? Date.parse(row2.expiresAt) : NaN;
-  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a = deps.refreshWithinMs) != null ? _a : DAY_MS2);
+  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a2 = deps.refreshWithinMs) != null ? _a2 : DAY_MS2);
   if (row2.refreshIfNeeded && (dueSoon || isGoogle(channel))) {
     const r = await row2.refreshIfNeeded();
     if (r.error) return { probe: refreshFailureProbe(channel, r), refreshed: false };
@@ -7065,22 +7455,30 @@ async function probeRow(row2, deps, appKey, now) {
   return { probe: bare(channel, "unknown", "Not verified: no token was passed to the health check.", { expiresAt: (_g = row2.expiresAt) != null ? _g : null }), refreshed };
 }
 async function runTokenHealthCron(deps) {
-  var _a, _b, _c, _d;
-  const now = (_b = (_a = deps.now) == null ? void 0 : _a.call(deps)) != null ? _b : Date.now();
+  var _a2, _b, _c, _d;
+  const now = (_b = (_a2 = deps.now) == null ? void 0 : _a2.call(deps)) != null ? _b : Date.now();
   const summary = { checked: 0, refreshed: 0, revoked: 0, errors: 0, degraded: 0, recovered: 0, ok: 0, reminders: 0 };
   const rows = await deps.listAccounts();
   await runWithConcurrency(
     rows,
     async (row2) => {
-      var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j;
+      var _a3, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j;
       summary.checked += 1;
       const appKey = asAppKey(row2.appKey, deps.product, row2.channel, deps.env);
       let probe;
       let refreshed = false;
       let fresh;
+      const handed = [];
+      const watched = row2.refreshIfNeeded ? __spreadProps(__spreadValues({}, row2), {
+        refreshIfNeeded: async () => {
+          const r = await row2.refreshIfNeeded();
+          handed.push(r == null ? void 0 : r.accessToken, r == null ? void 0 : r.refreshToken);
+          return r;
+        }
+      }) : row2;
       try {
         ;
-        ({ probe, refreshed, fresh } = await probeRow(row2, deps, appKey, now));
+        ({ probe, refreshed, fresh } = await probeRow(watched, deps, appKey, now));
       } catch (err) {
         probe = bare(row2.channel, "unknown", err instanceof Error ? err.message.slice(0, 300) : "Token health check failed.");
       }
@@ -7100,7 +7498,7 @@ async function runTokenHealthCron(deps) {
         await deps.updateHealth({
           id: row2.id,
           health,
-          expiresAt: (_b2 = (_a2 = probe.expiresAt) != null ? _a2 : row2.expiresAt) != null ? _b2 : null,
+          expiresAt: (_b2 = (_a3 = probe.expiresAt) != null ? _a3 : row2.expiresAt) != null ? _b2 : null,
           lastError: unverified ? "" : (_c2 = patch.lastError) != null ? _c2 : "",
           status: patch.status,
           lastErrorAt: unverified ? null : patch.lastErrorAt,
@@ -7127,7 +7525,7 @@ async function runTokenHealthCron(deps) {
           message: probe.message
         }),
         // Stored and freshly refreshed tokens (PLAT-528 follow-up).
-        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken], sink: deps.logSink, now }
+        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken, ...handed], sink: deps.logSink, now }
       );
       if (deps.onResult) {
         try {
@@ -7429,8 +7827,8 @@ function eventText(e) {
   return `${head} Likely cause: a new ${net} connect in ${e.cause.brand}${e.cause.accountLabel ? ` (${e.cause.accountLabel})` : ""} at ${formatEt(e.cause.at)}.${why}`;
 }
 function connectionInvalidationEvents(rows, opts = {}) {
-  var _a;
-  const windowMs = (_a = opts.windowMs) != null ? _a : DEFAULT_WINDOW_MS;
+  var _a2;
+  const windowMs = (_a2 = opts.windowMs) != null ? _a2 : DEFAULT_WINDOW_MS;
   const failing = rows.filter((r) => connectionInvalidated(r) && r.lastErrorAt);
   const byKey = /* @__PURE__ */ new Map();
   for (const r of failing) {
@@ -7478,7 +7876,7 @@ function withoutBufferOwnedConnections(rows, opts = {}) {
   return rows.filter((r) => !bufferOwnsChannel(r.workspaceId, r.network, opts));
 }
 function buildConnectionDirectory(rows, opts = {}) {
-  var _a, _b;
+  var _a2, _b;
   const clean2 = withoutBufferOwnedConnections(rows).map((r) => __spreadValues({}, r));
   const events = connectionInvalidationEvents(clean2, { windowMs: opts.windowMs });
   for (const e of events) {
@@ -7489,7 +7887,7 @@ function buildConnectionDirectory(rows, opts = {}) {
     }
   }
   clean2.sort((a, b) => a.brand.localeCompare(b.brand) || a.workspaceId.localeCompare(b.workspaceId) || a.network.localeCompare(b.network));
-  return { generatedAt: new Date((_a = opts.now) != null ? _a : Date.now()).toISOString(), rows: clean2, events, sources: (_b = opts.sources) != null ? _b : [] };
+  return { generatedAt: new Date((_a2 = opts.now) != null ? _a2 : Date.now()).toISOString(), rows: clean2, events, sources: (_b = opts.sources) != null ? _b : [] };
 }
 
 // src/buffer/connection.ts
@@ -7700,15 +8098,15 @@ function matchDiscoveredSave(input) {
   return { ok: true, secret: apiKey, organizationId, channels };
 }
 async function loadBufferSecretEnc(query, owner) {
-  var _a;
+  var _a2;
   await ensureBufferConnectionsTable(query);
   const result2 = await query(BUFFER_CONNECTION_SECRET_SQL, [owner]);
-  const enc = (_a = result2.rows[0]) == null ? void 0 : _a.secret_enc;
+  const enc = (_a2 = result2.rows[0]) == null ? void 0 : _a2.secret_enc;
   return typeof enc === "string" && enc ? enc : null;
 }
 var MIN_KEY_LENGTH = 20;
 function planBufferConnectionSave(input) {
-  var _a;
+  var _a2;
   if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) return { ok: false, error: "Unknown Buffer login." };
   if (!canManageBufferConnection(input.viewerWorkspace, input.owner)) {
     return { ok: false, error: "This workspace cannot store that Buffer key." };
@@ -7737,7 +8135,7 @@ function planBufferConnectionSave(input) {
       channel: slot.channel,
       label: slot.label,
       bufferChannelId: row2.bufferChannelId.trim(),
-      cutover: ((_a = input.cutover) == null ? void 0 : _a[key]) === true
+      cutover: ((_a2 = input.cutover) == null ? void 0 : _a2[key]) === true
     });
   }
   return {
@@ -7891,15 +8289,15 @@ var POST_QUERY = `query Post($id: PostId!) {
   }
 }`;
 async function bufferListOrganizations(args) {
-  var _a, _b;
+  var _a2, _b;
   const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: ORGS_QUERY, variables: {} });
   if (!sent.ok) return { ok: false, error: sent.error };
   const root = sent.data;
-  const organizations = (((_b = (_a = root.data) == null ? void 0 : _a.account) == null ? void 0 : _b.organizations) || []).map((org) => ({ id: String(org.id || ""), name: String(org.name || "") })).filter((org) => org.id);
+  const organizations = (((_b = (_a2 = root.data) == null ? void 0 : _a2.account) == null ? void 0 : _b.organizations) || []).map((org) => ({ id: String(org.id || ""), name: String(org.name || "") })).filter((org) => org.id);
   return { ok: true, organizations };
 }
 async function bufferListChannels(args) {
-  var _a;
+  var _a2;
   const sent = await postGraphql({
     fetchImpl: args.fetchImpl,
     apiKey: args.apiKey,
@@ -7908,7 +8306,7 @@ async function bufferListChannels(args) {
   });
   if (!sent.ok) return { ok: false, error: sent.error };
   const root = sent.data;
-  const channels = (((_a = root.data) == null ? void 0 : _a.channels) || []).map((row2) => ({
+  const channels = (((_a2 = root.data) == null ? void 0 : _a2.channels) || []).map((row2) => ({
     id: String(row2.id || ""),
     name: String(row2.name || ""),
     displayName: String(row2.displayName || ""),
@@ -7917,7 +8315,7 @@ async function bufferListChannels(args) {
   return { ok: true, channels: channels.filter((row2) => row2.id) };
 }
 async function bufferReadPost(args) {
-  var _a, _b, _c, _d;
+  var _a2, _b, _c, _d;
   const sent = await postGraphql({
     fetchImpl: args.fetchImpl,
     apiKey: args.apiKey,
@@ -7926,7 +8324,7 @@ async function bufferReadPost(args) {
   });
   if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
   const root = sent.data;
-  const message = (_b = (_a = root.errors) == null ? void 0 : _a[0]) == null ? void 0 : _b.message;
+  const message = (_b = (_a2 = root.errors) == null ? void 0 : _a2[0]) == null ? void 0 : _b.message;
   if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
   const post = (_c = root.data) == null ? void 0 : _c.post;
   if (!(post == null ? void 0 : post.id)) return { ok: false, error: "Buffer did not return that post.", retryable: false };
@@ -7941,7 +8339,7 @@ async function bufferReadPost(args) {
   };
 }
 async function bufferCreatePost(args) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a2, _b, _c, _d, _e, _f, _g;
   const variables = {
     input: __spreadValues({
       text: args.input.text,
@@ -7955,7 +8353,7 @@ async function bufferCreatePost(args) {
   const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: CREATE_QUERY, variables });
   if (!sent.ok) return sent;
   const root = sent.data;
-  const message = ((_b = (_a = root.data) == null ? void 0 : _a.createPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message);
+  const message = ((_b = (_a2 = root.data) == null ? void 0 : _a2.createPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message);
   if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
   const id = (_g = (_f = (_e = root.data) == null ? void 0 : _e.createPost) == null ? void 0 : _f.post) == null ? void 0 : _g.id;
   if (!id) return { ok: false, error: "Buffer did not return a post id.", retryable: false };
@@ -7985,12 +8383,12 @@ function bufferPollPlan(connections) {
   return calls;
 }
 function bufferPollNodes(payload) {
-  var _a, _b;
+  var _a2, _b;
   const root = payload;
-  const edges = ((_b = (_a = root.data) == null ? void 0 : _a.posts) == null ? void 0 : _b.edges) || [];
+  const edges = ((_b = (_a2 = root.data) == null ? void 0 : _a2.posts) == null ? void 0 : _b.edges) || [];
   return edges.map((edge) => {
-    var _a2, _b2;
-    return { id: ((_a2 = edge.node) == null ? void 0 : _a2.id) || "", status: (_b2 = edge.node) == null ? void 0 : _b2.status };
+    var _a3, _b2;
+    return { id: ((_a3 = edge.node) == null ? void 0 : _a3.id) || "", status: (_b2 = edge.node) == null ? void 0 : _b2.status };
   }).filter((node) => node.id);
 }
 function bufferRequestHasSecret(body, secret) {
@@ -8135,10 +8533,16 @@ function buildBufferCreateInput(post, channelId, nowIso = (/* @__PURE__ */ new D
     return { ok: false, error: "Scheduled time has passed. Reschedule to the next open slot first." };
   }
   const dueAt = post.scheduledAt;
+  let text2 = post.text;
+  if (isGbpChannel(post.channel)) {
+    const gbp = gbpSendText(post.text);
+    if (!gbp.ok) return { ok: false, error: gbpHashtagMessage(gbp.tags) };
+    text2 = gbp.text;
+  }
   return {
     ok: true,
     input: __spreadValues({
-      text: post.channel === "google_business" ? stripGbpHashtags(post.text, post.channel) : post.text,
+      text: text2,
       channelId,
       dueAt,
       asset
@@ -8234,13 +8638,13 @@ function planPastDueCatchUp(opts) {
   }
   const slots = /* @__PURE__ */ new Map();
   const nextSlot = (key) => {
-    var _a;
+    var _a2;
     let list = slots.get(key);
     if (!list) {
       list = (opts.openSlots[key] || []).filter((iso3) => Date.parse(iso3) > nowMs).sort((a, b) => Date.parse(a) - Date.parse(b));
       slots.set(key, list);
     }
-    return (_a = list.shift()) != null ? _a : null;
+    return (_a2 = list.shift()) != null ? _a2 : null;
   };
   const ordered = keep.slice().sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
   for (const post of ordered) {
@@ -8423,7 +8827,7 @@ async function pullBufferLogin(args) {
 
 // src/buffer/handoff.ts
 async function handoffApprovedBufferPost(args) {
-  var _a, _b, _c, _d, _e;
+  var _a2, _b, _c, _d, _e;
   const post = args.post;
   const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
   if (!kind || !bufferSlot(post.workspaceId, kind)) {
@@ -8433,7 +8837,7 @@ async function handoffApprovedBufferPost(args) {
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
   }
-  const mapped = (_a = args.connection) == null ? void 0 : _a.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
+  const mapped = (_a2 = args.connection) == null ? void 0 : _a2.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
   if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
   if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
   if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
@@ -8660,14 +9064,16 @@ function strictSizeProblem(measured, target) {
   if (exactSizes(target).some((s) => s.width === measured.width && s.height === measured.height)) return null;
   return `${target.label} must be exactly ${target.width}x${target.height}. The attached file is ${measured.width}x${measured.height}. Use Conform in Write or upload it again so Staff conforms it.`;
 }
-async function conformImageBytes(sharp, bytes, action, t, png = false) {
+async function conformImageBytes(sharp, bytes, action, t, png = false, padColor) {
+  const hex = /^#[0-9a-f]{6}$/i.test(padColor || "") ? padColor : "#000000";
+  const background = { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16), alpha: 1 };
   const img = sharp(bytes, { failOn: "error" }).rotate().resize({
     width: t.width,
     height: t.height,
     // A near miss crops at most 2% rather than stretching.
     fit: action === "pad" ? "contain" : "cover",
     position: "attention",
-    background: { r: 0, g: 0, b: 0, alpha: 1 }
+    background
   });
   return png ? img.png().toBuffer() : img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 }
@@ -8685,7 +9091,7 @@ async function conformImageForChannel(input) {
   }
   const action = plan.action === "keep" ? "scale" : plan.action;
   const png = size.mime === "image/png";
-  const bytes = await conformImageBytes(input.sharp, input.bytes, action, target, png);
+  const bytes = await conformImageBytes(input.sharp, input.bytes, action, target, png, input.padColor);
   const note = plan.action === "keep" ? `Re-encoded ${size.mime.replace("image/", "").toUpperCase()} as JPEG.` : plan.note;
   return { ok: true, bytes, mime: png ? "image/png" : "image/jpeg", width: target.width, height: target.height, note, target };
 }
@@ -8789,16 +9195,16 @@ function unsplashCropUrl(rawUrl, spec) {
   return u.toString();
 }
 function mapUnsplashResults(json, utmSource) {
-  var _a;
-  const rows = (_a = json == null ? void 0 : json.results) != null ? _a : [];
+  var _a2;
+  const rows = (_a2 = json == null ? void 0 : json.results) != null ? _a2 : [];
   return rows.filter((r) => {
-    var _a2, _b;
-    return r.id && ((_a2 = r.urls) == null ? void 0 : _a2.raw) && ((_b = r.links) == null ? void 0 : _b.download_location);
+    var _a3, _b;
+    return r.id && ((_a3 = r.urls) == null ? void 0 : _a3.raw) && ((_b = r.links) == null ? void 0 : _b.download_location);
   }).map((r) => {
-    var _a2, _b, _c, _d, _e, _f;
+    var _a3, _b, _c, _d, _e, _f;
     return {
       id: String(r.id),
-      thumb: ((_a2 = r.urls) == null ? void 0 : _a2.small) || ((_b = r.urls) == null ? void 0 : _b.thumb) || "",
+      thumb: ((_a3 = r.urls) == null ? void 0 : _a3.small) || ((_b = r.urls) == null ? void 0 : _b.thumb) || "",
       width: Number(r.width) || 0,
       height: Number(r.height) || 0,
       alt: String(r.alt_description || r.description || "").trim(),
@@ -8812,10 +9218,10 @@ function unsplashPhotoUrl(id) {
   return /^[A-Za-z0-9_-]{6,40}$/.test(id) ? `https://api.unsplash.com/photos/${id}` : null;
 }
 function pickedUnsplashPhoto(json, utmSource) {
-  var _a, _b;
+  var _a2, _b;
   const r = json;
   const [result2] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
-  if (!result2 || !((_a = r == null ? void 0 : r.urls) == null ? void 0 : _a.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
+  if (!result2 || !((_a2 = r == null ? void 0 : r.urls) == null ? void 0 : _a2.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
   return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result2 };
 }
 function unsplashErrorMessage(status) {
@@ -8862,7 +9268,7 @@ async function unsplashSearch(input) {
   }
 }
 async function unsplashPick(input) {
-  var _a;
+  var _a2;
   const key = String(input.key || "").trim();
   if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
   const url = unsplashPhotoUrl(String(input.photoId || ""));
@@ -8876,7 +9282,7 @@ async function unsplashPick(input) {
     if (!photo) return { ok: false, status: 502, error: "Unsplash did not return that photo. Pick another." };
     const tracked = await f(photo.downloadLocation, { headers: auth, signal: AbortSignal.timeout(1e4) }).catch(() => null);
     const trackedOk = Boolean(tracked == null ? void 0 : tracked.ok);
-    (_a = input.onTracked) == null ? void 0 : _a.call(input, { photoId: photo.result.id, ok: trackedOk });
+    (_a2 = input.onTracked) == null ? void 0 : _a2.call(input, { photoId: photo.result.id, ok: trackedOk });
     const image = await f(unsplashCropUrl(photo.raw, input.spec), { signal: AbortSignal.timeout(2e4) });
     if (!image.ok) return { ok: false, status: 502, error: "Could not download the photo from Unsplash. Try again." };
     const bytes = Buffer.from(await image.arrayBuffer());
@@ -8926,10 +9332,10 @@ function realPlatformId(id) {
   return Boolean(v) && v !== "manual" && !v.startsWith("manual:");
 }
 function republishEligibility(p, now = /* @__PURE__ */ new Date()) {
-  var _a;
+  var _a2;
   const status = String(p.status || "");
   if (status === "failed") return { eligible: true, why: "failed", rollbackFirst: false };
-  if (isOverduePost({ status, scheduledAt: (_a = p.scheduledAt) != null ? _a : null }, now)) return { eligible: true, why: "overdue", rollbackFirst: false };
+  if (isOverduePost({ status, scheduledAt: (_a2 = p.scheduledAt) != null ? _a2 : null }, now)) return { eligible: true, why: "overdue", rollbackFirst: false };
   if (status !== "published" && status !== "partial") return { eligible: false };
   if (NOT_LIVE_STATES.has(String(p.verifyState || ""))) return { eligible: true, why: "not_live", rollbackFirst: true };
   if (p.verifyState === "verified" || p.verifyState === "mismatch" || p.postedByHand) return { eligible: false };
@@ -8939,8 +9345,8 @@ function republishEligibility(p, now = /* @__PURE__ */ new Date()) {
   return { eligible: false };
 }
 function brandPublishNowCheck(input) {
-  var _a, _b;
-  const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
+  var _a2, _b;
+  const now = (_a2 = input.now) != null ? _a2 : /* @__PURE__ */ new Date();
   const status = String(input.status || "");
   if (input.byHand) {
     return { ok: false, byHand: true, error: "This channel posts through Buffer or by hand. Use Mark as posted, or Retry the handoff." };
@@ -9126,8 +9532,8 @@ function defaultId(at) {
   return `dle_${Date.parse(at).toString(36)}_${seq.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 function buildDeskEvent(input, now = /* @__PURE__ */ new Date()) {
-  var _a, _b, _c;
-  const objectId = String((_a = input.objectId) != null ? _a : "").trim();
+  var _a2, _b, _c;
+  const objectId = String((_a2 = input.objectId) != null ? _a2 : "").trim();
   if (!objectId) throw new Error("Desk log event needs an object id.");
   const at = input.at && Number.isFinite(Date.parse(input.at)) ? new Date(input.at).toISOString() : now.toISOString();
   let meta = redactDeskMeta((_b = input.meta) != null ? _b : {});
@@ -9203,7 +9609,7 @@ var STEP_ACTION = {
 };
 function deskStep(desk, step, input) {
   var _b, _c, _d, _e;
-  const _a = input, { of, reason } = _a, rest = __objRest(_a, ["of", "reason"]);
+  const _a2 = input, { of, reason } = _a2, rest = __objRest(_a2, ["of", "reason"]);
   const map = (_b = STEP_ACTION[desk]) != null ? _b : {};
   const problem = step === "failed" || step === "skipped";
   const base = problem ? of || (desk === "outbound" ? "sent" : "published") : step;
@@ -9219,7 +9625,7 @@ function deskStep(desk, step, input) {
   });
 }
 function openDeskDiscrepancies(events) {
-  var _a;
+  var _a2;
   const byObject = /* @__PURE__ */ new Map();
   for (const e of events) {
     const key = `${e.workspaceId}|${e.objectId}`;
@@ -9239,7 +9645,7 @@ function openDeskDiscrepancies(events) {
       } else if (DESK_LOG_PROBLEM_OUTCOMES.includes(e.outcome)) {
         open = e;
         attempts += 1;
-      } else if (e.outcome === "ok" && (e.action === "blog_publish" || e.action === "seo_change" || e.action === "outbound_send" || e.action === "gallery_capture" || e.action === "fill" || e.action === ((_a = e.meta) == null ? void 0 : _a.clears) && NON_VERIFIED_DESKS.includes(e.desk))) {
+      } else if (e.outcome === "ok" && (e.action === "blog_publish" || e.action === "seo_change" || e.action === "outbound_send" || e.action === "gallery_capture" || e.action === "fill" || e.action === ((_a2 = e.meta) == null ? void 0 : _a2.clears) && NON_VERIFIED_DESKS.includes(e.desk))) {
         open = null;
         attempts = 0;
       }
@@ -9266,8 +9672,8 @@ function deskDailyCounts(events, timeZone = "America/New_York") {
   return [...map.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
 function filterDeskEvents(events, f) {
-  var _a;
-  const q = (_a = f.q) == null ? void 0 : _a.trim().toLowerCase();
+  var _a2;
+  const q = (_a2 = f.q) == null ? void 0 : _a2.trim().toLowerCase();
   const since = f.sinceIso ? Date.parse(f.sinceIso) : NaN;
   return events.filter(
     (e) => (!f.workspaceId || e.workspaceId === f.workspaceId) && (!f.brand || e.brand === f.brand) && (!f.desk || e.desk === f.desk) && (!f.outcome || e.outcome === f.outcome) && (!f.objectId || e.objectId === f.objectId) && (!Number.isFinite(since) || Date.parse(e.at) >= since) && (!q || [e.objectId, e.request, e.error, e.platformUrl, e.channel, e.actor].some((s) => s.toLowerCase().includes(q)))
@@ -9280,11 +9686,11 @@ function normalizeCaption(text2) {
   return String(text2 || "").replace(/https?:\/\/\S+/g, " ").replace(HASHTAG, " ").replace(/[​-‍﻿]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
 }
 function duplicateHashtags(text2) {
-  var _a;
+  var _a2;
   const seen = /* @__PURE__ */ new Map();
   for (const m of String(text2 || "").matchAll(HASHTAG)) {
     const k = m[0].toLowerCase();
-    seen.set(k, ((_a = seen.get(k)) != null ? _a : 0) + 1);
+    seen.set(k, ((_a2 = seen.get(k)) != null ? _a2 : 0) + 1);
   }
   return [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
 }
@@ -9336,8 +9742,8 @@ function averageHash(gray8x8) {
   return `ahash:${hex}`;
 }
 function averageHashDistance(a, b) {
-  var _a, _b;
-  const x = (_a = /^ahash:([0-9a-f]{16})$/.exec(a)) == null ? void 0 : _a[1];
+  var _a2, _b;
+  const x = (_a2 = /^ahash:([0-9a-f]{16})$/.exec(a)) == null ? void 0 : _a2[1];
   const y = (_b = /^ahash:([0-9a-f]{16})$/.exec(b)) == null ? void 0 : _b[1];
   if (!x || !y) return 64;
   let d = 0;
@@ -9402,8 +9808,8 @@ function nyDay(iso3) {
   );
 }
 function planFalsePublishedRollback(opts) {
-  var _a, _b, _c;
-  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  var _a2, _b, _c;
+  const now = (_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
   const attempt = (opts.post.rollbacks || 0) + 1;
   if (attempt > ((_b = opts.cap) != null ? _b : VERIFY_ROLLBACK_CAP)) return { action: "cap_reached", attempt };
   const lead = Math.max(0, Math.min(30, (_c = opts.leadMinutes) != null ? _c : 5));
@@ -9456,13 +9862,13 @@ async function lookupInstagramMedia(id, token, fetchImpl = fetch) {
   };
 }
 async function lookupYouTubeVideo(id, creds, fetchImpl = fetch) {
-  var _a, _b, _c, _d;
+  var _a2, _b, _c, _d;
   const key = creds.apiKey ? `&key=${encodeURIComponent(creds.apiKey)}` : "";
   const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,status,processingDetails&id=${encodeURIComponent(id)}${key}`;
   const r = await getJson(fetchImpl, url, creds.accessToken ? { Authorization: `Bearer ${creds.accessToken}` } : {});
   if (r.status === 0) return { found: false, code: null, error: r.error || "Network error" };
   if (r.status >= 400) return { found: false, code: r.status, error: `YouTube returned ${r.status}.` };
-  const item = (_a = r.body.items) == null ? void 0 : _a[0];
+  const item = (_a2 = r.body.items) == null ? void 0 : _a2[0];
   if (!item) return { found: false, code: 404 };
   const upload = String(((_b = item.status) == null ? void 0 : _b.uploadStatus) || "");
   if (upload === "rejected" || upload === "failed" || upload === "deleted") return { found: false, code: 410, error: `YouTube upload status is ${upload}.` };
@@ -9519,8 +9925,8 @@ function outcomeFor(result2) {
   return "info";
 }
 async function runPublishVerifier(opts) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const now = (_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
   const hours = opts.backfill ? VERIFY_BACKFILL_DAYS * 24 : (_b = opts.windowHours) != null ? _b : VERIFY_DEFAULT_WINDOW_HOURS;
   const sinceIso = new Date(now.getTime() - hours * 36e5).toISOString();
   const untilIso = new Date(now.getTime() - VERIFY_GRACE_MINUTES * 6e4).toISOString();
@@ -9538,8 +9944,8 @@ async function runPublishVerifier(opts) {
   };
   let current = null;
   const write = async (input) => {
-    var _a2;
-    const e = buildDeskEvent(__spreadProps(__spreadValues({ actor: "system:verifier", brand: (current == null ? void 0 : current.brand) || opts.brand }, input), { desk: (_a2 = input.desk) != null ? _a2 : "social" }), now);
+    var _a3;
+    const e = buildDeskEvent(__spreadProps(__spreadValues({ actor: "system:verifier", brand: (current == null ? void 0 : current.brand) || opts.brand }, input), { desk: (_a3 = input.desk) != null ? _a3 : "social" }), now);
     await opts.log.append(e);
     sum.events.push(e);
     if (opts.notify && ["unverified", "mismatch", "failed"].includes(e.outcome)) await opts.notify(e);
@@ -9622,7 +10028,7 @@ async function runPublishVerifier(opts) {
   return sum;
 }
 async function applyRollback(opts) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const { post, plan } = opts;
   const ok = await opts.store.rollbackToApproved(post, { scheduledAt: plan.scheduledAt, attempt: plan.attempt });
   await opts.write({
@@ -9636,7 +10042,7 @@ async function applyRollback(opts) {
     error: ok ? "" : "The row is no longer published, so nothing was rolled back.",
     platformPostId: post.externalId,
     platformUrl: post.externalUrl,
-    meta: { attempt: plan.attempt, previousPublishedAt: post.publishedAt, note: (_a = opts.note) != null ? _a : "" },
+    meta: { attempt: plan.attempt, previousPublishedAt: post.publishedAt, note: (_a2 = opts.note) != null ? _a2 : "" },
     refEventId: (_b = opts.refEventId) != null ? _b : ""
   });
   if (!ok) return false;
@@ -9653,12 +10059,12 @@ async function applyRollback(opts) {
   });
   return true;
 }
-function loggedSchedulerStore(store, log, ctx) {
+function loggedSchedulerStore(store2, log, ctx) {
   const claimed = /* @__PURE__ */ new Map();
   const write = async (input) => {
-    var _a, _b, _c;
+    var _a2, _b, _c;
     const p = claimed.get(input.objectId);
-    const brand = p && ((_a = ctx.brandFor) == null ? void 0 : _a.call(ctx, p)) || ctx.brand;
+    const brand = p && ((_a2 = ctx.brandFor) == null ? void 0 : _a2.call(ctx, p)) || ctx.brand;
     try {
       await log.append(buildDeskEvent(__spreadProps(__spreadValues({ actor: "system:scheduler", brand }, input), { desk: (_c = (_b = input.desk) != null ? _b : ctx.desk) != null ? _c : "social" })));
     } catch (e) {
@@ -9670,14 +10076,14 @@ function loggedSchedulerStore(store, log, ctx) {
   };
   return {
     async claimDue(limit) {
-      var _a, _b, _c, _d;
-      const due = await store.claimDue(limit);
+      var _a2, _b, _c, _d;
+      const due = await store2.claimDue(limit);
       for (const p of due) {
         claimed.set(p.id, p);
         await write({
           action: "publish_attempt",
           outcome: "info",
-          workspaceId: (_b = (_a = ctx.workspaceFor) == null ? void 0 : _a.call(ctx, p)) != null ? _b : "",
+          workspaceId: (_b = (_a2 = ctx.workspaceFor) == null ? void 0 : _a2.call(ctx, p)) != null ? _b : "",
           objectId: p.id,
           channel: p.channel,
           request: `Publish ${p.channel} ${(_c = p.format) != null ? _c : ""} (attempt ${p.attempts})`.replace(/\s+/g, " "),
@@ -9686,17 +10092,17 @@ function loggedSchedulerStore(store, log, ctx) {
       }
       return due;
     },
-    resolveCredentials: (post) => store.resolveCredentials(post),
+    resolveCredentials: (post) => store2.resolveCredentials(post),
     async markPublished(id, result2) {
-      var _a, _b;
-      await store.markPublished(id, result2);
+      var _a2, _b;
+      await store2.markPublished(id, result2);
       const p = claimed.get(id);
       await write({
         action: "platform_response",
         outcome: "ok",
         workspaceId: ws(id),
         objectId: id,
-        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
+        channel: (_a2 = p == null ? void 0 : p.channel) != null ? _a2 : "",
         request: "Platform accepted the post (not Verified until the verifier finds it live)",
         responseCode: 200,
         platformPostId: result2.externalId,
@@ -9705,31 +10111,31 @@ function loggedSchedulerStore(store, log, ctx) {
       });
     },
     async markFailed(id, failure2) {
-      var _a, _b;
-      await store.markFailed(id, failure2);
+      var _a2, _b;
+      await store2.markFailed(id, failure2);
       const p = claimed.get(id);
       await write({
         action: failure2.retryInMinutes === null ? "failure" : "retry",
         outcome: "failed",
         workspaceId: ws(id),
         objectId: id,
-        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
-        request: failure2.retryInMinutes === null ? "Publish failed" : `Publish failed; retry in ${failure2.retryInMinutes} minutes`,
+        channel: (_a2 = p == null ? void 0 : p.channel) != null ? _a2 : "",
+        request: failure2.hold ? "Held for an operator fix by the pre-publish check (nothing was sent)" : failure2.retryInMinutes === null ? "Publish failed" : `Publish failed; retry in ${failure2.retryInMinutes} minutes`,
         error: failure2.message,
         platformPostId: (_b = failure2.externalId) != null ? _b : "",
-        meta: { code: failure2.code, retryInMinutes: failure2.retryInMinutes }
+        meta: __spreadValues({ code: failure2.code, retryInMinutes: failure2.retryInMinutes }, failure2.hold ? { held: true, fields: failure2.hold.flags.map((f) => f.field) } : {})
       });
     },
-    release: store.release ? async (id) => {
-      var _a;
-      await store.release(id);
+    release: store2.release ? async (id) => {
+      var _a2;
+      await store2.release(id);
       const p = claimed.get(id);
       await write({
         action: "note",
         outcome: "info",
         workspaceId: ws(id),
         objectId: id,
-        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
+        channel: (_a2 = p == null ? void 0 : p.channel) != null ? _a2 : "",
         request: "Run time budget reached; post released back to scheduled for the next run"
       });
     } : void 0
@@ -9740,8 +10146,8 @@ var VERIFY_ON_OPEN_WAIT_MS = 2e4;
 var TIMED_OUT = /* @__PURE__ */ Symbol("timed-out");
 var openRuns = /* @__PURE__ */ new Map();
 async function verifyOnDeskOpen(key, run, opts = {}) {
-  var _a, _b;
-  const now = (_a = opts.now) != null ? _a : Date.now();
+  var _a2, _b;
+  const now = (_a2 = opts.now) != null ? _a2 : Date.now();
   const prev = openRuns.get(key);
   if (prev == null ? void 0 : prev.running) return { ran: false, skipped: "running", result: null, timedOut: false };
   if (!opts.backfill && prev && now - prev.at < ((_b = opts.minIntervalMs) != null ? _b : VERIFY_ON_OPEN_MIN_INTERVAL_MS)) {
@@ -9759,8 +10165,8 @@ async function verifyOnDeskOpen(key, run, opts = {}) {
   state.running = running;
   let timer;
   const timeout = new Promise((resolve) => {
-    var _a2;
-    timer = setTimeout(() => resolve(TIMED_OUT), (_a2 = opts.waitMs) != null ? _a2 : VERIFY_ON_OPEN_WAIT_MS);
+    var _a3;
+    timer = setTimeout(() => resolve(TIMED_OUT), (_a3 = opts.waitMs) != null ? _a3 : VERIFY_ON_OPEN_WAIT_MS);
   });
   const out = await Promise.race([running, timeout]);
   if (timer) clearTimeout(timer);
@@ -9893,6 +10299,7 @@ async function revokeGoogleGrantScoped(input) {
   DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE,
+  FIT_PNG_KEY,
   GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
@@ -9903,6 +10310,8 @@ async function revokeGoogleGrantScoped(input) {
   GoogleConsentRequiredError,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -9919,6 +10328,8 @@ async function revokeGoogleGrantScoped(input) {
   META_PUBLISH_SCOPES,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
+  OVERLAY_PNG_KEY,
+  OVERLAY_TEXT_MAX,
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_PAGE_ID,
@@ -9941,6 +10352,8 @@ async function revokeGoogleGrantScoped(input) {
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_RUN_BUDGET_MS,
+  STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -9952,16 +10365,19 @@ async function revokeGoogleGrantScoped(input) {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
+  VIDEO_SHAKE_MAX_PX,
   YOUTUBE_ANALYTICS_SCOPE,
   YOUTUBE_CATEGORY_SCIENCE_TECH,
   YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_LONG_CAP,
+  YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  allowlistAlertBrand,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferEnvKeyFallback,
@@ -10020,6 +10436,7 @@ async function revokeGoogleGrantScoped(input) {
   buildDeskEvent,
   canManageBufferConnection,
   captionOverlap,
+  captionTitleLine,
   checkMetaPageToken,
   checkSocialAllowlist,
   claimBufferSend,
@@ -10080,6 +10497,9 @@ async function revokeGoogleGrantScoped(input) {
   formatEt,
   formatSocialConnectionsSection,
   gbp4x3Enabled,
+  gbpHashtagMessage,
+  gbpHashtagsLeft,
+  gbpSendText,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleConsentNeeded,
@@ -10094,6 +10514,7 @@ async function revokeGoogleGrantScoped(input) {
   handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope,
   healthFromExpiresAt,
+  imageOverlayFromMeta,
   imageSizeFromBytes,
   instagramAdapter,
   isBannedPavilionMarketingSource,
@@ -10112,8 +10533,10 @@ async function revokeGoogleGrantScoped(input) {
   isOverduePost,
   isPavilionDemoTenantHost,
   isPublishAuthFailure,
+  isScreenshotStill,
   isSocialLogFailure,
   isTestAlertWorkspace,
+  isTextImagePost,
   lastErrorLine,
   lastOkLine,
   lateBy,
@@ -10175,6 +10598,8 @@ async function revokeGoogleGrantScoped(input) {
   planPastDueCatchUp,
   planSeoApply,
   pollBufferPost,
+  postOverlayText,
+  prePublishCheck,
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
@@ -10193,7 +10618,10 @@ async function revokeGoogleGrantScoped(input) {
   readBufferEnvKey,
   readImageCredit,
   readPerVideoStats,
+  readPngText,
   readPublishLog,
+  readSocialPrePublishHold,
+  readStillFit,
   readYoutubeStaffState,
   reconnectByFromRecords,
   reconnectByLine,
@@ -10254,8 +10682,11 @@ async function revokeGoogleGrantScoped(input) {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialFixFieldFor,
+  socialHoldReason,
   socialLogLine,
   socialNetworkLabel,
+  socialPrePublishHold,
   socialRetryDelayMinutes,
   socialVideoQuietHours,
   sqlSocialAlertStore,
@@ -10263,6 +10694,7 @@ async function revokeGoogleGrantScoped(input) {
   staffMediaSpecs,
   staffNetworks,
   stampToSeconds,
+  stillFramingProblem,
   storeBufferMapFromEnv,
   strictSizeProblem,
   stripGbpHashtags,
@@ -10289,8 +10721,12 @@ async function revokeGoogleGrantScoped(input) {
   verifyOnDeskOpen,
   verifyState,
   verifyTarget,
+  videoShakeFor,
+  videoShakeMessage,
   visibleBufferChannels,
+  withCaptionTitleLine,
   withPhotoCredit,
+  withPngText,
   withPublishLog,
   withSocialUtm,
   withoutBufferOwnedConnections,
@@ -10298,6 +10734,7 @@ async function revokeGoogleGrantScoped(input) {
   workspaceSocialChannels,
   youtubeAdapter,
   youtubeAnalyticsScopeRequested,
+  youtubeCaptionTitleProblem,
   youtubeCategoryId,
   youtubeChapterLines,
   youtubeConnectScopes,
@@ -10307,5 +10744,6 @@ async function revokeGoogleGrantScoped(input) {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked,
+  youtubeTitleCount,
   youtubeVoiceoverFromMeta
 });

@@ -325,7 +325,7 @@ var MODULE_CATALOG = MODULE_DEFINITIONS.map(
 );
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -578,6 +578,36 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps(__spreadValues({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
@@ -700,6 +730,36 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
 var ORDER_BILLING_EVENTS = [

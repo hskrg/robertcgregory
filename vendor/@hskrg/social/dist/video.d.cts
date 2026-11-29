@@ -1,6 +1,7 @@
 import { r as SocialVideoTransition, s as SocialVideoCameraMotion, S as SocialPostDraft } from './index.d-q3_5nEhN.cjs';
-import { B as BannedTermHit, e as ConformTarget } from './pavilion-marketing-ban-DMjxVqry.cjs';
-import './types-Btq5LZTC.cjs';
+import { B as BannedTermHit, e as ConformTarget } from './pavilion-marketing-ban-CFzFgwjj.cjs';
+export { V as VIDEO_SHAKE_MAX_PX, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.cjs';
+import './types-DBtTp6rW.cjs';
 
 /**
  * Staff Generate video sets aiMeta.videoGenerating while after()/setImmediate runs.
@@ -199,12 +200,53 @@ declare function resolveSocialVideoTimeline(input: {
 declare function scaleCropFilter(width: number, height: number, zoom?: number): string;
 
 /**
+ * 9:16 UI stills: capture size and Ken Burns bounds.
+ * Desktop screenshots are wider than the frame. Pan stays inside the inner
+ * content column (outer gutters are not traversable) and every still moves.
+ */
+/** Mobile/tablet viewport so Staff cards stack and fill a 9:16 frame. */
+declare const UI_STILL_CAPTURE_VIEWPORT: {
+    readonly width: 720;
+    readonly height: 1280;
+};
+/** End zoom for stills. Start is 1.0. Subtle enough that titles stay readable. */
+declare const UI_STILL_ZOOM_END = 1.06;
+/**
+ * Share of horizontal overflow the camera travels.
+ * Inside the 10% to 18% band, centered, so the move does not run into the margins.
+ */
+declare const UI_PAN_TRAVEL = 0.14;
+/** Left edge of that travel, as a fraction of overflow. 0.43 to 0.57. */
+declare const UI_PAN_START: number;
+/**
+ * Each side of a landscape screenshot that is outer page gutter, not content.
+ * Dropped before the pan so the window never starts in the empty margin.
+ */
+declare const UI_GUTTER_FRACTION = 0.18;
+/** Vertical crop sits in the upper part of the scaled still so the subject stays above the caption. */
+declare const UI_FOCAL_Y = 0.35;
+declare function uiStillPanOffsets(overflow: number): {
+    start: number;
+    end: number;
+};
+/**
+ * PLAT-545: Ken Burns supersampling. zoompan and crop place the window on whole input pixels, so
+ * a slow zoom or pan over an input only ~6% bigger than the 720x1280 canvas hops 1 to 2 px back
+ * and forth every few frames (the shaky AF TikToks). Scaling the input this many times larger
+ * first makes each hop 1/4 px, which reads as smooth. Measured with shake.ts on the same still at
+ * 720 wide: K=1 0.78 px RMS jitter, K=4 0.13 px. zoompan still writes straight to the canvas size,
+ * so the extra cost is the bigger input scale only (about +0.4 s per 3.5 s scene).
+ */
+declare const KEN_BURNS_SUPERSAMPLE = 4;
+
+/**
  * Multi-scene FFmpeg compositor for beat-sheet video.
  * Builds filter graphs programmatically (no per-video ad-hoc shell).
  * Ken Burns via scale+crop (or zoompan when available); xfade when available.
  */
 
 declare const COMPOSITOR_XFADE_DURATION = 0.35;
+
 type FfmpegFilterCapabilities = {
     zoompan: boolean;
     xfade: boolean;
@@ -476,37 +518,6 @@ declare function ffmpegAvailable(): boolean;
  */
 declare function ensureFfmpegPath(): Promise<string>;
 
-/**
- * 9:16 UI stills: capture size and Ken Burns bounds.
- * Desktop screenshots are wider than the frame. Pan stays inside the inner
- * content column (outer gutters are not traversable) and every still moves.
- */
-/** Mobile/tablet viewport so Staff cards stack and fill a 9:16 frame. */
-declare const UI_STILL_CAPTURE_VIEWPORT: {
-    readonly width: 720;
-    readonly height: 1280;
-};
-/** End zoom for stills. Start is 1.0. Subtle enough that titles stay readable. */
-declare const UI_STILL_ZOOM_END = 1.06;
-/**
- * Share of horizontal overflow the camera travels.
- * Inside the 10% to 18% band, centered, so the move does not run into the margins.
- */
-declare const UI_PAN_TRAVEL = 0.14;
-/** Left edge of that travel, as a fraction of overflow. 0.43 to 0.57. */
-declare const UI_PAN_START: number;
-/**
- * Each side of a landscape screenshot that is outer page gutter, not content.
- * Dropped before the pan so the window never starts in the empty margin.
- */
-declare const UI_GUTTER_FRACTION = 0.18;
-/** Vertical crop sits in the upper part of the scaled still so the subject stays above the caption. */
-declare const UI_FOCAL_Y = 0.35;
-declare function uiStillPanOffsets(overflow: number): {
-    start: number;
-    end: number;
-};
-
 /** Unapproved renders live here. Cleanup may delete only this prefix. */
 declare const UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
 /** Approved renders move here so a later cleanup cannot remove a live post. */
@@ -548,6 +559,51 @@ declare function moveVideoToApprovedPrefix(store: VideoObjectStore, url: string)
     fromKey: string;
     toKey: string;
 } | null>;
+
+type VideoShake = {
+    method: 'frame-shift-v1';
+    /** RMS jitter in output pixels (full-size frame). */
+    score: number;
+    /** 95th percentile jitter in output pixels. */
+    p95: number;
+    /** Frame pairs measured (cuts excluded). */
+    pairs: number;
+    shaky: boolean;
+    at?: string;
+};
+/** Global shift of b relative to a, in sample pixels, or null for a cut. */
+declare function frameShift(a: Uint8Array, b: Uint8Array, w: number, h: number): {
+    dx: number;
+    dy: number;
+} | null;
+/** Shake score from a sequence of per-pair shifts (null = cut), in sample pixels times `scale`. */
+declare function shakeFromShifts(shifts: Array<{
+    dx: number;
+    dy: number;
+} | null>, scale: number): VideoShake;
+/** Shake score from decoded grayscale frames of one size. */
+declare function shakeFromGrayFrames(frames: readonly Uint8Array[], w: number, h: number, scale: number): VideoShake;
+/** Width and height of the first video stream, from ffmpeg's input banner. */
+declare function parseVideoSize(banner: string): {
+    width: number;
+    height: number;
+} | null;
+/**
+ * Measure a video file (or a URL ffmpeg can read). The score is in pixels of the video's own
+ * width. Decodes a `sampleWidth`-wide grayscale copy (default 360). Rejects if ffmpeg cannot read it.
+ */
+declare function measureVideoShake(input: string, opts: {
+    ffmpegPath: string;
+    sampleWidth?: number;
+    maxSeconds?: number;
+    signal?: AbortSignal;
+}): Promise<VideoShake>;
+/** Measure rendered bytes (written to a temp file, removed after). */
+declare function measureVideoShakeBytes(bytes: Buffer, opts: {
+    ffmpegPath: string;
+    sampleWidth?: number;
+    signal?: AbortSignal;
+}): Promise<VideoShake>;
 
 type CoverTarget = 'youtube-long' | 'youtube-short' | 'instagram-reel';
 /** YouTube long thumb 1920x1080 (min 1280x720); Shorts and Reels covers are 9:16. */
@@ -750,6 +806,8 @@ type RenderSocialVideoInput = {
     /** Channel and format of the post; picks the cover target when coverTarget is not set. */
     channel?: string;
     format?: string;
+    /** PLAT-545: set false to skip the post-render shake measure (tests with fake bytes). */
+    shakeCheck?: boolean;
 };
 type RenderSocialVideoResult = {
     bytes: Buffer;
@@ -785,6 +843,8 @@ type RenderAiMeta = {
     videoCaptionsBurned: boolean;
     videoWidth: number;
     videoHeight: number;
+    /** PLAT-545: frame jitter measured on the rendered file (no videoUrl yet: add it when stored). */
+    videoShake?: VideoShake;
 };
 type RenderBody = Omit<RenderSocialVideoResult, 'aiMeta'>;
 /** Fail a render with no end card; stamp aiMeta from what was actually measured. */
@@ -1165,4 +1225,4 @@ declare function postersAreUnique(a: PosterFrameResult, b: PosterFrameResult): b
 
 declare function conformVideo(bytes: Buffer, action: 'scale' | 'crop' | 'pad', t: Pick<ConformTarget, 'width' | 'height'>, ffmpegPath?: string): Promise<Buffer>;
 
-export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleBeatSheetVideoInput, type AssembleBeatSheetVideoResult, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, type BuildSceneFilterGraphOpts, COMPOSITOR_FFMPEG_THREADS, COMPOSITOR_XFADE_DURATION, COVER_SIZES, type CaptionCue, type CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FfmpegFilterCapabilities, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_BODY_SECONDS, SOCIAL_CTA_END_SECONDS, SOCIAL_HOOK_SECONDS, SOCIAL_VIDEO_END_BUFFER_SECONDS, SOCIAL_VIDEO_GENERATING_STALE_MS, SOCIAL_VIDEO_HEIGHT, SOCIAL_VIDEO_LAYOUTS, SOCIAL_VIDEO_WIDTH, type SocialVideoDurationIssueInput, type SocialVideoLayout, type SocialVideoLayoutId, type SocialVideoStillPair, type SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PAUSE_COMMA_MS, VOICEOVER_PAUSE_SENTENCE_MS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoUiAction, type VideoVisualType, type VoiceoverPhrase, approvedVideoKey, assembleBeatSheetVideo, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, beatSheetTotalSeconds, buildEdgeVoiceoverSsml, buildSceneFilterGraph, buildScenePrepFilter, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionCuesForSceneWindow, captionCuesFromVoiceover, captionFromLine, captionSafeBottomPx, captionsFromSpokenVoiceover, chunkCaptionLine, clearOvernightGenerateFailures, coalesceIdenticalImageScenes, conformVideo, coverFrameArgs, coverTargetFor, cuesFromSceneCaptions, detectFfmpegFilters, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectSsmlBreaksEscaped, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, moveVideoToApprovedPrefix, normalizeSceneDurationsToVoiceover, overnightGenerateExhausted, overnightGenerateFailureCount, padScenesToDuration, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resetFfmpegFilterCache, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveCtaEndSeconds, resolveFfmpegPath, resolveSocialVideoLayout, resolveSocialVideoTimeline, rewriteVideoUrl, scaleCropFilter, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, splitVoiceoverPhrases, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };
+export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleBeatSheetVideoInput, type AssembleBeatSheetVideoResult, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, type BuildSceneFilterGraphOpts, COMPOSITOR_FFMPEG_THREADS, COMPOSITOR_XFADE_DURATION, COVER_SIZES, type CaptionCue, type CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FfmpegFilterCapabilities, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_BODY_SECONDS, SOCIAL_CTA_END_SECONDS, SOCIAL_HOOK_SECONDS, SOCIAL_VIDEO_END_BUFFER_SECONDS, SOCIAL_VIDEO_GENERATING_STALE_MS, SOCIAL_VIDEO_HEIGHT, SOCIAL_VIDEO_LAYOUTS, SOCIAL_VIDEO_WIDTH, type SocialVideoDurationIssueInput, type SocialVideoLayout, type SocialVideoLayoutId, type SocialVideoStillPair, type SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PAUSE_COMMA_MS, VOICEOVER_PAUSE_SENTENCE_MS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, type VoiceoverPhrase, approvedVideoKey, assembleBeatSheetVideo, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, beatSheetTotalSeconds, buildEdgeVoiceoverSsml, buildSceneFilterGraph, buildScenePrepFilter, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionCuesForSceneWindow, captionCuesFromVoiceover, captionFromLine, captionSafeBottomPx, captionsFromSpokenVoiceover, chunkCaptionLine, clearOvernightGenerateFailures, coalesceIdenticalImageScenes, conformVideo, coverFrameArgs, coverTargetFor, cuesFromSceneCaptions, detectFfmpegFilters, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectSsmlBreaksEscaped, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, normalizeSceneDurationsToVoiceover, overnightGenerateExhausted, overnightGenerateFailureCount, padScenesToDuration, parseVideoSize, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resetFfmpegFilterCache, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveCtaEndSeconds, resolveFfmpegPath, resolveSocialVideoLayout, resolveSocialVideoTimeline, rewriteVideoUrl, scaleCropFilter, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, splitVoiceoverPhrases, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };

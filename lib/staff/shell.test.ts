@@ -4,32 +4,43 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { buildStaffShell, locateStaffDesk } from '@hskrg/staff-app'
 import { StaffHome } from '@hskrg/staff-app/home'
+import { signInHeading } from '@hskrg/contracts'
 import { deskPlaceholder } from './placeholder'
-import { RCG_STAFF } from './rcg-brand'
+import { RCG_SIGN_IN_BRAND, RCG_STAFF, RCG_STAFF_MODULES, RCG_VIEWER, rcgStaffBrand } from './rcg-brand'
+import { rcgHelpLinks, rcgShell } from './desks'
 import { signInNotice } from './sign-in-copy'
 
-test('RCG shell: bar is Home, Social, Outbound, Pool, Help; no Analytics, no other shared desks', () => {
-  const m = buildStaffShell(RCG_STAFF, { owner: true })
+test('RCG shell with the default modules: bar Home, Social, Outbound sequences, Pool, Analytics, Help', () => {
+  const m = rcgShell()
   assert.equal(m.staffLabel, 'RCG Staff')
-  assert.deepEqual(m.bar.map((d) => d.id), ['home', 'social', 'outbound', 'pool', 'help'])
-  assert.deepEqual(m.desks.map((d) => d.id).sort(), ['blog', 'brand', 'community', 'help', 'outbound', 'pool', 'roles', 'social'])
+  assert.deepEqual(m.bar.map((d) => d.id), ['home', 'social', 'outbound', 'pool', 'analytics', 'help'])
+  assert.deepEqual(m.desks.map((d) => d.id).sort(), ['analytics', 'blog', 'brand', 'community', 'help', 'outbound', 'pool', 'roles', 'social'])
   assert.deepEqual(m.desks.find((d) => d.id === 'social')!.pages.map((p) => p.label), ['Queue', 'Write', 'Assets', 'Accounts'])
+  assert.deepEqual(m.desks.find((d) => d.id === 'outbound')!.pages.map((p) => p.href), ['/staff/outbound-sequences', '/staff/outbound-sequences/referral-email'])
+  assert.equal(m.desks.find((d) => d.id === 'analytics')!.ownerOnly, true)
 })
 
-test('Home renders every RCG desk card from the shared Staff home', () => {
-  const html = renderToStaticMarkup(createElement(StaffHome, { model: buildStaffShell(RCG_STAFF, { owner: true }) }))
+test('Rob deselects a module and its desk leaves the bar, Home and More', () => {
+  const mods = RCG_STAFF_MODULES.filter((x) => x !== 'staff.blog' && x !== 'rcg.pool' && x !== 'analytics' && x !== 'rcg.email_outbound')
+  const m = buildStaffShell(rcgStaffBrand(mods), { owner: true, modules: mods })
+  assert.deepEqual(m.bar.map((d) => d.id), ['home', 'social', 'outbound', 'help'])
+  assert.equal(m.desks.some((d) => ['blog', 'pool', 'analytics'].includes(d.id)), false)
+  assert.deepEqual(m.desks.find((d) => d.id === 'outbound')!.pages.map((p) => p.label), ['Sequences'])
+  assert.deepEqual(RCG_VIEWER.modules, RCG_STAFF_MODULES)
+})
+
+test('Home renders the RCG desk cards from the shared Staff home; off desks never show', () => {
+  const html = renderToStaticMarkup(createElement(StaffHome, { model: buildStaffShell(RCG_STAFF, RCG_VIEWER) }))
   assert.match(html, /data-staff-brand="rcg"/)
-  for (const d of ['social', 'outbound', 'blog', 'brand', 'pool', 'community', 'roles', 'help']) assert.match(html, new RegExp(`data-desk="${d}"`))
-  assert.doesNotMatch(html, /data-desk="(customers|ads|seo|analytics|messages)"/)
-  assert.match(html, /href="\/staff\/pool"/)
+  for (const d of ['social', 'outbound', 'blog', 'brand', 'analytics', 'pool', 'community', 'roles', 'help']) assert.match(html, new RegExp(`data-desk="${d}"`))
+  assert.doesNotMatch(html, /data-desk="(customers|ads|seo|messages|partnerships|newsletter|marketing-scorecard)"/)
 })
 
-test('desk placeholders name the desk and say it has not moved yet; unknown paths say so', () => {
-  const m = buildStaffShell(RCG_STAFF, { owner: true })
-  const p = deskPlaceholder(m, '/staff/social/write', locateStaffDesk)
-  assert.deepEqual([p.id, p.title], ['social', 'Social: Write'])
-  assert.match(p.body, /not moved to RCG Staff yet/)
-  assert.equal(deskPlaceholder(m, '/staff/pool', locateStaffDesk).title, 'Pool')
-  assert.equal(deskPlaceholder(m, '/staff/nowhere', locateStaffDesk).id, null)
+test('sign-in brand is rcg (contracts 1.3.2); unknown and off desk paths say so; help links only on-desks', () => {
+  assert.equal(RCG_SIGN_IN_BRAND, 'rcg')
+  assert.equal(signInHeading(RCG_SIGN_IN_BRAND, 'staff'), 'Sign in')
+  const m = rcgShell()
+  assert.equal(deskPlaceholder(m, '/staff/seo', locateStaffDesk).id, null)
   assert.match(signInNotice('password') || '', /Google only/)
+  assert.deepEqual(Object.keys(rcgHelpLinks()).sort(), ['outbound', 'social-accounts', 'social-write'])
 })

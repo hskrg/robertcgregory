@@ -1,4 +1,4 @@
-export { FORGOT_PASSWORD_CONFIRMATION, SESSION_EXPIRED_MESSAGE, SIGN_IN_CONTRACT, SIGN_IN_FAILED_MESSAGE, SIGN_IN_SESSION_SECONDS, SignInBrandId, SignInRole, landingAfterSignIn, loginPath, safeReturnTo, signInHeading } from './sign-in.js';
+export { FORGOT_PASSWORD_CONFIRMATION, SESSION_EXPIRED_MESSAGE, SIGN_IN_CONTRACT, SIGN_IN_FAILED_MESSAGE, SIGN_IN_SESSION_SECONDS, SafeReturnToOptions, SignInBrandId, SignInRole, landingAfterSignIn, loginPath, safeReturnTo, signInHeading } from './sign-in.js';
 export { ENTERPRISE_SUPERADMIN_EMAILS, EnterpriseSuperadminEmail, isEnterpriseSuperadminEmail, isSuperadminEmail, normalizeEmail, parseEmailList, parseSuperadminEmails } from './staff-roles-emails.js';
 
 /**
@@ -244,7 +244,7 @@ type ModulePreset = {
     brandPackSlug?: string;
 };
 declare const MODULE_PRESET_PAVILION_DEMO: ModulePreset;
-/** Never provisioned onto a brand customer: legacy CMS is Stone Hill only; fleet is the brand owner console. */
+/** Never provisioned onto a brand customer: legacy CMS is the original school customer only; fleet is the brand owner console. */
 declare const CUSTOMER_EXCLUDED_MODULES: readonly ProductModuleId[];
 declare const MODULE_PRESET_PAVILION_CUSTOMER: ModulePreset;
 declare const MODULE_PRESET_DEDICATED_SCHOOL: ModulePreset;
@@ -595,6 +595,82 @@ declare function blogReadingMinutes(draft: BlogPostDraft): number;
 declare function blogFaqJsonLd(faq: BlogDraftFaq[]): Record<string, unknown> | null;
 
 /**
+ * Client org profiles (PLAT-524).
+ *
+ * This package ships no client or tenant names, so a standalone desk app can vendor it. The
+ * HSKRG brands (Pavilion, Business Rocket, AuraFlux) are built in. Anything client-specific
+ * (a client's workspace ids, which channels HSKRG runs for it, its scorecard targets, domains
+ * a customer may never claim) is data the app owns and passes in:
+ *
+ * - per call: the optional trailing `clients` argument on the staff-surface and scorecard
+ *   helpers, or `{ reservedDomainRoots }` on `normalizeCustomerDomain`; or
+ * - once per runtime: `configureClientOrgs({ orgs, reservedDomainRoots })`. The registry sits on
+ *   `globalThis`, so every bundled copy of this package (several @hskrg packages inline it) reads
+ *   the same profiles. Import the module that calls it before the helpers run, on the server and
+ *   in client components.
+ *
+ * With no profiles, a client workspace gets the generic customer rules: Buffer channels Off,
+ * Ads off, default scorecard targets.
+ */
+/** Social channels whose publishing can move to Buffer. */
+type BufferChannel = 'tiktok' | 'google_business';
+/** Per-period scorecard targets, keyed `kpiId:period` (for example `seo.organic_clicks:weekly`). */
+type ClientGoalTargets = Partial<Record<string, number>>;
+type ClientOrgProfile = {
+    /** Org id used on the scorecard and the staff surfaces (lowercase). */
+    id: string;
+    /** Display name. */
+    label: string;
+    /** Exact workspace ids (lowercase) that map to this org, besides `id`. */
+    aliases?: readonly string[];
+    /** Legacy slug fragments: a workspace id containing one of these maps to this org. */
+    aliasFragments?: readonly string[];
+    /**
+     * Workspace ids (lowercase) whose Buffer defaults apply when the caller has not read the live
+     * vault flag. Leave empty to require the live flag.
+     */
+    bufferWorkspaces?: readonly string[];
+    /** Buffer cutover defaults per channel (used only for `bufferWorkspaces`). */
+    bufferDefaults?: Partial<Record<BufferChannel, boolean>>;
+    /** The client runs its own Google Business Profile ("Not managed"). */
+    gbpNotManaged?: boolean;
+    /** Google Ads may be connected or reconnected from Staff. */
+    googleAdsConnect?: boolean;
+    /** Meta Ads read is connected for this org. */
+    metaAdsConnected?: boolean;
+    /** Show this org on the marketing scorecard. Default true. */
+    scorecard?: boolean;
+    /** HSKRG runs Social Media Marketing for this org. Default true. */
+    social?: boolean;
+    /** Paid ads on the scorecard: true, false (default), or `{ endOn }` (UTC day, inclusive off). */
+    ads?: boolean | {
+        endOn: string;
+    };
+    /** Scorecard target overrides. */
+    goalTargets?: ClientGoalTargets;
+};
+type ClientOrgConfig = {
+    orgs?: readonly ClientOrgProfile[];
+    /** Extra domain roots a customer can never claim as its primary domain. */
+    reservedDomainRoots?: readonly string[];
+};
+/**
+ * Set the client profiles for this runtime. Replaces any earlier call. Pass `{}` to clear.
+ * Returns the previous config so tests can restore it.
+ */
+declare function configureClientOrgs(config: ClientOrgConfig): ClientOrgConfig;
+/** The client profiles set with `configureClientOrgs` (empty by default). */
+declare function configuredClientOrgs(): readonly ClientOrgProfile[];
+/** Reserved customer-domain roots set with `configureClientOrgs` (empty by default). */
+declare function configuredReservedDomainRoots(): readonly string[];
+/** @internal Called when `configureClientOrgs` runs, in every bundled copy. */
+declare function onClientOrgsChange(listener: () => void): void;
+/** Explicit profiles win; otherwise the configured ones. */
+declare function resolveClientOrgs(clients?: readonly ClientOrgProfile[] | null): readonly ClientOrgProfile[];
+/** The client profile a workspace id belongs to, or null. */
+declare function findClientOrg(workspaceId: string | null | undefined, clients?: readonly ClientOrgProfile[] | null): ClientOrgProfile | null;
+
+/**
  * customer-crm.v1: lightweight Brand Staff CRM overlay for the Customers desk.
  * Lifecycle, MRR, next action, and activity notes. Not billing source of truth.
  */
@@ -653,16 +729,30 @@ declare function prependCrmNote(notes: CustomerCrmNote[], text: string, id?: str
 /**
  * Marketing Ops scorecard — goals vs actuals for every brand and BR marketing client.
  * SEO is live first. Social, Ads, and Outbound use the same shape (gray until wired).
+ * Client rows, their channels and targets come from the client profiles (client-orgs.ts).
  */
+
 declare const MARKETING_CHANNELS: readonly ["seo", "social", "ads", "outbound"];
 type MarketingChannel = (typeof MARKETING_CHANNELS)[number];
 declare const SCORE_PERIODS: readonly ["daily", "weekly", "monthly"];
 type ScorePeriod = (typeof SCORE_PERIODS)[number];
 declare const SCORE_STATUSES: readonly ["green", "yellow", "red", "gray"];
 type ScoreStatus = (typeof SCORE_STATUSES)[number];
-/** Brand or BR marketing customer row on the CEO scorecard. */
-declare const MARKETING_ORG_IDS: readonly ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
-type MarketingOrgId = (typeof MARKETING_ORG_IDS)[number];
+/** HSKRG brand rows on the CEO scorecard (built in). Client rows come from the client profiles. */
+declare const MARKETING_BRAND_ORG_IDS: readonly ["pavilion", "businessrocket", "auraflux"];
+type MarketingBrandOrgId = (typeof MARKETING_BRAND_ORG_IDS)[number];
+/** A brand, or a client org id from the client profiles (client-orgs.ts). */
+type MarketingOrgId = MarketingBrandOrgId | (string & {});
+/** Brand ids, then the scorecard client ids, for the given (or configured) client profiles. */
+declare function marketingOrgIds(clients?: readonly ClientOrgProfile[] | null): MarketingOrgId[];
+/** Display name for a scorecard org (falls back to the id). */
+declare function marketingOrgLabel(orgId: MarketingOrgId, clients?: readonly ClientOrgProfile[] | null): string;
+/**
+ * Brand and configured client rows on the CEO scorecard. Kept in step with `configureClientOrgs`
+ * (prefer `marketingOrgIds(clients)`).
+ */
+declare const MARKETING_ORG_IDS: readonly MarketingOrgId[];
+/** Labels for MARKETING_ORG_IDS. Kept in step with `configureClientOrgs` (prefer `marketingOrgLabel`). */
 declare const MARKETING_ORG_LABELS: Record<MarketingOrgId, string>;
 type MarketingKpiId = 'seo.health_open' | 'seo.money_urls_indexed_pct' | 'seo.organic_clicks' | 'seo.organic_impressions' | 'seo.organic_sessions' | 'seo.posts_published' | 'seo.referring_domains' | 'seo.top10_keywords' | 'seo.keyword_briefs' | 'seo.fixes_applied' | 'seo.backlink_wins' | 'social.posts_published' | 'ads.leads' | 'outbound.replies' | 'outbound.emails_sent' | 'outbound.calls_made';
 type MarketingGoal = {
@@ -755,20 +845,16 @@ declare function buildFleetScorecard(opts: {
 }): FleetScorecard;
 /** Outbound Focus desk: brand Sales ops only (not marketing clients, not AuraFlux). */
 declare function orgRunsOutbound(orgId: MarketingOrgId): boolean;
-/** CFJC does not buy Social Media Marketing. */
-declare function orgRunsSocial(orgId: MarketingOrgId): boolean;
-/** UTC calendar day CFJC Ads leave the scorecard (inclusive: off starting this day). */
-/** Inclusive off date (UTC day): CFJC ads hidden starting this calendar day. Rob: no CFJC ads. */
-declare const CFJC_ADS_END_ON = "2026-11-01";
+/** Social Media Marketing runs for brands and for clients unless the profile says `social: false`. */
+declare function orgRunsSocial(orgId: MarketingOrgId, clients?: readonly ClientOrgProfile[] | null): boolean;
 /**
  * Paid ads channel for the fleet scorecard / morning report.
- * Rob's company brands (Pavilion, Business Rocket, AuraFlux) have Ads off.
- * CFJC ended ads on CFJC_ADS_END_ON.
- * Only FCW (Flooring Clearance Warehouse) runs Google/Meta Ads.
+ * Rob's company brands (Pavilion, Business Rocket, AuraFlux) have Ads off. A client runs ads
+ * when its profile says `ads: true`, or `ads: { endOn }` before that UTC day (inclusive off).
  */
-declare function orgRunsAds(orgId: MarketingOrgId, now?: Date): boolean;
+declare function orgRunsAds(orgId: MarketingOrgId, now?: Date, clients?: readonly ClientOrgProfile[] | null): boolean;
 /** Default CEO goals. Override per org in Staff. Omit channels the org does not run. */
-declare function defaultGoalsForOrg(orgId: MarketingOrgId, now?: Date): MarketingGoal[];
+declare function defaultGoalsForOrg(orgId: MarketingOrgId, now?: Date, clients?: readonly ClientOrgProfile[] | null): MarketingGoal[];
 declare function mergeGoals(defaults: MarketingGoal[], overrides: MarketingGoal[]): MarketingGoal[];
 
 /**
@@ -962,7 +1048,7 @@ type FleetAdsBlock = {
     note?: string;
     attributionNote?: string;
     needsSetup?: FleetNeedsSetup[];
-    /** FCW Meta Ads read. Nulls stay null when the account is not connected. */
+    /** Client Meta Ads read. Nulls stay null when the account is not connected. */
     metaSpend7?: number | null;
     metaClicks7?: number | null;
     metaLeads7?: number | null;
@@ -1137,7 +1223,7 @@ type OrgDigest = {
     };
     adsLeads: number | null;
     adsLeadsNote?: string;
-    /** Ads spend/clicks/conversions when the org runs ads (FCW). */
+    /** Ads spend/clicks/conversions when the org runs ads (a client with ads on). */
     adsMetrics?: {
         spend: number | null;
         clicks: number | null;
@@ -1163,7 +1249,7 @@ type OrgDigest = {
     blog?: FleetBlogBlock | null;
     /** Outbound sequences (Focus touch 1 + follow-ups). */
     outboundSequences?: FleetOutboundBlock | null;
-    /** Ads detail (FCW Google; brands Ads off). Extends the short adsMetrics line. */
+    /** Ads detail (client Google Ads; brands Ads off). Extends the short adsMetrics line. */
     adsDetail?: FleetAdsBlock | null;
     /** Nurture sequences (opt-in drips). Not Broadcasts. */
     nurtureSequences?: FleetNurtureBlock | null;
@@ -1302,7 +1388,7 @@ declare const MANAGED_APP_RETAINER_LABELS: Record<ManagedAppRetainerFeature, str
 type FlippaSchoolClaimTier = {
     /** Neon shared-stack desks proven without the legacy CMS. */
     hard: readonly string[];
-    /** Need Square / Plaid / Gmail on a non-SHMS org before hard-claiming. */
+    /** Need Square / Plaid / Gmail on a non-legacy org before hard-claiming. */
     soft: readonly string[];
     /** Never claim on Flippa A8. */
     never: readonly string[];
@@ -1439,7 +1525,9 @@ type CustomerDomainResult = {
     error: string;
 };
 /** Cleans what Staff typed (URL, trailing dot, case) into a bare customer hostname, or says why not. */
-declare function normalizeCustomerDomain(input: string): CustomerDomainResult;
+declare function normalizeCustomerDomain(input: string, opts?: {
+    reservedDomainRoots?: readonly string[];
+}): CustomerDomainResult;
 /** The zone the customer's DNS lives in: example.org for www.example.org or example.co.uk. */
 declare function registrableDomain(domain: string): string;
 /** The www or apex twin that should redirect to the primary domain, or null for other subdomains. */
@@ -3294,11 +3382,12 @@ declare function resolveEnterpriseStaffRole(input: {
  * - Buffer: Buffer publishes approved posts (cutover on for that brand and channel)
  * - Native auto-publish: our own adapters publish (Facebook, Instagram, LinkedIn, YouTube)
  * - Off: not published (for example Pavilion GBP until Google verifies it)
- * - Not managed: the client runs it (FCW manages its own Google Business Profile)
+ * - Not managed: the client runs it (a client profile with `gbpNotManaged`)
  *
- * Brand ads are off. FCW and CFJC Google Ads can Connect/Reconnect (passkey may still
- * appear; account picker first).
+ * Brand ads are off. A client profile with `googleAdsConnect` can Connect/Reconnect Google Ads
+ * (passkey may still appear; account picker first). Client profiles: see client-orgs.ts.
  */
+
 declare const BUFFER_LABEL = "Buffer";
 declare const NATIVE_AUTO_LABEL = "Native auto-publish";
 declare const CHANNEL_OFF_LABEL = "Off";
@@ -3308,22 +3397,26 @@ declare const ADS_OFF_LABEL = "Ads off";
 declare const ADS_PASSKEY_BLOCKED_LABEL = "Blocked: passkey reconnect needed";
 /** @deprecated Kept so older imports compile. Nothing is by hand; GBP reads Buffer, Off, or Not managed. */
 declare const GBP_BY_HAND_LABEL = "Buffer";
-/** @deprecated FCW GBP is Not managed. */
+/** @deprecated A client that runs its own GBP is Not managed. */
 declare const GBP_NOT_APPLICABLE_LABEL = "Not managed";
 /** @deprecated TikTok is Buffer or Off. */
 declare const TIKTOK_ON_HOLD_LABEL = "Off";
 /** @deprecated TikTok is Buffer or Off. */
 declare const TIKTOK_AUTO_LABEL = "Buffer";
 declare const BUFFER_READY_LABEL = "Buffer";
-type StaffSurfaceOrg = 'businessrocket' | 'pavilion' | 'auraflux' | 'fcw' | 'cfjc' | 'rob-referrals';
-/** Map a Staff workspace id onto the org the surface rules use. */
-declare function staffSurfaceOrg(workspaceId: string | null | undefined): StaffSurfaceOrg;
-type BufferChannel = 'tiktok' | 'google_business';
+/** The HSKRG brands, built in. Client orgs come from `configureClientOrgs` or the `clients` argument. */
+declare const STAFF_SURFACE_BRANDS: readonly ["businessrocket", "pavilion", "auraflux"];
+type StaffSurfaceBrand = (typeof STAFF_SURFACE_BRANDS)[number];
+/** A brand, or a client org id from the client profiles. */
+type StaffSurfaceOrg = StaffSurfaceBrand | (string & {});
+/** Map a Staff workspace id onto the org the surface rules use. Unknown ids fall back to pavilion. */
+declare function staffSurfaceOrg(workspaceId: string | null | undefined, clients?: readonly ClientOrgProfile[] | null): StaffSurfaceOrg;
 /**
- * Buffer cutover per org and channel, as set in PLAT-241 (73be186). Used when a caller has not
- * read the live vault flag. A live flag (`buffer` argument below) always wins.
+ * Buffer cutover per brand and channel, as set in PLAT-241 (73be186). Used when a caller has not
+ * read the live vault flag. A live flag (`buffer` argument below) always wins. Client defaults
+ * live on the client profile (`bufferDefaults`).
  */
-declare const BUFFER_CUTOVER_DEFAULTS: Record<StaffSurfaceOrg, Partial<Record<BufferChannel, boolean>>>;
+declare const BUFFER_CUTOVER_DEFAULTS: Readonly<Record<string, Partial<Record<BufferChannel, boolean>>>>;
 /** Live Buffer state for one channel, read from the vault (`loadBufferConnectionPublic`). */
 type BufferSurfaceState = {
     cutover: boolean;
@@ -3344,18 +3437,18 @@ type ChannelSurface = {
     canConnect: boolean;
 };
 /** The one answer for "how does this channel publish?" Never by hand. */
-declare function channelSurface(workspaceId: string | null | undefined, channel: string, buffer?: Partial<BufferSurfaceState> | null): ChannelSurface;
-declare function gbpSurface(workspaceId: string | null | undefined, buffer?: Partial<BufferSurfaceState> | null): ChannelSurface;
-declare function googleAdsSurface(workspaceId: string | null | undefined): {
+declare function channelSurface(workspaceId: string | null | undefined, channel: string, buffer?: Partial<BufferSurfaceState> | null, clients?: readonly ClientOrgProfile[] | null): ChannelSurface;
+declare function gbpSurface(workspaceId: string | null | undefined, buffer?: Partial<BufferSurfaceState> | null, clients?: readonly ClientOrgProfile[] | null): ChannelSurface;
+declare function googleAdsSurface(workspaceId: string | null | undefined, clients?: readonly ClientOrgProfile[] | null): {
     label: typeof ADS_OFF_LABEL | typeof ADS_PASSKEY_BLOCKED_LABEL;
     canConnect: boolean;
     connected: false;
 };
-declare function metaAdsSurface(workspaceId: string | null | undefined): {
+declare function metaAdsSurface(workspaceId: string | null | undefined, clients?: readonly ClientOrgProfile[] | null): {
     label: 'Connected' | typeof ADS_OFF_LABEL;
     canConnect: false;
     connected: boolean;
 };
-declare function tiktokSurface(workspaceId: string | null | undefined, buffer?: Partial<BufferSurfaceState> | null): ChannelSurface;
+declare function tiktokSurface(workspaceId: string | null | undefined, buffer?: Partial<BufferSurfaceState> | null, clients?: readonly ClientOrgProfile[] | null): ChannelSurface;
 
-export { ADS_CONTRACT_VERSION, ADS_OFF_LABEL, ADS_PASSKEY_BLOCKED_LABEL, ADS_STALE_DAYS, AFFILIATE_BRAND_ORIGIN, AFFILIATE_COMP_PLANS, AFFILIATE_DEFAULT_STAGE, AFFILIATE_EVENT_KINDS, AFFILIATE_EVENT_STATUSES, AFFILIATE_PAYOUT_PREFERENCES, AFFILIATE_PAYOUT_STATUSES, AF_AGENCY_SUBS_MAX, AF_AGENCY_SUBS_MIN, AF_CREATOR_SUBS_MAX, AF_CREATOR_SUBS_MIN, AF_KICK_SOFT_CATEGORY_SUBS_MIN, AF_LONG_FORM_MIN_SECONDS, AF_LONG_FORM_PLAYLIST_PATTERN, AF_LONG_FORM_WINDOW_DAYS, AF_RISING_SUBS_MAX, AF_RISING_SUBS_MIN, AF_TWITCH_AVG_STREAM_MIN_SECONDS, AF_YOUTUBE_LONG_UPLOADS_MIN, type AdsCampaignLiveStatus, type AdsDraftProblem, type AdsPlatform, type AfAudienceBand, type AffiliateCompTier, type AffiliateEvent, type AffiliateEventKind, type AffiliateEventStatus, type AffiliatePayoutPreference, type AffiliatePayoutStatus, type AffiliatePortalOverview, BANNED_MARKETING_PHRASES, BLOG_ANSWER_MAX_WORDS, BLOG_CLUSTER_MAX_POSTS, BLOG_CLUSTER_MIN_POSTS, BLOG_CONCLUSION_HEADING, BLOG_DRAFT_CONTRACT_VERSION, BLOG_EXTERNAL_LINKS_MAX, BLOG_EXTERNAL_LINKS_MIN, BLOG_FAQ_MAX, BLOG_FAQ_MIN, BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS, BLOG_INTERNAL_LINKS_LONG_MAX, BLOG_INTERNAL_LINKS_LONG_WORDS, BLOG_INTERNAL_LINKS_MAX, BLOG_INTERNAL_LINKS_MIN, BLOG_INTERNAL_LINKS_SHORT_MAX, BLOG_PILLARS, BLOG_QUERY_REPEAT_MAX, BLOG_QUERY_REPEAT_MIN, BLOG_SECTIONS_MAX, BLOG_SECTIONS_MIN, BLOG_SEO_DESCRIPTION_MAX, BLOG_SEO_DESCRIPTION_MIN, BLOG_TARGET_QUERY_MAX, BLOG_TITLE_BENEFIT_PATTERN, BLOG_TITLE_MAX, BLOG_WORDS_MAX, BLOG_WORDS_MIN, BRAND_STAFF_ALLOWLIST_SOURCE, BR_DEMO_LINE, BR_DEMO_URL, BR_OSM_BBOX_NOVA, BR_PLACES_METROS, BR_TRADE_QUERIES, BUFFER_CUTOVER_DEFAULTS, BUFFER_LABEL, BUFFER_READY_LABEL, BUYER_EDITOR_CONTRACT, BUYER_FONT_SANS_ALLOWLIST, BUYER_THEME_COLOR_ALLOWLIST, type BlogCluster, type BlogClusterLink, type BlogClusterPost, type BlogClusterRole, type BlogDraftFaq, type BlogDraftProblem, type BlogDraftSection, type BlogLinkContext, type BlogPillarId, type BlogPostCluster, type BlogPostDraft, type BounceKind, type BrandStaffProduct, type BufferChannel, type BufferSurfaceState, type BuildApiCatalogItem, type BuildApiResponse, type BuildSiteAuditOptions, type BuyerSection, type BuyerWarning, CADENCE_MONTH_WEEKS, CFJC_ADS_END_ON, CHANNEL_CADENCE_V2, CHANNEL_OFF_LABEL, CORE_BLOCKS, CUSTOMER_CRM_CONTRACT_VERSION, CUSTOMER_EXCLUDED_MODULES, CUSTOMER_LIFECYCLE_LABELS, CUSTOMER_LIFECYCLE_STAGES, CUSTOMER_MARKETING_ENTITLEMENTS, type ChannelCadenceRow, type ChannelPublishMode, type ChannelSurface, ContractValidationError, type ContractValidationIssue, type ContractValidationResult, type CoreBlockId, type CustomerBrandLiteEntitlement, type CustomerCrmNote, type CustomerCrmPatch, type CustomerCrmRecord, type CustomerDeliveryModel, type CustomerDnsRecord, type CustomerDomainResult, type CustomerLifecycleStage, type CustomerMarketingEntitlement, DEEP_CRAWL_PATH_HINT, DEFAULT_CADENCE_SLOT_HOUR, DEFAULT_CADENCE_SLOT_MINUTE, DEFAULT_CADENCE_WINDOW_WEEKS, DEFAULT_FEED_PER_WEEK, DEFAULT_FEED_WEEKDAYS, DEFAULT_GBP_PER_WEEK, DEFAULT_GBP_WEEKDAYS, DEFAULT_LONG_FORM_HOUR, DEFAULT_LONG_FORM_MINUTE, DEFAULT_LONG_FORM_PER_WEEK, DEFAULT_LONG_FORM_WEEKDAYS, DEFAULT_SEND_WINDOW, DEFAULT_SHORT_PACKS_PER_WEEK, DEFAULT_SHORT_PACK_WEEKDAYS, DEFAULT_SITE_AUDIT_THRESHOLDS, type DataForSeoOnPageInput, ENTERPRISE_ROLES, ENTERPRISE_ROLE_LEVEL, type EnterpriseStaffRole, FLEET_SLICE_SERIES_DEFAULT_DAYS, FLEET_SLICE_SERIES_MAX_DAYS, FLEET_SLICE_SERIES_MAX_ROWS, FLIPPA_MARKETPLACE_PRESETS, FLIPPA_SCHOOL_CLAIM_TIERS, type FleetAdsBlock, type FleetAdsCampaignRow, type FleetBlogBlock, type FleetDeskHealthRow, type FleetMetaOrganic, type FleetNeedsSetup, type FleetNurtureBlock, type FleetNurtureStep, type FleetOutboundBlock, type FleetOutboundMailboxDay, type FleetScorecard, type FleetSliceSeriesGrain, type FleetSliceSeriesRequest, type FleetSliceSeriesRow, type FleetSocialBlock, type FleetSocialDesk, type FleetSocialPlatformDay, type FlippaSchoolClaimTier, GA4_STALE_DAYS, GBP_BY_HAND_LABEL, GBP_NOT_APPLICABLE_LABEL, GBP_STALE_DAYS, GSC_STALE_DAYS, type GoogleSearchAdDraftInput, HOUSE_STYLE_SYSTEM_LINES, HSKRG_CONTRACTS_VERSION, HSKRG_PACKAGE_STAMP, type InboundMailInput, type InboundMailInspection, type InboundMailKind, LINK_IN_BIO_HOST, LISTING_BASELINE_PRESETS, type LongFormFlag, MANAGED_APP_RETAINER_FEATURES, MANAGED_APP_RETAINER_LABELS, MANAGED_HOSTING_SETTING_KEY, MARKETING_CHANNELS, MARKETING_HOUSE_STYLE_VERSION, MARKETING_ORG_IDS, MARKETING_ORG_LABELS, META_ADS_TOKEN_CONTRACT_VERSION, METRICS, METRIC_IDS, MIDATLANTIC_PROSPECT_CITY_HINT, MIDATLANTIC_PROSPECT_COUNTIES, MIDATLANTIC_PROSPECT_STATES, MODULE_CATALOG, MODULE_CATALOG_VERSION, MODULE_GROUPS, MODULE_GROUP_LABEL, MODULE_NAMING_VERSION, MODULE_PRESETS, MODULE_PRESET_AF_STARTER, MODULE_PRESET_BR_STARTER, MODULE_PRESET_CEDAR_GROVE, MODULE_PRESET_DEDICATED_SCHOOL, MODULE_PRESET_FIELDLANE, MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER, MODULE_PRESET_FLIPPA_FUNDRAISING, MODULE_PRESET_FLIPPA_LEAD_SITE, MODULE_PRESET_FLIPPA_MEMBERSHIP, MODULE_PRESET_FLIPPA_PROGRAMS, MODULE_PRESET_FLIPPA_RETAIL, MODULE_PRESET_FLIPPA_SCHOOL_FULL, MODULE_PRESET_FLIPPA_TRADES_OS, MODULE_PRESET_PAVILION_CUSTOMER, MODULE_PRESET_PAVILION_DEMO, MODULE_PRESET_PAVILION_TRIAL, MODULE_PRODUCTS, MODULE_SURFACES, MODULE_VERTICALS, type MailboxCandidate, type ManagedAppRetainerFeature, type MarketingActual, type MarketingChannel, type MarketingGoal, type MarketingKpiId, type MarketingOrgId, type MarketingWriteActor, type MarketingWriteGateInput, type MarketingWriteGateResult, type MarketingWriteSurface, type MetaLeadAdDraftInput, type MetaTokenAssessment, type MetaTokenKind, type MetricDef, type MetricDesk, type MetricDirection, type MetricId, type MetricRow, type MetricSource, type MetricUnit, type MetricWindow, type ModuleGroup, type ModuleNamingScope, type ModulePreset, type ModuleProduct, type ModuleSurface, type ModuleVertical, NATIVE_AUTO_LABEL, NAV_ZONES, NOT_MANAGED_LABEL, NOVA_PROSPECT_CITY_HINT, NOVA_PROSPECT_COUNTIES, type NavZone, type NovaProspectCounty, ORDER_ACTIONS, ORDER_BILLING_EVENTS, ORDER_BILLING_STATES, ORDER_PRODUCTS, ORDER_REMOVAL_DAYS, ORDER_STAGES, OUTBOUND_BOUNCE_AUTO_PAUSE_RATE, OUTBOUND_BOUNCE_FLAG_RATE, OUTBOUND_BRAND_DAILY_CAP, OUTBOUND_BRAND_DOMAINS, OUTBOUND_BRAND_IDS, OUTBOUND_BRAND_LABELS, OUTBOUND_BRAND_SEQUENCES, OUTBOUND_CALL_HOURS, OUTBOUND_CALL_OUTCOMES, OUTBOUND_CALL_OUTCOME_LABELS, OUTBOUND_COLD_STARTERS, OUTBOUND_CONTRACT_VERSION, OUTBOUND_DRAFT_PENDING_STATUS, OUTBOUND_FOCUS_EMAIL_TARGET, OUTBOUND_FOCUS_VELOCITY_BY_BRAND, OUTBOUND_FOCUS_VELOCITY_DEFAULTS, OUTBOUND_GOODBYE_DAYS, OUTBOUND_INTENTS, OUTBOUND_INTENT_LABELS, OUTBOUND_MAX_STEPS, OUTBOUND_MONTHLY_PROSPECT_TARGET, OUTBOUND_NO_OPEN_EXTRA_DAYS, OUTBOUND_RAMP, OUTBOUND_REPLY_CLASSES, OUTBOUND_REQUIRED_DNS, OUTBOUND_STAGGER_WINDOWS, OUTBOUND_UNDO_BUFFER_MS, type OrderAction, type OrderActionState, type OrderBillingEvent, type OrderBillingState, type OrderProduct, type OrderStage, type OrgDigest, type OrgScorecard, type OutboundBrandId, type OutboundBrandSequence, type OutboundCallOutcome, type OutboundCampaignSettings, type OutboundColdStarter, type OutboundEngagementKind, type OutboundEnrollmentStatus, type OutboundFocusEnrollment, type OutboundFocusLead, type OutboundFocusVelocity, type OutboundIntent, type OutboundLastSignal, type OutboundProspect, type OutboundReachRegion, type OutboundReplyClass, type OutboundRequiredDns, type OutboundSendWindow, type OutboundSourceAdapter, type OutboundSourceDeskCopy, type OutboundSourceFetchResult, type OutboundSourceLoadResult, type OutboundStep, type OutboundVariant, PAGE_TEMPLATES, PARTNERSHIPS_CONTRACT_VERSION, PARTNERSHIP_BRANDS, PARTNERSHIP_BRAND_LABEL, PARTNERSHIP_COMMISSION_TYPES, PARTNERSHIP_STAGES, PARTNERSHIP_TYPES, PARTNER_PROSPECT_STATUSES, PAVILION_GBP_OFF_LABEL, PAVILION_JUNK_EMAIL, PAVILION_NONPROFIT_REVENUE_MIN, PAVILION_OFFICER_EMAIL_LOCAL, PAVILION_PARENT_EMAIL_PREFER, PAVILION_ROLE_EMAIL_LOCAL, PAVILION_SCHOOL_INBOX_LOCAL, PAV_DEMO_LINE, PAV_DEMO_URL, PLACES_API_BILLABLE_DISABLED, PRODUCT_MODULE_IDS, PRODUCT_VERTICAL, PROGRAM_MODULE_CAPABILITY, PROGRAM_MODULE_CONTRACTS, PROGRAM_MODULE_CONTRACT_VERSION, PROSPECTS_CONTRACT_VERSION, PROSPECT_BRANDS, PROSPECT_SOURCES, type PageTemplateId, type PaidOrderBillingUpdate, type PaidOrderIntake, type PaidOrderState, type ParseFleetSliceSeriesOptions, type ParsedFleetSliceSeries, type ParsedOrgDigest, type PartnerProspect, type PartnerProspectStatus, type Partnership, type PartnershipBrandId, type PartnershipCommissionType, type PartnershipNote, type PartnershipOverview, type PartnershipPayout, type PartnershipStage, type PartnershipType, type PickEmailOptions, type ProductModuleDef, type ProductModuleId, type ProgramModuleCapability, type ProgramModuleContract, type ProgramModuleContractId, type ProspectBrand, type ProspectEmailOrigin, type ProspectSource, type ProvisionCatalogPayload, type ProvisionRequestPayload, type ProvisionSuccessPayload, type RollingEnrollmentPolicy, SCORE_PERIODS, SCORE_STATUSES, SEO_ENGINE_CONTRACT_VERSION, SEO_FIX_CODE_CHANGE_ISSUE_IDS, SITE_AUDIT_CONTRACT_VERSION, SITE_AUDIT_ISSUES, SOCIAL_ASPECT_RATIOS, SOCIAL_CADENCE_CONTRACT_VERSION, SOCIAL_CADENCE_KINDS, SOCIAL_CADENCE_SHORT_PACK, SOCIAL_HASHTAGS_MAX, SOCIAL_HASHTAGS_MIN, SOCIAL_HOOK_MAX, SOCIAL_POST_CONTRACT_VERSION, SOCIAL_VELOCITY_PLATFORMS, SOCIAL_VIDEO_CAMERA_MOTIONS, SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS, SOCIAL_VIDEO_SCENE_SOURCES, SOCIAL_VIDEO_SHORTS_DURATION_MAX, SOCIAL_VIDEO_SHORTS_DURATION_MIN, SOCIAL_VIDEO_SHORTS_SCENE_MAX, SOCIAL_VIDEO_SHORTS_SCENE_MIN, SOCIAL_VIDEO_TRANSITIONS, SOCIAL_VISUAL_TYPES, STAFF_CUSTOMER_CRM_SCHEMA_SQL, STAFF_ROLES_CONTRACT, type ScorePeriod, type ScoreStatus, type ScorecardCell, type SeoBacklinkAlert, type SeoBacklinkAlertKind, type SeoCannibalizationHit, type SeoCannibalizationPage, type SeoCannibalizationSeverity, type SeoClientReport, type SeoContentBrief, type SeoFixApplyKind, type SeoFixTicket, type SeoFixTicketSource, type SeoFixTicketStatus, type SeoGeoCheck, type SeoGeoScore, type SeoInternalLinkSuggestion, type SeoKeywordCluster, type SeoKeywordIntent, type SeoSerpFeatureFlags, type SeoTaskRoi, type SiteAuditCategory, type SiteAuditCrawl, type SiteAuditIssueDefinition, type SiteAuditIssueId, type SiteAuditIssueRow, type SiteAuditLink, type SiteAuditOverview, type SiteAuditPage, type SiteAuditResource, type SiteAuditSeverity, type SiteAuditThresholds, type SocialAspectRatio, type SocialCadenceChannelRef, type SocialCadenceKind, type SocialCadenceLane, type SocialCadencePlan, type SocialCadenceProblem, type SocialCadenceShortPack, type SocialPlatformPace, type SocialPostDraft, type SocialPostProblem, type SocialVelocityPlatform, type SocialVideoBeatSheet, type SocialVideoCameraMotion, type SocialVideoScene, type SocialVideoSceneSource, type SocialVideoStoryboard, type SocialVideoTransition, type SocialVisualSpec, type SocialVisualType, type SourcedProspect, type StaffSurfaceOrg, type SuggestedEmailPick, TIKTOK_AUTO_LABEL, TIKTOK_ON_HOLD_LABEL, type TwitchLongFormInput, US_PROSPECT_STATES, VERTICAL_AUDIENCE, VERTICAL_FORBIDDEN_WORDS, VERTICAL_LABEL, VIDEO_ONLY_CHANNELS, type VerticalAudience, WEAK_CTA_PATTERNS, type YoutubeLongFormInput, adsCampaignIsOn, adsCampaignLiveStatus, adsCostPerLead, adsDollarsToCents, adsDollarsToMicros, adsLeadCount, adsToggleNextStatus, afKickBandForFollowers, afKickSubscriberFloor, afSubscriberBand, affiliatePortalOverview, applyOrderBillingEvent, applyPhoneToFields, assertGoogleButtonParity, assertMarketingWriteAllowed, assertPlacesBillableAllowed, assessMetaAdsToken, averageSeconds, blogClusterLabel, blogClusterLinkPlan, blogFaqJsonLd, blogInternalLinksMax, blogPillarsForProduct, blogPostClusterRef, blogReadingMinutes, blogTitlePromisesBenefit, brandCheatSheet, brandContextForPrompt, brandIntentFieldKeys, brandIntentPrompt, brandListPrefix, brandPackForPreset, brandSequenceFor, brandSequenceSteps, bufferReady, buildAffiliateReferralLink, buildFleetScorecard, buildOrgScorecard, buildReachRegion, buildSiteAuditOverview, buyerWarnings, calculateNextTouchWindow, campaignActivationProblems, channelSurface, checkoutPaymentBuilds, clampMailboxDailyCap, classifyBounceKind, classifyDataForSeoMicrodata, classifyReply, classifySeoFixApplyKind, cleanMarketingCopy, coldStarterById, coldStartersForBrand, coldStartersForIntent, companionDomain, complianceFooter, composeBlogHtml, composeBlogMarkdown, composeSocialPostText, contrastRatio, countWords, customerBrandLiteIncluded, customerDomainRecords, customerProvisionModules, daysBetween, defaultGoalsForOrg, deobfuscateEmails, discoverDeepContactUrls, discoverOrgDomains, emailDomain, emailMatchesStaffDomains, emptyBlock, emptyCustomerCrm, enrollmentStatusForReply, enterpriseRoleAtLeast, extractBounceOriginalMessageIds, extractBounceRecipients, extractEmails, extractFreemailContacts, extractLinks, extractMailtoEmails, extractOooUntil, extractPhones, extractSuggestedEmail, extractSuggestedEmails, fitBlogTargetQuery, flattenDigest, fleetSliceSeriesQuery, fleetSliceSeriesWindow, focusQueueSortKey, focusVelocityDefaults, formatCommission, formatLocalClock, gbpSurface, googleAdsSurface, googleButtonAllowed, hasBlockingWarning, hashSeed, houseStyleSystemBlock, imagePostAllowedOnChannel, inAfKickPoolBands, inAfSubscriberBand, inSendWindow, inboundBodyText, inspectInboundMail, isAddressChangePhrase, isAfKickSoftFloorCategory, isAffiliateEventKind, isAffiliateEventStatus, isAffiliatePayoutPreference, isAffiliatePayoutStatus, isAurafluxStaffAllowlistedEmail, isBlogInternalTarget, isBlogPillarId, isBounceNotice, isBrandDomainEmail, isBuyerFontSans, isBuyerThemeColor, isCallableLocalHour, isContactableEmail, isCoreBlock, isCustomerLifecycleStage, isKickLongForm, isLinkInBioHost, isMarketplaceAppPreset, isMetricId, isMidAtlanticProspectPlace, isModuleEnabled, isNovaLocalLead, isNovaProspectPlace, isOutboundListName, isPageTemplate, isPartnerProspectStatus, isPartnershipBrandId, isPartnershipCommissionType, isPartnershipStage, isPartnershipType, isPlaceholderEmail, isPoolListName, isRecord, isSafeHref, isShortPackRef, isTwitchLongForm, isValidEmail, isYoutubeLongForm, lifecycleFromProvisioningStatus, localParts, longFormFlag, looksLikeParentOrgName, mailboxCapLimit, mergeGoals, metaAdsSurface, moduleById, moduleNaming, modulesForProduct, monthlyLaneTarget, nameModulesFor, namePresetsFor, namedModulesForProduct, namedPresetsForProduct, normalizeAfKickCategoryKey, normalizeBlogPath, normalizeCustomerCrmPatch, normalizeCustomerDomain, normalizeEnterpriseRole, normalizePhone, normalizeSlug, normalizeSuggestedEmail, normalizeWebsite, orderActionBlocked, orderBillingEventFromStripe, orderDueForRemoval, orderFromTestCheckout, orderPitch, orderRemovalDate, orgRunsAds, orgRunsOutbound, orgRunsSocial, outboundBounceAction, outboundListName, outboundSourceDeskCopy, parseBuildApiResponse, parseCsv, parseCustomerCrmNotes, parseFleetSliceSeries, parseFleetSliceSeriesRequest, parseIsoDurationSeconds, parseManagedHostingFlag, parseOrgDigest, parsePaidOrderBillingUpdate, parsePaidOrderIntake, parseProspectCsv, parseProspectStates, parseProvisionRequest, parseTwitchDurationSeconds, partnerProspectStatusLabel, partnershipOverview, pathMatchesOffer, pickContactEmail, pickContactPhone, pickEngagedVariantIndex, pickMailbox, pickPavilionParentEmail, pickVariantIndex, placesBillableAllowed, poolListName, preferClusterSiblings, prependCrmNote, productRequiresBlogPillar, programModuleContract, prospectGeoTag, prospectLocalRank, prospectPhone, prospectTimezone, rampDailyCap, rankContactLinks, rankSuggestedEmails, registrableDomain, renderMerge, renderStep, resolveCustomerLifecycle, resolveEnterpriseStaffRole, resolveOutboundBrand, robotsAllows, safeParse, safeParseBuildApiResponse, safeParsePaidOrderBillingUpdate, safeParsePaidOrderIntake, safeParseProvisionRequest, sanitizeBlock, sanitizeEnabledModules, sanitizeHref, sanitizeTheme, scoreKpi, shouldDeferNoOpenFollowUp, siteAuditCrawlFromDataForSeo, siteHost, slugError, socialPlatformPace, sortLocalFirst, spin, staffSurfaceOrg, stageLabel, starterSections, stripLeadingBlogH1, stripQuoted, suggestedListName, supportsCustomerWebsiteBuild, suppressesAddress, tiktokSurface, toOutboundCsv, unresolvedTags, validateBlogPostDraft, validateGoogleSearchAdDraft, validateMetaLeadAdDraft, validateSocialCadencePlan, validateSocialPostDraft, validateSocialVideoBeatSheet, velocityHealthPct, verticalForScope, weeklySocialDeficit };
+export { ADS_CONTRACT_VERSION, ADS_OFF_LABEL, ADS_PASSKEY_BLOCKED_LABEL, ADS_STALE_DAYS, AFFILIATE_BRAND_ORIGIN, AFFILIATE_COMP_PLANS, AFFILIATE_DEFAULT_STAGE, AFFILIATE_EVENT_KINDS, AFFILIATE_EVENT_STATUSES, AFFILIATE_PAYOUT_PREFERENCES, AFFILIATE_PAYOUT_STATUSES, AF_AGENCY_SUBS_MAX, AF_AGENCY_SUBS_MIN, AF_CREATOR_SUBS_MAX, AF_CREATOR_SUBS_MIN, AF_KICK_SOFT_CATEGORY_SUBS_MIN, AF_LONG_FORM_MIN_SECONDS, AF_LONG_FORM_PLAYLIST_PATTERN, AF_LONG_FORM_WINDOW_DAYS, AF_RISING_SUBS_MAX, AF_RISING_SUBS_MIN, AF_TWITCH_AVG_STREAM_MIN_SECONDS, AF_YOUTUBE_LONG_UPLOADS_MIN, type AdsCampaignLiveStatus, type AdsDraftProblem, type AdsPlatform, type AfAudienceBand, type AffiliateCompTier, type AffiliateEvent, type AffiliateEventKind, type AffiliateEventStatus, type AffiliatePayoutPreference, type AffiliatePayoutStatus, type AffiliatePortalOverview, BANNED_MARKETING_PHRASES, BLOG_ANSWER_MAX_WORDS, BLOG_CLUSTER_MAX_POSTS, BLOG_CLUSTER_MIN_POSTS, BLOG_CONCLUSION_HEADING, BLOG_DRAFT_CONTRACT_VERSION, BLOG_EXTERNAL_LINKS_MAX, BLOG_EXTERNAL_LINKS_MIN, BLOG_FAQ_MAX, BLOG_FAQ_MIN, BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS, BLOG_INTERNAL_LINKS_LONG_MAX, BLOG_INTERNAL_LINKS_LONG_WORDS, BLOG_INTERNAL_LINKS_MAX, BLOG_INTERNAL_LINKS_MIN, BLOG_INTERNAL_LINKS_SHORT_MAX, BLOG_PILLARS, BLOG_QUERY_REPEAT_MAX, BLOG_QUERY_REPEAT_MIN, BLOG_SECTIONS_MAX, BLOG_SECTIONS_MIN, BLOG_SEO_DESCRIPTION_MAX, BLOG_SEO_DESCRIPTION_MIN, BLOG_TARGET_QUERY_MAX, BLOG_TITLE_BENEFIT_PATTERN, BLOG_TITLE_MAX, BLOG_WORDS_MAX, BLOG_WORDS_MIN, BRAND_STAFF_ALLOWLIST_SOURCE, BR_DEMO_LINE, BR_DEMO_URL, BR_OSM_BBOX_NOVA, BR_PLACES_METROS, BR_TRADE_QUERIES, BUFFER_CUTOVER_DEFAULTS, BUFFER_LABEL, BUFFER_READY_LABEL, BUYER_EDITOR_CONTRACT, BUYER_FONT_SANS_ALLOWLIST, BUYER_THEME_COLOR_ALLOWLIST, type BlogCluster, type BlogClusterLink, type BlogClusterPost, type BlogClusterRole, type BlogDraftFaq, type BlogDraftProblem, type BlogDraftSection, type BlogLinkContext, type BlogPillarId, type BlogPostCluster, type BlogPostDraft, type BounceKind, type BrandStaffProduct, type BufferChannel, type BufferSurfaceState, type BuildApiCatalogItem, type BuildApiResponse, type BuildSiteAuditOptions, type BuyerSection, type BuyerWarning, CADENCE_MONTH_WEEKS, CHANNEL_CADENCE_V2, CHANNEL_OFF_LABEL, CORE_BLOCKS, CUSTOMER_CRM_CONTRACT_VERSION, CUSTOMER_EXCLUDED_MODULES, CUSTOMER_LIFECYCLE_LABELS, CUSTOMER_LIFECYCLE_STAGES, CUSTOMER_MARKETING_ENTITLEMENTS, type ChannelCadenceRow, type ChannelPublishMode, type ChannelSurface, type ClientGoalTargets, type ClientOrgConfig, type ClientOrgProfile, ContractValidationError, type ContractValidationIssue, type ContractValidationResult, type CoreBlockId, type CustomerBrandLiteEntitlement, type CustomerCrmNote, type CustomerCrmPatch, type CustomerCrmRecord, type CustomerDeliveryModel, type CustomerDnsRecord, type CustomerDomainResult, type CustomerLifecycleStage, type CustomerMarketingEntitlement, DEEP_CRAWL_PATH_HINT, DEFAULT_CADENCE_SLOT_HOUR, DEFAULT_CADENCE_SLOT_MINUTE, DEFAULT_CADENCE_WINDOW_WEEKS, DEFAULT_FEED_PER_WEEK, DEFAULT_FEED_WEEKDAYS, DEFAULT_GBP_PER_WEEK, DEFAULT_GBP_WEEKDAYS, DEFAULT_LONG_FORM_HOUR, DEFAULT_LONG_FORM_MINUTE, DEFAULT_LONG_FORM_PER_WEEK, DEFAULT_LONG_FORM_WEEKDAYS, DEFAULT_SEND_WINDOW, DEFAULT_SHORT_PACKS_PER_WEEK, DEFAULT_SHORT_PACK_WEEKDAYS, DEFAULT_SITE_AUDIT_THRESHOLDS, type DataForSeoOnPageInput, ENTERPRISE_ROLES, ENTERPRISE_ROLE_LEVEL, type EnterpriseStaffRole, FLEET_SLICE_SERIES_DEFAULT_DAYS, FLEET_SLICE_SERIES_MAX_DAYS, FLEET_SLICE_SERIES_MAX_ROWS, FLIPPA_MARKETPLACE_PRESETS, FLIPPA_SCHOOL_CLAIM_TIERS, type FleetAdsBlock, type FleetAdsCampaignRow, type FleetBlogBlock, type FleetDeskHealthRow, type FleetMetaOrganic, type FleetNeedsSetup, type FleetNurtureBlock, type FleetNurtureStep, type FleetOutboundBlock, type FleetOutboundMailboxDay, type FleetScorecard, type FleetSliceSeriesGrain, type FleetSliceSeriesRequest, type FleetSliceSeriesRow, type FleetSocialBlock, type FleetSocialDesk, type FleetSocialPlatformDay, type FlippaSchoolClaimTier, GA4_STALE_DAYS, GBP_BY_HAND_LABEL, GBP_NOT_APPLICABLE_LABEL, GBP_STALE_DAYS, GSC_STALE_DAYS, type GoogleSearchAdDraftInput, HOUSE_STYLE_SYSTEM_LINES, HSKRG_CONTRACTS_VERSION, HSKRG_PACKAGE_STAMP, type InboundMailInput, type InboundMailInspection, type InboundMailKind, LINK_IN_BIO_HOST, LISTING_BASELINE_PRESETS, type LongFormFlag, MANAGED_APP_RETAINER_FEATURES, MANAGED_APP_RETAINER_LABELS, MANAGED_HOSTING_SETTING_KEY, MARKETING_BRAND_ORG_IDS, MARKETING_CHANNELS, MARKETING_HOUSE_STYLE_VERSION, MARKETING_ORG_IDS, MARKETING_ORG_LABELS, META_ADS_TOKEN_CONTRACT_VERSION, METRICS, METRIC_IDS, MIDATLANTIC_PROSPECT_CITY_HINT, MIDATLANTIC_PROSPECT_COUNTIES, MIDATLANTIC_PROSPECT_STATES, MODULE_CATALOG, MODULE_CATALOG_VERSION, MODULE_GROUPS, MODULE_GROUP_LABEL, MODULE_NAMING_VERSION, MODULE_PRESETS, MODULE_PRESET_AF_STARTER, MODULE_PRESET_BR_STARTER, MODULE_PRESET_CEDAR_GROVE, MODULE_PRESET_DEDICATED_SCHOOL, MODULE_PRESET_FIELDLANE, MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER, MODULE_PRESET_FLIPPA_FUNDRAISING, MODULE_PRESET_FLIPPA_LEAD_SITE, MODULE_PRESET_FLIPPA_MEMBERSHIP, MODULE_PRESET_FLIPPA_PROGRAMS, MODULE_PRESET_FLIPPA_RETAIL, MODULE_PRESET_FLIPPA_SCHOOL_FULL, MODULE_PRESET_FLIPPA_TRADES_OS, MODULE_PRESET_PAVILION_CUSTOMER, MODULE_PRESET_PAVILION_DEMO, MODULE_PRESET_PAVILION_TRIAL, MODULE_PRODUCTS, MODULE_SURFACES, MODULE_VERTICALS, type MailboxCandidate, type ManagedAppRetainerFeature, type MarketingActual, type MarketingBrandOrgId, type MarketingChannel, type MarketingGoal, type MarketingKpiId, type MarketingOrgId, type MarketingWriteActor, type MarketingWriteGateInput, type MarketingWriteGateResult, type MarketingWriteSurface, type MetaLeadAdDraftInput, type MetaTokenAssessment, type MetaTokenKind, type MetricDef, type MetricDesk, type MetricDirection, type MetricId, type MetricRow, type MetricSource, type MetricUnit, type MetricWindow, type ModuleGroup, type ModuleNamingScope, type ModulePreset, type ModuleProduct, type ModuleSurface, type ModuleVertical, NATIVE_AUTO_LABEL, NAV_ZONES, NOT_MANAGED_LABEL, NOVA_PROSPECT_CITY_HINT, NOVA_PROSPECT_COUNTIES, type NavZone, type NovaProspectCounty, ORDER_ACTIONS, ORDER_BILLING_EVENTS, ORDER_BILLING_STATES, ORDER_PRODUCTS, ORDER_REMOVAL_DAYS, ORDER_STAGES, OUTBOUND_BOUNCE_AUTO_PAUSE_RATE, OUTBOUND_BOUNCE_FLAG_RATE, OUTBOUND_BRAND_DAILY_CAP, OUTBOUND_BRAND_DOMAINS, OUTBOUND_BRAND_IDS, OUTBOUND_BRAND_LABELS, OUTBOUND_BRAND_SEQUENCES, OUTBOUND_CALL_HOURS, OUTBOUND_CALL_OUTCOMES, OUTBOUND_CALL_OUTCOME_LABELS, OUTBOUND_COLD_STARTERS, OUTBOUND_CONTRACT_VERSION, OUTBOUND_DRAFT_PENDING_STATUS, OUTBOUND_FOCUS_EMAIL_TARGET, OUTBOUND_FOCUS_VELOCITY_BY_BRAND, OUTBOUND_FOCUS_VELOCITY_DEFAULTS, OUTBOUND_GOODBYE_DAYS, OUTBOUND_INTENTS, OUTBOUND_INTENT_LABELS, OUTBOUND_MAX_STEPS, OUTBOUND_MONTHLY_PROSPECT_TARGET, OUTBOUND_NO_OPEN_EXTRA_DAYS, OUTBOUND_RAMP, OUTBOUND_REPLY_CLASSES, OUTBOUND_REQUIRED_DNS, OUTBOUND_STAGGER_WINDOWS, OUTBOUND_UNDO_BUFFER_MS, type OrderAction, type OrderActionState, type OrderBillingEvent, type OrderBillingState, type OrderProduct, type OrderStage, type OrgDigest, type OrgScorecard, type OutboundBrandId, type OutboundBrandSequence, type OutboundCallOutcome, type OutboundCampaignSettings, type OutboundColdStarter, type OutboundEngagementKind, type OutboundEnrollmentStatus, type OutboundFocusEnrollment, type OutboundFocusLead, type OutboundFocusVelocity, type OutboundIntent, type OutboundLastSignal, type OutboundProspect, type OutboundReachRegion, type OutboundReplyClass, type OutboundRequiredDns, type OutboundSendWindow, type OutboundSourceAdapter, type OutboundSourceDeskCopy, type OutboundSourceFetchResult, type OutboundSourceLoadResult, type OutboundStep, type OutboundVariant, PAGE_TEMPLATES, PARTNERSHIPS_CONTRACT_VERSION, PARTNERSHIP_BRANDS, PARTNERSHIP_BRAND_LABEL, PARTNERSHIP_COMMISSION_TYPES, PARTNERSHIP_STAGES, PARTNERSHIP_TYPES, PARTNER_PROSPECT_STATUSES, PAVILION_GBP_OFF_LABEL, PAVILION_JUNK_EMAIL, PAVILION_NONPROFIT_REVENUE_MIN, PAVILION_OFFICER_EMAIL_LOCAL, PAVILION_PARENT_EMAIL_PREFER, PAVILION_ROLE_EMAIL_LOCAL, PAVILION_SCHOOL_INBOX_LOCAL, PAV_DEMO_LINE, PAV_DEMO_URL, PLACES_API_BILLABLE_DISABLED, PRODUCT_MODULE_IDS, PRODUCT_VERTICAL, PROGRAM_MODULE_CAPABILITY, PROGRAM_MODULE_CONTRACTS, PROGRAM_MODULE_CONTRACT_VERSION, PROSPECTS_CONTRACT_VERSION, PROSPECT_BRANDS, PROSPECT_SOURCES, type PageTemplateId, type PaidOrderBillingUpdate, type PaidOrderIntake, type PaidOrderState, type ParseFleetSliceSeriesOptions, type ParsedFleetSliceSeries, type ParsedOrgDigest, type PartnerProspect, type PartnerProspectStatus, type Partnership, type PartnershipBrandId, type PartnershipCommissionType, type PartnershipNote, type PartnershipOverview, type PartnershipPayout, type PartnershipStage, type PartnershipType, type PickEmailOptions, type ProductModuleDef, type ProductModuleId, type ProgramModuleCapability, type ProgramModuleContract, type ProgramModuleContractId, type ProspectBrand, type ProspectEmailOrigin, type ProspectSource, type ProvisionCatalogPayload, type ProvisionRequestPayload, type ProvisionSuccessPayload, type RollingEnrollmentPolicy, SCORE_PERIODS, SCORE_STATUSES, SEO_ENGINE_CONTRACT_VERSION, SEO_FIX_CODE_CHANGE_ISSUE_IDS, SITE_AUDIT_CONTRACT_VERSION, SITE_AUDIT_ISSUES, SOCIAL_ASPECT_RATIOS, SOCIAL_CADENCE_CONTRACT_VERSION, SOCIAL_CADENCE_KINDS, SOCIAL_CADENCE_SHORT_PACK, SOCIAL_HASHTAGS_MAX, SOCIAL_HASHTAGS_MIN, SOCIAL_HOOK_MAX, SOCIAL_POST_CONTRACT_VERSION, SOCIAL_VELOCITY_PLATFORMS, SOCIAL_VIDEO_CAMERA_MOTIONS, SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS, SOCIAL_VIDEO_SCENE_SOURCES, SOCIAL_VIDEO_SHORTS_DURATION_MAX, SOCIAL_VIDEO_SHORTS_DURATION_MIN, SOCIAL_VIDEO_SHORTS_SCENE_MAX, SOCIAL_VIDEO_SHORTS_SCENE_MIN, SOCIAL_VIDEO_TRANSITIONS, SOCIAL_VISUAL_TYPES, STAFF_CUSTOMER_CRM_SCHEMA_SQL, STAFF_ROLES_CONTRACT, STAFF_SURFACE_BRANDS, type ScorePeriod, type ScoreStatus, type ScorecardCell, type SeoBacklinkAlert, type SeoBacklinkAlertKind, type SeoCannibalizationHit, type SeoCannibalizationPage, type SeoCannibalizationSeverity, type SeoClientReport, type SeoContentBrief, type SeoFixApplyKind, type SeoFixTicket, type SeoFixTicketSource, type SeoFixTicketStatus, type SeoGeoCheck, type SeoGeoScore, type SeoInternalLinkSuggestion, type SeoKeywordCluster, type SeoKeywordIntent, type SeoSerpFeatureFlags, type SeoTaskRoi, type SiteAuditCategory, type SiteAuditCrawl, type SiteAuditIssueDefinition, type SiteAuditIssueId, type SiteAuditIssueRow, type SiteAuditLink, type SiteAuditOverview, type SiteAuditPage, type SiteAuditResource, type SiteAuditSeverity, type SiteAuditThresholds, type SocialAspectRatio, type SocialCadenceChannelRef, type SocialCadenceKind, type SocialCadenceLane, type SocialCadencePlan, type SocialCadenceProblem, type SocialCadenceShortPack, type SocialPlatformPace, type SocialPostDraft, type SocialPostProblem, type SocialVelocityPlatform, type SocialVideoBeatSheet, type SocialVideoCameraMotion, type SocialVideoScene, type SocialVideoSceneSource, type SocialVideoStoryboard, type SocialVideoTransition, type SocialVisualSpec, type SocialVisualType, type SourcedProspect, type StaffSurfaceBrand, type StaffSurfaceOrg, type SuggestedEmailPick, TIKTOK_AUTO_LABEL, TIKTOK_ON_HOLD_LABEL, type TwitchLongFormInput, US_PROSPECT_STATES, VERTICAL_AUDIENCE, VERTICAL_FORBIDDEN_WORDS, VERTICAL_LABEL, VIDEO_ONLY_CHANNELS, type VerticalAudience, WEAK_CTA_PATTERNS, type YoutubeLongFormInput, adsCampaignIsOn, adsCampaignLiveStatus, adsCostPerLead, adsDollarsToCents, adsDollarsToMicros, adsLeadCount, adsToggleNextStatus, afKickBandForFollowers, afKickSubscriberFloor, afSubscriberBand, affiliatePortalOverview, applyOrderBillingEvent, applyPhoneToFields, assertGoogleButtonParity, assertMarketingWriteAllowed, assertPlacesBillableAllowed, assessMetaAdsToken, averageSeconds, blogClusterLabel, blogClusterLinkPlan, blogFaqJsonLd, blogInternalLinksMax, blogPillarsForProduct, blogPostClusterRef, blogReadingMinutes, blogTitlePromisesBenefit, brandCheatSheet, brandContextForPrompt, brandIntentFieldKeys, brandIntentPrompt, brandListPrefix, brandPackForPreset, brandSequenceFor, brandSequenceSteps, bufferReady, buildAffiliateReferralLink, buildFleetScorecard, buildOrgScorecard, buildReachRegion, buildSiteAuditOverview, buyerWarnings, calculateNextTouchWindow, campaignActivationProblems, channelSurface, checkoutPaymentBuilds, clampMailboxDailyCap, classifyBounceKind, classifyDataForSeoMicrodata, classifyReply, classifySeoFixApplyKind, cleanMarketingCopy, coldStarterById, coldStartersForBrand, coldStartersForIntent, companionDomain, complianceFooter, composeBlogHtml, composeBlogMarkdown, composeSocialPostText, configureClientOrgs, configuredClientOrgs, configuredReservedDomainRoots, contrastRatio, countWords, customerBrandLiteIncluded, customerDomainRecords, customerProvisionModules, daysBetween, defaultGoalsForOrg, deobfuscateEmails, discoverDeepContactUrls, discoverOrgDomains, emailDomain, emailMatchesStaffDomains, emptyBlock, emptyCustomerCrm, enrollmentStatusForReply, enterpriseRoleAtLeast, extractBounceOriginalMessageIds, extractBounceRecipients, extractEmails, extractFreemailContacts, extractLinks, extractMailtoEmails, extractOooUntil, extractPhones, extractSuggestedEmail, extractSuggestedEmails, findClientOrg, fitBlogTargetQuery, flattenDigest, fleetSliceSeriesQuery, fleetSliceSeriesWindow, focusQueueSortKey, focusVelocityDefaults, formatCommission, formatLocalClock, gbpSurface, googleAdsSurface, googleButtonAllowed, hasBlockingWarning, hashSeed, houseStyleSystemBlock, imagePostAllowedOnChannel, inAfKickPoolBands, inAfSubscriberBand, inSendWindow, inboundBodyText, inspectInboundMail, isAddressChangePhrase, isAfKickSoftFloorCategory, isAffiliateEventKind, isAffiliateEventStatus, isAffiliatePayoutPreference, isAffiliatePayoutStatus, isAurafluxStaffAllowlistedEmail, isBlogInternalTarget, isBlogPillarId, isBounceNotice, isBrandDomainEmail, isBuyerFontSans, isBuyerThemeColor, isCallableLocalHour, isContactableEmail, isCoreBlock, isCustomerLifecycleStage, isKickLongForm, isLinkInBioHost, isMarketplaceAppPreset, isMetricId, isMidAtlanticProspectPlace, isModuleEnabled, isNovaLocalLead, isNovaProspectPlace, isOutboundListName, isPageTemplate, isPartnerProspectStatus, isPartnershipBrandId, isPartnershipCommissionType, isPartnershipStage, isPartnershipType, isPlaceholderEmail, isPoolListName, isRecord, isSafeHref, isShortPackRef, isTwitchLongForm, isValidEmail, isYoutubeLongForm, lifecycleFromProvisioningStatus, localParts, longFormFlag, looksLikeParentOrgName, mailboxCapLimit, marketingOrgIds, marketingOrgLabel, mergeGoals, metaAdsSurface, moduleById, moduleNaming, modulesForProduct, monthlyLaneTarget, nameModulesFor, namePresetsFor, namedModulesForProduct, namedPresetsForProduct, normalizeAfKickCategoryKey, normalizeBlogPath, normalizeCustomerCrmPatch, normalizeCustomerDomain, normalizeEnterpriseRole, normalizePhone, normalizeSlug, normalizeSuggestedEmail, normalizeWebsite, onClientOrgsChange, orderActionBlocked, orderBillingEventFromStripe, orderDueForRemoval, orderFromTestCheckout, orderPitch, orderRemovalDate, orgRunsAds, orgRunsOutbound, orgRunsSocial, outboundBounceAction, outboundListName, outboundSourceDeskCopy, parseBuildApiResponse, parseCsv, parseCustomerCrmNotes, parseFleetSliceSeries, parseFleetSliceSeriesRequest, parseIsoDurationSeconds, parseManagedHostingFlag, parseOrgDigest, parsePaidOrderBillingUpdate, parsePaidOrderIntake, parseProspectCsv, parseProspectStates, parseProvisionRequest, parseTwitchDurationSeconds, partnerProspectStatusLabel, partnershipOverview, pathMatchesOffer, pickContactEmail, pickContactPhone, pickEngagedVariantIndex, pickMailbox, pickPavilionParentEmail, pickVariantIndex, placesBillableAllowed, poolListName, preferClusterSiblings, prependCrmNote, productRequiresBlogPillar, programModuleContract, prospectGeoTag, prospectLocalRank, prospectPhone, prospectTimezone, rampDailyCap, rankContactLinks, rankSuggestedEmails, registrableDomain, renderMerge, renderStep, resolveClientOrgs, resolveCustomerLifecycle, resolveEnterpriseStaffRole, resolveOutboundBrand, robotsAllows, safeParse, safeParseBuildApiResponse, safeParsePaidOrderBillingUpdate, safeParsePaidOrderIntake, safeParseProvisionRequest, sanitizeBlock, sanitizeEnabledModules, sanitizeHref, sanitizeTheme, scoreKpi, shouldDeferNoOpenFollowUp, siteAuditCrawlFromDataForSeo, siteHost, slugError, socialPlatformPace, sortLocalFirst, spin, staffSurfaceOrg, stageLabel, starterSections, stripLeadingBlogH1, stripQuoted, suggestedListName, supportsCustomerWebsiteBuild, suppressesAddress, tiktokSurface, toOutboundCsv, unresolvedTags, validateBlogPostDraft, validateGoogleSearchAdDraft, validateMetaLeadAdDraft, validateSocialCadencePlan, validateSocialPostDraft, validateSocialVideoBeatSheet, velocityHealthPct, verticalForScope, weeklySocialDeficit };

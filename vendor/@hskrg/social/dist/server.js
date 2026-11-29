@@ -8,21 +8,31 @@ import {
   nextOpenDailySlots,
   openDeskDiscrepancies,
   planFalsePublishedRollback,
+  prePublishCheck,
   withPublishLog
-} from "./chunk-HCW3DN6S.js";
+} from "./chunk-IZIWCQEK.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
 import {
-  UNPUBLISHED_SOCIAL_WORKSPACES,
-  youtubeSeoFromAiMeta
-} from "./chunk-HC5KSW2D.js";
+  OVERLAY_PNG_KEY,
+  imageOverlayFromMeta,
+  isTextImagePost,
+  readPngText,
+  readStillFit,
+  stillFramingProblem
+} from "./chunk-OOHGDEQB.js";
 import {
+  videoShakeFor
+} from "./chunk-4YJTYG4G.js";
+import {
+  UNPUBLISHED_SOCIAL_WORKSPACES,
   applyGeoHashtagsToCaption,
   approveCreativeProblems,
   brandNameForGeoPolicy,
-  stripGbpHashtags
-} from "./chunk-R2Z5DDAW.js";
+  stripGbpHashtags,
+  youtubeSeoFromAiMeta
+} from "./chunk-LCZ43IXV.js";
 import {
   __spreadProps,
   __spreadValues
@@ -384,7 +394,7 @@ function createSocialStore(opts) {
   }
   function dueFromRecord(p) {
     const seo = p.channel === "youtube" ? youtubeSeoFromAiMeta(p.aiMeta) : {};
-    return __spreadValues({
+    return __spreadValues(__spreadValues({
       id: p.id,
       attempts: p.attempts,
       channel: p.channel,
@@ -395,7 +405,90 @@ function createSocialStore(opts) {
       imageUrls: p.imageUrls,
       videoUrl: p.videoUrl || void 0,
       visibility: p.visibility
-    }, seo);
+    }, seo), (() => {
+      const shake = videoShakeFor(p.aiMeta, p.videoUrl);
+      return shake ? { videoShake: { score: shake.score, shaky: shake.shaky } } : {};
+    })());
+  }
+  async function overlayForApprove(p) {
+    const url = String(p.imageUrls[0] || "").trim();
+    const known = imageOverlayFromMeta(p.aiMeta, url);
+    if (known !== null) return known;
+    if (!/^https:\/\//i.test(url)) return null;
+    try {
+      if (opts.probeImageOverlay) return await opts.probeImageOverlay(url);
+      const res = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+      if (!res.ok) return null;
+      const head = new Uint8Array(await res.arrayBuffer());
+      const isPng = head[0] === 137 && head[1] === 80;
+      return isPng ? Boolean(readPngText(head, OVERLAY_PNG_KEY)) : false;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function stillFitForApprove(url) {
+    if (!/^https:\/\//i.test(url)) return null;
+    try {
+      if (opts.probeStillFit) return await opts.probeStillFit(url);
+      const res = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+      if (!res.ok) return null;
+      return readStillFit(new Uint8Array(await res.arrayBuffer()));
+    } catch (e) {
+      return null;
+    }
+  }
+  async function shakeForApprove(p) {
+    const url = p.videoUrl.trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    const stored = videoShakeFor(p.aiMeta, url);
+    if (stored) return stored;
+    let measured = null;
+    try {
+      if (opts.measureVideoShake) measured = await opts.measureVideoShake(url);
+      else {
+        const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
+        const { measureVideoShake } = await import("./shake-IUWKWHMF.js");
+        let ffmpegPath = "";
+        try {
+          ffmpegPath = resolveFfmpegPath();
+        } catch (e) {
+          return null;
+        }
+        const signal = AbortSignal.timeout(6e4);
+        measured = await measureVideoShake(url, { ffmpegPath, signal, maxSeconds: 95 });
+      }
+    } catch (e) {
+      return null;
+    }
+    if (!measured) return null;
+    const shake = __spreadProps(__spreadValues({}, measured), { at: measured.at || (/* @__PURE__ */ new Date()).toISOString(), videoUrl: url });
+    await q(
+      `update ${posts} set ai_meta = jsonb_set(coalesce(ai_meta::jsonb, '{}'::jsonb), '{videoShake}', $3::jsonb), updated_at = now()
+       where workspace_id = $1 and id = $2 and video_url = $4`,
+      [p.workspaceId, p.id, JSON.stringify(shake), url]
+    ).catch(() => void 0);
+    return shake;
+  }
+  async function holdForFix(id, hold) {
+    const res = await q(
+      `update ${posts} set status = 'draft', approved_by = '', approved_at = null, error_code = 'held',
+         last_error = $2, attempts = 0,
+         ai_meta = jsonb_set(coalesce(ai_meta::jsonb, '{}'::jsonb), '{prePublishHold}', $3::jsonb),
+         updated_at = now()
+       where id = $1 and status in ('scheduled', 'publishing') and coalesce(external_id, '') = ''
+       returning workspace_id, channel`,
+      [id, hold.reason.slice(0, 1e3), JSON.stringify(hold)]
+    );
+    const row = res.rows[0];
+    if (!row) return false;
+    const workspaceId = String(row.workspace_id || "");
+    const channel = String(row.channel || "");
+    try {
+      if (opts.onPublishHeld) await opts.onPublishHeld({ workspaceId, id, reason: hold.reason, channel, hold });
+      else if (opts.onPublishFailed) await opts.onPublishFailed({ workspaceId, id, message: hold.reason, code: "held", channel });
+    } catch (e) {
+    }
+    return true;
   }
   return {
     toPost,
@@ -672,6 +765,43 @@ function createSocialStore(opts) {
       );
       return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
     },
+    /**
+     * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
+     * and save ai_meta. The original file is not touched. Draft and failed rows only (an approved
+     * post may already be with Buffer; edit it back to draft first).
+     */
+    async captionSocialPostImage(workspaceId, id, fromUrl, toUrl, aiMeta) {
+      var _a2;
+      const res = await q(
+        `update ${posts} set image_urls = (
+             select coalesce(jsonb_agg(case when e.value = to_jsonb($3::text) then to_jsonb($4::text) else e.value end order by e.ord), '[]'::jsonb)
+             from jsonb_array_elements(image_urls::jsonb) with ordinality as e(value, ord)
+           ),
+           ai_meta = $5::jsonb, updated_at = now()
+         where workspace_id = $1 and id = $2 and status = any($6::text[]) and image_urls::jsonb ? $3`,
+        [workspaceId, id, fromUrl, toUrl, JSON.stringify(aiMeta), EDITABLE]
+      );
+      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    },
+    /**
+     * PLAT-556 Refit / Replace image: swap one image URL in place (carousel order kept) and save
+     * ai_meta. Draft, failed and scheduled rows; scheduled_at, caption, channel and status are not
+     * touched. Refused when Buffer already holds the post (its copy would not change).
+     */
+    async refitSocialPostImage(workspaceId, id, fromUrl, toUrl, aiMeta) {
+      var _a2;
+      const res = await q(
+        `update ${posts} set image_urls = (
+             select coalesce(jsonb_agg(case when e.value = to_jsonb($3::text) then to_jsonb($4::text) else e.value end order by e.ord), '[]'::jsonb)
+             from jsonb_array_elements(image_urls::jsonb) with ordinality as e(value, ord)
+           ),
+           ai_meta = $5::jsonb, updated_at = now()
+         where workspace_id = $1 and id = $2 and status = any($6::text[]) and image_urls::jsonb ? $3
+           and coalesce(ai_meta::jsonb->>'bufferPostId', '') = ''`,
+        [workspaceId, id, fromUrl, toUrl, JSON.stringify(aiMeta), IMAGE_EDITABLE]
+      );
+      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    },
     async setSocialPostImage(workspaceId, id, imageUrl, aiMeta) {
       var _a2;
       const res = await q(
@@ -871,9 +1001,28 @@ function createSocialStore(opts) {
       }));
     },
     async approveSocialPost(workspaceId, id, email) {
-      var _a2, _b;
+      var _a2, _b, _c, _d;
       const existing = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
       const row = existing.rows[0];
+      if (row) {
+        const record = toPost(row);
+        const due = dueFromRecord(record);
+        if (((_a2 = opts.shakeCheck) != null ? _a2 : opts.creativeCheck !== false) && !due.videoShake) {
+          const shake = await shakeForApprove(record);
+          if (shake) due.videoShake = { score: shake.score, shaky: shake.shaky };
+        }
+        if (opts.requireImageCaption === true && ((_b = opts.overlayCheck) != null ? _b : opts.creativeCheck !== false) && isTextImagePost(record)) {
+          const overlay = await overlayForApprove(record);
+          if (overlay !== null) due.imageOverlay = overlay;
+        }
+        if (opts.requireFramedStills === true && isTextImagePost(record)) {
+          const url = String(record.imageUrls[0] || "").trim();
+          const problem = stillFramingProblem({ aiMeta: record.aiMeta, imageUrl: url, mark: await stillFitForApprove(url) });
+          if (problem) due.stillProblem = problem;
+        }
+        const check = prePublishCheck(due, { stage: "approve" });
+        if (!check.ok) throw new Error(`Cannot approve: ${check.reason}`);
+      }
       if (row && opts.creativeCheck !== false) {
         const p = toPost(row);
         const creative = await approveCreativeProblems({
@@ -882,7 +1031,7 @@ function createSocialStore(opts) {
           imageUrls: p.imageUrls,
           videoUrl: p.videoUrl || null,
           linkUrl: p.linkUrl || null,
-          thumbnailUrl: typeof ((_a2 = p.aiMeta) == null ? void 0 : _a2.thumbnailUrl) === "string" ? p.aiMeta.thumbnailUrl : null,
+          thumbnailUrl: typeof ((_c = p.aiMeta) == null ? void 0 : _c.thumbnailUrl) === "string" ? p.aiMeta.thumbnailUrl : null,
           aiMeta: p.aiMeta
         }, fetch, { strict: opts.strictMedia !== false });
         if (creative.errors.length) {
@@ -904,6 +1053,7 @@ function createSocialStore(opts) {
         });
         postObj.hashtags = hashtags;
         meta.post = postObj;
+        delete meta.prePublishHold;
         await q(
           `update ${posts} set caption = $3, ai_meta = $4::jsonb, updated_at = now()
            where workspace_id = $1 and id = $2 and status = any($5::text[])`,
@@ -916,7 +1066,7 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, email, EDITABLE]
       );
-      return ((_b = res.rowCount) != null ? _b : 0) > 0;
+      return ((_d = res.rowCount) != null ? _d : 0) > 0;
     },
     async cancelSocialPost(workspaceId, id) {
       var _a2;
@@ -1039,8 +1189,20 @@ function createSocialStore(opts) {
         [id, result.externalId, (_a2 = result.url) != null ? _a2 : "", result.visibility]
       );
     },
+    /**
+     * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
+     * approval cleared, last_error = the hold reason, ai_meta.prePublishHold = the flags. Never touches
+     * a row that has a platform id. Edit, then Approve, releases it to scheduled again.
+     */
+    async holdSocialPostForFix(id, hold) {
+      return holdForFix(id, hold);
+    },
     async markSocialPostFailed(id, failure) {
       var _a2, _b, _c, _d;
+      if (failure.hold) {
+        await holdForFix(id, failure.hold);
+        return;
+      }
       const found = await q(`select workspace_id, channel from ${posts} where id = $1`, [id]);
       const workspaceId = String(((_a2 = found.rows[0]) == null ? void 0 : _a2.workspace_id) || "");
       const channel = String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || "");

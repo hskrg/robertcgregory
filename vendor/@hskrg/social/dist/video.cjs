@@ -872,6 +872,7 @@ __export(video_exports, {
   DEFAULT_SOCIAL_VOICE_PITCH: () => DEFAULT_SOCIAL_VOICE_PITCH,
   DEFAULT_SOCIAL_VOICE_RATE: () => DEFAULT_SOCIAL_VOICE_RATE,
   HSKRG_PLATFORM_TTS_VOICE_ID: () => HSKRG_PLATFORM_TTS_VOICE_ID,
+  KEN_BURNS_SUPERSAMPLE: () => KEN_BURNS_SUPERSAMPLE,
   OVERNIGHT_VIDEO_MAX_FAILURES: () => OVERNIGHT_VIDEO_MAX_FAILURES,
   ROB_ARCHIVE_VOICE_FILENAME: () => ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID: () => ROB_ARCHIVE_VOICE_ID,
@@ -895,6 +896,7 @@ __export(video_exports, {
   UNAPPROVED_VIDEO_PREFIX: () => UNAPPROVED_VIDEO_PREFIX,
   UNAPPROVED_VIDEO_RETENTION_MS: () => UNAPPROVED_VIDEO_RETENTION_MS,
   VERTICAL_UI_VIEWPORT: () => VERTICAL_UI_VIEWPORT,
+  VIDEO_SHAKE_MAX_PX: () => VIDEO_SHAKE_MAX_PX,
   VOICEOVER_FADE_IN_SECONDS: () => VOICEOVER_FADE_IN_SECONDS,
   VOICEOVER_LOUDNORM_I: () => VOICEOVER_LOUDNORM_I,
   VOICEOVER_MAX_SILENCE_SECONDS: () => VOICEOVER_MAX_SILENCE_SECONDS,
@@ -939,6 +941,7 @@ __export(video_exports, {
   extractCoverFrame: () => extractCoverFrame,
   ffmpegAvailable: () => ffmpegAvailable,
   focusTransformForBox: () => focusTransformForBox,
+  frameShift: () => frameShift,
   headlineFromPost: () => headlineFromPost,
   headlineIsGroundedInPost: () => headlineIsGroundedInPost,
   houseVoiceProblem: () => houseVoiceProblem,
@@ -952,11 +955,14 @@ __export(video_exports, {
   layoutTitleCard: () => layoutTitleCard,
   logVideoBeatManifest: () => logVideoBeatManifest,
   markSocialVideoGenerating: () => markSocialVideoGenerating,
+  measureVideoShake: () => measureVideoShake,
+  measureVideoShakeBytes: () => measureVideoShakeBytes,
   moveVideoToApprovedPrefix: () => moveVideoToApprovedPrefix,
   normalizeSceneDurationsToVoiceover: () => normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted: () => overnightGenerateExhausted,
   overnightGenerateFailureCount: () => overnightGenerateFailureCount,
   padScenesToDuration: () => padScenesToDuration,
+  parseVideoSize: () => parseVideoSize,
   planVideoBeats: () => planVideoBeats,
   polishVoiceoverAudio: () => polishVoiceoverAudio,
   postNeedsVideoGenerate: () => postNeedsVideoGenerate,
@@ -979,6 +985,8 @@ __export(video_exports, {
   resolveSocialVideoTimeline: () => resolveSocialVideoTimeline,
   rewriteVideoUrl: () => rewriteVideoUrl,
   scaleCropFilter: () => scaleCropFilter,
+  shakeFromGrayFrames: () => shakeFromGrayFrames,
+  shakeFromShifts: () => shakeFromShifts,
   shortOfferLabel: () => shortOfferLabel,
   shouldOvernightFillVideoSlots: () => shouldOvernightFillVideoSlots,
   socialVideoDurationIssue: () => socialVideoDurationIssue,
@@ -1004,6 +1012,7 @@ __export(video_exports, {
   videoCtaOverlayText: () => videoCtaOverlayText,
   videoCtaPillText: () => videoCtaPillText,
   videoObjectKey: () => videoObjectKey,
+  videoShakeMessage: () => videoShakeMessage,
   voiceoverFromBeats: () => voiceoverFromBeats,
   wrapCtaOverlayLines: () => wrapCtaOverlayLines
 });
@@ -1505,6 +1514,26 @@ function scaleCropFilter(width, height, zoom = 1) {
   return `scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
 }
 
+// src/video/ui-still.ts
+var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
+var UI_STILL_ZOOM_END = 1.06;
+var UI_PAN_TRAVEL = 0.14;
+var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
+var UI_GUTTER_FRACTION = 0.18;
+var UI_FOCAL_Y = 0.35;
+function uiStillPanOffsets(overflow) {
+  const span = Math.max(0, overflow);
+  const inset = span * UI_GUTTER_FRACTION;
+  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
+  const lo = inset;
+  const hi = Math.max(inset, span - inset);
+  const center = span / 2;
+  const start = Math.min(hi, Math.max(lo, center - travel / 2));
+  const end = Math.min(hi, Math.max(lo, center + travel / 2));
+  return { start, end };
+}
+var KEN_BURNS_SUPERSAMPLE = 4;
+
 // src/video/assemble.ts
 var import_promises = require("fs/promises");
 var import_node_path2 = require("path");
@@ -1517,13 +1546,13 @@ function escapeDrawtext(text) {
   return (text || "").replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'").replace(/%/g, "\\%").trim().slice(0, 120);
 }
 function probeMediaDurationSeconds(ffmpegPath, filePath) {
-  const run = (0, import_node_child_process.spawnSync)(
+  const run2 = (0, import_node_child_process.spawnSync)(
     /*turbopackIgnore: true*/
     ffmpegPath,
     ["-i", filePath],
     { encoding: "utf8" }
   );
-  const text = `${run.stderr || ""}${run.stdout || ""}`;
+  const text = `${run2.stderr || ""}${run2.stdout || ""}`;
   const m = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
   if (!m) return 0;
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
@@ -1554,10 +1583,11 @@ function buildVerticalFilterGraph(opts) {
   const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : total;
   const fps = w >= 1280 && h2 <= 720 ? 24 : 30;
   const pan = (idx, seconds, zoom) => {
-    const overW = Math.round(w * zoom);
-    const overH = Math.round(h2 * zoom);
+    const K = KEN_BURNS_SUPERSAMPLE;
+    const overW = Math.round(w * zoom) * K;
+    const overH = Math.round(h2 * zoom) * K;
     const dur = Math.max(0.1, seconds);
-    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,crop=${w}:${h2}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
+    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p,crop=${w * K}:${h2 * K}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',scale=${w}:${h2}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
   };
   const audioIdx = cta > 0 ? 3 : 2;
   let audio;
@@ -1689,9 +1719,10 @@ async function assembleVerticalVideo(input) {
       reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
     };
     (_b2 = input.signal) == null ? void 0 : _b2.addEventListener("abort", onAbort, { once: true });
-    cmd.input(hookPath).inputOptions(["-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-loop", "1", "-t", String(timeline.bodySeconds)]);
+    const rate = String(layout.width >= 1280 && layout.height <= 720 ? 24 : 30);
+    cmd.input(hookPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.bodySeconds)]);
     if (timeline.ctaEndSeconds > 0 && ctaText) {
-      cmd.input(ctaPath).inputOptions(["-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
+      cmd.input(ctaPath).inputOptions(["-framerate", rate, "-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
     }
     cmd.input(audioPath);
     cmd.complexFilter(filter).outputOptions([
@@ -1746,31 +1777,12 @@ async function assembleVerticalVideo(input) {
   };
 }
 
-// src/video/ui-still.ts
-var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
-var UI_STILL_ZOOM_END = 1.06;
-var UI_PAN_TRAVEL = 0.14;
-var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
-var UI_GUTTER_FRACTION = 0.18;
-var UI_FOCAL_Y = 0.35;
-function uiStillPanOffsets(overflow) {
-  const span = Math.max(0, overflow);
-  const inset = span * UI_GUTTER_FRACTION;
-  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
-  const lo = inset;
-  const hi = Math.max(inset, span - inset);
-  const center = span / 2;
-  const start = Math.min(hi, Math.max(lo, center - travel / 2));
-  const end = Math.min(hi, Math.max(lo, center + travel / 2));
-  return { start, end };
-}
-
 // src/video/compositor.ts
 var COMPOSITOR_XFADE_DURATION = 0.35;
 var cachedCaps = null;
 function detectFfmpegFilters(ffmpegPath) {
   if ((cachedCaps == null ? void 0 : cachedCaps.path) === ffmpegPath) return cachedCaps.caps;
-  const run = (0, import_node_child_process2.spawnSync)(
+  const run2 = (0, import_node_child_process2.spawnSync)(
     /*turbopackIgnore: true*/
     ffmpegPath,
     ["-hide_banner", "-filters"],
@@ -1779,7 +1791,7 @@ function detectFfmpegFilters(ffmpegPath) {
       maxBuffer: 2 * 1024 * 1024
     }
   );
-  const text = `${run.stdout || ""}${run.stderr || ""}`;
+  const text = `${run2.stdout || ""}${run2.stderr || ""}`;
   const caps = {
     zoompan: /\bzoompan\b/i.test(text),
     xfade: /\bxfade\b/i.test(text),
@@ -1822,9 +1834,10 @@ function stillPrep(inputLabel, scene, opts) {
   const keep = (1 - UI_GUTTER_FRACTION * 2).toFixed(2);
   const gutter = UI_GUTTER_FRACTION.toFixed(2);
   const contentCrop = trimGutters ? `crop=w='if(gt(a\\,1)\\,iw*${keep}\\,iw)':h=ih:x='if(gt(a\\,1)\\,iw*${gutter}\\,0)':y=0,` : "";
-  const overW = Math.round(W * UI_STILL_ZOOM_END);
-  const overH = Math.round(H * UI_STILL_ZOOM_END);
-  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase`;
+  const K = KEN_BURNS_SUPERSAMPLE;
+  const overW = Math.round(W * UI_STILL_ZOOM_END) * K;
+  const overH = Math.round(H * UI_STILL_ZOOM_END) * K;
+  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p`;
   const pan = scene.cameraMotion === "pan-left";
   const panStart = UI_PAN_START.toFixed(2);
   const panTravel = UI_PAN_TRAVEL.toFixed(2);
@@ -1837,7 +1850,7 @@ function stillPrep(inputLabel, scene, opts) {
   }
   const xExpr = `(iw-ow)*(${panStart}+${panTravel}*t/${dur})`;
   const yExpr = `(ih-oh)*${focalY}`;
-  return `${inputLabel}${contentCrop}${cover},crop=${W}:${H}:x='${xExpr}':y='${yExpr}',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+  return `${inputLabel}${contentCrop}${cover},crop=${W * K}:${H * K}:x='${xExpr}':y='${yExpr}',scale=${W}:${H}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
 }
 function buildScenePrepFilter(sceneIndex, scene, opts) {
   const { width: W, height: H, fps, caps, isVertical } = opts;
@@ -1857,13 +1870,14 @@ function buildScenePrepFilter(sceneIndex, scene, opts) {
     const frames = Math.max(1, Math.round(scene.duration * fps));
     const zoomEnd = UI_STILL_ZOOM_END;
     const zoomDelta = (zoomEnd - 1).toFixed(2);
+    const K = KEN_BURNS_SUPERSAMPLE;
     if (caps.zoompan) {
-      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,zoompan=z='min(1+${zoomDelta}*on/${frames},${zoomEnd})':d=${frames}:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W * K}:${H * K}:force_original_aspect_ratio=decrease,pad=${W * K}:${H * K}:(ow-iw)/2:(oh-ih)/2,format=yuv420p,zoompan=z='min(1+${zoomDelta}*in/${frames},${zoomEnd})':d=1:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
     }
-    const overW = Math.round(W * zoomEnd);
-    const overH = Math.round(H * zoomEnd);
+    const overW = Math.round(W * zoomEnd) * K;
+    const overH = Math.round(H * zoomEnd) * K;
     const dur = Math.max(0.1, scene.duration);
-    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,crop=${W}:${H}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',setsar=1,format=yuv420p[v${i}]`;
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,format=yuv420p,crop=${W * K}:${H * K}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',scale=${W}:${H}:flags=area,setsar=1,format=yuv420p[v${i}]`;
   }
   if (isVertical) {
     if (caps.boxblur) {
@@ -2100,12 +2114,12 @@ async function encodeSceneClipSequential(opts) {
   void videoLabel;
   const args = ["-y", "-hide_banner", "-loglevel", "error"];
   if (scene.type === "image") {
-    args.push("-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
+    args.push("-framerate", String(fps), "-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
   } else {
     args.push("-i", scene.filePath);
   }
   for (const cap of opts.localCaptions) {
-    args.push("-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
+    args.push("-framerate", String(fps), "-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
   }
   args.push(
     "-filter_complex",
@@ -2395,13 +2409,13 @@ function unapprovedVideoKeysToDelete(records, now = /* @__PURE__ */ new Date()) 
   }
   return keys;
 }
-async function moveVideoToApprovedPrefix(store, url) {
+async function moveVideoToApprovedPrefix(store2, url) {
   const fromKey = videoObjectKey(url);
   if (!fromKey) return null;
   const toKey = approvedVideoKey(fromKey);
   if (!toKey) return null;
-  await store.copy(fromKey, toKey);
-  await store.remove(fromKey);
+  await store2.copy(fromKey, toKey);
+  await store2.remove(fromKey);
   return { url: rewriteVideoUrl(url, fromKey, toKey), fromKey, toKey };
 }
 
@@ -2792,17 +2806,17 @@ async function polishVoiceoverAudio(input) {
     "192k",
     outPath
   ];
-  const run = (0, import_node_child_process3.spawnSync)(
+  const run2 = (0, import_node_child_process3.spawnSync)(
     /*turbopackIgnore: true*/
     ffmpegPath,
     args,
     { encoding: "utf8" }
   );
   await unlinkQuiet(inPath);
-  if (run.status !== 0) {
+  if (run2.status !== 0) {
     console.warn(
       "[hskrg/social] voiceover polish failed; using raw TTS:",
-      (run.stderr || run.stdout || "").slice(-400)
+      (run2.stderr || run2.stdout || "").slice(-400)
     );
     await (0, import_promises5.writeFile)(outPath, input.bytes);
     return {
@@ -3209,8 +3223,153 @@ async function synthesizeVoiceover(input) {
 // src/video/render.ts
 init_cta();
 
+// src/video/shake.ts
+var import_node_child_process5 = require("child_process");
+var import_promises7 = require("fs/promises");
+var import_node_os6 = require("os");
+var import_node_path8 = require("path");
+
+// src/video-shake-policy.ts
+var VIDEO_SHAKE_MAX_PX = 0.5;
+function videoShakeMessage(shake) {
+  return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
+}
+
+// src/video/shake.ts
+var SEARCH = 3;
+var STRIDE = 2;
+var SMOOTH = 4;
+var CUT_SAD = 625;
+function sad(a, b, w, h2, dx, dy) {
+  let sum = 0;
+  let n = 0;
+  const m = SEARCH + 1;
+  for (let y = m; y < h2 - m; y += STRIDE) {
+    const ra = y * w;
+    const rb = (y + dy) * w + dx;
+    for (let x = m; x < w - m; x += STRIDE) {
+      const d = a[ra + x] - b[rb + x];
+      sum += d * d;
+      n++;
+    }
+  }
+  return n ? sum / n : 0;
+}
+function subPixel(cm, c0, cp) {
+  const den = cm - 2 * c0 + cp;
+  if (den <= 1e-9) return 0;
+  const off = (cm - cp) / (2 * den);
+  return Math.max(-0.5, Math.min(0.5, off));
+}
+function frameShift(a, b, w, h2) {
+  let best = Infinity;
+  let bx = 0;
+  let by = 0;
+  const cost = /* @__PURE__ */ new Map();
+  for (let dy = -SEARCH; dy <= SEARCH; dy++) {
+    for (let dx = -SEARCH; dx <= SEARCH; dx++) {
+      const c = sad(a, b, w, h2, dx, dy);
+      cost.set(`${dx},${dy}`, c);
+      if (c < best - 1e-9) {
+        best = c;
+        bx = dx;
+        by = dy;
+      }
+    }
+  }
+  if (best > CUT_SAD) return null;
+  const at = (dx, dy) => {
+    var _a;
+    return (_a = cost.get(`${dx},${dy}`)) != null ? _a : sad(a, b, w, h2, dx, dy);
+  };
+  const fx = Math.abs(bx) < SEARCH ? subPixel(at(bx - 1, by), best, at(bx + 1, by)) : 0;
+  const fy = Math.abs(by) < SEARCH ? subPixel(at(bx, by - 1), best, at(bx, by + 1)) : 0;
+  return { dx: bx + fx, dy: by + fy };
+}
+function shakeFromShifts(shifts, scale) {
+  const residuals = [];
+  let seg = [];
+  const flush = () => {
+    for (let i = 0; i < seg.length; i++) {
+      let sx = 0;
+      let sy = 0;
+      let n = 0;
+      for (let j = Math.max(0, i - SMOOTH); j <= Math.min(seg.length - 1, i + SMOOTH); j++) {
+        sx += seg[j].dx;
+        sy += seg[j].dy;
+        n++;
+      }
+      if (n < 3) continue;
+      residuals.push(Math.hypot(seg[i].dx - sx / n, seg[i].dy - sy / n) * scale);
+    }
+    seg = [];
+  };
+  for (const s of shifts) {
+    if (!s) flush();
+    else seg.push(s);
+  }
+  flush();
+  if (!residuals.length) return { method: "frame-shift-v1", score: 0, p95: 0, pairs: 0, shaky: false };
+  const sorted = [...residuals].sort((x, y) => x - y);
+  const kept = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.98)));
+  const score = Math.sqrt(kept.reduce((t, r) => t + r * r, 0) / kept.length);
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  const round = (v) => Math.round(v * 1e3) / 1e3;
+  return { method: "frame-shift-v1", score: round(score), p95: round(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
+}
+function shakeFromGrayFrames(frames, w, h2, scale) {
+  const shifts = [];
+  for (let i = 1; i < frames.length; i++) shifts.push(frameShift(frames[i - 1], frames[i], w, h2));
+  return shakeFromShifts(shifts, scale);
+}
+function parseVideoSize(banner) {
+  const m = banner.match(/Stream #\d+:\d+[^\n]*Video:[^\n]*?\b(\d{2,5})x(\d{2,5})\b/);
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
+}
+function run(ffmpegPath, args, signal) {
+  return new Promise((resolve, reject) => {
+    const child = (0, import_node_child_process5.spawn)(ffmpegPath, args, { signal });
+    const chunks = [];
+    let err = "";
+    child.stdout.on("data", (c) => chunks.push(c));
+    child.stderr.on("data", (c) => {
+      err += c.toString();
+    });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, out: Buffer.concat(chunks), err }));
+  });
+}
+async function measureVideoShake(input, opts) {
+  var _a, _b;
+  const probe = await run(opts.ffmpegPath, ["-hide_banner", "-i", input], opts.signal);
+  const size = parseVideoSize(probe.err);
+  if (!size) throw new Error("shake check: ffmpeg could not read the video size");
+  const sw = Math.max(64, Math.round(((_a = opts.sampleWidth) != null ? _a : 360) / 2) * 2);
+  const sh = Math.max(64, Math.round(sw * size.height / size.width / 2) * 2);
+  const args = ["-hide_banner", "-loglevel", "error", "-i", input, "-t", String((_b = opts.maxSeconds) != null ? _b : 120)];
+  args.push("-vf", `scale=${sw}:${sh}:flags=area,format=gray`, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1");
+  const decoded = await run(opts.ffmpegPath, args, opts.signal);
+  if (decoded.code !== 0) throw new Error(`shake check: ffmpeg exited ${decoded.code}: ${decoded.err.slice(0, 300)}`);
+  const frameBytes = sw * sh;
+  const frames = [];
+  for (let off = 0; off + frameBytes <= decoded.out.length; off += frameBytes) frames.push(decoded.out.subarray(off, off + frameBytes));
+  return shakeFromGrayFrames(frames, sw, sh, size.width / sw);
+}
+async function measureVideoShakeBytes(bytes, opts) {
+  const dir = await (0, import_promises7.mkdtemp)((0, import_node_path8.join)((0, import_node_os6.tmpdir)(), "shake-"));
+  try {
+    const file = (0, import_node_path8.join)(dir, "in.mp4");
+    await (0, import_promises7.writeFile)(file, bytes);
+    return await measureVideoShake(file, opts);
+  } finally {
+    await (0, import_promises7.rm)(dir, { recursive: true, force: true });
+  }
+}
+
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
@@ -3226,6 +3385,7 @@ var __spreadValues2 = (a, b) => {
     }
   return a;
 };
+var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -3435,7 +3595,7 @@ var MODULE_CATALOG = MODULE_DEFINITIONS.map(
 );
 var MODULE_PRESET_PAVILION_DEMO = {
   id: "pavilion-demo",
-  label: "Pavilion demo (Riverside)",
+  label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
     (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
@@ -3688,6 +3848,36 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps2(__spreadValues2({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
@@ -3810,6 +4000,36 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
 var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
 var ORDER_BILLING_EVENTS = [
@@ -4371,16 +4591,16 @@ ${input.captions.trim()}` : ""
 }
 
 // src/video/render.ts
-var import_promises8 = require("fs/promises");
-var import_node_os7 = require("os");
-var import_node_path9 = require("path");
+var import_promises9 = require("fs/promises");
+var import_node_os8 = require("os");
+var import_node_path10 = require("path");
 var import_node_crypto7 = require("crypto");
 
 // src/video/cover-frame.ts
-var import_node_child_process5 = require("child_process");
-var import_promises7 = require("fs/promises");
-var import_node_os6 = require("os");
-var import_node_path8 = require("path");
+var import_node_child_process6 = require("child_process");
+var import_promises8 = require("fs/promises");
+var import_node_os7 = require("os");
+var import_node_path9 = require("path");
 var COVER_SIZES = {
   "youtube-long": { width: 1920, height: 1080 },
   "youtube-short": { width: 1080, height: 1920 },
@@ -4410,21 +4630,21 @@ function coverFrameArgs(input, out, target, atSeconds) {
 }
 async function extractCoverFrame(video, target, atSeconds = 1) {
   const ffmpeg = await ensureFfmpegPath();
-  const dir = await (0, import_promises7.mkdtemp)((0, import_node_path8.join)((0, import_node_os6.tmpdir)(), "cover-"));
+  const dir = await (0, import_promises8.mkdtemp)((0, import_node_path9.join)((0, import_node_os7.tmpdir)(), "cover-"));
   try {
-    const src = (0, import_node_path8.join)(dir, "in.mp4");
-    const out = (0, import_node_path8.join)(dir, "cover.jpg");
-    await (0, import_promises7.writeFile)(src, video);
-    const run = (0, import_node_child_process5.spawnSync)(
+    const src = (0, import_node_path9.join)(dir, "in.mp4");
+    const out = (0, import_node_path9.join)(dir, "cover.jpg");
+    await (0, import_promises8.writeFile)(src, video);
+    const run2 = (0, import_node_child_process6.spawnSync)(
       /*turbopackIgnore: true*/
       ffmpeg,
       coverFrameArgs(src, out, target, atSeconds),
       { encoding: "utf8" }
     );
-    if (run.status !== 0) throw new Error(`Cover frame extraction failed: ${(run.stderr || "").slice(-200)}`);
-    return __spreadValues({ bytes: await (0, import_promises7.readFile)(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+    if (run2.status !== 0) throw new Error(`Cover frame extraction failed: ${(run2.stderr || "").slice(-200)}`);
+    return __spreadValues({ bytes: await (0, import_promises8.readFile)(out), mime: "image/jpeg" }, COVER_SIZES[target]);
   } finally {
-    await (0, import_promises7.rm)(dir, { recursive: true, force: true });
+    await (0, import_promises8.rm)(dir, { recursive: true, force: true });
   }
 }
 
@@ -4599,11 +4819,11 @@ async function interFontFile() {
       const { loadInter: loadInter2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
       const buf = await loadInter2();
       if (!buf) return null;
-      const { writeFile: writeFile7 } = await import("fs/promises");
-      const { join: join9 } = await import("path");
-      const { tmpdir: tmpdir8 } = await import("os");
-      const path2 = join9(tmpdir8(), "hskrg-inter-700.ttf");
-      await writeFile7(path2, Buffer.from(buf));
+      const { writeFile: writeFile8 } = await import("fs/promises");
+      const { join: join10 } = await import("path");
+      const { tmpdir: tmpdir9 } = await import("os");
+      const path2 = join10(tmpdir9(), "hskrg-inter-700.ttf");
+      await writeFile8(path2, Buffer.from(buf));
       return path2;
     })().catch(() => null);
   }
@@ -4879,7 +5099,17 @@ async function renderSocialVideoOnce(input, log = console.log) {
 }
 async function renderSocialVideo(input) {
   var _a;
-  const result = await renderSocialVideoCore(input);
+  const core = await renderSocialVideoCore(input);
+  let result = core;
+  if (input.shakeCheck !== false) {
+    try {
+      const shake = await measureVideoShakeBytes(core.bytes, { ffmpegPath: await ensureFfmpegPath(), signal: input.signal });
+      shake.at = (/* @__PURE__ */ new Date()).toISOString();
+      if (shake.shaky) console.warn(`social-video: ${input.postId || "draft"} shaky render, jitter ${shake.score} px`);
+      result = __spreadProps(__spreadValues({}, core), { aiMeta: __spreadProps(__spreadValues({}, core.aiMeta), { videoShake: shake }) });
+    } catch (e) {
+    }
+  }
   const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
   if (!target) return result;
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
@@ -4936,10 +5166,10 @@ async function renderSocialVideoCore(input) {
       titleCard
     });
     if (beatScenes == null ? void 0 : beatScenes.length) {
-      const dir = input.workDir || (0, import_node_path9.join)((0, import_node_os7.tmpdir)(), `title-${(0, import_node_crypto7.randomUUID)().slice(0, 8)}`);
-      await (0, import_promises8.mkdir)(dir, { recursive: true });
-      const titlePath = (0, import_node_path9.join)(dir, "title-card.png");
-      await (0, import_promises8.writeFile)(titlePath, titleCard);
+      const dir = input.workDir || (0, import_node_path10.join)((0, import_node_os8.tmpdir)(), `title-${(0, import_node_crypto7.randomUUID)().slice(0, 8)}`);
+      await (0, import_promises9.mkdir)(dir, { recursive: true });
+      const titlePath = (0, import_node_path10.join)(dir, "title-card.png");
+      await (0, import_promises9.writeFile)(titlePath, titleCard);
       beatScenes = [
         {
           filePath: titlePath,
@@ -5482,18 +5712,18 @@ var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).ma
 
 // src/video/conform-video.ts
 async function conformVideo(bytes, action, t, ffmpegPath) {
-  const { mkdtemp: mkdtemp2, readFile: readFile6, rm: rm4, writeFile: writeFile7 } = await import("fs/promises");
-  const { tmpdir: tmpdir8 } = await import("os");
-  const { join: join9 } = await import("path");
-  const { spawn: spawn2 } = await import("child_process");
+  const { mkdtemp: mkdtemp3, readFile: readFile6, rm: rm5, writeFile: writeFile8 } = await import("fs/promises");
+  const { tmpdir: tmpdir9 } = await import("os");
+  const { join: join10 } = await import("path");
+  const { spawn: spawn3 } = await import("child_process");
   const bin = ffmpegPath || await ensureFfmpegPath();
-  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
+  const dir = await mkdtemp3(join10(tmpdir9(), "conform-"));
   try {
-    const input = join9(dir, "in.mp4");
-    const output = join9(dir, "out.mp4");
-    await writeFile7(input, bytes);
+    const input = join10(dir, "in.mp4");
+    const output = join10(dir, "out.mp4");
+    await writeFile8(input, bytes);
     await new Promise((resolve, reject) => {
-      const p = spawn2(
+      const p = spawn3(
         /*turbopackIgnore: true*/
         bin,
         ffmpegConformArgs(input, output, action, t),
@@ -5511,7 +5741,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
     });
     return await readFile6(output);
   } finally {
-    await rm4(dir, { recursive: true, force: true });
+    await rm5(dir, { recursive: true, force: true });
   }
 }
 // Annotate the CommonJS export names for ESM import in node:
@@ -5525,6 +5755,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   DEFAULT_SOCIAL_VOICE_PITCH,
   DEFAULT_SOCIAL_VOICE_RATE,
   HSKRG_PLATFORM_TTS_VOICE_ID,
+  KEN_BURNS_SUPERSAMPLE,
   OVERNIGHT_VIDEO_MAX_FAILURES,
   ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID,
@@ -5548,6 +5779,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   UNAPPROVED_VIDEO_PREFIX,
   UNAPPROVED_VIDEO_RETENTION_MS,
   VERTICAL_UI_VIEWPORT,
+  VIDEO_SHAKE_MAX_PX,
   VOICEOVER_FADE_IN_SECONDS,
   VOICEOVER_LOUDNORM_I,
   VOICEOVER_MAX_SILENCE_SECONDS,
@@ -5592,6 +5824,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   extractCoverFrame,
   ffmpegAvailable,
   focusTransformForBox,
+  frameShift,
   headlineFromPost,
   headlineIsGroundedInPost,
   houseVoiceProblem,
@@ -5605,11 +5838,14 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   layoutTitleCard,
   logVideoBeatManifest,
   markSocialVideoGenerating,
+  measureVideoShake,
+  measureVideoShakeBytes,
   moveVideoToApprovedPrefix,
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
   padScenesToDuration,
+  parseVideoSize,
   planVideoBeats,
   polishVoiceoverAudio,
   postNeedsVideoGenerate,
@@ -5632,6 +5868,8 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   resolveSocialVideoTimeline,
   rewriteVideoUrl,
   scaleCropFilter,
+  shakeFromGrayFrames,
+  shakeFromShifts,
   shortOfferLabel,
   shouldOvernightFillVideoSlots,
   socialVideoDurationIssue,
@@ -5657,6 +5895,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   videoCtaOverlayText,
   videoCtaPillText,
   videoObjectKey,
+  videoShakeMessage,
   voiceoverFromBeats,
   wrapCtaOverlayLines
 });

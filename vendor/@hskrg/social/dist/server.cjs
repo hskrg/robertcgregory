@@ -20,6 +20,9 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -33,6 +36,314 @@ var __copyProps = (to, from, except, desc) => {
   return to;
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/video-shake-policy.ts
+function videoShakeMessage(shake) {
+  return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
+}
+function videoShakeFor(aiMeta, videoUrl) {
+  const raw = aiMeta && typeof aiMeta === "object" ? aiMeta.videoShake : null;
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw;
+  if (typeof s.score !== "number" || !Number.isFinite(s.score)) return null;
+  const url = String(videoUrl || "").trim();
+  if (!url || String(s.videoUrl || "") !== url) return null;
+  return {
+    method: "frame-shift-v1",
+    score: s.score,
+    p95: typeof s.p95 === "number" ? s.p95 : s.score,
+    pairs: typeof s.pairs === "number" ? s.pairs : 0,
+    shaky: s.score > VIDEO_SHAKE_MAX_PX,
+    at: typeof s.at === "string" ? s.at : void 0,
+    videoUrl: url
+  };
+}
+var VIDEO_SHAKE_MAX_PX;
+var init_video_shake_policy = __esm({
+  "src/video-shake-policy.ts"() {
+    "use strict";
+    VIDEO_SHAKE_MAX_PX = 0.5;
+  }
+});
+
+// src/video/ffmpeg-path.ts
+var ffmpeg_path_exports = {};
+__export(ffmpeg_path_exports, {
+  ensureFfmpegPath: () => ensureFfmpegPath,
+  ffmpegAvailable: () => ffmpegAvailable,
+  resolveFfmpegPath: () => resolveFfmpegPath
+});
+function tryFfmpegStatic(from) {
+  try {
+    const req = (0, import_node_module.createRequire)(from);
+    const staticPath = req("ffmpeg-static");
+    if (staticPath && (0, import_node_fs.existsSync)(
+      /*turbopackIgnore: true*/
+      staticPath
+    )) return staticPath;
+    if (staticPath) {
+      const pkgDir = (0, import_node_path.dirname)(req.resolve("ffmpeg-static/package.json"));
+      const bin = (0, import_node_path.join)(pkgDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+      if ((0, import_node_fs.existsSync)(
+        /*turbopackIgnore: true*/
+        bin
+      )) return bin;
+    }
+  } catch (e) {
+  }
+  return null;
+}
+function candidatePaths() {
+  const cwd = process.cwd();
+  const out = [];
+  const fromEnv = (process.env.SOCIAL_FFMPEG_PATH || "").trim();
+  if (fromEnv) out.push(fromEnv);
+  out.push((0, import_node_path.join)(cwd, "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)(cwd, "web", "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)(cwd, "frontend", "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)((0, import_node_os.tmpdir)(), "hskrg-ffmpeg"));
+  out.push("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg");
+  return out;
+}
+function resolveFromStaticPackage() {
+  const cwd = process.cwd();
+  for (const from of [
+    (0, import_node_path.join)(cwd, "package.json"),
+    (0, import_node_path.join)(cwd, "node_modules", "ffmpeg-static", "package.json"),
+    (0, import_node_path.join)(cwd, "web", "package.json"),
+    (0, import_node_path.join)(cwd, "frontend", "package.json")
+  ]) {
+    const hit = tryFfmpegStatic(from);
+    if (hit) return hit;
+  }
+  return null;
+}
+function resolveFfmpegPath() {
+  for (const path of candidatePaths()) {
+    if (path && (0, import_node_fs.existsSync)(
+      /*turbopackIgnore: true*/
+      path
+    )) return path;
+  }
+  const fromPkg = resolveFromStaticPackage();
+  if (fromPkg) return fromPkg;
+  throw new Error(
+    "ffmpeg is not available. Install ffmpeg-static, or set SOCIAL_FFMPEG_PATH to a system ffmpeg binary."
+  );
+}
+function ffmpegAvailable() {
+  try {
+    resolveFfmpegPath();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function downloadFfmpegToTmp() {
+  const dest = (0, import_node_path.join)((0, import_node_os.tmpdir)(), "hskrg-ffmpeg");
+  if ((0, import_node_fs.existsSync)(
+    /*turbopackIgnore: true*/
+    dest
+  )) return dest;
+  const platform = process.platform;
+  const arch = process.arch;
+  const url = `${FFMPEG_DOWNLOAD_BASE}/${FFMPEG_RELEASE}/ffmpeg-${platform}-${arch}.gz`;
+  const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(12e4) });
+  if (!res.ok) {
+    throw new Error(`Failed to download ffmpeg (${res.status}) from ${url}`);
+  }
+  const compressed = Buffer.from(await res.arrayBuffer());
+  const binary = (0, import_node_zlib.gunzipSync)(compressed);
+  if (!binary.length) throw new Error("Downloaded ffmpeg binary was empty");
+  (0, import_node_fs.writeFileSync)(dest, binary);
+  (0, import_node_fs.chmodSync)(dest, 493);
+  return dest;
+}
+async function ensureFfmpegPath() {
+  try {
+    const hit = resolveFfmpegPath();
+    process.env.SOCIAL_FFMPEG_PATH = hit;
+    return hit;
+  } catch (e) {
+  }
+  try {
+    const downloaded = await downloadFfmpegToTmp();
+    process.env.SOCIAL_FFMPEG_PATH = downloaded;
+    return downloaded;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `ffmpeg is not available. Install ffmpeg-static, stage bin/ffmpeg in the deploy, or set SOCIAL_FFMPEG_PATH. (${detail})`
+    );
+  }
+}
+var import_node_fs, import_node_module, import_node_os, import_node_path, import_node_zlib, FFMPEG_RELEASE, FFMPEG_DOWNLOAD_BASE;
+var init_ffmpeg_path = __esm({
+  "src/video/ffmpeg-path.ts"() {
+    "use strict";
+    import_node_fs = require("fs");
+    import_node_module = require("module");
+    import_node_os = require("os");
+    import_node_path = require("path");
+    import_node_zlib = require("zlib");
+    FFMPEG_RELEASE = "b6.1.1";
+    FFMPEG_DOWNLOAD_BASE = "https://github.com/eugeneware/ffmpeg-static/releases/download";
+  }
+});
+
+// src/video/shake.ts
+var shake_exports = {};
+__export(shake_exports, {
+  VIDEO_SHAKE_MAX_PX: () => VIDEO_SHAKE_MAX_PX,
+  frameShift: () => frameShift,
+  measureVideoShake: () => measureVideoShake,
+  measureVideoShakeBytes: () => measureVideoShakeBytes,
+  parseVideoSize: () => parseVideoSize,
+  shakeFromGrayFrames: () => shakeFromGrayFrames,
+  shakeFromShifts: () => shakeFromShifts,
+  videoShakeMessage: () => videoShakeMessage
+});
+function sad(a, b, w, h, dx, dy) {
+  let sum = 0;
+  let n = 0;
+  const m = SEARCH + 1;
+  for (let y = m; y < h - m; y += STRIDE) {
+    const ra = y * w;
+    const rb = (y + dy) * w + dx;
+    for (let x = m; x < w - m; x += STRIDE) {
+      const d = a[ra + x] - b[rb + x];
+      sum += d * d;
+      n++;
+    }
+  }
+  return n ? sum / n : 0;
+}
+function subPixel(cm, c0, cp) {
+  const den = cm - 2 * c0 + cp;
+  if (den <= 1e-9) return 0;
+  const off = (cm - cp) / (2 * den);
+  return Math.max(-0.5, Math.min(0.5, off));
+}
+function frameShift(a, b, w, h) {
+  let best = Infinity;
+  let bx = 0;
+  let by = 0;
+  const cost = /* @__PURE__ */ new Map();
+  for (let dy = -SEARCH; dy <= SEARCH; dy++) {
+    for (let dx = -SEARCH; dx <= SEARCH; dx++) {
+      const c = sad(a, b, w, h, dx, dy);
+      cost.set(`${dx},${dy}`, c);
+      if (c < best - 1e-9) {
+        best = c;
+        bx = dx;
+        by = dy;
+      }
+    }
+  }
+  if (best > CUT_SAD) return null;
+  const at = (dx, dy) => {
+    var _a2;
+    return (_a2 = cost.get(`${dx},${dy}`)) != null ? _a2 : sad(a, b, w, h, dx, dy);
+  };
+  const fx = Math.abs(bx) < SEARCH ? subPixel(at(bx - 1, by), best, at(bx + 1, by)) : 0;
+  const fy = Math.abs(by) < SEARCH ? subPixel(at(bx, by - 1), best, at(bx, by + 1)) : 0;
+  return { dx: bx + fx, dy: by + fy };
+}
+function shakeFromShifts(shifts, scale) {
+  const residuals = [];
+  let seg = [];
+  const flush = () => {
+    for (let i = 0; i < seg.length; i++) {
+      let sx = 0;
+      let sy = 0;
+      let n = 0;
+      for (let j = Math.max(0, i - SMOOTH); j <= Math.min(seg.length - 1, i + SMOOTH); j++) {
+        sx += seg[j].dx;
+        sy += seg[j].dy;
+        n++;
+      }
+      if (n < 3) continue;
+      residuals.push(Math.hypot(seg[i].dx - sx / n, seg[i].dy - sy / n) * scale);
+    }
+    seg = [];
+  };
+  for (const s of shifts) {
+    if (!s) flush();
+    else seg.push(s);
+  }
+  flush();
+  if (!residuals.length) return { method: "frame-shift-v1", score: 0, p95: 0, pairs: 0, shaky: false };
+  const sorted = [...residuals].sort((x, y) => x - y);
+  const kept = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.98)));
+  const score = Math.sqrt(kept.reduce((t, r) => t + r * r, 0) / kept.length);
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  const round = (v) => Math.round(v * 1e3) / 1e3;
+  return { method: "frame-shift-v1", score: round(score), p95: round(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
+}
+function shakeFromGrayFrames(frames, w, h, scale) {
+  const shifts = [];
+  for (let i = 1; i < frames.length; i++) shifts.push(frameShift(frames[i - 1], frames[i], w, h));
+  return shakeFromShifts(shifts, scale);
+}
+function parseVideoSize(banner) {
+  const m = banner.match(/Stream #\d+:\d+[^\n]*Video:[^\n]*?\b(\d{2,5})x(\d{2,5})\b/);
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
+}
+function run(ffmpegPath, args, signal) {
+  return new Promise((resolve, reject) => {
+    const child = (0, import_node_child_process.spawn)(ffmpegPath, args, { signal });
+    const chunks = [];
+    let err = "";
+    child.stdout.on("data", (c) => chunks.push(c));
+    child.stderr.on("data", (c) => {
+      err += c.toString();
+    });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, out: Buffer.concat(chunks), err }));
+  });
+}
+async function measureVideoShake(input, opts) {
+  var _a2, _b;
+  const probe = await run(opts.ffmpegPath, ["-hide_banner", "-i", input], opts.signal);
+  const size = parseVideoSize(probe.err);
+  if (!size) throw new Error("shake check: ffmpeg could not read the video size");
+  const sw = Math.max(64, Math.round(((_a2 = opts.sampleWidth) != null ? _a2 : 360) / 2) * 2);
+  const sh = Math.max(64, Math.round(sw * size.height / size.width / 2) * 2);
+  const args = ["-hide_banner", "-loglevel", "error", "-i", input, "-t", String((_b = opts.maxSeconds) != null ? _b : 120)];
+  args.push("-vf", `scale=${sw}:${sh}:flags=area,format=gray`, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1");
+  const decoded = await run(opts.ffmpegPath, args, opts.signal);
+  if (decoded.code !== 0) throw new Error(`shake check: ffmpeg exited ${decoded.code}: ${decoded.err.slice(0, 300)}`);
+  const frameBytes = sw * sh;
+  const frames = [];
+  for (let off = 0; off + frameBytes <= decoded.out.length; off += frameBytes) frames.push(decoded.out.subarray(off, off + frameBytes));
+  return shakeFromGrayFrames(frames, sw, sh, size.width / sw);
+}
+async function measureVideoShakeBytes(bytes, opts) {
+  const dir = await (0, import_promises.mkdtemp)((0, import_node_path2.join)((0, import_node_os2.tmpdir)(), "shake-"));
+  try {
+    const file = (0, import_node_path2.join)(dir, "in.mp4");
+    await (0, import_promises.writeFile)(file, bytes);
+    return await measureVideoShake(file, opts);
+  } finally {
+    await (0, import_promises.rm)(dir, { recursive: true, force: true });
+  }
+}
+var import_node_child_process, import_promises, import_node_os2, import_node_path2, SEARCH, STRIDE, SMOOTH, CUT_SAD;
+var init_shake = __esm({
+  "src/video/shake.ts"() {
+    "use strict";
+    import_node_child_process = require("child_process");
+    import_promises = require("fs/promises");
+    import_node_os2 = require("os");
+    import_node_path2 = require("path");
+    init_video_shake_policy();
+    init_video_shake_policy();
+    SEARCH = 3;
+    STRIDE = 2;
+    SMOOTH = 4;
+    CUT_SAD = 625;
+  }
+});
 
 // src/server/index.ts
 var server_exports = {};
@@ -152,10 +463,10 @@ function deskColumnsWithNulls(base, nulls) {
   return next;
 }
 function columnsInCreateTable(sql, table) {
-  var _a;
+  var _a2;
   const name = ident(table);
   const create = new RegExp(`create table(?: if not exists)? ${name} \\(([\\s\\S]*?)\\n\\s*\\)`, "i");
-  const body = (_a = sql.match(create)) == null ? void 0 : _a[1];
+  const body = (_a2 = sql.match(create)) == null ? void 0 : _a2[1];
   if (!body) throw new Error(`Social desk schema has no create table for ${name}.`);
   const cols = [];
   for (const line of body.split("\n")) {
@@ -620,7 +931,7 @@ function mb(n) {
   return n >= MB ? `${Math.round(n / MB * 10) / 10} MB` : `${Math.round(n / 1024)} KB`;
 }
 function validateCreative(input) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const { media, stage } = input;
   const preset = creativePresetFor(__spreadProps(__spreadValues({}, input), { kind: media.kind }));
   const errors = [];
@@ -691,7 +1002,7 @@ function validateCreative(input) {
     } else unchecked.push("duration");
     if (typeof media.fps === "number") {
       if (cap.minFps && media.fps < cap.minFps || cap.maxFps && media.fps > cap.maxFps) {
-        errors.push({ field: "fps", code: "fps_out_of_range", message: `${preset.label} is ${media.fps} fps. Allowed is ${(_a = cap.minFps) != null ? _a : 1} to ${(_b = cap.maxFps) != null ? _b : 120} fps.` });
+        errors.push({ field: "fps", code: "fps_out_of_range", message: `${preset.label} is ${media.fps} fps. Allowed is ${(_a2 = cap.minFps) != null ? _a2 : 1} to ${(_b = cap.maxFps) != null ? _b : 120} fps.` });
       }
     }
     if (media.burnedCaptions === true) presetIssue({ field: "captions", code: "burned_captions", message: "Burned-in captions are not allowed. Re-render without captions." });
@@ -921,6 +1232,7 @@ function applyGeoHashtagPolicy(tags, opts) {
   return out;
 }
 function applyGeoHashtagsToCaption(text2, opts) {
+  if (isGbpChannel(opts.network)) return { text: stripGbpHashtags(String(text2 || ""), "google_business"), hashtags: [] };
   const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text2 || "").match(/#[\p{L}\p{N}_]+/gu) || []);
   const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
   const keep = new Set(hashtags.map((t) => t.toLowerCase()));
@@ -936,10 +1248,38 @@ ${hashtags.join(" ")}`.trim();
 function isGbpChannel(channel) {
   return String(channel || "").toLowerCase().includes("google");
 }
+var URL_TOKEN = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+/giu;
+function outsideUrls(text2, fn) {
+  var _a2;
+  let out = "";
+  let at = 0;
+  for (const m of text2.matchAll(URL_TOKEN)) {
+    out += fn(text2.slice(at, m.index)) + m[0];
+    at = ((_a2 = m.index) != null ? _a2 : 0) + m[0].length;
+  }
+  return out + fn(text2.slice(at));
+}
+var GBP_HASHTAG = new RegExp("(?<![\\p{L}\\p{N}_&])[#\uFF03](?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu");
 function stripGbpHashtags(text2, channel) {
   const src = String(text2 != null ? text2 : "");
   if (!isGbpChannel(channel)) return src;
-  return src.replace(new RegExp("(^|[\\s(])#(?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu"), "$1").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  return outsideUrls(src, (part) => part.replace(GBP_HASHTAG, "")).replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function gbpHashtagsLeft(text2) {
+  const found = [];
+  outsideUrls(String(text2 != null ? text2 : ""), (part) => {
+    for (const m of part.matchAll(new RegExp("[#\uFF03][\\p{L}\\p{N}_]*\\p{L}[\\p{L}\\p{N}_]*", "gu"))) found.push(m[0]);
+    return part;
+  });
+  return found;
+}
+function gbpSendText(text2) {
+  const next = stripGbpHashtags(text2, "google_business");
+  const tags = gbpHashtagsLeft(next);
+  return tags.length ? { ok: false, text: next, tags } : { ok: true, text: next };
+}
+function gbpHashtagMessage(tags) {
+  return `Google Business Profile posts cannot carry hashtags. Remove ${tags.join(" ")} from the caption.`;
 }
 function brandNameForGeoPolicy(workspaceOrBrand) {
   const id = workspaceOrBrand.toLowerCase();
@@ -954,6 +1294,165 @@ function brandNameForGeoPolicy(workspaceOrBrand) {
 }
 
 // src/policy.ts
+var SOCIAL_CHANNEL_RULES = {
+  facebook: {
+    label: "Facebook",
+    provider: "meta",
+    formats: ["feed", "carousel"],
+    captionMax: 63206,
+    maxImages: 10,
+    media: "none",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  instagram: {
+    label: "Instagram",
+    provider: "meta",
+    formats: ["feed", "carousel", "story", "reel"],
+    captionMax: 2200,
+    maxImages: 10,
+    media: "image_or_video",
+    supportsPrivate: false,
+    canDelete: false,
+    available: true
+  },
+  youtube: {
+    label: "YouTube",
+    provider: "youtube",
+    formats: ["video", "short"],
+    captionMax: 5e3,
+    titleMax: 100,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  tiktok: {
+    label: "TikTok",
+    provider: "tiktok",
+    formats: ["video"],
+    captionMax: 2200,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: false,
+    available: true
+  },
+  google_business: {
+    label: "Google Business Profile",
+    provider: "google_business",
+    formats: ["feed"],
+    captionMax: 1500,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  },
+  linkedin: {
+    label: "LinkedIn",
+    provider: "linkedin",
+    formats: ["feed"],
+    captionMax: 3e3,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  }
+};
+function isHttpsUrl(value) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+var YOUTUBE_TITLE_MAX = 70;
+function youtubeTitle(post) {
+  return (post.title || "").replace(/[<>]/g, "").trim().slice(0, SOCIAL_CHANNEL_RULES.youtube.titleMax);
+}
+var PAIN_TITLE = /^(stop|tired of|are you|discover|demonstrate|showcase|educate|transform|see how|show how|difficulty|lack of|struggling|fragmented)\b/i;
+var YOUTUBE_INTERNAL_PAGE_NAMES = [
+  "school client staff",
+  "client staff home",
+  "client staff",
+  "family member hub",
+  "member hub",
+  "customer video home",
+  "create video job",
+  "peaks discovery",
+  "staff workspace",
+  "client member portal",
+  "customer marketing website",
+  "pto membership roster",
+  // Staff home section labels (multi-word; safe for substring match)
+  "day to day",
+  "staff home",
+  "programs & events",
+  "comms & marketing",
+  "the store"
+];
+var YOUTUBE_STAFF_NAV_SECTION_LABELS = [
+  "day to day",
+  "families",
+  "programs",
+  "programs & events",
+  "money",
+  "the store",
+  "comms & marketing",
+  "website",
+  "site",
+  "help",
+  "staff home"
+];
+function findYoutubeInternalPageName(text2) {
+  const lower = String(text2 || "").toLowerCase();
+  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower.includes(name));
+  if (direct) return direct;
+  const hits = [];
+  for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
+    if (label.includes(" ")) {
+      if (lower.includes(label)) hits.push(label);
+    } else if (new RegExp(`\\b${label}\\b`, "i").test(text2)) {
+      hits.push(label);
+    }
+  }
+  const unique = [...new Set(hits)];
+  const multi = unique.filter((h) => h.includes(" "));
+  const short = unique.filter((h) => !h.includes(" "));
+  if (multi.length >= 1 && short.length >= 2) return unique.slice(0, 3).join(", ");
+  if (short.length >= 4) return unique.slice(0, 3).join(", ");
+  return null;
+}
+function normTitle(value) {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+function sameBrief(title, brief) {
+  const a = normTitle(title).replace(/[.?!]+$/g, "");
+  const b = normTitle(brief).replace(/[.?!]+$/g, "");
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.length >= 24 && (b.startsWith(a) || a.startsWith(b));
+}
+function youtubeTitleBlocked(title, context) {
+  const text2 = title.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  if (!text2) return null;
+  if (text2.length > YOUTUBE_TITLE_MAX) return "YouTube title is over 70 characters.";
+  if (/[.?!]$/.test(text2) || PAIN_TITLE.test(text2)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.topic) && sameBrief(text2, context.topic)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.brief) && sameBrief(text2, context.brief)) return "YouTube title repeats the topic brief.";
+  if (findYoutubeInternalPageName(text2)) {
+    return "YouTube title uses an internal page name.";
+  }
+  const key = normTitle(text2);
+  if (((context == null ? void 0 : context.queuedTitles) || []).some((other) => normTitle(other) === key)) {
+    return "YouTube title duplicates another queued video.";
+  }
+  return null;
+}
 function youtubeSeoFromAiMeta(aiMeta) {
   if (!aiMeta || typeof aiMeta !== "object") return {};
   const draft = aiMeta.post && typeof aiMeta.post === "object" ? aiMeta.post : null;
@@ -961,6 +1460,69 @@ function youtubeSeoFromAiMeta(aiMeta) {
   const cover = typeof aiMeta.coverUrl === "string" ? aiMeta.coverUrl.trim() : "";
   const categoryId = typeof aiMeta.youtubeCategoryId === "string" ? aiMeta.youtubeCategoryId.trim() : "";
   return __spreadValues(__spreadValues(__spreadValues({}, tags.length ? { tags } : {}), categoryId ? { categoryId } : {}), cover.startsWith("https://") ? { thumbnailUrl: cover } : {});
+}
+function validateSocialPost(post) {
+  var _a2, _b;
+  const rule = SOCIAL_CHANNEL_RULES[post.channel];
+  if (!rule) return [`Unknown channel ${String(post.channel)}.`];
+  const problems = [];
+  const images = (_a2 = post.imageUrls) != null ? _a2 : [];
+  const video = ((_b = post.videoUrl) == null ? void 0 : _b.trim()) || "";
+  if (!rule.available) problems.push(`${rule.label} publishing is not available yet.`);
+  if (!rule.formats.includes(post.format)) {
+    problems.push(`${rule.label} does not support ${post.format} posts. Use ${rule.formats.join(", ")}.`);
+  }
+  if (post.caption.length > rule.captionMax) {
+    problems.push(`${rule.label} captions are limited to ${rule.captionMax} characters.`);
+  }
+  const coverBesideVideo = rule.media === "video" && Boolean(video);
+  if (!coverBesideVideo && images.length > rule.maxImages) {
+    problems.push(
+      rule.maxImages === 0 ? `${rule.label} posts take a video, not images.` : `${rule.label} takes at most ${rule.maxImages} image${rule.maxImages === 1 ? "" : "s"}.`
+    );
+  }
+  for (const url of [...images, ...video ? [video] : [], ...post.linkUrl ? [post.linkUrl] : []]) {
+    if (!isHttpsUrl(url)) problems.push(`${url} is not a public https URL.`);
+  }
+  if (rule.media === "video" && !video) problems.push(`${rule.label} needs a video.`);
+  if (rule.media === "image_or_video" && !video && images.length === 0) {
+    problems.push(`${rule.label} needs an image or a video.`);
+  }
+  if (post.format === "carousel" && images.length < 2) problems.push("A carousel needs at least 2 images.");
+  if (post.format === "reel" && !video) problems.push("A reel needs a video.");
+  if (post.format === "story" && images.length + (video ? 1 : 0) !== 1) {
+    problems.push("A story takes exactly one image or one video.");
+  }
+  if (post.channel === "instagram" && video && post.format !== "reel" && post.format !== "story") {
+    problems.push("Instagram videos post as a reel or a story.");
+  }
+  if (post.channel === "youtube" && !youtubeTitle(post)) problems.push("YouTube needs a title.");
+  if (post.channel === "youtube" && post.title) {
+    const reason = youtubeTitleBlocked(post.title, {
+      topic: post.topic,
+      brief: post.brief,
+      queuedTitles: post.queuedTitles
+    });
+    if (reason) problems.push(reason);
+  }
+  if (post.channel === "youtube" && !post.caption.trim()) problems.push("YouTube needs a description.");
+  if (post.channel === "youtube" && post.format !== "short" && post.format !== "reel" && !post.thumbnailUrl) {
+    problems.push("YouTube needs a thumbnail.");
+  }
+  if (post.channel === "youtube" && post.thumbnailUrl && !isHttpsUrl(post.thumbnailUrl)) {
+    problems.push("YouTube thumbnail must be a public https URL.");
+  }
+  if (post.channel === "google_business" && !post.caption.trim()) {
+    problems.push("Google Business Profile posts need text.");
+  }
+  if (post.channel === "facebook" && !post.caption.trim() && images.length === 0 && !post.linkUrl) {
+    problems.push("Facebook posts need text, a link, or an image.");
+  }
+  if (post.channel === "linkedin" && !post.caption.trim()) problems.push("LinkedIn posts need text.");
+  if (post.visibility === "private" && !rule.supportsPrivate) {
+    problems.push(`${rule.label} has no private posts. Publish publicly and delete it afterwards.`);
+  }
+  return problems;
 }
 var UNPUBLISHED_SOCIAL_WORKSPACES = ["riverside", "northline"];
 
@@ -985,6 +1547,124 @@ function withPublishLog(meta, entry) {
   return base;
 }
 
+// src/image-overlay.ts
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function isTextImagePost(post) {
+  const fmt = String(post.format || "");
+  if (String(post.videoUrl || "").trim()) return false;
+  if (["video", "short", "reel", "long"].includes(fmt)) return false;
+  return (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function imageOverlayFromMeta(aiMeta, imageUrl) {
+  var _a2, _b;
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  if (meta.imageOverlayConfirmed === true) return true;
+  const url = String(imageUrl || "").trim();
+  const stamp = meta.imageOverlay;
+  if (stamp && typeof stamp === "object" && stamp.text && url && stamp.url === url) return true;
+  const post = meta.post;
+  if (meta.imageSource === "ai" && ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.type) !== "video" && String(((_b = post == null ? void 0 : post.visual) == null ? void 0 : _b.overlayText) || "").trim()) return true;
+  return null;
+}
+var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
+function readStillFit(png) {
+  const raw = readPngText(png, FIT_PNG_KEY);
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
+  } catch (e) {
+    return null;
+  }
+}
+function isScreenshotStill(aiMeta) {
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
+}
+var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
+var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
+function stillFramingProblem(input) {
+  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
+  const fitRec = meta.imageFit;
+  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
+  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
+  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
+}
+
+// src/pre-publish.ts
+init_video_shake_policy();
+function socialFixFieldFor(message) {
+  const m = message.toLowerCase();
+  if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
+  if (m.includes("thumbnail")) return "thumbnail";
+  if (m.includes("publishing is not available")) return "channel";
+  if (m.includes("does not support") || m.includes("post as a reel")) return "format";
+  if (m.includes("private posts")) return "visibility";
+  if (m.includes("not a public https url")) return "media";
+  if (m.includes("needs a video") || m.includes("needs an image") || m.includes("take a video") || m.includes("at most") || m.includes("carousel") || m.includes("reel needs") || m.includes("story takes")) {
+    return "media";
+  }
+  return "caption";
+}
+var MEDIA_FIELDS = ["media", "thumbnail"];
+function socialHoldReason(flags, post) {
+  if (!flags.length) return "";
+  const parts = flags.map((f) => {
+    if (f.message === "YouTube title is over 70 characters.") {
+      const n = ((post == null ? void 0 : post.title) || "").replace(/\s+/g, " ").trim().length;
+      return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters${n ? ` (${n})` : ""}. Shorten the title.`;
+    }
+    return f.message;
+  });
+  return `Held: ${parts.join(" ")}`;
+}
+function prePublishCheck(post, opts = {}) {
+  var _a2, _b, _c;
+  const stage = (_a2 = opts.stage) != null ? _a2 : "publish";
+  const link = ((_b = post.linkUrl) == null ? void 0 : _b.trim()) || "";
+  let flags = validateSocialPost(post).map((message) => ({
+    field: link && message === `${post.linkUrl} is not a public https URL.` ? "link" : socialFixFieldFor(message),
+    message
+  }));
+  if (stage !== "publish") flags = flags.filter((f) => !MEDIA_FIELDS.includes(f.field));
+  if (post.videoUrl && ((_c = post.videoShake) == null ? void 0 : _c.shaky)) flags.push({ field: "media", message: videoShakeMessage(post.videoShake) });
+  if (post.imageOverlay === false && isTextImagePost(post)) flags.push({ field: "media", message: IMAGE_OVERLAY_MESSAGE });
+  if (post.stillProblem && isTextImagePost(post)) flags.push({ field: "media", message: post.stillProblem });
+  if (post.channel === "google_business") {
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) flags.push({ field: "caption", message: gbpHashtagMessage(gbp.tags) });
+  }
+  return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
+}
+var _a;
+var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
+
+// src/server/store.ts
+init_video_shake_policy();
+
 // src/token-health.ts
 var EXPIRING_MS = 24 * 60 * 60 * 1e3;
 var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
@@ -996,11 +1676,11 @@ function isMetaAuthErrorCode(code) {
   return META_AUTH_ERROR_CODES.has(n);
 }
 function isPublishAuthFailure(opts) {
-  var _a;
+  var _a2;
   if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
     return isMetaAuthErrorCode(opts.metaCode);
   }
-  const status = (_a = opts.httpStatus) != null ? _a : 0;
+  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
   if (status === 401) return true;
   if (status && status !== 401) return false;
   return opts.code === "auth";
@@ -1060,7 +1740,7 @@ function assertSocialDesk(schemaSql, tables, columns) {
   });
 }
 function createSocialStore(opts) {
-  var _a;
+  var _a2;
   const posts = ident2(opts.tables.posts);
   const accounts = ident2(opts.tables.accounts);
   const pending = ident2(opts.tables.pending);
@@ -1070,7 +1750,7 @@ function createSocialStore(opts) {
   const writeSourceRef = columnIsReal(opts.columns.posts.source_ref);
   const hand = [...opts.handPostChannels || ["google_business", "tiktok"]];
   const demos = [...opts.demoWorkspaces || UNPUBLISHED_SOCIAL_WORKSPACES];
-  const ttl = String((_a = opts.pendingTtlMinutes) != null ? _a : 60);
+  const ttl = String((_a2 = opts.pendingTtlMinutes) != null ? _a2 : 60);
   assertSocialDesk(opts.schemaSql, opts.tables, opts.columns);
   const accountHave = columnsInCreateTable(opts.schemaSql, accounts);
   if (!accountHave.includes("creds_enc")) {
@@ -1102,7 +1782,7 @@ function createSocialStore(opts) {
     await q(`update ${accounts} set meta = coalesce(meta, '{}'::jsonb) - 'refreshLockUntil' where id = $1`, [id]);
   }
   function toAccount(r) {
-    var _a2;
+    var _a3;
     return {
       id: String(r.id),
       workspaceId: String(r.workspace_id),
@@ -1114,7 +1794,7 @@ function createSocialStore(opts) {
       status: r.status === "error" ? "error" : "connected",
       lastError: String(r.last_error || ""),
       connectedBy: String(r.connected_by || ""),
-      updatedAt: (_a2 = iso(r.updated_at)) != null ? _a2 : "",
+      updatedAt: (_a3 = iso(r.updated_at)) != null ? _a3 : "",
       appKey: String(r.app_key || ""),
       appScope: String(r.app_scope || ""),
       expiresAt: iso(r.expires_at),
@@ -1123,7 +1803,7 @@ function createSocialStore(opts) {
     };
   }
   function toPost(r) {
-    var _a2, _b;
+    var _a3, _b;
     return {
       id: String(r.id),
       workspaceId: String(r.workspace_id),
@@ -1135,7 +1815,7 @@ function createSocialStore(opts) {
       imageUrls: Array.isArray(r.image_urls) ? r.image_urls : [],
       videoUrl: String(r.video_url || ""),
       visibility: r.visibility === "private" ? "private" : "public",
-      scheduledAt: (_a2 = iso(r.scheduled_at)) != null ? _a2 : "",
+      scheduledAt: (_a3 = iso(r.scheduled_at)) != null ? _a3 : "",
       status: String(r.status),
       attempts: Number(r.attempts) || 0,
       externalId: String(r.external_id || ""),
@@ -1154,7 +1834,7 @@ function createSocialStore(opts) {
   }
   function dueFromRecord(p) {
     const seo = p.channel === "youtube" ? youtubeSeoFromAiMeta(p.aiMeta) : {};
-    return __spreadValues({
+    return __spreadValues(__spreadValues({
       id: p.id,
       attempts: p.attempts,
       channel: p.channel,
@@ -1165,7 +1845,90 @@ function createSocialStore(opts) {
       imageUrls: p.imageUrls,
       videoUrl: p.videoUrl || void 0,
       visibility: p.visibility
-    }, seo);
+    }, seo), (() => {
+      const shake = videoShakeFor(p.aiMeta, p.videoUrl);
+      return shake ? { videoShake: { score: shake.score, shaky: shake.shaky } } : {};
+    })());
+  }
+  async function overlayForApprove(p) {
+    const url = String(p.imageUrls[0] || "").trim();
+    const known = imageOverlayFromMeta(p.aiMeta, url);
+    if (known !== null) return known;
+    if (!/^https:\/\//i.test(url)) return null;
+    try {
+      if (opts.probeImageOverlay) return await opts.probeImageOverlay(url);
+      const res = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+      if (!res.ok) return null;
+      const head = new Uint8Array(await res.arrayBuffer());
+      const isPng2 = head[0] === 137 && head[1] === 80;
+      return isPng2 ? Boolean(readPngText(head, OVERLAY_PNG_KEY)) : false;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function stillFitForApprove(url) {
+    if (!/^https:\/\//i.test(url)) return null;
+    try {
+      if (opts.probeStillFit) return await opts.probeStillFit(url);
+      const res = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+      if (!res.ok) return null;
+      return readStillFit(new Uint8Array(await res.arrayBuffer()));
+    } catch (e) {
+      return null;
+    }
+  }
+  async function shakeForApprove(p) {
+    const url = p.videoUrl.trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    const stored = videoShakeFor(p.aiMeta, url);
+    if (stored) return stored;
+    let measured = null;
+    try {
+      if (opts.measureVideoShake) measured = await opts.measureVideoShake(url);
+      else {
+        const { resolveFfmpegPath: resolveFfmpegPath2 } = await Promise.resolve().then(() => (init_ffmpeg_path(), ffmpeg_path_exports));
+        const { measureVideoShake: measureVideoShake2 } = await Promise.resolve().then(() => (init_shake(), shake_exports));
+        let ffmpegPath = "";
+        try {
+          ffmpegPath = resolveFfmpegPath2();
+        } catch (e) {
+          return null;
+        }
+        const signal = AbortSignal.timeout(6e4);
+        measured = await measureVideoShake2(url, { ffmpegPath, signal, maxSeconds: 95 });
+      }
+    } catch (e) {
+      return null;
+    }
+    if (!measured) return null;
+    const shake = __spreadProps(__spreadValues({}, measured), { at: measured.at || (/* @__PURE__ */ new Date()).toISOString(), videoUrl: url });
+    await q(
+      `update ${posts} set ai_meta = jsonb_set(coalesce(ai_meta::jsonb, '{}'::jsonb), '{videoShake}', $3::jsonb), updated_at = now()
+       where workspace_id = $1 and id = $2 and video_url = $4`,
+      [p.workspaceId, p.id, JSON.stringify(shake), url]
+    ).catch(() => void 0);
+    return shake;
+  }
+  async function holdForFix(id, hold) {
+    const res = await q(
+      `update ${posts} set status = 'draft', approved_by = '', approved_at = null, error_code = 'held',
+         last_error = $2, attempts = 0,
+         ai_meta = jsonb_set(coalesce(ai_meta::jsonb, '{}'::jsonb), '{prePublishHold}', $3::jsonb),
+         updated_at = now()
+       where id = $1 and status in ('scheduled', 'publishing') and coalesce(external_id, '') = ''
+       returning workspace_id, channel`,
+      [id, hold.reason.slice(0, 1e3), JSON.stringify(hold)]
+    );
+    const row = res.rows[0];
+    if (!row) return false;
+    const workspaceId = String(row.workspace_id || "");
+    const channel = String(row.channel || "");
+    try {
+      if (opts.onPublishHeld) await opts.onPublishHeld({ workspaceId, id, reason: hold.reason, channel, hold });
+      else if (opts.onPublishFailed) await opts.onPublishFailed({ workspaceId, id, message: hold.reason, code: "held", channel });
+    } catch (e) {
+    }
+    return true;
   }
   return {
     toPost,
@@ -1262,7 +2025,7 @@ function createSocialStore(opts) {
       );
     },
     async updateSocialAccountHealth(id, patch) {
-      var _a2, _b;
+      var _a3, _b;
       const ok = patch.health === "ok" || patch.health === "expiring";
       const stamp = ok ? okStamp : errStamp;
       const http = httpCol && !ok ? `, last_error_http = ${Number.isFinite(Number(patch.lastErrorHttp)) && patch.lastErrorHttp != null ? Math.trunc(Number(patch.lastErrorHttp)) : "null"}` : "";
@@ -1281,7 +2044,7 @@ function createSocialStore(opts) {
            end,
            updated_at = now()
          where id = $1`,
-        [id, patch.health, (_a2 = patch.expiresAt) != null ? _a2 : null, (_b = patch.lastError) != null ? _b : null]
+        [id, patch.health, (_a3 = patch.expiresAt) != null ? _a3 : null, (_b = patch.lastError) != null ? _b : null]
       );
     },
     async markSocialAccountRevoked(workspaceId, channel, message) {
@@ -1347,7 +2110,7 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async createSocialPost(workspaceId, input, createdBy) {
-      var _a2;
+      var _a3;
       const id = opts.newId("spo");
       const base = [
         id,
@@ -1368,7 +2131,7 @@ function createSocialStore(opts) {
              (id, workspace_id, channel, format, caption, title, link_url, image_urls, video_url, visibility,
               scheduled_at, status, source_ref, created_by, ai_meta)
            values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,'draft',$12,$13,$14::jsonb)`,
-          [...base, (_a2 = input.sourceRef) != null ? _a2 : "", createdBy, input.aiMeta ? JSON.stringify(input.aiMeta) : null]
+          [...base, (_a3 = input.sourceRef) != null ? _a3 : "", createdBy, input.aiMeta ? JSON.stringify(input.aiMeta) : null]
         );
       } else {
         await q(
@@ -1382,7 +2145,7 @@ function createSocialStore(opts) {
       return id;
     },
     async updateSocialPost(workspaceId, id, input) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set channel = $3, format = $4, caption = $5, title = $6, link_url = $7,
            image_urls = $8::jsonb, video_url = $9, visibility = $10, scheduled_at = $11, status = 'draft',
@@ -1406,10 +2169,10 @@ function createSocialStore(opts) {
           input.aiMeta ? JSON.stringify(input.aiMeta) : null
         ]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async saveYoutubeStaffRow(workspaceId, id, row) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set title = $3, caption = $4, format = $5, visibility = $6, scheduled_at = $7,
            status = coalesce($8, status), ai_meta = $9::jsonb,
@@ -1430,33 +2193,70 @@ function createSocialStore(opts) {
           ["draft", "scheduled"]
         ]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async editSocialPostText(workspaceId, id, edits, statuses) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set caption = case when channel ilike '%google%' then $6 else $3 end,
            scheduled_at = $4, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, edits.caption, edits.scheduledAt, statuses, stripGbpHashtags(edits.caption, "google_business")]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+    },
+    /**
+     * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
+     * and save ai_meta. The original file is not touched. Draft and failed rows only (an approved
+     * post may already be with Buffer; edit it back to draft first).
+     */
+    async captionSocialPostImage(workspaceId, id, fromUrl, toUrl, aiMeta) {
+      var _a3;
+      const res = await q(
+        `update ${posts} set image_urls = (
+             select coalesce(jsonb_agg(case when e.value = to_jsonb($3::text) then to_jsonb($4::text) else e.value end order by e.ord), '[]'::jsonb)
+             from jsonb_array_elements(image_urls::jsonb) with ordinality as e(value, ord)
+           ),
+           ai_meta = $5::jsonb, updated_at = now()
+         where workspace_id = $1 and id = $2 and status = any($6::text[]) and image_urls::jsonb ? $3`,
+        [workspaceId, id, fromUrl, toUrl, JSON.stringify(aiMeta), EDITABLE]
+      );
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+    },
+    /**
+     * PLAT-556 Refit / Replace image: swap one image URL in place (carousel order kept) and save
+     * ai_meta. Draft, failed and scheduled rows; scheduled_at, caption, channel and status are not
+     * touched. Refused when Buffer already holds the post (its copy would not change).
+     */
+    async refitSocialPostImage(workspaceId, id, fromUrl, toUrl, aiMeta) {
+      var _a3;
+      const res = await q(
+        `update ${posts} set image_urls = (
+             select coalesce(jsonb_agg(case when e.value = to_jsonb($3::text) then to_jsonb($4::text) else e.value end order by e.ord), '[]'::jsonb)
+             from jsonb_array_elements(image_urls::jsonb) with ordinality as e(value, ord)
+           ),
+           ai_meta = $5::jsonb, updated_at = now()
+         where workspace_id = $1 and id = $2 and status = any($6::text[]) and image_urls::jsonb ? $3
+           and coalesce(ai_meta::jsonb->>'bufferPostId', '') = ''`,
+        [workspaceId, id, fromUrl, toUrl, JSON.stringify(aiMeta), IMAGE_EDITABLE]
+      );
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async setSocialPostImage(workspaceId, id, imageUrl, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set image_urls = $3::jsonb, ai_meta = $4::jsonb, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, JSON.stringify([imageUrl]), JSON.stringify(aiMeta), IMAGE_EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     /**
      * Records which media a draft/scheduled post uses (ai_meta.mediaUse). Never touches a
      * published, publishing or removed post: the ledger is not retro-edited.
      */
     async recordMediaUse(workspaceId, id, use) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts}
            set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || jsonb_build_object('mediaUse', $3::jsonb),
@@ -1464,11 +2264,11 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, JSON.stringify(use), IMAGE_EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     /** Media ledger for a workspace, rebuilt from posts that recorded mediaUse. Read only. */
     async loadMediaLedger(workspaceId) {
-      var _a2;
+      var _a3;
       const res = await q(
         `select channel, coalesce(published_at, scheduled_at, created_at) as used_at, ai_meta
            from ${posts}
@@ -1481,26 +2281,26 @@ function createSocialStore(opts) {
         const use = meta == null ? void 0 : meta.mediaUse;
         if (!use || !Array.isArray(use.assetKeys)) continue;
         const channel = String(r.channel || "");
-        const at = new Date(String((_a2 = iso(r.used_at)) != null ? _a2 : "")).getTime();
+        const at = new Date(String((_a3 = iso(r.used_at)) != null ? _a3 : "")).getTime();
         out.push(...ledgerEntriesFromUse(use, channel, channel, Number.isFinite(at) ? at : Date.now()));
       }
       return out;
     },
     async setSocialPostAiMeta(workspaceId, id, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set ai_meta = $3::jsonb, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, JSON.stringify(aiMeta), EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     /**
      * Append one Publish now / Republish now (or other Staff action) entry to ai_meta.publishLog,
      * whatever the status (PLAT-481). Only the publishLog key is written.
      */
     async logSocialPostEvent(workspaceId, id, entry) {
-      var _a2;
+      var _a3;
       const cur = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
       const row = cur.rows[0];
       if (!row) return false;
@@ -1511,19 +2311,19 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2`,
         [workspaceId, id, JSON.stringify(next)]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async setSocialPostVideoError(workspaceId, id, aiMeta, error) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set ai_meta = $3::jsonb, last_error = $4, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, JSON.stringify(aiMeta), String(error || "").slice(0, 2e3), EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async reopenScheduledForNewVideo(workspaceId, id, videoUrl, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         // Keep scheduled_at: drafts keep their slot, and brand tables (Pavilion) make it NOT NULL,
         // so nulling it failed the whole update and left the post scheduled on the old video.
@@ -1532,25 +2332,25 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = 'scheduled'`,
         [workspaceId, id, videoUrl, "Video changed, approve again", JSON.stringify(aiMeta)]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async setSocialPostVideo(workspaceId, id, videoUrl, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set video_url = $3, ai_meta = $4::jsonb, error_code = '', last_error = '', updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, videoUrl, JSON.stringify(aiMeta), EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async attachSocialVideoPreservingStatus(workspaceId, id, videoUrl, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set video_url = $3, ai_meta = $4::jsonb, error_code = '', last_error = '', updated_at = now()
          where workspace_id = $1 and id = $2 and status <> all($5::text[])`,
         [workspaceId, id, videoUrl, JSON.stringify(aiMeta), [...VIDEO_FROZEN]]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async listUnpublishedSocialPosts(workspaceId) {
       const res = await q(
@@ -1560,7 +2360,7 @@ function createSocialStore(opts) {
       return res.rows.map(toPost);
     },
     async claimSocialVideoGenerating(workspaceId, id, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set video_url = '', ai_meta = $3::jsonb, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($4::text[])
@@ -1571,10 +2371,10 @@ function createSocialStore(opts) {
            )`,
         [workspaceId, id, JSON.stringify(aiMeta), EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async clearStuckSocialVideoLocks(workspaceId) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts}
          set ai_meta = (coalesce(ai_meta, '{}'::jsonb) - 'videoGenerating' - 'videoGeneratingStartedAt')
@@ -1588,16 +2388,16 @@ function createSocialStore(opts) {
            )`,
         [workspaceId]
       );
-      return (_a2 = res.rowCount) != null ? _a2 : 0;
+      return (_a3 = res.rowCount) != null ? _a3 : 0;
     },
     async clearSocialPostVideo(workspaceId, id, aiMeta) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set video_url = '', ai_meta = $3::jsonb, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, JSON.stringify(aiMeta), EDITABLE]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async replaceSocialPostVideoUrl(workspaceId, id, fromUrl, toUrl) {
       await q(
@@ -1641,9 +2441,28 @@ function createSocialStore(opts) {
       }));
     },
     async approveSocialPost(workspaceId, id, email) {
-      var _a2, _b;
+      var _a3, _b, _c, _d;
       const existing = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
       const row = existing.rows[0];
+      if (row) {
+        const record = toPost(row);
+        const due = dueFromRecord(record);
+        if (((_a3 = opts.shakeCheck) != null ? _a3 : opts.creativeCheck !== false) && !due.videoShake) {
+          const shake = await shakeForApprove(record);
+          if (shake) due.videoShake = { score: shake.score, shaky: shake.shaky };
+        }
+        if (opts.requireImageCaption === true && ((_b = opts.overlayCheck) != null ? _b : opts.creativeCheck !== false) && isTextImagePost(record)) {
+          const overlay = await overlayForApprove(record);
+          if (overlay !== null) due.imageOverlay = overlay;
+        }
+        if (opts.requireFramedStills === true && isTextImagePost(record)) {
+          const url = String(record.imageUrls[0] || "").trim();
+          const problem = stillFramingProblem({ aiMeta: record.aiMeta, imageUrl: url, mark: await stillFitForApprove(url) });
+          if (problem) due.stillProblem = problem;
+        }
+        const check = prePublishCheck(due, { stage: "approve" });
+        if (!check.ok) throw new Error(`Cannot approve: ${check.reason}`);
+      }
       if (row && opts.creativeCheck !== false) {
         const p = toPost(row);
         const creative = await approveCreativeProblems({
@@ -1652,7 +2471,7 @@ function createSocialStore(opts) {
           imageUrls: p.imageUrls,
           videoUrl: p.videoUrl || null,
           linkUrl: p.linkUrl || null,
-          thumbnailUrl: typeof ((_a2 = p.aiMeta) == null ? void 0 : _a2.thumbnailUrl) === "string" ? p.aiMeta.thumbnailUrl : null,
+          thumbnailUrl: typeof ((_c = p.aiMeta) == null ? void 0 : _c.thumbnailUrl) === "string" ? p.aiMeta.thumbnailUrl : null,
           aiMeta: p.aiMeta
         }, fetch, { strict: opts.strictMedia !== false });
         if (creative.errors.length) {
@@ -1674,6 +2493,7 @@ function createSocialStore(opts) {
         });
         postObj.hashtags = hashtags;
         meta.post = postObj;
+        delete meta.prePublishHold;
         await q(
           `update ${posts} set caption = $3, ai_meta = $4::jsonb, updated_at = now()
            where workspace_id = $1 and id = $2 and status = any($5::text[])`,
@@ -1686,24 +2506,24 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, email, EDITABLE]
       );
-      return ((_b = res.rowCount) != null ? _b : 0) > 0;
+      return ((_d = res.rowCount) != null ? _d : 0) > 0;
     },
     async cancelSocialPost(workspaceId, id) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set status = 'cancelled', updated_at = now()
          where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed')`,
         [workspaceId, id]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async deleteSocialPostRow(workspaceId, id) {
-      var _a2;
+      var _a3;
       const res = await q(
         `delete from ${posts} where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed', 'cancelled')`,
         [workspaceId, id]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     /**
      * One statement (PLAT-501): a transaction-scoped try-lock lets only one overlapping run claim
@@ -1731,13 +2551,13 @@ function createSocialStore(opts) {
     },
     /** PLAT-501: the run's time budget ran out before this claimed post was sent. */
     async releaseSocialPostClaim(id) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set status = 'scheduled', attempts = greatest(attempts - 1, 0), updated_at = now()
          where id = $1 and status = 'publishing' and coalesce(external_id, '') = ''`,
         [id]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async listDueGoogleBusinessPosts(limit) {
       const res = await q(
@@ -1764,7 +2584,7 @@ function createSocialStore(opts) {
      * our row recorded "Buffer cutover is off"). Records who marked it and when in ai_meta.
      */
     async markSocialPostPostedByHand(workspaceId, id, markedBy = "") {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set status = 'published', published_visibility = 'manual',
            error_code = '', last_error = '', published_at = coalesce(published_at, now()), updated_at = now(),
@@ -1774,10 +2594,10 @@ function createSocialStore(opts) {
            and channel = any($3::text[])`,
         [workspaceId, id, hand, String(markedBy || "").trim().toLowerCase() || "staff"]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     async countMonthlyCappedSocialPosts(workspaceId, now = /* @__PURE__ */ new Date()) {
-      var _a2;
+      var _a3;
       const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
       const res = await q(
         `select count(*)::text as n from ${posts}
@@ -1787,7 +2607,7 @@ function createSocialStore(opts) {
            and coalesce(approved_at, published_at, updated_at) >= $3::timestamptz`,
         [workspaceId, ["facebook", "instagram", "linkedin"], start]
       );
-      return Number(((_a2 = res.rows[0]) == null ? void 0 : _a2.n) || 0);
+      return Number(((_a3 = res.rows[0]) == null ? void 0 : _a3.n) || 0);
     },
     async claimSocialPostNow(workspaceId, id, email) {
       const res = await q(
@@ -1801,18 +2621,30 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async markSocialPostPublished(id, result) {
-      var _a2;
+      var _a3;
       await q(
         `update ${posts} set status = 'published', external_id = $2, external_url = $3,
            published_visibility = $4, error_code = '', last_error = '', published_at = now(), updated_at = now()
          where id = $1`,
-        [id, result.externalId, (_a2 = result.url) != null ? _a2 : "", result.visibility]
+        [id, result.externalId, (_a3 = result.url) != null ? _a3 : "", result.visibility]
       );
     },
+    /**
+     * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
+     * approval cleared, last_error = the hold reason, ai_meta.prePublishHold = the flags. Never touches
+     * a row that has a platform id. Edit, then Approve, releases it to scheduled again.
+     */
+    async holdSocialPostForFix(id, hold) {
+      return holdForFix(id, hold);
+    },
     async markSocialPostFailed(id, failure) {
-      var _a2, _b, _c, _d;
+      var _a3, _b, _c, _d;
+      if (failure.hold) {
+        await holdForFix(id, failure.hold);
+        return;
+      }
       const found = await q(`select workspace_id, channel from ${posts} where id = $1`, [id]);
-      const workspaceId = String(((_a2 = found.rows[0]) == null ? void 0 : _a2.workspace_id) || "");
+      const workspaceId = String(((_a3 = found.rows[0]) == null ? void 0 : _a3.workspace_id) || "");
       const channel = String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || "");
       const authDead = isPublishAuthFailure({ code: failure.code, httpStatus: (_c = failure.httpStatus) != null ? _c : null, metaCode: (_d = failure.metaCode) != null ? _d : null });
       if (failure.retryInMinutes !== null) {
@@ -1870,7 +2702,7 @@ function createSocialStore(opts) {
     },
     /** Save the verifier verdict in ai_meta.verify; a Verified row also gets its permalink. */
     async saveSocialPostVerify(id, verdict) {
-      var _a2;
+      var _a3;
       await q(
         `update ${posts} set
            external_url = case when $3 <> '' and coalesce(external_url, '') = '' then $3 else external_url end,
@@ -1883,7 +2715,7 @@ function createSocialStore(opts) {
             reasons: verdict.reasons.slice(0, 8),
             permalink: verdict.permalink,
             checkedAt: verdict.checkedAt,
-            observed: (_a2 = verdict.observed) != null ? _a2 : null
+            observed: (_a3 = verdict.observed) != null ? _a3 : null
           }),
           verdict.state === "verified" || verdict.state === "mismatch" ? verdict.permalink : ""
         ]
@@ -1895,7 +2727,7 @@ function createSocialStore(opts) {
      * "Published (no link)" state), sets the republish time and bumps ai_meta.verifyRollbacks.
      */
     async rollbackFalsePublished(workspaceId, id, scheduledAt, attempt) {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set status = 'scheduled', scheduled_at = $3::timestamptz, published_at = null,
            external_id = '', external_url = '', published_visibility = '', attempts = 0,
@@ -1905,7 +2737,7 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = 'published'`,
         [workspaceId, id, scheduledAt, attempt]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
     },
     /** Future scheduled times on one channel, for the next-open-slot rule. */
     async listTakenSlots(workspaceId, channel) {
@@ -1916,12 +2748,12 @@ function createSocialStore(opts) {
         [workspaceId, channel]
       );
       return res.rows.map((r) => {
-        var _a2;
-        return (_a2 = iso(r.scheduled_at)) != null ? _a2 : "";
+        var _a3;
+        return (_a3 = iso(r.scheduled_at)) != null ? _a3 : "";
       }).filter(Boolean);
     },
     async failStaleSocialPublishing() {
-      var _a2;
+      var _a3;
       const res = await q(
         `update ${posts} set status = 'failed', error_code = 'platform',
            last_error = 'Publishing did not finish. Check the channel before retrying.', updated_at = now()
@@ -1932,7 +2764,7 @@ function createSocialStore(opts) {
          )`,
         [String(STALE_PUBLISHING_MINUTES)]
       );
-      return (_a2 = res.rowCount) != null ? _a2 : 0;
+      return (_a3 = res.rowCount) != null ? _a3 : 0;
     },
     async markSocialPostRemoved(workspaceId, id) {
       await q(
@@ -1949,13 +2781,13 @@ function createSocialStore(opts) {
         [workspaceId]
       );
       return res.rows.map((r) => {
-        var _a2;
+        var _a3;
         return {
           id: String(r.id),
           name: String(r.filename || ""),
           url: String(r.url || ""),
           kind: String(r.kind || "").includes("video") ? "video" : "image",
-          createdAt: (_a2 = iso(r.created_at)) != null ? _a2 : ""
+          createdAt: (_a3 = iso(r.created_at)) != null ? _a3 : ""
         };
       });
     }
@@ -2086,8 +2918,8 @@ function defaultId(at) {
   return `dle_${Date.parse(at).toString(36)}_${seq.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 function buildDeskEvent(input, now = /* @__PURE__ */ new Date()) {
-  var _a, _b, _c;
-  const objectId = String((_a = input.objectId) != null ? _a : "").trim();
+  var _a2, _b, _c;
+  const objectId = String((_a2 = input.objectId) != null ? _a2 : "").trim();
   if (!objectId) throw new Error("Desk log event needs an object id.");
   const at = input.at && Number.isFinite(Date.parse(input.at)) ? new Date(input.at).toISOString() : now.toISOString();
   let meta = redactDeskMeta((_b = input.meta) != null ? _b : {});
@@ -2145,7 +2977,7 @@ create index if not exists ${table}_outcome_idx on ${table} (outcome, at desc);`
 }
 var NON_VERIFIED_DESKS = ["blog", "seo", "outbound", "gallery", "fill"];
 function openDeskDiscrepancies(events) {
-  var _a;
+  var _a2;
   const byObject = /* @__PURE__ */ new Map();
   for (const e of events) {
     const key = `${e.workspaceId}|${e.objectId}`;
@@ -2165,7 +2997,7 @@ function openDeskDiscrepancies(events) {
       } else if (DESK_LOG_PROBLEM_OUTCOMES.includes(e.outcome)) {
         open = e;
         attempts += 1;
-      } else if (e.outcome === "ok" && (e.action === "blog_publish" || e.action === "seo_change" || e.action === "outbound_send" || e.action === "gallery_capture" || e.action === "fill" || e.action === ((_a = e.meta) == null ? void 0 : _a.clears) && NON_VERIFIED_DESKS.includes(e.desk))) {
+      } else if (e.outcome === "ok" && (e.action === "blog_publish" || e.action === "seo_change" || e.action === "outbound_send" || e.action === "gallery_capture" || e.action === "fill" || e.action === ((_a2 = e.meta) == null ? void 0 : _a2.clears) && NON_VERIFIED_DESKS.includes(e.desk))) {
         open = null;
         attempts = 0;
       }
@@ -2227,8 +3059,8 @@ function toEvent(r) {
 }
 var COLS = "id, at, actor, brand, workspace_id, desk, action, outcome, object_id, channel, request, response_code, platform_post_id, platform_url, error, meta, ref_event_id";
 function createDeskLogStore(opts) {
-  var _a;
-  const table = (_a = opts.table) != null ? _a : "staff_desk_events";
+  var _a2;
+  const table = (_a2 = opts.table) != null ? _a2 : "staff_desk_events";
   const ddl = deskLogSchemaSql(table);
   async function q(text2, params) {
     if (opts.ready) await opts.ready();
@@ -2238,7 +3070,7 @@ function createDeskLogStore(opts) {
     table,
     schemaSql: ddl,
     async append(event) {
-      var _a2;
+      var _a3;
       await q(
         `insert into ${table} (${COLS}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17)
          on conflict (id) do nothing`,
@@ -2258,7 +3090,7 @@ function createDeskLogStore(opts) {
           event.platformPostId,
           event.platformUrl,
           event.error,
-          JSON.stringify((_a2 = event.meta) != null ? _a2 : {}),
+          JSON.stringify((_a3 = event.meta) != null ? _a3 : {}),
           event.refEventId
         ]
       );
@@ -2274,7 +3106,7 @@ function createDeskLogStore(opts) {
       }
     },
     async list(filter = {}) {
-      var _a2, _b;
+      var _a3, _b;
       const where = [];
       const params = [];
       const add = (clause, v) => {
@@ -2287,7 +3119,7 @@ function createDeskLogStore(opts) {
       if (filter.outcome) add("outcome = ?", filter.outcome);
       if (filter.objectId) add("object_id = ?", filter.objectId);
       if (filter.sinceIso) add("at >= ?::timestamptz", filter.sinceIso);
-      if ((_a2 = filter.q) == null ? void 0 : _a2.trim()) {
+      if ((_a3 = filter.q) == null ? void 0 : _a3.trim()) {
         add("(object_id ilike ? or request ilike ? or error ilike ? or platform_url ilike ?)", `%${filter.q.trim()}%`);
       }
       params.push(Math.max(1, Math.min(1e3, (_b = filter.limit) != null ? _b : 200)));
@@ -2303,14 +3135,14 @@ function createDeskLogStore(opts) {
     },
     /** Open discrepancies over the last `days` (default 14). */
     async discrepancies(filter = {}) {
-      var _a2;
-      const since = new Date(Date.now() - ((_a2 = filter.days) != null ? _a2 : 14) * 864e5).toISOString();
+      var _a3;
+      const since = new Date(Date.now() - ((_a3 = filter.days) != null ? _a3 : 14) * 864e5).toISOString();
       const events = await store.list({ workspaceId: filter.workspaceId, brand: filter.brand, sinceIso: since, limit: 1e3 });
       return openDeskDiscrepancies(events);
     },
     async dailyCounts(filter = {}) {
-      var _a2;
-      const since = new Date(Date.now() - ((_a2 = filter.days) != null ? _a2 : 7) * 864e5).toISOString();
+      var _a3;
+      const since = new Date(Date.now() - ((_a3 = filter.days) != null ? _a3 : 7) * 864e5).toISOString();
       return deskDailyCounts(await store.list({ workspaceId: filter.workspaceId, brand: filter.brand, sinceIso: since, limit: 1e3 }));
     },
     /** Mark resolved with a note (required). Appends a resolve event; the problem stays in history. */
@@ -2429,8 +3261,8 @@ function nextOpenDailySlots(opts) {
 // src/server/verifier-store.ts
 var VIDEO_CHANNELS = /* @__PURE__ */ new Set(["youtube", "tiktok"]);
 function deskPostToVerifiable(p, brand = "") {
-  var _a, _b;
-  const meta = (_a = p.aiMeta) != null ? _a : {};
+  var _a2, _b;
+  const meta = (_a2 = p.aiMeta) != null ? _a2 : {};
   const verify = (_b = meta.verify) != null ? _b : {};
   const isVideo = VIDEO_CHANNELS.has(p.channel) || Boolean(p.videoUrl);
   const media = isVideo ? p.videoUrl ? [{ url: p.videoUrl, kind: "video" }] : [] : p.imageUrls.map((url) => ({ url, kind: "image" }));
@@ -2453,8 +3285,8 @@ ${p.caption}` : p.caption,
   };
 }
 function createDeskVerifierStore(opts) {
-  var _a;
-  const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
+  var _a2;
+  const now = (_a2 = opts.now) != null ? _a2 : (() => /* @__PURE__ */ new Date());
   const fp = async (m) => opts.mediaFingerprint && m.kind !== "video" ? opts.mediaFingerprint(m).catch(() => m) : m;
   return {
     async listForVerify(q) {
@@ -2469,19 +3301,19 @@ function createDeskVerifierStore(opts) {
     },
     credsFor: (post) => opts.credsFor(post),
     async enrichObservation(observed) {
-      var _a2;
-      if (!((_a2 = observed.media) == null ? void 0 : _a2.length) || !opts.mediaFingerprint) return observed;
+      var _a3;
+      if (!((_a3 = observed.media) == null ? void 0 : _a3.length) || !opts.mediaFingerprint) return observed;
       return __spreadProps(__spreadValues({}, observed), { media: await Promise.all(observed.media.map(fp)) });
     },
     async saveVerify(post, result) {
-      var _a2, _b, _c, _d, _e, _f;
+      var _a3, _b, _c, _d, _e, _f;
       await opts.store.saveSocialPostVerify(post.id, {
         state: result.state,
         reasons: result.reasons,
         permalink: result.permalink,
         checkedAt: now().toISOString(),
         observed: result.observed ? {
-          permalink: (_a2 = result.observed.permalink) != null ? _a2 : "",
+          permalink: (_a3 = result.observed.permalink) != null ? _a3 : "",
           caption: (_c = (_b = result.observed.caption) == null ? void 0 : _b.slice(0, 600)) != null ? _c : "",
           media: (_d = result.observed.media) != null ? _d : [],
           bufferStatus: (_e = result.observed.bufferStatus) != null ? _e : "",
@@ -2493,9 +3325,9 @@ function createDeskVerifierStore(opts) {
       return opts.store.rollbackFalsePublished(post.workspaceId, post.id, plan.scheduledAt, plan.attempt);
     },
     async nextOpenSlot(post) {
-      var _a2, _b, _c;
+      var _a3, _b, _c;
       const taken = await opts.store.listTakenSlots(post.workspaceId, post.channel);
-      const time = (_b = (_a2 = opts.slotTimeUtc) == null ? void 0 : _a2.call(opts, post)) != null ? _b : "14:30";
+      const time = (_b = (_a3 = opts.slotTimeUtc) == null ? void 0 : _a3.call(opts, post)) != null ? _b : "14:30";
       return (_c = nextOpenDailySlots({ nowIso: now().toISOString(), takenIso: taken, count: 1, timeUtc: time })[0]) != null ? _c : null;
     }
   };
@@ -2509,8 +3341,8 @@ function nyDay(iso3) {
   );
 }
 function planFalsePublishedRollback(opts) {
-  var _a, _b, _c;
-  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  var _a2, _b, _c;
+  const now = (_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
   const attempt = (opts.post.rollbacks || 0) + 1;
   if (attempt > ((_b = opts.cap) != null ? _b : VERIFY_ROLLBACK_CAP)) return { action: "cap_reached", attempt };
   const lead = Math.max(0, Math.min(30, (_c = opts.leadMinutes) != null ? _c : 5));
@@ -2522,7 +3354,7 @@ function planFalsePublishedRollback(opts) {
 
 // src/verify-run.ts
 async function applyRollback(opts) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const { post, plan } = opts;
   const ok = await opts.store.rollbackToApproved(post, { scheduledAt: plan.scheduledAt, attempt: plan.attempt });
   await opts.write({
@@ -2536,7 +3368,7 @@ async function applyRollback(opts) {
     error: ok ? "" : "The row is no longer published, so nothing was rolled back.",
     platformPostId: post.externalId,
     platformUrl: post.externalUrl,
-    meta: { attempt: plan.attempt, previousPublishedAt: post.publishedAt, note: (_a = opts.note) != null ? _a : "" },
+    meta: { attempt: plan.attempt, previousPublishedAt: post.publishedAt, note: (_a2 = opts.note) != null ? _a2 : "" },
     refEventId: (_b = opts.refEventId) != null ? _b : ""
   });
   if (!ok) return false;
@@ -2606,8 +3438,8 @@ function eventText(e) {
   return `${head} Likely cause: a new ${net} connect in ${e.cause.brand}${e.cause.accountLabel ? ` (${e.cause.accountLabel})` : ""} at ${formatEt(e.cause.at)}.${why}`;
 }
 function connectionInvalidationEvents(rows, opts = {}) {
-  var _a;
-  const windowMs = (_a = opts.windowMs) != null ? _a : DEFAULT_WINDOW_MS;
+  var _a2;
+  const windowMs = (_a2 = opts.windowMs) != null ? _a2 : DEFAULT_WINDOW_MS;
   const failing = rows.filter((r) => connectionInvalidated(r) && r.lastErrorAt);
   const byKey = /* @__PURE__ */ new Map();
   for (const r of failing) {
@@ -2655,7 +3487,7 @@ function withoutBufferOwnedConnections(rows, opts = {}) {
   return rows.filter((r) => !bufferOwnsChannel(r.workspaceId, r.network, opts));
 }
 function buildConnectionDirectory(rows, opts = {}) {
-  var _a, _b;
+  var _a2, _b;
   const clean = withoutBufferOwnedConnections(rows).map((r) => __spreadValues({}, r));
   const events = connectionInvalidationEvents(clean, { windowMs: opts.windowMs });
   for (const e of events) {
@@ -2666,13 +3498,13 @@ function buildConnectionDirectory(rows, opts = {}) {
     }
   }
   clean.sort((a, b) => a.brand.localeCompare(b.brand) || a.workspaceId.localeCompare(b.workspaceId) || a.network.localeCompare(b.network));
-  return { generatedAt: new Date((_a = opts.now) != null ? _a : Date.now()).toISOString(), rows: clean, events, sources: (_b = opts.sources) != null ? _b : [] };
+  return { generatedAt: new Date((_a2 = opts.now) != null ? _a2 : Date.now()).toISOString(), rows: clean, events, sources: (_b = opts.sources) != null ? _b : [] };
 }
 
 // src/server/admin-desk.ts
 async function adminDeskPayload(log, query, extra = {}) {
-  var _a;
-  const days = Math.max(1, Math.min(30, (_a = query.days) != null ? _a : 14));
+  var _a2;
+  const days = Math.max(1, Math.min(30, (_a2 = query.days) != null ? _a2 : 14));
   const sinceIso = new Date(Date.now() - days * 864e5).toISOString();
   const connectionsP = extra.connections ? extra.connections().then((c) => buildConnectionDirectory(c.rows, { sources: c.sources })).catch(
     (err) => buildConnectionDirectory([], {
@@ -2697,8 +3529,8 @@ async function adminDeskPayload(log, query, extra = {}) {
 }
 function adminDeskQueryFromUrl(url) {
   const get = (k) => {
-    var _a;
-    return ((_a = url.searchParams.get(k)) == null ? void 0 : _a.trim()) || void 0;
+    var _a2;
+    return ((_a2 = url.searchParams.get(k)) == null ? void 0 : _a2.trim()) || void 0;
   };
   const days = Number(get("days"));
   return { brand: get("brand"), desk: get("desk"), outcome: get("outcome"), q: get("q"), days: Number.isFinite(days) && days > 0 ? days : void 0 };
@@ -2712,8 +3544,8 @@ async function adminDeskAction(opts) {
   const event = await opts.log.get(eventId);
   if (!event) return { ok: false, status: 404, message: "That log entry was not found." };
   const write = async (input) => {
-    var _a;
-    const e = buildDeskEvent(__spreadProps(__spreadValues({ brand: event.brand, workspaceId: event.workspaceId }, input), { desk: (_a = input.desk) != null ? _a : event.desk, actor: opts.actor }));
+    var _a2;
+    const e = buildDeskEvent(__spreadProps(__spreadValues({ brand: event.brand, workspaceId: event.workspaceId }, input), { desk: (_a2 = input.desk) != null ? _a2 : event.desk, actor: opts.actor }));
     await opts.log.append(e);
     return e;
   };
