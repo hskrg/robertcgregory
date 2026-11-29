@@ -1,0 +1,54 @@
+{
+  "name": "@hskrg/analytics-workspace",
+  "version": "0.6.0",
+  "description": "Tableau-like analytics workspace for HSKRG Staff: filter bar with URL state (nuqs), KPI cards with period-over-period, drillable bar chart with cross-filter, TanStack table, CSV export. Reads only the scoped /api/analytics routes.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "import": "./dist/presets.js",
+      "require": "./dist/presets.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
+    "test": "node --import tsx --test src/*.test.ts src/*.test.tsx",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "@hskrg/analytics-ui": "file:../analytics-ui",
+    "@tanstack/react-table": "8.21.3"
+  },
+  "peerDependencies": {
+    "@hskrg/contracts": "file:../contracts",
+    "nuqs": ">=2.10.0",
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hskrg/platform.git",
+    "directory": "frontend/packages/analytics-workspace"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

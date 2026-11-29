@@ -1,0 +1,85 @@
+{
+  "name": "@hskrg/social",
+  "version": "1.5.6",
+  "description": "Framework-neutral HSKRG social publishing contract, channel policy, scheduler, platform adapters, AI post writer, image renderer, and local FFmpeg video make path.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "import": "./dist/ai.js",
+      "require": "./dist/ai.cjs"
+    },
+    "./video": {
+      "types": "./dist/video.d.ts",
+      "import": "./dist/video.js",
+      "require": "./dist/video.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js",
+      "require": "./dist/server.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "assets",
+    "migrations"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "packages:build": "npm run build",
+    "test": "node --import tsx --test src/*.test.ts src/ai/*.test.ts src/video/*.test.ts",
+    "pack:check": "npm pack --dry-run"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hskrg/platform.git",
+    "directory": "frontend/packages/social"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.18.4"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "fluent-ffmpeg": "^2.1.3",
+    "node-edge-tts": "^1.2.12"
+  },
+  "peerDependencies": {
+    "@hskrg/blog-staff": "file:../blog-staff",
+    "ffmpeg-static": "^5.2.0",
+    "fluent-ffmpeg": "^2.1.3",
+    "node-edge-tts": "^1.2.12"
+  },
+  "peerDependenciesMeta": {
+    "@hskrg/blog-staff": {
+      "optional": false
+    },
+    "ffmpeg-static": {
+      "optional": true
+    },
+    "fluent-ffmpeg": {
+      "optional": true
+    },
+    "node-edge-tts": {
+      "optional": true
+    }
+  }
+}

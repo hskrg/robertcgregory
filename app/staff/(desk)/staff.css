@@ -1,0 +1,29 @@
+/*
+ * RCG Staff desk styles (PLAT-577 R1). The shared desk packages use Tailwind utility classes, the
+ * same way Business Rocket loads them. This file is imported only by app/staff/(desk)/layout.tsx,
+ * so it loads only on signed-in Staff pages, never on the public site or the sign-in page.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../../../components/staff";
+@source "../../../vendor/@hskrg/social-staff/dist";
+@source "../../../vendor/@hskrg/outbound-staff/dist";
+@source "../../../vendor/@hskrg/blog-staff/dist";
+@source "../../../vendor/@hskrg/brand-kit/dist";
+@source "../../../vendor/@hskrg/analytics-workspace/dist";
+@source "../../../vendor/@hskrg/analytics-ui/dist";
+@source "../../../vendor/@hskrg/help-staff/dist";
+
+/* RCG colors for the shared desk packages (Business Rocket sets the same variables). */
+:root {
+  --social-accent: #1a2744;
+  --social-line: #e2ddd3;
+  --social-ink: #1a2744;
+  --social-muted: #4a5568;
+  --social-soft: #eef1f6;
+  --outbound-accent: #1a2744;
+  --outbound-line: #e2ddd3;
+}

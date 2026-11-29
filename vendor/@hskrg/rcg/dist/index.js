@@ -1,0 +1,1472 @@
+import {
+  COMPANY_PROGRAMS,
+  COMPANY_STATUSES,
+  CONTACT_CSV_HEADER,
+  EMAIL_STATUSES,
+  EMAIL_VERIFICATION,
+  EXPERT_PROGRAM,
+  MAX_CONTACT_ROWS,
+  PAYOUT_TIERS,
+  PAYOUT_TIER_LABEL,
+  POOL_CSV_COLUMNS,
+  POOL_TYPES,
+  POOL_WORKSPACE,
+  PROSPECT_STATUSES,
+  ROB_META_ACCOUNT,
+  ROB_REFERRALS_APPROVER,
+  ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_LABEL,
+  ROB_REFERRALS_MAILBOX,
+  ROB_REFERRALS_OWNER,
+  ROB_REFERRALS_UGC_DISCLOSURE,
+  ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
+  ROB_REFERRALS_VOICE_ID,
+  ROB_REFERRALS_VOICE_NAME,
+  ROB_REFERRALS_WARMUP_DAILY_CAP,
+  ROB_REFERRALS_WARMUP_DAYS,
+  ROB_REFERRALS_WORKSPACE,
+  ROB_REFERRALS_WRITER_RULES,
+  ROB_REFERRAL_ACCOUNT_ORDER,
+  ROB_REFERRAL_ASSETS,
+  ROB_REFERRAL_CHANNELS,
+  ROB_REFERRAL_CONNECT,
+  ROB_VERIFY_POLICY,
+  SPECIALIST_CLUSTERS,
+  VOLUME_CLUSTERS,
+  admitExperts,
+  angleIsSafe,
+  classifyContact,
+  classifyEmail,
+  clusterBucket,
+  clusterTier,
+  clustersForBand,
+  coldEmailDecision,
+  csvCell,
+  dedupeKey,
+  discoverAndVerify,
+  emailFormatOk,
+  filterProspects,
+  formatRobReferralsSection,
+  isPublicSourceUrl,
+  isReady,
+  isRobReferralChannel,
+  isRobUgcAsset,
+  isSuppressed,
+  isTitleCase,
+  mapDecisionMaker,
+  mergeSourceTags,
+  missingEnvReason,
+  normalizeEmail,
+  parseContactsCsv,
+  parseCsv,
+  partnerDisclosed,
+  payoutLeaks,
+  persistVerifyResults,
+  planSources,
+  poolCounts,
+  poolCsvFiles,
+  prospectCsvRow,
+  prospectStatusFor,
+  rankExperts,
+  readEnvAny,
+  referralCopyProblems,
+  referralCopyRules,
+  referralDisclosed,
+  referralDraftCaption,
+  referralLink,
+  referralVideoQuietHours,
+  resolveSourceTag,
+  robReferralAccountRows,
+  robReferralSendsAuthorized,
+  robReferralsWarmupDay,
+  statusCounts,
+  subjectIsAllowed,
+  toCsv,
+  ugcDisclosed,
+  validateContact,
+  weeklyCapBlock,
+  withReferralDisclosure,
+  writeContact
+} from "./chunk-Q53QISO7.js";
+
+// src/rob-schedule.ts
+var ET = "America/New_York";
+function etParts(instant) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: ET,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(instant);
+  const get = (type) => parts.find((p) => p.type === type)?.value || "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+function etToIso(date, time) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ""));
+  const t = /^(\d{2}):(\d{2})$/.exec(String(time || ""));
+  if (!d || !t) return null;
+  const wall = Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]));
+  for (const offsetHours of [4, 5]) {
+    const candidate = new Date(wall + offsetHours * 36e5);
+    const back = etParts(candidate);
+    if (back.date === date && back.time === time) return candidate.toISOString();
+  }
+  return null;
+}
+function etWeekRange(iso) {
+  const { date } = etParts(new Date(iso));
+  const day = /* @__PURE__ */ new Date(`${date}T00:00:00Z`);
+  const monday = new Date(day.getTime() - (day.getUTCDay() + 6) % 7 * 864e5);
+  const ymd = (d) => d.toISOString().slice(0, 10);
+  return {
+    start: etToIso(ymd(monday), "00:00"),
+    end: etToIso(ymd(new Date(monday.getTime() + 7 * 864e5)), "00:00")
+  };
+}
+function checkRobSchedule(opts) {
+  const scheduledAt = etToIso(opts.date, opts.time);
+  if (!scheduledAt) return { ok: false, error: "Pick a date and a time in Eastern time." };
+  if (Date.parse(scheduledAt) <= (opts.now ?? /* @__PURE__ */ new Date()).getTime()) {
+    return { ok: false, error: "Pick a time in the future (Eastern time)." };
+  }
+  if (opts.format !== "image" && referralVideoQuietHours(new Date(scheduledAt))) {
+    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Pick another time." };
+  }
+  return { ok: true, scheduledAt };
+}
+
+// src/rob-caps.ts
+function countsAsPublished(p) {
+  if (p.status !== "published") return false;
+  if (p.verifyState === "no_link" || p.verifyState === "not_found") return false;
+  if (p.verifyState === "verified" || p.verifyState === "mismatch") return true;
+  if (p.externalUrl) return true;
+  const id = p.externalId ?? "";
+  if (p.externalId === void 0) return true;
+  return Boolean(id) && !id.startsWith("buffer:");
+}
+var within = (iso, range) => {
+  if (!iso) return false;
+  const t = Date.parse(iso);
+  return t >= Date.parse(range.start) && t < Date.parse(range.end);
+};
+function robCapState(opts) {
+  const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === opts.network);
+  if (!rule) return null;
+  const range = etWeekRange(opts.at);
+  const same = opts.posts.filter((p) => p.network === opts.network && !(opts.excludeId && p.id === opts.excludeId));
+  const published = same.filter((p) => countsAsPublished(p) && within(p.publishedAt, range));
+  const scheduled = same.filter(
+    (p) => (p.status === "scheduled" || p.status === "publishing") && within(p.scheduledAt, range)
+  );
+  let cap = rule.weeklyCap;
+  let pub = published.length;
+  let sch = scheduled.length;
+  let label = rule.label;
+  if (opts.network === "youtube" && (opts.format === "short" || opts.format === "long")) {
+    const sub = opts.format === "short" ? rule.shortsCap ?? rule.weeklyCap : rule.longCap ?? rule.weeklyCap;
+    const subPub = published.filter((p) => p.format === opts.format).length;
+    const subSch = scheduled.filter((p) => p.format === opts.format).length;
+    if (sub - subPub < cap - pub) {
+      cap = sub;
+      pub = subPub;
+      sch = subSch;
+      label = opts.format === "short" ? "YouTube Shorts" : "YouTube long video";
+    }
+  }
+  return {
+    label,
+    cap,
+    published: pub,
+    scheduled: sch,
+    atCap: pub >= cap,
+    overWithScheduled: pub + sch + 1 > cap,
+    summary: `${label}: ${pub} published, ${sch} scheduled this week, cap ${cap}`
+  };
+}
+function robCapWarning(state) {
+  if (!state || !state.overWithScheduled) return null;
+  return `${state.summary}. This post would go past the cap. It only sends if the cap has room at send time, or with Override cap.`;
+}
+function robSendCapReason(state, override) {
+  if (!state || !state.atCap || override) return null;
+  return `Weekly cap reached (${state.published} published). ${state.summary}.`;
+}
+var ROB_OVERRIDE_NOTE_MIN = 10;
+function robRepublishWhy(p, now = /* @__PURE__ */ new Date()) {
+  if (p.status === "failed") return "failed";
+  if (p.status === "scheduled" && Date.parse(p.scheduledAt) <= now.getTime()) return "overdue";
+  if (p.status !== "published") return null;
+  if (p.verifyState === "no_link" || p.verifyState === "not_found") return "not_live";
+  if (p.verifyState === "verified" || p.verifyState === "mismatch") return null;
+  const id = p.externalId ?? "";
+  if (p.externalId !== void 0 && (!id || id === "manual") && !p.externalUrl) return "no_link";
+  return null;
+}
+function robPublishNowCheck(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const p = opts.post;
+  const why = robRepublishWhy(p, now);
+  if (!why) {
+    return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
+  }
+  if (!opts.reason.trim()) return { ok: false, error: "Add a reason for publishing now." };
+  if (!p.approvedBy) return { ok: false, error: "Approve this post first (with a review note), then publish it." };
+  if (p.format !== "image" && referralVideoQuietHours(now)) {
+    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+  }
+  const note = (opts.overrideNote || "").trim();
+  if (opts.overrideNote !== void 0 && note.length < ROB_OVERRIDE_NOTE_MIN) {
+    return { ok: false, error: `Override cap needs a note of at least ${ROB_OVERRIDE_NOTE_MIN} characters.` };
+  }
+  const override = note.length >= ROB_OVERRIDE_NOTE_MIN;
+  const capped = robSendCapReason(opts.capState, override);
+  if (capped) return { ok: false, error: `${capped} Use Override cap with a note to send it anyway.`, capReached: true };
+  return why === "no_link" || why === "not_live" ? { ok: true, override, rollbackFirst: true } : { ok: true, override };
+}
+function robQueueState(p, now = /* @__PURE__ */ new Date()) {
+  if (p.status === "scheduled" && Date.parse(p.scheduledAt) <= now.getTime()) return "overdue";
+  return p.status || "held";
+}
+function robLateBy(scheduledAt, now = /* @__PURE__ */ new Date()) {
+  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(scheduledAt)) / 6e4));
+  if (mins < 60) return `${mins}m late`;
+  const h = Math.floor(mins / 60);
+  if (h < 48) return `${h}h ${mins % 60}m late`;
+  return `${Math.floor(h / 24)}d late`;
+}
+
+// src/rob-content-source.ts
+var ROB_CONTENT_SOURCES = ["referral", "ugc"];
+var ROB_SOURCE_LABEL = { referral: "Referral", ugc: "UGC" };
+function readContentSource(raw) {
+  const v = String(raw ?? "").trim().toLowerCase();
+  if (v === "referral" || v === "referrals") return "referral";
+  if (v === "ugc") return "ugc";
+  return null;
+}
+var UGC_INVITE_URLS = new Set(
+  Object.entries(ROB_REFERRAL_ASSETS).filter(([id]) => isRobUgcAsset(id)).map(([, spec]) => spec.url)
+);
+function isRobUgcInviteUrl(url) {
+  return UGC_INVITE_URLS.has(String(url || ""));
+}
+function ugcAssetForUrl(url) {
+  return Object.entries(ROB_REFERRAL_ASSETS).find(([id, spec]) => isRobUgcAsset(id) && spec.url === url)?.[0];
+}
+function robPostSource(p) {
+  const stored = readContentSource(p.contentSource);
+  if (stored) return stored;
+  if (isRobUgcInviteUrl(p.linkUrl || "")) return "ugc";
+  if ((p.sourceRef || "").startsWith("fill-ugc-")) return "ugc";
+  return "referral";
+}
+function filterBySource(posts, filter) {
+  if (filter === "all") return [...posts];
+  return posts.filter((p) => robPostSource(p) === filter);
+}
+function captionLinks(text) {
+  return text.match(/https?:\/\/[^\s)]+/gi) || [];
+}
+function robSourceCopyProblems(text, opts) {
+  const linkUrl = String(opts.linkUrl || "");
+  if (opts.source === "referral") {
+    const ugcLink = isRobUgcInviteUrl(linkUrl);
+    const problems2 = referralCopyProblems(text, { ugc: ugcLink });
+    const partnerLink = /micro1\.ai|mercor\.com/i.test(linkUrl) || /https?:\/\/[^\s]*(micro1\.ai|mercor\.com)/i.test(text);
+    if (partnerLink && !partnerDisclosed(text) && ugcDisclosed(text)) {
+      problems2.unshift(`A micro1 or Mercor post carries the partner line, not the UGC disclosure: ${ROB_REFERRALS_DISCLOSURE}`);
+    }
+    return problems2;
+  }
+  const problems = [];
+  const links = captionLinks(text);
+  const hasLink = Boolean(linkUrl) || links.length > 0;
+  if (linkUrl && !isRobUgcInviteUrl(linkUrl)) {
+    problems.push("UGC posts link only to the saved SideShift or Launchpoint invite.");
+  }
+  const foreign = links.filter((l) => !isRobUgcInviteUrl(l.replace(/[.,;:!?]+$/, "")));
+  if (foreign.some((l) => /micro1\.ai|mercor\.com/i.test(l))) {
+    problems.push("Do not add a micro1 or Mercor link to a UGC post.");
+  } else if (foreign.some((l) => /sideshift\.app|launchpoint\.sh/i.test(l))) {
+    problems.push("Use the SideShift or Launchpoint invite exactly as stored, with no changes or tracking.");
+  }
+  if (partnerDisclosed(text)) problems.push("Never use the micro1/Mercor disclosure on a UGC post.");
+  if (hasLink) {
+    if (!ugcDisclosed(text)) problems.push(`Add the UGC disclosure, for example: ${ROB_REFERRALS_UGC_DISCLOSURE}`);
+  } else if (referralDisclosed(text)) {
+    problems.push("No referral disclosure on a UGC post without a link. Remove it, or add the invite link.");
+  }
+  return [...problems, ...referralCopyRules(text)];
+}
+
+// src/rob-media-limits.ts
+var ROB_MEDIA_PATH = "/api/rob-media/";
+var ROB_MEDIA_PART_BYTES = 35e5;
+var ROB_MEDIA_MAX_VIDEO_BYTES = 2e8;
+var ROB_MEDIA_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+var ROB_MEDIA_MAX_COVER_BYTES = 2e6;
+var ROB_SHORT_MAX_SECONDS = 60;
+function robMediaLabel(url) {
+  const name = url.split(/[?#]/)[0].split("/").pop() || "";
+  const m = /^[a-f0-9]{32}-(\d+)x(\d+)-(\d+)-(\d+)\.(png|jpg|mp4)$/.exec(name);
+  if (!m) return { video: /\.(mp4|mov|webm)$/i.test(name), detail: "" };
+  const video = m[5] === "mp4";
+  const length = video ? `, ${(Number(m[3]) / 1e3).toFixed(1)}s` : "";
+  return { video, detail: `${m[1]}x${m[2]}${length}, ${(Number(m[4]) / 1e6).toFixed(1)} MB` };
+}
+
+// src/rob-media.ts
+import { imageSizeFromBytes } from "@hskrg/social";
+function boxes(buf, start, end) {
+  const out = [];
+  let at = start;
+  while (at + 8 <= end) {
+    let size = buf.readUInt32BE(at);
+    const type = buf.toString("latin1", at + 4, at + 8);
+    let header = 8;
+    if (size === 1) {
+      if (at + 16 > end) break;
+      size = Number(buf.readBigUInt64BE(at + 8));
+      header = 16;
+    } else if (size === 0) {
+      size = end - at;
+    }
+    if (size < header || at + size > end) break;
+    out.push({ type, start: at + header, end: at + size });
+    at += size;
+  }
+  return out;
+}
+function codedSize(buf, trak) {
+  let level = trak;
+  for (const type of ["mdia", "minf", "stbl", "stsd"]) {
+    level = boxes(buf, level.start, level.end).find((b) => b.type === type);
+    if (!level) return null;
+  }
+  const entry = boxes(buf, level.start + 8, level.end)[0];
+  if (!entry || entry.end - entry.start < 28) return null;
+  const width = buf.readUInt16BE(entry.start + 24);
+  const height = buf.readUInt16BE(entry.start + 26);
+  const pasp = entry.end - entry.start > 78 ? boxes(buf, entry.start + 78, entry.end).find((b) => b.type === "pasp") : void 0;
+  let sar = 1;
+  if (pasp && pasp.end - pasp.start >= 8) {
+    const h = buf.readUInt32BE(pasp.start);
+    const v = buf.readUInt32BE(pasp.start + 4);
+    if (h > 0 && v > 0) sar = h / v;
+  }
+  return width && height ? { width, height, sar } : null;
+}
+function mp4Info(buf) {
+  const top = boxes(buf, 0, buf.length);
+  const ftyp = top.find((b) => b.type === "ftyp");
+  if (!ftyp || buf.toString("latin1", ftyp.start, ftyp.start + 4) === "qt  ") return null;
+  const moov = top.find((b) => b.type === "moov");
+  if (!moov) return null;
+  const inside = boxes(buf, moov.start, moov.end);
+  const mvhd = inside.find((b) => b.type === "mvhd");
+  if (!mvhd) return null;
+  const v1 = buf[mvhd.start] === 1;
+  const timescale = buf.readUInt32BE(mvhd.start + (v1 ? 20 : 12));
+  const duration = v1 ? Number(buf.readBigUInt64BE(mvhd.start + 24)) : buf.readUInt32BE(mvhd.start + 16);
+  if (!timescale || !duration) return null;
+  for (const trak of inside.filter((b) => b.type === "trak")) {
+    const tkhd = boxes(buf, trak.start, trak.end).find((b) => b.type === "tkhd");
+    if (!tkhd) continue;
+    const long = buf[tkhd.start] === 1;
+    const matrix = tkhd.start + (long ? 52 : 40);
+    let width = buf.readUInt32BE(matrix + 36) / 65536;
+    let height = buf.readUInt32BE(matrix + 40) / 65536;
+    if (!width || !height) continue;
+    const rotated = buf.readInt32BE(matrix) === 0 && buf.readInt32BE(matrix + 4) !== 0;
+    if (rotated) [width, height] = [height, width];
+    const coded = codedSize(buf, trak);
+    if (coded) {
+      const [cw, ch] = rotated ? [coded.height, coded.width] : [coded.width, coded.height];
+      if (Math.abs(cw - width) <= 1 && Math.abs(ch - height) <= 1) [width, height] = [cw, ch];
+    }
+    return {
+      width: Math.round(width),
+      height: Math.round(height),
+      durationMs: Math.round(duration / timescale * 1e3),
+      sar: coded?.sar ?? 1,
+      ...coded ? { codedWidth: coded.width, codedHeight: coded.height } : {}
+    };
+  }
+  return null;
+}
+function inspectRobMedia(buf) {
+  const image = imageSizeFromBytes(buf);
+  if (image) {
+    if (image.mime !== "image/png" && image.mime !== "image/jpeg") return null;
+    return { kind: "image", mime: image.mime, width: image.width, height: image.height, durationMs: 0, bytes: buf.length };
+  }
+  const video = mp4Info(buf);
+  return video ? { kind: "video", mime: "video/mp4", ...video, bytes: buf.length } : null;
+}
+function megabytes(n) {
+  return `${Math.round(n / 1e5) / 10} MB`;
+}
+function robConformTarget(network, format, role) {
+  if (role === "cover") {
+    if (format === "short" && (network === "youtube" || network === "tiktok" || network === "instagram" || network === "facebook")) {
+      return { kind: "image", width: 1080, height: 1920, label: `${network === "tiktok" ? "TikTok" : "Shorts"} cover 9:16` };
+    }
+    if (format === "long" && network === "youtube") {
+      return { kind: "image", width: 1920, height: 1080, label: "YouTube thumbnail 16:9", accept: [{ width: 1280, height: 720 }] };
+    }
+    return null;
+  }
+  if (network === "linkedin" && format === "image") return { kind: "image", width: 1080, height: 1080, label: "LinkedIn image 1:1" };
+  if (network === "instagram" && format === "image") return { kind: "image", width: 1080, height: 1350, label: "Instagram image 4:5" };
+  if (network === "facebook" && format === "image") return { kind: "image", width: 1080, height: 1080, label: "Facebook image 1:1" };
+  if (format === "short" && (network === "instagram" || network === "facebook")) {
+    return { kind: "video", width: 1080, height: 1920, label: `${network === "instagram" ? "Instagram" : "Facebook"} Reel 9:16` };
+  }
+  if (format === "short" && (network === "youtube" || network === "tiktok")) {
+    return { kind: "video", width: 1080, height: 1920, label: `${network === "tiktok" ? "TikTok" : "YouTube Short"} 9:16` };
+  }
+  if (format === "long" && network === "youtube") {
+    return { kind: "video", width: 1920, height: 1080, label: "YouTube long video 16:9", accept: [{ width: 1280, height: 720 }] };
+  }
+  return null;
+}
+function robMediaProblem(network, format, info) {
+  if (network === "linkedin") {
+    if (format !== "image" || info.kind !== "image") return "LinkedIn takes one PNG or JPG image. Set the format to Image.";
+    if (info.width !== 1080 || info.height !== 1080) return `LinkedIn images must be exactly 1080x1080 (1:1). This one is ${info.width}x${info.height}.`;
+    if (info.bytes > ROB_MEDIA_MAX_IMAGE_BYTES) return `The image is ${megabytes(info.bytes)}. LinkedIn's limit is 5 MB.`;
+    return null;
+  }
+  if (network === "youtube" || network === "tiktok") {
+    if (format === "image" || info.kind !== "video") {
+      return `${network === "tiktok" ? "TikTok" : "YouTube"} takes one MP4 video. Set the format to Short${network === "youtube" ? " or Long video" : ""}.`;
+    }
+    if (network === "tiktok" && format !== "short") return "TikTok videos use the Short format.";
+    if (info.bytes > ROB_MEDIA_MAX_VIDEO_BYTES) return `The video is ${megabytes(info.bytes)}. The limit is 200 MB.`;
+    if (format === "short") {
+      if (info.width !== 1080 || info.height !== 1920) {
+        return `The video must be 1080x1920 (9:16). This one is ${info.width}x${info.height}.`;
+      }
+      if (info.sar && Math.abs(info.sar - 1) > 1e-6) {
+        return `The video must have square pixels (SAR 1:1). This one is SAR ${info.sar.toFixed(4)}.`;
+      }
+      if (info.durationMs >= ROB_SHORT_MAX_SECONDS * 1e3) {
+        return `The video must be under 60 seconds. This one is ${(info.durationMs / 1e3).toFixed(1)}s.`;
+      }
+    }
+    return null;
+  }
+  if (network === "instagram" || network === "facebook") {
+    const label = network === "instagram" ? "Instagram" : "Facebook";
+    if (format === "long") return `${label} posts on this desk are an image or a Reel (Short).`;
+    if (format === "image") {
+      if (info.kind !== "image") return `${label} image posts take one PNG or JPG. Set the format to Short for a Reel.`;
+      const [w, h] = network === "instagram" ? [1080, 1350] : [1080, 1080];
+      if (info.width !== w || info.height !== h) {
+        return `${label} images must be exactly ${w}x${h} (${network === "instagram" ? "4:5" : "1:1"}). This one is ${info.width}x${info.height}.`;
+      }
+      const cap = network === "instagram" ? 8 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (info.bytes > cap) return `The image is ${megabytes(info.bytes)}. ${label}'s limit is ${network === "instagram" ? 8 : 10} MB.`;
+      return null;
+    }
+    if (info.kind !== "video") return `${label} Reels take one MP4 video.`;
+    if (info.width !== 1080 || info.height !== 1920) return `Reels must be 1080x1920 (9:16). This one is ${info.width}x${info.height}.`;
+    if (info.sar && Math.abs(info.sar - 1) > 1e-6) return `The video must have square pixels (SAR 1:1). This one is SAR ${info.sar.toFixed(4)}.`;
+    if (info.durationMs >= ROB_SHORT_MAX_SECONDS * 1e3) {
+      return `The video must be under 60 seconds. This one is ${(info.durationMs / 1e3).toFixed(1)}s.`;
+    }
+    if (network === "instagram" && info.bytes > 300 * 1024 * 1024) return `The video is ${megabytes(info.bytes)}. Instagram Reels are limited to 300 MB.`;
+    return null;
+  }
+  return "Media upload is for LinkedIn, Facebook, Instagram, YouTube, and TikTok.";
+}
+function robCoverProblem(format, info) {
+  if (format === "image") return "A cover image goes with a video, not an image post.";
+  if (info.kind !== "image") return "The cover must be a PNG or JPG image.";
+  if (info.bytes > ROB_MEDIA_MAX_COVER_BYTES) return `The cover is ${megabytes(info.bytes)}. YouTube's limit is 2 MB.`;
+  return null;
+}
+var EXT = { "image/png": "png", "image/jpeg": "jpg", "video/mp4": "mp4" };
+var NAME_RE = /^[a-f0-9]{32}-(\d{1,5})x(\d{1,5})-(\d{1,9})-(\d{1,10})\.(png|jpg|mp4)$/;
+function robMediaName(id, info) {
+  return `${id}-${info.width}x${info.height}-${info.durationMs}-${info.bytes}.${EXT[info.mime]}`;
+}
+function parseRobMediaName(name) {
+  const m = NAME_RE.exec(name);
+  if (!m) return null;
+  const mime = m[5] === "mp4" ? "video/mp4" : m[5] === "png" ? "image/png" : "image/jpeg";
+  return {
+    kind: mime === "video/mp4" ? "video" : "image",
+    mime,
+    width: Number(m[1]),
+    height: Number(m[2]),
+    durationMs: Number(m[3]),
+    bytes: Number(m[4])
+  };
+}
+function robMediaNameFromUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.hostname !== "localhost") return null;
+    if (!u.pathname.startsWith(ROB_MEDIA_PATH) || u.search || u.hash) return null;
+    const name = u.pathname.slice(ROB_MEDIA_PATH.length);
+    return parseRobMediaName(name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+function describeRobMedia(info) {
+  const length = info.kind === "video" ? `, ${(info.durationMs / 1e3).toFixed(1)}s` : "";
+  return `${info.width}x${info.height}${length}, ${megabytes(info.bytes)}`;
+}
+function robAttachedMediaProblem(post) {
+  const check = (url, role) => {
+    const name = robMediaNameFromUrl(url);
+    if (!name) return `The ${role === "cover" ? "cover" : "media"} is not a file Staff checked. Upload or Find image again so it is conformed.`;
+    const info = parseRobMediaName(name);
+    const target = robConformTarget(post.network, post.format, role);
+    if (target) {
+      const exact = [{ width: target.width, height: target.height }, ...target.accept || []].some(
+        (s) => s.width === info.width && s.height === info.height
+      );
+      if (!exact) {
+        return `${target.label} must be exactly ${target.width}x${target.height}. The attached ${role} is ${info.width}x${info.height}. Upload it again so Staff conforms it.`;
+      }
+    }
+    return role === "cover" ? robCoverProblem(post.format, info) : robMediaProblem(post.network, post.format, info);
+  };
+  if (post.mediaUrls[0]) {
+    const problem = check(post.mediaUrls[0], "media");
+    if (problem) return problem;
+  }
+  if (post.coverUrl) return check(post.coverUrl, "cover");
+  return null;
+}
+
+// src/rob-unsplash.ts
+import {
+  mapUnsplashResults as sharedMap,
+  pickedUnsplashPhoto,
+  readImageCredit as sharedReadCredit,
+  unsplashUtm as sharedUtm,
+  withPhotoCredit as sharedWithCredit
+} from "@hskrg/social";
+import {
+  UNSPLASH_NOT_CONFIGURED,
+  unsplashCropUrl,
+  unsplashErrorMessage,
+  unsplashPhotoUrl,
+  unsplashSearchUrl
+} from "@hskrg/social";
+var UNSPLASH_UTM_SOURCE = "hskrg_staff";
+function robImageSpec(network, format, opts = {}) {
+  if (format === "image") {
+    if (network === "linkedin") return { role: "media", width: 1080, height: 1080, orientation: "squarish", label: "1:1 1080x1080" };
+    if (network === "instagram") {
+      return opts.instagramSquare ? { role: "media", width: 1080, height: 1080, orientation: "squarish", label: "1:1 1080x1080" } : { role: "media", width: 1080, height: 1350, orientation: "portrait", label: "4:5 1080x1350" };
+    }
+    return null;
+  }
+  if (format === "short" && (network === "youtube" || network === "tiktok")) {
+    return { role: "cover", width: 1080, height: 1920, orientation: "portrait", label: "9:16 1080x1920 cover" };
+  }
+  if (format === "long" && network === "youtube") {
+    return { role: "cover", width: 1280, height: 720, orientation: "landscape", label: "16:9 1280x720 thumbnail" };
+  }
+  return null;
+}
+function unsplashUtm(url) {
+  return sharedUtm(url, UNSPLASH_UTM_SOURCE);
+}
+function mapUnsplashResults(json) {
+  return sharedMap(json, UNSPLASH_UTM_SOURCE);
+}
+function pickedPhoto(json) {
+  return pickedUnsplashPhoto(json, UNSPLASH_UTM_SOURCE);
+}
+function readImageCredit(value) {
+  return sharedReadCredit(value);
+}
+function withPhotoCredit(caption, credit, add) {
+  return sharedWithCredit(caption, credit, add);
+}
+
+// src/pool-verify-rows.ts
+var PROGRAMS = ["defunct-company", "enterprise", "video-data", "expert"];
+var POOL_PROGRAM = {
+  defunct_data: "defunct-company",
+  enterprise_data: "enterprise",
+  video_data: "video-data"
+};
+var MAX_VERIFY_ROWS = 50;
+function verifyProgramFor(p) {
+  if (p.poolType === "expert") return "expert";
+  if (POOL_PROGRAM[p.program]) return POOL_PROGRAM[p.program];
+  return PROGRAMS.includes(p.program) ? p.program : null;
+}
+function toDiscoveryRows(prospects) {
+  const rows = [];
+  const skipped = [];
+  for (const p of prospects.slice(0, MAX_VERIFY_ROWS)) {
+    const program = verifyProgramFor(p);
+    if (!program) {
+      skipped.push(p);
+      continue;
+    }
+    const person = p.contactName.trim() ? { name: p.contactName.trim(), title: p.contactTitle.trim() } : null;
+    rows.push({
+      id: p.id,
+      program,
+      candidates: person ? [person] : [],
+      expert: program === "expert" && person ? person : void 0,
+      email: p.email,
+      sourceUrl: p.emailSourceUrl.trim() || null,
+      // A row saved as deduced (guessed or unsourced) stays deduced on every re-check (PLAT-537).
+      guessed: p.emailVerificationStatus === "deduced"
+    });
+  }
+  return { rows, skipped };
+}
+
+// src/rob-desk-log.ts
+import { deskStep } from "@hskrg/social";
+function robReferralsDeskInput(step, post, opts) {
+  return deskStep("referrals", step, {
+    brand: "Rob Referrals",
+    workspaceId: ROB_REFERRALS_WORKSPACE,
+    objectId: post.id,
+    channel: post.network,
+    actor: opts.actor,
+    request: opts.request ?? `${step[0].toUpperCase()}${step.slice(1)} ${post.network} post${post.scheduledAt ? ` for ${post.scheduledAt}` : ""}`,
+    reason: opts.reason,
+    of: opts.of,
+    platformPostId: post.externalId || "",
+    meta: opts.meta
+  });
+}
+function robReferralsCancelInput(post, opts) {
+  return {
+    ...robReferralsDeskInput("scheduled", post, { actor: opts.actor }),
+    action: "note",
+    outcome: "info",
+    request: `Cancelled by ${opts.actor}${opts.note ? `: ${opts.note.slice(0, 300)}` : ""}`,
+    meta: { step: "cancelled" }
+  };
+}
+function robFillObjectId(network) {
+  return `rob-fill:${network || "all"}`;
+}
+function robFillDeskInputs(opts) {
+  const base = { brand: "Rob Referrals", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
+  const out = opts.skipped.map(
+    (s) => deskStep("fill", "skipped", {
+      ...base,
+      objectId: robFillObjectId(s.slot.network),
+      channel: s.slot.network,
+      request: `Fill (${opts.mode}) skipped the ${s.slot.network} ${s.slot.format} slot for ${s.slot.scheduledAt}`,
+      reason: s.reason,
+      of: "drafted",
+      meta: { mode: opts.mode, format: s.slot.format, scheduledAt: s.slot.scheduledAt }
+    })
+  );
+  const skippedNets = new Set(opts.skipped.map((s) => s.slot.network));
+  for (const network of opts.networks) {
+    if (skippedNets.has(network)) continue;
+    const mine = opts.drafted.filter((d) => d.network === network);
+    out.push(
+      deskStep("fill", "drafted", {
+        ...base,
+        objectId: robFillObjectId(network),
+        channel: network,
+        request: `Fill (${opts.mode}) wrote ${mine.length} held ${network} draft${mine.length === 1 ? "" : "s"}`,
+        meta: {
+          mode: opts.mode,
+          drafts: mine.length,
+          referral: mine.filter((d) => d.source === "referral").length,
+          ugc: mine.filter((d) => d.source === "ugc").length
+        }
+      })
+    );
+  }
+  if (!opts.skipped.length) {
+    out.push(
+      deskStep("fill", "drafted", {
+        ...base,
+        objectId: robFillObjectId(""),
+        request: `Fill (${opts.mode}) ran cleanly: ${opts.drafted.length} held draft${opts.drafted.length === 1 ? "" : "s"}`,
+        meta: { mode: opts.mode, drafts: opts.drafted.length }
+      })
+    );
+  }
+  return out;
+}
+function robFillBlockedInput(opts) {
+  return deskStep("fill", "skipped", {
+    brand: "Rob Referrals",
+    workspaceId: ROB_REFERRALS_WORKSPACE,
+    actor: opts.actor,
+    objectId: robFillObjectId(""),
+    request: `Fill (${opts.mode}) wrote nothing`,
+    reason: opts.reason,
+    of: "drafted",
+    meta: { mode: opts.mode }
+  });
+}
+function robPoolContactsDeskInput(opts) {
+  const summary = Object.entries(opts.counts).map(([k, n]) => `${n} ${k}`).join(", ") || "none";
+  const what = opts.kind === "add" ? "Added or updated" : "Verified and saved";
+  return {
+    desk: "referrals",
+    action: "note",
+    outcome: "info",
+    brand: "Rob Referrals",
+    workspaceId: ROB_REFERRALS_WORKSPACE,
+    objectId: `rob-pool:${opts.kind}`,
+    actor: opts.actor,
+    request: `${what} ${opts.ids.length} pool email${opts.ids.length === 1 ? "" : "s"} (${summary})${opts.errors ? `; ${opts.errors} not saved` : ""}`,
+    meta: { step: `pool_${opts.kind}`, counts: opts.counts, ids: opts.ids.slice(0, 200), errors: opts.errors }
+  };
+}
+
+// src/rob-native-connect.ts
+import {
+  LINKEDIN_HSKRGCO_SCOPES,
+  OAUTH_STATE_TTL_MS,
+  resolveAppCredentials,
+  safeReturnPath,
+  signState,
+  verifyState,
+  youtubeConnectScopes
+} from "@hskrg/social";
+var ROB_DESK_RETURN = "/staff?view=referrals";
+var ALLOWED_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com"]);
+function robConnectHostAllowed(host, env = process.env) {
+  const h = host.trim().toLowerCase().split(":")[0];
+  if (ALLOWED_HOSTS.has(h)) return true;
+  return env.NODE_ENV !== "production" && (h === "localhost" || h === "127.0.0.1");
+}
+var ROB_STATE_SECRET_ENV_NAMES = [
+  "STAFF_TOKEN_SECRET",
+  "ACCOUNT_SESSION_SECRET",
+  "HSKRG_GBP_CONNECT_SECRET",
+  "CRON_SECRET"
+];
+function robStateSecret(env = process.env) {
+  for (const name of ROB_STATE_SECRET_ENV_NAMES) {
+    const v = env[name]?.trim();
+    if (v) return v;
+  }
+  return "";
+}
+function robEnvState(name, env = process.env) {
+  const v = env[name];
+  if (v === void 0) return "missing";
+  return v.trim() ? "present" : "empty";
+}
+var CHANNEL_ENV = {
+  linkedin: { id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET", label: "LinkedIn" },
+  youtube: { id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET", label: "YouTube" }
+};
+function robConnectEnvReport(env = process.env) {
+  const vars = {};
+  for (const c of Object.values(CHANNEL_ENV)) {
+    vars[c.id] = robEnvState(c.id, env) === "present";
+    vars[c.secret] = robEnvState(c.secret, env) === "present";
+  }
+  for (const name of ROB_STATE_SECRET_ENV_NAMES) vars[name] = robEnvState(name, env) === "present";
+  return { vars, stateSecretPresent: Boolean(robStateSecret(env)) };
+}
+function robConnectConfigProblem(channel, env = process.env) {
+  const c = CHANNEL_ENV[channel];
+  const problems = [];
+  for (const name of [c.id, c.secret]) {
+    const st = robEnvState(name, env);
+    if (st !== "present") problems.push(`${name} is ${st === "missing" ? "not set" : "set but empty"}`);
+  }
+  if (problems.length) return `${c.label} app credentials are not usable on this deploy: ${problems.join("; ")}.`;
+  if (!robStateSecret(env)) {
+    const states = ROB_STATE_SECRET_ENV_NAMES.map((n) => `${n} ${robEnvState(n, env) === "missing" ? "not set" : "empty"}`);
+    return `${c.label} client credentials are present, but no connect-state signing secret is available (${states.join(", ")}).`;
+  }
+  return null;
+}
+function robCallbackUri(channel, origin) {
+  return `${origin}/api/staff/social/oauth/${channel}/callback`;
+}
+function robLinkedInScopes() {
+  return LINKEDIN_HSKRGCO_SCOPES;
+}
+function robYouTubeScopes(env = process.env) {
+  return youtubeConnectScopes(env);
+}
+function robAppCredentials(channel, env = process.env) {
+  return resolveAppCredentials(channel === "linkedin" ? "linkedin_main" : "google_youtube", env);
+}
+function signRobConnectState(input, secret, now = Date.now()) {
+  const state = {
+    kind: "rob-native",
+    channel: input.channel,
+    workspace: ROB_REFERRALS_WORKSPACE,
+    email: input.email.trim().toLowerCase(),
+    host: input.host.trim().toLowerCase().split(":")[0],
+    returnPath: safeReturnPath(input.returnPath, ROB_DESK_RETURN)
+  };
+  return signState(state, secret, now, OAUTH_STATE_TTL_MS);
+}
+function checkRobConnectState(opts) {
+  if (!opts.sessionEmail) return { ok: false, reason: "signed_out" };
+  const state = verifyState(opts.token, opts.secret, opts.now);
+  if (!state || state.kind !== "rob-native" || state.channel !== opts.channel || state.workspace !== ROB_REFERRALS_WORKSPACE) {
+    return { ok: false, reason: "invalid_state" };
+  }
+  const host = opts.host.trim().toLowerCase().split(":")[0];
+  if (!robConnectHostAllowed(host) || state.host !== host) return { ok: false, reason: "wrong_host" };
+  if (state.email !== opts.sessionEmail.trim().toLowerCase()) return { ok: false, reason: "wrong_user" };
+  return { ok: true, state };
+}
+function robDeskUrl(origin, returnPath, params) {
+  const url = new URL(safeReturnPath(returnPath, ROB_DESK_RETURN), origin);
+  if (!url.searchParams.has("view")) url.searchParams.set("view", "referrals");
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  return url;
+}
+
+// src/importers/types.ts
+var CONTACT_UA = "hskrg-rob-referrals/1.0 (+https://hskrg.com; ops@hskrg.com)";
+function angleFor(cluster) {
+  return `Your public work in ${cluster.replace(/_/g, " ")} looks like a fit for expert review work.`;
+}
+var str = (v) => typeof v === "string" ? v.trim() : "";
+var SAM_KEY_ENVS = ["SAM_GOV_API_KEY", "SAM_API_KEY"];
+var samApiKey = (env) => readEnvAny(env, SAM_KEY_ENVS);
+
+// src/importers/edgar-counsel.ts
+var API = "https://efts.sec.gov/LATEST/search-index";
+var EDGAR_QUERIES = [
+  { cluster: "isda_derivatives", q: '"ISDA Master Agreement" "general counsel"' },
+  { cluster: "investment_funds", q: '"investment adviser" "chief legal officer"' },
+  { cluster: "general_counsel", q: '"General Counsel" "corporate secretary"' },
+  { cluster: "saas_contracts", q: '"software as a service" "general counsel"' }
+];
+var edgarCounsel = {
+  source: { id: "edgar-counsel", band: "legal" },
+  async run({ fetchJson, perQuery }) {
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const { cluster, q } of EDGAR_QUERIES) {
+      const data = await fetchJson(`${API}?q=${encodeURIComponent(q)}&forms=10-K,N-1A,ADV`, {
+        headers: { "user-agent": CONTACT_UA }
+      });
+      for (const h of (data?.hits?.hits ?? []).slice(0, perQuery)) {
+        const names = h._source?.display_names ?? [];
+        const ciks = h._source?.ciks ?? [];
+        const name = str(names[0]);
+        if (!name || !ciks[0] || seen.has(`${cluster}:${ciks[0]}`)) continue;
+        seen.add(`${cluster}:${ciks[0]}`);
+        out.push({
+          skillCluster: cluster,
+          payoutTier: clusterTier(cluster),
+          companyName: name,
+          role: "Legal team",
+          sourceUrl: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ciks[0]}`,
+          sourceTag: "edgar-counsel",
+          outreachAngle: angleFor(cluster)
+        });
+      }
+    }
+    return out;
+  }
+};
+
+// src/importers/openalex.ts
+var API2 = "https://api.openalex.org";
+var OPENALEX_QUERIES = [
+  { cluster: "senior_researcher", q: "distinguished professor" },
+  { cluster: "education_assessment", q: "educational assessment learning measurement" },
+  { cluster: "aerospace_cnc", q: "aerospace CNC machining" }
+];
+var openalex = {
+  source: { id: "openalex", band: "research" },
+  async run({ fetchJson, env, perQuery }) {
+    const mailto = encodeURIComponent(env.OPENALEX_MAILTO || "ops@hskrg.com");
+    const out = [];
+    for (const { cluster, q } of OPENALEX_QUERIES) {
+      const url = `${API2}/authors?search=${encodeURIComponent(q)}&filter=cited_by_count:%3E1000&sort=cited_by_count:desc&per-page=${perQuery}&mailto=${mailto}`;
+      const data = await fetchJson(url, { headers: { "user-agent": CONTACT_UA } });
+      for (const a of data?.results ?? []) {
+        const name = str(a.display_name);
+        const id = str(a.id);
+        if (!name || !id) continue;
+        const inst = a.last_known_institutions?.[0];
+        out.push({
+          skillCluster: cluster,
+          payoutTier: clusterTier(cluster),
+          companyName: name,
+          role: "Researcher",
+          organization: str(inst?.display_name),
+          sourceUrl: id,
+          sourceTag: "openalex",
+          outreachAngle: angleFor(cluster)
+        });
+      }
+    }
+    return out;
+  }
+};
+
+// src/importers/orcid.ts
+var API3 = "https://pub.orcid.org/v3.0/expanded-search/";
+var ORCID_QUERIES = [
+  { cluster: "education_assessment", q: 'keyword:"educational assessment"' },
+  { cluster: "senior_researcher", q: 'keyword:"principal investigator"' }
+];
+var orcid = {
+  source: { id: "orcid", band: "research" },
+  async run({ fetchJson, perQuery }) {
+    const out = [];
+    for (const { cluster, q } of ORCID_QUERIES) {
+      const url = `${API3}?q=${encodeURIComponent(q)}&rows=${perQuery}`;
+      const data = await fetchJson(url, { headers: { accept: "application/json", "user-agent": CONTACT_UA } });
+      for (const r of data?.["expanded-result"] ?? []) {
+        const id = str(r["orcid-id"]);
+        const name = `${str(r["given-names"])} ${str(r["family-names"])}`.trim();
+        if (!id || !name) continue;
+        const inst = r["institution-name"]?.[0];
+        out.push({
+          skillCluster: cluster,
+          payoutTier: clusterTier(cluster),
+          companyName: name,
+          role: "Researcher",
+          organization: str(inst),
+          sourceUrl: `https://orcid.org/${id}`,
+          sourceTag: "orcid",
+          outreachAngle: angleFor(cluster)
+        });
+      }
+    }
+    return out;
+  }
+};
+
+// src/importers/public-directories.ts
+var BLOCKED_DIRECTORIES = [
+  { id: "state-bar-directories", band: "legal", blocked: "no documented bulk API; terms forbid harvesting or login required. Confirm per state before enabling" },
+  { id: "law-firm-team-pages", band: "legal", blocked: "only crawlable when robots/terms allow; needs a per-site check" },
+  { id: "veteran-federal-association-portals", band: "federal", blocked: "membership portals and logins" },
+  { id: "think-tank-rosters", band: "federal", blocked: "no public dump or API confirmed" },
+  { id: "aerospace-cad-trade-rosters", band: "research", blocked: "no freely downloadable or API-backed roster confirmed" }
+];
+var publicDirectories = BLOCKED_DIRECTORIES.map((source) => ({ source, run: async () => [] }));
+
+// src/importers/sam-federal.ts
+var API4 = "https://api.sam.gov/entity-information/v3/entities";
+var samFederal = {
+  source: { id: "sam-federal", band: "federal", requiresEnv: SAM_KEY_ENVS },
+  async run({ fetchJson, env, perQuery }) {
+    const key = encodeURIComponent(samApiKey(env));
+    const url = `${API4}?api_key=${key}&registrationStatus=A&primaryNaicsCode=541611&samRegistered=Yes&page=0&size=${Math.min(perQuery, 10)}`;
+    const data = await fetchJson(url, { headers: { "user-agent": CONTACT_UA } });
+    const out = [];
+    for (const e of data?.entityData ?? []) {
+      const reg = e.entityRegistration ?? {};
+      const name = str(reg.legalBusinessName);
+      const uei = str(reg.ueiSAM);
+      if (!name || !uei) continue;
+      out.push({
+        skillCluster: "federal_procurement",
+        payoutTier: clusterTier("federal_procurement"),
+        companyName: name,
+        role: "Federal contractor",
+        sourceUrl: `https://sam.gov/entity/${uei}`,
+        sourceTag: "sam-federal",
+        outreachAngle: angleFor("federal_procurement")
+      });
+    }
+    return out;
+  }
+};
+
+// src/importers/index.ts
+var SPECIALIST_IMPORTERS = [edgarCounsel, samFederal, openalex, orcid, ...publicDirectories];
+async function runExpertImporters(opts) {
+  const bucket = opts.bucket ?? "specialists";
+  if (bucket === "volume") {
+    const reason = opts.volumeOptIn ? "no volume importers are implemented" : "volume bucket is off by default";
+    return { rows: [], reports: [{ id: "volume", status: "skipped", reason }], dropped: 0 };
+  }
+  const { run, reports } = planSources(
+    SPECIALIST_IMPORTERS.map((i) => i.source),
+    opts.band ?? "all",
+    opts.env
+  );
+  const byId = new Map(SPECIALIST_IMPORTERS.map((i) => [i.source.id, i]));
+  const collected = [];
+  for (const s of run) {
+    try {
+      collected.push(
+        ...await byId.get(s.id).run({ fetchJson: opts.fetchJson, env: opts.env, perQuery: opts.perQuery ?? 25 })
+      );
+    } catch (e) {
+      const r = reports.find((x) => x.id === s.id);
+      r.status = "skipped";
+      r.reason = `error: ${e instanceof Error ? e.message : "unknown"}`;
+    }
+  }
+  const { kept, dropped } = admitExperts(collected, { bucket: "specialists" });
+  return { rows: opts.limit ? kept.slice(0, opts.limit) : kept, reports, dropped: dropped.length };
+}
+
+// src/importers/company-rules.ts
+var HEADCOUNT_FLOOR = { defunct_data: 30, enterprise_data: 30, video_data: 3 };
+var BLOCKED_COUNTRIES = ["DE", "NL"];
+var WESTERN_COUNTRIES = [
+  "US",
+  "CA",
+  "GB",
+  "IE",
+  "AU",
+  "NZ",
+  "FR",
+  "ES",
+  "IT",
+  "PT",
+  "BE",
+  "AT",
+  "CH",
+  "LU",
+  "SE",
+  "NO",
+  "DK",
+  "FI",
+  "IS"
+];
+var PHYSICAL_WORK_NAICS_PREFIXES = ["23", "31", "32", "33", "42", "44", "45", "48", "49", "56", "62", "72", "81"];
+function admitCompany(c) {
+  if (!c.companyName.trim() || !c.sourceUrl.trim()) return { ok: false, reason: "missing name or source URL" };
+  const country = (c.country || "").trim().toUpperCase();
+  if (BLOCKED_COUNTRIES.includes(country)) return { ok: false, reason: `country ${country} is never emailed` };
+  if (country === "GB" && c.soleTrader) return { ok: false, reason: "UK sole trader" };
+  if (c.program === "defunct_data" && c.status !== "defunct") return { ok: false, reason: "defunct program needs a closed entity" };
+  if (c.program !== "defunct_data" && c.status !== "active") return { ok: false, reason: "program needs an active company" };
+  if (c.program === "enterprise_data" && country && !WESTERN_COUNTRIES.includes(country)) {
+    return { ok: false, reason: `country ${country} is outside US and Western markets` };
+  }
+  if (c.program === "video_data" && c.naics && !PHYSICAL_WORK_NAICS_PREFIXES.some((p) => c.naics.startsWith(p))) {
+    return { ok: false, reason: `NAICS ${c.naics} is not hands-on physical work` };
+  }
+  if (c.headcount != null && c.headcount < HEADCOUNT_FLOOR[c.program]) {
+    return { ok: false, reason: `headcount ${c.headcount} under ${HEADCOUNT_FLOOR[c.program]}` };
+  }
+  return { ok: true };
+}
+var ANGLE = {
+  defunct_data: "Records and process documentation from a company that has closed can still be put to use through a data partnership.",
+  enterprise_data: "Process and documentation heavy operations can contribute to a data partnership.",
+  video_data: "Day-to-day hands-on work can be recorded as footage for a data collection partnership."
+};
+function toPoolInput(c) {
+  const hasContact = Boolean(c.contactName?.trim() || c.contactTitle?.trim());
+  return {
+    poolType: "company",
+    program: c.program,
+    companyName: c.companyName.trim(),
+    companyStatus: c.status,
+    estimatedHeadcount: c.headcount != null ? `${c.headcount}+` : "unverified",
+    location: c.location || "",
+    country: (c.country || "").toUpperCase(),
+    soleTrader: Boolean(c.soleTrader),
+    contactName: c.contactName || "",
+    contactTitle: c.contactTitle || "",
+    status: hasContact ? "contact_mapped" : "sourced",
+    source: c.sourceTag,
+    sourceUrl: c.sourceUrl,
+    sourceTag: c.sourceTag,
+    outreachAngle: ANGLE[c.program]
+  };
+}
+
+// src/importers/company-sources.ts
+var obj = (v) => v && typeof v === "object" ? v : {};
+var arr = (v) => Array.isArray(v) ? v : [];
+var hdr = { headers: { "user-agent": CONTACT_UA } };
+var OC = "https://api.opencorporates.com/v0.4/companies/search";
+function ocRows(data, program, status, cap) {
+  const out = [];
+  for (const item of arr(obj(obj(data).results).companies).slice(0, cap)) {
+    const c = obj(obj(item).company);
+    const name = str(c.name);
+    const url = str(c.opencorporates_url);
+    const jur = str(c.jurisdiction_code).toLowerCase();
+    if (!name || !url) continue;
+    out.push({
+      program,
+      companyName: name,
+      status,
+      location: str(c.registered_address_in_full),
+      country: jur.split("_")[0].toUpperCase(),
+      contactTitle: "Registered officer (see source)",
+      sourceUrl: url,
+      sourceTag: "opencorporates"
+    });
+  }
+  return out;
+}
+var openCorporates = {
+  id: "opencorporates",
+  programs: ["defunct_data", "video_data"],
+  async run({ fetchJson, env, perQuery }) {
+    const tok = env.OPENCORPORATES_API_KEY ? `&api_token=${encodeURIComponent(env.OPENCORPORATES_API_KEY)}` : "";
+    const n = Math.min(perQuery, 30);
+    const dissolved = await fetchJson(`${OC}?q=&inactive=true&current_status=Dissolved&country_code=us&per_page=${n}${tok}`, hdr);
+    const active = await fetchJson(`${OC}?q=contractor&inactive=false&country_code=us&per_page=${n}${tok}`, hdr);
+    return [...ocRows(dissolved, "defunct_data", "defunct", n), ...ocRows(active, "video_data", "active", n)];
+  }
+};
+var EFTS = "https://efts.sec.gov/LATEST/search-index";
+var edgarDeregistrations = {
+  id: "edgar-deregistrations",
+  programs: ["defunct_data"],
+  async run({ fetchJson, perQuery }) {
+    const data = await fetchJson(`${EFTS}?q=${encodeURIComponent('"plan of liquidation" dissolution')}&forms=15-12G,15-12B,15-15D`, hdr);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const h of arr(obj(obj(data).hits).hits).slice(0, perQuery)) {
+      const src = obj(obj(h)._source);
+      const name = str(arr(src.display_names)[0]).replace(/\s*\(CIK[^)]*\)\s*$/i, "");
+      const cik = str(arr(src.ciks)[0]);
+      if (!name || !cik || seen.has(cik)) continue;
+      seen.add(cik);
+      out.push({
+        program: "defunct_data",
+        companyName: name,
+        status: "defunct",
+        country: "US",
+        contactTitle: "Former officer (see filing)",
+        sourceUrl: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}`,
+        sourceTag: "edgar-deregistrations"
+      });
+    }
+    return out;
+  }
+};
+var SAM = "https://api.sam.gov/entity-information/v3/entities";
+var SAM_QUERIES = [
+  { program: "enterprise_data", naics: "493110" },
+  { program: "enterprise_data", naics: "561110" },
+  { program: "video_data", naics: "238220" },
+  { program: "video_data", naics: "561720" }
+];
+var samGov = {
+  id: "sam-gov",
+  programs: ["enterprise_data", "video_data"],
+  requiresEnv: SAM_KEY_ENVS,
+  async run({ fetchJson, env, perQuery }) {
+    const key = encodeURIComponent(samApiKey(env));
+    const out = [];
+    for (const q of SAM_QUERIES) {
+      const data = await fetchJson(
+        `${SAM}?api_key=${key}&registrationStatus=A&samRegistered=Yes&primaryNaicsCode=${q.naics}&includeSections=entityRegistration,coreData,pointsOfContact&page=0&size=${Math.min(perQuery, 10)}`,
+        hdr
+      );
+      for (const e of arr(obj(data).entityData)) {
+        const reg = obj(obj(e).entityRegistration);
+        const addr = obj(obj(obj(e).coreData).physicalAddress);
+        const poc = obj(obj(obj(e).pointsOfContact).governmentBusinessPOC);
+        const name = str(reg.legalBusinessName);
+        const uei = str(reg.ueiSAM);
+        if (!name || !uei) continue;
+        out.push({
+          program: q.program,
+          companyName: name,
+          status: "active",
+          naics: q.naics,
+          location: [str(addr.city), str(addr.stateOrProvinceCode)].filter(Boolean).join(", "),
+          country: str(addr.countryCode).slice(0, 2),
+          contactName: [str(poc.firstName), str(poc.lastName)].filter(Boolean).join(" "),
+          contactTitle: str(poc.title),
+          sourceUrl: `https://sam.gov/entity/${uei}`,
+          sourceTag: "sam-gov"
+        });
+      }
+    }
+    return out;
+  }
+};
+var courtListenerRecap = {
+  id: "courtlistener-recap",
+  programs: ["defunct_data"],
+  async run({ fetchJson, env, perQuery }) {
+    const headers = { "user-agent": CONTACT_UA };
+    if (env.COURTLISTENER_TOKEN) headers.authorization = `Token ${env.COURTLISTENER_TOKEN}`;
+    const data = await fetchJson(
+      `https://www.courtlistener.com/api/rest/v4/search/?type=r&q=${encodeURIComponent('"Chapter 7" liquidation')}&order_by=dateFiled+desc`,
+      { headers }
+    );
+    const out = [];
+    for (const r of arr(obj(data).results).slice(0, perQuery)) {
+      const row = obj(r);
+      const name = str(row.caseName).replace(/,?\s+(Debtor|Debtors)\b.*$/i, "");
+      const path = str(row.docket_absolute_url);
+      if (!name || !path) continue;
+      out.push({
+        program: "defunct_data",
+        companyName: name,
+        status: "defunct",
+        country: "US",
+        contactTitle: "Trustee or former officer (see docket)",
+        sourceUrl: `https://www.courtlistener.com${path}`,
+        sourceTag: "courtlistener-recap"
+      });
+    }
+    return out;
+  }
+};
+var COMPANY_SOURCES = [openCorporates, edgarDeregistrations, samGov, courtListenerRecap];
+
+// src/importers/company-runner.ts
+var UNCOVERED_SOURCES = [
+  { id: "osha-dol", reason: "OSHA/DOL establishment datasets are bulk files; none is configured yet" },
+  { id: "state-sos-bulk", reason: "State SoS portals need a login or forbid bulk use; skipped, no login scraping" },
+  { id: "osm-trade-rosters", reason: "OSM and trade rosters are not wired into the company importers yet" }
+];
+async function runCompanyImporters(opts) {
+  const want = opts.program ?? "all";
+  const kept = [];
+  const dropped = [];
+  const reports = [];
+  for (const s of COMPANY_SOURCES) {
+    if (want !== "all" && !s.programs.includes(want)) continue;
+    const missing = s.requiresEnv ? missingEnvReason(opts.env, s.requiresEnv) : null;
+    if (missing) {
+      reports.push({ id: s.id, status: "skipped", reason: missing });
+      continue;
+    }
+    try {
+      const rows = await s.run(opts);
+      let n = 0;
+      for (const r of rows) {
+        if (want !== "all" && r.program !== want) continue;
+        const v = admitCompany(r);
+        if (v.ok) {
+          kept.push(r);
+          n++;
+        } else dropped.push({ name: r.companyName, reason: v.reason });
+      }
+      reports.push({ id: s.id, status: "ran", rows: n });
+    } catch (e) {
+      reports.push({ id: s.id, status: "skipped", reason: `error: ${e instanceof Error ? e.message : "unknown"}` });
+    }
+  }
+  for (const u of UNCOVERED_SOURCES) reports.push({ id: u.id, status: "skipped", reason: u.reason });
+  return { rows: opts.limit ? kept.slice(0, opts.limit) : kept, dropped, reports };
+}
+
+// src/importers/result-log.ts
+function sourcingResultLine(cron, r) {
+  const skipped = (r.reports ?? []).filter((x) => x.status === "skipped").map((x) => ({ id: x.id, reason: x.reason ?? "" }));
+  return `[rr-sourcing] ${JSON.stringify({ cron, ok: r.ok, upserted: r.upserted ?? 0, dropped: r.dropped ?? 0, skipped, ...r.error ? { error: r.error } : {} })}`;
+}
+function errorCode(err) {
+  const code = err?.code;
+  if (typeof code === "string" && code) return code;
+  return err instanceof Error ? err.name : "unknown";
+}
+export {
+  BLOCKED_COUNTRIES,
+  BLOCKED_DIRECTORIES,
+  COMPANY_PROGRAMS,
+  COMPANY_SOURCES,
+  COMPANY_STATUSES,
+  CONTACT_CSV_HEADER,
+  CONTACT_UA,
+  EDGAR_QUERIES,
+  EMAIL_STATUSES,
+  EMAIL_VERIFICATION,
+  EXPERT_PROGRAM,
+  HEADCOUNT_FLOOR,
+  MAX_CONTACT_ROWS,
+  MAX_VERIFY_ROWS,
+  OPENALEX_QUERIES,
+  ORCID_QUERIES,
+  PAYOUT_TIERS,
+  PAYOUT_TIER_LABEL,
+  PHYSICAL_WORK_NAICS_PREFIXES,
+  POOL_CSV_COLUMNS,
+  POOL_TYPES,
+  POOL_WORKSPACE,
+  PROSPECT_STATUSES,
+  ROB_CONTENT_SOURCES,
+  ROB_DESK_RETURN,
+  ROB_MEDIA_MAX_COVER_BYTES,
+  ROB_MEDIA_MAX_IMAGE_BYTES,
+  ROB_MEDIA_MAX_VIDEO_BYTES,
+  ROB_MEDIA_PART_BYTES,
+  ROB_MEDIA_PATH,
+  ROB_META_ACCOUNT,
+  ROB_OVERRIDE_NOTE_MIN,
+  ROB_REFERRALS_APPROVER,
+  ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_LABEL,
+  ROB_REFERRALS_MAILBOX,
+  ROB_REFERRALS_OWNER,
+  ROB_REFERRALS_UGC_DISCLOSURE,
+  ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
+  ROB_REFERRALS_VOICE_ID,
+  ROB_REFERRALS_VOICE_NAME,
+  ROB_REFERRALS_WARMUP_DAILY_CAP,
+  ROB_REFERRALS_WARMUP_DAYS,
+  ROB_REFERRALS_WORKSPACE,
+  ROB_REFERRALS_WRITER_RULES,
+  ROB_REFERRAL_ACCOUNT_ORDER,
+  ROB_REFERRAL_ASSETS,
+  ROB_REFERRAL_CHANNELS,
+  ROB_REFERRAL_CONNECT,
+  ROB_SHORT_MAX_SECONDS,
+  ROB_SOURCE_LABEL,
+  ROB_STATE_SECRET_ENV_NAMES,
+  ROB_VERIFY_POLICY,
+  SAM_KEY_ENVS,
+  SAM_QUERIES,
+  SPECIALIST_CLUSTERS,
+  SPECIALIST_IMPORTERS,
+  UNCOVERED_SOURCES,
+  UNSPLASH_NOT_CONFIGURED,
+  UNSPLASH_UTM_SOURCE,
+  VOLUME_CLUSTERS,
+  WESTERN_COUNTRIES,
+  admitCompany,
+  admitExperts,
+  angleFor,
+  angleIsSafe,
+  checkRobConnectState,
+  checkRobSchedule,
+  classifyContact,
+  classifyEmail,
+  clusterBucket,
+  clusterTier,
+  clustersForBand,
+  coldEmailDecision,
+  countsAsPublished,
+  courtListenerRecap,
+  csvCell,
+  dedupeKey,
+  describeRobMedia,
+  discoverAndVerify,
+  edgarCounsel,
+  edgarDeregistrations,
+  emailFormatOk,
+  errorCode,
+  etParts,
+  etToIso,
+  etWeekRange,
+  filterBySource,
+  filterProspects,
+  formatRobReferralsSection,
+  inspectRobMedia,
+  isPublicSourceUrl,
+  isReady,
+  isRobReferralChannel,
+  isRobUgcAsset,
+  isRobUgcInviteUrl,
+  isSuppressed,
+  isTitleCase,
+  mapDecisionMaker,
+  mapUnsplashResults,
+  mergeSourceTags,
+  missingEnvReason,
+  mp4Info,
+  normalizeEmail,
+  openCorporates,
+  openalex,
+  orcid,
+  parseContactsCsv,
+  parseCsv,
+  parseRobMediaName,
+  partnerDisclosed,
+  payoutLeaks,
+  persistVerifyResults,
+  pickedPhoto,
+  planSources,
+  poolCounts,
+  poolCsvFiles,
+  prospectCsvRow,
+  prospectStatusFor,
+  publicDirectories,
+  rankExperts,
+  readContentSource,
+  readEnvAny,
+  readImageCredit,
+  referralCopyProblems,
+  referralCopyRules,
+  referralDisclosed,
+  referralDraftCaption,
+  referralLink,
+  referralVideoQuietHours,
+  resolveSourceTag,
+  robAppCredentials,
+  robAttachedMediaProblem,
+  robCallbackUri,
+  robCapState,
+  robCapWarning,
+  robConformTarget,
+  robConnectConfigProblem,
+  robConnectEnvReport,
+  robConnectHostAllowed,
+  robCoverProblem,
+  robDeskUrl,
+  robEnvState,
+  robFillBlockedInput,
+  robFillDeskInputs,
+  robFillObjectId,
+  robImageSpec,
+  robLateBy,
+  robLinkedInScopes,
+  robMediaLabel,
+  robMediaName,
+  robMediaNameFromUrl,
+  robMediaProblem,
+  robPoolContactsDeskInput,
+  robPostSource,
+  robPublishNowCheck,
+  robQueueState,
+  robReferralAccountRows,
+  robReferralSendsAuthorized,
+  robReferralsCancelInput,
+  robReferralsDeskInput,
+  robReferralsWarmupDay,
+  robRepublishWhy,
+  robSendCapReason,
+  robSourceCopyProblems,
+  robStateSecret,
+  robYouTubeScopes,
+  runCompanyImporters,
+  runExpertImporters,
+  samApiKey,
+  samFederal,
+  samGov,
+  signRobConnectState,
+  sourcingResultLine,
+  statusCounts,
+  str,
+  subjectIsAllowed,
+  toCsv,
+  toDiscoveryRows,
+  toPoolInput,
+  ugcAssetForUrl,
+  ugcDisclosed,
+  unsplashCropUrl,
+  unsplashErrorMessage,
+  unsplashPhotoUrl,
+  unsplashSearchUrl,
+  unsplashUtm,
+  validateContact,
+  verifyProgramFor,
+  weeklyCapBlock,
+  withPhotoCredit,
+  withReferralDisclosure,
+  writeContact
+};

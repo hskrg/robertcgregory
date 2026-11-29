@@ -1,0 +1,38 @@
+{
+  "name": "@hskrg/sign-in",
+  "version": "1.0.0",
+  "description": "One sign-in screen for every HSKRG brand. Brand colors and logo only.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "@hskrg/contracts": "file:../contracts"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

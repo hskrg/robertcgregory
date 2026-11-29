@@ -1,0 +1,845 @@
+import { a4 as StillFitMark, $ as SocialPrePublishHold, G as PublishLogEntry, p as DeskLogEvent, D as DeskLogInput, q as DeskLogFilter, m as DeskDiscrepancy, l as DeskDailyCount, ac as VerifiablePost, af as VerifyLookupCreds, ag as VerifyMedia, ad as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory } from './verify-run-COz4DvfA.cjs';
+import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.cjs';
+import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
+import './types-DBtTp6rW.cjs';
+
+/**
+ * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
+ * Each brand passes its existing table names. Business Rocket uses its own tables.
+ */
+/** Output fields the queue read always returns. A brand maps each one to a real column or null. */
+declare const DESK_FIELDS: {
+    readonly posts: readonly ["id", "workspace_id", "channel", "format", "caption", "title", "link_url", "image_urls", "video_url", "visibility", "scheduled_at", "status", "attempts", "external_id", "external_url", "published_visibility", "error_code", "last_error", "source_ref", "created_by", "approved_by", "approved_at", "published_at", "created_at", "ai_meta"];
+    readonly accounts: readonly ["id", "workspace_id", "channel", "provider", "external_id", "label", "meta", "status", "last_error", "connected_by", "updated_at", "app_key", "app_scope", "expires_at", "last_checked_at", "health"];
+    readonly pending: readonly ["id", "provider", "channel", "payload_enc"];
+};
+type DeskTable = keyof typeof DESK_FIELDS;
+type DeskColumns = {
+    [T in DeskTable]: Record<string, string>;
+};
+type DeskTables = {
+    posts: string;
+    accounts: string;
+    pending: string;
+};
+type DeskPresentColumns = {
+    [T in DeskTable]: readonly string[];
+};
+declare function columnIsReal(mapped: string | undefined): boolean;
+declare function deskSelectList(table: DeskTable, columns: DeskColumns): string;
+/** Every queue field mapped to a column of the same name. */
+declare function sameNameDeskColumns(): DeskColumns;
+/** Replace mapped fields with null. Use this when that brand's table has no such column. */
+declare function deskColumnsWithNulls(base: DeskColumns, nulls: {
+    [T in DeskTable]?: readonly string[];
+}): DeskColumns;
+/** Column names from a brand's existing CREATE TABLE and ALTER TABLE statements. */
+declare function columnsInCreateTable(sql: string, table: string): string[];
+/**
+ * Fail when a queue field is unmapped, or mapped to a column this brand's table does not have.
+ * Call this when the brand process starts, with the columns from its schema, so a bad map
+ * fails the health check instead of the live Queue page.
+ */
+declare function assertDeskColumns(columns: DeskColumns, present: DeskPresentColumns): void;
+/**
+ * Pavilion and AuraFlux queue read. The brand passes its existing table names and a column map.
+ * A field the table does not have is mapped to null. Secrets (creds_enc) are not selected.
+ * $1 workspace, $2 per-status post limit, $3 pending minutes.
+ * Posts are capped per status (draft / scheduled / failed / published) so one bucket
+ * cannot hide another. status_counts is the true DB total per bucket.
+ */
+declare function deskSnapshotSql(tables: DeskTables, columns?: DeskColumns): string;
+/**
+ * Business Rocket queue. Tables stay social_posts, social_integrations, media_assets.
+ * One round trip returns posts (with their media) and connection rows. No schema setup.
+ * $1 workspace, $2 post limit.
+ */
+declare function businessRocketQueueSql(): string;
+
+/**
+ * PLAT-501: advisory key for one desk's scheduled claim. Per table, so brands that share one
+ * database do not block each other. Stable across instances (FNV-1a, 31-bit).
+ */
+declare function socialClaimLockKey(table: string): number;
+type SocialQuery = (text: string, params?: unknown[]) => Promise<{
+    rows: Array<Record<string, unknown>>;
+    rowCount?: number | null;
+}>;
+type SocialStoreOptions = {
+    query: SocialQuery;
+    ready?: () => Promise<void>;
+    tables: DeskTables & {
+        library?: string;
+    };
+    columns: DeskColumns;
+    schemaSql: string;
+    encrypt: (value: unknown) => string;
+    decrypt: (stored: string) => unknown;
+    newId: (prefix: string) => string;
+    handPostChannels?: readonly string[];
+    /** Set false only in tests: skips the creative validator (it probes media URLs) on approve. */
+    creativeCheck?: boolean;
+    /**
+     * PLAT-476 strict 1:1 at Approve: an attached file must be the exact registry size (not just
+     * the right aspect). Default on. Set false only for a desk that has no Conform path yet.
+     */
+    strictMedia?: boolean;
+    /**
+     * Workspaces the scheduled publisher never sends for. Default riverside and northline (banned
+     * demo brands). Tenant demo workspaces (fieldlane, cedar-grove) publish once a profile is
+     * connected (PLAT-490). A real buyer's workspace id must never be on this list.
+     */
+    demoWorkspaces?: readonly string[];
+    pendingTtlMinutes?: number;
+    onPublishFailed?: (info: {
+        workspaceId: string;
+        id: string;
+        message: string;
+        code?: string;
+        channel?: string;
+    }) => void | Promise<void>;
+    /**
+     * PLAT-563: a scheduled post was held by the pre-publish check (nothing sent). Staff notification
+     * hook. When omitted, onPublishFailed is called with code 'held' so the existing alert still fires.
+     */
+    /**
+     * PLAT-545: measure frame jitter on the attached video at Approve (local ffmpeg, no paid API) and
+     * store it in ai_meta.videoShake; a shaky video is refused. Defaults to creativeCheck. When
+     * no ffmpeg binary is found the measure is skipped, never failed.
+     */
+    shakeCheck?: boolean;
+    /**
+     * PLAT-548: refuse Approve of a text+image post whose first image has no on-screen caption.
+     * Turn on only once the brand's Staff adapter wires Add caption (api.addCaption ->
+     * addCaptionToSocialPost), so an operator can always fix a hand-picked image. Off by default:
+     * Staff then shows a non-blocking warning instead. Generated posts always get the band.
+     */
+    requireImageCaption?: boolean;
+    /**
+     * PLAT-548: with requireImageCaption, how the caption is found: ai_meta.imageOverlay, else the
+     * PNG marker the composer writes (a ranged read, no OCR). Defaults to creativeCheck.
+     */
+    overlayCheck?: boolean;
+    /**
+     * PLAT-556: refuse Approve of a screenshot still that is cover-cropped (the file's fit record,
+     * or no record on a screenshot-sourced still). Turn on with the brand's Refit / Replace image
+     * wiring so a held post can always be fixed. Off by default.
+     */
+    requireFramedStills?: boolean;
+    /** Tests: replace the PNG head read used for the PLAT-556 fit record. null = no record / cannot read. */
+    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
+    /** Tests: replace the marker read. true / false, or null when it cannot tell. */
+    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
+    /** Tests: replace the ffmpeg measure. Return null to skip. */
+    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
+    onPublishHeld?: (info: {
+        workspaceId: string;
+        id: string;
+        reason: string;
+        channel?: string;
+        hold: SocialPrePublishHold;
+    }) => void | Promise<void>;
+};
+declare function assertSocialDesk(schemaSql: string, tables: DeskTables, columns: DeskColumns): void;
+declare function createSocialStore(opts: SocialStoreOptions): {
+    toPost: (r: Record<string, unknown>) => {
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    };
+    toAccount: (r: Record<string, unknown>) => {
+        id: string;
+        workspaceId: string;
+        channel: string;
+        provider: string;
+        externalId: string;
+        label: string;
+        meta: Record<string, string>;
+        status: string;
+        lastError: string;
+        connectedBy: string;
+        updatedAt: string;
+        appKey: string;
+        appScope: string;
+        expiresAt: string | null;
+        lastCheckedAt: string | null;
+        health: string;
+    };
+    dueFromRecord: (p: ReturnType<(r: Record<string, unknown>) => {
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }>) => {
+        videoShake: {
+            score: number;
+            shaky: boolean;
+        };
+        tags?: string[];
+        categoryId?: string;
+        thumbnailUrl?: string;
+        id: string;
+        attempts: number;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string | undefined;
+        linkUrl: string | undefined;
+        imageUrls: string[];
+        videoUrl: string | undefined;
+        visibility: string;
+    } | {
+        videoShake?: undefined;
+        tags?: string[];
+        categoryId?: string;
+        thumbnailUrl?: string;
+        id: string;
+        attempts: number;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string | undefined;
+        linkUrl: string | undefined;
+        imageUrls: string[];
+        videoUrl: string | undefined;
+        visibility: string;
+    };
+    loadSocialDesk(workspaceId: string, limit?: number): Promise<{
+        posts: {
+            id: string;
+            workspaceId: string;
+            channel: string;
+            format: string;
+            caption: string;
+            title: string;
+            linkUrl: string;
+            imageUrls: string[];
+            videoUrl: string;
+            visibility: string;
+            scheduledAt: string;
+            status: string;
+            attempts: number;
+            externalId: string;
+            externalUrl: string;
+            publishedVisibility: string;
+            errorCode: string;
+            lastError: string;
+            sourceRef: string;
+            createdBy: string;
+            approvedBy: string;
+            approvedAt: string | null;
+            publishedAt: string | null;
+            createdAt: string;
+            aiMeta: Record<string, unknown> | null;
+        }[];
+        accounts: {
+            id: string;
+            workspaceId: string;
+            channel: string;
+            provider: string;
+            externalId: string;
+            label: string;
+            meta: Record<string, string>;
+            status: string;
+            lastError: string;
+            connectedBy: string;
+            updatedAt: string;
+            appKey: string;
+            appScope: string;
+            expiresAt: string | null;
+            lastCheckedAt: string | null;
+            health: string;
+        }[];
+        pending: {
+            id: string;
+            provider: string;
+            channel: string;
+            payload: unknown;
+        }[];
+        statusCounts: Record<string, number>;
+    }>;
+    listSocialAccounts(workspaceId: string): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        provider: string;
+        externalId: string;
+        label: string;
+        meta: Record<string, string>;
+        status: string;
+        lastError: string;
+        connectedBy: string;
+        updatedAt: string;
+        appKey: string;
+        appScope: string;
+        expiresAt: string | null;
+        lastCheckedAt: string | null;
+        health: string;
+    }[]>;
+    getSocialAccountSecret(workspaceId: string, channel: string): Promise<{
+        account: {
+            id: string;
+            workspaceId: string;
+            channel: string;
+            provider: string;
+            externalId: string;
+            label: string;
+            meta: Record<string, string>;
+            status: string;
+            lastError: string;
+            connectedBy: string;
+            updatedAt: string;
+            appKey: string;
+            appScope: string;
+            expiresAt: string | null;
+            lastCheckedAt: string | null;
+            health: string;
+        };
+        creds: unknown;
+    } | null>;
+    upsertSocialAccount(input: {
+        workspaceId: string;
+        channel: string;
+        provider: string;
+        externalId: string;
+        label: string;
+        creds: unknown;
+        meta: Record<string, string>;
+        connectedBy: string;
+        appKey?: string;
+        appScope?: string;
+        expiresAt?: string | null;
+    }): Promise<void>;
+    saveSocialAccountCreds(id: string, creds: unknown, expiresAt?: string | null): Promise<void>;
+    acquireRefreshLease: (id: string, ttlMs: number) => Promise<boolean>;
+    releaseRefreshLease: (id: string) => Promise<void>;
+    /** The lease as a RefreshLease for refreshAccountLocked (key = account id). */
+    refreshLease: () => {
+        acquire: (id: string, ttlMs: number) => Promise<boolean>;
+        release: (id: string) => Promise<void>;
+    };
+    markSocialAccountError(id: string, message: string, health?: "error" | "revoked" | "expired"): Promise<void>;
+    updateSocialAccountHealth(id: string, patch: {
+        health: string;
+        expiresAt?: string | null;
+        lastError?: string;
+        lastErrorHttp?: number | null;
+    }): Promise<void>;
+    markSocialAccountRevoked(workspaceId: string, channel: string, message: string): Promise<void>;
+    deleteSocialAccount(workspaceId: string, channel: string): Promise<void>;
+    saveSocialPending(input: {
+        workspaceId: string;
+        provider: string;
+        channel: string;
+        payload: unknown;
+        createdBy: string;
+    }): Promise<string>;
+    listSocialPending(workspaceId: string): Promise<{
+        id: string;
+        provider: string;
+        channel: string;
+        payload: unknown;
+    }[]>;
+    getSocialPending(workspaceId: string, id: string): Promise<{
+        id: string;
+        provider: string;
+        channel: string;
+        payload: unknown;
+    } | null>;
+    deleteSocialPending(workspaceId: string, id: string): Promise<void>;
+    listSocialPosts(workspaceId: string, limit?: number): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
+    getSocialPost(workspaceId: string, id: string): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    } | null>;
+    createSocialPost(workspaceId: string, input: Record<string, unknown>, createdBy: string): Promise<string>;
+    updateSocialPost(workspaceId: string, id: string, input: Record<string, unknown>): Promise<boolean>;
+    saveYoutubeStaffRow(workspaceId: string, id: string, row: Record<string, unknown>): Promise<boolean>;
+    editSocialPostText(workspaceId: string, id: string, edits: {
+        caption: string;
+        scheduledAt: string;
+    }, statuses: string[]): Promise<boolean>;
+    /**
+     * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
+     * and save ai_meta. The original file is not touched. Draft and failed rows only (an approved
+     * post may already be with Buffer; edit it back to draft first).
+     */
+    captionSocialPostImage(workspaceId: string, id: string, fromUrl: string, toUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    /**
+     * PLAT-556 Refit / Replace image: swap one image URL in place (carousel order kept) and save
+     * ai_meta. Draft, failed and scheduled rows; scheduled_at, caption, channel and status are not
+     * touched. Refused when Buffer already holds the post (its copy would not change).
+     */
+    refitSocialPostImage(workspaceId: string, id: string, fromUrl: string, toUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    setSocialPostImage(workspaceId: string, id: string, imageUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    /**
+     * Records which media a draft/scheduled post uses (ai_meta.mediaUse). Never touches a
+     * published, publishing or removed post: the ledger is not retro-edited.
+     */
+    recordMediaUse(workspaceId: string, id: string, use: MediaUse): Promise<boolean>;
+    /** Media ledger for a workspace, rebuilt from posts that recorded mediaUse. Read only. */
+    loadMediaLedger(workspaceId: string): Promise<LedgerEntry[]>;
+    setSocialPostAiMeta(workspaceId: string, id: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    /**
+     * Append one Publish now / Republish now (or other Staff action) entry to ai_meta.publishLog,
+     * whatever the status (PLAT-481). Only the publishLog key is written.
+     */
+    logSocialPostEvent(workspaceId: string, id: string, entry: Omit<PublishLogEntry, "at"> & {
+        at?: string;
+    }): Promise<boolean>;
+    setSocialPostVideoError(workspaceId: string, id: string, aiMeta: Record<string, unknown>, error: string): Promise<boolean>;
+    reopenScheduledForNewVideo(workspaceId: string, id: string, videoUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    setSocialPostVideo(workspaceId: string, id: string, videoUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    attachSocialVideoPreservingStatus(workspaceId: string, id: string, videoUrl: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    listUnpublishedSocialPosts(workspaceId: string): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
+    claimSocialVideoGenerating(workspaceId: string, id: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    clearStuckSocialVideoLocks(workspaceId: string): Promise<number>;
+    clearSocialPostVideo(workspaceId: string, id: string, aiMeta: Record<string, unknown>): Promise<boolean>;
+    replaceSocialPostVideoUrl(workspaceId: string, id: string, fromUrl: string, toUrl: string): Promise<void>;
+    clearUnapprovedSocialVideo(workspaceId: string, id: string, url: string): Promise<void>;
+    listSocialVideosForRetention(workspaceId: string): Promise<{
+        id: string;
+        videoUrl: string;
+        status: string;
+        approvedAt: string | null;
+        createdAt: string;
+        generatedAt: string | null;
+    }[]>;
+    approveSocialPost(workspaceId: string, id: string, email: string): Promise<boolean>;
+    cancelSocialPost(workspaceId: string, id: string): Promise<boolean>;
+    deleteSocialPostRow(workspaceId: string, id: string): Promise<boolean>;
+    /**
+     * One statement (PLAT-501): a transaction-scoped try-lock lets only one overlapping run claim
+     * at a time (the other gets nothing back), and rows are locked in scheduled_at, id order with
+     * SKIP LOCKED, so a run never waits on a desk write or another run in the opposite order
+     * (the 40P01 deadlock). The lock ends with the statement; nothing is held while publishing.
+     */
+    claimDueSocialPosts(limit: number): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
+    /** PLAT-501: the run's time budget ran out before this claimed post was sent. */
+    releaseSocialPostClaim(id: string): Promise<boolean>;
+    listDueGoogleBusinessPosts(limit: number): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
+    claimSocialPostForPublish(id: string): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    } | null>;
+    /**
+     * Mark posted: the post went out (Buffer or by hand) but the row never flipped. Sets Published with
+     * a posted time. Accepts scheduled, publishing, and failed rows (a Buffer GBP post can publish while
+     * our row recorded "Buffer cutover is off"). Records who marked it and when in ai_meta.
+     */
+    markSocialPostPostedByHand(workspaceId: string, id: string, markedBy?: string): Promise<boolean>;
+    countMonthlyCappedSocialPosts(workspaceId: string, now?: Date): Promise<number>;
+    claimSocialPostNow(workspaceId: string, id: string, email: string): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    } | null>;
+    markSocialPostPublished(id: string, result: {
+        externalId: string;
+        url?: string;
+        visibility: string;
+    }): Promise<void>;
+    /**
+     * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
+     * approval cleared, last_error = the hold reason, ai_meta.prePublishHold = the flags. Never touches
+     * a row that has a platform id. Edit, then Approve, releases it to scheduled again.
+     */
+    holdSocialPostForFix(id: string, hold: SocialPrePublishHold): Promise<boolean>;
+    markSocialPostFailed(id: string, failure: {
+        retryInMinutes: number | null;
+        code: string;
+        message: string;
+        externalId?: string;
+        httpStatus?: number | null;
+        metaCode?: number | null;
+        /** PLAT-563: pre-publish hold. The row is held for an operator fix, not failed. */
+        hold?: SocialPrePublishHold;
+    }): Promise<void>;
+    /**
+     * PLAT-502 verifier: published rows whose scheduled (or published) time is in the window and
+     * that are not Verified yet. Includes "Published (no link)" rows (no external id or url).
+     */
+    listPublishedForVerify(opts: {
+        sinceIso: string;
+        untilIso: string;
+        limit: number;
+    }): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
+    /** Save the verifier verdict in ai_meta.verify; a Verified row also gets its permalink. */
+    saveSocialPostVerify(id: string, verdict: {
+        state: string;
+        reasons: string[];
+        permalink: string;
+        checkedAt: string;
+        observed?: unknown;
+    }): Promise<void>;
+    /**
+     * PLAT-502 false-published rollback: back to Approved (scheduled, approval kept) and not
+     * published. Clears published time, external id and url and the published visibility (the
+     * "Published (no link)" state), sets the republish time and bumps ai_meta.verifyRollbacks.
+     */
+    rollbackFalsePublished(workspaceId: string, id: string, scheduledAt: string, attempt: number): Promise<boolean>;
+    /** Future scheduled times on one channel, for the next-open-slot rule. */
+    listTakenSlots(workspaceId: string, channel: string): Promise<string[]>;
+    failStaleSocialPublishing(): Promise<number>;
+    markSocialPostRemoved(workspaceId: string, id: string): Promise<void>;
+    listLibraryAssets(workspaceId: string): Promise<{
+        id: string;
+        name: string;
+        url: string;
+        kind: string;
+        createdAt: string;
+    }[]>;
+};
+
+declare function assertBusinessRocketDesk(schemaSql: string): void;
+declare function businessRocketPostsSql(status: boolean): string;
+declare function businessRocketDeletePostSql(): string;
+declare function businessRocketLibrarySql(): string;
+declare function businessRocketAccountsSql(): string;
+
+/**
+ * Postgres store for the desk activity log (PLAT-502). Append-only: there is no update or delete.
+ * Resolving a discrepancy appends a "resolve" event that points at the problem event.
+ */
+
+type DeskLogStoreOptions = {
+    query: SocialQuery;
+    table?: string;
+    ready?: () => Promise<void>;
+};
+declare function createDeskLogStore(opts: DeskLogStoreOptions): {
+    table: string;
+    schemaSql: string;
+    append(event: DeskLogEvent): Promise<void>;
+    /** Builds (redacts) and appends one event. Never throws: logging must not break a desk action. */
+    record(input: DeskLogInput): Promise<DeskLogEvent | null>;
+    list(filter?: DeskLogFilter & {
+        limit?: number;
+    }): Promise<DeskLogEvent[]>;
+    get(id: string): Promise<DeskLogEvent | null>;
+    /** Open discrepancies over the last `days` (default 14). */
+    discrepancies(filter?: {
+        workspaceId?: string;
+        brand?: string;
+        days?: number;
+    }): Promise<DeskDiscrepancy[]>;
+    dailyCounts(filter?: {
+        workspaceId?: string;
+        brand?: string;
+        days?: number;
+    }): Promise<DeskDailyCount[]>;
+    /** Mark resolved with a note (required). Appends a resolve event; the problem stays in history. */
+    resolve(eventId: string, note: string, actor: string): Promise<DeskLogEvent | null>;
+};
+type DeskLogStore = ReturnType<typeof createDeskLogStore>;
+
+type DeskStore = Pick<ReturnType<typeof createSocialStore>, 'listPublishedForVerify' | 'saveSocialPostVerify' | 'rollbackFalsePublished' | 'listTakenSlots'>;
+type DeskPost = Awaited<ReturnType<DeskStore['listPublishedForVerify']>>[number];
+/** A desk row as the verifier sees it. */
+declare function deskPostToVerifiable(p: DeskPost, brand?: string): VerifiablePost;
+declare function createDeskVerifierStore(opts: {
+    store: DeskStore;
+    brand: string;
+    credsFor: (post: VerifiablePost) => Promise<VerifyLookupCreds | null>;
+    /** Adds width/height/hash to a media item (approved file or platform media URL). */
+    mediaFingerprint?: (media: VerifyMedia) => Promise<VerifyMedia>;
+    /** Daily slot time (UTC HH:MM) for the next-open-slot rule. Default 14:30 (10:30 AM ET). */
+    slotTimeUtc?: (post: VerifiablePost) => string;
+    now?: () => Date;
+}): VerifierStore;
+
+type AdminDeskQuery = {
+    brand?: string;
+    desk?: string;
+    outcome?: string;
+    q?: string;
+    workspaceId?: string;
+    days?: number;
+};
+/** GET payload: events, open discrepancies, daily counts and the brands seen. */
+declare function adminDeskPayload(log: DeskLogStore, query: AdminDeskQuery, extra?: {
+    autoRollback?: boolean;
+    /**
+     * PLAT-546: the brand's "who's connected where" rows (read from its own account table and
+     * health columns). A loader failure never breaks the desk log; it shows as a source error.
+     */
+    connections?: () => Promise<{
+        rows: ConnectionDirectoryRow[];
+        sources?: ConnectionSourceStatus[];
+    }>;
+}): Promise<{
+    connections?: ConnectionDirectory | undefined;
+    events: DeskLogEvent[];
+    discrepancies: DeskDiscrepancy[];
+    counts: DeskDailyCount[];
+    brands: string[];
+    autoRollback: boolean | undefined;
+}>;
+declare function adminDeskQueryFromUrl(url: URL): AdminDeskQuery;
+type AdminDeskActionResult = {
+    ok: boolean;
+    status: number;
+    message: string;
+};
+/**
+ * POST actions on a log entry.
+ * - resolve: a note is required; appends a resolve event.
+ * - retry: the brand's retry (Publish now / Republish now for social, re-run for other desks).
+ * - rollback: manual "Roll back and republish" for a post Staff marked published that is not
+ *   live. Same plan as the worker (same New York day: now; else next open slot), no cap.
+ */
+declare function adminDeskAction(opts: {
+    log: DeskLogStore;
+    body: unknown;
+    actor: string;
+    /** Load the post an event is about (social desks). Null when it is not a post. */
+    loadPost?: (event: DeskLogEvent) => Promise<VerifiablePost | null>;
+    verifier?: Pick<VerifierStore, 'rollbackToApproved' | 'nextOpenSlot'>;
+    retry?: (event: DeskLogEvent, actor: string) => Promise<{
+        ok: boolean;
+        message: string;
+    }>;
+}): Promise<AdminDeskActionResult>;
+
+export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, sameNameDeskColumns, socialClaimLockKey };
