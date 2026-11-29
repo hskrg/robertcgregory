@@ -1,0 +1,8201 @@
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/ai/spend-cap.ts
+var spend_cap_exports = {};
+__export(spend_cap_exports, {
+  ELEVENLABS_USD_PER_CHAR: () => ELEVENLABS_USD_PER_CHAR,
+  assertProviderSpend: () => assertProviderSpend,
+  elevenLabsEstimateUsd: () => elevenLabsEstimateUsd,
+  openAiImageEstimateUsd: () => openAiImageEstimateUsd,
+  openAiTextEstimateUsd: () => openAiTextEstimateUsd
+});
+function capFor(provider) {
+  const env = provider === "elevenlabs" ? process.env.SOCIAL_ELEVENLABS_MONTHLY_USD_CAP : process.env.SOCIAL_OPENAI_MONTHLY_USD_CAP;
+  const raw = Number(env);
+  if (!Number.isFinite(raw) || raw < 0) return DEFAULT_USD;
+  return raw;
+}
+function monthKey() {
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 7);
+}
+function withDatabase() {
+  if (process.env.SOCIAL_SPEND_LEDGER === "memory") return false;
+  return process.env.NODE_ENV === "production";
+}
+async function databasePool() {
+  var _a;
+  if (!((_a = process.env.DATABASE_URL) == null ? void 0 : _a.trim())) return null;
+  if (!poolPromise) {
+    poolPromise = Promise.resolve().then(() => {
+      var _a2;
+      const req = (0, import_node_module.createRequire)(import_node_path.default.join(process.cwd(), "package.json"));
+      const mod = req("pg");
+      return new mod.Pool({
+        connectionString: process.env.DATABASE_URL,
+        max: 2,
+        ssl: ((_a2 = process.env.DATABASE_URL) == null ? void 0 : _a2.includes("localhost")) ? void 0 : { rejectUnauthorized: false }
+      });
+    }).catch(() => null);
+  }
+  return poolPromise;
+}
+async function ensureTable(pool) {
+  if (!tableReady) {
+    tableReady = pool.query(
+      `create table if not exists hskrg_provider_spend (
+           month text not null,
+           provider text not null,
+           usd double precision not null default 0,
+           primary key (month, provider)
+         )`
+    ).then(() => void 0);
+  }
+  await tableReady;
+}
+async function reserveDatabase(provider, usd, cap) {
+  const pool = await databasePool();
+  if (!pool) throw new Error("Monthly spend tracking is not configured.");
+  await ensureTable(pool);
+  await pool.query(
+    `insert into hskrg_provider_spend (month, provider, usd) values ($1, $2, 0)
+     on conflict (month, provider) do nothing`,
+    [monthKey(), provider]
+  );
+  const updated = await pool.query(
+    `update hskrg_provider_spend
+        set usd = usd + $3
+      where month = $1 and provider = $2 and usd + $3 <= $4`,
+    [monthKey(), provider, usd, cap]
+  );
+  return (updated.rowCount || 0) > 0;
+}
+function reserveMemory(provider, usd, cap) {
+  const key = `${monthKey()}:${provider}`;
+  const used = memory.get(key) || 0;
+  if (used + usd > cap) return false;
+  memory.set(key, used + usd);
+  return true;
+}
+async function assertProviderSpend(provider, usd) {
+  const amount = Number.isFinite(usd) && usd > 0 ? usd : 0;
+  if (amount <= 0) return;
+  const cap = capFor(provider);
+  const allowed = withDatabase() ? await reserveDatabase(provider, amount, cap) : reserveMemory(provider, amount, cap);
+  if (!allowed) throw new Error("This workspace is over its monthly generation cap.");
+}
+function openAiImageEstimateUsd() {
+  return IMAGE_USD;
+}
+function openAiTextEstimateUsd() {
+  return TEXT_USD;
+}
+function elevenLabsEstimateUsd(chars) {
+  const n = Number.isFinite(chars) && chars > 0 ? chars : 0;
+  return Math.max(0.01, Math.round(n * ELEVENLABS_USD_PER_CHAR * 1e4) / 1e4);
+}
+var import_node_module, import_node_path, DEFAULT_USD, IMAGE_USD, TEXT_USD, ELEVENLABS_USD_PER_CHAR, memory, poolPromise, tableReady;
+var init_spend_cap = __esm({
+  "src/ai/spend-cap.ts"() {
+    "use strict";
+    import_node_module = require("module");
+    import_node_path = __toESM(require("path"), 1);
+    DEFAULT_USD = 50;
+    IMAGE_USD = 0.04;
+    TEXT_USD = 0.01;
+    ELEVENLABS_USD_PER_CHAR = 3e-4;
+    memory = /* @__PURE__ */ new Map();
+    poolPromise = null;
+    tableReady = null;
+  }
+});
+
+// src/ai/openai.ts
+var openai_exports = {};
+__export(openai_exports, {
+  AI_IMAGE_TIMEOUT_MS: () => AI_IMAGE_TIMEOUT_MS,
+  AI_TIMEOUT_MS: () => AI_TIMEOUT_MS,
+  OPENAI: () => OPENAI,
+  aiFetch: () => aiFetch,
+  chatJson: () => chatJson,
+  visionModel: () => visionModel
+});
+function aiFetch(cfg) {
+  if (cfg.fetch) return cfg.fetch;
+  return (input, init) => {
+    var _a;
+    return fetch(input, __spreadProps(__spreadValues({}, init), { signal: (_a = init == null ? void 0 : init.signal) != null ? _a : AbortSignal.timeout(AI_TIMEOUT_MS) }));
+  };
+}
+function visionModel(cfg) {
+  var _a;
+  return ((_a = cfg.visionModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+}
+async function chatJson(cfg, body) {
+  var _a, _b, _c;
+  await assertProviderSpend("openai-text", openAiTextEstimateUsd());
+  const res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(__spreadProps(__spreadValues({}, body), { response_format: { type: "json_object" } }))
+  }).catch(() => null);
+  if (!(res == null ? void 0 : res.ok)) return null;
+  const json = await res.json().catch(() => ({}));
+  try {
+    return JSON.parse(((_c = (_b = (_a = json.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.message) == null ? void 0 : _c.content) || "{}");
+  } catch (e) {
+    return null;
+  }
+}
+var OPENAI, AI_TIMEOUT_MS, AI_IMAGE_TIMEOUT_MS;
+var init_openai = __esm({
+  "src/ai/openai.ts"() {
+    "use strict";
+    init_spend_cap();
+    OPENAI = "https://api.openai.com/v1";
+    AI_TIMEOUT_MS = 45e3;
+    AI_IMAGE_TIMEOUT_MS = 9e4;
+  }
+});
+
+// src/ai/client-site-proof.ts
+function shot(origin, file, alt, pagePath, keywords, workspaceIds) {
+  return {
+    url: `${origin}/gallery/clients/cfjc/${file}`,
+    alt,
+    page: `${origin}${pagePath}`,
+    keywords,
+    workspaceIds
+  };
+}
+function bareHost(host) {
+  return host.replace(/^www\./i, "").toLowerCase();
+}
+function workspaceKey(id) {
+  return id.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+function clientSiteProofForDomain(domain) {
+  const host = bareHost(domain);
+  return CLIENT_SITE_PROOF_IMAGES.filter((img2) => {
+    try {
+      return bareHost(new URL(img2.url).hostname) === host;
+    } catch (e) {
+      return false;
+    }
+  });
+}
+function clientSiteProofForWorkspace(workspaceId) {
+  const key = workspaceKey(workspaceId);
+  if (!key) return [];
+  return CLIENT_SITE_PROOF_IMAGES.filter(
+    (img2) => img2.workspaceIds.some((w) => {
+      const wk = workspaceKey(w);
+      return key === wk || key.includes(wk) || wk.includes(key);
+    })
+  );
+}
+function clientSiteProofPreferUrls(domainOrWorkspace, topic) {
+  const byDomain = clientSiteProofForDomain(domainOrWorkspace);
+  const list = byDomain.length ? byDomain : clientSiteProofForWorkspace(domainOrWorkspace);
+  const t = topic.toLowerCase();
+  const scored = list.map((img2, index) => {
+    const hay = `${img2.alt} ${img2.keywords.join(" ")} ${img2.url} ${img2.page}`.toLowerCase();
+    const hits = img2.keywords.filter((k) => t.includes(k.toLowerCase()) || hay.includes(k.toLowerCase())).length;
+    const extra = t.split(/[^a-z0-9]+/).filter((w) => w.length > 3 && hay.includes(w)).length;
+    return { url: img2.url, score: hits * 10 + extra, index };
+  });
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map((s) => s.url);
+}
+function nextClientSiteProofImage(domainOrWorkspace, excludeUrls = [], keyOf) {
+  const byDomain = clientSiteProofForDomain(domainOrWorkspace);
+  const list = byDomain.length ? byDomain : clientSiteProofForWorkspace(domainOrWorkspace);
+  if (!list.length) return null;
+  const latest = excludeUrls.map((u) => u.trim()).filter(Boolean).at(-1);
+  const latestKey = latest ? keyOf(latest) : "";
+  const idx = latestKey ? list.findIndex((img2) => keyOf(img2.url) === latestKey) : -1;
+  if (idx < 0) return list[0] || null;
+  return list[(idx + 1) % list.length] || null;
+}
+var CFJC_LIVE, BR2, CFJC_IDS, CFJC_LIVE_SHOTS, CFJC_BR_PORTFOLIO, CLIENT_SITE_PROOF_IMAGES, CLIENT_SITE_PROOF_PATH;
+var init_client_site_proof = __esm({
+  "src/ai/client-site-proof.ts"() {
+    "use strict";
+    CFJC_LIVE = "https://cashforjunkcarscalgary.ca";
+    BR2 = "https://businessrocket.ai";
+    CFJC_IDS = ["cashforjunkcarscalgary", "cfjc", "cash-for-junk-cars-calgary", "cashforjunkcars"];
+    CFJC_LIVE_SHOTS = [
+      shot(CFJC_LIVE, "cfjc-home.png", "Cash for Junk Cars Calgary homepage hero", "/", ["home", "quote", "cash", "junk car", "calgary"], CFJC_IDS),
+      shot(
+        CFJC_LIVE,
+        "cfjc-cash-for-cars.png",
+        "Cash for Cars service page",
+        "/cash-for-cars",
+        ["cash for cars", "sell", "tow"],
+        CFJC_IDS
+      ),
+      shot(
+        CFJC_LIVE,
+        "cfjc-junk-car-removal.png",
+        "Junk car removal service page",
+        "/junk-car-removal",
+        ["junk car removal", "pickup", "driveway"],
+        CFJC_IDS
+      ),
+      shot(
+        CFJC_LIVE,
+        "cfjc-how-it-works.png",
+        "How junk car removal works",
+        "/how-it-works",
+        ["how it works", "process", "steps"],
+        CFJC_IDS
+      ),
+      shot(CFJC_LIVE, "cfjc-contact.png", "Contact and quote page", "/contact", ["contact", "quote", "call"], CFJC_IDS),
+      shot(CFJC_LIVE, "cfjc-areas.png", "Calgary pickup areas", "/areas", ["areas", "zones", "calgary"], CFJC_IDS)
+    ];
+    CFJC_BR_PORTFOLIO = CFJC_LIVE_SHOTS.map((s) => __spreadProps(__spreadValues({}, s), {
+      url: s.url.replace(CFJC_LIVE, BR2),
+      page: `${BR2}/work`,
+      workspaceIds: ["br", "businessrocket"],
+      keywords: [...s.keywords, "marketing site", "client website", "customer site", "website we built", "portfolio"]
+    }));
+    CLIENT_SITE_PROOF_IMAGES = [...CFJC_LIVE_SHOTS, ...CFJC_BR_PORTFOLIO];
+    CLIENT_SITE_PROOF_PATH = /\/gallery\/clients\/[a-z0-9._/-]+\.(jpe?g|png)$/i;
+  }
+});
+
+// src/pavilion-marketing-ban.ts
+function termPattern(term) {
+  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
+}
+function findBannedPavilionMarketingTerms(text) {
+  const raw = String(text || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
+  if (!raw.trim()) return [];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
+  if (demo) {
+    seen.add("riverside");
+    hits.push({ term: "Riverside", excerpt: demo[0] });
+  }
+  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
+  if (internal) {
+    seen.add("shms");
+    hits.push({ term: "SHMS", excerpt: internal[0] });
+  }
+  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
+    const re = new RegExp(termPattern(term), "ig");
+    const match = re.exec(raw);
+    if (!match) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = Math.max(0, match.index - 24);
+    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
+    hits.push({ term, excerpt });
+  }
+  return hits;
+}
+function isBannedPavilionMarketingSource(text) {
+  return findBannedPavilionMarketingTerms(text).length > 0;
+}
+var PAVILION_MARKETING_BANNED_TERMS, ESCAPE, PAVILION_MARKETING_BANNED_RE, PAVILION_DEMO_CAPTURE_RE, PAVILION_INTERNAL_CAPTURE_RE, PAVILION_APPROVED_SHMS_CAPTURE_RE;
+var init_pavilion_marketing_ban = __esm({
+  "src/pavilion-marketing-ban.ts"() {
+    "use strict";
+    PAVILION_MARKETING_BANNED_TERMS = [
+      "Stone Hill",
+      "SHMS",
+      "shmspto.org",
+      "shmspto",
+      "Spring Hill",
+      "Panthers",
+      "The Cove",
+      "Bank of America",
+      "Riverside",
+      "The Perch",
+      "Fairhaven",
+      "Cove Digital Card"
+    ];
+    ESCAPE = /[.*+?^${}()|[\]\\]/g;
+    PAVILION_MARKETING_BANNED_RE = new RegExp(
+      PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
+      "i"
+    );
+    PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
+    PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
+    PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
+  }
+});
+
+// src/ai/feature-proof.ts
+function img(brand, origin, path2, alt, keywords, page = `${origin}/`) {
+  return { brand, url: `${origin}${path2}`, alt, page, keywords };
+}
+function tagged(group, image) {
+  return __spreadProps(__spreadValues({}, image), { group });
+}
+function fieldlaneVariant(url, ratio) {
+  return url.replace(/-(16x9|1x1|4x5|og)\.webp$/, `-${ratio}.webp`);
+}
+function isMarketingSafePavilionProof(img2) {
+  return !isBannedPavilionMarketingSource(`${img2.url} ${img2.alt} ${img2.keywords.join(" ")}`);
+}
+function featureProofBrandForDomain(domain) {
+  const host = domain.replace(/^www\./i, "").toLowerCase();
+  if (host === "onpavilion.com" || host === "pavilion" || host.endsWith(".onpavilion.com")) return "pavilion";
+  if (host === "businessrocket.ai" || host === "businessrocket" || host.endsWith(".businessrocket.ai")) {
+    return "businessrocket";
+  }
+  if (host === "auraflux.co" || host === "auraflux" || host.endsWith(".auraflux.co")) return "auraflux";
+  return null;
+}
+function featureProofForBrand(brand) {
+  return FEATURE_PROOF_IMAGES.filter((i) => i.brand === brand).filter((i) => {
+    if (brand !== "pavilion") return true;
+    return isMarketingSafePavilionProof(i);
+  });
+}
+function featureProofByGroup(brand, group) {
+  return featureProofForBrand(brand).filter((i) => i.group === group);
+}
+function featureProofPreferUrls(brand, topic) {
+  const t = topic.toLowerCase();
+  const list = featureProofForBrand(brand);
+  const scored = list.map((img2, index) => {
+    const hay = `${img2.alt} ${img2.keywords.join(" ")} ${img2.url}`.toLowerCase();
+    const hits = img2.keywords.filter((k) => t.includes(k.toLowerCase()) || hay.includes(k.toLowerCase())).length;
+    const extra = t.split(/[^a-z0-9]+/).filter((w) => w.length > 3 && hay.includes(w)).length;
+    return { url: img2.url, score: hits * 10 + extra, index };
+  });
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map((s) => s.url);
+}
+function nextFeatureProofImage(brand, topic, excludeUrls = [], keyOf, blockedKeys = []) {
+  const blocked = new Set(blockedKeys);
+  const list = featureProofForBrand(brand).filter((i) => !blocked.has(keyOf(i.url)));
+  if (!list.length) return null;
+  const lastUsed = /* @__PURE__ */ new Map();
+  excludeUrls.map((u) => u.trim()).filter(Boolean).forEach((u, n) => lastUsed.set(keyOf(u), n));
+  const rank = new Map(featureProofPreferUrls(brand, topic).map((u, n) => [keyOf(u), n]));
+  return [...list].sort((a, b) => {
+    var _a, _b, _c, _d;
+    const ua = (_a = lastUsed.get(keyOf(a.url))) != null ? _a : -1;
+    const ub = (_b = lastUsed.get(keyOf(b.url))) != null ? _b : -1;
+    return ua - ub || ((_c = rank.get(keyOf(a.url))) != null ? _c : 0) - ((_d = rank.get(keyOf(b.url))) != null ? _d : 0);
+  })[0] || null;
+}
+var FEATURE_PROOF_GROUPS, PV, AF2, CEDAR_GROVE_ASSETS, PAVILION_FEATURES, FL, FIELDLANE_ASSETS, FIELDLANE_SITE_ASSETS, FIELDLANE_RATIOS, BUSINESSROCKET_FEATURES, AURAFLUX_FEATURES, FEATURE_PROOF_IMAGES, FEATURE_PROOF_PATH;
+var init_feature_proof = __esm({
+  "src/ai/feature-proof.ts"() {
+    "use strict";
+    init_pavilion_marketing_ban();
+    FEATURE_PROOF_GROUPS = ["marketing_site", "member_portal", "client_staff"];
+    PV = "https://www.onpavilion.com";
+    AF2 = "https://auraflux.co";
+    CEDAR_GROVE_ASSETS = [
+      { group: "marketing_site", slug: "home", alt: "Cedar Grove PTO demo site homepage with Join the PTO and the Member Portal button", keywords: ["marketing", "homepage", "visitor", "website"] },
+      { group: "marketing_site", slug: "about", alt: "Cedar Grove PTO demo site About page", keywords: ["marketing", "about", "website"] },
+      { group: "marketing_site", slug: "blog", alt: "Cedar Grove PTO demo site blog with recent posts", keywords: ["marketing", "blog", "news", "website"] },
+      { group: "marketing_site", slug: "contact", alt: "Cedar Grove PTO demo site Contact page", keywords: ["marketing", "contact", "website"] },
+      { group: "marketing_site", slug: "meetings", alt: "Cedar Grove PTO demo site meetings page", keywords: ["marketing", "meetings", "agenda", "website"] },
+      { group: "marketing_site", slug: "minutes", alt: "Cedar Grove PTO demo site meeting minutes page", keywords: ["marketing", "minutes", "meetings", "website"] },
+      { group: "marketing_site", slug: "volunteer", alt: "Cedar Grove PTO demo site volunteer sign up page", keywords: ["marketing", "volunteer", "sign up", "website"] },
+      { group: "member_portal", slug: "portal-hub", alt: "Cedar Grove PTO member portal hub for families", keywords: ["member", "portal", "hub", "family"] },
+      { group: "member_portal", slug: "portal-calendar", alt: "Cedar Grove PTO member portal calendar", keywords: ["member", "portal", "calendar", "events"] },
+      { group: "member_portal", slug: "portal-help", alt: "Cedar Grove PTO member portal help", keywords: ["member", "portal", "help"] },
+      { group: "client_staff", slug: "staff-home", alt: "Cedar Grove PTO Client Staff home with business name, tagline and brand colors", keywords: ["client staff", "staff home", "brand settings"] },
+      { group: "client_staff", slug: "staff-programs", alt: "Cedar Grove PTO Client Staff programs", keywords: ["client staff", "programs", "enrichment"] },
+      { group: "client_staff", slug: "staff-signups", alt: "Cedar Grove PTO Client Staff sign ups", keywords: ["client staff", "signups", "sign up", "volunteer"] },
+      { group: "client_staff", slug: "staff-membership", alt: "Cedar Grove PTO Client Staff membership settings", keywords: ["client staff", "membership", "roster"] },
+      { group: "client_staff", slug: "staff-pages", alt: "Cedar Grove PTO Client Staff website pages editor", keywords: ["client staff", "pages", "site", "website editor"] },
+      { group: "client_staff", slug: "staff-messages", alt: "Cedar Grove PTO Client Staff messages inbox", keywords: ["client staff", "messages", "inbox", "parent"] },
+      { group: "client_staff", slug: "staff-newsletter", alt: "Cedar Grove PTO Client Staff newsletter composer", keywords: ["client staff", "newsletter", "email"] },
+      { group: "client_staff", slug: "staff-events", alt: "Cedar Grove PTO Client Staff events", keywords: ["client staff", "events", "calendar"] },
+      { group: "client_staff", slug: "staff-members", alt: "Cedar Grove PTO Client Staff members list (names blurred)", keywords: ["client staff", "members", "families", "roster"] },
+      { group: "client_staff", slug: "staff-volunteers", alt: "Cedar Grove PTO Client Staff volunteers", keywords: ["client staff", "volunteers", "volunteer"] },
+      { group: "client_staff", slug: "staff-surveys", alt: "Cedar Grove PTO Client Staff surveys", keywords: ["client staff", "surveys", "feedback"] },
+      { group: "client_staff", slug: "staff-content", alt: "Cedar Grove PTO Client Staff content desk", keywords: ["client staff", "content", "posts"] },
+      { group: "client_staff", slug: "staff-brand", alt: "Cedar Grove PTO Client Staff brand settings", keywords: ["client staff", "brand", "logo", "colors"] },
+      { group: "client_staff", slug: "staff-site", alt: "Cedar Grove PTO Client Staff site settings", keywords: ["client staff", "site", "settings"] },
+      { group: "client_staff", slug: "staff-help", alt: "Cedar Grove PTO Client Staff help", keywords: ["client staff", "help"] }
+    ];
+    PAVILION_FEATURES = [
+      img("pavilion", PV, "/gallery/features/staff-pavilion-home.png", "Pavilion Brand Staff home", [
+        "brand staff",
+        "staff home",
+        "needs you"
+      ]),
+      img("pavilion", PV, "/gallery/features/staff-pavilion-social.png", "Pavilion Brand Staff Social queue", [
+        "social",
+        "queue",
+        "fill",
+        "approve"
+      ]),
+      img("pavilion", PV, "/gallery/features/staff-pavilion-customers.png", "Pavilion Brand Staff Customers", [
+        "customers",
+        "fleet",
+        "org"
+      ]),
+      img("pavilion", PV, "/gallery/features/staff-pavilion-seo.png", "Pavilion Brand Staff SEO desk", [
+        "seo",
+        "search",
+        "rankings"
+      ]),
+      // These six were captured in the Riverside demo workspace: every frame shows the
+      // "Demo: Riverside Elementary PTO" banner. The alt says so, which keeps them out of
+      // Pavilion marketing renders (isBannedPavilionMarketingSource) until they are recaptured.
+      img("pavilion", PV, "/gallery/features/client-staff-home.png", "Client Staff home (Riverside demo capture)", [
+        "client staff",
+        "staff home",
+        "day to day"
+      ]),
+      img("pavilion", PV, "/gallery/features/client-staff-messages.png", "Client Staff messages (Riverside demo capture)", [
+        "messages",
+        "inbox",
+        "parent"
+      ]),
+      img("pavilion", PV, "/gallery/features/client-staff-memberships.png", "Client Staff memberships (Riverside demo capture)", [
+        "membership",
+        "roster"
+      ]),
+      img("pavilion", PV, "/gallery/features/client-staff-pages.png", "Client Staff pages (Riverside demo capture)", [
+        "pages",
+        "visitor",
+        "site"
+      ]),
+      img("pavilion", PV, "/gallery/features/client-staff-programs.png", "Client Staff programs (Riverside demo capture)", [
+        "programs",
+        "enrichment"
+      ]),
+      img("pavilion", PV, "/gallery/features/member-hub.png", "Member portal hub (Riverside demo capture)", [
+        "member",
+        "portal",
+        "hub",
+        "family"
+      ]),
+      img("pavilion", PV, "/gallery/features/shms-staff-home.png", "SHMS Client Staff home", [
+        "client staff",
+        "school",
+        "shms"
+      ]),
+      img("pavilion", PV, "/gallery/features/shms-staff-site.png", "SHMS Client Staff site settings", [
+        "site",
+        "settings",
+        "pages"
+      ]),
+      // Reviewed 2026-11-25 (Rob allowed SHMS PTO footage with no student names or financial data):
+      // events, faq and fundraising pass. The other shms-* captures show Cove card balances, prices,
+      // students, Bank of America or Cove names and stay banned.
+      img("pavilion", PV, "/gallery/features/shms-staff-events.png", "School PTO staff events", ["events", "calendar"]),
+      img("pavilion", PV, "/gallery/features/shms-staff-faq.png", "School PTO staff FAQ", ["faq", "help", "membership"]),
+      img("pavilion", PV, "/gallery/features/shms-staff-fundraising.png", "School PTO staff fundraising", [
+        "fundraising",
+        "volunteer"
+      ]),
+      img("pavilion", PV, "/gallery/features/shms-staff-help.png", "SHMS Client Staff help", ["help"]),
+      img("pavilion", PV, "/gallery/features/shms-member-hub.png", "SHMS member portal hub", [
+        "member",
+        "portal",
+        "hub"
+      ]),
+      img("pavilion", PV, "/gallery/features/shms-member-calendar.png", "SHMS member calendar", [
+        "calendar",
+        "member"
+      ]),
+      img("pavilion", PV, "/gallery/features/shms-member-store.png", "SHMS member store", ["store", "member"]),
+      img("pavilion", PV, "/gallery/features/shms-member-help.png", "SHMS member help", ["help", "member"]),
+      img("pavilion", PV, "/gallery/features/shms-member-surveys.png", "SHMS member surveys", [
+        "surveys",
+        "member"
+      ]),
+      ...CEDAR_GROVE_ASSETS.map(
+        (a) => tagged(a.group, img("pavilion", PV, `/gallery/features/cedar-grove-${a.slug}-16x9.webp`, a.alt, a.keywords, "https://communityboardhq.com"))
+      )
+    ];
+    FL = "https://businessrocket.ai";
+    FIELDLANE_ASSETS = [
+      { base: "public-home", alt: "Fieldlane Home Services homepage hero on homeservicesportal.com, with Book a visit and See services", keywords: ["marketing", "homepage", "visitor"], page: "https://homeservicesportal.com/" },
+      { base: "public-services", alt: "Fieldlane services page showing HVAC, Plumbing, and Roofing on homeservicesportal.com", keywords: ["marketing", "services", "website"], page: "https://homeservicesportal.com/services" },
+      { base: "public-book", alt: "Fieldlane Book a visit request form on homeservicesportal.com", keywords: ["book", "request", "website"], page: "https://homeservicesportal.com/contact/book" },
+      { base: "client-portal", alt: "Fieldlane client member portal with jobs, estimates, and invoices", keywords: ["member", "portal", "jobs", "estimates", "invoices"], page: "https://homeservicesportal.com/" },
+      { base: "staff-home", alt: "Fieldlane staff desk Home view for renaming the business and brand settings", keywords: ["client staff", "staff home", "brand settings"], page: "https://homeservicesportal.com/" },
+      { base: "staff-jobs", alt: "Fieldlane staff desk Jobs view with the new-job form and scheduled work orders", keywords: ["client staff", "jobs", "work orders"], page: "https://homeservicesportal.com/" },
+      { base: "staff-dispatch", alt: "Fieldlane staff desk Dispatch board with visit windows and technician assignment", keywords: ["client staff", "dispatch", "scheduling"], page: "https://homeservicesportal.com/" },
+      { base: "integrations", alt: "Fieldlane staff Integrations page, cropped from the top, showing search settings plus Facebook and Instagram connections", keywords: ["client staff", "integrations", "facebook", "instagram"], page: "https://homeservicesportal.com/" },
+      { base: "home-hero", alt: "Live Fieldlane homepage hero on homeservicesportal.com, with the headline and booking buttons", keywords: ["marketing", "homepage", "hero"], page: "https://homeservicesportal.com/" },
+      { base: "home-trades-section", alt: "Fieldlane homepage local-crew section with the work van, company-stack pitch, and trades we handle", keywords: ["marketing", "homepage", "trades"], page: "https://homeservicesportal.com/" },
+      { base: "services-page", alt: "Live Fieldlane services page on homeservicesportal.com with HVAC, Plumbing, and Roofing cards", keywords: ["marketing", "services", "website"], page: "https://homeservicesportal.com/services" },
+      { base: "booking-form", alt: "Live Fieldlane Book a visit form on homeservicesportal.com", keywords: ["book", "request", "website"], page: "https://homeservicesportal.com/contact/book" }
+    ];
+    FIELDLANE_SITE_ASSETS = [
+      { group: "marketing_site", base: "site-home", alt: "Fieldlane Home Services homepage with Book a visit and See services", keywords: ["marketing", "homepage", "visitor", "website"], page: "https://homeservicesportal.com/" },
+      { group: "marketing_site", base: "site-how-it-works", alt: "Fieldlane How a visit works page: booking, visit, estimate and invoice steps", keywords: ["marketing", "how it works", "booking", "website"], page: "https://homeservicesportal.com/how-it-works" },
+      { group: "member_portal", base: "site-portal-hub", alt: "Fieldlane client portal hub with visits, estimates, invoices, account and messages", keywords: ["member", "portal", "hub", "estimates", "invoices"], page: "https://homeservicesportal.com/" },
+      { group: "member_portal", base: "site-portal-help", alt: "Fieldlane client portal Help with guides and support", keywords: ["member", "portal", "help"], page: "https://homeservicesportal.com/" },
+      { group: "member_portal", base: "site-portal-section-jobs", alt: "Fieldlane client portal scrolled to scheduled jobs and estimates to approve", keywords: ["member", "portal", "jobs", "estimates"], page: "https://homeservicesportal.com/" },
+      { group: "member_portal", base: "site-portal-section-invoices", alt: "Fieldlane client portal invoices with online payments note, My Account and Messages", keywords: ["member", "portal", "invoices", "payments"], page: "https://homeservicesportal.com/" },
+      { group: "member_portal", base: "site-portal-section-messages", alt: "Fieldlane client portal My Account and Messages thread list", keywords: ["member", "portal", "messages", "account"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-dispatch", alt: "Fieldlane Staff dispatch board with crew, job cards and unscheduled jobs", keywords: ["client staff", "dispatch", "scheduling", "crew"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-estimates", alt: "Fieldlane Staff estimates desk with open estimates and Create invoice", keywords: ["client staff", "estimates", "quotes"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-invoices", alt: "Fieldlane Staff invoices desk with open job invoices", keywords: ["client staff", "invoices", "billing"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-jobs", alt: "Fieldlane Staff jobs list with status, schedule and tech assignment", keywords: ["client staff", "jobs", "work orders"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-members", alt: "Fieldlane Staff members list with client accounts", keywords: ["client staff", "members", "clients"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-messages", alt: "Fieldlane Staff messages inbox with chat threads and website form requests", keywords: ["client staff", "messages", "inbox"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-pipeline", alt: "Fieldlane Staff pipeline board with Lead, Quoted and Won columns", keywords: ["client staff", "pipeline", "leads", "sales"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-social", alt: "Fieldlane Staff social queue with fill open slots, scheduled posts and connected accounts", keywords: ["client staff", "social", "queue", "posts"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-integrations", alt: "Fieldlane Staff integrations page for connecting accounts", keywords: ["client staff", "integrations", "accounts"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-newsletter", alt: "Fieldlane Staff newsletter composer and send history", keywords: ["client staff", "newsletter", "email"], page: "https://homeservicesportal.com/" },
+      { group: "client_staff", base: "site-staff-pages", alt: "Fieldlane Staff website pages editor", keywords: ["client staff", "pages", "website editor"], page: "https://homeservicesportal.com/" }
+    ];
+    FIELDLANE_RATIOS = ["16x9", "1x1", "4x5", "og"];
+    BUSINESSROCKET_FEATURES = [
+      ...FIELDLANE_ASSETS.map(
+        (a) => img("businessrocket", FL, `/gallery/fieldlane/${a.base}-16x9.webp`, a.alt, [...a.keywords], a.page)
+      ),
+      ...FIELDLANE_SITE_ASSETS.map(
+        (a) => tagged(a.group, img("businessrocket", FL, `/gallery/fieldlane/${a.base}-16x9.webp`, a.alt, a.keywords, a.page))
+      )
+    ];
+    AURAFLUX_FEATURES = [
+      img("auraflux", AF2, "/gallery/features/portal-01-home.png", "AuraFlux customer portal home with Peaks, Library, Analytics, Jobs, Review Queue and Channels cards", ["home", "hub", "portal", "dashboard", "af-home"]),
+      img("auraflux", AF2, "/gallery/features/portal-02-peaks.png", "AuraFlux Peaks source picker: YouTube, Twitch or Kick VODs with date, duration and sort filters", ["peaks", "vod", "highlights", "discovery", "twitch", "kick", "youtube", "af-peaks"]),
+      img("auraflux", AF2, "/gallery/features/portal-03-library-mine.png", "AuraFlux Library, Mine tab, before the first published Short", ["library", "shorts", "empty state", "af-library"]),
+      img("auraflux", AF2, "/gallery/features/portal-05-jobs-hub.png", "AuraFlux Jobs hub with in progress, needs attention, ready to review and completed counts plus API access", ["jobs", "production", "api", "status", "af-jobs"]),
+      img("auraflux", AF2, "/gallery/features/portal-06-wizard-templates.png", "AuraFlux Create a video wizard with templates such as TikTok Clutch, YouTube Deep Dive and Quick Guide", ["new job", "wizard", "templates", "spec", "af-jobs"]),
+      img("auraflux", AF2, "/gallery/features/portal-07-wizard-source.png", "AuraFlux job wizard from scratch: what are you making, source video picker and 9:16 output preview", ["new job", "wizard", "source video", "vod", "af-jobs"]),
+      img("auraflux", AF2, "/gallery/features/portal-08-wizard-format.png", "AuraFlux job wizard format, duration and where to publish: 9:16, 1:1 and 16:9 for Shorts, TikTok and Reels", ["format", "vertical", "9:16", "duration", "publish targets", "af-format"]),
+      img("auraflux", AF2, "/gallery/features/portal-09-wizard-tools.png", "AuraFlux job wizard production tools: captions, color grade, audio cleanup, effects and branded intro", ["edit", "captions", "effects", "audio", "branding", "af-edit"]),
+      img("auraflux", AF2, "/gallery/features/portal-10-wizard-publish.png", "AuraFlux job wizard publish settings with Review before publishing and optional title, description and tags", ["publish", "review gate", "metadata", "af-review"]),
+      img("auraflux", AF2, "/gallery/features/portal-11-jobs-active.png", "AuraFlux In Progress jobs list, empty state with Create a job", ["jobs", "in progress", "empty state", "af-jobs"]),
+      img("auraflux", AF2, "/gallery/features/portal-12-jobs-history.png", "AuraFlux job History, empty state before the first published job", ["jobs", "history", "empty state", "af-jobs"]),
+      img("auraflux", AF2, "/gallery/features/portal-13-review-queue.png", "AuraFlux Review Queue with a Short awaiting Approve and Schedule for YouTube and TikTok", ["review", "approve", "publish queue", "clip approval", "af-review"]),
+      img("auraflux", AF2, "/gallery/features/portal-14-review-item.png", "AuraFlux review detail with a quality score and per network publish copy for YouTube and TikTok (preview blurred)", ["review", "captions", "publish copy", "hashtags", "af-review"]),
+      img("auraflux", AF2, "/gallery/features/portal-15-schedule-month.png", "AuraFlux Schedule month view with the recommended Shorts to long form mix and a daily cadence plan", ["schedule", "calendar", "cadence", "creator calendar", "af-schedule"]),
+      img("auraflux", AF2, "/gallery/features/portal-16-schedule-upcoming.png", "AuraFlux Schedule, Upcoming tab, empty state", ["schedule", "upcoming", "publish queue", "af-schedule"]),
+      img("auraflux", AF2, "/gallery/features/portal-17-schedule-recurring.png", "AuraFlux Schedule assistant that drafts a 30 day publishing plan from templates and goals", ["schedule", "recurring", "assistant", "af-schedule"]),
+      img("auraflux", AF2, "/gallery/features/portal-18-schedule-history.png", "AuraFlux Schedule, History tab, empty state", ["schedule", "history", "af-schedule"]),
+      img("auraflux", AF2, "/gallery/features/portal-19-schedule-mine.png", "AuraFlux My Schedule with preferred publish slots for YouTube, TikTok and Instagram", ["schedule", "publish times", "youtube", "tiktok", "instagram", "af-schedule"]),
+      img("auraflux", AF2, "/gallery/features/portal-20-templates.png", "AuraFlux My Templates, empty state for reusable job configurations", ["templates", "recurring", "empty state", "af-templates"]),
+      img("auraflux", AF2, "/gallery/features/portal-21-analytics.png", "AuraFlux Analytics across YouTube, TikTok and Instagram with lifetime channel totals (values blurred)", ["analytics", "views", "engagement", "af-analytics"]),
+      img("auraflux", AF2, "/gallery/features/portal-23-billing.png", "AuraFlux Billing and Brands with VOD hours used, brand list and plan upgrade (prices blurred)", ["billing", "plan", "vod hours", "brands", "af-billing"]),
+      img("auraflux", AF2, "/gallery/features/portal-24-settings.png", "AuraFlux Settings hub with account, brand, source channels, social accounts, team and API health", ["settings", "integrations", "team", "api health", "af-settings"]),
+      img("auraflux", AF2, "/gallery/features/portal-25-settings-brand.png", "AuraFlux Brand settings for brand name, logo and intro and outro cards", ["brand", "logo", "intro", "outro", "af-brand"]),
+      img("auraflux", AF2, "/gallery/features/portal-26-settings-channels.png", "AuraFlux My Channels for Twitch, Kick and YouTube source channels", ["channels", "twitch", "kick", "youtube", "sources", "af-channels"]),
+      img("auraflux", AF2, "/gallery/features/portal-27-settings-social.png", "AuraFlux My Social Accounts to publish to YouTube, TikTok and Instagram with first party OAuth", ["social", "publish", "oauth", "youtube", "tiktok", "instagram", "af-social-accounts"]),
+      img("auraflux", AF2, "/gallery/features/portal-28-support.png", "AuraFlux Support with the Assist chat and documentation guides", ["support", "assist", "help", "docs", "af-support"])
+    ];
+    FEATURE_PROOF_IMAGES = [
+      ...PAVILION_FEATURES.filter(isMarketingSafePavilionProof),
+      ...BUSINESSROCKET_FEATURES,
+      ...AURAFLUX_FEATURES
+    ];
+    FEATURE_PROOF_PATH = /\/gallery\/(features\/[a-z0-9._-]+\.(jpe?g|png|webp)|clients\/[a-z0-9._/-]+\.(jpe?g|png)|demo\/br\/[a-z0-9._-]+\.(jpe?g|png)|fieldlane\/[a-z0-9._-]+\.webp)$/i;
+  }
+});
+
+// src/ai/gallery-catalog.ts
+var gallery_catalog_exports = {};
+__export(gallery_catalog_exports, {
+  galleryCatalogFor: () => galleryCatalogFor,
+  galleryCatalogSize: () => galleryCatalogSize,
+  galleryGroupLabel: () => galleryGroupLabel,
+  galleryGroups: () => galleryGroups,
+  galleryItemByUrl: () => galleryItemByUrl,
+  isGalleryUrlAllowed: () => isGalleryUrlAllowed
+});
+function sourceForGroup(group) {
+  if (group === "brand_staff" || group === "client_staff" || group === "member") return "site_ui";
+  if (group === "client_site" || group === "marketing_site") return "site_ui";
+  if (group === "demo") return "ai_gallery";
+  return "site_ui";
+}
+function enrichGalleryItem(base) {
+  return __spreadProps(__spreadValues({}, base), {
+    source: sourceForGroup(base.group),
+    aspectRatio: "16:9",
+    visualDescription: base.alt.slice(0, 160) || `${base.group} product screenshot`,
+    tags: base.keywords.slice()
+  });
+}
+function groupForFeature(img2) {
+  if (img2.group === "member_portal") return "member";
+  if (img2.group === "client_staff" || img2.group === "marketing_site") return img2.group;
+  const hay = `${img2.alt} ${img2.keywords.join(" ")} ${img2.url}`.toLowerCase();
+  if (/client staff|staff-(home|jobs|dispatch|estimates|invoices|pipeline|messages|members|access|board|brand|pages|content|site|nav|faq|membership|tiers|help|newsletter|social|payments)|shms-staff|membership|programs|pages|messages|events/.test(hay)) {
+    return "client_staff";
+  }
+  if (/\b(member|portal|hub|family)\b/.test(hay) && !/staff/.test(hay)) return "member";
+  if (/marketing|homepage|visitor|website|site page|public-(home|services|book)|home-(hero|trades)|services-page|booking-form/.test(hay)) {
+    return "marketing_site";
+  }
+  if (/\/gallery\/demo\//.test(img2.url) || /demo\.businessrocket/.test(img2.page)) return "demo";
+  if (/brand staff|staff-pavilion|staff-af|social queue|seo|outbound|blog|ads|scorecard/.test(hay)) {
+    return "brand_staff";
+  }
+  return "marketing_site";
+}
+function idFromUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.pathname.replace(/^\/+|\/+$/g, "").replace(/\//g, "__") || "item";
+  } catch (e) {
+    return url.replace(/[^a-z0-9]+/gi, "_").slice(0, 80);
+  }
+}
+function fromFeature(img2) {
+  const group = groupForFeature(img2);
+  return enrichGalleryItem({
+    id: idFromUrl(img2.url),
+    url: img2.url,
+    alt: img2.alt,
+    page: img2.page,
+    group,
+    keywords: img2.keywords.slice()
+  });
+}
+function fromClient(img2) {
+  return enrichGalleryItem({
+    id: idFromUrl(img2.url),
+    url: img2.url,
+    alt: img2.alt,
+    page: img2.page,
+    group: "client_site",
+    keywords: img2.keywords.slice()
+  });
+}
+function galleryCatalogFor(input) {
+  var _a, _b;
+  const domain = (input.domain || "").replace(/^www\./i, "").toLowerCase();
+  const workspaceId = (input.workspaceId || "").trim().toLowerCase();
+  const brand = (_b = (_a = input.brand) != null ? _a : domain ? featureProofBrandForDomain(domain) : null) != null ? _b : workspaceId === "br" || workspaceId === "businessrocket" ? "businessrocket" : workspaceId === "pavilion" || workspaceId === "onpavilion" ? "pavilion" : workspaceId === "auraflux" || workspaceId === "af" ? "auraflux" : null;
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push = (item) => {
+    const key = item.url.split("?")[0].toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(item);
+  };
+  if (brand) {
+    for (const img2 of featureProofForBrand(brand)) push(fromFeature(img2));
+  }
+  if (domain) {
+    for (const img2 of clientSiteProofForDomain(domain)) push(fromClient(img2));
+  }
+  if (workspaceId) {
+    for (const img2 of clientSiteProofForWorkspace(workspaceId)) push(fromClient(img2));
+  }
+  if (brand === "businessrocket" || workspaceId === "br") {
+    for (const img2 of CLIENT_SITE_PROOF_IMAGES.filter(
+      (i) => i.url.includes("businessrocket.ai/gallery/clients/")
+    )) {
+      push(fromClient(img2));
+    }
+  }
+  return out;
+}
+function galleryItemByUrl(url, input) {
+  const key = url.split("?")[0].toLowerCase();
+  return galleryCatalogFor(input).find((i) => i.url.split("?")[0].toLowerCase() === key) || null;
+}
+function isGalleryUrlAllowed(url, input) {
+  return Boolean(galleryItemByUrl(url, input));
+}
+function galleryGroups() {
+  return ["brand_staff", "client_staff", "member", "marketing_site", "client_site", "demo"];
+}
+function galleryGroupLabel(group) {
+  switch (group) {
+    case "brand_staff":
+      return "Brand Staff";
+    case "client_staff":
+      return "Client Staff";
+    case "member":
+      return "Member portal";
+    case "marketing_site":
+      return "Marketing site";
+    case "client_site":
+      return "Client site";
+    case "demo":
+      return "Demo";
+    default:
+      return group;
+  }
+}
+function galleryCatalogSize() {
+  return FEATURE_PROOF_IMAGES.length + CLIENT_SITE_PROOF_IMAGES.length;
+}
+var init_gallery_catalog = __esm({
+  "src/ai/gallery-catalog.ts"() {
+    "use strict";
+    init_client_site_proof();
+    init_feature_proof();
+  }
+});
+
+// src/ai/index.ts
+var ai_exports = {};
+__export(ai_exports, {
+  AI_META_MAX: () => AI_META_MAX,
+  AI_SUBJECT_WINDOW_DAYS: () => AI_SUBJECT_WINDOW_DAYS,
+  BLOG_INLINE_PICTURE_TARGET: () => BLOG_INLINE_PICTURE_TARGET,
+  BROLL_TOPICS: () => BROLL_TOPICS,
+  CALENDAR_DRAFT_SOURCE: () => CALENDAR_DRAFT_SOURCE,
+  CALENDAR_LONG_FORM_HOUR: () => CALENDAR_LONG_FORM_HOUR,
+  CALENDAR_LONG_FORM_MINUTE: () => CALENDAR_LONG_FORM_MINUTE,
+  CALENDAR_SLOT_HOUR: () => CALENDAR_SLOT_HOUR,
+  CALENDAR_SLOT_MINUTE: () => CALENDAR_SLOT_MINUTE,
+  CLIENT_SITE_PROOF_IMAGES: () => CLIENT_SITE_PROOF_IMAGES,
+  CLIENT_SITE_PROOF_PATH: () => CLIENT_SITE_PROOF_PATH,
+  DEFAULT_CADENCE_WINDOW_WEEKS: () => DEFAULT_CADENCE_WINDOW_WEEKS,
+  DEFAULT_CALENDAR_POSTS_PER_WEEK: () => DEFAULT_CALENDAR_POSTS_PER_WEEK,
+  DEFAULT_CALENDAR_WEEKDAYS: () => DEFAULT_CALENDAR_WEEKDAYS,
+  DEFAULT_CALENDAR_WEEKS: () => DEFAULT_CALENDAR_WEEKS,
+  DEFAULT_IMAGE_MODELS: () => DEFAULT_IMAGE_MODELS,
+  DEFAULT_VIDEO_LONG_FORM_PER_WEEK: () => DEFAULT_VIDEO_LONG_FORM_PER_WEEK,
+  DEFAULT_VIDEO_LONG_WEEKDAY: () => DEFAULT_VIDEO_LONG_WEEKDAY,
+  DEFAULT_VIDEO_SHORTS_PER_WEEK: () => DEFAULT_VIDEO_SHORTS_PER_WEEK,
+  DEFAULT_VIDEO_SHORT_WEEKDAYS: () => DEFAULT_VIDEO_SHORT_WEEKDAYS,
+  EXCLUSIVE_ACCOUNT_SOURCES: () => EXCLUSIVE_ACCOUNT_SOURCES,
+  FEATURE_PROOF_GROUPS: () => FEATURE_PROOF_GROUPS,
+  FEATURE_PROOF_IMAGES: () => FEATURE_PROOF_IMAGES,
+  FEATURE_PROOF_PATH: () => FEATURE_PROOF_PATH,
+  FEED_WEIGHTS: () => FEED_WEIGHTS,
+  FIELDLANE_RATIOS: () => FIELDLANE_RATIOS,
+  IMAGE_WINDOW_DAYS: () => IMAGE_WINDOW_DAYS,
+  LINKEDIN_WEIGHTS: () => LINKEDIN_WEIGHTS,
+  MAX_CALENDAR_POSTS: () => MAX_CALENDAR_POSTS,
+  MAX_WAITING_AI_DRAFTS: () => MAX_WAITING_AI_DRAFTS,
+  MONTHLY_SPRINT_BRANDS: () => MONTHLY_SPRINT_BRANDS,
+  MONTHLY_SPRINT_BRAND_STAGGER_MS: () => MONTHLY_SPRINT_BRAND_STAGGER_MS,
+  MONTHLY_SPRINT_CHUNK_BUDGET_MS: () => MONTHLY_SPRINT_CHUNK_BUDGET_MS,
+  MONTHLY_SPRINT_CHUNK_SLOTS: () => MONTHLY_SPRINT_CHUNK_SLOTS,
+  MONTHLY_SPRINT_SOURCE: () => MONTHLY_SPRINT_SOURCE,
+  MONTHLY_SPRINT_WAITING_DRAFT_LIMIT: () => MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
+  PAVILION_FEED_HASHTAGS: () => PAVILION_FEED_HASHTAGS,
+  PAVILION_PRODUCT_GALLERY: () => PAVILION_PRODUCT_GALLERY,
+  POST_CANVAS: () => POST_CANVAS,
+  SAFE_ENVIRONMENT_SCENE: () => SAFE_ENVIRONMENT_SCENE,
+  SCENE_VARIETY_HINT: () => SCENE_VARIETY_HINT,
+  SHORT_VIDEO_REPURPOSE_NETWORKS: () => SHORT_VIDEO_REPURPOSE_NETWORKS,
+  SOCIAL_ASPECT_RATIOS: () => SOCIAL_ASPECT_RATIOS,
+  SOCIAL_CADENCE_TIME_ZONE: () => SOCIAL_CADENCE_TIME_ZONE,
+  SOCIAL_POST_CONTRACT_VERSION: () => SOCIAL_POST_CONTRACT_VERSION,
+  SOCIAL_VISUAL_TYPES: () => SOCIAL_VISUAL_TYPES,
+  VIDEO_WINDOW_DAYS: () => VIDEO_WINDOW_DAYS,
+  WEAK_CTA_PATTERNS: () => WEAK_CTA_PATTERNS,
+  aiSubjectAllowed: () => aiSubjectAllowed,
+  applyChunkToProgress: () => applyChunkToProgress,
+  applyClusterLinks: () => applyClusterLinks,
+  applyGeoHashtagPolicy: () => applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption: () => applyGeoHashtagsToCaption,
+  applyResearchedHashtags: () => applyResearchedHashtags,
+  assembleBlogCluster: () => assembleBlogCluster,
+  assetAllowed: () => assetAllowed,
+  blockedKeysForBrand: () => blockedKeysForBrand,
+  blogFaqJsonLd: () => blogFaqJsonLd,
+  blogImageExcludeKey: () => blogImageExcludeKey,
+  brandCadencePlan: () => brandCadencePlan,
+  brandNameForGeoPolicy: () => brandNameForGeoPolicy,
+  buildAiScenePrompt: () => buildAiScenePrompt,
+  buildDefaultBeatSheet: () => buildDefaultBeatSheet,
+  buildMonthlySprintScorecard: () => buildMonthlySprintScorecard,
+  buildSocialWriterSystemPrompt: () => buildSocialWriterSystemPrompt,
+  cadenceChannelsEquivalent: () => cadenceChannelsEquivalent,
+  cadenceSnapshotForBrand: () => cadenceSnapshotForBrand,
+  capabilitiesForBrand: () => capabilitiesForBrand,
+  capabilityBrandForWorkspace: () => capabilityBrandForWorkspace,
+  capabilityTopic: () => capabilityTopic,
+  captionAllowsStaffDeskPortal: () => captionAllowsStaffDeskPortal,
+  channelCadencePlan: () => channelCadencePlan,
+  channelCadenceSnapshot: () => channelCadenceSnapshot,
+  clientSiteProofForDomain: () => clientSiteProofForDomain,
+  clientSiteProofForWorkspace: () => clientSiteProofForWorkspace,
+  clientSiteProofPreferUrls: () => clientSiteProofPreferUrls,
+  clusterBrief: () => clusterBrief,
+  clusterSiblingLinks: () => clusterSiblingLinks,
+  collectSiteImages: () => collectSiteImages,
+  collectUsedBlogImageUrls: () => collectUsedBlogImageUrls,
+  composeBlogHtml: () => composeBlogHtml,
+  composePostImage: () => composePostImage,
+  composeSocialPostText: () => composeSocialPostText,
+  countBlogInlineImages: () => countBlogInlineImages,
+  countWaitingDrafts: () => countWaitingDrafts,
+  detectHashtagPlatform: () => detectHashtagPlatform,
+  draftAiPost: () => draftAiPost,
+  dropBlockedHashtags: () => dropBlockedHashtags,
+  emptyMonthlySprintProgress: () => emptyMonthlySprintProgress,
+  ensureBlogBodyPictures: () => ensureBlogBodyPictures,
+  ensureBlogInternalLinks: () => ensureBlogInternalLinks,
+  ensurePhraseInFirstSentence: () => ensurePhraseInFirstSentence,
+  ensurePhrasePlacement: () => ensurePhrasePlacement,
+  ensureStoryboardBeats: () => ensureStoryboardBeats,
+  expandLongFormVoiceover: () => expandLongFormVoiceover,
+  featureHintsFromDraft: () => featureHintsFromDraft,
+  featureProofBrandForDomain: () => featureProofBrandForDomain,
+  featureProofByGroup: () => featureProofByGroup,
+  featureProofForBrand: () => featureProofForBrand,
+  featureProofPreferUrls: () => featureProofPreferUrls,
+  feedChannelsForBrand: () => feedChannelsForBrand,
+  fieldlaneVariant: () => fieldlaneVariant,
+  fillDraftSource: () => fillDraftSource,
+  findCapabilityByTopic: () => findCapabilityByTopic,
+  fitHeadlineBand: () => fitHeadlineBand,
+  freshBlogTopics: () => freshBlogTopics,
+  galleryCatalogFor: () => galleryCatalogFor,
+  galleryCatalogSize: () => galleryCatalogSize,
+  galleryGroupLabel: () => galleryGroupLabel,
+  galleryGroups: () => galleryGroups,
+  galleryItemByUrl: () => galleryItemByUrl,
+  gbpChannelsForBrand: () => gbpChannelsForBrand,
+  generateBlogScene: () => generateBlogScene,
+  generatePostImage: () => generatePostImage,
+  generationPromptSuffix: () => generationPromptSuffix,
+  geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
+  groupBlogThemes: () => groupBlogThemes,
+  hasAiPost: () => hasAiPost,
+  hashAssetKey: () => hashAssetKey,
+  hashtagPolicyForPlatform: () => hashtagPolicyForPlatform,
+  imagesInHtml: () => imagesInHtml,
+  injectExactPhrase: () => injectExactPhrase,
+  isCalendarOrSprintSource: () => isCalendarOrSprintSource,
+  isGalleryUrlAllowed: () => isGalleryUrlAllowed,
+  isLinkedInNarrativeNetwork: () => isLinkedInNarrativeNetwork,
+  isLocationHashtag: () => isLocationHashtag,
+  isMonthlySprintSource: () => isMonthlySprintSource,
+  isPageOrRouteLabel: () => isPageOrRouteLabel,
+  isoWeekKey: () => isoWeekKey,
+  ledgerEntriesFromUse: () => ledgerEntriesFromUse,
+  limitDraftLinks: () => limitDraftLinks,
+  limitExactPhrase: () => limitExactPhrase,
+  listRequiredSlots: () => listRequiredSlots,
+  loadOfferUrls: () => loadOfferUrls,
+  lockedHashtagsForBrand: () => lockedHashtagsForBrand,
+  matchOfferUrl: () => matchOfferUrl,
+  monthlyCadenceGrid: () => monthlyCadenceGrid,
+  needsGalleryConfirm: () => needsGalleryConfirm,
+  networkDisplayName: () => networkDisplayName,
+  nextClientSiteProofImage: () => nextClientSiteProofImage,
+  nextClusterPost: () => nextClusterPost,
+  nextDistinctSource: () => nextDistinctSource,
+  nextFeatureProofImage: () => nextFeatureProofImage,
+  nextMonthlySprintChunk: () => nextMonthlySprintChunk,
+  nextPavilionGalleryImage: () => nextPavilionGalleryImage,
+  normalizeHashtag: () => normalizeHashtag2,
+  normalizeWrittenBlog: () => normalizeWrittenBlog,
+  normalizeWrittenPost: () => normalizeWrittenPost,
+  offerUrlKey: () => offerUrlKey,
+  outlineBlogCluster: () => outlineBlogCluster,
+  pageRouteCapabilityTitles: () => pageRouteCapabilityTitles,
+  parseAiMeta: () => parseAiMeta,
+  pavilionGalleryPreferUrls: () => pavilionGalleryPreferUrls,
+  pickAssetsForTopics: () => pickAssetsForTopics,
+  pickBlogPictures: () => pickBlogPictures,
+  pickBlogTopic: () => pickBlogTopic,
+  pickMedia: () => pickMedia,
+  pickSiteImage: () => pickSiteImage,
+  pickSocialTopics: () => pickSocialTopics,
+  pickSource: () => pickSource,
+  pillarForDraft: () => pillarForDraft,
+  planChannelForNetwork: () => planChannelForNetwork,
+  planFillFromOpenSlots: () => planFillFromOpenSlots,
+  planMonthlySprintChunks: () => planMonthlySprintChunks,
+  planSocialCalendar: () => planSocialCalendar,
+  planSocialVideoCalendar: () => planSocialVideoCalendar,
+  plannedClusterQueries: () => plannedClusterQueries,
+  polishShortVideoStoryboard: () => polishShortVideoStoryboard,
+  portalRoutesForCaption: () => portalRoutesForCaption,
+  preferCapabilityOfferUrls: () => preferCapabilityOfferUrls,
+  preferredAspectForNetwork: () => preferredAspectForNetwork,
+  primaryShortVideoNetwork: () => primaryShortVideoNetwork,
+  r2CopyObject: () => r2CopyObject,
+  r2DeleteObject: () => r2DeleteObject,
+  r2GetObject: () => r2GetObject,
+  r2ImageStore: () => r2ImageStore,
+  r2KeyUnder: () => r2KeyUnder,
+  r2PresignedGetUrl: () => r2PresignedGetUrl,
+  r2PutObject: () => r2PutObject,
+  redrawPostImage: () => redrawPostImage,
+  repairBlogPost: () => repairBlogPost,
+  researchSocialHashtags: () => researchSocialHashtags,
+  resolveBrandStyle: () => resolveBrandStyle,
+  resolveSecondaryKeywords: () => resolveSecondaryKeywords,
+  runMonthlySocialSprintPlan: () => runMonthlySocialSprintPlan,
+  sceneHasBlankFacingScreen: () => sceneHasBlankFacingScreen,
+  sceneHasText: () => sceneHasText,
+  scenePrompt: () => scenePrompt,
+  sceneShape: () => sceneShape,
+  scoreAssetForTopics: () => scoreAssetForTopics,
+  scrubFacingBlankScreens: () => scrubFacingBlankScreens,
+  selectBrollTopics: () => selectBrollTopics,
+  shortPackChannelsForBrand: () => shortPackChannelsForBrand,
+  shortVideoGroupId: () => shortVideoGroupId,
+  shortVideoSeenKey: () => shortVideoSeenKey,
+  shouldPauseForWaitingDrafts: () => shouldPauseForWaitingDrafts,
+  signV4: () => signV4,
+  siteImageKey: () => siteImageKey,
+  sliceOpenSlotsForChunk: () => sliceOpenSlotsForChunk,
+  slotOccupancy: () => slotOccupancy,
+  stockVideoStills: () => stockVideoStills,
+  storeNetworkForPlanChannel: () => storeNetworkForPlanChannel,
+  synthesizeBeatSheetForLegacyStoryboard: () => synthesizeBeatSheetForLegacyStoryboard,
+  titleWithPhraseAndBenefit: () => titleWithPhraseAndBenefit,
+  toAiStaffDraft: () => toAiStaffDraft,
+  topicsForSocialCalendar: () => topicsForSocialCalendar,
+  unavailableKeys: () => unavailableKeys,
+  unsplashPoolPicks: () => unsplashPoolPicks,
+  validateSocialPostDraft: () => validateSocialPostDraft,
+  videoCalendarSeenKey: () => videoCalendarSeenKey,
+  videoFormForCadenceKind: () => videoFormForCadenceKind,
+  waitingDraftLimitForSource: () => waitingDraftLimitForSource,
+  weightsForShare: () => weightsForShare,
+  withBlogImages: () => withBlogImages,
+  withGalleryConfirmed: () => withGalleryConfirmed,
+  withImageFailure: () => withImageFailure,
+  withRedrawnImage: () => withRedrawnImage,
+  writeBlogPost: () => writeBlogPost,
+  writeSocialPost: () => writeSocialPost
+});
+module.exports = __toCommonJS(ai_exports);
+
+// ../contracts/dist/chunk-N3ETBM74.js
+var __defProp2 = Object.defineProperty;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues2 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
+    }
+  return a;
+};
+
+// ../contracts/dist/index.js
+var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY.catalog,
+      PROGRAM_MODULE_CAPABILITY.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
+  }
+};
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_GROUPS = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL = MODULE_PRODUCTS;
+var PAVILION = ["pavilion"];
+var PAVILION_BR = ["pavilion", "businessrocket"];
+var BR = ["businessrocket"];
+var AF = ["auraflux"];
+var MODULE_DEFINITIONS = [
+  ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+];
+function defaultSurfaces(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG = MODULE_DEFINITIONS.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO = {
+  id: "pavilion-demo",
+  label: "Pavilion demo (Riverside)",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("businessrocket") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("auraflux") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS = [
+  MODULE_PRESET_CEDAR_GROVE,
+  MODULE_PRESET_FIELDLANE
+];
+var FLIPPA_MARKETPLACE_PRESETS = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE,
+  MODULE_PRESET_FLIPPA_TRADES_OS,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP,
+  MODULE_PRESET_FLIPPA_PROGRAMS,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER,
+  MODULE_PRESET_FLIPPA_RETAIL,
+  MODULE_PRESET_FLIPPA_FUNDRAISING,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL
+];
+var MODULE_PRESETS = [
+  MODULE_PRESET_PAVILION_DEMO,
+  MODULE_PRESET_PAVILION_CUSTOMER,
+  MODULE_PRESET_DEDICATED_SCHOOL,
+  MODULE_PRESET_BR_STARTER,
+  MODULE_PRESET_AF_STARTER,
+  ...FLIPPA_MARKETPLACE_PRESETS,
+  ...LISTING_BASELINE_PRESETS
+];
+var productSet = new Set(MODULE_PRODUCTS);
+var moduleSet = new Set(PRODUCT_MODULE_IDS);
+var groupSet = new Set(MODULE_GROUPS);
+var BLOG_CLUSTER_MIN_POSTS = 4;
+var BLOG_CLUSTER_MAX_POSTS = 6;
+function blogClusterLinkPlan(total) {
+  const links = [];
+  for (let position = 2; position <= total; position++) {
+    links.push({ from: position, to: 1, kind: "up" });
+    if (position < total) links.push({ from: position, to: position + 1, kind: "across" });
+    links.push({ from: 1, to: position, kind: "down" });
+  }
+  return links;
+}
+function blogPostClusterRef(cluster, position) {
+  const post = cluster.posts.find((p) => p.position === position);
+  return post ? { clusterId: cluster.id, theme: cluster.theme, role: post.role, position, total: cluster.posts.length } : void 0;
+}
+var SOCIAL_POST_CONTRACT_VERSION = "social-post.v1";
+var SOCIAL_VISUAL_TYPES = ["image", "carousel", "infographic", "video", "gif"];
+var SOCIAL_ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9", "1.91:1", "4:3"];
+var SOCIAL_VIDEO_SCENE_SOURCES = [
+  "canva_asset",
+  "portal_clip",
+  "ai_gallery",
+  "site_ui"
+];
+var SOCIAL_VIDEO_CAMERA_MOTIONS = ["zoom-in", "pan-left", "static-ui"];
+var SOCIAL_VIDEO_TRANSITIONS = [
+  "smoothleft",
+  "wiperight",
+  "slideup",
+  "fade",
+  "concat"
+];
+var SOCIAL_VIDEO_SHORTS_SCENE_MIN = 8;
+var SOCIAL_VIDEO_SHORTS_SCENE_MAX = 12;
+var SOCIAL_VIDEO_SHORTS_DURATION_MIN = 2.5;
+var SOCIAL_VIDEO_SHORTS_DURATION_MAX = 4.2;
+var SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS = 12;
+var SOCIAL_HOOK_MAX = 120;
+var SOCIAL_HASHTAGS_MIN = 3;
+var SOCIAL_HASHTAGS_MAX = 5;
+var WEAK_CTA_PATTERNS = [
+  /what do you think/i,
+  /hope this helps/i,
+  /let us know in the comments/i,
+  /\bto learn more\b/i,
+  /^\s*learn more\.?\s*$/i,
+  /\bvisit (our|the) (site|website)\b/i,
+  /\bcheck (us|it) out\b/i,
+  /\b(discover|explore)\b/i,
+  /\bfind out more\b/i
+];
+var DASH = /[\u2013\u2014]/;
+function validateSocialPostDraft(draft) {
+  const problems = [];
+  const need = (field, value) => {
+    if (typeof value !== "string" || !value.trim()) problems.push({ field, message: "required" });
+  };
+  need("hook", draft.hook);
+  need("body", draft.body);
+  need("cta", draft.cta);
+  if (draft.hook && draft.hook.trim().length > SOCIAL_HOOK_MAX) {
+    problems.push({ field: "hook", message: `over ${SOCIAL_HOOK_MAX} characters` });
+  }
+  if (draft.cta && WEAK_CTA_PATTERNS.some((p) => p.test(draft.cta))) {
+    problems.push({ field: "cta", message: "weak call to action; ask for one specific action" });
+  }
+  const v = draft.visual;
+  if (!v) {
+    problems.push({ field: "visual", message: "required" });
+  } else {
+    if (!SOCIAL_VISUAL_TYPES.includes(v.type)) problems.push({ field: "visual.type", message: "unknown type" });
+    if (!SOCIAL_ASPECT_RATIOS.includes(v.aspectRatio)) {
+      problems.push({ field: "visual.aspectRatio", message: "unknown aspect ratio" });
+    }
+    need("visual.concept", v.concept);
+    need("visual.overlayText", v.overlayText);
+    need("visual.imagePrompt", v.imagePrompt);
+    if (v.type === "video") {
+      need("visual.videoPrompt", v.videoPrompt);
+      if (!v.storyboard) problems.push({ field: "visual.storyboard", message: "required for video" });
+      else if (v.storyboard.beats) {
+        problems.push(
+          ...validateSocialVideoBeatSheet(v.storyboard.beats, v.aspectRatio).map((p) => ({
+            field: `visual.storyboard.beats.${p.field}`,
+            message: p.message
+          }))
+        );
+      }
+    }
+  }
+  const tags = Array.isArray(draft.hashtags) ? draft.hashtags : [];
+  if (tags.length < SOCIAL_HASHTAGS_MIN || tags.length > SOCIAL_HASHTAGS_MAX) {
+    problems.push({ field: "hashtags", message: `need ${SOCIAL_HASHTAGS_MIN} to ${SOCIAL_HASHTAGS_MAX}` });
+  }
+  if (tags.some((t) => !/^#[\p{L}\p{N}_]+$/u.test(t))) {
+    problems.push({ field: "hashtags", message: "each must be # plus letters or numbers, no spaces" });
+  }
+  const text3 = [draft.hook, draft.body, draft.cta, v == null ? void 0 : v.overlayText].filter(Boolean).join("\n");
+  if (DASH.test(text3)) problems.push({ field: "copy", message: "no em or en dashes" });
+  return problems;
+}
+function validateSocialVideoBeatSheet(beats, aspectRatio = "9:16") {
+  var _a, _b, _c, _d;
+  const problems = [];
+  const scenes = Array.isArray(beats == null ? void 0 : beats.scenes) ? beats.scenes : [];
+  if (!scenes.length) {
+    problems.push({ field: "scenes", message: "required" });
+    return problems;
+  }
+  const isShorts = aspectRatio === "9:16";
+  if (isShorts) {
+    if (scenes.length < SOCIAL_VIDEO_SHORTS_SCENE_MIN || scenes.length > SOCIAL_VIDEO_SHORTS_SCENE_MAX) {
+      problems.push({
+        field: "scenes",
+        message: `need ${SOCIAL_VIDEO_SHORTS_SCENE_MIN} to ${SOCIAL_VIDEO_SHORTS_SCENE_MAX} scenes for Shorts`
+      });
+    }
+  }
+  let portalRun = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const prefix = `scenes[${i}]`;
+    if (!SOCIAL_VIDEO_SCENE_SOURCES.includes(scene.source)) {
+      problems.push({ field: `${prefix}.source`, message: "unknown source" });
+    }
+    if (!SOCIAL_VIDEO_CAMERA_MOTIONS.includes(scene.cameraMotion)) {
+      problems.push({ field: `${prefix}.cameraMotion`, message: "unknown camera motion" });
+    }
+    if (!SOCIAL_VIDEO_TRANSITIONS.includes(scene.transitionIn)) {
+      problems.push({ field: `${prefix}.transitionIn`, message: "unknown transition" });
+    }
+    if (!Number.isFinite(scene.duration) || scene.duration <= 0) {
+      problems.push({ field: `${prefix}.duration`, message: "must be a positive number" });
+    } else if (isShorts) {
+      if (scene.duration < SOCIAL_VIDEO_SHORTS_DURATION_MIN || scene.duration > SOCIAL_VIDEO_SHORTS_DURATION_MAX) {
+        problems.push({
+          field: `${prefix}.duration`,
+          message: `Shorts scenes must be ${SOCIAL_VIDEO_SHORTS_DURATION_MIN} to ${SOCIAL_VIDEO_SHORTS_DURATION_MAX}s`
+        });
+      }
+    }
+    if (scene.source === "portal_clip" && !((_a = scene.portalRoute) == null ? void 0 : _a.trim()) && !((_b = scene.assetId) == null ? void 0 : _b.trim())) {
+      problems.push({ field: `${prefix}`, message: "portal_clip needs portalRoute or assetId" });
+    }
+    if (scene.source !== "portal_clip" && !((_c = scene.assetId) == null ? void 0 : _c.trim()) && !((_d = scene.portalRoute) == null ? void 0 : _d.trim())) {
+    }
+    if (i > 0 && scenes[i - 1].source === scene.source) {
+      problems.push({
+        field: `${prefix}.source`,
+        message: "never place two assets of the same source back-to-back"
+      });
+    }
+    if (scene.source === "portal_clip") {
+      portalRun += scene.duration;
+      if (portalRun > SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS + 1e-6) {
+        problems.push({
+          field: `${prefix}.duration`,
+          message: `portal_clip run exceeds ${SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS}s without B-roll`
+        });
+      }
+    } else {
+      portalRun = 0;
+    }
+  }
+  return problems;
+}
+function composeSocialPostText(draft) {
+  return [draft.hook, draft.body, draft.cta, draft.hashtags.join(" ")].map((part) => part.trim()).filter(Boolean).join("\n\n");
+}
+var BLOG_PILLARS = [
+  {
+    id: "strategic-leadership",
+    name: "Strategic Leadership & Stack Audits",
+    audience: "Board chairs, treasurers, tool consolidation",
+    focus: "Tech audits, financial continuity, Square merchant setups, eliminating tool sprawl.",
+    keywords: ["PTO tech stack audit", "booster club treasurer handoff", "school non-profit merchant setup"]
+  },
+  {
+    id: "parent-experience",
+    name: "Parent Experience & Conversion",
+    audience: "Enrolled families, volunteer chairs",
+    focus: "Reducing app fatigue, mobile checkout optimization, family portals, shift signup conversion.",
+    keywords: ["school parent app fatigue", "PTO mobile volunteer signup", "family portal user experience"]
+  },
+  {
+    id: "regional-authority",
+    name: "Regional & District Authority",
+    audience: "Hyper-local PTOs and regional groups",
+    focus: "District-specific compliance, regional community standards, localized multi-school coordination.",
+    keywords: ["Fairfax County PTO technology guidelines", "regional booster club management"]
+  },
+  {
+    id: "tactical-how-to",
+    name: "Tactical How-To & Action Checklists",
+    audience: "Incoming committee chairs",
+    focus: "Step-by-step administrative guides, June officer handoff workflows, roster migration.",
+    keywords: ["fall PTO dues checklist", "June PTO officer handoff guide", "migrating spreadsheets to portal"]
+  }
+];
+function isBlogPillarId(value) {
+  return typeof value === "string" && BLOG_PILLARS.some((pillar) => pillar.id === value);
+}
+function productRequiresBlogPillar(product) {
+  return product === "pavilion";
+}
+function blogPillarsForProduct(product) {
+  return productRequiresBlogPillar(product) ? BLOG_PILLARS : [];
+}
+var BLOG_TITLE_MAX = 60;
+var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by step|turn|turns|turning|simplify|simplifies|simplifying|streamline|streamlines|build|builds|building|grow|grows|growing|boost|boosts|fix|fixes|fixing|run|runs|running|manage|manages|managing|migrat\w+|move|moves|moving|switch|switches|get|gets|getting|start|starts|starting|stop|stops|cut|cuts|fill|fills|filling|win|wins|save|saves|saving|plan|plans|planning|launch|set up|setup|organize|organizes|recruit|recruits|keep|keeps|keeping|make|makes|making|create|creates|ditch|replace|replaces|bring|brings|sell|sells|book|books|booking|raise|raises|collect|collects|track|tracks|end|ends|eliminate|eliminates|eliminating|reduce|reduces|reducing|avoid|avoids|avoiding|without)\b/i;
+function blogTitlePromisesBenefit(title) {
+  return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
+}
+var BLOG_TARGET_QUERY_MAX = BLOG_TITLE_MAX;
+function fitBlogTargetQuery(phrase, maxLen = BLOG_TARGET_QUERY_MAX) {
+  const clean2 = phrase.replace(/\s+/g, " ").trim();
+  if (clean2.length <= maxLen) return clean2;
+  const clipped = clean2.slice(0, maxLen + 1);
+  const at = clipped.lastIndexOf(" ");
+  const shortened = (at > 12 ? clipped.slice(0, at) : clean2.slice(0, maxLen)).trim();
+  return shortened.replace(/[,:;.-]+$/g, "").trim() || clean2.slice(0, maxLen).trim();
+}
+var BLOG_SEO_DESCRIPTION_MIN = 120;
+var BLOG_SEO_DESCRIPTION_MAX = 155;
+var BLOG_ANSWER_MAX_WORDS = 150;
+var BLOG_SECTIONS_MIN = 5;
+var BLOG_SECTIONS_MAX = 8;
+var BLOG_CONCLUSION_HEADING = "Conclusion and next steps";
+var BLOG_FAQ_MIN = 4;
+var BLOG_FAQ_MAX = 5;
+var BLOG_WORDS_MIN = 1200;
+var BLOG_WORDS_MAX = 2500;
+var BLOG_INTERNAL_LINKS_MIN = 3;
+var BLOG_INTERNAL_LINKS_SHORT_MAX = 5;
+var BLOG_INTERNAL_LINKS_LONG_MAX = 8;
+var BLOG_INTERNAL_LINKS_MAX = 10;
+var BLOG_INTERNAL_LINKS_LONG_WORDS = 1e3;
+var BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS = 2e3;
+function blogInternalLinksMax(wordCount) {
+  if (wordCount > BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS) return BLOG_INTERNAL_LINKS_MAX;
+  if (wordCount > BLOG_INTERNAL_LINKS_LONG_WORDS) return BLOG_INTERNAL_LINKS_LONG_MAX;
+  return BLOG_INTERNAL_LINKS_SHORT_MAX;
+}
+var BLOG_EXTERNAL_LINKS_MIN = 2;
+var BLOG_EXTERNAL_LINKS_MAX = 3;
+var DASH2 = /[\u2013\u2014]/;
+function countWords(text3) {
+  return text3.trim() ? text3.trim().split(/\s+/).length : 0;
+}
+function blogLinkHosts(ctx) {
+  const hosts = /* @__PURE__ */ new Set();
+  for (const host of (ctx == null ? void 0 : ctx.siteHosts) || []) hosts.add(host.replace(/^www\./, "").toLowerCase());
+  for (const url of (ctx == null ? void 0 : ctx.offerUrls) || []) {
+    try {
+      hosts.add(new URL(url).hostname.replace(/^www\./, "").toLowerCase());
+    } catch (e) {
+    }
+  }
+  return hosts;
+}
+function blogLinkPath(href, hosts) {
+  if (href.startsWith("/")) return href.split(/[?#]/)[0];
+  try {
+    const url = new URL(href);
+    if (!hosts.has(url.hostname.replace(/^www\./, "").toLowerCase())) return null;
+    return url.pathname;
+  } catch (e) {
+    return null;
+  }
+}
+function normalizeBlogPath(path2) {
+  if (!path2) return path2;
+  const trimmed = path2.split(/[?#]/)[0];
+  if (trimmed.length > 1 && /\/+$/.test(trimmed)) return trimmed.replace(/\/+$/, "") || "/";
+  return trimmed;
+}
+function blogOfferPaths(ctx) {
+  const paths = [];
+  for (const url of (ctx == null ? void 0 : ctx.offerUrls) || []) {
+    if (url.startsWith("/")) paths.push(normalizeBlogPath(url));
+    else {
+      try {
+        paths.push(normalizeBlogPath(new URL(url).pathname));
+      } catch (e) {
+      }
+    }
+  }
+  return paths.filter(Boolean);
+}
+function pathMatchesOffer(path2, offer) {
+  const p = normalizeBlogPath(path2);
+  const o = normalizeBlogPath(offer);
+  if (o === "/") return p === "/";
+  return p === o || p.startsWith(`${o}/`);
+}
+function isBlogInternalTarget(href, ctx) {
+  const path2 = blogLinkPath(href, blogLinkHosts(ctx));
+  if (!path2) return false;
+  const normalized = normalizeBlogPath(path2);
+  if (normalized === "/blog" || normalized.startsWith("/blog/")) return true;
+  const offers = blogOfferPaths(ctx);
+  if (offers.length) return offers.some((offer) => pathMatchesOffer(normalized, offer));
+  return pathMatchesOffer(normalized, "/pricing") || pathMatchesOffer(normalized, "/product") || pathMatchesOffer(normalized, "/solutions/pto-pta");
+}
+function validateBlogPostDraft(draft, ctx) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const problems = [];
+  const need = (field, value) => {
+    if (typeof value !== "string" || !value.trim()) problems.push({ field, message: "required" });
+  };
+  need("title", draft.title);
+  need("seoDescription", draft.seoDescription);
+  need("excerpt", draft.excerpt);
+  need("category", draft.category);
+  need("targetQuery", draft.targetQuery);
+  need("answer", draft.answer);
+  need("cta.text", (_a = draft.cta) == null ? void 0 : _a.text);
+  need("cta.url", (_b = draft.cta) == null ? void 0 : _b.url);
+  if (draft.title && draft.title.trim().length > BLOG_TITLE_MAX) {
+    problems.push({ field: "title", message: `over ${BLOG_TITLE_MAX} characters` });
+  }
+  if (draft.title && /^(why choose|best |top \d+|is )\b/i.test(draft.title.trim())) {
+    problems.push({ field: "title", message: "do not start with Why choose, Best, Top, or Is" });
+  }
+  if (draft.title && /\balternative\b/i.test(draft.title)) {
+    problems.push({ field: "title", message: "state the benefit; do not use a formulaic Alternative title" });
+  }
+  if (draft.title && ((_c = draft.targetQuery) == null ? void 0 : _c.trim()) && !draft.title.toLowerCase().includes(draft.targetQuery.trim().toLowerCase())) {
+    problems.push({ field: "title", message: "title must contain the primary search phrase" });
+  }
+  if (draft.title && !blogTitlePromisesBenefit(draft.title)) {
+    problems.push({
+      field: "title",
+      message: "title must promise a clear, action-oriented benefit (lead with the outcome or a verb like Simplify, Build, or Migrate)"
+    });
+  }
+  if (draft.pillar !== void 0 && !isBlogPillarId(draft.pillar)) {
+    problems.push({ field: "pillar", message: "assign exactly one content pillar" });
+  }
+  const desc = ((_d = draft.seoDescription) == null ? void 0 : _d.trim()) || "";
+  if (desc && (desc.length < BLOG_SEO_DESCRIPTION_MIN || desc.length > BLOG_SEO_DESCRIPTION_MAX)) {
+    problems.push({
+      field: "seoDescription",
+      message: `${BLOG_SEO_DESCRIPTION_MIN} to ${BLOG_SEO_DESCRIPTION_MAX} characters`
+    });
+  }
+  if (draft.answer && countWords(draft.answer) > BLOG_ANSWER_MAX_WORDS) {
+    problems.push({ field: "answer", message: `answer the query in ${BLOG_ANSWER_MAX_WORDS} words or fewer` });
+  }
+  if (draft.answer && /^#(?!#)[ \t]+\S/.test(draft.answer.trimStart())) {
+    problems.push({ field: "body", message: "body must not start with an H1 heading; the title is the H1" });
+  }
+  const sections = Array.isArray(draft.sections) ? draft.sections : [];
+  if (sections.length < BLOG_SECTIONS_MIN || sections.length > BLOG_SECTIONS_MAX) {
+    problems.push({ field: "sections", message: `need ${BLOG_SECTIONS_MIN} to ${BLOG_SECTIONS_MAX}` });
+  }
+  sections.forEach((s, i) => {
+    need(`sections[${i}].heading`, s == null ? void 0 : s.heading);
+    need(`sections[${i}].body`, s == null ? void 0 : s.body);
+  });
+  if (sections.some((s) => {
+    var _a2;
+    return (_a2 = s == null ? void 0 : s.heading) == null ? void 0 : _a2.trim().endsWith("?");
+  })) {
+    problems.push({ field: "sections", message: "headings state the solution; do not phrase them as questions" });
+  }
+  const bodies = sections.map((s) => (s == null ? void 0 : s.body) || "").join("\n");
+  const conclusion = ((_f = (_e = sections[sections.length - 1]) == null ? void 0 : _e.heading) == null ? void 0 : _f.trim()) || "";
+  if (sections.length >= BLOG_SECTIONS_MIN && !/^\s*>\s+\S/m.test(bodies)) {
+    problems.push({ field: "sections", message: "one section needs a blockquote" });
+  }
+  if (sections.length >= BLOG_SECTIONS_MIN && conclusion.toLowerCase() !== BLOG_CONCLUSION_HEADING.toLowerCase()) {
+    problems.push({ field: "sections", message: `last heading is ${BLOG_CONCLUSION_HEADING}` });
+  }
+  const faq = Array.isArray(draft.faq) ? draft.faq : [];
+  if (faq.length < BLOG_FAQ_MIN || faq.length > BLOG_FAQ_MAX) {
+    problems.push({ field: "faq", message: `need ${BLOG_FAQ_MIN} to ${BLOG_FAQ_MAX}` });
+  }
+  faq.forEach((f, i) => {
+    need(`faq[${i}].question`, f == null ? void 0 : f.question);
+    need(`faq[${i}].answer`, f == null ? void 0 : f.answer);
+  });
+  if (((_g = draft.cta) == null ? void 0 : _g.text) && WEAK_CTA_PATTERNS.some((p) => p.test(draft.cta.text))) {
+    problems.push({ field: "cta.text", message: "weak call to action; ask for one specific action" });
+  }
+  if (((_h = draft.cta) == null ? void 0 : _h.url) && !/^https:\/\//.test(draft.cta.url.trim())) {
+    problems.push({ field: "cta.url", message: "must be an https URL" });
+  }
+  const body = blogBodyText(draft);
+  const words2 = countWords(body);
+  if (words2 < BLOG_WORDS_MIN || words2 > BLOG_WORDS_MAX) {
+    problems.push({ field: "body", message: `${BLOG_WORDS_MIN} to ${BLOG_WORDS_MAX} words (has ${words2})` });
+  }
+  if ((_i = draft.targetQuery) == null ? void 0 : _i.trim()) {
+    const phrase = draft.targetQuery.trim().toLowerCase();
+    if (!draft.answer.toLowerCase().includes(phrase)) {
+      problems.push({ field: "answer", message: "use the primary search phrase in the introduction" });
+    }
+    if (!(draft.seoDescription || "").toLowerCase().includes(phrase)) {
+      problems.push({ field: "seoDescription", message: "use the primary search phrase in the search snippet" });
+    }
+  }
+  const all = [draft.title, draft.seoDescription, draft.excerpt, body, (_j = draft.cta) == null ? void 0 : _j.text].filter(Boolean).join("\n");
+  if (DASH2.test(all)) problems.push({ field: "copy", message: "no em or en dashes" });
+  const linked = [...sections, ...faq].map((part) => ("body" in part ? part.body : part.answer) || "").join("\n");
+  const hrefs = [...linked.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+  const ctaUrl = ((_l = (_k = draft.cta) == null ? void 0 : _k.url) == null ? void 0 : _l.trim()) || "";
+  const ownHosts = blogLinkHosts(ctx);
+  const ctaPath = ctaUrl ? normalizeBlogPath(blogLinkPath(ctaUrl, ownHosts) || "") : null;
+  const internal = hrefs.filter((href) => {
+    if (href === ctaUrl) return false;
+    const path2 = blogLinkPath(href, ownHosts);
+    if (ctaPath && path2 && normalizeBlogPath(path2) === ctaPath) return false;
+    return isBlogInternalTarget(href, ctx);
+  });
+  const external = hrefs.filter((href) => {
+    if (!href.startsWith("https://") || href === ctaUrl) return false;
+    try {
+      return !ownHosts.has(new URL(href).hostname.replace(/^www\./, "").toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  });
+  const internalMax = blogInternalLinksMax(words2);
+  if (internal.length < BLOG_INTERNAL_LINKS_MIN || internal.length > internalMax) {
+    problems.push({
+      field: "links",
+      message: `link ${BLOG_INTERNAL_LINKS_MIN} to ${internalMax} pages on this site (offer pages or other posts) for a ${words2}-word post (has ${internal.length})`
+    });
+  }
+  if (external.length < BLOG_EXTERNAL_LINKS_MIN || external.length > BLOG_EXTERNAL_LINKS_MAX) {
+    problems.push({
+      field: "links",
+      message: `cite ${BLOG_EXTERNAL_LINKS_MIN} to ${BLOG_EXTERNAL_LINKS_MAX} outside sources (has ${external.length})`
+    });
+  }
+  return problems;
+}
+function blogBodyText(draft) {
+  return [
+    draft.answer,
+    ...(draft.sections || []).flatMap((s) => [s == null ? void 0 : s.heading, s == null ? void 0 : s.body]),
+    ...(draft.faq || []).flatMap((f) => [f == null ? void 0 : f.question, f == null ? void 0 : f.answer])
+  ].filter((part) => typeof part === "string" && Boolean(part.trim())).join("\n");
+}
+function stripLeadingBlogH1(markdown) {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const first = lines.findIndex((line) => line.trim());
+  if (first === -1 || !/^#(?!#)[ \t]+\S/.test(lines[first].trim())) return markdown;
+  lines.splice(first, 1);
+  return lines.join("\n").replace(/^\n+/, "");
+}
+function composeBlogMarkdown(draft) {
+  const parts = [stripLeadingBlogH1(draft.answer.trim())];
+  for (const s of draft.sections) parts.push(`## ${s.heading.trim()}`, s.body.trim());
+  if (draft.faq.length) {
+    parts.push("## Frequently asked questions");
+    for (const f of draft.faq) parts.push(`### ${f.question.trim()}`, f.answer.trim());
+  }
+  parts.push(`**[${draft.cta.text.trim()}](${draft.cta.url.trim()})**`);
+  return parts.join("\n\n");
+}
+var escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var inlineHtml = (s) => escapeHtml(s.trim()).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+function blockHtml(body) {
+  const out = [];
+  for (const chunk of body.trim().split(/\n\s*\n/)) {
+    const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
+    let para = [];
+    let items = [];
+    const flush = () => {
+      if (para.length) out.push(`<p>${para.map(inlineHtml).join(" ")}</p>`);
+      if (items.length) out.push(`<ul>${items.map((i) => `<li>${inlineHtml(i)}</li>`).join("")}</ul>`);
+      para = [];
+      items = [];
+    };
+    for (const line of lines) {
+      const bullet = /^[-*]\s+(.*)$/.exec(line);
+      if (bullet) {
+        if (para.length) flush();
+        items.push(bullet[1]);
+      } else {
+        if (items.length) flush();
+        para.push(line);
+      }
+    }
+    flush();
+  }
+  return out.join("\n");
+}
+function composeBlogHtml(draft) {
+  const parts = [`<p>${inlineHtml(stripLeadingBlogH1(draft.answer))}</p>`];
+  for (const s of draft.sections) parts.push(`<h2>${inlineHtml(s.heading)}</h2>`, blockHtml(s.body));
+  if (draft.faq.length) {
+    parts.push("<h2>Frequently asked questions</h2>");
+    for (const f of draft.faq) parts.push(`<h3>${inlineHtml(f.question)}</h3>`, blockHtml(f.answer));
+  }
+  parts.push(`<p><strong><a href="${escapeHtml(draft.cta.url.trim())}">${inlineHtml(draft.cta.text)}</a></strong></p>`);
+  return parts.join("\n");
+}
+function blogReadingMinutes(draft) {
+  return Math.max(2, Math.round(countWords(blogBodyText(draft)) / 220));
+}
+function blogFaqJsonLd(faq) {
+  const items = faq.filter((f) => {
+    var _a, _b;
+    return ((_a = f.question) == null ? void 0 : _a.trim()) && ((_b = f.answer) == null ? void 0 : _b.trim());
+  });
+  if (!items.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({
+      "@type": "Question",
+      name: f.question.trim(),
+      acceptedAnswer: { "@type": "Answer", text: f.answer.trim() }
+    }))
+  };
+}
+var GSC_STALE_DAYS = 4;
+var GA4_STALE_DAYS = 2;
+var ADS_STALE_DAYS = 2;
+function def(label, unit, direction, desk, source, staleDays, window) {
+  return { label, unit, direction, desk, source, staleDays, window };
+}
+var KPI_METRICS = {
+  "seo.health_open": def("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS, "snapshot"),
+  "seo.organic_clicks": def("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_impressions": def("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_sessions": def("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.posts_published": def("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "outbound.replies": def("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS = {
+  "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.users_week7": def("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.avg_engagement_sec": def("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.engagement_rate": def("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.scroll90_pct": def("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.cta_clicks": def("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.conversions": def("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.gsc_clicks": def("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_impressions": def("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_avg_position": def("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.posts_published_day": def("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.clicks": def("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversions": def("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.impressions": def("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.daily_budget": def("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.pacing_pct": def("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.ctr": def("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpc": def("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpm": def("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_rate": def("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpa": def("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_value": def("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.roas": def("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.frequency": def("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.reach": def("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.spend_week7": def("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.clicks_week7": def("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.conversions_week7": def("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.meta_spend_week7": def("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_clicks_week7": def("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_leads_week7": def("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "nurture.sends_day": def("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_unique_week7": def("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_engagements_week7": def("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_views_prior": def("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_unique_prior": def("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_engagements_prior": def("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_reach_week7": def("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_reach_prior": def("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_media": def("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_engagement": def("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "social_desk.scheduled": def("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+};
+var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
+var METRIC_IDS = Object.keys(METRICS);
+var BANNED_MARKETING_PHRASES = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var CUSTOMER_MARKETING_ENTITLEMENTS = {
+  pavilion: {
+    deliveryModel: "website-suite",
+    brandLite: "included",
+    fullMarketing: "paid-add-on"
+  },
+  businessrocket: {
+    deliveryModel: "website-suite",
+    brandLite: "included",
+    fullMarketing: "paid-add-on"
+  },
+  auraflux: {
+    deliveryModel: "video-workspace",
+    brandLite: "none",
+    fullMarketing: "paid-add-on"
+  }
+};
+function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
+  return CUSTOMER_MARKETING_ENTITLEMENTS[product].brandLite === "included";
+}
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
+var BR_DEMO_URL = "https://homeservicesportal.com";
+var PAV_DEMO_URL = "https://communityboardhq.com";
+var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
+var PAV_DEMO_LINE = `Here's an example of what your new website could look like: ${PAV_DEMO_URL}`;
+var BR_COLD_BODY = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+
+Reply yes to this email and I will open your free seat this week. No links to click.`;
+var AF_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+
+Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OUTBOUND_COLD_STARTERS = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-peaks-trial",
+      label: "Free 30-day Peaks seat (design partner)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY
+        },
+        {
+          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+
+Reply yes and I will turn it on. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE = `Hey {{first_name|there}},
+
+I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
+var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES = [
+  ...NOVA_PROSPECT_COUNTIES,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var SOCIAL_CADENCE_CONTRACT_VERSION = "social-cadence.v1";
+var SOCIAL_CADENCE_SHORT_PACK = "pack:shorts";
+function isShortPackRef(channels) {
+  return channels === SOCIAL_CADENCE_SHORT_PACK;
+}
+var VIDEO_ONLY_CHANNELS = ["youtube", "tiktok"];
+function imagePostAllowedOnChannel(channel2) {
+  return !VIDEO_ONLY_CHANNELS.includes(String(channel2).trim().toLowerCase());
+}
+var DEFAULT_SHORT_PACK_WEEKDAYS = [1, 3, 5];
+var DEFAULT_SHORT_PACKS_PER_WEEK = 3;
+var DEFAULT_FEED_WEEKDAYS = [1, 3, 5];
+var DEFAULT_FEED_PER_WEEK = 3;
+var DEFAULT_GBP_WEEKDAYS = [2, 4];
+var DEFAULT_GBP_PER_WEEK = 2;
+var DEFAULT_LONG_FORM_WEEKDAYS = [5];
+var DEFAULT_LONG_FORM_PER_WEEK = 1;
+var DEFAULT_CADENCE_SLOT_HOUR = 9;
+var DEFAULT_CADENCE_SLOT_MINUTE = 30;
+var DEFAULT_LONG_FORM_HOUR = 11;
+var DEFAULT_LONG_FORM_MINUTE = 0;
+var DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+var CHANNEL_CADENCE_V2 = {
+  youtube: [
+    { kind: "short", perWeek: 3, weekdays: [1, 3, 5] },
+    { kind: "video", perWeek: 1, weekdays: [4] }
+  ],
+  tiktok: [
+    { kind: "short", perWeek: 4, weekdays: [1, 2, 4, 5] },
+    { kind: "video", perWeek: 1, weekdays: [6], everyWeeks: 2 }
+  ],
+  facebook: [
+    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
+    { kind: "short", perWeek: 1, weekdays: [2] }
+  ],
+  instagram: [
+    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
+    { kind: "short", perWeek: 2, weekdays: [2, 4] }
+  ],
+  linkedin: [
+    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
+    { kind: "short", perWeek: 1, weekdays: [4] }
+  ],
+  google_business: [
+    { kind: "feed", perWeek: 2, weekdays: [2, 4] },
+    { kind: "short", perWeek: 1, weekdays: [5] }
+  ]
+};
+var CADENCE_MONTH_WEEKS = 4;
+function monthlyLaneTarget(lane) {
+  var _a;
+  return Math.round(lane.perWeek * CADENCE_MONTH_WEEKS / Math.max(1, (_a = lane.everyWeeks) != null ? _a : 1));
+}
+var ENTERPRISE_ROLES = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  }
+});
+
+// src/ai/capabilities.ts
+var norm = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
+var SCREEN_WORDS = /* @__PURE__ */ new Set([
+  "home",
+  "page",
+  "pages",
+  "route",
+  "routes",
+  "staff",
+  "inbox",
+  "desk",
+  "dashboard",
+  "settings"
+]);
+var SCREEN_FILLER = /* @__PURE__ */ new Set([
+  "a",
+  "the",
+  "client",
+  "school",
+  "customer",
+  "parent",
+  "portal",
+  "video",
+  "site",
+  "app",
+  "member",
+  "messages",
+  "message",
+  "managed",
+  "social",
+  "seo",
+  "events",
+  "event"
+]);
+function isPageOrRouteLabel(title, surface) {
+  const raw = title.replace(/\s+/g, " ").trim();
+  const t = norm(raw);
+  if (!t || raw.length > 60) return false;
+  const words2 = t.split(" ").filter(Boolean);
+  if (words2.length > 6) return false;
+  const s = norm(surface || "");
+  if (s && (t === s || s.endsWith(` ${t}`) || s.startsWith(`${t} `))) return true;
+  const screen = words2.filter((w) => SCREEN_WORDS.has(w));
+  const content = words2.filter((w) => !SCREEN_WORDS.has(w) && !SCREEN_FILLER.has(w));
+  return screen.length > 0 && content.length === 0;
+}
+function benefitFromProblem(problem) {
+  return problem.replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
+}
+function capabilityTopic(cap) {
+  const title = cap.title.trim();
+  if (!isPageOrRouteLabel(title, cap.surface)) return title;
+  const benefit = benefitFromProblem(cap.problem);
+  return benefit || title;
+}
+var BUSINESSROCKET = [
+  {
+    id: "br-marketing-site",
+    brand: "businessrocket",
+    title: "Customer marketing website",
+    problem: "Trade businesses lose leads on a static brochure site that cannot take jobs or show live status.",
+    solution: "Business Rocket builds a branded marketing site on their domain with clear offers and conversion paths.",
+    offerPath: "/contact",
+    visualHint: "Trade contractor at a desk with paper plans and a closed laptop, hard hat and coffee nearby, no screen facing the camera, natural office light",
+    surface: "Marketing site",
+    proofImageUrl: "https://businessrocket.ai/gallery/clients/cfjc/cfjc-home.png"
+  },
+  {
+    id: "br-client-portal",
+    brand: "businessrocket",
+    title: "Client member portal",
+    problem: "Customers chase job updates by phone and email because they have no place to see status and billing.",
+    solution: "A client portal on their host for plans, billing, reports, and support in one login.",
+    offerPath: "/contact",
+    visualHint: "Over-the-shoulder of a contractor at a desk, monitor angled away so only the dark bezel edge shows, paperwork in focus, natural office light",
+    surface: "Member / client portal"
+  },
+  {
+    id: "br-client-staff-home",
+    brand: "businessrocket",
+    title: "Client Staff home",
+    problem: "Boards and ops teams do not know which workspace to open first across mail, families, and the site.",
+    solution: "One Staff desk for inbox, membership, programs, payments, the website, and help docs.",
+    offerPath: "/contact",
+    visualHint: "Staff desk with coffee and a notebook, large monitor facing away from the camera, keyboard in soft focus, no screen glow toward the lens",
+    surface: "Client Staff"
+  },
+  {
+    id: "br-staff-messages",
+    brand: "businessrocket",
+    title: "Portal messages desk",
+    problem: "Parent or customer questions sit in personal inboxes the team never sees together.",
+    solution: "Messages in Client Staff send notes to one person or a cohort and land in the portal inbox.",
+    offerPath: "/contact",
+    visualHint: "Office worker typing on a keyboard, phone face-down beside a closed laptop, warm office light, no screen facing the camera",
+    surface: "Client Staff Messages"
+  },
+  {
+    id: "br-staff-memberships",
+    brand: "businessrocket",
+    title: "Membership roster",
+    problem: "Teams chase who paid or joined across spreadsheets and lose follow-up.",
+    solution: "Membership roster inside Client Staff with lookup, tiers, and outreach from one desk.",
+    offerPath: "/contact",
+    visualHint: "Hands sorting printed roster sheets on a desk next to a closed laptop, pen and coffee mug, no screen facing the camera",
+    surface: "Client Staff Memberships"
+  },
+  {
+    id: "br-staff-pages",
+    brand: "businessrocket",
+    title: "Visitor page builder",
+    problem: "Volunteer boards cannot update visitor pages without waiting on a developer.",
+    solution: "Compose visitor pages in Staff with drag sections for hero, text, and calls to action.",
+    offerPath: "/contact",
+    visualHint: "Hands on a keyboard and notebook at a desk, monitor turned away from the camera, soft natural light",
+    surface: "Client Staff Pages"
+  },
+  {
+    id: "br-staff-programs",
+    brand: "businessrocket",
+    title: "Programs and attendance",
+    problem: "Class rosters and attendance live in separate spreadsheets that drift from the public catalog.",
+    solution: "Programs workspace for catalog, roster, attendance, and class nights in Client Staff.",
+    offerPath: "/contact",
+    visualHint: "Shop or classroom desk with a printed calendar, closed laptop, and tool or hard hat, no screen facing the camera",
+    surface: "Client Staff Programs"
+  },
+  {
+    id: "br-staff-events",
+    brand: "businessrocket",
+    title: "Events desk",
+    problem: "Event pages go stale while registration lives somewhere else.",
+    solution: "Create, edit, and cancel events in Client Staff so the public site and check-in stay aligned.",
+    offerPath: "/contact",
+    visualHint: "Event planning desk with printed invites and a tablet lying face-down, person reviewing paper, warm indoor light",
+    surface: "Client Staff Events"
+  },
+  {
+    id: "br-managed-seo",
+    brand: "businessrocket",
+    title: "Managed SEO desk",
+    problem: "Search problems stay buried until rankings slip for weeks.",
+    solution: "Business Rocket runs SEO from Staff with Search Console health and Approve site-fix tickets.",
+    offerPath: "/contact",
+    visualHint: "Marketing desk with a printed chart printout and open notebook, closed laptop to the side, no screen facing the camera",
+    surface: "Brand Staff SEO",
+    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-seo.png"
+  },
+  {
+    id: "br-managed-social",
+    brand: "businessrocket",
+    title: "Managed social queue",
+    problem: "Posts go live without review or sit as empty cadence slots.",
+    solution: "Staff Social Fill drafts from the brand kit, then Approve before anything publishes.",
+    offerPath: "/contact",
+    visualHint: "Phone face-down and closed laptop on a clean desk with a notebook, brand-colored sticky notes without text, soft daylight",
+    surface: "Brand Staff Social",
+    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-social.png"
+  }
+];
+var PAVILION2 = [
+  {
+    id: "pv-member-hub",
+    brand: "pavilion",
+    title: "Family member hub",
+    problem: "Parents bounce between calendar apps, payment links, and Facebook for school life.",
+    solution: "One member hub for account, students, calendar, store, surveys, and help.",
+    offerPath: "/contact",
+    visualHint: "Parent at a kitchen table reviewing school papers, tablet face-down beside a coffee mug, warm home light",
+    surface: "Member portal",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/member-hub.png"
+  },
+  {
+    id: "pv-client-staff",
+    brand: "pavilion",
+    title: "School Client Staff",
+    problem: "Board volunteers do not know which Staff workspace to open first.",
+    solution: "One Staff desk for inbox, membership, programs, payments, the website, and help docs.",
+    offerPath: "/contact",
+    visualHint: "School office desk with folders and a closed laptop, monitor angled away from the camera, soft daylight",
+    surface: "Client Staff",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-home.png"
+  },
+  {
+    id: "pv-memberships",
+    brand: "pavilion",
+    title: "PTO membership roster",
+    problem: "PTO boards chase rosters across spreadsheets and lose who paid or joined.",
+    solution: "Membership roster with email and WhatsApp groups inside Client Staff.",
+    offerPath: "/contact",
+    visualHint: "Volunteer sorting membership cards and a printed list on a desk, laptop closed, no screen facing the camera",
+    surface: "Client Staff Memberships",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-memberships.png"
+  },
+  {
+    id: "pv-programs",
+    brand: "pavilion",
+    title: "Enrichment programs",
+    problem: "Enrichment rosters and attendance live in separate spreadsheets.",
+    solution: "Programs workspace for roster, attendance, and class nights in Staff.",
+    offerPath: "/contact",
+    visualHint: "After-school table with craft supplies and a closed laptop, printed schedule nearby, no screen facing the camera",
+    surface: "Client Staff Programs",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-programs.png"
+  },
+  {
+    id: "pv-pages",
+    brand: "pavilion",
+    title: "School site pages",
+    problem: "Volunteer boards cannot update visitor pages without a developer.",
+    solution: "Compose visitor pages in Staff with modules gated per org.",
+    offerPath: "/contact",
+    visualHint: "Hands writing on a notepad at a school office desk, closed laptop beside them, no screen facing the camera",
+    surface: "Client Staff Pages",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-pages.png"
+  },
+  {
+    id: "pv-messages",
+    brand: "pavilion",
+    title: "Parent portal inbox",
+    problem: "Parent questions sit in personal inboxes the board never sees.",
+    solution: "Portal inbox so staff reply from the school Staff surface.",
+    offerPath: "/contact",
+    visualHint: "Staff desk with an open notebook and closed laptop, headset nearby, monitor facing away from the camera",
+    surface: "Client Staff Messages",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-messages.png"
+  }
+];
+var AURAFLUX = [
+  {
+    id: "af-home",
+    brand: "auraflux",
+    title: "Customer video home",
+    problem: "Video operators open five tabs to see what to produce next.",
+    solution: "Hub for Peaks, Library, Jobs, Review, Channels, Billing, and Settings.",
+    offerPath: "/pricing",
+    visualHint: "Dark creative desk with headphones and a closed laptop, soft practical light, no screen facing the camera",
+    surface: "app.auraflux.co home",
+    proofImageUrl: "https://auraflux.co/gallery/features/portal-01-home.png"
+  },
+  {
+    id: "af-peaks",
+    brand: "auraflux",
+    title: "Peaks discovery",
+    problem: "Teams guess what clips to cut without a trend or VOD discovery layer.",
+    solution: "Peaks discovery so jobs start from what audiences are already watching.",
+    offerPath: "/pricing",
+    visualHint: "Creator desk with dual monitors angled away so screens are not visible, headphones and notebook in focus",
+    surface: "Peaks",
+    proofImageUrl: "https://auraflux.co/gallery/features/portal-02-peaks.png"
+  },
+  {
+    id: "af-jobs",
+    brand: "auraflux",
+    title: "Create video job",
+    problem: "Video briefs are Slack threads with no spec, so portals run the wrong steps.",
+    solution: "New job wizard that bakes plan tier and declared portals into the job spec.",
+    offerPath: "/pricing",
+    visualHint: "Over-the-shoulder of an operator at a desk, laptop lid partially closed so the screen is hidden, notes beside the keyboard",
+    surface: "My Jobs"
+  },
+  {
+    id: "af-review",
+    brand: "auraflux",
+    title: "Review queue",
+    problem: "Finished renders publish without a human gate on brand quality.",
+    solution: "Review queue to approve staging outputs before publish.",
+    offerPath: "/pricing",
+    visualHint: "Review desk with headphones and a large display angled away from the camera, soft practical light",
+    surface: "Review"
+  },
+  {
+    id: "af-channels",
+    brand: "auraflux",
+    title: "Source channels",
+    problem: "Clip sourcing has no connected Twitch, Kick, or YouTube source.",
+    solution: "Connect source channels so Peaks and jobs pull from the right streams.",
+    offerPath: "/pricing",
+    visualHint: "Settings desk with sticky notes and a closed laptop, cables neatly coiled, no screen facing the camera",
+    surface: "Settings Channels"
+  }
+];
+var BY_BRAND = {
+  businessrocket: BUSINESSROCKET,
+  pavilion: PAVILION2,
+  auraflux: AURAFLUX
+};
+function capabilitiesForBrand(brand) {
+  return BY_BRAND[brand].slice();
+}
+function pageRouteCapabilityTitles() {
+  const titles = [];
+  for (const caps of Object.values(BY_BRAND)) {
+    for (const cap of caps) {
+      if (isPageOrRouteLabel(cap.title, cap.surface)) titles.push(cap.title.trim());
+    }
+  }
+  return titles;
+}
+function capabilityBrandForWorkspace(workspaceId) {
+  const id = workspaceId.trim().toLowerCase();
+  if (id === "br" || id === "businessrocket") return "businessrocket";
+  if (id === "pavilion" || id === "onpavilion" || id === "pavilion-brand") return "pavilion";
+  if (id === "auraflux" || id === "af" || id === "auraflux-brand") return "auraflux";
+  return null;
+}
+function findCapabilityByTopic(capabilities, topic) {
+  if (!(capabilities == null ? void 0 : capabilities.length)) return null;
+  const n = norm(topic);
+  if (!n) return null;
+  return capabilities.find(
+    (c) => norm(capabilityTopic(c)) === n || norm(c.title) === n || norm(c.id) === n
+  ) || null;
+}
+function preferCapabilityOfferUrls(offerUrls, domain, capability) {
+  if (!(capability == null ? void 0 : capability.offerPath)) return offerUrls;
+  const path2 = capability.offerPath.startsWith("/") ? capability.offerPath : `/${capability.offerPath}`;
+  const preferred = `https://${domain.replace(/^www\./i, "")}${path2}`;
+  const match = (u) => {
+    try {
+      return new URL(u).pathname.replace(/\/$/, "") === path2.replace(/\/$/, "");
+    } catch (e) {
+      return false;
+    }
+  };
+  const hits = offerUrls.filter(match);
+  const rest = offerUrls.filter((u) => !match(u));
+  const head = hits.length ? hits : [preferred];
+  return [.../* @__PURE__ */ new Set([...head, ...rest])];
+}
+
+// src/geo-hashtags.ts
+var TAG_RE = /^#[\p{L}\p{N}_]+$/u;
+function normalizeHashtag(raw) {
+  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
+  if (!cleaned) return null;
+  const tag = `#${cleaned}`;
+  return TAG_RE.test(tag) ? tag : null;
+}
+var LOCATION_STEMS = [
+  "calgary",
+  "ashburn",
+  "virginia",
+  "northernvirginia",
+  "nova",
+  "alberta",
+  "toronto",
+  "ottawa",
+  "vancouver",
+  "montreal",
+  "edmonton",
+  "texas",
+  "florida",
+  "california",
+  "newyork",
+  "nyc",
+  "maryland",
+  "washington",
+  "district"
+];
+function geoHashtagPolicyForBrand(brandName) {
+  const brand = brandName.toLowerCase();
+  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for") || brand.includes("flooring") || brand.includes("fcw")) {
+    return { mode: "calgary", allowedStems: ["calgary"] };
+  }
+  if (brand.includes("pavilion") || brand.includes("business rocket") || brand.includes("businessrocket") || brand.includes("auraflux") || brand === "br" || brand.includes("aura flux")) {
+    return { mode: "none", allowedStems: [] };
+  }
+  return { mode: "open", allowedStems: [] };
+}
+function isLocationHashtag(tag) {
+  const original = String(tag || "").replace(/^#/, "");
+  const raw = original.toLowerCase();
+  if (!raw) return false;
+  if (LOCATION_STEMS.some((stem) => raw.includes(stem))) return true;
+  if (original.length >= 5 && /[A-Za-z]{3,}(VA|AB|ON|BC|TX|FL|CA|NY|MD|DC|NC|SC|GA|IL|OH|PA|NJ|WA|OR|AZ|CO|NV)$/.test(original)) {
+    return true;
+  }
+  return false;
+}
+function serviceAreaStems(serviceArea) {
+  const words2 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  const joined = words2.join("");
+  return [...words2, ...joined ? [joined] : []];
+}
+function applyGeoHashtagPolicy(tags, opts) {
+  const net = (opts.network || "").toLowerCase();
+  if (net.includes("google")) return [];
+  const policy = geoHashtagPolicyForBrand(opts.brandName);
+  const localOk = Boolean(opts.local) && Boolean(String(opts.serviceArea || "").trim());
+  const localStems = localOk ? serviceAreaStems(opts.serviceArea) : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of tags) {
+    const tag = normalizeHashtag(raw);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    if (isLocationHashtag(tag)) {
+      if (policy.mode === "open") {
+      } else if (policy.mode === "calgary") {
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!policy.allowedStems.some((stem) => body.includes(stem))) continue;
+      } else if (policy.mode === "none") {
+        if (!localOk) continue;
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!localStems.some((stem) => body.includes(stem))) continue;
+      }
+    }
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
+function applyGeoHashtagsToCaption(text, opts) {
+  const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text || "").match(/#[\p{L}\p{N}_]+/gu) || []);
+  const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
+  const keep = new Set(hashtags.map((t) => t.toLowerCase()));
+  let next = String(text || "").replace(/#[\p{L}\p{N}_]+/gu, (tag) => keep.has(tag.toLowerCase()) ? tag : "");
+  next = next.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  if (hashtags.length && !/#[\p{L}\p{N}_]/u.test(next)) {
+    next = `${next}
+
+${hashtags.join(" ")}`.trim();
+  }
+  return { text: next, hashtags };
+}
+function isGbpChannel(channel) {
+  return String(channel || "").toLowerCase().includes("google");
+}
+function stripGbpHashtags(text, channel) {
+  const src = String(text != null ? text : "");
+  if (!isGbpChannel(channel)) return src;
+  return src.replace(new RegExp("(^|[\\s(])#(?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu"), "$1").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function brandNameForGeoPolicy(workspaceOrBrand) {
+  const id = workspaceOrBrand.toLowerCase();
+  if (id === "pavilion" || id.includes("pavilion")) return "Pavilion";
+  if (id === "auraflux" || id.includes("auraflux") || id.includes("aura flux")) return "AuraFlux";
+  if (id === "br" || id === "businessrocket" || id.includes("business rocket")) return "Business Rocket";
+  if (id.includes("flooring") || id === "fcw") return "Flooring Clearance Warehouse";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk") || id.includes("cash for")) {
+    return "Cash for Junk Cars Calgary";
+  }
+  return workspaceOrBrand;
+}
+
+// src/ai/hashtags.ts
+init_openai();
+var TAG_RE2 = /^#[\p{L}\p{N}_]+$/u;
+function normalizeHashtag2(raw) {
+  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
+  if (!cleaned) return null;
+  const tag = `#${cleaned}`;
+  return TAG_RE2.test(tag) ? tag : null;
+}
+function detectHashtagPlatform(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n.includes("instagram")) return "instagram";
+  if (n.includes("tiktok")) return "tiktok";
+  if (n.includes("linkedin")) return "linkedin";
+  if (n.includes("youtube")) return "youtube";
+  if (n.includes("google")) return "google_business";
+  if (n.includes("facebook") || n === "meta") return "facebook";
+  return "other";
+}
+function hashtagPolicyForPlatform(platform) {
+  switch (platform) {
+    case "instagram":
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "Instagram: prefer searchable niche community tags this audience follows, plus at most one broader discovery tag. Avoid banned or spammy stacks. No emoji tags."
+      };
+    case "tiktok":
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "TikTok: short discovery tags people actually search, mix 1 to 2 niche trade tags with 1 to 2 broader watch-intent tags. Prefer tags that fit the spoken hook, not random viral junk."
+      };
+    case "linkedin":
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "LinkedIn: professional industry and role tags only. Prefer B2B / trade / ops terms this ICP follows. No slang spam, no irrelevant lifestyle tags."
+      };
+    case "facebook":
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "Facebook / Meta Page: light use. Prefer service niche tags tied to the offer. Skip long Instagram-style stacks. Do not invent city, state, or region location tags unless the brand policy allows them."
+      };
+    case "youtube":
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "YouTube: searchable topic tags that match the video title intent (what a viewer would type). Prefer specific over vague (#SmallBusiness alone is weak)."
+      };
+    case "google_business":
+      return {
+        platform,
+        count: { min: 0, max: 0 },
+        brief: "Google Business Profile: captions carry no hashtags. Return an empty hashtag list. No TikTok-style discovery spam."
+      };
+    default:
+      return {
+        platform,
+        count: { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX },
+        brief: "Mix niche tags for this audience with at most one broad tag. Relative to the topic only."
+      };
+  }
+}
+function kitSeeds(kit, topic, brandName) {
+  var _a, _b, _c, _d, _e, _f;
+  const bits = [
+    topic,
+    brandName,
+    ((_a = kit.icp) == null ? void 0 : _a.summary) || "",
+    ...(((_b = kit.icp) == null ? void 0 : _b.pains) || []).slice(0, 4),
+    ...(((_d = (_c = kit.growth) == null ? void 0 : _c.smm) == null ? void 0 : _d.angles) || []).slice(0, 4),
+    ...(((_e = kit.tokens) == null ? void 0 : _e.toneKeywords) || []).slice(0, 4),
+    ((_f = kit.positioning) == null ? void 0 : _f.uvp) || ""
+  ];
+  return bits.map((b) => String(b || "").trim()).filter(Boolean);
+}
+function fallbackCandidates(seeds, platform) {
+  if (platform === "google_business") return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push = (raw) => {
+    const tag = normalizeHashtag2(raw);
+    if (!tag) return;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(tag);
+  };
+  for (const seed of seeds) {
+    const words2 = seed.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 4 && w.length <= 24);
+    for (const w of words2.slice(0, 3)) push(w);
+    if (words2.length >= 2) push(words2.slice(0, 2).join(""));
+  }
+  if (platform === "linkedin") {
+    push("B2B");
+    push("Operations");
+  }
+  if (platform === "tiktok" || platform === "instagram") {
+    push("SmallBusiness");
+    push("Trades");
+  }
+  return out.slice(0, 12);
+}
+async function researchSocialHashtags(cfg, input) {
+  var _a, _b, _c, _d, _e, _f;
+  const platform = detectHashtagPlatform(input.network);
+  const policy = hashtagPolicyForPlatform(platform);
+  const geo = geoHashtagPolicyForBrand(input.brandName);
+  const seeds = kitSeeds(input.kit, input.topic, input.brandName);
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const fallback = applyGeoHashtagPolicy(fallbackCandidates(seeds, platform), {
+    brandName: input.brandName,
+    network: input.network
+  });
+  if (!cfg.openaiKey) {
+    const selected2 = fallback.slice(0, policy.count.max);
+    while (selected2.length < policy.count.min && fallback[selected2.length]) {
+      selected2.push(fallback[selected2.length]);
+    }
+    return { platform, candidates: fallback, selected: selected2.slice(0, policy.count.max), model: "fallback" };
+  }
+  const raw = await chatJson(cfg, {
+    model,
+    temperature: 0.3,
+    messages: [
+      {
+        role: "system",
+        content: [
+          "You research hashtags for one social post on one platform.",
+          'Return only JSON: {"hashtags":["#TagOne","#TagTwo",...],"notes":"one sentence why these fit"}.',
+          `Return 8 to 12 ranked candidates. Best first. Final posts will use ${policy.count.min} to ${policy.count.max}.`,
+          policy.brief,
+          geo.mode === "none" ? "Never generate city, state, region, or metro location hashtags (no #NorthernVirginia, #TradeContractorsVA, #Calgary, #NoVA, or similar). National brand: niche and topic tags only." : geo.mode === "calgary" ? "Location tags may use Calgary only (e.g. #Calgary, #CalgaryHomes). Do not invent other cities or states." : "Prefer niche tags; only add a location tag when the offer is clearly local.",
+          "Ground every tag in the brand audience, pains, social angles, and THIS topic. No invented brand claims.",
+          "Each tag: # then letters/numbers/underscore only. No spaces. No URLs. No emojis.",
+          "Do not invent trending challenges that are unrelated to the topic."
+        ].join("\n")
+      },
+      {
+        role: "user",
+        content: [
+          `PLATFORM: ${platform}`,
+          `NETWORK LABEL: ${input.network || platform}`,
+          `BRAND: ${input.brandName}`,
+          `TOPIC: ${input.topic}`,
+          `AUDIENCE: ${((_b = input.kit.icp) == null ? void 0 : _b.summary) || ""}`,
+          `PAINS: ${(((_c = input.kit.icp) == null ? void 0 : _c.pains) || []).slice(0, 5).join("; ")}`,
+          `SOCIAL ANGLES: ${(((_e = (_d = input.kit.growth) == null ? void 0 : _d.smm) == null ? void 0 : _e.angles) || []).slice(0, 5).join("; ")}`,
+          `TONE KEYWORDS: ${(((_f = input.kit.tokens) == null ? void 0 : _f.toneKeywords) || []).slice(0, 6).join(", ")}`,
+          `SEED PHRASES:
+${seeds.slice(0, 12).join("\n")}`
+        ].join("\n")
+      }
+    ]
+  });
+  const fromModel = Array.isArray(raw == null ? void 0 : raw.hashtags) ? raw.hashtags.map((t) => normalizeHashtag2(String(t))).filter((t) => Boolean(t)) : [];
+  const candidates = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const tag of applyGeoHashtagPolicy([...fromModel, ...fallback], {
+    brandName: input.brandName,
+    network: input.network
+  })) {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push(tag);
+    if (candidates.length >= 12) break;
+  }
+  const selected = candidates.slice(0, policy.count.max);
+  while (selected.length < policy.count.min) {
+    const next = fallback.find((t) => !selected.some((s) => s.toLowerCase() === t.toLowerCase()));
+    if (!next) break;
+    selected.push(next);
+  }
+  return {
+    platform,
+    candidates,
+    selected: applyGeoHashtagPolicy(
+      selected.slice(0, Math.max(policy.count.min, Math.min(policy.count.max, selected.length))),
+      { brandName: input.brandName, network: input.network }
+    ),
+    model: fromModel.length ? model : "fallback"
+  };
+}
+var PAVILION_FEED_HASHTAGS = [
+  "#PTOSoftware",
+  "#PTAMembership",
+  "#ParentEngagement",
+  "#BoosterClub",
+  "#PTOWebsite"
+];
+function lockedHashtagsForBrand(brandName, network) {
+  const brand = brandName.toLowerCase();
+  const net = (network || "").toLowerCase();
+  const google = net.includes("google");
+  if (google) return [];
+  if (brand.includes("pavilion")) {
+    if (net.includes("linkedin")) return [...PAVILION_FEED_HASHTAGS.slice(0, 3)];
+    if (net.includes("youtube")) return ["#PTOSoftware", "#BoosterClub", "#PTOWebsite"];
+    return [...PAVILION_FEED_HASHTAGS];
+  }
+  return null;
+}
+function dropBlockedHashtags(tags, brandName, network) {
+  const brand = brandName.toLowerCase();
+  const flooring = brand.includes("flooring") || brand.includes("fcw");
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const tag of tags) {
+    if (flooring && tag.toLowerCase() === "#interiordesign") continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return applyGeoHashtagPolicy(out, { brandName, network });
+}
+function ensurePhraseInFirstSentence(text, phrases, fallback, max) {
+  const raw = text.trim();
+  if (!raw) return max ? fallback.slice(0, max) : fallback;
+  const end = raw.search(/[.!?]/);
+  const first = (end === -1 ? raw : raw.slice(0, end)).toLowerCase();
+  if (phrases.some((phrase) => first.includes(phrase.toLowerCase()))) return max ? raw.slice(0, max) : raw;
+  const insert = `, ${fallback}`;
+  const tail = end === -1 ? "." : raw.slice(end);
+  const head = (end === -1 ? raw : raw.slice(0, end)).trim();
+  let out = `${head}${insert}${tail}`;
+  if (max && out.length > max) {
+    const keep = Math.max(0, max - insert.length - tail.length);
+    out = `${head.slice(0, keep).trim()}${insert}${tail}`;
+  }
+  return out;
+}
+function applyResearchedHashtags(written, researched) {
+  const allowed = new Set(researched.candidates.map((t) => t.toLowerCase()));
+  const fromWriter = (written || []).map((t) => normalizeHashtag2(t)).filter((t) => t != null && allowed.has(t.toLowerCase()));
+  const dedup = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const tag of [...fromWriter, ...researched.selected]) {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dedup.push(tag);
+  }
+  const max = SOCIAL_HASHTAGS_MAX;
+  const min = SOCIAL_HASHTAGS_MIN;
+  const out = dedup.slice(0, max);
+  if (out.length >= min) return out;
+  for (const tag of researched.candidates) {
+    if (out.length >= min) break;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out.slice(0, max);
+}
+
+// src/ai/writer.ts
+init_openai();
+
+// src/video/cta.ts
+function ensureVoiceoverEndsWithCta(voiceover, ctaOverlay) {
+  const vo = (voiceover || "").replace(/\s+/g, " ").trim();
+  const cta = (ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  if (!cta) return vo;
+  if (!vo) return `${cta}!`;
+  const ctaNorm = cta.toLowerCase();
+  const tail = vo.slice(-Math.max(cta.length + 24, 72)).toLowerCase();
+  if (tail.includes(ctaNorm) || /\bbook (your |a )?(free )?demo\b/i.test(vo.slice(-80))) {
+    return /[.!?]$/.test(vo) ? vo : `${vo}!`;
+  }
+  const base = /[.!?]$/.test(vo) ? vo.replace(/[.!]+$/, "") : vo;
+  return `${base}. ${cta}!`;
+}
+
+// src/ai/broll-topics.ts
+var BROLL_TOPICS = [
+  {
+    id: "field_jobs",
+    portalRoute: "/jobs",
+    keywords: /field\s*jobs?|\bjobs?\b|jobsite|job\s*wizard|dispatch|work\s*order|crew/i,
+    assetHints: ["jobs", "dispatch", "job wizard", "visits", "field"]
+  },
+  {
+    id: "quotes",
+    portalRoute: "/staff?view=estimates",
+    keywords: /\bquotes?\b|estimates?|\bbids?\b|proposal/i,
+    assetHints: ["estimates", "quotes", "invoices", "pipeline"]
+  },
+  {
+    id: "follow_up",
+    portalRoute: "/staff?view=messages",
+    keywords: /follow[-\s]?up|follow\s+up|inbox|messages?|reminders?/i,
+    assetHints: ["messages", "inbox", "follow"]
+  },
+  {
+    id: "static_site",
+    portalRoute: "/",
+    keywords: /static\s*site|marketing\s*site|homepage|web\s*site|\bwebsite\b|site\s*page|public\s+site/i,
+    assetHints: ["marketing", "homepage", "website", "site page", "services", "contact"]
+  },
+  {
+    id: "workspaces",
+    portalRoute: "/staff",
+    keywords: /workspaces?|staff\s*home|client\s*staff|dashboard/i,
+    assetHints: ["staff home", "client staff", "workspace", "brand staff"]
+  },
+  {
+    id: "social_queue",
+    portalRoute: "/staff/social/queue",
+    keywords: /social\s*queue|fill\s*open\s*slots|\bqueue\b/i,
+    assetHints: ["social", "queue", "approve"]
+  },
+  {
+    id: "calendar",
+    portalRoute: "/staff/social/calendar",
+    keywords: /\bcalendar\b|\bschedule\b/i,
+    assetHints: ["calendar", "schedule"]
+  },
+  {
+    id: "analytics",
+    portalRoute: "/staff/social/analytics",
+    keywords: /\banalytics\b|scorecard|\bmetrics\b/i,
+    assetHints: ["analytics", "metrics"]
+  },
+  {
+    id: "outbound",
+    portalRoute: "/staff/outbound",
+    keywords: /\boutbound\b|\bprospect/i,
+    assetHints: ["outbound", "prospect"]
+  },
+  {
+    id: "seo",
+    portalRoute: "/staff/seo",
+    keywords: /\bseo\b|site\s*audit/i,
+    assetHints: ["seo", "search", "rankings"]
+  }
+];
+var STAFF_DESK_IDS = ["social_queue", "calendar", "analytics", "outbound", "seo"];
+function selectBrollTopics(text) {
+  const hay = String(text || "");
+  return BROLL_TOPICS.filter((topic) => topic.keywords.test(hay));
+}
+function portalRoutesForCaption(text) {
+  return selectBrollTopics(text).map((topic) => topic.portalRoute).filter((route) => Boolean(route));
+}
+function captionAllowsStaffDeskPortal(text) {
+  return selectBrollTopics(text).some((topic) => STAFF_DESK_IDS.includes(topic.id) || topic.id === "workspaces");
+}
+function scoreAssetForTopics(asset, topics) {
+  if (!topics.length) return 0;
+  const hay = `${asset.alt || ""} ${(asset.keywords || []).join(" ")} ${asset.url || ""} ${asset.portalRoute || ""} ${asset.filePath || ""}`.toLowerCase();
+  let score = 0;
+  for (const topic of topics) {
+    for (const hint of topic.assetHints) {
+      if (hay.includes(hint.toLowerCase())) score += 10;
+    }
+    if (topic.portalRoute && (asset.portalRoute === topic.portalRoute || hay.includes(topic.portalRoute.toLowerCase()))) {
+      score += 20;
+    }
+  }
+  return score;
+}
+function pickAssetsForTopics(assets, text) {
+  const topics = selectBrollTopics(text);
+  if (!topics.length || !assets.length) return [];
+  return assets.map((asset, index) => ({ asset, index, score: scoreAssetForTopics(asset, topics) })).filter((row) => row.score > 0).sort((a, b) => b.score - a.score || a.index - b.index).map((row) => row.asset);
+}
+function featureHintsFromDraft(input) {
+  return [
+    input.hook,
+    input.body,
+    input.caption,
+    input.title,
+    input.voiceover,
+    input.hookVisual,
+    input.bodyVisual,
+    input.overlayText
+  ].map((value) => String(value || "").trim()).filter(Boolean);
+}
+
+// src/ai/beat-sheet.ts
+var SHORTS_ROTATION = [
+  "canva_asset",
+  "portal_clip",
+  "ai_gallery",
+  "site_ui",
+  "portal_clip",
+  "canva_asset",
+  "ai_gallery",
+  "portal_clip",
+  "site_ui",
+  "canva_asset"
+];
+var PORTAL_ROUTES = [
+  "/staff/social/queue",
+  "/staff/social/calendar",
+  "/staff/social/analytics",
+  "/staff/outbound",
+  "/staff/seo"
+];
+var TRANSITIONS = ["fade", "smoothleft", "wiperight", "slideup", "fade"];
+function motionFor(source, index) {
+  if (source === "portal_clip") return "static-ui";
+  if (index % 3 === 0) return "zoom-in";
+  if (index % 3 === 1) return "pan-left";
+  return "zoom-in";
+}
+var FEATURE_PORTAL_HINTS = [
+  // Pavilion / BR Staff + AuraFlux app surfaces (portalRoutes override when branded).
+  { re: /job\s*wizard|new\s*job|create\s*job|\bjobs\b/i, route: "/jobs" },
+  { re: /social\s*queue|fill\s*open\s*slots|queue/i, route: "/staff/social/queue" },
+  { re: /calendar|schedule/i, route: "/staff/social/calendar" },
+  { re: /analytics|scorecard|metrics/i, route: "/staff/social/analytics" },
+  { re: /outbound|prospect/i, route: "/staff/outbound" },
+  { re: /\bseo\b|site\s*audit/i, route: "/staff/seo" },
+  { re: /peaks|channels|publish|member\s*portal|\bhome\b/i, route: "/home" }
+];
+var ALL_SOURCES = [
+  "canva_asset",
+  "portal_clip",
+  "ai_gallery",
+  "site_ui"
+];
+function nextDistinctSource(avoid, opts) {
+  var _a;
+  const allowPortal = (opts == null ? void 0 : opts.allowPortalClips) !== false;
+  const base = ((_a = opts == null ? void 0 : opts.prefer) == null ? void 0 : _a.length) ? opts.prefer : ALL_SOURCES;
+  const pool = base.filter((s) => {
+    if (s === avoid) return false;
+    if (!allowPortal && s === "portal_clip") return false;
+    return true;
+  });
+  return pool[0] || (avoid === "canva_asset" ? "ai_gallery" : "canva_asset");
+}
+function buildDefaultBeatSheet(input = {}) {
+  var _a, _b, _c;
+  const aspect = input.aspectRatio || "9:16";
+  const isShorts = aspect !== "16:9";
+  const allowPortal = input.allowPortalClips !== false;
+  let count = (_a = input.sceneCount) != null ? _a : 10;
+  if (isShorts) {
+    count = Math.min(
+      SOCIAL_VIDEO_SHORTS_SCENE_MAX,
+      Math.max(SOCIAL_VIDEO_SHORTS_SCENE_MIN, count)
+    );
+  } else {
+    count = Math.min(12, Math.max(6, count));
+  }
+  const duration = isShorts ? 3.2 : 6;
+  const hintTextEarly = (input.featureHints || []).join(" ");
+  const topicRoutes = portalRoutesForCaption(hintTextEarly);
+  const useStaffDeskPortal = allowPortal && captionAllowsStaffDeskPortal(hintTextEarly);
+  const routes = ((_b = input.portalRoutes) == null ? void 0 : _b.length) ? input.portalRoutes : useStaffDeskPortal ? [...PORTAL_ROUTES] : topicRoutes;
+  const assets = input.assetIds || [];
+  let assetCursor = 0;
+  let portalCursor = 0;
+  const hookWords = (input.hookOverlay || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, 6);
+  const ctaWords = (input.offerCta || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, 8);
+  const hintText = (input.featureHints || []).join(" ");
+  const featureRoutes = FEATURE_PORTAL_HINTS.filter((h2) => h2.re.test(hintText)).map((h2) => h2.route);
+  const preferPortalProof = useStaffDeskPortal && featureRoutes.length > 0;
+  const scenes = [];
+  for (let i = 0; i < count; i++) {
+    let source = SHORTS_ROTATION[i % SHORTS_ROTATION.length];
+    if (preferPortalProof && i >= 1 && i <= 3) {
+      source = "portal_clip";
+    }
+    if ((!allowPortal || !useStaffDeskPortal) && source === "portal_clip") {
+      source = nextDistinctSource((_c = scenes[i - 1]) == null ? void 0 : _c.source, {
+        allowPortalClips: false,
+        prefer: ["site_ui", "canva_asset", "ai_gallery"]
+      });
+    }
+    if (i === count - 1) {
+      source = "canva_asset";
+      if (i > 0 && scenes[i - 1].source === "canva_asset") {
+        source = "site_ui";
+      }
+    } else if (i > 0 && scenes[i - 1].source === source) {
+      source = nextDistinctSource(scenes[i - 1].source, { allowPortalClips: useStaffDeskPortal });
+    }
+    const scene = {
+      duration,
+      source,
+      cameraMotion: motionFor(source, i),
+      transitionIn: i === 0 ? "fade" : TRANSITIONS[i % TRANSITIONS.length]
+    };
+    if (i === 0 && hookWords.length) scene.captionHighlightWords = hookWords;
+    if (i === count - 1 && ctaWords.length) scene.captionHighlightWords = ctaWords;
+    if (source === "portal_clip") {
+      const featureRoute = featureRoutes[portalCursor % Math.max(1, featureRoutes.length)];
+      scene.portalRoute = featureRoutes.length > 0 ? featureRoute : routes.length ? routes[portalCursor % routes.length] : void 0;
+      portalCursor += 1;
+    } else if (assets.length) {
+      scene.assetId = assets[assetCursor % assets.length];
+      assetCursor += 1;
+    } else {
+      scene.assetId = `pending-${source}-${i}`;
+    }
+    scenes.push(scene);
+  }
+  return { scenes };
+}
+function ensureStoryboardBeats(storyboard, aspectRatio, opts) {
+  var _a, _b, _c, _d;
+  const existing = (_c = (_b = (_a = storyboard.beats) == null ? void 0 : _a.scenes) == null ? void 0 : _b.length) != null ? _c : 0;
+  if (existing >= SOCIAL_VIDEO_SHORTS_SCENE_MIN) return storyboard;
+  const hints = ((_d = opts == null ? void 0 : opts.featureHints) == null ? void 0 : _d.length) ? opts.featureHints : [storyboard.voiceover || "", storyboard.bodyVisual || "", storyboard.hookVisual || ""].filter(
+    Boolean
+  );
+  return __spreadProps(__spreadValues({}, storyboard), {
+    beats: buildDefaultBeatSheet({
+      aspectRatio,
+      allowPortalClips: opts == null ? void 0 : opts.allowPortalClips,
+      offerCta: opts == null ? void 0 : opts.offerCta,
+      hookOverlay: opts == null ? void 0 : opts.hookOverlay,
+      assetIds: opts == null ? void 0 : opts.assetIds,
+      portalRoutes: opts == null ? void 0 : opts.portalRoutes,
+      featureHints: hints
+    })
+  });
+}
+function synthesizeBeatSheetForLegacyStoryboard(storyboard, opts) {
+  var _a, _b;
+  if (!(opts == null ? void 0 : opts.force) && ((_a = storyboard.beats) == null ? void 0 : _a.scenes) && storyboard.beats.scenes.length >= 8) {
+    return storyboard.beats;
+  }
+  return buildDefaultBeatSheet({
+    aspectRatio: (opts == null ? void 0 : opts.aspectRatio) || "9:16",
+    sceneCount: (_b = opts == null ? void 0 : opts.sceneCount) != null ? _b : 10,
+    allowPortalClips: opts == null ? void 0 : opts.allowPortalClips,
+    offerCta: opts == null ? void 0 : opts.offerCta,
+    hookOverlay: opts == null ? void 0 : opts.hookOverlay,
+    assetIds: opts == null ? void 0 : opts.assetIds,
+    portalRoutes: opts == null ? void 0 : opts.portalRoutes,
+    featureHints: (opts == null ? void 0 : opts.featureHints) || [storyboard.voiceover || "", storyboard.bodyVisual || "", storyboard.hookVisual || ""].filter(
+      Boolean
+    )
+  });
+}
+
+// src/ai/writer.ts
+var SHAPE_BASE = `{"hook":"","body":"","cta":"","link":"","visual":{"type":"image","aspectRatio":"1:1","concept":"","overlayText":"","imagePrompt":"","videoPrompt":"","storyboard":{"hookVisual":"","bodyVisual":"","captions":"","voiceover":"","beats":{"scenes":[{"duration":3.2,"source":"canva_asset","assetId":"","cameraMotion":"zoom-in","transitionIn":"fade"}]}}},"hashtags":["#a","#b","#c"]}`;
+var SHAPE_NO_TAGS = SHAPE_BASE.replace('["#a","#b","#c"]', "[]");
+function isLinkedInNarrativeNetwork(network) {
+  return (network || "").toLowerCase().includes("linkedin");
+}
+function buildSocialWriterSystemPrompt(network, mediaKind, videoForm, researched, brandName, promptBlock) {
+  return systemPrompt(network, mediaKind, videoForm, researched, brandName) + generationPromptSuffix(promptBlock ? { promptBlock } : void 0);
+}
+function generationPromptSuffix(generation) {
+  var _a;
+  const block = (_a = generation == null ? void 0 : generation.promptBlock) == null ? void 0 : _a.trim();
+  return block ? `
+
+Brand kit and direction for this post (follow it within the rules above):
+${block.slice(0, 4e3)}` : "";
+}
+function linkedInNarrativeCopyLines() {
+  return [
+    "You are a senior B2B LinkedIn ghostwriter. Write a deep narrative post, not a short promo blurb.",
+    'hook: under 120 characters. High contrast, counter-intuitive, or provocative first line that forces See more. Never "Excited to share", "Thrilled to announce", or a generic greeting.',
+    [
+      "body: 350 to 500 words (aim ~400). Stay under 2400 characters so hook + cta + hashtags fit LinkedIn's 3000 character caption.",
+      "Structure the body as a narrative arc with short paragraphs (1 to 3 sentences) and generous line breaks for mobile:",
+      "1) Human story and agitation: a specific person or team facing an acute problem today. Exact friction, emotion, wasted hours, or lost revenue. About 70% of the body stays on pain before the product.",
+      "2) Tipping point: challenge conventional wisdom or a common industry bad habit. State the insight that reframes the problem.",
+      "3) Solution and proof: how BRAND helps, with tangible before vs after relief. Say the brand name once. Use only facts from the brand context. No invented stats, prices, results, or guarantees.",
+      "4) Closing lesson: one broader industry or mindset takeaway, then one open-ended question that invites comments (debate welcome). The question belongs in the body, not in cta.",
+      "At most one subtle \u2022 list of 2 to 4 takeaways. No bullet dumps. 0 to 2 emojis total. No corporate jargon (synergy, leverage, game-changer, seamless solutions, empower)."
+    ].join(" "),
+    'cta: one direct command with a strong verb (Book, Get, Claim, Start, Save, Comment) naming what they get on the linked page. Never put the engagement question in cta. Never "learn more", "discover", "explore", or "visit our site". Do not put the URL in the cta.'
+  ];
+}
+function hashtagInstruction(researched) {
+  var _a;
+  if ((researched == null ? void 0 : researched.model) === "locked" && researched.selected.length === 0) {
+    return "hashtags: return an empty array. Do not put a # tag in the hook, body, or cta.";
+  }
+  if ((researched == null ? void 0 : researched.model) === "locked" && researched.candidates.length) {
+    return `hashtags: use exactly these tags, in this order, and no others: ${researched.candidates.join(" ")}.`;
+  }
+  if ((_a = researched == null ? void 0 : researched.candidates) == null ? void 0 : _a.length) {
+    return [
+      "hashtags: pick 3 to 5 tags ONLY from RESEARCHED HASHTAGS below, best first, no spaces.",
+      "Do not invent new hashtags. Do not copy tags that are not on that list."
+    ].join(" ");
+  }
+  return "hashtags: 3 to 5, mix niche and broad, no spaces. Prefer tags researched for this platform and topic.";
+}
+function leadPhraseLine(network, brandName) {
+  const n = network.toLowerCase();
+  const brand = (brandName || "").toLowerCase();
+  if (!n.includes("google")) return "";
+  if (brand.includes("pavilion")) {
+    return 'The first sentence must include the exact words "PTO software" or "PTA membership".';
+  }
+  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for")) {
+    return 'The first sentence must include the exact words "cash for junk cars" or "scrap car removal".';
+  }
+  return "";
+}
+function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
+  const n = network.toLowerCase();
+  const wantVideo = mediaKind === "video" || n.includes("youtube") || n.includes("tiktok");
+  const longForm = wantVideo && videoForm === "long";
+  const linkedInNarrative = isLinkedInNarrativeNetwork(network) && !wantVideo;
+  const gbp = n.includes("google");
+  const shape = gbp ? SHAPE_NO_TAGS : SHAPE_BASE;
+  const tagsLine = gbp ? "hashtags: return an empty array. Google Business Profile posts never use hashtags. Do not put a # tag in the hook, body, or cta." : hashtagInstruction(researched);
+  const leadLine = leadPhraseLine(network, brandName);
+  const flooringLine = (brandName || "").toLowerCase().includes("flooring") ? "Never use the hashtag #InteriorDesign. Do not repeat a hashtag." : "";
+  const aspectHint = wantVideo ? longForm ? "aspectRatio must be 16:9 for YouTube long-form." : "aspectRatio must be 9:16 (cover frame for short video)." : n.includes("instagram") ? "aspectRatio must be 4:5 for Instagram feed." : n.includes("linkedin") ? "aspectRatio must be 1:1 for LinkedIn feed." : "aspectRatio must be 1:1 for this feed.";
+  const lengthHint = n.includes("instagram") ? "body: 40 to 70 words, Instagram-native, under 2200 characters total with hashtags." : linkedInNarrative ? "" : n.includes("google") ? "body: 30 to 60 words, plain local-business tone, under 1500 characters." : 'body: 40 to 90 words in short paragraphs or 2 to 4 bullets starting with "\u2022 ".';
+  const visualTypeHint = wantVideo ? `visual.type must be video. ${aspectHint}` : `visual.type: image or carousel for feed posts. ${aspectHint}`;
+  const videoStoryboard = longForm ? [
+    "Fill videoPrompt plus storyboard for a 16:9 YouTube long-form cut (~60 to 90 seconds of speech).",
+    "storyboard.voiceover: 140 to 220 words (count them; aim ~160 to 180), spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence with a strong verb. Use contractions and plain talk. No invented stats. Never stop under 140 words.",
+    "storyboard.captions: 10 to 20 words for on-screen lower third. Punchy, not the full voiceover.",
+    "storyboard.hookVisual: photoreal prompt for the opening. Single scene only, no split collage. Prefer no devices, or closed lids / screens turned away from the camera. Never a blank glowing monitor face-on. --ar 16:9",
+    "storyboard.bodyVisual: photoreal prompt for the middle. Win or product beat. Single scene, no floating UI. --ar 16:9",
+    "storyboard.beats: optional multi-scene beat sheet. Prefer omitting beats so Staff Generate video fills an alternating canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui sheet. Never invent paid B-roll APIs.",
+    "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
+  ].join(" ") : [
+    "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (~15 seconds of speech).",
+    'storyboard.voiceover: 35 to 42 words, spoken aloud (fills ~14s at natural pace; never write short enough that Staff would need to slow audio). Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 sentence) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
+    "storyboard.captions: 8 to 16 words for on-screen lower third. Punchy, not the full voiceover.",
+    "storyboard.hookVisual: photoreal prompt for 0 to 3s. Pain or frustration beat. Prefer no devices. If a laptop appears: lid closed or screen turned away from the camera (never a blank glowing face-on monitor, never readable UI). --ar 9:16",
+    "storyboard.bodyVisual: photoreal prompt for the rest. Win or product beat. If a tablet or phone appears: face-down on the desk or angled so the screen is not visible to the camera. No floating chrome. --ar 9:16",
+    "storyboard.beats: optional. Prefer omitting so Generate video builds 8 to 12 alternating scenes (canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui). Never place two of the same source back-to-back.",
+    "When the voiceover names a product surface (Job Wizard, Social Queue, Calendar, Peaks, Channels), proof beats must use portal_clip or site_ui, never an AI closed-laptop still.",
+    "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
+  ].join(" ");
+  if (linkedInNarrative) {
+    return [
+      `You write one ${network} post. Every post is multi-modal: copy, a strong call to action, and a visual. Return only JSON shaped like ${shape}.`,
+      "One idea per post: the hook, body, call to action, image, and link must all be about the topic and the linked page.",
+      ...linkedInNarrativeCopyLines(),
+      'When FEATURE / NEED / SOLUTION are present: the narrative must center that concrete Staff, portal, or site function. Do not invent other products or vague "integrated solution" fluff. Prefer the FEATURE offer page from OFFER PAGES. visual.imagePrompt follows VISUAL HINT.',
+      "Never use a page name, route, staff screen, or app surface as the hook, title, or overlay text. Name the reader problem and the benefit.",
+      "link: copy the single most specific matching URL from OFFER PAGES. Never invent a URL.",
+      visualTypeHint,
+      "visual.overlayText: 2 to 6 word headline. It is set in a solid brand-color band above the image, never on the image.",
+      "visual.concept: one or two sentences on the scene under the headline band.",
+      'visual.imagePrompt: a detailed image-model prompt for the scene only: subject, composition, style, lighting, using only the BRAND COLORS given. Name a specific unique subject and setting for THIS topic (vary gender, age, ethnicity, wardrobe; do not reuse a stock young woman streamer or gamer). Prefer over-the-shoulder, hands-at-work, or environment-led shots. Prefer no computers or phones in frame. If a device must appear, the lid is closed or the screen is turned away from the camera (never a blank white or blue glowing monitor face-on). The scene has no text, letters, numbers, logos, signs, or readable UI. End with the aspect ratio like "--ar 1:1". When VISUAL HINT is present, base the scene on that hint.',
+      "Leave videoPrompt and storyboard empty.",
+      tagsLine,
+      leadLine,
+      flooringLine,
+      ...HOUSE_STYLE_SYSTEM_LINES
+    ].join("\n");
+  }
+  const featureLines = [
+    'When FEATURE / NEED / SOLUTION are present: the hook names the NEED; the body explains that concrete Staff, portal, or site function as the SOLUTION; do not invent other products or vague "integrated solution" fluff; the link must be the FEATURE offer page from OFFER PAGES; visual.imagePrompt must follow VISUAL HINT (product surface), never a generic workshop-plus-tablet stock scene unless the feature is literally field ops.',
+    "Never use a page name, route, staff screen, or app surface as the hook, title, or overlay text. Name the reader problem and the benefit."
+  ];
+  return [
+    `You write one ${network} post. Every post is multi-modal: copy, a strong call to action, and a visual. Return only JSON shaped like ${shape}.`,
+    "One idea per post: the hook, body, call to action, image, and link must all be about the topic and the linked page.",
+    "hook: under 120 characters. Stops the scroll by naming the reader\u2019s pain or goal.",
+    lengthHint + " 1 to 3 relevant emojis. Use only facts from the brand context. No invented stats, prices, results, or guarantees.",
+    'cta: one direct command that starts with a strong verb (Book, Get, Claim, Start, Save, Comment) and names what the reader gets on the linked page. For Book a Demo pages use "Book a demo" language. For pricing / trial pages use "Start" or "Start your trial" language. Only promise what the linked page offers. Never "What do you think?", "Hope this helps", "Let us know in the comments", "learn more", "find out more", "discover", "explore", or "visit our site". Do not put the URL in the cta.',
+    "link: prefer the Book a Demo (/contact) or trial/Start (/pricing) URL from OFFER PAGES when present. Otherwise the most specific matching URL. Never invent a URL.",
+    ...featureLines,
+    visualTypeHint,
+    "When LOCKED VISUAL is present: the creative is already chosen. Hook, body, CTA, and overlayText must describe and sell what that visual shows. Set visual.concept and visual.imagePrompt to that locked scene (do not invent a different subject). If the locked visual is a site screenshot, say what the page shows and do not claim a stock photo scene.",
+    "visual.overlayText: 2 to 6 word headline. It is set in a solid brand-color band above the image, never on the image. Skip inventing overlay text that fights a site screenshot that already has its own headline.",
+    "visual.concept: one or two sentences on the scene under the headline band (or the locked site frame).",
+    'visual.imagePrompt: a detailed image-model prompt for the scene only: subject, composition, style, lighting, using only the BRAND COLORS given. Name a specific unique subject and setting for THIS topic (vary gender, age, ethnicity, wardrobe; do not reuse a stock young woman streamer or gamer). Prefer over-the-shoulder, hands-at-work, or environment-led shots. Prefer no computers or phones in frame. If a device must appear, the lid is closed or the screen is turned away from the camera (never a blank white or blue glowing monitor face-on). The scene has no text, letters, numbers, logos, signs, or readable UI. End with the aspect ratio like "--ar 1:1". For video it is the cover frame. When VISUAL HINT or LOCKED VISUAL is present, base the scene on that, not a new invented scene.',
+    wantVideo ? videoStoryboard : "Leave videoPrompt and storyboard empty.",
+    tagsLine,
+    leadLine,
+    flooringLine,
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join("\n");
+}
+function brandContext(input, researched) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+  const k = input.kit;
+  const cap = input.capability;
+  return [
+    `BRAND: ${input.brandName}`,
+    `POSITIONING: ${((_a = k.positioning) == null ? void 0 : _a.statement) || ""} ${((_b = k.positioning) == null ? void 0 : _b.uvp) || ""}`.trim(),
+    `AUDIENCE: ${((_c = k.icp) == null ? void 0 : _c.summary) || ""} Pains: ${(((_d = k.icp) == null ? void 0 : _d.pains) || []).slice(0, 4).join("; ")}`,
+    `VOICE DO: ${(((_e = k.voice) == null ? void 0 : _e.dos) || []).slice(0, 4).join("; ")}`,
+    `VOICE DON'T: ${(((_f = k.voice) == null ? void 0 : _f.donts) || []).slice(0, 4).join("; ")}`,
+    ((_h = (_g = k.tokens) == null ? void 0 : _g.toneKeywords) == null ? void 0 : _h.length) ? `TONE: ${k.tokens.toneKeywords.join(", ")}` : "",
+    input.style ? `BRAND COLORS (use only these plus neutrals): primary ${input.style.primary}, secondary ${input.style.secondary}, accent ${input.style.accent}` : "",
+    ((_i = k.archetype) == null ? void 0 : _i.visual) ? `VISUAL STYLE: ${k.archetype.visual}` : "",
+    ((_l = (_k = (_j = k.growth) == null ? void 0 : _j.smm) == null ? void 0 : _k.angles) == null ? void 0 : _l.length) ? `SOCIAL ANGLES: ${k.growth.smm.angles.slice(0, 3).join("; ")}` : "",
+    ((_o = (_n = (_m = k.growth) == null ? void 0 : _m.ads) == null ? void 0 : _n.hooks) == null ? void 0 : _o.length) ? `PROVEN HOOKS: ${k.growth.ads.hooks.slice(0, 3).join("; ")}` : "",
+    `TOPIC: ${input.topic}`,
+    cap ? [
+      `FEATURE: ${capabilityTopic(cap)}`,
+      `NEED: ${cap.problem}`,
+      `SOLUTION: ${cap.solution}`,
+      `SURFACE: ${cap.surface}`,
+      `VISUAL HINT: ${cap.visualHint}`
+    ].join("\n") : "",
+    input.lockedVisual ? [
+      "LOCKED VISUAL (already chosen; write copy to match this exact creative):",
+      `SOURCE: ${input.lockedVisual.source}`,
+      input.lockedVisual.url ? `URL: ${input.lockedVisual.url}` : "",
+      `DESCRIPTION: ${input.lockedVisual.description}`,
+      input.lockedVisual.hasOwnText ? "HAS_OWN_TEXT: true (site frame already has a headline; do not invent a conflicting scene)" : ""
+    ].filter(Boolean).join("\n") : "",
+    `OFFER PAGES:
+${input.offerUrls.join("\n")}`,
+    ((_p = researched == null ? void 0 : researched.candidates) == null ? void 0 : _p.length) ? `RESEARCHED HASHTAGS (${researched.platform}; pick 3 to 5 only from this list):
+${researched.candidates.join(" ")}` : ""
+  ].filter(Boolean).join("\n");
+}
+var dashless = (s) => typeof s === "string" ? s.replace(/\s*[\u2013\u2014]\s*/g, ", ").trim() : "";
+function offerUrlKey(url) {
+  try {
+    const u = new URL(url.trim());
+    const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+    let path2 = u.pathname || "/";
+    if (path2.length > 1) path2 = path2.replace(/\/+$/, "");
+    return `${host}${path2}`;
+  } catch (e) {
+    return null;
+  }
+}
+function matchOfferUrl(link, offerUrls) {
+  const raw = String(link || "").trim();
+  if (!raw) return null;
+  if (offerUrls.includes(raw)) return raw;
+  const key = offerUrlKey(raw);
+  if (!key) return null;
+  for (const offer of offerUrls) {
+    if (offerUrlKey(offer) === key) return offer;
+  }
+  return null;
+}
+function normalizeWrittenPost(raw) {
+  const v = raw.visual || {};
+  const sb = v.storyboard;
+  const visual = {
+    type: String(v.type || ""),
+    aspectRatio: String(v.aspectRatio || ""),
+    concept: dashless(v.concept),
+    overlayText: dashless(v.overlayText),
+    imagePrompt: dashless(v.imagePrompt)
+  };
+  if (visual.type === "video") {
+    visual.videoPrompt = dashless(v.videoPrompt);
+    if (sb) {
+      const beatsRaw = sb.beats;
+      const beats = beatsRaw && typeof beatsRaw === "object" && Array.isArray(beatsRaw.scenes) ? beatsRaw : void 0;
+      visual.storyboard = ensureStoryboardBeats(
+        {
+          hookVisual: dashless(sb.hookVisual),
+          bodyVisual: dashless(sb.bodyVisual),
+          captions: dashless(sb.captions),
+          voiceover: dashless(sb.voiceover),
+          beats
+        },
+        visual.aspectRatio,
+        {
+          hookOverlay: dashless(v.overlayText) || dashless(raw.hook),
+          offerCta: dashless(raw.cta),
+          featureHints: [
+            dashless(sb.voiceover),
+            dashless(sb.bodyVisual),
+            dashless(sb.hookVisual),
+            dashless(raw.body)
+          ].filter(Boolean),
+          allowPortalClips: true
+        }
+      );
+    }
+  }
+  return {
+    draft: {
+      hook: dashless(raw.hook),
+      body: dashless(raw.body),
+      cta: dashless(raw.cta),
+      visual,
+      hashtags: Array.isArray(raw.hashtags) ? raw.hashtags.map((t) => String(t).trim()).filter(Boolean) : []
+    },
+    link: typeof raw.link === "string" ? raw.link.trim() : ""
+  };
+}
+async function writeSocialPost(cfg, input) {
+  var _a, _b, _c, _d;
+  if (input.marketingGate) {
+    const gate = assertMarketingWriteAllowed(input.marketingGate);
+    if (!gate.ok) return { ok: false, error: gate.error };
+  }
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
+  const locked = lockedHashtagsForBrand(input.brandName, input.network);
+  const researched = locked ? {
+    platform: detectHashtagPlatform(input.network),
+    candidates: locked,
+    selected: locked,
+    model: "locked"
+  } : await researchSocialHashtags(cfg, {
+    network: input.network,
+    topic: input.topic,
+    brandName: input.brandName,
+    kit: input.kit
+  });
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const messages = [
+    {
+      role: "system",
+      content: systemPrompt(
+        input.network || "Facebook and Instagram",
+        input.mediaKind,
+        input.videoForm,
+        researched,
+        input.brandName
+      ) + generationPromptSuffix(input.generation)
+    },
+    { role: "user", content: brandContext(input, researched) }
+  ];
+  let lastProblems = "";
+  const maxAttempts = input.mediaKind === "video" && input.videoForm === "long" ? 3 : 2;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let res;
+    try {
+      const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+      await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+      res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0.7, response_format: { type: "json_object" }, messages })
+      });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      return {
+        ok: false,
+        error: timedOut ? "Writing timed out waiting for the model. Nothing was saved. Try again." : "Writing could not reach the model. Nothing was saved. Try again."
+      };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+    }
+    const json = await res.json();
+    const content = ((_d = (_c = (_b = json.choices) == null ? void 0 : _b[0]) == null ? void 0 : _c.message) == null ? void 0 : _d.content) || "{}";
+    let raw;
+    try {
+      raw = JSON.parse(content);
+    } catch (e) {
+      raw = {};
+    }
+    const { draft, link: rawLink } = normalizeWrittenPost(raw);
+    draft.hashtags = locked ? locked : dropBlockedHashtags(applyResearchedHashtags(draft.hashtags, researched), input.brandName, input.network);
+    if (!locked) {
+      draft.hashtags = applyGeoHashtagPolicy(draft.hashtags, {
+        brandName: input.brandName,
+        network: input.network,
+        local: input.local,
+        serviceArea: input.serviceArea
+      });
+    }
+    const brand = input.brandName.toLowerCase();
+    const net = (input.network || "").toLowerCase();
+    if (net.includes("google")) {
+      draft.hashtags = [];
+      draft.hook = stripGbpHashtags(draft.hook, net);
+      draft.body = stripGbpHashtags(draft.body, net);
+      draft.cta = stripGbpHashtags(draft.cta, net);
+    }
+    if (brand.includes("pavilion") && net.includes("google")) {
+      draft.hook = ensurePhraseInFirstSentence(draft.hook, ["pto software", "pta membership"], "PTO software", 120);
+    }
+    if ((brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for")) && net.includes("google")) {
+      draft.hook = ensurePhraseInFirstSentence(
+        draft.hook,
+        ["cash for junk cars", "scrap car removal"],
+        "cash for junk cars",
+        120
+      );
+    }
+    let link = matchOfferUrl(rawLink, input.offerUrls) || rawLink;
+    const problems = validateSocialPostDraft(draft).filter((p) => !(locked && locked.length === 0 && p.field === "hashtags")).map((p) => `${p.field}: ${p.message}`);
+    if (!input.offerUrls.includes(link)) {
+      const preferred = input.offerUrls[0];
+      if (preferred && problems.length === 0) {
+        link = preferred;
+      } else {
+        problems.push("link: must be copied exactly from OFFER PAGES");
+      }
+    }
+    if (input.mediaKind === "video") {
+      const sb = draft.visual.storyboard;
+      let vo = (sb == null ? void 0 : sb.voiceover) || "";
+      let words2 = vo.trim().split(/\s+/).filter(Boolean).length;
+      if (input.videoForm === "long" && words2 > 0 && words2 < 130 && sb) {
+        const expanded = await expandLongFormVoiceover(cfg, {
+          voiceover: vo,
+          captions: sb.captions,
+          brandName: input.brandName,
+          topic: input.topic,
+          offerHint: link || input.offerUrls[0],
+          ctaOverlay: draft.cta
+        });
+        if (expanded.ok) {
+          draft.visual.storyboard = __spreadProps(__spreadValues({}, sb), {
+            voiceover: expanded.voiceover,
+            captions: expanded.captions || sb.captions
+          });
+          vo = expanded.voiceover;
+          words2 = vo.split(/\s+/).filter(Boolean).length;
+        }
+      }
+      if (input.videoForm === "long" && words2 < 130) {
+        problems.push(
+          `storyboard.voiceover: long-form needs 140 to 220 words for a 60 to 90s YouTube cut (has ${words2})`
+        );
+      }
+      if (input.videoForm === "short" && (words2 < 30 || words2 > 48)) {
+        problems.push(
+          `storyboard.voiceover: Shorts need 35 to 42 spoken words for a ~15s cut (has ${words2})`
+        );
+      }
+    }
+    if (!problems.length) {
+      return { ok: true, draft, text: composeSocialPostText(draft), link, model };
+    }
+    lastProblems = problems.join("; ");
+    messages.push(
+      { role: "assistant", content },
+      {
+        role: "user",
+        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words. link must be copied exactly from OFFER PAGES.`
+      }
+    );
+  }
+  return { ok: false, error: `The post did not meet the rules (${lastProblems.slice(0, 200)}).` };
+}
+async function expandLongFormVoiceover(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Start your trial today";
+  const system = [
+    "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    "voiceover: 140 to 220 words, spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.",
+    `The FINAL sentence must be exactly this spoken CTA: "${spokenCta}!" Do not paraphrase it.`,
+    "Use contractions and plain talk. No corporate filler. No invented stats, prices, or guarantees.",
+    "Keep every real fact from CURRENT VOICEOVER. Add only natural elaboration, not new claims.",
+    "captions: 10 to 20 words for on-screen lower third, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; expand to 140 to 220):
+${voiceover}`,
+    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.55,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to expand the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < 130) {
+    return {
+      ok: false,
+      error: `Expanded voiceover was still too short (${voWords} words; need 140 to 220).`
+    };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 96)) || syncedVo.slice(0, 96),
+    model
+  };
+}
+async function polishShortVideoStoryboard(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Book your demo today";
+  const system = [
+    "You rewrite short-form ad voiceover for a 9:16 social video (~15 seconds spoken).",
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    "voiceover: 35 to 42 words (fills ~14s at natural 1.05x pace without slowing audio). Structure: Hook \u2192 Problem \u2192 Solution \u2192 spoken CTA.",
+    "Say the BRAND name exactly once in the solution sentence.",
+    `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
+    "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
+    "No invented stats, prices, or guarantees. Stay faithful to the brand and draft facts.",
+    "captions: 8 to 16 words for on-screen text, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER:
+${voiceover}`,
+    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.6,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to polish the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < 30) {
+    return { ok: false, error: "Polished voiceover was too short or empty (need ~35 to 42 words for a 15s Short)." };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 80)) || syncedVo.slice(0, 80),
+    model
+  };
+}
+var SKIP_PATH = /^\/(privacy|terms|legal|staff|login|sign-in|account|blog\/?$)/i;
+var OFFER_PATH = /^\/(solutions|services|pricing|start|contact|book|brand-strategy|resources|programs|features|shop|store|deals|products?|collections?)/i;
+var NON_PAGE_FILE = /\.(xml|pdf|jpe?g|png|gif|webp|svg|ico|css|js|txt|zip)$/i;
+var PAGE_SITEMAP = /(page|product|solution|service|landing)/i;
+var CHILD_SITEMAP_LIMIT = 4;
+function sitemapLocs(xml) {
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+}
+async function loadOfferUrls(domain, opts = {}) {
+  var _a;
+  const home = `https://${domain}/`;
+  const get = (_a = opts.fetch) != null ? _a : ((input, init) => fetch(input, init));
+  const host = domain.replace(/^www\./, "");
+  const sameHost = (u) => {
+    try {
+      return new URL(u).hostname.replace(/^www\./, "") === host;
+    } catch (e) {
+      return false;
+    }
+  };
+  const isPage = (u) => {
+    try {
+      const url = new URL(u);
+      return sameHost(u) && !SKIP_PATH.test(url.pathname) && !NON_PAGE_FILE.test(url.pathname);
+    } catch (e) {
+      return false;
+    }
+  };
+  const fetchXml = async (url) => {
+    try {
+      const res = await get(url, { signal: AbortSignal.timeout(5e3) });
+      return res.ok ? await res.text() : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const rank = (u) => OFFER_PATH.test(new URL(u).pathname) ? 0 : 1;
+  const finish = (found) => {
+    var _a2;
+    const ordered = [...new Set(found.filter(isPage))].sort((a, b) => rank(a) - rank(b)).slice(0, (_a2 = opts.limit) != null ? _a2 : 40);
+    return ordered.length ? ordered : [home];
+  };
+  const xml = await fetchXml(`${home}sitemap.xml`);
+  if (!xml) return [home];
+  const locs = sitemapLocs(xml);
+  const pages = locs.filter(isPage);
+  if (pages.length) return finish(pages);
+  const children = locs.filter((u) => sameHost(u) && /\.xml($|\?)/i.test(u)).sort((a, b) => (PAGE_SITEMAP.test(a) ? 0 : 1) - (PAGE_SITEMAP.test(b) ? 0 : 1)).slice(0, CHILD_SITEMAP_LIMIT);
+  for (const child of children) {
+    const childXml = await fetchXml(child);
+    if (childXml) pages.push(...sitemapLocs(childXml));
+  }
+  return finish(pages);
+}
+
+// src/ai/blog.ts
+var import_rules = require("@hskrg/blog-staff/rules");
+init_openai();
+var SHAPE = `{"title":"","seoDescription":"","excerpt":"","category":"","pillar":"","secondaryKeywords":"","answer":"","sections":[{"heading":"","body":""}],"faq":[{"question":"","answer":""}],"cta":{"text":"","url":""}}`;
+function pillarLinesForProduct(product) {
+  const pillars = blogPillarsForProduct(product || "");
+  if (!pillars.length) {
+    return "pillar: leave blank. This product does not use Pavilion content pillars.";
+  }
+  const lines = pillars.map(
+    (pillar) => `${pillar.id} = ${pillar.name}. Audience: ${pillar.audience}. Focus: ${pillar.focus} Example phrases: ${pillar.keywords.join("; ")}.`
+  ).join("\n");
+  return `pillar: when a PILLAR is given below, copy that id exactly and write only for that pillar. Never mix pillars. The pillars are:
+${lines}`;
+}
+function buildBlogSystem(product) {
+  return [
+    `You write one blog post draft for a brand's own website. Return only JSON shaped like ${SHAPE}.`,
+    "Work as an SEO specialist, not a copywriter filling space. Decide the search intent behind the target query (learn, compare, or buy) and satisfy that intent in the opening. Cover the entities, sub-questions, and objections a searcher with that intent actually has. Use semantic variety instead of repeating one phrase.",
+    "Internal links build the cluster: link to the OFFER PAGES listed below when the reader is ready to act, and to RELATED BLOG POSTS listed below when a prior post deepens the answer. Use both kinds in the body when RELATED BLOG POSTS is not empty. Copy those URLs exactly. Anchor text describes the destination in varied, natural words. Never use the exact target query as anchor text twice.",
+    "External citations earn trust: cite the primary sources a specialist in this field cites (the FACTS name suitable authorities when it has them) exactly where a claim needs backing. Never cite a competitor, a listicle, or an invented URL.",
+    "Fill every field. A blank search phrase, snippet, excerpt, or secondary keyword list is a failed draft, not a detail to leave for a human.",
+    "secondaryKeywords: 2 to 4 comma separated phrases (2 to 4 words each) that are natural variants of the target query. Each one must appear word for word in the section bodies you write. Never repeat the exact target query here.",
+    "answer: the opening. It is every word before the first H2. Answer the TARGET QUERY directly in the first sentences, using the exact phrase once, then give the hook, the thesis, and the expert context a specialist would set up. Up to 150 words. No empty warm-up.",
+    `sections: 6 or 7. Each heading is a direct solution, never a question and never ending in "?". Each body is 200 to 260 words, never fewer than 200. The whole post is ${BLOG_WORDS_MIN} to ${BLOG_WORDS_MAX} words and drafts that land under ${BLOG_WORDS_MIN} fail, so aim for 1400 to 1700 words (opening, 6 sections, and FAQ together). No images or HTML. Do not invent image URLs. After writing, the pipeline adds the pictures itself: brand gallery / portal screenshots and Canva brand shots first, then site photos, then Unsplash, then a generated scene, plus a header.`,
+    "One section is the solution overview, in short paragraphs.",
+    'One section is key features or steps. Include "- " bullets. Required: invent one real markdown comparison table (header row, separator row, 3 to 5 data rows) that helps the reader decide. Pick a useful angle for this query: options vs options, DIY vs done-for-you, before vs after, plan tiers, criteria checklist, or tool vs spreadsheet. Use concrete column labels from the brand context. Never skip the table, and never paste an empty or placeholder table.',
+    'One section is advice. Include one callout line that starts with "> ".',
+    'The last heading must be exactly "Conclusion and next steps".',
+    "Across the section bodies, include at least 3 markdown links drawn from OFFER PAGES and RELATED BLOG POSTS (copy those URLs exactly). Prefer a mix: offer pages for the buy step, related posts for the cluster. Do not invent a /blog/ slug. The cap grows with length: 5 up to 1,000 words, 8 over 1,000 words, and 10 over 2,000 words. Also include 2 to 3 markdown links to real https sources, using the authorities named in the FACTS when it names them. Never invent a URL or a statistic.",
+    "faq: 4 to 5 short questions a buyer asks, each answered in one to three sentences.",
+    'cta: one direct command with a strong verb (Book, Get, Claim, Start, Save) that names what the reader gets on the linked page. Never "learn more", "find out more", "discover", "explore", or "visit our site". url: copy exactly one URL from OFFER PAGES.',
+    'title: under 60 characters so search results do not cut it off. The title must contain the exact target query near the front and promise a clear, action-oriented benefit, leading with the outcome or a verb like Simplify, Build, or Migrate. A title that only names the topic fails. Do not start with "Why choose", "Best", "Top", or "Is". Never use a formulaic Alternative title. Do not end with a question mark. The target query itself must be 60 characters or fewer (about 3 to 6 words) so it can fit in the title. When the given TARGET QUERY is longer, shorten it to a buyer search phrase that fits, then use that shorter phrase everywhere. seoDescription: 120 to 155 characters, containing the exact target query, and do not start with Discover. excerpt: one or two sentences. category: one or two words.',
+    pillarLinesForProduct(product),
+    "Facts: use only the BRAND CONTEXT and FACTS. When a number would help and none is given, describe it without one.",
+    "Use the exact target query in the title, the search snippet, and the opening. After that, write naturally with semantic variants and related concepts. There is no repetition count to hit, and keyword stuffing fails the draft.",
+    "Write for a busy owner: plain words, short sentences.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join("\n");
+}
+function context(input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const k = input.kit;
+  return [
+    `BRAND: ${input.brandName}`,
+    `POSITIONING: ${((_a = k.positioning) == null ? void 0 : _a.statement) || ""} ${((_b = k.positioning) == null ? void 0 : _b.uvp) || ""}`.trim(),
+    `AUDIENCE: ${((_c = k.icp) == null ? void 0 : _c.summary) || ""} Pains: ${(((_d = k.icp) == null ? void 0 : _d.pains) || []).slice(0, 5).join("; ")}`,
+    `VOICE DO: ${(((_e = k.voice) == null ? void 0 : _e.dos) || []).slice(0, 4).join("; ")}`,
+    `VOICE DON'T: ${(((_f = k.voice) == null ? void 0 : _f.donts) || []).slice(0, 4).join("; ")}`,
+    ((_h = (_g = k.tokens) == null ? void 0 : _g.toneKeywords) == null ? void 0 : _h.length) ? `TONE: ${k.tokens.toneKeywords.join(", ")}` : "",
+    ((_i = input.facts) == null ? void 0 : _i.trim()) ? `FACTS:
+${input.facts.trim().slice(0, 4e3)}` : "",
+    ((_j = input.existingTitles) == null ? void 0 : _j.length) ? `ALREADY PUBLISHED (do not repeat these angles):
+${input.existingTitles.slice(0, 20).join("\n")}` : "",
+    `TARGET QUERY: ${input.targetQuery}`,
+    input.clusterBrief || "",
+    ((_k = input.siblingLinks) == null ? void 0 : _k.length) ? `SAME THEME POSTS (link every one of these in the body; copy URLs exactly):
+${input.siblingLinks.map((l) => `${l.url} (${l.anchor})`).join("\n")}` : "",
+    input.pillar ? `PILLAR: ${input.pillar}` : "",
+    `OFFER PAGES:
+${input.offerUrls.join("\n")}`,
+    ((_l = input.relatedBlogUrls) == null ? void 0 : _l.length) ? `RELATED BLOG POSTS (cross-link when relevant; copy URLs exactly):
+${input.relatedBlogUrls.slice(0, 12).join("\n")}` : ""
+  ].filter(Boolean).join("\n");
+}
+function allInternalLinkUrls(input) {
+  const siblings = (input.siblingLinks || []).map((l) => l.url);
+  return [...new Set([...siblings, ...input.offerUrls || [], ...input.relatedBlogUrls || []].filter(Boolean))];
+}
+var dashless2 = (s) => typeof s === "string" ? s.replace(/\s*[\u2013\u2014]\s*/g, ", ").trim() : "";
+function linkContext(offerUrls) {
+  const siteHosts = [
+    ...new Set(
+      offerUrls.flatMap((url) => {
+        try {
+          return [new URL(url).hostname];
+        } catch (e) {
+          return [];
+        }
+      })
+    )
+  ];
+  return { siteHosts, offerUrls };
+}
+function normalizeWrittenBlog(raw, targetQuery, pillar) {
+  const list = (v) => Array.isArray(v) ? v : [];
+  const cta = raw.cta || {};
+  const rawPillar = typeof raw.pillar === "string" ? raw.pillar.trim() : "";
+  const fromModel = typeof raw.targetQuery === "string" ? raw.targetQuery.trim() : "";
+  const fittedInput = fitBlogTargetQuery(targetQuery.trim());
+  const fittedModel = fromModel ? fitBlogTargetQuery(fromModel) : "";
+  const phrase = fittedModel && fittedModel.length <= fittedInput.length ? fittedModel : fittedInput || fittedModel;
+  return {
+    title: dashless2(raw.title),
+    seoDescription: dashless2(raw.seoDescription),
+    excerpt: dashless2(raw.excerpt),
+    category: dashless2(raw.category),
+    pillar: pillar != null ? pillar : isBlogPillarId(rawPillar) ? rawPillar : void 0,
+    targetQuery: phrase,
+    answer: dashless2(raw.answer),
+    sections: list(raw.sections).map((s) => ({ heading: dashless2(s == null ? void 0 : s.heading), body: dashless2(s == null ? void 0 : s.body) })),
+    faq: list(raw.faq).map((f) => ({ question: dashless2(f == null ? void 0 : f.question), answer: dashless2(f == null ? void 0 : f.answer) })),
+    cta: { text: dashless2(cta.text), url: typeof cta.url === "string" ? cta.url.trim() : "" }
+  };
+}
+var PHRASE_SWAPS = {
+  pto: "parent group",
+  pta: "parent association",
+  software: "tool",
+  management: "operations",
+  platform: "system",
+  website: "site",
+  school: "campus",
+  membership: "dues",
+  booster: "sports group"
+};
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function injectExactPhrase(text, phrase) {
+  const needle = phrase.trim();
+  if (needle.length < 3) return text;
+  if (text.toLowerCase().includes(needle.toLowerCase())) return text;
+  const words2 = needle.split(/\s+/).filter(Boolean);
+  if (words2.length < 2) {
+    return `${needle.charAt(0).toUpperCase()}${needle.slice(1)}. ${text}`.trim();
+  }
+  const pattern = words2.map((word) => `\\b${escapeRegExp(word)}\\b`).join("(?:\\s+\\w+){0,2}?\\s+");
+  const re = new RegExp(pattern, "i");
+  if (re.test(text)) {
+    return text.replace(re, (match) => {
+      var _a;
+      const lead2 = ((_a = match.match(/^[^A-Za-z0-9]*/)) == null ? void 0 : _a[0]) || "";
+      const exact = /^[A-Z]/.test(match.trim()) ? `${needle.charAt(0).toUpperCase()}${needle.slice(1)}` : needle;
+      return `${lead2}${exact}`;
+    });
+  }
+  const lead = `${needle.charAt(0).toUpperCase()}${needle.slice(1)}`;
+  return `${lead}. ${text}`.trim();
+}
+function titleWithPhraseAndBenefit(phrase, currentTitle = "") {
+  let needle = fitBlogTargetQuery(phrase);
+  if (needle.length < 3) {
+    return { title: currentTitle.trim().slice(0, BLOG_TITLE_MAX), phrase: needle };
+  }
+  const ok = (title2, q) => Boolean(title2) && title2.length <= BLOG_TITLE_MAX && title2.toLowerCase().includes(q.toLowerCase()) && blogTitlePromisesBenefit(title2);
+  let title = injectExactPhrase(currentTitle.trim() || needle, needle);
+  if (title.length > BLOG_TITLE_MAX) title = title.slice(0, BLOG_TITLE_MAX).trim();
+  if (ok(title, needle)) return { title, phrase: needle };
+  for (const verb of ["Simplify", "Build", "Streamline", "Migrate"]) {
+    const room = BLOG_TITLE_MAX - verb.length - 1;
+    const short = fitBlogTargetQuery(needle, Math.max(12, room));
+    const candidate = `${verb} ${short}`.trim();
+    if (ok(candidate, short)) return { title: candidate, phrase: short };
+  }
+  const fallback = `${needle.charAt(0).toUpperCase()}${needle.slice(1)}`.slice(0, BLOG_TITLE_MAX).trim();
+  return { title: fallback, phrase: needle };
+}
+function ensurePhrasePlacement(draft) {
+  const placed = titleWithPhraseAndBenefit(draft.targetQuery.trim(), draft.title);
+  const phrase = placed.phrase;
+  if (phrase.length < 3) return draft;
+  const title = placed.title;
+  let seoDescription = injectExactPhrase(draft.seoDescription, phrase);
+  if (seoDescription.length > 155) seoDescription = seoDescription.slice(0, 155).replace(/\s+\S*$/, "").trim();
+  if (!seoDescription.toLowerCase().includes(phrase.toLowerCase())) {
+    seoDescription = injectExactPhrase(seoDescription, phrase).slice(0, 155);
+  }
+  return __spreadProps(__spreadValues({}, draft), {
+    targetQuery: phrase,
+    title,
+    seoDescription,
+    excerpt: draft.excerpt ? injectExactPhrase(draft.excerpt, phrase) : draft.excerpt,
+    answer: injectExactPhrase(draft.answer, phrase)
+  });
+}
+function limitExactPhrase(text, phrase, state) {
+  const needle = phrase.trim();
+  if (needle.length < 3) return text;
+  const lowerNeedle = needle.toLowerCase();
+  const lower = text.toLowerCase();
+  let swapped = 0;
+  let out = "";
+  let index = 0;
+  while (index < text.length) {
+    const at = lower.indexOf(lowerNeedle, index);
+    if (at === -1) {
+      out += text.slice(index);
+      break;
+    }
+    const before = at === 0 ? "" : text[at - 1];
+    const after = text[at + needle.length] || "";
+    const bounded = !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    out += text.slice(index, at);
+    if (!bounded) {
+      out += text.slice(at, at + needle.length);
+    } else if (state.left > 0) {
+      state.left -= 1;
+      out += text.slice(at, at + needle.length);
+    } else {
+      const words2 = needle.split(/\s+/);
+      const slot = swapped % words2.length;
+      swapped += 1;
+      const varied = words2.map((word, wordIndex) => {
+        if (wordIndex !== slot) return word;
+        const key = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return PHRASE_SWAPS[key] || word;
+      }).join(" ");
+      out += varied.toLowerCase() === lowerNeedle ? words2.slice(1).join(" ") || "this work" : varied;
+    }
+    index = at + needle.length;
+  }
+  return out;
+}
+function limitDraftLinks(draft, ctx) {
+  let internal = 0;
+  let external = 0;
+  const draftWords = countWords(
+    [
+      draft.answer,
+      ...(draft.sections || []).flatMap((section) => [section == null ? void 0 : section.heading, section == null ? void 0 : section.body]),
+      ...(draft.faq || []).flatMap((item) => [item == null ? void 0 : item.question, item == null ? void 0 : item.answer])
+    ].filter((part) => typeof part === "string" && Boolean(part.trim())).join("\n")
+  );
+  const internalMax = blogInternalLinksMax(draftWords);
+  const ctaUrl = draft.cta.url.trim();
+  const ownHosts = new Set(((ctx == null ? void 0 : ctx.siteHosts) || []).map((host) => host.replace(/^www\./, "").toLowerCase()));
+  const pathOf = (h2) => {
+    if (h2.startsWith("/")) return normalizeBlogPath(h2);
+    try {
+      return normalizeBlogPath(new URL(h2).pathname);
+    } catch (e) {
+      return null;
+    }
+  };
+  const ctaPath = ctaUrl ? pathOf(ctaUrl) : null;
+  const trim = (text) => {
+    const images = [];
+    const withoutImages = text.replace(/!\[[^\]]*\]\([^)\s]+\)/g, (img2) => {
+      images.push(img2);
+      return `@@BLOGIMG${images.length - 1}@@`;
+    });
+    const trimmed = withoutImages.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, label, href) => {
+      if (href === ctaUrl || ctaPath && pathOf(href) === ctaPath) return whole;
+      const isInternal = isBlogInternalTarget(href, ctx);
+      let isExternal = false;
+      if (/^https:\/\//.test(href)) {
+        try {
+          isExternal = !ownHosts.has(new URL(href).hostname.replace(/^www\./, "").toLowerCase());
+        } catch (e) {
+          isExternal = false;
+        }
+      }
+      if (isInternal) internal += 1;
+      if (isExternal) external += 1;
+      if (isInternal && internal > internalMax) return label;
+      if (isExternal && external > BLOG_EXTERNAL_LINKS_MAX) return label;
+      return whole;
+    });
+    return trimmed.replace(/@@BLOGIMG(\d+)@@/g, (_, index) => images[Number(index)] || "");
+  };
+  return __spreadProps(__spreadValues({}, draft), {
+    answer: trim(draft.answer),
+    sections: draft.sections.map((section) => __spreadProps(__spreadValues({}, section), { body: trim(section.body) })),
+    faq: draft.faq.map((item) => __spreadProps(__spreadValues({}, item), { answer: trim(item.answer) }))
+  });
+}
+function offerLinkLabel(url) {
+  try {
+    const path2 = normalizeBlogPath(new URL(url).pathname);
+    if (path2 === "/") return "our homepage";
+    const slug = path2.split("/").filter(Boolean).pop() || "this page";
+    return slug.replace(/-/g, " ");
+  } catch (e) {
+    return "this page";
+  }
+}
+function pathOfHref(href) {
+  if (href.startsWith("/")) return normalizeBlogPath(href);
+  try {
+    return normalizeBlogPath(new URL(href).pathname);
+  } catch (e) {
+    return null;
+  }
+}
+function isBlogPostUrl(url) {
+  const path2 = pathOfHref(url);
+  return Boolean(path2 && (path2 === "/blog" || path2.startsWith("/blog/")));
+}
+function mergeInternalCandidates(offerUrls, relatedBlogUrls) {
+  const offers = [...new Set(offerUrls.filter((url) => !isBlogPostUrl(url)))];
+  const blogs = [...new Set(relatedBlogUrls.filter(isBlogPostUrl))];
+  const out = [];
+  while (offers.length || blogs.length) {
+    if (offers.length) out.push(offers.shift());
+    if (blogs.length) out.push(blogs.shift());
+  }
+  return out;
+}
+function linkedInternalPaths(bodyText, linkCtx, ctaUrl, ctaPath) {
+  const paths = /* @__PURE__ */ new Set();
+  for (const match of bodyText.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)) {
+    const href = match[1];
+    if (href === ctaUrl) continue;
+    if (!isBlogInternalTarget(href, linkCtx)) continue;
+    const path2 = pathOfHref(href);
+    if (!path2 || ctaPath && path2 === ctaPath) continue;
+    paths.add(path2);
+  }
+  return paths;
+}
+function ensureBlogInternalLinks(draft, ctx) {
+  const pool = allInternalLinkUrls(ctx);
+  const linkCtx = linkContext(pool);
+  const ctaUrl = draft.cta.url.trim();
+  const ctaPath = pathOfHref(ctaUrl);
+  const bodyText = composeBlogMarkdown(draft);
+  const usedPaths = linkedInternalPaths(bodyText, linkCtx, ctaUrl, ctaPath);
+  const siblings = (ctx.siblingLinks || []).map((l) => l.url);
+  const unlinkedSiblings = siblings.filter((url) => {
+    const path2 = pathOfHref(url);
+    return Boolean(path2) && !usedPaths.has(path2);
+  });
+  const missing = Math.max(unlinkedSiblings.length, BLOG_INTERNAL_LINKS_MIN - usedPaths.size);
+  if (missing <= 0) return draft;
+  const pooled = mergeInternalCandidates(ctx.offerUrls, ctx.relatedBlogUrls || []).filter((url) => !siblings.includes(url));
+  const candidates = [...unlinkedSiblings, ...pooled].filter((url) => {
+    try {
+      const path2 = pathOfHref(url);
+      if (!path2 || path2 === "/") return false;
+      if (ctaPath && path2 === ctaPath) return false;
+      if (usedPaths.has(path2)) return false;
+      return isBlogInternalTarget(url, linkCtx);
+    } catch (e) {
+      return false;
+    }
+  });
+  if (!candidates.length) return draft;
+  const toAdd = candidates.slice(0, missing);
+  let addIndex = 0;
+  const sections = draft.sections.map((section) => {
+    const url = toAdd[addIndex];
+    if (!url) return section;
+    const path2 = pathOfHref(url);
+    if (path2 && section.body.includes(path2)) return section;
+    addIndex += 1;
+    const label = offerLinkLabel(url);
+    const sentence = isBlogPostUrl(url) ? `Related reading: [${label}](${url}).` : `See our [${label}](${url}) for the next step on this site.`;
+    return __spreadProps(__spreadValues({}, section), {
+      body: `${section.body.trim()}
+
+${sentence}`
+    });
+  });
+  return limitDraftLinks(__spreadProps(__spreadValues({}, draft), { sections }), linkCtx);
+}
+var contentWords = (text) => new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3));
+function pillarForDraft(draft) {
+  const hay = contentWords(
+    [draft.title, draft.targetQuery, draft.answer, ...draft.sections.map((s) => `${s.heading} ${s.body}`)].join(" ")
+  );
+  let best;
+  for (const pillar of BLOG_PILLARS) {
+    const score = pillar.keywords.reduce(
+      (total, keyword) => total + [...contentWords(keyword)].filter((word) => hay.has(word)).length,
+      0
+    );
+    if (score > 0 && (!best || score > best.score)) best = { id: pillar.id, score };
+  }
+  return best == null ? void 0 : best.id;
+}
+function limitDraftPhrase(draft) {
+  return draft;
+}
+function contentProblemsForDraft(draft, markdown, secondaryKeywords, input) {
+  const siteHosts = linkContext(input.offerUrls).siteHosts;
+  return (0, import_rules.blogContentPublishProblems)({
+    title: draft.title,
+    excerpt: draft.excerpt,
+    bodyMarkdown: markdown,
+    seoDescription: draft.seoDescription,
+    targetQuery: draft.targetQuery,
+    secondaryKeywords,
+    pillar: draft.pillar,
+    requirePillar: Boolean(input.requirePillar || productRequiresBlogPillar(input.product || "")),
+    offerUrls: input.offerUrls,
+    siteHosts
+  });
+}
+var REPAIR_SHAPE = `{"title":"","seoDescription":"","excerpt":"","category":"","pillar":"","targetQuery":"","secondaryKeywords":"","answer":"","sections":[{"heading":"","body":""}],"faq":[{"question":"","answer":""}],"cta":{"text":"","url":""}}`;
+function buildRepairSystem(product) {
+  const pillarRule = productRequiresBlogPillar(product || "") ? "Follow the pillars. When a PILLAR is given below, the repair stays inside it. When none is given, choose the single pillar that fits this post and return its id in pillar. One pillar per post, never a blend, never blank where pillars are in play." : "pillar: leave blank. This product does not use Pavilion content pillars.";
+  return [
+    `You are an SEO specialist repairing one existing blog post draft so it passes the publish checklist. Return only JSON shaped like ${REPAIR_SHAPE}.`,
+    "Fill in the blanks like a specialist doing the job end to end. When the search phrase, search snippet, excerpt, secondary keywords, category, or pillar is missing or failing, derive it from the post, the brand, and the search intent, and return it filled. Never hand a failing field back unchanged.",
+    pillarRule,
+    "Keep the current title unless it breaks a rule below. Keep every fact, name, number, and link in the CURRENT POST that is already right. Do not invent statistics, prices, results, awards, client names, guarantees, dates, quotes, or sources. You may drop a link only when the problems say there are too many.",
+    "targetQuery: the primary search phrase, 3 to 6 words a buyer would type, never a full sentence or title. When TARGET QUERY below is blank, choose it from the current title and put that exact phrase in the title, the search snippet, and the opening.",
+    "cta.url: copy exactly one URL from OFFER PAGES. The call to action does not count toward the internal links, so the sections still need at least 3 of their own, up to the length cap (5 up to 1,000 words, 8 over 1,000 words, 10 over 2,000 words).",
+    ...buildBlogSystem(product).split("\n").slice(1),
+    "secondaryKeywords: 2 to 4 comma separated phrases drawn from the post. Each one must appear word for word in the body you return."
+  ].join("\n");
+}
+function countExactPhrase(text, phrase) {
+  const needle = phrase.trim().toLowerCase();
+  if (needle.length < 3) return 0;
+  return text.toLowerCase().split(needle).length - 1;
+}
+function blogModel(cfg) {
+  var _a;
+  const requested = (_a = cfg.textModel) == null ? void 0 : _a.trim();
+  return requested && !/mini|nano/i.test(requested) ? requested : "gpt-4o";
+}
+async function repairBlogPost(cfg, input) {
+  if (input.marketingGate) {
+    const gate = assertMarketingWriteAllowed(input.marketingGate);
+    if (!gate.ok) return { ok: false, error: gate.error };
+  }
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  if (!input.targetQuery.trim() && !input.current.title.trim()) {
+    return { ok: false, error: "No title or search phrase to repair toward." };
+  }
+  if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
+  const model = blogModel(cfg);
+  const messages = [
+    { role: "system", content: buildRepairSystem(input.product) },
+    {
+      role: "user",
+      content: [
+        context(input),
+        `CURRENT TITLE: ${input.current.title}`,
+        input.current.seoDescription ? `CURRENT SEARCH SNIPPET: ${input.current.seoDescription}` : "",
+        input.current.secondaryKeywords ? `CURRENT SECONDARY KEYWORDS: ${input.current.secondaryKeywords}` : "",
+        `PROBLEMS TO FIX:
+${input.problems.map((problem) => `- ${problem}`).join("\n")}`,
+        `CURRENT POST (Markdown):
+${input.current.bodyMarkdown.slice(0, 14e3)}`
+      ].filter(Boolean).join("\n")
+    }
+  ];
+  const pool = allInternalLinkUrls(input);
+  const scoreDraft = (draftIn, secondarySource) => {
+    let draft = ensureBlogInternalLinks(ensurePhrasePlacement(draftIn), {
+      offerUrls: input.offerUrls,
+      relatedBlogUrls: input.relatedBlogUrls,
+      siblingLinks: input.siblingLinks
+    });
+    if (!draft.pillar && input.requirePillar) {
+      const picked = pillarForDraft(draft);
+      if (picked) draft = __spreadProps(__spreadValues({}, draft), { pillar: picked });
+    }
+    const markdown = composeBlogMarkdown(draft);
+    const secondaryKeywords = resolveSecondaryKeywords(secondarySource, markdown, draft.targetQuery);
+    const problems = [
+      ...validateBlogPostDraft(draft, linkContext(pool)).map((p) => `${p.field}: ${p.message}`),
+      ...contentProblemsForDraft(draft, markdown, secondaryKeywords, {
+        offerUrls: input.offerUrls,
+        product: input.product,
+        requirePillar: input.requirePillar
+      })
+    ];
+    if (input.pillar && draft.pillar !== input.pillar) {
+      problems.push("pillar: assign exactly one content pillar");
+    }
+    if (productRequiresBlogPillar(input.product || "") && !draft.pillar) {
+      problems.push("pillar: assign exactly one content pillar");
+    }
+    if (!input.pillar && input.requirePillar && !draft.pillar) {
+      problems.push("pillar: choose the single content pillar that fits this post and return its id");
+    }
+    if (draft.cta.url) {
+      const matched = matchOfferUrl(draft.cta.url, input.offerUrls);
+      if (matched) draft.cta.url = matched;
+      else problems.push("cta.url: must be copied exactly from OFFER PAGES");
+    }
+    const secondaries = secondaryKeywords.split(/[,;\n]/).map((item) => item.trim()).filter(Boolean);
+    const present = secondaries.filter((phrase) => countExactPhrase(markdown, phrase) > 0);
+    if (present.length < 2) {
+      problems.push("secondaryKeywords: return 2 to 4 secondary phrases that appear word for word in the body");
+    }
+    return {
+      draft,
+      markdown,
+      secondaryKeywords: present.join(", "),
+      problems: [...new Set(problems)],
+      words: countWords(markdown)
+    };
+  };
+  let best = null;
+  for (let attempt = 0; attempt < 7; attempt++) {
+    const raw = await chatJson(cfg, { model, temperature: 0.5, messages });
+    if (!raw) {
+      if (attempt >= 6) break;
+      continue;
+    }
+    const chosen = dashless2(raw.targetQuery);
+    const query = fitBlogTargetQuery(
+      input.targetQuery.trim() || (chosen && chosen.split(/\s+/).length <= 8 ? chosen : input.current.title.trim().split(/\s+/).slice(0, 6).join(" "))
+    );
+    const entry = scoreDraft(
+      limitDraftLinks(limitDraftPhrase(normalizeWrittenBlog(raw, query, input.pillar)), linkContext(pool)),
+      [typeof raw.secondaryKeywords === "string" ? raw.secondaryKeywords : "", input.current.secondaryKeywords || ""].filter(Boolean).join(", ")
+    );
+    if (!entry.problems.length) {
+      return {
+        ok: true,
+        draft: entry.draft,
+        markdown: entry.markdown,
+        minutes: blogReadingMinutes(entry.draft),
+        model,
+        secondaryKeywords: entry.secondaryKeywords
+      };
+    }
+    if (!best || entry.problems.length < best.problems.length || entry.problems.length === best.problems.length && entry.words > best.words) {
+      best = entry;
+    }
+    const onlyWordCount = entry.problems.length === 1 && /words \(has \d+\)/.test(entry.problems[0]);
+    if (attempt >= 4 && !onlyWordCount) break;
+    if (attempt >= 6) break;
+    const sectionCounts = entry.draft.sections.map((section, index) => `section ${index + 1} "${section.heading}": ${countWords(section.body)} words`).join("; ");
+    messages.push(
+      { role: "assistant", content: JSON.stringify(raw) },
+      {
+        role: "user",
+        content: [
+          `Fix these problems and return the full JSON again: ${entry.problems.join("; ")}`,
+          `Your section lengths now: ${sectionCounts}. Every section body must be 200 to 260 words, so the whole post lands between 1250 and 1450 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not summarize the current post back shorter.`,
+          "Put the exact targetQuery in the title, the seoDescription, and the answer. In the section bodies, use natural variants and related concepts instead of repeating it.",
+          "Include one real markdown comparison table (header, separator, 3 to 5 rows) that helps the reader decide.",
+          "Count the links as you write: at least 3 markdown links to OFFER PAGES or other posts on this site, up to the length cap (5 up to 1,000 words, 8 over 1,000 words, 10 over 2,000 words), and 2 to 3 markdown links to real https sources. Every extra link is a failure."
+        ].join("\n")
+      }
+    );
+  }
+  if (best) {
+    const finalized = scoreDraft(
+      best.draft,
+      [best.secondaryKeywords, input.current.secondaryKeywords || ""].filter(Boolean).join(", ")
+    );
+    return __spreadValues({
+      ok: true,
+      draft: finalized.draft,
+      markdown: finalized.markdown,
+      minutes: blogReadingMinutes(finalized.draft),
+      model,
+      secondaryKeywords: finalized.secondaryKeywords
+    }, finalized.problems.length ? { remaining: finalized.problems } : {});
+  }
+  return {
+    ok: false,
+    error: "The writer did not return a repaired draft. Try Fix the gaps again."
+  };
+}
+function withBlogImages(markdown, pictures) {
+  if (!pictures.length) return markdown;
+  const imageBlock = (picture) => `![${picture.alt}](${picture.url})`;
+  const blocks = markdown.split(/\n{2,}/);
+  const out = [];
+  const targets = /* @__PURE__ */ new Set([2, 4]);
+  let section = 0;
+  let awaitingParagraph = false;
+  let used = 0;
+  for (const block of blocks) {
+    out.push(block);
+    if (/^##(?!#)\s/.test(block)) {
+      if (/^##\s+Frequently asked questions/i.test(block)) {
+        awaitingParagraph = false;
+      } else {
+        section += 1;
+        awaitingParagraph = targets.has(section);
+      }
+      continue;
+    }
+    if (awaitingParagraph && used < pictures.length && !block.startsWith("#") && !block.startsWith("![")) {
+      out.push(imageBlock(pictures[used]));
+      used += 1;
+      awaitingParagraph = false;
+    }
+  }
+  if (used < pictures.length) {
+    const rest = pictures.slice(used).map(imageBlock);
+    const faqIndex = out.findIndex((block) => /^##\s+Frequently asked questions/i.test(block));
+    if (faqIndex >= 0) out.splice(faqIndex, 0, ...rest);
+    else out.push(...rest);
+  }
+  return out.join("\n\n");
+}
+var SECONDARY_STOP = /* @__PURE__ */ new Set([
+  "about",
+  "after",
+  "again",
+  "also",
+  "because",
+  "before",
+  "being",
+  "both",
+  "could",
+  "does",
+  "each",
+  "even",
+  "from",
+  "have",
+  "here",
+  "into",
+  "just",
+  "like",
+  "make",
+  "many",
+  "more",
+  "most",
+  "much",
+  "must",
+  "only",
+  "other",
+  "over",
+  "same",
+  "should",
+  "some",
+  "such",
+  "than",
+  "that",
+  "their",
+  "them",
+  "then",
+  "there",
+  "these",
+  "they",
+  "this",
+  "those",
+  "through",
+  "very",
+  "want",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "while",
+  "will",
+  "with",
+  "would",
+  "your",
+  "yours",
+  "every",
+  "need",
+  "needs",
+  "using",
+  "used",
+  "uses"
+]);
+function countLiteral(haystack, phrase) {
+  const needle = phrase.trim().toLowerCase();
+  if (needle.length < 3) return 0;
+  return haystack.toLowerCase().split(needle).length - 1;
+}
+function resolveSecondaryKeywords(modelValue, markdown, targetQuery) {
+  const query = targetQuery.trim().toLowerCase();
+  const picked = [];
+  const add = (phrase) => {
+    const clean2 = phrase.replace(/\s+/g, " ").trim();
+    const key = clean2.toLowerCase();
+    if (clean2.length < 4 || key === query || picked.some((p) => p.toLowerCase() === key)) return;
+    if (countLiteral(markdown, clean2) < 1) return;
+    picked.push(clean2);
+  };
+  if (typeof modelValue === "string") {
+    for (const part of dashless2(modelValue).split(/[,;\n]/)) add(part);
+  }
+  if (picked.length >= 2) return picked.slice(0, 4).join(", ");
+  const text = markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").toLowerCase();
+  const queryWords2 = new Set(query.match(/[a-z][a-z'-]+/g) || []);
+  const counts = /* @__PURE__ */ new Map();
+  for (const chunk of text.split(/[^a-z'\- ]+/)) {
+    const words2 = chunk.split(" ").filter(Boolean);
+    for (let i = 0; i + 1 < words2.length; i++) {
+      const a = words2[i];
+      const b = words2[i + 1];
+      if (a.length < 4 || b.length < 4 || SECONDARY_STOP.has(a) || SECONDARY_STOP.has(b)) continue;
+      if (queryWords2.has(a) && queryWords2.has(b)) continue;
+      const phrase = `${a} ${b}`;
+      counts.set(phrase, (counts.get(phrase) || 0) + 1);
+    }
+  }
+  const ranked = [...counts.entries()].sort((x, y) => y[1] - x[1]).map(([phrase]) => phrase);
+  for (const phrase of ranked) {
+    if (picked.length >= 3) break;
+    add(phrase);
+  }
+  return picked.slice(0, 4).join(", ");
+}
+async function writeBlogPost(cfg, input) {
+  var _a;
+  if (input.marketingGate) {
+    const gate = assertMarketingWriteAllowed(input.marketingGate);
+    if (!gate.ok) return { ok: false, error: gate.error };
+  }
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  if (!input.targetQuery.trim()) return { ok: false, error: "No topic to write about." };
+  if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
+  const fittedQuery = fitBlogTargetQuery(input.targetQuery.trim());
+  const writeInput = fittedQuery === input.targetQuery.trim() ? input : __spreadProps(__spreadValues({}, input), { targetQuery: fittedQuery });
+  const model = blogModel(cfg);
+  const messages = [
+    {
+      role: "system",
+      content: buildBlogSystem(writeInput.product) + (((_a = writeInput.directionBlock) == null ? void 0 : _a.trim()) ? `
+
+Brand kit and direction for this post (follow it within the rules above):
+${writeInput.directionBlock.trim().slice(0, 4e3)}` : "")
+    },
+    { role: "user", content: context(writeInput) }
+  ];
+  let lastProblems = "";
+  let best = null;
+  for (let attempt = 0; attempt < WRITE_MAX_ATTEMPTS; attempt++) {
+    const raw = await chatJson(cfg, { model, temperature: 0.6, messages });
+    if (!raw) {
+      const error = "The writer did not answer. Try again later.";
+      return best ? { ok: false, error, partial: stripWords(best) } : { ok: false, error };
+    }
+    const pool = allInternalLinkUrls(writeInput);
+    const draft = ensureBlogInternalLinks(
+      ensurePhrasePlacement(
+        limitDraftLinks(
+          limitDraftPhrase(normalizeWrittenBlog(raw, writeInput.targetQuery, writeInput.pillar)),
+          linkContext(pool)
+        )
+      ),
+      {
+        offerUrls: writeInput.offerUrls,
+        relatedBlogUrls: writeInput.relatedBlogUrls,
+        siblingLinks: writeInput.siblingLinks
+      }
+    );
+    if (draft.cta.url) {
+      const matched = matchOfferUrl(draft.cta.url, writeInput.offerUrls);
+      if (matched) draft.cta.url = matched;
+    }
+    const markdown = composeBlogMarkdown(draft);
+    const secondaryKeywords = resolveSecondaryKeywords(raw.secondaryKeywords, markdown, writeInput.targetQuery);
+    const problems = [
+      ...validateBlogPostDraft(draft, linkContext(pool)).map((p) => `${p.field}: ${p.message}`),
+      ...contentProblemsForDraft(draft, markdown, secondaryKeywords, {
+        offerUrls: writeInput.offerUrls,
+        product: writeInput.product
+      })
+    ];
+    if (writeInput.pillar && draft.pillar !== writeInput.pillar) {
+      problems.push("pillar: assign exactly one content pillar");
+    }
+    if (draft.cta.url && !matchOfferUrl(draft.cta.url, writeInput.offerUrls)) {
+      problems.push("cta.url: must be copied exactly from OFFER PAGES");
+    }
+    const uniqueProblems = [...new Set(problems)];
+    if (!uniqueProblems.length) {
+      return { ok: true, draft, markdown, minutes: blogReadingMinutes(draft), model, secondaryKeywords };
+    }
+    lastProblems = uniqueProblems.join("; ");
+    const words2 = countWords(markdown);
+    if (!best || uniqueProblems.length < best.problems.length || uniqueProblems.length === best.problems.length && words2 > best.words) {
+      best = {
+        draft,
+        markdown,
+        minutes: blogReadingMinutes(draft),
+        secondaryKeywords,
+        problems: uniqueProblems,
+        words: words2
+      };
+    }
+    const onlyWordCount = uniqueProblems.length === 1 && /words \(has \d+\)/.test(uniqueProblems[0]);
+    if (attempt >= 2 && !onlyWordCount) break;
+    messages.push(
+      { role: "assistant", content: JSON.stringify(raw) },
+      {
+        role: "user",
+        content: [
+          `Fix these problems and return the full JSON again: ${lastProblems}`,
+          uniqueProblems.some((p) => /words \(has/.test(p) || /1200 to 2500/.test(p)) ? `Your section lengths now: ${sectionLengths(draft)}. Every section body must be 200 to 260 words so the post lands between 1300 and 1600 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not shorten anything that already passes.` : "",
+          uniqueProblems.some((p) => /comparison table/i.test(p)) ? "Add one real markdown comparison table with a header row, a separator row, and 3 to 5 data rows that help the reader decide." : ""
+        ].filter(Boolean).join("\n")
+      }
+    );
+  }
+  return __spreadValues({
+    ok: false,
+    error: `The draft did not meet the rules (${lastProblems.slice(0, 240)}).`
+  }, best ? { partial: stripWords(best) } : {});
+}
+var WRITE_MAX_ATTEMPTS = 5;
+function stripWords(best) {
+  return {
+    draft: best.draft,
+    markdown: best.markdown,
+    minutes: best.minutes,
+    secondaryKeywords: best.secondaryKeywords,
+    problems: best.problems
+  };
+}
+function sectionLengths(draft) {
+  return draft.sections.map((section, index) => `section ${index + 1} "${section.heading}": ${countWords(section.body)} words`).join("; ");
+}
+
+// src/ai/clusters.ts
+init_openai();
+
+// src/ai/topics.ts
+var MAX_WAITING_AI_DRAFTS = 4;
+function isoWeekKey(now = /* @__PURE__ */ new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+var norm2 = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
+function freshBlogTopics(opts) {
+  var _a, _b, _c;
+  const used = new Set(opts.used.map(norm2));
+  const brand = opts.brandTerms.map(norm2).filter(Boolean);
+  const fresh = (q) => {
+    const n = norm2(q);
+    if (n.length < 8 || used.has(n) || brand.some((b) => n.includes(b))) return false;
+    if (/^(i|we|yes|no|ok|okay|maybe|not sure)\b/.test(n)) return false;
+    const words2 = n.match(/[a-z0-9']+/g) || [];
+    return words2.length >= 3 && words2.some((word) => word.length >= 4);
+  };
+  const ideas = [...opts.ideas].filter((i) => i.status === "idea" && fresh(i.query)).sort((a, b) => b.impressions - a.impressions).map((i) => ({ query: i.query.trim(), source: "search-console" }));
+  const fromKit = [...((_a = opts.kit.icp) == null ? void 0 : _a.pains) || [], ...((_c = (_b = opts.kit.growth) == null ? void 0 : _b.smm) == null ? void 0 : _c.angles) || []].map((s) => String(s || "").trim()).filter(fresh).map((query) => ({ query, source: "brand-kit" }));
+  const seen = /* @__PURE__ */ new Set();
+  return [...ideas, ...fromKit].filter((t) => !seen.has(norm2(t.query)) && Boolean(seen.add(norm2(t.query))));
+}
+function pickBlogTopic(opts) {
+  const next = nextClusterPost(opts.clusters || [], opts.used);
+  if (next) {
+    return { query: next.post.query, from: "cluster", cluster: blogPostClusterRef(next.cluster, next.post.position) };
+  }
+  const reserved = (opts.clusters || []).flatMap((c) => c.posts.map((p) => p.query));
+  const topic = freshBlogTopics(__spreadProps(__spreadValues({}, opts), { used: [...opts.used, ...reserved] }))[0];
+  return topic ? { query: topic.query, from: topic.source } : null;
+}
+function pickSocialTopics(opts) {
+  var _a, _b, _c, _d, _e;
+  const lists = [(_b = (_a = opts.kit.growth) == null ? void 0 : _a.smm) == null ? void 0 : _b.angles, (_d = (_c = opts.kit.growth) == null ? void 0 : _c.ads) == null ? void 0 : _d.hooks, (_e = opts.kit.icp) == null ? void 0 : _e.pains].map(
+    (l) => (l || []).map((s) => String(s || "").trim()).filter((s) => s.length >= 8)
+  );
+  const kitTopics = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = 0; lists.some((l) => i < l.length); i++) {
+    for (const l of lists) {
+      const t = l[i];
+      if (t && !seen.has(norm2(t))) {
+        seen.add(norm2(t));
+        kitTopics.push(t);
+      }
+    }
+  }
+  const capabilityTopics = [];
+  for (const cap of opts.capabilities || []) {
+    const t = capabilityTopic(cap);
+    if (t.length >= 8 && !seen.has(norm2(t))) {
+      seen.add(norm2(t));
+      capabilityTopics.push(t);
+    }
+  }
+  const all = [...capabilityTopics, ...kitTopics];
+  const used = new Set(opts.used.map(norm2));
+  const fresh = all.filter((t) => !used.has(norm2(t)));
+  const stale = all.filter((t) => used.has(norm2(t)));
+  return [...fresh, ...stale].slice(0, Math.max(0, opts.count));
+}
+
+// src/ai/clusters.ts
+var norm3 = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
+var STOPWORDS = new Set(
+  "a an and are as at be best by can do does for from get how i if in is it my of on or our the to vs we what when where which who why with you your without into about".split(
+    " "
+  )
+);
+function words(text) {
+  return [
+    ...new Set(
+      (norm3(text).match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map((w) => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w)
+    )
+  ];
+}
+function groupBlogThemes(opts) {
+  const reserved = (opts.existing || []).flatMap((c) => c.posts.map((p) => p.query));
+  let pool = freshBlogTopics(__spreadProps(__spreadValues({}, opts), { used: [...opts.used, ...reserved] })).map((t) => __spreadProps(__spreadValues({}, t), { words: words(t.query) }));
+  const groups = [];
+  const taken = new Set((opts.existing || []).map((c) => norm3(c.theme)));
+  const realMax = BLOG_CLUSTER_MAX_POSTS - 1;
+  const realMin = BLOG_CLUSTER_MIN_POSTS - 1;
+  for (; ; ) {
+    const scores = /* @__PURE__ */ new Map();
+    pool.forEach((t, index) => {
+      for (const w of t.words) {
+        const s = scores.get(w);
+        if (s) s.count++;
+        else scores.set(w, { count: 1, first: index });
+      }
+    });
+    const best = [...scores.entries()].filter(([w, s]) => s.count >= realMin && !taken.has(w)).sort((a, b) => a[1].first - b[1].first || b[1].count - a[1].count)[0];
+    if (!best) return groups;
+    const [theme] = best;
+    const members = pool.filter((t) => t.words.includes(theme)).slice(0, realMax);
+    groups.push({ theme, topics: members.map(({ query, source }) => ({ query, source })) });
+    taken.add(theme);
+    pool = pool.filter((t) => !members.includes(t));
+  }
+}
+var CHECKLIST_RE = /\b(checklist|trial|demo|evaluat\w*|compar\w*)\b/i;
+var clean = (v, max = 240) => (typeof v === "string" ? v.replace(/\s*[–—]\s*/g, ", ").replace(/\s+/g, " ").trim() : "").slice(0, max);
+function assembleBlogCluster(opts) {
+  var _a;
+  const [hub, ...rest] = opts.group.topics;
+  const checklist = rest.find((t) => CHECKLIST_RE.test(t.query));
+  const spokes = [
+    ...rest.filter((t) => t !== checklist),
+    checklist || { query: `${opts.group.theme} evaluation checklist`, source: "checklist" }
+  ];
+  const rows = new Map((opts.rows || []).map((r) => [norm3(clean(r.query)), r]));
+  const posts = [hub, ...spokes].map((topic, index) => {
+    const row = rows.get(norm3(topic.query)) || {};
+    const isHub = index === 0;
+    const isLast = index === spokes.length;
+    const modelWords = Array.isArray(row.keywords) ? row.keywords.map((k) => clean(k, 80)).filter(Boolean) : [];
+    const keywords = [...new Set(modelWords.length >= 3 ? modelWords : [topic.query, ...modelWords])].slice(0, isHub ? 3 : 5);
+    const angle = clean(row.angle) || (isHub ? `The complete guide to ${topic.query}` : isLast ? `A checklist for evaluating or trialing ${opts.brandName}` : `A practical answer to: ${topic.query}`);
+    return __spreadValues({
+      role: isHub ? "hub" : "spoke",
+      position: index + 1,
+      query: topic.query,
+      source: topic.source,
+      angle,
+      keywords
+    }, isHub ? { conversionRole: clean(row.conversionRole) || `Lead readers to evaluate ${opts.brandName} for ${opts.group.theme}.` } : {
+      tip: clean(row.tip) || (isLast ? "Score each item during a trial before deciding." : "End with one step the reader can take today.")
+    });
+  });
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  return {
+    id: `${opts.group.theme}-${now.getTime().toString(36)}`,
+    theme: opts.group.theme,
+    createdAt: now.toISOString(),
+    posts,
+    links: blogClusterLinkPlan(posts.length)
+  };
+}
+async function outlineBlogCluster(cfg, opts) {
+  var _a, _b, _c;
+  const draft = assembleBlogCluster(opts);
+  if (!cfg.openaiKey) return draft;
+  const raw = await chatJson(cfg, {
+    model: opts.model || "gpt-4o-mini",
+    temperature: 0.4,
+    messages: [
+      {
+        role: "system",
+        content: 'You plan one blog topic cluster: a hub post and its supporting spoke posts. Return only JSON {"posts":[{"query":"","angle":"","keywords":[],"tip":"","conversionRole":""}]}. Copy each query exactly. Hub: a target angle, 3 core keywords, and conversionRole (how it leads readers to evaluate the offer). Each spoke: an angle, 3 to 5 long-tail keywords phrased as practical day-one questions, and tip (a quick win for the reader). The last spoke is an evaluation or trial checklist for this product. Use only the brand context. No income claims, no statistics, no em dashes.'
+      },
+      {
+        role: "user",
+        content: [
+          `BRAND: ${opts.brandName}`,
+          `POSITIONING: ${((_a = opts.kit.positioning) == null ? void 0 : _a.statement) || ""} ${((_b = opts.kit.positioning) == null ? void 0 : _b.uvp) || ""}`.trim(),
+          `AUDIENCE: ${((_c = opts.kit.icp) == null ? void 0 : _c.summary) || ""}`,
+          `THEME: ${opts.group.theme}`,
+          ...draft.posts.map((p) => `${p.role.toUpperCase()}: ${p.query}`)
+        ].join("\n")
+      }
+    ]
+  }).catch(() => null);
+  const rows = Array.isArray(raw == null ? void 0 : raw.posts) ? raw.posts : [];
+  return __spreadProps(__spreadValues({}, assembleBlogCluster(__spreadProps(__spreadValues({}, opts), { rows }))), { id: draft.id, createdAt: draft.createdAt });
+}
+function plannedClusterQueries(cluster) {
+  return cluster.posts.filter((p) => p.source === "search-console").map((p) => p.query);
+}
+function nextClusterPost(clusters, used) {
+  const done = new Set(used.map(norm3));
+  for (const cluster of [...clusters].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const post = [...cluster.posts].sort((a, b) => a.position - b.position).find((p) => !p.slug && !done.has(norm3(p.query)));
+    if (post) return { cluster, post };
+  }
+  return null;
+}
+function clusterBrief(cluster, post) {
+  return [
+    `THEME: ${cluster.theme}. This is ${post.role === "hub" ? "the hub (pillar) post" : `supporting post ${post.position - 1}`} of a ${cluster.posts.length} post set.`,
+    `ANGLE: ${post.angle}`,
+    `KEYWORDS TO COVER: ${post.keywords.join("; ")}`,
+    post.tip ? `QUICK WIN TO INCLUDE: ${post.tip}` : "",
+    post.conversionRole ? `CONVERSION ROLE: ${post.conversionRole}` : "",
+    post.role === "hub" ? `Give each of these subtopics its own section: ${cluster.posts.filter((p) => p.role === "spoke").map((p) => p.query).join("; ")}` : ""
+  ].filter(Boolean).join("\n");
+}
+function clusterSiblingLinks(cluster, position, liveUrls) {
+  return cluster.links.filter((l) => l.from === position && liveUrls.has(l.to)).map((l) => {
+    const target = cluster.posts.find((p) => p.position === l.to);
+    return { url: liveUrls.get(l.to), anchor: target.query, about: `${target.query} ${target.angle}` };
+  });
+}
+function linkPath(url) {
+  try {
+    return new URL(url, "https://x.invalid").pathname.replace(/\/$/, "");
+  } catch (e) {
+    return url;
+  }
+}
+function applyClusterLinks(markdown, links) {
+  const parts = markdown.split(/^(?=## )/m);
+  const linked = new Set([...markdown.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => linkPath(m[1])));
+  for (const link of links) {
+    if (linked.has(linkPath(link.url))) continue;
+    const wanted = words(link.about);
+    let target = -1;
+    let top = 0;
+    parts.forEach((part, index) => {
+      if (!part.startsWith("## ") || /^## (conclusion|frequently asked|faq)/i.test(part)) return;
+      const heading = words(part.split("\n")[0]);
+      const body = words(part);
+      const score = wanted.reduce((n, w) => n + (heading.includes(w) ? 3 : body.includes(w) ? 1 : 0), 0);
+      if (score > top || target < 0) {
+        top = score;
+        target = index;
+      }
+    });
+    if (target < 0) target = 0;
+    const trailing = parts[target].match(/\s*$/)[0];
+    parts[target] = `${parts[target].trimEnd()}
+
+Related reading: [${link.anchor}](${link.url}).${trailing || "\n"}`;
+    linked.add(linkPath(link.url));
+  }
+  return parts.join("");
+}
+
+// src/ai/blog-pictures.ts
+init_openai();
+
+// src/ai/site-images.ts
+init_client_site_proof();
+init_feature_proof();
+init_pavilion_marketing_ban();
+init_openai();
+var SKIP_IMG = /(logo|icon|favicon|avatar|sprite|opengraph-image|twitter-image|org_riverside|demo\.onpavilion)/i;
+var RASTER = /\.(jpe?g|png)$/i;
+var MAX_BYTES = 8 * 1024 * 1024;
+var PAVILION_PRODUCT_GALLERY = featureProofForBrand("pavilion");
+function shouldSkipSiteImage(url, alt) {
+  const path2 = url.split("?")[0] || url;
+  const hay = `${url} ${alt}`;
+  if (isBannedPavilionMarketingSource(hay) || isBannedPavilionMarketingSource(path2)) return true;
+  if (FEATURE_PROOF_PATH.test(path2) || CLIENT_SITE_PROOF_PATH.test(path2) || /\/gallery\/(features|clients)\//i.test(path2)) {
+    return false;
+  }
+  if (SKIP_IMG.test(hay)) return true;
+  return false;
+}
+function siteImageKey(url) {
+  try {
+    const u = new URL(url.trim());
+    return `${bareHost2(u.hostname)}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
+  } catch (e) {
+    return url.trim().toLowerCase();
+  }
+}
+function skipKeys(urls) {
+  return new Set((urls || []).map(siteImageKey).filter(Boolean));
+}
+function pavilionGalleryPreferUrls(topic) {
+  return featureProofPreferUrls("pavilion", topic);
+}
+function nextPavilionGalleryImage(topic, excludeUrls = []) {
+  return nextFeatureProofImage("pavilion", topic, excludeUrls, siteImageKey);
+}
+function bareHost2(host) {
+  return host.replace(/^www\./i, "").toLowerCase();
+}
+function resolveImage(raw, base) {
+  try {
+    const u = new URL(raw.replace(/&amp;/g, "&"), base);
+    if (u.pathname === "/_next/image") {
+      const inner = u.searchParams.get("url");
+      return inner ? new URL(inner, base).toString() : null;
+    }
+    return u.toString();
+  } catch (e) {
+    return null;
+  }
+}
+function attr(tag, name) {
+  var _a;
+  return ((_a = tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))) == null ? void 0 : _a[1]) || "";
+}
+function imagesInHtml(html, page, domain) {
+  var _a;
+  const found = [];
+  const ogAlt = ((_a = html.match(/<meta[^>]+property="og:image:alt"[^>]+content="([^"]*)"/i)) == null ? void 0 : _a[1]) || "";
+  for (const m of html.matchAll(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/gi)) {
+    const url = resolveImage(m[1], page);
+    if (url) found.push({ url, alt: ogAlt, page });
+  }
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const url = resolveImage(attr(m[0], "src"), page);
+    if (url) found.push({ url, alt: attr(m[0], "alt"), page });
+  }
+  const host = bareHost2(domain);
+  return found.filter((img2) => {
+    const u = new URL(img2.url);
+    return bareHost2(u.hostname) === host && RASTER.test(u.pathname) && !shouldSkipSiteImage(u.pathname, img2.alt);
+  });
+}
+async function collectSiteImages(cfg, input) {
+  var _a;
+  const get = aiFetch({ openaiKey: "", fetch: cfg.fetch });
+  const pages = [.../* @__PURE__ */ new Set([input.link, ...input.pages])].slice(0, 40);
+  const lists = await Promise.all(
+    pages.map(async (page) => {
+      try {
+        const res = await get(page, { signal: AbortSignal.timeout(4e3) });
+        return res.ok ? imagesInHtml(await res.text(), page, input.domain) : [];
+      } catch (e) {
+        return [];
+      }
+    })
+  );
+  const byUrl = /* @__PURE__ */ new Map();
+  for (const img2 of lists.flat()) if (!byUrl.has(img2.url)) byUrl.set(img2.url, img2);
+  let linkPath2 = "";
+  try {
+    linkPath2 = new URL(input.link).pathname;
+  } catch (e) {
+  }
+  const words2 = `${input.topic} ${linkPath2}`.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+  const score = (img2) => {
+    const hay = `${img2.url} ${img2.alt} ${img2.page}`.toLowerCase();
+    return (img2.page === input.link ? 10 : 0) + words2.filter((w) => hay.includes(w)).length;
+  };
+  return [...byUrl.values()].sort((a, b) => score(b) - score(a)).slice(0, (_a = input.limit) != null ? _a : 8);
+}
+async function pickSiteImage(cfg, input) {
+  if (!cfg.openaiKey) return null;
+  const skip = skipKeys(input.excludeUrls);
+  const brand = featureProofBrandForDomain(input.domain);
+  const proof = brand ? featureProofForBrand(brand) : [];
+  const clientProof = clientSiteProofForDomain(input.domain);
+  if (skip.size > 0) {
+    if (brand) {
+      const next = nextFeatureProofImage(brand, input.topic, input.excludeUrls || [], siteImageKey, input.blockedKeys || []);
+      if (next) {
+        const scene = await fetchSiteScene(cfg, next.url, true);
+        if (scene) return scene;
+      }
+    }
+    if (clientProof.length) {
+      const next = nextClientSiteProofImage(input.domain, input.excludeUrls || [], siteImageKey);
+      if (next) {
+        const scene = await fetchSiteScene(cfg, next.url, true);
+        if (scene) return scene;
+      }
+    }
+  }
+  const preferOrder = [
+    ...input.preferUrls || [],
+    ...brand ? featureProofPreferUrls(brand, input.topic) : [],
+    ...clientSiteProofPreferUrls(input.domain, input.topic)
+  ].map((u) => u.trim()).filter(Boolean).filter((u, i, arr) => arr.indexOf(u) === i);
+  const prefer = new Set(preferOrder);
+  const collected = (await collectSiteImages(cfg, input)).filter((c) => !skip.has(siteImageKey(c.url)));
+  for (const g of [...proof, ...clientProof]) {
+    if (skip.has(siteImageKey(g.url)) || collected.some((c) => siteImageKey(c.url) === siteImageKey(g.url))) continue;
+    collected.push({ url: g.url, alt: g.alt, page: g.page });
+  }
+  for (const url of preferOrder) {
+    if (skip.has(siteImageKey(url)) || collected.some((c) => siteImageKey(c.url) === siteImageKey(url))) continue;
+    if (shouldSkipSiteImage(url, "product proof")) continue;
+    const gallery = proof.find((g) => g.url === url) || clientProof.find((g) => g.url === url);
+    collected.unshift(gallery || { url, alt: "Product proof", page: input.link });
+  }
+  const preferRank = (url) => {
+    const i = preferOrder.indexOf(url);
+    return i === -1 ? 999 : i;
+  };
+  const candidates = prefer.size ? [...collected].sort((a, b) => preferRank(a.url) - preferRank(b.url)) : collected;
+  if (!candidates.length) {
+    if (brand) {
+      const next = nextFeatureProofImage(brand, input.topic, input.excludeUrls || [], siteImageKey, input.blockedKeys || []);
+      if (next) return fetchSiteScene(cfg, next.url, true);
+    }
+    if (clientProof.length) {
+      const next = nextClientSiteProofImage(input.domain, input.excludeUrls || [], siteImageKey);
+      if (next) return fetchSiteScene(cfg, next.url, true);
+    }
+    return null;
+  }
+  const visionPool = candidates.slice(0, 8);
+  const parsed = await chatJson(cfg, {
+    model: visionModel(cfg),
+    temperature: 0,
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: [
+              `Social post hook: ${input.draft.hook}`,
+              `Post topic: ${input.topic}`,
+              `Planned scene: ${input.draft.visual.concept}`,
+              `Candidate images from the brand's own site, numbered 0 to ${visionPool.length - 1}:`,
+              ...visionPool.map((c, i) => `${i}: ${c.alt || "(no alt text)"} (${c.url})`),
+              "Pick the one image that clearly fits this post and looks good under a headline band.",
+              "Product UI screenshots (member portal, Client Staff, Brand Staff, public site) are always acceptable.",
+              "Do not reject product screenshots for having UI chrome or readable interface text.",
+              "Match surface to topic when possible (Staff, member portal, SEO, Social, etc.).",
+              "Reject logos and anything off topic. Prefer a product screenshot over rejecting all options.",
+              'Return JSON {"index": number, "hasText": boolean, "reason": string}. Use index -1 only when every candidate is a logo.',
+              "hasText: true when the chosen image already shows a headline or any large readable text."
+            ].join("\n")
+          },
+          ...visionPool.map((c) => ({ type: "image_url", image_url: { url: c.url, detail: "low" } }))
+        ]
+      }
+    ]
+  });
+  const index = parsed ? Number(parsed.index) : NaN;
+  const chosen = Number.isInteger(index) ? visionPool[index] : void 0;
+  if (chosen) {
+    const scene = await fetchSiteScene(cfg, chosen.url, (parsed == null ? void 0 : parsed.hasText) !== false);
+    if (scene) return scene;
+  }
+  if (brand) {
+    const next = nextFeatureProofImage(brand, input.topic, input.excludeUrls || [], siteImageKey, input.blockedKeys || []);
+    if (next) return fetchSiteScene(cfg, next.url, true);
+  }
+  return null;
+}
+async function fetchSiteScene(cfg, url, hasOwnText) {
+  try {
+    const img2 = await aiFetch(cfg)(url, { signal: AbortSignal.timeout(6e3) });
+    const mime = (img2.headers.get("content-type") || "").split(";")[0].trim();
+    if (!img2.ok || !/^image\/(jpeg|png)$/.test(mime)) return null;
+    const bytes = Buffer.from(await img2.arrayBuffer());
+    if (!bytes.length || bytes.length > MAX_BYTES) return null;
+    return { bytes, mime, url, hasOwnText };
+  } catch (e) {
+    return null;
+  }
+}
+
+// src/ai/image.ts
+var import_resvg_js = require("@resvg/resvg-js");
+var import_satori = __toESM(require("satori"), 1);
+
+// src/creative-specs.ts
+var MB = 1024 * 1024;
+var GB = 1024 * MB;
+var SHORT_FORM_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.34,
+  left: 0.11,
+  right: 0.28,
+  note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
+};
+var FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
+var GBP_SQUARE_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.125,
+  left: 0.04,
+  right: 0.04,
+  note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
+};
+var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
+var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
+var CREATIVE_PRESETS = [
+  {
+    id: "tiktok-video",
+    label: "TikTok video",
+    channel: "tiktok",
+    formats: ["short", "reel"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
+  },
+  {
+    id: "instagram-reel",
+    label: "Instagram Reel",
+    channel: "instagram",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-video",
+    label: "Instagram Story video",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-image",
+    label: "Instagram Story image",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "image",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["image/jpeg"],
+    caps: { maxBytes: 8 * MB },
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
+  },
+  {
+    id: "instagram-feed",
+    label: "Instagram feed image",
+    channel: "instagram",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1350,
+    aspect: "4:5",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
+    // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
+  },
+  {
+    id: "youtube-short",
+    label: "YouTube Short",
+    channel: "youtube",
+    formats: ["short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxDurationSec: 180 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
+  },
+  {
+    id: "youtube-long",
+    label: "YouTube video",
+    channel: "youtube",
+    formats: ["video", "feed"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
+    // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: {},
+    house: HOUSE_LONG,
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
+  },
+  {
+    id: "youtube-thumbnail",
+    label: "YouTube thumbnail",
+    channel: "youtube",
+    // Selected with `thumbnail: true`, not by format.
+    formats: ["video"],
+    kind: "image",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [
+      { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
+      { width: 1600, height: 900, note: "current 16:9 canvas" }
+    ],
+    // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
+    // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
+    mimes: ["image/jpeg", "image/png"],
+    // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
+    caps: { maxBytes: 2 * MB, minWidth: 640 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
+  },
+  {
+    id: "facebook-feed",
+    label: "Facebook feed image",
+    channel: "facebook",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [
+      { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
+      { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
+    ],
+    // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
+    mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
+    caps: { maxBytes: 10 * MB },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
+  },
+  {
+    id: "linkedin-image",
+    label: "LinkedIn image",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
+    // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
+    mimes: ["image/jpeg", "image/png", "image/gif"],
+    caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
+  },
+  {
+    id: "linkedin-link",
+    label: "LinkedIn link preview",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 627,
+    aspect: "1.91:1",
+    // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minWidth: 200 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
+  },
+  {
+    id: "gbp-photo",
+    label: "Google Business photo",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
+    // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
+    mimes: ["image/jpeg", "image/png"],
+    // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: GBP_SQUARE_SAFE_ZONE,
+    source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
+  },
+  {
+    id: "gbp-photo-4x3",
+    label: "Google Business photo (4:3)",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 900,
+    aspect: "4:3",
+    // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Google Business photos file rules; 4:3 canvas is the default."
+  },
+  // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
+  // empty and verified is false. Fill them in only from the platform's own page.
+  {
+    id: "linkedin-video",
+    label: "LinkedIn video (unverified)",
+    channel: "linkedin",
+    formats: ["video"],
+    kind: "video",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "facebook-reel",
+    label: "Facebook Reel (unverified)",
+    channel: "facebook",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "gbp-video",
+    label: "Google Business video (unverified)",
+    channel: "google_business",
+    formats: ["video"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
+    rendererWired: false,
+    verified: false
+  }
+];
+function gbp4x3Enabled(env = process.env) {
+  return !/^(0|false|no|off)$/i.test(String(env.SOCIAL_GBP_4X3 || "").trim());
+}
+function safeBox(preset, width, height) {
+  const z = preset.safeZone;
+  const x = Math.round(width * z.left);
+  const y = Math.round(height * z.top);
+  return { x, y, w: Math.round(width * (1 - z.left - z.right)), h: Math.round(height * (1 - z.top - z.bottom)) };
+}
+function logoBox(preset, width, height, markAspect = 1) {
+  const box = safeBox(preset, width, height);
+  const w = Math.round(width * 0.1);
+  const h2 = Math.round(w / Math.max(0.2, markAspect));
+  const clear = Math.round(h2 * 0.5);
+  return { x: box.x + clear, y: box.y + box.h - h2 - clear, w, h: h2 };
+}
+
+// src/ai/image.ts
+init_openai();
+function satori(...args) {
+  const mod = import_satori.default;
+  const fn = typeof mod === "function" ? mod : typeof (mod == null ? void 0 : mod.default) === "function" ? mod.default : null;
+  if (!fn) throw new Error("satori module did not export a function");
+  return fn(...args);
+}
+var HEX = /^#[0-9a-f]{6}$/i;
+function readableOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111827" : "#ffffff";
+}
+function resolveBrandStyle(kit, fallback) {
+  var _a, _b, _c, _d, _e, _f;
+  const c = (_a = kit.tokens) == null ? void 0 : _a.colors;
+  const visual = ((_b = kit.archetype) == null ? void 0 : _b.visual) || "";
+  if ((c == null ? void 0 : c.primary) && HEX.test(c.primary)) {
+    const secondary = c.secondary && HEX.test(c.secondary) ? c.secondary : c.primary;
+    const accent = c.accent && HEX.test(c.accent) ? c.accent : secondary;
+    return {
+      primary: c.primary,
+      secondary,
+      accent,
+      text: readableOn(c.primary),
+      font: ((_d = (_c = kit.tokens) == null ? void 0 : _c.fonts) == null ? void 0 : _d.display) || ((_f = (_e = kit.tokens) == null ? void 0 : _e.fonts) == null ? void 0 : _f.body) || "Inter",
+      visual,
+      source: "kit"
+    };
+  }
+  if (fallback) return __spreadProps(__spreadValues({}, fallback), { text: fallback.text || readableOn(fallback.primary), visual, source: "site" });
+  return null;
+}
+async function loadGoogleFont(family, get) {
+  var _a;
+  try {
+    const cssRes = await get(
+      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@800`,
+      { signal: AbortSignal.timeout(5e3) }
+    );
+    const css = cssRes.ok ? await cssRes.text() : "";
+    const url = (_a = css.match(/src:\s*url\(([^)]+)\)\s*format\('(?:truetype|opentype)'\)/)) == null ? void 0 : _a[1];
+    if (!url) return null;
+    const res = await get(url, { signal: AbortSignal.timeout(5e3) });
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch (e) {
+    return null;
+  }
+}
+var POST_CANVAS = {
+  "1:1": { width: 1080, height: 1080, band: 0.3 },
+  "4:5": { width: 1080, height: 1350, band: 0.28 },
+  "9:16": { width: 1080, height: 1920, band: 0.24 },
+  "16:9": { width: 1600, height: 900, band: 0.3 },
+  // LinkedIn link preview (https://www.linkedin.com/help/linkedin/answer/a563309). Wide, so a thinner band.
+  "1.91:1": { width: 1200, height: 627, band: 0.32 },
+  // Google Business default 4:3 (1200x900); SOCIAL_GBP_4X3=0 falls back to 1:1.
+  "4:3": { width: 1200, height: 900, band: 0.3 }
+};
+function sceneShape(ratio) {
+  const c = POST_CANVAS[ratio] || POST_CANVAS["1:1"];
+  const aspect = c.width / (c.height * (1 - c.band));
+  return aspect > 1.2 ? "landscape" : aspect < 0.85 ? "portrait" : "square";
+}
+var h = (type, props, children) => ({
+  type,
+  props: children === void 0 ? props : __spreadProps(__spreadValues({}, props), { children })
+});
+function fitHeadlineBand(input) {
+  const padX = Math.round(input.width * 0.045);
+  const accentW = 16;
+  const gap = 32;
+  const textMaxWidth = Math.max(200, input.width - padX * 2 - accentW - gap);
+  const minBand = Math.round(input.height * 0.22);
+  const maxBand = Math.round(input.height * Math.max(input.bandShare, 0.42));
+  const chars = input.headline.trim().length;
+  let fontSize = Math.round(
+    input.width * (chars <= 16 ? 0.085 : chars <= 28 ? 0.062 : chars <= 44 ? 0.048 : chars <= 58 ? 0.04 : 0.034)
+  );
+  const minFont = Math.max(28, Math.round(input.width * 0.026));
+  const lineHeight = 1.12;
+  const avgChar = 0.58;
+  for (let i = 0; i < 16; i++) {
+    const charsPerLine = Math.max(8, Math.floor(textMaxWidth / (fontSize * avgChar)));
+    const lines = Math.max(1, Math.ceil(chars / charsPerLine));
+    const textH = Math.ceil(lines * fontSize * lineHeight);
+    const padY = Math.round(fontSize * 0.75);
+    const needed = textH + padY;
+    if (needed <= maxBand) {
+      return {
+        band: Math.max(minBand, Math.min(maxBand, needed)),
+        fontSize,
+        padX,
+        textMaxWidth
+      };
+    }
+    if (fontSize <= minFont) {
+      return { band: maxBand, fontSize: minFont, padX, textMaxWidth };
+    }
+    fontSize = Math.max(minFont, fontSize - 3);
+  }
+  return { band: maxBand, fontSize: minFont, padX, textMaxWidth };
+}
+async function composePostImage(input) {
+  var _a;
+  const { width, height, band: bandShare } = POST_CANVAS[input.ratio] || POST_CANVAS["1:1"];
+  const get = aiFetch({ openaiKey: "", fetch: input.fetch });
+  const font = await loadGoogleFont(input.style.font, get) || await loadGoogleFont("Inter", get);
+  if (input.headline && !font) throw new Error("Could not load the brand font for the headline.");
+  const layout = input.headline ? fitHeadlineBand({ width, height, bandShare, headline: input.headline }) : { band: 0, fontSize: 0, padX: 0, textMaxWidth: width };
+  const band = layout.band;
+  const fontSize = layout.fontSize;
+  const src = `data:${input.sceneMime};base64,${input.scene.toString("base64")}`;
+  const fit = input.fit || "cover";
+  const objectPosition = input.objectPosition || (fit === "cover" ? "center top" : "center");
+  const mediaH = height - band;
+  const children = [];
+  if (input.headline) {
+    children.push(
+      h(
+        "div",
+        {
+          style: {
+            height: band,
+            display: "flex",
+            alignItems: "center",
+            padding: `0 ${layout.padX}px`,
+            gap: 32,
+            overflow: "hidden",
+            flexShrink: 0
+          }
+        },
+        [
+          h("div", {
+            style: {
+              width: 16,
+              height: Math.min(Math.round(band * 0.62), Math.round(fontSize * 2.4)),
+              background: input.style.accent,
+              borderRadius: 4,
+              flexShrink: 0
+            }
+          }),
+          h(
+            "div",
+            {
+              style: {
+                display: "flex",
+                fontSize,
+                fontWeight: 800,
+                lineHeight: 1.12,
+                color: input.style.text,
+                fontFamily: "Brand",
+                maxWidth: layout.textMaxWidth,
+                textWrap: "balance"
+              }
+            },
+            input.headline
+          )
+        ]
+      )
+    );
+  }
+  if (fit === "frame") {
+    children.push(
+      h(
+        "div",
+        {
+          style: {
+            width,
+            height: mediaH,
+            display: "flex",
+            position: "relative",
+            overflow: "hidden",
+            flexShrink: 0,
+            background: "#0f172a"
+          }
+        },
+        [
+          h("img", {
+            src,
+            width,
+            height: mediaH,
+            style: {
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width,
+              height: mediaH,
+              objectFit: "cover",
+              objectPosition: "center top",
+              opacity: 0.35
+            }
+          }),
+          h("div", {
+            style: {
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width,
+              height: mediaH,
+              background: "rgba(15, 23, 42, 0.45)"
+            }
+          }),
+          h("img", {
+            src,
+            width,
+            height: mediaH,
+            style: {
+              position: "relative",
+              width,
+              height: mediaH,
+              objectFit: "contain",
+              objectPosition: "center"
+            }
+          })
+        ]
+      )
+    );
+  } else {
+    children.push(
+      h("img", {
+        src,
+        width,
+        height: mediaH,
+        style: { objectFit: fit, objectPosition, width, height: mediaH }
+      })
+    );
+  }
+  let logoRect;
+  if ((_a = input.logo) == null ? void 0 : _a.bytes.length) {
+    const zone = input.ratio === "9:16" ? SHORT_FORM_SAFE_ZONE : FEED_SAFE_ZONE;
+    logoRect = logoBox({ safeZone: zone }, width, height, input.logo.aspect || 1);
+    children.push(
+      h("img", {
+        src: `data:${input.logo.mime};base64,${input.logo.bytes.toString("base64")}`,
+        width: logoRect.w,
+        height: logoRect.h,
+        style: {
+          position: "absolute",
+          left: logoRect.x,
+          top: logoRect.y,
+          width: logoRect.w,
+          height: logoRect.h,
+          objectFit: "contain"
+        }
+      })
+    );
+  }
+  const root = h(
+    "div",
+    {
+      style: {
+        width,
+        height,
+        display: "flex",
+        flexDirection: "column",
+        background: input.style.primary,
+        position: "relative"
+      }
+    },
+    children
+  );
+  const svg = await satori(root, {
+    width,
+    height,
+    fonts: font ? [{ name: "Brand", data: font, weight: 800, style: "normal" }] : []
+  });
+  const png = new import_resvg_js.Resvg(svg, { fitTo: { mode: "original" } }).render().asPng();
+  return { bytes: Buffer.from(png), width, height, logo: logoRect };
+}
+var TEXTY = /\b(text|overlay|headline|font|typography|caption|words?|letters?|reads|title|slogan|logo|tagline|label)\b/i;
+var DEVICE_SURFACE = /\b(screen|screens|monitor|monitors|laptop|laptops|desktop|desktops|tablet|tablets|iphone|android|phone|phones|smartphone|smartphones|keyboard|keyboards|dashboard|dashboards|ui|interface|interfaces|display|displays|signage|poster|posters|billboard|billboards|whiteboard|whiteboards|chalkboard|chalkboards|neon)\b/i;
+function scenePrompt(raw, opts) {
+  const cleaned = raw.replace(/\s*--ar\s+\S+/gi, "").replace(/["\u201c\u201d][^"\u201c\u201d]{1,120}["\u201c\u201d]/g, "").replace(/(^|\s)['\u2018][^'\u2019]{1,120}['\u2019](?=[\s,.;]|$)/g, "$1").split(new RegExp("(?<=[,.;])\\s+")).filter((clause) => {
+    if (TEXTY.test(clause) || /#[0-9a-f]{3,6}\b/i.test(clause)) return false;
+    if ((opts == null ? void 0 : opts.stripDevices) && DEVICE_SURFACE.test(clause)) return false;
+    return true;
+  }).join(" ").replace(/[,;]\s*$/, "").trim();
+  if (!(opts == null ? void 0 : opts.stripDevices)) return cleaned;
+  if (cleaned.length >= 40) return cleaned;
+  return "Photorealistic candid workplace or lifestyle scene with real people talking at a plain table or outdoors. Soft natural light. No computers, phones, tablets, monitors, keyboards, screens, posters, or signage.";
+}
+var SCENE_VARIETY_HINT = "Subject variety: do not default to the same young woman streamer or gamer look. Vary gender, age, ethnicity, wardrobe, and setting. Prefer over-the-shoulder, hands-at-work without facing screens, or environment-led shots when they fit the topic. Never a celebrity lookalike.";
+var SAFE_ENVIRONMENT_SCENE = "Photorealistic candid workplace scene outdoors or at a plain wooden table. Two real people talking, natural gestures, soft daylight, shallow depth of field. Absolutely no computers, phones, tablets, monitors, keyboards, screens, posters, signs, labels, packaging, or printed apparel.";
+function scrubFacingBlankScreens(raw) {
+  const src = String(raw || "");
+  const softGlow = /\b(soft[-\s]?glow|blank\s+screen|blank\s+portal|blank\s+monitor|blank\s+laptop|empty\s+screen|white\s+glow)\b/i.test(
+    src
+  );
+  const faceOnDevice = /\b(looking at|staring at|facing|gazing at).{0,48}\b(monitor|screen|laptop|computer|imac|display|desktop)\b/i.test(
+    src
+  ) || /\b(monitor|screen|laptop|computer|imac|display).{0,40}\b(facing (the )?camera|face[-\s]?on|toward(s)? the (camera|lens)|glowing|lit up|bright white)\b/i.test(
+    src
+  );
+  if (!softGlow && !faceOnDevice) return src;
+  return [
+    "Photorealistic workplace desk scene with a real person in trade or office attire.",
+    "Laptop lid closed or monitor angled away so the screen is not visible to the camera.",
+    "Focus on hands, paperwork, hard hat or tools, coffee mug, and natural office light.",
+    "No blank glowing screens facing the camera. No readable text."
+  ].join(" ");
+}
+function buildAiScenePrompt(visual, style, attempt = 0) {
+  const stripDevices = attempt >= 1;
+  const scrubbed = scrubFacingBlankScreens(visual.imagePrompt || "");
+  const scene = attempt >= 2 ? SAFE_ENVIRONMENT_SCENE : scenePrompt(scrubbed, { stripDevices });
+  const antiText = attempt <= 0 ? "Never face the camera with a blank white or blue glowing monitor. If a device appears, the screen is turned away, powered off, closed, or fully out of focus. No text of any kind." : attempt === 1 ? "CRITICAL RETRY: Prior render looked fake or had text. Zero letters, logos, or blank glowing screens facing the camera. Prefer no devices, or closed lids only. Soft bokeh backgrounds." : "CRITICAL RETRY: Pure photographic people and environment only. No devices at all.";
+  const variety = attempt >= 1 ? "Subject variety: real people in a text-free environment. No devices in frame. Never a celebrity lookalike." : SCENE_VARIETY_HINT;
+  return [
+    "A text-free scene. Absolutely no text, letters, numbers, words, logos, signage, labels, or readable screen content anywhere.",
+    scene,
+    variety,
+    style.visual ? `Visual style: ${style.visual}` : "",
+    `Color palette: ${style.primary}, ${style.secondary}, ${style.accent}, plus neutrals. No other brand colors.`,
+    antiText
+  ].filter(Boolean).join("\n");
+}
+async function sceneHasText(cfg, bytes, mime, onError = false) {
+  const parsed = await chatJson(cfg, {
+    model: visionModel(cfg),
+    temperature: 0,
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: 'Does this photo contain clearly readable words, UI labels, captions, or marketing copy that a viewer could read? Answer true only for clear readable language. Answer false for blank or blurred screens, abstract shapes, clothing texture, jewelry, watermarks you cannot read, or tiny logos without readable letters. Return JSON {"hasText": true|false}.'
+          },
+          { type: "image_url", image_url: { url: `data:${mime};base64,${bytes.toString("base64")}`, detail: "low" } }
+        ]
+      }
+    ]
+  });
+  return typeof (parsed == null ? void 0 : parsed.hasText) === "boolean" ? parsed.hasText : onError;
+}
+async function sceneHasBlankFacingScreen(cfg, bytes, mime, onError = false) {
+  const parsed = await chatJson(cfg, {
+    model: visionModel(cfg),
+    temperature: 0,
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: 'Does this photo show a computer, laptop, tablet, phone, or monitor screen facing the camera that is blank, empty, or only a soft white/pale-blue glow with no real UI, app, photo, or document visible? Answer true when a glowing blank screen is a clear focal point facing the camera (classic fake desk shot). Answer false only if every device screen is turned away, closed, powered off, heavily out of focus, showing real content, or absent. Return JSON {"blankFacingScreen": true|false}.'
+          },
+          { type: "image_url", image_url: { url: `data:${mime};base64,${bytes.toString("base64")}`, detail: "low" } }
+        ]
+      }
+    ]
+  });
+  return typeof (parsed == null ? void 0 : parsed.blankFacingScreen) === "boolean" ? parsed.blankFacingScreen : onError;
+}
+var GPT_SIZES = { landscape: "1536x1024", square: "1024x1024", portrait: "1024x1536" };
+var DEFAULT_IMAGE_MODELS = [
+  "gpt-image-2.5-sunburst",
+  "gpt-image-2.5-flare",
+  "gpt-image-1.5"
+];
+var RETIRED_IMAGE_MODELS = /* @__PURE__ */ new Set(["gpt-image-1", "gpt-image-1-mini", "dall-e-2", "dall-e-3", "chatgpt-image-latest"]);
+function imageModelChain(preferred) {
+  const first = preferred == null ? void 0 : preferred.trim();
+  if (!first || RETIRED_IMAGE_MODELS.has(first)) return [...DEFAULT_IMAGE_MODELS];
+  return [first, ...DEFAULT_IMAGE_MODELS.filter((m) => m !== first)];
+}
+async function requestScene(cfg, model, prompt, shape) {
+  var _a;
+  const { assertProviderSpend: assertProviderSpend2, openAiImageEstimateUsd: openAiImageEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+  await assertProviderSpend2("openai-image", openAiImageEstimateUsd2());
+  const body = {
+    model,
+    prompt,
+    n: 1,
+    size: GPT_SIZES[shape],
+    quality: "medium",
+    output_format: "jpeg",
+    output_compression: 85
+  };
+  let res;
+  try {
+    res = await aiFetch(cfg)(`${OPENAI}/images/generations`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(AI_IMAGE_TIMEOUT_MS)
+    });
+  } catch (e) {
+    return { error: `${model} timed out generating the image` };
+  }
+  if (!res.ok) return { error: `${model} ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  const json = await res.json();
+  const row = (_a = json.data) == null ? void 0 : _a[0];
+  if (row == null ? void 0 : row.b64_json) {
+    return { bytes: Buffer.from(row.b64_json, "base64"), mime: "image/jpeg" };
+  }
+  if (row == null ? void 0 : row.url) {
+    try {
+      const img2 = await aiFetch(cfg)(row.url, { signal: AbortSignal.timeout(15e3) });
+      if (!img2.ok) return { error: `${model} image URL fetch failed (${img2.status})` };
+      const mime = (img2.headers.get("content-type") || "image/png").split(";")[0].trim() || "image/png";
+      return { bytes: Buffer.from(await img2.arrayBuffer()), mime };
+    } catch (e) {
+      return { error: `${model} image URL timed out` };
+    }
+  }
+  return { error: `${model} returned no image` };
+}
+function stored(saved, what) {
+  return saved.ok ? { ok: true, assetId: saved.id, url: saved.url } : { ok: false, error: `${what} ${saved.error}` };
+}
+async function generateBlogScene(cfg, input) {
+  if (!cfg.openaiKey) return { ok: false, error: "OPENAI_API_KEY is not set." };
+  const prompt = [
+    "A realistic editorial photograph. Absolutely no text, letters, numbers, words, logos, signage, labels, or readable screen content anywhere.",
+    input.prompt,
+    "Natural light, candid real people, no staged stock-photo posing."
+  ].join("\n");
+  const models = imageModelChain(cfg.imageModel);
+  const errors = [];
+  for (const model of models) {
+    const scene = await requestScene(cfg, model, prompt, "landscape");
+    if (!scene.bytes || !scene.mime) {
+      errors.push(scene.error || `${model} returned no image`);
+      continue;
+    }
+    const saved = await input.store({
+      filename: `blog-${Date.now()}.${scene.mime === "image/png" ? "png" : "jpg"}`,
+      mimeType: scene.mime,
+      bytes: scene.bytes
+    });
+    if (saved.ok) return { ok: true, url: saved.url };
+    errors.push(saved.error);
+  }
+  return { ok: false, error: errors[0] || "Image generation failed." };
+}
+async function composeAndStore(cfg, store, scene, sceneMime, visual, style, layout) {
+  let post;
+  try {
+    post = await composePostImage({
+      scene,
+      sceneMime,
+      headline: layout.headline,
+      ratio: visual.aspectRatio,
+      style,
+      fit: layout.fit,
+      objectPosition: layout.objectPosition,
+      logo: cfg.logo,
+      fetch: cfg.fetch
+    });
+  } catch (err) {
+    return { ok: false, error: `Image could not be rendered. ${err instanceof Error ? err.message : ""}`.trim() };
+  }
+  return stored(
+    await store({
+      filename: `post-${Date.now()}.png`,
+      mimeType: "image/png",
+      bytes: post.bytes,
+      width: post.width,
+      height: post.height
+    }),
+    "Image was made but could not be stored."
+  );
+}
+async function generatePostImage(cfg, input) {
+  var _a, _b;
+  const { visual, style, store } = input;
+  const sources = ((_a = input.imageSources) == null ? void 0 : _a.length) ? new Set(input.imageSources) : null;
+  const siteScene = input.siteScene && (!sources || sources.has("screenshots") || sources.has("gallery")) ? input.siteScene : null;
+  const fit = input.fit || "cover";
+  const purpose = input.purpose || "feed";
+  const videoStill = purpose === "videoStill";
+  if (siteScene) {
+    const ownText = siteScene.hasOwnText || (cfg.openaiKey ? await sceneHasText(cfg, siteScene.bytes, siteScene.mime, true) : true);
+    if (ownText) {
+      const frameStyle = style || {
+        primary: "#0f172a",
+        secondary: "#1e293b",
+        accent: "#38bdf8",
+        text: "#ffffff",
+        font: "Inter",
+        visual: "",
+        source: "site"
+      };
+      const saved2 = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, frameStyle, {
+        headline: null,
+        fit: "cover",
+        objectPosition: "center"
+      });
+      return saved2.ok ? __spreadProps(__spreadValues({}, saved2), { model: "site", source: "site", sourceUrl: siteScene.url }) : saved2;
+    }
+    if (!cfg.openaiKey) return { ok: false, error: "OPENAI_API_KEY is not set." };
+    if (!style) {
+      return { ok: false, error: "The brand kit has no colors. Add brand colors to the kit to render on-brand images." };
+    }
+    const saved = await composeAndStore(cfg, store, siteScene.bytes, siteScene.mime, visual, style, {
+      headline: visual.overlayText,
+      fit: "cover",
+      objectPosition: "center"
+    });
+    return saved.ok ? __spreadProps(__spreadValues({}, saved), { model: "site", source: "site", sourceUrl: siteScene.url }) : saved;
+  }
+  if (sources && !sources.has("ai")) {
+    return { ok: false, error: "AI images are off in this brand kit. Pick a gallery or site image." };
+  }
+  if (!cfg.openaiKey) return { ok: false, error: "OPENAI_API_KEY is not set." };
+  if (!style) {
+    return { ok: false, error: "The brand kit has no colors. Add brand colors to the kit to render on-brand images." };
+  }
+  const styleLine = (_b = input.visualStyle) == null ? void 0 : _b.trim().slice(0, 400);
+  const models = videoStill ? imageModelChain(cfg.imageModel).slice(0, 1) : imageModelChain(cfg.imageModel);
+  const maxAttempts = videoStill ? 2 : input.preferSafeScene ? 4 : 3;
+  const startAttempt = videoStill || input.preferSafeScene ? 1 : 0;
+  const errors = [];
+  const shape = sceneShape(visual.aspectRatio);
+  let lastScene = null;
+  for (const model of models) {
+    for (let i = 0; i < maxAttempts; i++) {
+      const attempt = startAttempt + i;
+      const prompt = styleLine ? `${buildAiScenePrompt(visual, style, attempt)} Visual style: ${styleLine}` : buildAiScenePrompt(visual, style, attempt);
+      const scene = await requestScene(cfg, model, prompt, shape);
+      if ("error" in scene) {
+        errors.push(scene.error);
+        break;
+      }
+      lastScene = { bytes: scene.bytes, mime: scene.mime, model };
+      if (await sceneHasText(cfg, scene.bytes, scene.mime)) {
+        errors.push(`${model} attempt ${attempt + 1}: scene had text`);
+        continue;
+      }
+      if (!videoStill && await sceneHasBlankFacingScreen(cfg, scene.bytes, scene.mime, true)) {
+        errors.push(`${model} attempt ${attempt + 1}: blank glowing screen facing camera`);
+        continue;
+      }
+      const saved = await composeAndStore(cfg, store, scene.bytes, scene.mime, visual, style, {
+        headline: videoStill ? null : visual.overlayText,
+        fit,
+        // Cover: prefer top so heads stay in frame. Contain: never crops.
+        objectPosition: fit === "cover" ? "center top" : "center"
+      });
+      return saved.ok ? __spreadProps(__spreadValues({}, saved), { model, source: "ai", sourceUrl: null }) : saved;
+    }
+  }
+  if (videoStill && lastScene) {
+    const saved = await composeAndStore(cfg, store, lastScene.bytes, lastScene.mime, visual, style, {
+      headline: null,
+      fit,
+      objectPosition: fit === "cover" ? "center top" : "center"
+    });
+    return saved.ok ? __spreadProps(__spreadValues({}, saved), { model: lastScene.model, source: "ai", sourceUrl: null }) : saved;
+  }
+  const textStuck = errors.some((e) => /scene had text/i.test(e));
+  const blankStuck = errors.some((e) => /blank glowing screen/i.test(e));
+  return {
+    ok: false,
+    error: textStuck ? "The image model kept drawing text into the scene. Try New image again." : blankStuck ? "The image model kept drawing a blank glowing screen. Try New image again, or Site image." : errors.join(" | ").slice(0, 300)
+  };
+}
+
+// src/ai/blog-pictures.ts
+init_gallery_catalog();
+init_feature_proof();
+var BLOG_INLINE_PICTURE_TARGET = 2;
+function countBlogInlineImages(markdown) {
+  return (markdown.match(/!\[[^\]]*\]\((?:https?:\/\/|\/)[^)\s]+\)/g) || []).length;
+}
+function existingImageUrls(markdown) {
+  const urls = [];
+  const re = /!\[[^\]]*\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g;
+  let match;
+  while (match = re.exec(markdown)) urls.push(match[1]);
+  return urls;
+}
+function blogImageExcludeKey(url) {
+  const raw = url.trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw, "https://example.invalid");
+    return `${parsed.hostname.replace(/^www\./i, "").toLowerCase()}${parsed.pathname}`.toLowerCase();
+  } catch (e) {
+    return raw.split("?")[0].toLowerCase();
+  }
+}
+function collectUsedBlogImageUrls(posts) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const push = (url) => {
+    const value = url == null ? void 0 : url.trim();
+    if (!value) return;
+    const key = blogImageExcludeKey(value);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(value);
+  };
+  for (const post of posts) {
+    push(post.featuredImage);
+    for (const url of existingImageUrls(post.bodyMarkdown || "")) push(url);
+  }
+  return out;
+}
+async function ensureBlogBodyPictures(cfg, input) {
+  var _a, _b;
+  const target = (_a = input.count) != null ? _a : BLOG_INLINE_PICTURE_TARGET;
+  const have = countBlogInlineImages(input.markdown);
+  const need = Math.max(0, target - have);
+  if (need <= 0) return { markdown: input.markdown, added: 0, pictures: [] };
+  const pictures = await pickBlogPictures(cfg, __spreadProps(__spreadValues({}, input), {
+    count: need,
+    exclude: [...(_b = input.exclude) != null ? _b : [], ...existingImageUrls(input.markdown)]
+  }));
+  if (!pictures.length) return { markdown: input.markdown, added: 0, pictures: [] };
+  return {
+    markdown: withBlogImages(input.markdown, pictures),
+    added: pictures.length,
+    pictures
+  };
+}
+var POOL = [
+  { id: "photo-1521737604893-d14cc237f11d", alt: "A volunteer team stacking hands over a table", tags: "team volunteers together hands school community parents board", brand: "pavilion" },
+  { id: "photo-1511632765486-a01980e01a18", alt: "Families and friends holding hands in a circle", tags: "community families support together circle parents families", brand: "pavilion" },
+  { id: "photo-1543269865-cbf427effbad", alt: "Students laughing together over a laptop", tags: "students school laptop learning group registration", brand: "pavilion" },
+  { id: "photo-1522202176988-66273c2fd55f", alt: "Two organizers working through plans on a laptop", tags: "planning laptop meeting organizers work team portal", brand: "pavilion" },
+  { id: "photo-1509062522246-3755977927d7", alt: "A teacher helping students with tablets in class", tags: "classroom teacher students school tablets learning kids", brand: "pavilion" },
+  { id: "photo-1577896851231-70ef18881754", alt: "Schoolchildren at their desks in a classroom", tags: "classroom school children students desks elementary", brand: "pavilion" },
+  { id: "photo-1503676260728-1c00da094a0b", alt: "School supplies and books laid out for the year", tags: "school supplies books education planning desk year", brand: "pavilion" },
+  { id: "photo-1580582932707-520aed937b7b", alt: "An empty classroom ready for students", tags: "classroom school desks empty room", brand: "pavilion" },
+  { id: "photo-1552664730-d307ca884978", alt: "A board planning session with sticky notes", tags: "meeting planning board presentation team strategy officers", brand: "businessrocket" },
+  { id: "photo-1600880292203-757bb62b4baf", alt: "Colleagues reviewing plans together at work", tags: "meeting colleagues planning professional team", brand: "auraflux" },
+  { id: "photo-1559027615-cd4628902d4a", alt: "Volunteers packing donation boxes together", tags: "volunteers donations fundraiser helping community boxes drive", brand: "pavilion" },
+  { id: "photo-1571260899304-425eee4c7efc", alt: "Graduates celebrating at a school ceremony", tags: "graduation school celebration students ceremony event", brand: "pavilion" },
+  { id: "photo-1690473768476-44b5cebb7d80", alt: "Gloved hands holding a yellow level on a job site", tags: "contractor construction level tools jobsite crew measure", brand: "businessrocket" },
+  { id: "photo-1595844730298-b960ff98fee0", alt: "A contractor wearing a leather tool belt on a job", tags: "contractor tool belt tools trades jobsite work", brand: "businessrocket" },
+  { id: "photo-1488257907837-523fe2051fc3", alt: "A worker in a safety vest climbing scaffolding", tags: "scaffolding construction roofing exterior safety crew jobsite", brand: "businessrocket" },
+  { id: "photo-1505798577917-a65157d3320a", alt: "A carpenter working at a miter saw in a workshop", tags: "carpenter saw woodworking remodel contractor shop tools", brand: "businessrocket" },
+  { id: "photo-1679797870465-b4eda40ead96", alt: "A contractor drilling into a piece of wood", tags: "drilling carpentry contractor build repair tools install", brand: "businessrocket" },
+  { id: "photo-1673870861507-d72aa6855d89", alt: "A technician holding a wrench in front of a wall of tools", tags: "wrench plumber plumbing tools repair technician service", brand: "businessrocket" },
+  { id: "photo-1676210134188-4c05dd172f89", alt: "A plumber working on a pipe in a wall", tags: "plumbing pipe plumber repair service water leak", brand: "businessrocket" },
+  { id: "photo-1676210134050-6f12c6898395", alt: "A plumber in red gloves fixing a fixture", tags: "plumbing fixture repair service plumber home water", brand: "businessrocket" },
+  { id: "photo-1635335874521-7987db781153", alt: "Wires plugged into an electrical switch box", tags: "electrical wiring electrician switch panel service home", brand: "businessrocket" },
+  { id: "photo-1544724569-5f546fd6f2b5", alt: "A switch box with circuit breakers and colorful wiring", tags: "electrical breakers circuit panel electrician service wiring", brand: "businessrocket" },
+  { id: "photo-1790614108104-337c880ec536", alt: "A laptop and phone showing analytics dashboards on a desk", tags: "laptop analytics dashboard website leads reporting office phone", brand: "businessrocket" },
+  { id: "photo-1594394489799-88bf340a182d", alt: "Hands typing on a laptop at a wooden table", tags: "laptop website office small business typing online booking desk", brand: "businessrocket" },
+  { id: "photo-1658286833060-6f9edd6208fa", alt: "A desk with a computer, monitors and audio gear", tags: "desk setup computer monitors creator streaming studio workspace", brand: "auraflux" },
+  { id: "photo-1644560289640-845e1137c779", alt: "A microphone on a desk next to a keyboard", tags: "microphone keyboard desk streaming podcast creator audio", brand: "auraflux" },
+  { id: "photo-1776690329305-fb4141bd528a", alt: "A professional microphone in a recording studio", tags: "microphone recording studio audio podcast voice creator", brand: "auraflux" },
+  { id: "photo-1615458318132-1f151a3d18f4", alt: "A black and silver audio mixer", tags: "audio mixer sound studio podcast stream production", brand: "auraflux" },
+  { id: "photo-1619490287893-862fd1808407", alt: "A black and silver microphone against a brown wall", tags: "microphone studio audio podcast voiceover creator recording", brand: "auraflux" },
+  { id: "photo-1528109966604-5a6a4a964e8d", alt: "A person editing on a MacBook Pro", tags: "editing laptop video editor creator timeline workflow clips", brand: "auraflux" },
+  { id: "photo-1614963326505-843868e1d83a", alt: "A monitor showing video editing software with a timeline", tags: "video editing timeline software monitor clips shorts production", brand: "auraflux" },
+  { id: "photo-1579109652910-99b9be06aaec", alt: "An iMac showing video editing software", tags: "editing video monitor desktop timeline clips shorts creator", brand: "auraflux" },
+  { id: "photo-1609619385002-f40f1df9b7eb", alt: "A green and black audio mixer", tags: "audio mixer sound board studio production podcast stream", brand: "auraflux" },
+  { id: "photo-1600861194942-f883de0dfe96", alt: "A person holding a black game controller", tags: "gaming controller gamer stream console play audience", brand: "auraflux" },
+  { id: "photo-1779452525134-bb7c08326179", alt: "A desk setup with multiple screens and a custom PC", tags: "gaming desk setup screens computer streaming creator monitors", brand: "auraflux" },
+  { id: "photo-1764664035133-0d2ca12016dd", alt: "A camera, monitor and microphone set up for recording", tags: "camera monitor microphone recording setup video creator studio", brand: "auraflux" }
+];
+var poolUrl = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&q=80`;
+function queryWords(text) {
+  return [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3))];
+}
+function unsplashPoolPicks(query, count, exclude = /* @__PURE__ */ new Set(), brand) {
+  const words2 = queryWords(query);
+  const excludeKeys = new Set([...exclude].map(blogImageExcludeKey));
+  return POOL.filter((photo) => !brand || photo.brand === brand).map((photo, index) => ({
+    photo,
+    index,
+    score: words2.filter((word) => photo.tags.includes(word)).length
+  })).sort((a, b) => b.score - a.score || a.index - b.index).filter(({ photo }) => !excludeKeys.has(blogImageExcludeKey(poolUrl(photo.id)))).slice(0, count).map(({ photo }) => ({ url: poolUrl(photo.id), alt: photo.alt, source: "unsplash" }));
+}
+async function unsplashApiPicks(cfg, key, query, count, exclude) {
+  var _a;
+  const excludeKeys = new Set([...exclude].map(blogImageExcludeKey));
+  try {
+    const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=15&orientation=landscape&content_filter=high`;
+    const res = await aiFetch(cfg)(url, {
+      headers: { Authorization: `Client-ID ${key}` },
+      signal: AbortSignal.timeout(8e3)
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return ((_a = json.results) != null ? _a : []).map((item) => {
+      var _a2;
+      return {
+        url: ((_a2 = item.urls) == null ? void 0 : _a2.regular) || "",
+        alt: (item.alt_description || item.description || query).trim(),
+        source: "unsplash"
+      };
+    }).filter((item) => item.url && !excludeKeys.has(blogImageExcludeKey(item.url))).slice(0, count);
+  } catch (e) {
+    return [];
+  }
+}
+async function stockVideoStills(query, count, opts = {}) {
+  var _a, _b, _c, _d, _e;
+  const exclude = (_a = opts.exclude) != null ? _a : /* @__PURE__ */ new Set();
+  const excludeKeys = new Set([...exclude].map(blogImageExcludeKey));
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const take = (p) => {
+    const k = blogImageExcludeKey(p.url);
+    if (!p.url || seen.has(k) || excludeKeys.has(k) || out.length >= count) return;
+    seen.add(k);
+    out.push(p);
+  };
+  const f = (_b = opts.fetchImpl) != null ? _b : fetch;
+  if (opts.unsplashKey && query.trim()) {
+    try {
+      const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=20&orientation=portrait&content_filter=high`;
+      const res = await f(url, {
+        headers: { Authorization: `Client-ID ${opts.unsplashKey}` },
+        signal: AbortSignal.timeout(8e3)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        for (const item of (_c = json.results) != null ? _c : []) {
+          const before = out.length;
+          take({ url: ((_d = item.urls) == null ? void 0 : _d.regular) || "", alt: (item.alt_description || item.description || query).trim(), source: "unsplash" });
+          const loc = (_e = item.links) == null ? void 0 : _e.download_location;
+          if (out.length > before && loc) {
+            void f(loc, { headers: { Authorization: `Client-ID ${opts.unsplashKey}` } }).catch(() => void 0);
+          }
+        }
+      }
+    } catch (e) {
+    }
+  }
+  for (const p of unsplashPoolPicks(query, POOL.length, exclude, opts.brand)) take(p);
+  return out;
+}
+function galleryPicks(input, want, exclude) {
+  const brand = featureProofBrandForDomain(input.domain);
+  const catalog = galleryCatalogFor({
+    domain: input.domain,
+    brand,
+    workspaceId: input.workspaceId
+  });
+  const words2 = queryWords(input.query);
+  const excludeKeys = new Set([...exclude].map(blogImageExcludeKey));
+  return catalog.map((item, index) => {
+    const hay = `${item.alt} ${item.keywords.join(" ")} ${item.group} ${item.url}`.toLowerCase();
+    const score = words2.filter((word) => hay.includes(word)).length * 10 + (item.group === "member" || item.group === "client_staff" || item.group === "brand_staff" ? 3 : 0) + (item.group === "marketing_site" || item.group === "client_site" ? 2 : 0);
+    return { item, index, score };
+  }).sort((a, b) => b.score - a.score || a.index - b.index).filter(({ item }) => !excludeKeys.has(blogImageExcludeKey(item.url))).slice(0, want).map(({ item }) => ({ url: item.url, alt: item.alt, source: "gallery" }));
+}
+function canvaLibraryPicks(input, want, exclude) {
+  const excludeKeys = new Set([...exclude].map(blogImageExcludeKey));
+  const words2 = queryWords(input.query);
+  return (input.canvaUrls || []).map((entry, index) => {
+    var _a;
+    const url = typeof entry === "string" ? entry : entry.url;
+    const alt = typeof entry === "string" ? input.query : ((_a = entry.alt) == null ? void 0 : _a.trim()) || input.query;
+    const hay = `${url} ${alt}`.toLowerCase();
+    const score = words2.filter((word) => hay.includes(word)).length;
+    return { url, alt, index, score };
+  }).filter((item) => item.url && !excludeKeys.has(blogImageExcludeKey(item.url))).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, want).map(({ url, alt }) => ({ url, alt, source: "canva" }));
+}
+async function pickBlogPictures(cfg, input) {
+  var _a, _b, _c, _d;
+  const want = (_a = input.count) != null ? _a : 2;
+  if (want <= 0) return [];
+  const exclude = new Set((_b = input.exclude) != null ? _b : []);
+  const out = [];
+  const take = (picture) => {
+    const key = blogImageExcludeKey(picture.url);
+    if (out.length < want && picture.url && key && !exclude.has(picture.url) && ![...exclude].some((url) => blogImageExcludeKey(url) === key) && !out.some((item) => blogImageExcludeKey(item.url) === key)) {
+      out.push(picture);
+      exclude.add(picture.url);
+    }
+  };
+  for (const picture of galleryPicks(input, want, exclude)) take(picture);
+  if (out.length < want) {
+    for (const picture of canvaLibraryPicks(input, want - out.length, exclude)) take(picture);
+  }
+  if (out.length < want) {
+    const site = await collectSiteImages(cfg, {
+      domain: input.domain,
+      link: input.pages[0] || `https://${input.domain}/`,
+      pages: input.pages,
+      topic: input.query,
+      limit: 12
+    }).catch(() => []);
+    for (const image of site) {
+      if (/hero/i.test(image.url)) continue;
+      take({ url: image.url, alt: ((_c = image.alt) == null ? void 0 : _c.trim()) || input.query, source: "site" });
+    }
+  }
+  if (out.length < want && input.unsplashKey) {
+    for (const picture of await unsplashApiPicks(cfg, input.unsplashKey, input.query, want, exclude)) take(picture);
+  }
+  if (out.length < want) {
+    for (const picture of unsplashPoolPicks(input.query, want, exclude, (_d = featureProofBrandForDomain(input.domain)) != null ? _d : void 0)) take(picture);
+  }
+  if (out.length < want && input.store) {
+    while (out.length < want) {
+      const made = await generateBlogScene(cfg, {
+        prompt: `A realistic editorial photograph illustrating "${input.query}" for a school community blog. Parents, volunteers, and students in a bright school setting, candid and warm.`,
+        store: input.store
+      });
+      if (!made.ok) break;
+      take({ url: made.url, alt: input.query, source: "generated" });
+    }
+  }
+  return out;
+}
+
+// src/ai/cadence-tz.ts
+var SOCIAL_CADENCE_TIME_ZONE = "America/New_York";
+var WEEKDAY_SUN0 = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6
+};
+function zonedParts(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  var _a;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const get = (type) => {
+    var _a2, _b;
+    return (_b = (_a2 = parts.find((p) => p.type === type)) == null ? void 0 : _a2.value) != null ? _b : "";
+  };
+  return {
+    year: Number(get("year")),
+    month: Number(get("month")),
+    day: Number(get("day")),
+    hour: Number(get("hour")) % 24,
+    minute: Number(get("minute")) % 60,
+    weekdaySun0: (_a = WEEKDAY_SUN0[get("weekday")]) != null ? _a : 0
+  };
+}
+function dayKeyInTimeZone(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  const p = zonedParts(date, timeZone);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+function zonedWallTime(year, month, day, hour, minute, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  let utcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+  for (let i = 0; i < 4; i++) {
+    const got = zonedParts(new Date(utcMs), timeZone);
+    const gotAsUtc = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute, 0);
+    const wantAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
+    const delta = wantAsUtc - gotAsUtc;
+    if (delta === 0) break;
+    utcMs += delta;
+  }
+  return new Date(utcMs);
+}
+function addCalendarDays(year, month, day, deltaDays) {
+  const utc = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  return { year: utc.getUTCFullYear(), month: utc.getUTCMonth() + 1, day: utc.getUTCDate() };
+}
+function startOfIsoWeekYmd(now, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  const p = zonedParts(now, timeZone);
+  const iso = p.weekdaySun0 === 0 ? 7 : p.weekdaySun0;
+  return addCalendarDays(p.year, p.month, p.day, -(iso - 1));
+}
+function cadenceChannelsEquivalent(a, b) {
+  const left = String(a || "").trim().toLowerCase();
+  const right = String(b || "").trim().toLowerCase();
+  if (!left || !right) return false;
+  if (left === right) return true;
+  const facebookish = (x) => x === "facebook" || x === "meta";
+  return facebookish(left) && facebookish(right);
+}
+function planChannelForNetwork(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta") return "facebook";
+  return n;
+}
+function storeNetworkForPlanChannel(planChannel, connected) {
+  const plan = String(planChannel || "").trim().toLowerCase();
+  if (plan === "facebook") {
+    if (connected.includes("meta")) return "meta";
+    if (connected.includes("facebook")) return "facebook";
+  }
+  if (connected.includes(plan)) return plan;
+  return plan;
+}
+
+// src/ai/calendar.ts
+var CALENDAR_DRAFT_SOURCE = "ai-calendar";
+var DEFAULT_CALENDAR_WEEKS = 4;
+var DEFAULT_CALENDAR_POSTS_PER_WEEK = 3;
+var MAX_CALENDAR_POSTS = 24;
+var CALENDAR_SLOT_HOUR = 9;
+var CALENDAR_SLOT_MINUTE = 30;
+var DEFAULT_CALENDAR_WEEKDAYS = [1, 3, 5];
+var DEFAULT_VIDEO_SHORT_WEEKDAYS = [1, 3, 5];
+var DEFAULT_VIDEO_SHORTS_PER_WEEK = 3;
+var DEFAULT_VIDEO_LONG_WEEKDAY = 5;
+var DEFAULT_VIDEO_LONG_FORM_PER_WEEK = 1;
+var CALENDAR_LONG_FORM_HOUR = 11;
+var CALENDAR_LONG_FORM_MINUTE = 0;
+function slotAt(monday, weekday, hour, minute) {
+  const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
+  return zonedWallTime(ymd.year, ymd.month, ymd.day, hour, minute);
+}
+function planSocialCalendar(opts) {
+  var _a, _b, _c, _d, _e, _f;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts.weeks) != null ? _b : DEFAULT_CALENDAR_WEEKS));
+  const postsPerWeek = Math.max(1, Math.min(7, (_c = opts.postsPerWeek) != null ? _c : DEFAULT_CALENDAR_POSTS_PER_WEEK));
+  const weekdays = (((_d = opts.weekdays) == null ? void 0 : _d.length) ? opts.weekdays : [...DEFAULT_CALENDAR_WEEKDAYS]).map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, postsPerWeek);
+  while (weekdays.length < postsPerWeek) {
+    const next = (weekdays[weekdays.length - 1] || 0) + 1;
+    weekdays.push(next > 7 ? 1 : next);
+  }
+  const hour = (_e = opts.hour) != null ? _e : CALENDAR_SLOT_HOUR;
+  const minute = (_f = opts.minute) != null ? _f : CALENDAR_SLOT_MINUTE;
+  const target = Math.min(MAX_CALENDAR_POSTS, weeks * postsPerWeek);
+  const monday0 = startOfIsoWeekYmd(now);
+  const out = [];
+  let slotIndex = 0;
+  for (let w = 0; out.length < target && w < 52; w++) {
+    const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
+    for (const weekday of weekdays) {
+      if (out.length >= target) break;
+      const when = slotAt(monday, weekday, hour, minute);
+      if (when.getTime() <= now.getTime()) continue;
+      out.push({
+        week: isoWeekKey(when),
+        scheduledAt: when,
+        slotIndex: slotIndex++
+      });
+    }
+  }
+  return out;
+}
+function planSocialVideoCalendar(opts) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts.weeks) != null ? _b : DEFAULT_CALENDAR_WEEKS));
+  const shortsPerWeek = Math.max(
+    0,
+    Math.min(7, (_c = opts.shortsPerWeek) != null ? _c : DEFAULT_VIDEO_SHORTS_PER_WEEK)
+  );
+  const longFormPerWeek = Math.max(
+    0,
+    Math.min(7, (_d = opts.longFormPerWeek) != null ? _d : DEFAULT_VIDEO_LONG_FORM_PER_WEEK)
+  );
+  const shortWeekdays = (((_e = opts.shortWeekdays) == null ? void 0 : _e.length) ? opts.shortWeekdays : [...DEFAULT_VIDEO_SHORT_WEEKDAYS]).map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, Math.max(1, shortsPerWeek));
+  while (shortWeekdays.length < shortsPerWeek) {
+    const next = (shortWeekdays[shortWeekdays.length - 1] || 0) + 1;
+    shortWeekdays.push(next > 7 ? 1 : next);
+  }
+  const longWeekday = Math.max(
+    1,
+    Math.min(7, Math.floor((_f = opts.longWeekday) != null ? _f : DEFAULT_VIDEO_LONG_WEEKDAY))
+  );
+  const shortHour = (_g = opts.shortHour) != null ? _g : CALENDAR_SLOT_HOUR;
+  const shortMinute = (_h = opts.shortMinute) != null ? _h : CALENDAR_SLOT_MINUTE;
+  const longHour = (_i = opts.longHour) != null ? _i : CALENDAR_LONG_FORM_HOUR;
+  const longMinute = (_j = opts.longMinute) != null ? _j : CALENDAR_LONG_FORM_MINUTE;
+  const targetShorts = Math.min(MAX_CALENDAR_POSTS, weeks * shortsPerWeek);
+  const targetLong = Math.min(MAX_CALENDAR_POSTS, weeks * longFormPerWeek);
+  const monday0 = startOfIsoWeekYmd(now);
+  const out = [];
+  let slotIndex = 0;
+  let shortCount = 0;
+  for (let w = 0; shortCount < targetShorts && w < 52; w++) {
+    const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
+    for (const weekday of shortWeekdays) {
+      if (shortCount >= targetShorts) break;
+      const when = slotAt(monday, weekday, shortHour, shortMinute);
+      if (when.getTime() <= now.getTime()) continue;
+      out.push({
+        week: isoWeekKey(when),
+        scheduledAt: when,
+        slotIndex: slotIndex++,
+        kind: "short"
+      });
+      shortCount += 1;
+    }
+  }
+  let longCount = 0;
+  for (let w = 0; longCount < targetLong && w < 52; w++) {
+    const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
+    const when = slotAt(monday, longWeekday, longHour, longMinute);
+    if (when.getTime() <= now.getTime()) continue;
+    out.push({
+      week: isoWeekKey(when),
+      scheduledAt: when,
+      slotIndex: slotIndex++,
+      kind: "long"
+    });
+    longCount += 1;
+  }
+  out.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+  return out.map((s, i) => __spreadProps(__spreadValues({}, s), { slotIndex: i }));
+}
+var SHORT_VIDEO_REPURPOSE_NETWORKS = ["youtube", "tiktok", "instagram"];
+function shortVideoSeenKey(week, topic) {
+  return `${week}|${String(topic || "")}|shorts|short`;
+}
+function videoCalendarSeenKey(opts) {
+  if (opts.form === "short") return shortVideoSeenKey(opts.week, opts.topic);
+  return `${opts.week}|${String(opts.topic || "")}|${opts.network || "youtube"}|long`;
+}
+function shortVideoGroupId(week, topic) {
+  return `short:${week}:${String(topic || "").trim().slice(0, 120)}`;
+}
+function primaryShortVideoNetwork(networks) {
+  for (const n of SHORT_VIDEO_REPURPOSE_NETWORKS) {
+    if (networks.includes(n)) return n;
+  }
+  return networks[0] || "youtube";
+}
+function topicsForSocialCalendar(opts) {
+  return pickSocialTopics({
+    kit: opts.kit,
+    used: opts.used,
+    count: opts.slots.length,
+    capabilities: opts.capabilities
+  });
+}
+
+// src/ai/cadence-plan.ts
+var OCCUPIES = /* @__PURE__ */ new Set(["draft", "scheduled", "publishing", "failed"]);
+function normalizeFormat(format) {
+  const f = (format || "feed").toLowerCase().trim();
+  if (f === "short" || f === "reel") return f === "reel" ? "reel" : "short";
+  if (f === "video") return "video";
+  return "feed";
+}
+function kindMatchesPost(kind, format) {
+  const f = normalizeFormat(format);
+  if (kind === "short") return f === "short" || f === "reel";
+  if (kind === "video") return f === "video";
+  return f === "feed" || f === "carousel" || f === "story";
+}
+var planChannels = /* @__PURE__ */ new WeakMap();
+function channelsOf(channels) {
+  return [...channels];
+}
+function shortPackChannelsForBrand(channels) {
+  return SHORT_VIDEO_REPURPOSE_NETWORKS.filter((c) => channels.includes(c));
+}
+function feedChannelsForBrand(channels) {
+  return channels.filter((c) => c !== "youtube" && c !== "tiktok" && c !== "google_business");
+}
+function gbpChannelsForBrand(channels) {
+  return channels.includes("google_business") ? ["google_business"] : [];
+}
+function brandCadencePlan(channels) {
+  const list = channelsOf(channels);
+  const shorts = shortPackChannelsForBrand(list);
+  const feed = feedChannelsForBrand(list);
+  const gbp = gbpChannelsForBrand(list);
+  const lanes = [];
+  if (shorts.length) {
+    lanes.push({
+      kind: "short",
+      channels: SOCIAL_CADENCE_SHORT_PACK,
+      weekdays: DEFAULT_SHORT_PACK_WEEKDAYS,
+      hour: DEFAULT_CADENCE_SLOT_HOUR,
+      minute: DEFAULT_CADENCE_SLOT_MINUTE,
+      perWeek: DEFAULT_SHORT_PACKS_PER_WEEK
+    });
+  }
+  if (list.includes("youtube")) {
+    lanes.push({
+      kind: "video",
+      channels: ["youtube"],
+      weekdays: DEFAULT_LONG_FORM_WEEKDAYS,
+      hour: DEFAULT_LONG_FORM_HOUR,
+      minute: DEFAULT_LONG_FORM_MINUTE,
+      perWeek: DEFAULT_LONG_FORM_PER_WEEK
+    });
+  }
+  if (feed.length) {
+    lanes.push({
+      kind: "feed",
+      channels: feed,
+      weekdays: DEFAULT_FEED_WEEKDAYS,
+      hour: DEFAULT_CADENCE_SLOT_HOUR,
+      minute: DEFAULT_CADENCE_SLOT_MINUTE,
+      perWeek: DEFAULT_FEED_PER_WEEK
+    });
+  }
+  if (gbp.length) {
+    lanes.push({
+      kind: "feed",
+      channels: gbp,
+      weekdays: DEFAULT_GBP_WEEKDAYS,
+      hour: DEFAULT_CADENCE_SLOT_HOUR,
+      minute: DEFAULT_CADENCE_SLOT_MINUTE,
+      perWeek: DEFAULT_GBP_PER_WEEK
+    });
+  }
+  const plan = {
+    version: SOCIAL_CADENCE_CONTRACT_VERSION,
+    product: "configured",
+    lanes
+  };
+  planChannels.set(plan, list);
+  return plan;
+}
+function channelCadencePlan(channels) {
+  const list = channelsOf(channels);
+  const lanes = [];
+  for (const channel of list) {
+    const rows = CHANNEL_CADENCE_V2[planChannelForNetwork(channel)] || [];
+    for (const row of rows) {
+      if (row.kind === "feed" && !imagePostAllowedOnChannel(channel)) continue;
+      const long = row.kind === "video";
+      lanes.push(__spreadValues({
+        kind: row.kind,
+        channels: [channel],
+        weekdays: row.weekdays,
+        hour: long ? DEFAULT_LONG_FORM_HOUR : DEFAULT_CADENCE_SLOT_HOUR,
+        minute: long ? DEFAULT_LONG_FORM_MINUTE : DEFAULT_CADENCE_SLOT_MINUTE,
+        perWeek: row.perWeek
+      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}));
+    }
+  }
+  const plan = { version: SOCIAL_CADENCE_CONTRACT_VERSION, product: "configured", lanes };
+  planChannels.set(plan, list);
+  return plan;
+}
+function isoWeekNumber(year, month, day) {
+  const key = isoWeekKey(new Date(Date.UTC(year, month - 1, day, 12)));
+  return Number(key.split("-W")[1]) || 1;
+}
+function resolveLaneChannels(plan, lane) {
+  if (isShortPackRef(lane.channels)) return shortPackChannelsForBrand(planChannels.get(plan) || []);
+  return [...lane.channels];
+}
+function listRequiredSlots(plan, opts) {
+  var _a, _b, _c;
+  const now = (_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS));
+  const monday0 = startOfIsoWeekYmd(now, SOCIAL_CADENCE_TIME_ZONE);
+  const allow = (opts == null ? void 0 : opts.channels) && opts.channels.length ? new Set(opts.channels.map((c) => planChannelForNetwork(c))) : null;
+  const out = [];
+  for (const lane of plan.lanes) {
+    let channels = resolveLaneChannels(plan, lane);
+    if (allow) {
+      channels = channels.filter((c) => [...allow].some((a) => cadenceChannelsEquivalent(a, c)));
+    }
+    if (!channels.length) continue;
+    const weekdays = lane.weekdays.map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, lane.perWeek);
+    const pack = isShortPackRef(lane.channels);
+    const every = Math.max(1, Math.floor((_c = lane.everyWeeks) != null ? _c : 1));
+    let placed = 0;
+    const target = Math.ceil(weeks * lane.perWeek / every);
+    for (let w = 0; placed < target && w < 52; w++) {
+      const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
+      if (every > 1 && (isoWeekNumber(monday.year, monday.month, monday.day) - 1) % every !== 0) continue;
+      for (const weekday of weekdays) {
+        if (placed >= target) break;
+        const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
+        const when = zonedWallTime(
+          ymd.year,
+          ymd.month,
+          ymd.day,
+          lane.hour,
+          lane.minute,
+          SOCIAL_CADENCE_TIME_ZONE
+        );
+        if (when.getTime() <= now.getTime()) continue;
+        const dayKey = dayKeyInTimeZone(when, SOCIAL_CADENCE_TIME_ZONE);
+        const week = isoWeekKey(when);
+        if (pack) {
+          out.push({
+            kind: lane.kind,
+            dayKey,
+            week,
+            scheduledAt: when,
+            channels,
+            pack: true
+          });
+        } else {
+          for (const channel of channels) {
+            out.push({
+              kind: lane.kind,
+              dayKey,
+              week,
+              scheduledAt: new Date(when.getTime()),
+              channels: [channel],
+              pack: false
+            });
+          }
+        }
+        placed += 1;
+      }
+    }
+  }
+  out.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+  return out;
+}
+function postDayKey(p) {
+  if (!p.scheduledAt) return null;
+  const d = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
+  if (Number.isNaN(d.getTime())) return null;
+  return dayKeyInTimeZone(d, SOCIAL_CADENCE_TIME_ZONE);
+}
+function postCoversChannel(p, channel) {
+  if (cadenceChannelsEquivalent(p.channel, channel)) return true;
+  if (Array.isArray(p.networks)) {
+    return p.networks.some((n) => cadenceChannelsEquivalent(String(n), channel));
+  }
+  return false;
+}
+function slotIsFilled(slot, posts) {
+  if (slot.pack) {
+    const covering = posts.filter((p) => {
+      if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+      if (!kindMatchesPost("short", p.format)) return false;
+      const day = postDayKey(p);
+      return day === slot.dayKey;
+    });
+    return slot.channels.every((ch2) => {
+      if (ch2 === "instagram") {
+        return posts.some((p) => {
+          if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+          if (!postCoversChannel(p, "instagram")) return false;
+          return postDayKey(p) === slot.dayKey;
+        });
+      }
+      return covering.some((p) => postCoversChannel(p, ch2));
+    });
+  }
+  const ch = slot.channels[0];
+  if (!ch) return false;
+  return posts.some((p) => {
+    if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+    if (!kindMatchesPost(slot.kind, p.format)) return false;
+    if (!postCoversChannel(p, ch)) return false;
+    return postDayKey(p) === slot.dayKey;
+  });
+}
+function weeklyTargetMet(required, posts) {
+  var _a, _b;
+  const need = /* @__PURE__ */ new Map();
+  for (const s of required) {
+    if (s.pack) continue;
+    const key = `${s.channels[0]}|${s.kind}|${s.week}`;
+    need.set(key, ((_a = need.get(key)) != null ? _a : 0) + 1);
+  }
+  const have = /* @__PURE__ */ new Map();
+  for (const p of posts) {
+    if (!OCCUPIES.has(String(p.status || "draft")) || !p.scheduledAt) continue;
+    const when = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
+    if (Number.isNaN(when.getTime())) continue;
+    const week = isoWeekKey(when);
+    for (const key of need.keys()) {
+      const [channel, kind, w] = key.split("|");
+      if (w !== week || !kindMatchesPost(kind, p.format) || !postCoversChannel(p, channel)) continue;
+      have.set(key, ((_b = have.get(key)) != null ? _b : 0) + 1);
+    }
+  }
+  return (slot) => {
+    var _a2, _b2;
+    if (slot.pack) return false;
+    const key = `${slot.channels[0]}|${slot.kind}|${slot.week}`;
+    return ((_a2 = have.get(key)) != null ? _a2 : 0) >= ((_b2 = need.get(key)) != null ? _b2 : Infinity);
+  };
+}
+function channelDayTaken(posts) {
+  return (channel, dayKey) => Boolean(channel) && posts.some((p) => OCCUPIES.has(String(p.status || "draft")) && postDayKey(p) === dayKey && postCoversChannel(p, channel));
+}
+function slotOccupancy(posts, plan, opts) {
+  var _a, _b;
+  const weeks = Math.max(1, Math.min(12, (_a = opts == null ? void 0 : opts.weeks) != null ? _a : DEFAULT_CADENCE_WINDOW_WEEKS));
+  const required = listRequiredSlots(plan, { weeks, now: opts == null ? void 0 : opts.now, channels: opts == null ? void 0 : opts.channels });
+  const weekFull = weeklyTargetMet(required, posts);
+  const isFilled = (s) => slotIsFilled(s, posts) || weekFull(s);
+  const dayTaken = channelDayTaken(posts);
+  const blockedSlot = (s) => !s.pack && dayTaken(s.channels[0], s.dayKey);
+  const open = required.filter((s) => !isFilled(s) && !blockedSlot(s));
+  const rowMap = /* @__PURE__ */ new Map();
+  const bump = (channel, kind, field) => {
+    const key = `${channel}|${kind}`;
+    let row = rowMap.get(key);
+    if (!row) {
+      row = { channel, kind, required: 0, filled: 0, open: 0 };
+      rowMap.set(key, row);
+    }
+    row[field] += 1;
+  };
+  for (const slot of required) {
+    const filled = isFilled(slot);
+    const blocked = !filled && blockedSlot(slot);
+    for (const ch of slot.channels) {
+      bump(ch, slot.kind, "required");
+      if (filled) bump(ch, slot.kind, "filled");
+      if (blocked) {
+        const row = rowMap.get(`${ch}|${slot.kind}`);
+        row.blocked = ((_b = row.blocked) != null ? _b : 0) + 1;
+      }
+    }
+  }
+  for (const row of rowMap.values()) {
+    row.open = Math.max(0, row.required - row.filled);
+  }
+  return {
+    windowWeeks: weeks,
+    required,
+    open,
+    rows: [...rowMap.values()].sort(
+      (a, b) => a.kind === b.kind ? a.channel.localeCompare(b.channel) : a.kind.localeCompare(b.kind)
+    )
+  };
+}
+function planFillFromOpenSlots(posts, plan, opts) {
+  var _a, _b;
+  const occ = slotOccupancy(posts, plan, {
+    weeks: opts == null ? void 0 : opts.weeks,
+    now: opts == null ? void 0 : opts.now,
+    channels: opts == null ? void 0 : opts.channels
+  });
+  const media = opts == null ? void 0 : opts.mediaKind;
+  const channel = (_a = opts == null ? void 0 : opts.channel) == null ? void 0 : _a.trim();
+  const max = Math.max(1, Math.min(MAX_CALENDAR_POSTS, (_b = opts == null ? void 0 : opts.max) != null ? _b : MAX_CALENDAR_POSTS));
+  const filtered = occ.open.filter((s) => {
+    if (media === "image" && s.kind !== "feed") return false;
+    if (media === "video" && s.kind === "feed") return false;
+    if (!channel) return true;
+    if (s.pack) return s.channels.some((c) => cadenceChannelsEquivalent(c, channel));
+    return s.channels.some((c) => cadenceChannelsEquivalent(c, channel));
+  });
+  return filtered.slice(0, max);
+}
+function videoFormForCadenceKind(kind) {
+  if (kind === "short") return "short";
+  if (kind === "video") return "long";
+  return null;
+}
+function cadenceSnapshotForBrand(channels, posts, opts) {
+  const plan = brandCadencePlan(channels);
+  const occ = slotOccupancy(posts, plan, opts);
+  return { windowWeeks: occ.windowWeeks, rows: occ.rows };
+}
+function monthlyCadenceGrid(plan, posts, month) {
+  var _a;
+  const rows = /* @__PURE__ */ new Map();
+  for (const lane of plan.lanes) {
+    for (const channel of resolveLaneChannels(plan, lane)) {
+      const key = `${channel}|${lane.kind}`;
+      const row = (_a = rows.get(key)) != null ? _a : { channel, kind: lane.kind, target: 0, booked: 0, gap: 0, over: 0 };
+      row.target += monthlyLaneTarget(lane);
+      rows.set(key, row);
+    }
+  }
+  for (const post of posts) {
+    if (!OCCUPIES.has(String(post.status || "draft"))) continue;
+    const day = postDayKey(post);
+    if (!day || day.slice(0, 7) !== month) continue;
+    for (const row of rows.values()) {
+      if (kindMatchesPost(row.kind, post.format) && postCoversChannel(post, row.channel)) row.booked += 1;
+    }
+  }
+  for (const row of rows.values()) {
+    row.gap = Math.max(0, row.target - row.booked);
+    row.over = Math.max(0, row.booked - row.target);
+  }
+  return [...rows.values()].sort((a, b) => a.channel.localeCompare(b.channel) || a.kind.localeCompare(b.kind));
+}
+function channelCadenceSnapshot(channels, posts, opts) {
+  var _a, _b;
+  const plan = channelCadencePlan(channels);
+  const occ = slotOccupancy(posts, plan, opts);
+  const month = (opts == null ? void 0 : opts.month) || dayKeyInTimeZone((_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date(), SOCIAL_CADENCE_TIME_ZONE).slice(0, 7);
+  const allow = ((_b = opts == null ? void 0 : opts.channels) == null ? void 0 : _b.length) ? opts.channels : null;
+  const monthly = monthlyCadenceGrid(plan, posts, month).filter(
+    (row) => !allow || allow.some((c) => cadenceChannelsEquivalent(c, row.channel))
+  );
+  return { windowWeeks: occ.windowWeeks, rows: occ.rows, month, monthly };
+}
+
+// src/ai/monthly-sprint.ts
+var MONTHLY_SPRINT_SOURCE = "monthly-sprint";
+var MONTHLY_SPRINT_CHUNK_SLOTS = 3;
+var MONTHLY_SPRINT_WAITING_DRAFT_LIMIT = 48;
+var MONTHLY_SPRINT_CHUNK_BUDGET_MS = 22e4;
+var MONTHLY_SPRINT_BRAND_STAGGER_MS = 18e4;
+var MONTHLY_SPRINT_BRANDS = ["pavilion", "businessrocket", "auraflux"];
+function isMonthlySprintSource(source) {
+  return String(source || "") === MONTHLY_SPRINT_SOURCE;
+}
+function waitingDraftLimitForSource(source) {
+  if (isMonthlySprintSource(source)) return MONTHLY_SPRINT_WAITING_DRAFT_LIMIT;
+  return MAX_WAITING_AI_DRAFTS;
+}
+function countWaitingDrafts(posts, opts) {
+  const want = opts == null ? void 0 : opts.source;
+  return posts.filter((p) => {
+    if (String(p.status || "") !== "draft") return false;
+    if (!want) return true;
+    return String((p.aiMeta || {}).source || "") === want;
+  }).length;
+}
+function shouldPauseForWaitingDrafts(posts, opts) {
+  if (opts == null ? void 0 : opts.force) return { pause: false, waiting: 0, limit: MAX_WAITING_AI_DRAFTS, note: "" };
+  const weeklyWaiting = posts.filter((p) => {
+    if (String(p.status || "") !== "draft") return false;
+    const src = String((p.aiMeta || {}).source || "");
+    return src !== MONTHLY_SPRINT_SOURCE;
+  }).length;
+  const limit = MAX_WAITING_AI_DRAFTS;
+  if (weeklyWaiting >= limit) {
+    return {
+      pause: true,
+      waiting: weeklyWaiting,
+      limit,
+      note: `${weeklyWaiting} weekly drafts are waiting for approval. Approve or discard some to resume.`
+    };
+  }
+  return { pause: false, waiting: weeklyWaiting, limit, note: "" };
+}
+function planMonthlySprintChunks(openSlots, opts) {
+  var _a, _b, _c;
+  const chunkSize = Math.max(1, Math.min(8, (_a = opts == null ? void 0 : opts.chunkSize) != null ? _a : MONTHLY_SPRINT_CHUNK_SLOTS));
+  const max = Math.max(1, Math.min(MAX_CALENDAR_POSTS * 2, (_b = opts == null ? void 0 : opts.max) != null ? _b : MAX_CALENDAR_POSTS));
+  const mediaKind = (_c = opts == null ? void 0 : opts.mediaKind) != null ? _c : "image";
+  const total = Math.min(openSlots.length, max);
+  const chunks = [];
+  for (let cursor = 0; cursor < total; cursor += chunkSize) {
+    const end = Math.min(total, cursor + chunkSize);
+    chunks.push({
+      chunkIndex: chunks.length,
+      cursor,
+      end,
+      size: end - cursor,
+      mediaKind
+    });
+  }
+  return chunks;
+}
+function nextMonthlySprintChunk(openCount, cursor, opts) {
+  var _a, _b;
+  const chunkSize = Math.max(1, Math.min(8, (_a = opts == null ? void 0 : opts.chunkSize) != null ? _a : MONTHLY_SPRINT_CHUNK_SLOTS));
+  const start = Math.max(0, Math.floor(cursor));
+  if (start >= openCount) return null;
+  const end = Math.min(openCount, start + chunkSize);
+  return {
+    chunkIndex: Math.floor(start / chunkSize),
+    cursor: start,
+    end,
+    size: end - start,
+    mediaKind: (_b = opts == null ? void 0 : opts.mediaKind) != null ? _b : "image"
+  };
+}
+function sliceOpenSlotsForChunk(openSlots, opts) {
+  var _a, _b;
+  const planned = Math.min(
+    openSlots.length,
+    Math.max(1, (_a = opts == null ? void 0 : opts.max) != null ? _a : MAX_CALENDAR_POSTS)
+  );
+  const list = openSlots.slice(0, planned);
+  if (!(opts == null ? void 0 : opts.sprint)) {
+    return {
+      slots: [...list],
+      cursor: 0,
+      nextCursor: list.length,
+      remaining: 0,
+      done: true,
+      planned: list.length
+    };
+  }
+  const chunk = nextMonthlySprintChunk(list.length, (_b = opts.cursor) != null ? _b : 0, {
+    chunkSize: opts.chunkSize
+  });
+  if (!chunk) {
+    return {
+      slots: [],
+      cursor: list.length,
+      nextCursor: list.length,
+      remaining: 0,
+      done: true,
+      planned: list.length
+    };
+  }
+  const slots = list.slice(chunk.cursor, chunk.end);
+  const nextCursor = chunk.end;
+  return {
+    slots,
+    cursor: chunk.cursor,
+    nextCursor,
+    remaining: Math.max(0, list.length - nextCursor),
+    done: nextCursor >= list.length,
+    planned: list.length
+  };
+}
+function fillDraftSource(sprint) {
+  return sprint ? MONTHLY_SPRINT_SOURCE : CALENDAR_DRAFT_SOURCE;
+}
+function isCalendarOrSprintSource(source) {
+  const s = String(source || "");
+  return s === CALENDAR_DRAFT_SOURCE || s === MONTHLY_SPRINT_SOURCE;
+}
+function emptyMonthlySprintProgress(brand, mediaKind) {
+  return {
+    brand,
+    mediaKind,
+    planned: 0,
+    cursor: 0,
+    drafted: 0,
+    skipped: 0,
+    done: true,
+    note: ""
+  };
+}
+function applyChunkToProgress(prev, chunk, planned) {
+  return __spreadProps(__spreadValues({}, prev), {
+    planned,
+    cursor: chunk.cursor,
+    drafted: prev.drafted + chunk.drafted,
+    skipped: prev.skipped + chunk.skipped,
+    done: chunk.done,
+    note: chunk.note || prev.note
+  });
+}
+function buildMonthlySprintScorecard(input) {
+  return {
+    brand: input.brand,
+    image: input.image,
+    video: input.video,
+    imageReady: Math.max(0, input.imageReady),
+    videoReady: Math.max(0, input.videoReady),
+    blocked: Math.max(0, input.blocked)
+  };
+}
+function runMonthlySocialSprintPlan(opts) {
+  var _a;
+  const planned = Math.max(0, opts.openSlotCount);
+  const placeholders = Array.from({ length: planned }, () => ({}));
+  const chunks = planMonthlySprintChunks(placeholders, {
+    chunkSize: opts.chunkSize,
+    mediaKind: opts.mediaKind,
+    max: Math.max(planned, 1)
+  }).filter((c) => c.size > 0 && c.cursor < planned);
+  const next = nextMonthlySprintChunk(planned, (_a = opts.cursor) != null ? _a : 0, {
+    chunkSize: opts.chunkSize,
+    mediaKind: opts.mediaKind
+  });
+  return {
+    brand: opts.brand,
+    mediaKind: opts.mediaKind,
+    planned,
+    chunks,
+    next
+  };
+}
+
+// src/ai/index.ts
+init_feature_proof();
+
+// src/ai/media-ledger.ts
+var EXCLUSIVE_ACCOUNT_SOURCES = ["creator_peaks"];
+var DAY = 864e5;
+var IMAGE_WINDOW_DAYS = 28;
+var VIDEO_WINDOW_DAYS = 60;
+var AI_SUBJECT_WINDOW_DAYS = 14;
+function assetAllowed(ledger, q) {
+  var _a;
+  const now = (_a = q.now) != null ? _a : Date.now();
+  const uses = ledger.filter((e) => e.assetKey === q.assetKey);
+  const exclusive = Boolean(q.exclusiveAccount) || uses.some((e) => e.source && EXCLUSIVE_ACCOUNT_SOURCES.includes(e.source));
+  const win = (exclusive || q.kind === "video" ? VIDEO_WINDOW_DAYS : IMAGE_WINDOW_DAYS) * DAY;
+  return !uses.some(
+    (e) => e.brand !== q.brand || exclusive && e.account !== q.account || e.account === q.account && now - e.usedAt < win
+  );
+}
+function aiSubjectAllowed(ledger, subject, account, now = Date.now()) {
+  return !ledger.some(
+    (e) => e.aiSubject === subject && e.account === account && now - e.usedAt < AI_SUBJECT_WINDOW_DAYS * DAY
+  );
+}
+function blockedKeysForBrand(ledger, brand) {
+  return [...new Set(ledger.filter((e) => e.brand !== brand).map((e) => e.assetKey))];
+}
+function weightsForShare(weights, available, targetShare) {
+  const avail = /* @__PURE__ */ new Set([...available, "ai"]);
+  const targets = Object.entries(targetShare).filter(
+    ([src, share]) => avail.has(src) && Number.isFinite(share) && share > 0
+  );
+  if (!targets.length) return __spreadValues({}, weights);
+  const shareSum = Math.min(0.99, targets.reduce((t, [, n]) => t + n, 0));
+  const scale = shareSum / targets.reduce((t, [, n]) => t + n, 0);
+  const others = [...avail].filter((src) => !targets.some(([t]) => t === src));
+  const otherTotal = others.reduce((t, src) => {
+    var _a;
+    return t + Math.max(0, (_a = weights[src]) != null ? _a : 0);
+  }, 0);
+  const out = __spreadValues({}, weights);
+  for (const [src, share] of targets) {
+    out[src] = otherTotal > 0 ? share * scale / (1 - shareSum) * otherTotal : share * scale;
+  }
+  return out;
+}
+var LINKEDIN_WEIGHTS = { gallery: 50, flippa: 20, video: 15, ai: 15 };
+var FEED_WEIGHTS = { gallery: 45, flippa: 20, video: 15, ai: 20 };
+function pickSource(network, available, rand = Math.random(), weights, targetShare) {
+  const base = weights || (network.toLowerCase() === "linkedin" ? LINKEDIN_WEIGHTS : FEED_WEIGHTS);
+  const avail = /* @__PURE__ */ new Set([...available, "ai"]);
+  const w = targetShare ? weightsForShare(base, avail, targetShare) : base;
+  const pool = [...avail].map((s) => {
+    var _a;
+    return [s, (_a = w[s]) != null ? _a : 0];
+  }).filter(([, n]) => n > 0);
+  if (!pool.length) return "ai";
+  const total = pool.reduce((t, [, n]) => t + n, 0);
+  let r = rand * total;
+  for (const [s, n] of pool) {
+    if ((r -= n) < 0) return s;
+  }
+  return pool[pool.length - 1][0];
+}
+
+// src/ai/media-pick.ts
+var import_node_crypto = require("crypto");
+function hashAssetKey(bytes) {
+  return `sha256:${(0, import_node_crypto.createHash)("sha256").update(bytes).digest("hex")}`;
+}
+function ledgerEntriesFromUse(use, network, account, usedAt) {
+  return use.assetKeys.filter(Boolean).map((assetKey) => __spreadValues(__spreadValues({
+    assetKey,
+    brand: use.brand,
+    network,
+    account,
+    usedAt,
+    kind: use.kind
+  }, use.aiSubject ? { aiSubject: use.aiSubject } : {}), use.source ? { source: use.source } : {}));
+}
+function unavailableKeys(ledger, brand, account, now) {
+  const keys = new Set(blockedKeysForBrand(ledger, brand));
+  for (const e of ledger) {
+    if (!assetAllowed(ledger, { assetKey: e.assetKey, brand, account, kind: e.kind, now })) keys.add(e.assetKey);
+  }
+  return [...keys];
+}
+async function pickMedia(input) {
+  var _a, _b, _c;
+  const rand = (_a = input.rand) != null ? _a : Math.random;
+  const account = (_b = input.account) != null ? _b : input.network;
+  const left = new Set(Object.keys(input.providers).filter((s) => s !== "ai"));
+  const blocked = blockedKeysForBrand(input.ledger, input.brand);
+  const exclusiveSources = (_c = input.exclusiveSources) != null ? _c : EXCLUSIVE_ACCOUNT_SOURCES;
+  const ok = (a, source) => assetAllowed(input.ledger, {
+    assetKey: a.key,
+    brand: input.brand,
+    account,
+    kind: a.kind,
+    now: input.now,
+    exclusiveAccount: Boolean(source && exclusiveSources.includes(source))
+  }) && (!a.aiSubject || aiSubjectAllowed(input.ledger, a.aiSubject, account, input.now));
+  while (left.size) {
+    const source = pickSource(input.network, left, rand(), input.weights, input.targetShare);
+    if (source === "ai") break;
+    const asset = await input.providers[source](blocked);
+    if (asset && ok(asset, source)) return { source, asset };
+    left.delete(source);
+  }
+  const ai = input.providers.ai ? await input.providers.ai(blocked) : null;
+  return { source: "ai", asset: ai && ok(ai) ? ai : null };
+}
+
+// src/ai/index.ts
+init_client_site_proof();
+init_gallery_catalog();
+
+// src/ai/draft.ts
+init_pavilion_marketing_ban();
+function networkDisplayName(network) {
+  const n = network.trim().toLowerCase();
+  if (n === "linkedin" || n.includes("linkedin")) return "LinkedIn";
+  if (n === "instagram" || n.includes("instagram")) return "Instagram";
+  if (n === "facebook" || n.includes("facebook") || n === "meta") return "Facebook";
+  if (n === "youtube" || n.includes("youtube")) return "YouTube";
+  if (n === "tiktok" || n.includes("tiktok")) return "TikTok";
+  if (n === "google_business" || n.includes("google")) return "Google Business Profile";
+  return network.trim() || "social";
+}
+function preferredAspectForNetwork(network, opts = {}) {
+  const n = (network || "").toLowerCase();
+  const fmt = (opts.format || "").toLowerCase();
+  if (fmt === "story" || fmt === "reel" || fmt === "short" || n.includes("story")) return "9:16";
+  if (n.includes("instagram")) return "4:5";
+  if (n.includes("youtube") || n.includes("tiktok") || n.includes("reel") || n.includes("short")) return "9:16";
+  if (n.includes("linkedin")) return opts.linkUrl ? "1.91:1" : "1:1";
+  if (n.includes("google") && gbp4x3Enabled(opts.env)) return "4:3";
+  if (n.includes("facebook") || n.includes("google") || n === "meta") return "1:1";
+  return "1:1";
+}
+function applyAspect(draft, aspect) {
+  const visual = __spreadProps(__spreadValues({}, draft.visual), { aspectRatio: aspect });
+  const prompt = visual.imagePrompt || "";
+  visual.imagePrompt = /--ar\s+[\d:]+/i.test(prompt) ? prompt.replace(/--ar\s+[\d:]+/gi, `--ar ${aspect}`) : `${prompt.trim()} --ar ${aspect}`.trim();
+  return __spreadProps(__spreadValues({}, draft), { visual });
+}
+async function draftAiPost(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const style = resolveBrandStyle(input.kit, input.styleFallback);
+  const capability = (_a = input.capability) != null ? _a : findCapabilityByTopic(input.capabilities, input.topic);
+  const topic = capability && isPageOrRouteLabel(input.topic, capability.surface) ? capabilityTopic(capability) : input.topic;
+  const loadedOffers = await loadOfferUrls(input.domain, { fetch: cfg.fetch });
+  const preferredOffers = ((_c = (_b = input.generation) == null ? void 0 : _b.offerUrls) != null ? _c : []).filter((u) => /^https?:\/\//i.test(u));
+  const offerUrls = [
+    .../* @__PURE__ */ new Set([...preferredOffers, ...preferCapabilityOfferUrls(loadedOffers, input.domain, capability)])
+  ];
+  const longForm = input.mediaKind === "video" && input.videoForm === "long";
+  const aspect = input.aspectRatio || (input.mediaKind === "video" ? longForm ? "16:9" : "9:16" : preferredAspectForNetwork(input.network, { format: input.format, linkUrl: input.linkUrl }));
+  const siteTopic = capability ? `${capabilityTopic(capability)} ${capability.offerPath} ${topic}` : topic;
+  const sitePages = capability ? preferCapabilityOfferUrls(offerUrls, input.domain, capability) : offerUrls;
+  const preferredLink = sitePages[0] || offerUrls[0] || `https://${input.domain.replace(/^www\./i, "")}/`;
+  const plannedHint = ((_d = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _d.trim()) || `Photoreal scene for ${topic}, brand colors only, no text letters numbers logos or readable UI`;
+  const provisionalDraft = {
+    hook: topic.slice(0, 120),
+    body: topic,
+    cta: "Book a demo today",
+    visual: {
+      type: input.mediaKind === "video" ? "video" : "image",
+      aspectRatio: aspect,
+      concept: plannedHint,
+      overlayText: "",
+      imagePrompt: `${plannedHint} --ar ${aspect}`
+    },
+    hashtags: ["#a", "#b", "#c"]
+  };
+  const siteScene = input.siteImages === false || (((_e = input.imageSources) == null ? void 0 : _e.length) ? !input.imageSources.some((src) => src === "screenshots" || src === "gallery") : false) ? null : await pickSiteImage(cfg, {
+    domain: input.domain,
+    link: preferredLink,
+    pages: sitePages,
+    topic: siteTopic,
+    draft: provisionalDraft,
+    excludeUrls: input.excludeSiteUrls,
+    blockedKeys: (_f = input.blockedSiteKeys) != null ? _f : input.brand && input.ledger ? unavailableKeys(input.ledger, input.brand, input.network || "") : void 0,
+    // Never prefer a demo-workspace capture (Riverside banner) for a real brand post.
+    preferUrls: (capability == null ? void 0 : capability.proofImageUrl) && !isBannedPavilionMarketingSource(capability.proofImageUrl) ? [capability.proofImageUrl] : void 0
+  });
+  const lockedVisual = siteScene ? {
+    source: "site",
+    url: siteScene.url,
+    hasOwnText: siteScene.hasOwnText,
+    description: `Real marketing-site screenshot at ${siteScene.url}. Write the hook, body, and CTA about what this page shows for ${topic}. Do not invent a different stock photo scene.`
+  } : {
+    source: "planned",
+    description: plannedHint
+  };
+  const written = await writeSocialPost(cfg, {
+    brandName: input.brandName,
+    kit: input.kit,
+    topic,
+    offerUrls,
+    style,
+    network: input.network ? networkDisplayName(input.network) : input.network,
+    mediaKind: input.mediaKind,
+    videoForm: input.videoForm,
+    capability,
+    lockedVisual,
+    generation: input.generation
+  });
+  if (!written.ok) return written;
+  let draft = applyAspect(written.draft, aspect);
+  if (!siteScene && (capability == null ? void 0 : capability.visualHint) && draft.visual.type !== "video") {
+    const hint = capability.visualHint.trim();
+    if (hint && !((_g = draft.visual.imagePrompt) == null ? void 0 : _g.includes(hint.slice(0, 40)))) {
+      draft = __spreadProps(__spreadValues({}, draft), {
+        visual: __spreadProps(__spreadValues({}, draft.visual), {
+          concept: draft.visual.concept || hint,
+          imagePrompt: `${hint} brand colors only, no text letters numbers logos or readable UI --ar ${aspect}`
+        })
+      });
+    }
+  }
+  if (input.mediaKind === "video" && draft.visual.type !== "video") {
+    const ar = longForm ? "16:9" : "9:16";
+    const hint = (_h = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _h.trim();
+    draft = __spreadProps(__spreadValues({}, draft), {
+      visual: __spreadProps(__spreadValues({}, draft.visual), {
+        type: "video",
+        aspectRatio: ar,
+        videoPrompt: draft.visual.videoPrompt || draft.visual.imagePrompt,
+        storyboard: draft.visual.storyboard || {
+          hookVisual: hint || `Photoreal frustrated trade contractor at a desk with a closed laptop, paperwork and hard hat nearby, no screen facing the camera, natural office light --ar ${ar}`,
+          bodyVisual: hint || `Photoreal over-the-shoulder of a smiling contractor reviewing paper plans at a desk, tablet face-down, job site or van behind --ar ${ar}`,
+          captions: draft.hook.slice(0, 80),
+          voiceover: [draft.hook, draft.cta].filter(Boolean).join(" ").slice(0, longForm ? 1200 : 400)
+        }
+      })
+    });
+  }
+  const linkedin = (input.network || "").toLowerCase().includes("linkedin");
+  let aiBytes = null;
+  const store = async (file) => {
+    if (!siteScene) aiBytes = file.bytes;
+    return input.store(file);
+  };
+  const image = siteScene || input.aiImages === true || linkedin && input.aiImages !== false ? await generatePostImage(cfg, { visual: draft.visual, style, store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources }) : {
+    ok: false,
+    error: "No real site screenshot fits this post. Pick a gallery image, or opt in to AI images."
+  };
+  const aiSubject = !siteScene && image.ok ? (draft.visual.concept || topic).trim().toLowerCase().slice(0, 120) : void 0;
+  const assetKeys = !image.ok ? [] : siteScene ? [hashAssetKey(siteScene.bytes), siteImageKey(siteScene.url)] : aiBytes ? [hashAssetKey(aiBytes)] : [];
+  const mediaUse = input.brand && image.ok ? __spreadValues({
+    brand: input.brand,
+    kind: "image",
+    assetKeys,
+    source: siteScene ? "gallery" : "ai"
+  }, aiSubject ? { aiSubject } : {}) : void 0;
+  return {
+    ok: true,
+    text: written.text,
+    linkUrl: written.link,
+    image: image.ok ? { assetId: image.assetId, url: image.url } : null,
+    meta: __spreadValues(__spreadProps(__spreadValues({
+      contract: SOCIAL_POST_CONTRACT_VERSION,
+      model: written.model,
+      imageModel: image.ok ? image.model : null,
+      imageSource: image.ok ? image.source : null,
+      imageSourceUrl: image.ok ? image.sourceUrl : null,
+      imageError: image.ok ? null : image.error,
+      needsImage: image.ok ? false : true,
+      syntheticMedia: image.ok && image.source === "ai"
+    }, mediaUse ? { mediaUse } : {}), {
+      topic,
+      post: draft,
+      // Fill may suggest a site/AI image; Rob must confirm or pick in Queue before Approve.
+      galleryConfirmed: false
+    }), ((_i = input.generation) == null ? void 0 : _i.audit) ? { generation: input.generation.audit } : {})
+  };
+}
+async function redrawPostImage(cfg, input) {
+  var _a, _b;
+  const style = resolveBrandStyle(input.kit, input.styleFallback);
+  if ((_a = input.imageSources) == null ? void 0 : _a.length) {
+    const allow = new Set(input.imageSources);
+    const want = input.source === "ai" ? "ai" : input.source === "gallery" ? "gallery" : "screenshots";
+    if (!allow.has(want)) return { ok: false, error: `This brand kit does not allow ${want === "screenshots" ? "site screenshots" : want === "ai" ? "AI images" : "gallery images"}.` };
+  }
+  let siteScene = null;
+  if (input.source === "gallery") {
+    const url = (input.galleryUrl || "").trim();
+    if (!url) return { ok: false, error: "Pick an image from the gallery." };
+    const { isGalleryUrlAllowed: isGalleryUrlAllowed2 } = await Promise.resolve().then(() => (init_gallery_catalog(), gallery_catalog_exports));
+    if (!isGalleryUrlAllowed2(url, {
+      domain: input.domain,
+      workspaceId: input.workspaceId
+    })) {
+      return { ok: false, error: "That image is not in the safe public gallery for this workspace." };
+    }
+    const { aiFetch: aiFetch2 } = await Promise.resolve().then(() => (init_openai(), openai_exports));
+    try {
+      const img2 = await aiFetch2(cfg)(url, { signal: AbortSignal.timeout(12e3) });
+      if (!img2.ok) return { ok: false, error: "Could not download the gallery image." };
+      const mime = (img2.headers.get("content-type") || "").split(";")[0].trim() || "image/png";
+      const bytes = Buffer.from(await img2.arrayBuffer());
+      if (!bytes.length) return { ok: false, error: "Could not download the gallery image." };
+      siteScene = {
+        bytes,
+        mime: mime.startsWith("image/") ? mime : "image/png",
+        url,
+        hasOwnText: true
+      };
+    } catch (e) {
+      return { ok: false, error: "Could not download the gallery image." };
+    }
+    const out = await generatePostImage(cfg, { visual: input.meta.post.visual, style, store: input.store, siteScene, visualStyle: input.visualStyle, imageSources: input.imageSources });
+    if (!out.ok) return out;
+    return __spreadProps(__spreadValues({}, out), { source: "gallery", sourceUrl: url });
+  }
+  if (input.source === "site") {
+    const pages = await loadOfferUrls(input.domain, { fetch: cfg.fetch });
+    const current = typeof input.meta.imageSourceUrl === "string" ? input.meta.imageSourceUrl.trim() : "";
+    siteScene = await pickSiteImage(cfg, {
+      domain: input.domain,
+      link: input.linkUrl || pages[0],
+      pages,
+      topic: input.meta.topic || input.meta.post.hook,
+      draft: input.meta.post,
+      // Site image must rotate: never re-pick the same homepage shot on every click.
+      excludeUrls: [...input.excludeUrls || [], ...current ? [current] : []],
+      blockedKeys: (_b = input.blockedKeys) != null ? _b : input.brand && input.ledger ? unavailableKeys(input.ledger, input.brand, input.channel || "") : void 0
+    });
+    if (!siteScene) return { ok: false, error: "No image on the brand site fits this post. Try New image." };
+  }
+  return generatePostImage(cfg, {
+    visual: input.meta.post.visual,
+    style,
+    store: input.store,
+    siteScene,
+    // Redraw after text-stuck Fill: escalate no-text / strip devices from attempt 1.
+    preferSafeScene: input.source === "ai",
+    visualStyle: input.visualStyle,
+    imageSources: input.imageSources
+  });
+}
+
+// src/ai/r2.ts
+var import_node_crypto2 = require("crypto");
+var EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+function sha256Hex(data) {
+  return (0, import_node_crypto2.createHash)("sha256").update(data).digest("hex");
+}
+function hmac(key, data) {
+  return (0, import_node_crypto2.createHmac)("sha256", key).update(data).digest();
+}
+function amzDate(now) {
+  return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+function signV4(input) {
+  const url = new URL(input.url);
+  const stamp = amzDate(input.now);
+  const day = stamp.slice(0, 8);
+  const headers = __spreadProps(__spreadValues({}, Object.fromEntries(Object.entries(input.headers).map(([k, v]) => [k.toLowerCase(), v.trim()]))), {
+    host: url.host,
+    "x-amz-date": stamp,
+    "x-amz-content-sha256": input.payloadHash
+  });
+  const names = Object.keys(headers).sort();
+  const signedHeaders = names.join(";");
+  const query = [...url.searchParams.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  const canonical = [
+    input.method,
+    url.pathname,
+    query,
+    names.map((n) => `${n}:${headers[n]}
+`).join(""),
+    signedHeaders,
+    input.payloadHash
+  ].join("\n");
+  const scope = `${day}/${input.region}/${input.service}/aws4_request`;
+  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex(canonical)].join("\n");
+  const kDate = hmac(`AWS4${input.secretAccessKey}`, day);
+  const kSigning = hmac(hmac(hmac(kDate, input.region), input.service), "aws4_request");
+  const signature = (0, import_node_crypto2.createHmac)("sha256", kSigning).update(toSign).digest("hex");
+  const _a = headers, { host: _host } = _a, rest = __objRest(_a, ["host"]);
+  return __spreadProps(__spreadValues({}, rest), {
+    authorization: `AWS4-HMAC-SHA256 Credential=${input.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
+  });
+}
+function objectUrl(cfg, key) {
+  const base = (cfg.endpoint || `https://${cfg.accountId}.r2.cloudflarestorage.com`).replace(/\/$/, "");
+  const path2 = [cfg.bucket, ...key.split("/")].map(encodeURIComponent).join("/");
+  return `${base}/${path2}`;
+}
+async function r2Request(cfg, method, key, body, headers = {}) {
+  var _a, _b, _c;
+  const url = objectUrl(cfg, key);
+  const signed = signV4({
+    method,
+    url,
+    headers,
+    payloadHash: body ? sha256Hex(body) : EMPTY_SHA256,
+    accessKeyId: cfg.accessKeyId,
+    secretAccessKey: cfg.secretAccessKey,
+    region: "auto",
+    service: "s3",
+    now: (_b = (_a = cfg.now) == null ? void 0 : _a.call(cfg)) != null ? _b : /* @__PURE__ */ new Date()
+  });
+  return ((_c = cfg.fetch) != null ? _c : fetch)(url, { method, headers: signed, body: body ? new Uint8Array(body) : void 0 });
+}
+async function r2PutObject(cfg, key, bytes, contentType, cacheControl = "public, max-age=31536000, immutable") {
+  const res = await r2Request(cfg, "PUT", key, bytes, { "content-type": contentType, "cache-control": cacheControl });
+  if (!res.ok) throw new Error(`R2 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+}
+async function r2CopyObject(cfg, fromKey, toKey) {
+  const source = [cfg.bucket, ...fromKey.split("/")].map(encodeURIComponent).join("/");
+  const res = await r2Request(cfg, "PUT", toKey, void 0, { "x-amz-copy-source": `/${source}` });
+  if (!res.ok) throw new Error(`R2 copy failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+}
+async function r2DeleteObject(cfg, key) {
+  const res = await r2Request(cfg, "DELETE", key);
+  if (res.status === 404) return;
+  if (!res.ok && res.status !== 204) {
+    throw new Error(`R2 delete failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  }
+}
+async function r2GetObject(cfg, key) {
+  const res = await r2Request(cfg, "GET", key);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`R2 read failed (${res.status})`);
+  return {
+    bytes: Buffer.from(await res.arrayBuffer()),
+    contentType: res.headers.get("content-type") || "application/octet-stream"
+  };
+}
+function r2PresignedGetUrl(cfg, key, expiresInSeconds = 3600) {
+  var _a, _b;
+  const now = (_b = (_a = cfg.now) == null ? void 0 : _a.call(cfg)) != null ? _b : /* @__PURE__ */ new Date();
+  const stamp = amzDate(now);
+  const day = stamp.slice(0, 8);
+  const base = (cfg.endpoint || `https://${cfg.accountId}.r2.cloudflarestorage.com`).replace(/\/$/, "");
+  const path2 = [cfg.bucket, ...key.split("/")].map(encodeURIComponent).join("/");
+  const host = new URL(base).host;
+  const credential = `${cfg.accessKeyId}/${day}/auto/s3/aws4_request`;
+  const expires = Math.max(60, Math.min(expiresInSeconds, 7 * 24 * 3600));
+  const params = new URLSearchParams({
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": credential,
+    "X-Amz-Date": stamp,
+    "X-Amz-Expires": String(expires),
+    "X-Amz-SignedHeaders": "host"
+  });
+  const canonicalQuery = [...params.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  const canonical = ["GET", `/${path2}`, canonicalQuery, `host:${host}
+`, "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const scope = `${day}/auto/s3/aws4_request`;
+  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex(canonical)].join("\n");
+  const kDate = hmac(`AWS4${cfg.secretAccessKey}`, day);
+  const kSigning = hmac(hmac(hmac(kDate, "auto"), "s3"), "aws4_request");
+  const signature = (0, import_node_crypto2.createHmac)("sha256", kSigning).update(toSign).digest("hex");
+  return `${base}/${path2}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+function r2KeyUnder(prefix, raw) {
+  const key = String(raw != null ? raw : "").replace(/^\/+/, "");
+  if (!key.startsWith(prefix) || key.includes("..")) return null;
+  return /^[a-zA-Z0-9._/-]+$/.test(key) ? key : null;
+}
+var EXT = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/webm": "webm"
+};
+function r2ImageStore(cfg) {
+  return async (file) => {
+    var _a, _b;
+    try {
+      const ext = EXT[file.mimeType] || "bin";
+      const base = file.filename.replace(/\.[a-z0-9]+$/i, "").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 40) || "image";
+      const stable = String(file.key || "").replace(/^\/+/, "").replace(/[^a-zA-Z0-9._/-]/g, "");
+      const key = stable ? `${(_a = cfg.prefix) != null ? _a : ""}${stable}` : `${(_b = cfg.prefix) != null ? _b : ""}${base}-${(0, import_node_crypto2.randomUUID)().slice(0, 8)}.${ext}`;
+      await r2PutObject(cfg, key, file.bytes, file.mimeType);
+      return { ok: true, id: key, url: cfg.publicUrl(key) };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  };
+}
+
+// src/ai/staff.ts
+var AI_META_MAX = 4e4;
+function parseAiMeta(v) {
+  if (v === void 0) return void 0;
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  return JSON.stringify(v).length <= AI_META_MAX ? v : null;
+}
+function hasAiPost(meta) {
+  const post = meta && typeof meta === "object" ? meta.post : null;
+  return Boolean(post && typeof post === "object" && !Array.isArray(post));
+}
+function toAiStaffDraft(out) {
+  if (!out.ok) return out;
+  return {
+    ok: true,
+    caption: out.text,
+    linkUrl: out.linkUrl,
+    imageUrls: out.image ? [out.image.url] : [],
+    mediaAssetIds: out.image ? [out.image.assetId] : [],
+    ai: out.meta,
+    warning: out.meta.imageError ? `Post written. The image failed: ${out.meta.imageError}` : void 0
+  };
+}
+function withRedrawnImage(meta, image) {
+  return __spreadProps(__spreadValues({}, meta), {
+    imageModel: image.model,
+    imageSource: image.source,
+    imageSourceUrl: image.sourceUrl,
+    imageError: null,
+    needsImage: false
+  });
+}
+function withImageFailure(meta, error) {
+  return __spreadProps(__spreadValues({}, meta), { imageError: error.slice(0, 500), needsImage: true });
+}
+function withGalleryConfirmed(meta, image) {
+  if (image) {
+    return __spreadProps(__spreadValues({}, meta), {
+      imageModel: image.model,
+      imageSource: image.source === "gallery" ? "gallery" : image.source,
+      imageSourceUrl: image.sourceUrl,
+      imageError: null,
+      needsImage: false,
+      galleryConfirmed: true
+    });
+  }
+  return __spreadProps(__spreadValues({}, meta), { galleryConfirmed: true });
+}
+function needsGalleryConfirm(meta, opts) {
+  if (opts == null ? void 0 : opts.isVideo) return false;
+  if (!hasAiPost(meta)) return false;
+  const m = meta;
+  if (m.galleryConfirmed === true) return false;
+  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
+  if (attached.startsWith("https://")) return false;
+  return true;
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  AI_META_MAX,
+  AI_SUBJECT_WINDOW_DAYS,
+  BLOG_INLINE_PICTURE_TARGET,
+  BROLL_TOPICS,
+  CALENDAR_DRAFT_SOURCE,
+  CALENDAR_LONG_FORM_HOUR,
+  CALENDAR_LONG_FORM_MINUTE,
+  CALENDAR_SLOT_HOUR,
+  CALENDAR_SLOT_MINUTE,
+  CLIENT_SITE_PROOF_IMAGES,
+  CLIENT_SITE_PROOF_PATH,
+  DEFAULT_CADENCE_WINDOW_WEEKS,
+  DEFAULT_CALENDAR_POSTS_PER_WEEK,
+  DEFAULT_CALENDAR_WEEKDAYS,
+  DEFAULT_CALENDAR_WEEKS,
+  DEFAULT_IMAGE_MODELS,
+  DEFAULT_VIDEO_LONG_FORM_PER_WEEK,
+  DEFAULT_VIDEO_LONG_WEEKDAY,
+  DEFAULT_VIDEO_SHORTS_PER_WEEK,
+  DEFAULT_VIDEO_SHORT_WEEKDAYS,
+  EXCLUSIVE_ACCOUNT_SOURCES,
+  FEATURE_PROOF_GROUPS,
+  FEATURE_PROOF_IMAGES,
+  FEATURE_PROOF_PATH,
+  FEED_WEIGHTS,
+  FIELDLANE_RATIOS,
+  IMAGE_WINDOW_DAYS,
+  LINKEDIN_WEIGHTS,
+  MAX_CALENDAR_POSTS,
+  MAX_WAITING_AI_DRAFTS,
+  MONTHLY_SPRINT_BRANDS,
+  MONTHLY_SPRINT_BRAND_STAGGER_MS,
+  MONTHLY_SPRINT_CHUNK_BUDGET_MS,
+  MONTHLY_SPRINT_CHUNK_SLOTS,
+  MONTHLY_SPRINT_SOURCE,
+  MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
+  PAVILION_FEED_HASHTAGS,
+  PAVILION_PRODUCT_GALLERY,
+  POST_CANVAS,
+  SAFE_ENVIRONMENT_SCENE,
+  SCENE_VARIETY_HINT,
+  SHORT_VIDEO_REPURPOSE_NETWORKS,
+  SOCIAL_ASPECT_RATIOS,
+  SOCIAL_CADENCE_TIME_ZONE,
+  SOCIAL_POST_CONTRACT_VERSION,
+  SOCIAL_VISUAL_TYPES,
+  VIDEO_WINDOW_DAYS,
+  WEAK_CTA_PATTERNS,
+  aiSubjectAllowed,
+  applyChunkToProgress,
+  applyClusterLinks,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  applyResearchedHashtags,
+  assembleBlogCluster,
+  assetAllowed,
+  blockedKeysForBrand,
+  blogFaqJsonLd,
+  blogImageExcludeKey,
+  brandCadencePlan,
+  brandNameForGeoPolicy,
+  buildAiScenePrompt,
+  buildDefaultBeatSheet,
+  buildMonthlySprintScorecard,
+  buildSocialWriterSystemPrompt,
+  cadenceChannelsEquivalent,
+  cadenceSnapshotForBrand,
+  capabilitiesForBrand,
+  capabilityBrandForWorkspace,
+  capabilityTopic,
+  captionAllowsStaffDeskPortal,
+  channelCadencePlan,
+  channelCadenceSnapshot,
+  clientSiteProofForDomain,
+  clientSiteProofForWorkspace,
+  clientSiteProofPreferUrls,
+  clusterBrief,
+  clusterSiblingLinks,
+  collectSiteImages,
+  collectUsedBlogImageUrls,
+  composeBlogHtml,
+  composePostImage,
+  composeSocialPostText,
+  countBlogInlineImages,
+  countWaitingDrafts,
+  detectHashtagPlatform,
+  draftAiPost,
+  dropBlockedHashtags,
+  emptyMonthlySprintProgress,
+  ensureBlogBodyPictures,
+  ensureBlogInternalLinks,
+  ensurePhraseInFirstSentence,
+  ensurePhrasePlacement,
+  ensureStoryboardBeats,
+  expandLongFormVoiceover,
+  featureHintsFromDraft,
+  featureProofBrandForDomain,
+  featureProofByGroup,
+  featureProofForBrand,
+  featureProofPreferUrls,
+  feedChannelsForBrand,
+  fieldlaneVariant,
+  fillDraftSource,
+  findCapabilityByTopic,
+  fitHeadlineBand,
+  freshBlogTopics,
+  galleryCatalogFor,
+  galleryCatalogSize,
+  galleryGroupLabel,
+  galleryGroups,
+  galleryItemByUrl,
+  gbpChannelsForBrand,
+  generateBlogScene,
+  generatePostImage,
+  generationPromptSuffix,
+  geoHashtagPolicyForBrand,
+  groupBlogThemes,
+  hasAiPost,
+  hashAssetKey,
+  hashtagPolicyForPlatform,
+  imagesInHtml,
+  injectExactPhrase,
+  isCalendarOrSprintSource,
+  isGalleryUrlAllowed,
+  isLinkedInNarrativeNetwork,
+  isLocationHashtag,
+  isMonthlySprintSource,
+  isPageOrRouteLabel,
+  isoWeekKey,
+  ledgerEntriesFromUse,
+  limitDraftLinks,
+  limitExactPhrase,
+  listRequiredSlots,
+  loadOfferUrls,
+  lockedHashtagsForBrand,
+  matchOfferUrl,
+  monthlyCadenceGrid,
+  needsGalleryConfirm,
+  networkDisplayName,
+  nextClientSiteProofImage,
+  nextClusterPost,
+  nextDistinctSource,
+  nextFeatureProofImage,
+  nextMonthlySprintChunk,
+  nextPavilionGalleryImage,
+  normalizeHashtag,
+  normalizeWrittenBlog,
+  normalizeWrittenPost,
+  offerUrlKey,
+  outlineBlogCluster,
+  pageRouteCapabilityTitles,
+  parseAiMeta,
+  pavilionGalleryPreferUrls,
+  pickAssetsForTopics,
+  pickBlogPictures,
+  pickBlogTopic,
+  pickMedia,
+  pickSiteImage,
+  pickSocialTopics,
+  pickSource,
+  pillarForDraft,
+  planChannelForNetwork,
+  planFillFromOpenSlots,
+  planMonthlySprintChunks,
+  planSocialCalendar,
+  planSocialVideoCalendar,
+  plannedClusterQueries,
+  polishShortVideoStoryboard,
+  portalRoutesForCaption,
+  preferCapabilityOfferUrls,
+  preferredAspectForNetwork,
+  primaryShortVideoNetwork,
+  r2CopyObject,
+  r2DeleteObject,
+  r2GetObject,
+  r2ImageStore,
+  r2KeyUnder,
+  r2PresignedGetUrl,
+  r2PutObject,
+  redrawPostImage,
+  repairBlogPost,
+  researchSocialHashtags,
+  resolveBrandStyle,
+  resolveSecondaryKeywords,
+  runMonthlySocialSprintPlan,
+  sceneHasBlankFacingScreen,
+  sceneHasText,
+  scenePrompt,
+  sceneShape,
+  scoreAssetForTopics,
+  scrubFacingBlankScreens,
+  selectBrollTopics,
+  shortPackChannelsForBrand,
+  shortVideoGroupId,
+  shortVideoSeenKey,
+  shouldPauseForWaitingDrafts,
+  signV4,
+  siteImageKey,
+  sliceOpenSlotsForChunk,
+  slotOccupancy,
+  stockVideoStills,
+  storeNetworkForPlanChannel,
+  synthesizeBeatSheetForLegacyStoryboard,
+  titleWithPhraseAndBenefit,
+  toAiStaffDraft,
+  topicsForSocialCalendar,
+  unavailableKeys,
+  unsplashPoolPicks,
+  validateSocialPostDraft,
+  videoCalendarSeenKey,
+  videoFormForCadenceKind,
+  waitingDraftLimitForSource,
+  weightsForShare,
+  withBlogImages,
+  withGalleryConfirmed,
+  withImageFailure,
+  withRedrawnImage,
+  writeBlogPost,
+  writeSocialPost
+});

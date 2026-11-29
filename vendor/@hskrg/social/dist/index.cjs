@@ -1,0 +1,10311 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/index.ts
+var src_exports = {};
+__export(src_exports, {
+  AF_TIKTOK_SKIP_IDS: () => AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_PAGE_ID: () => AURAFLUX_FACEBOOK_PAGE_ID,
+  AURAFLUX_LINKEDIN_ORG_URN: () => AURAFLUX_LINKEDIN_ORG_URN,
+  AVERAGE_HASH_MAX_DISTANCE: () => AVERAGE_HASH_MAX_DISTANCE,
+  BOARD_ALERT_SOURCE_LABEL: () => BOARD_ALERT_SOURCE_LABEL,
+  BUFFER_ACCOUNTS: () => BUFFER_ACCOUNTS,
+  BUFFER_API_URL: () => BUFFER_API_URL,
+  BUFFER_CONNECTIONS_SCHEMA_SQL: () => BUFFER_CONNECTIONS_SCHEMA_SQL,
+  BUFFER_CONNECTION_ADD_LAST_OK_SQL: () => BUFFER_CONNECTION_ADD_LAST_OK_SQL,
+  BUFFER_CONNECTION_PUBLIC_SQL: () => BUFFER_CONNECTION_PUBLIC_SQL,
+  BUFFER_CONNECTION_SECRET_SQL: () => BUFFER_CONNECTION_SECRET_SQL,
+  BUFFER_CONNECTION_UPSERT_SQL: () => BUFFER_CONNECTION_UPSERT_SQL,
+  BUFFER_ENV_KEYS: () => BUFFER_ENV_KEYS,
+  BUFFER_FREE_15_MIN_REQUESTS: () => BUFFER_FREE_15_MIN_REQUESTS,
+  BUFFER_FREE_CHANNEL_CAP: () => BUFFER_FREE_CHANNEL_CAP,
+  BUFFER_FREE_DAILY_REQUESTS: () => BUFFER_FREE_DAILY_REQUESTS,
+  BUFFER_FREE_LIFETIME_PER_NETWORK: () => BUFFER_FREE_LIFETIME_PER_NETWORK,
+  BUFFER_FREE_QUEUE_CAP: () => BUFFER_FREE_QUEUE_CAP,
+  BUFFER_FREE_USER_CAP: () => BUFFER_FREE_USER_CAP,
+  BUFFER_MAX_SEND_ATTEMPTS: () => BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_POLL_INTERVAL_MS: () => BUFFER_POLL_INTERVAL_MS,
+  BUFFER_POLL_STATUSES: () => BUFFER_POLL_STATUSES,
+  BUFFER_RETRY_BASE_MS: () => BUFFER_RETRY_BASE_MS,
+  BUSINESS_ROCKET_FACEBOOK_PAGE_ID: () => BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
+  BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT: () => BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
+  CAPTION_MATCH_MIN: () => CAPTION_MATCH_MIN,
+  CONFORM_PRESET_IDS: () => CONFORM_PRESET_IDS,
+  CREATIVE_OUTPUT_SAR: () => CREATIVE_OUTPUT_SAR,
+  CREATIVE_PRESETS: () => CREATIVE_PRESETS,
+  DEFAULT_SOCIAL_ADAPTERS: () => DEFAULT_SOCIAL_ADAPTERS,
+  DEMO_SOCIAL_WORKSPACES: () => DEMO_SOCIAL_WORKSPACES,
+  DESK_LOG_ACTIONS: () => DESK_LOG_ACTIONS,
+  DESK_LOG_DESKS: () => DESK_LOG_DESKS,
+  DESK_LOG_OUTCOMES: () => DESK_LOG_OUTCOMES,
+  DESK_LOG_PROBLEM_OUTCOMES: () => DESK_LOG_PROBLEM_OUTCOMES,
+  DESK_STEPS: () => DESK_STEPS,
+  FCW_FACEBOOK_PAGE_ID: () => FCW_FACEBOOK_PAGE_ID,
+  FEED_SAFE_ZONE: () => FEED_SAFE_ZONE,
+  GBP_API_ACCESS_MESSAGE: () => GBP_API_ACCESS_MESSAGE,
+  GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
+  GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
+  GOOGLE_IDENTITY_SCOPES: () => GOOGLE_IDENTITY_SCOPES,
+  GROK_APPROVER: () => GROK_APPROVER,
+  GROK_BRANDS: () => GROK_BRANDS,
+  GROK_WEEKLY_CAP: () => GROK_WEEKLY_CAP,
+  GoogleConsentRequiredError: () => GoogleConsentRequiredError,
+  HSKRG_YOUTUBE_CLIENT_DEPLOYS: () => HSKRG_YOUTUBE_CLIENT_DEPLOYS,
+  HSKRG_YOUTUBE_GOOGLE_PROJECT: () => HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  LINKEDIN_API_VERSION: () => LINKEDIN_API_VERSION,
+  LINKEDIN_HSKRGCO_SCOPES: () => LINKEDIN_HSKRGCO_SCOPES,
+  LINKEDIN_HSKRGCO_SCOPE_PARAM: () => LINKEDIN_HSKRGCO_SCOPE_PARAM,
+  LINKEDIN_ORG_SCOPES: () => LINKEDIN_ORG_SCOPES,
+  LINKEDIN_PERSONAL_SCOPES: () => LINKEDIN_PERSONAL_SCOPES,
+  LINKEDIN_SCOPES: () => LINKEDIN_SCOPES,
+  META_AUTH_ERROR_CODES: () => META_AUTH_ERROR_CODES,
+  META_AUTH_SUBCODES: () => META_AUTH_SUBCODES,
+  META_GRAPH_VERSION: () => META_GRAPH_VERSION,
+  META_INSTAGRAM_DM_SCOPES: () => META_INSTAGRAM_DM_SCOPES,
+  META_INSTAGRAM_WEBHOOK_FIELDS: () => META_INSTAGRAM_WEBHOOK_FIELDS,
+  META_MESSENGER_SCOPES: () => META_MESSENGER_SCOPES,
+  META_MESSENGER_WEBHOOK_FIELDS: () => META_MESSENGER_WEBHOOK_FIELDS,
+  META_PUBLISH_SCOPES: () => META_PUBLISH_SCOPES,
+  NON_REFRESHABLE_EXPIRING_MS: () => NON_REFRESHABLE_EXPIRING_MS,
+  OAUTH_STATE_TTL_MS: () => OAUTH_STATE_TTL_MS,
+  PAVILION_APPROVED_SHMS_CAPTURE_RE: () => PAVILION_APPROVED_SHMS_CAPTURE_RE,
+  PAVILION_DEMO_CAPTURE_RE: () => PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_FACEBOOK_PAGE_ID: () => PAVILION_FACEBOOK_PAGE_ID,
+  PAVILION_INTERNAL_CAPTURE_RE: () => PAVILION_INTERNAL_CAPTURE_RE,
+  PAVILION_LINKEDIN_ORG_URN: () => PAVILION_LINKEDIN_ORG_URN,
+  PAVILION_MARKETING_BANNED_RE: () => PAVILION_MARKETING_BANNED_RE,
+  PAVILION_MARKETING_BANNED_TERMS: () => PAVILION_MARKETING_BANNED_TERMS,
+  PERSONAL_LINKEDIN_WORKSPACES: () => PERSONAL_LINKEDIN_WORKSPACES,
+  PUBLISH_LOG_MAX: () => PUBLISH_LOG_MAX,
+  PUBLISH_REASON_MIN: () => PUBLISH_REASON_MIN,
+  RECONNECT_REMINDER_OFFSETS: () => RECONNECT_REMINDER_OFFSETS,
+  REFRESH_MARGIN_MS: () => REFRESH_MARGIN_MS,
+  ROB_REFERRALS_FACEBOOK_PAGE_ID: () => ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  SHORT_FORM_SAFE_ZONE: () => SHORT_FORM_SAFE_ZONE,
+  SOCIAL_APP_REGISTRY: () => SOCIAL_APP_REGISTRY,
+  SOCIAL_CHANNELS: () => SOCIAL_CHANNELS,
+  SOCIAL_CHANNEL_RULES: () => SOCIAL_CHANNEL_RULES,
+  SOCIAL_CONTRACT_VERSION: () => SOCIAL_CONTRACT_VERSION,
+  SOCIAL_FORMATS: () => SOCIAL_FORMATS,
+  SOCIAL_LOG_BODY_MAX: () => SOCIAL_LOG_BODY_MAX,
+  SOCIAL_MAX_ATTEMPTS: () => SOCIAL_MAX_ATTEMPTS,
+  SOCIAL_RUN_BUDGET_MS: () => SOCIAL_RUN_BUDGET_MS,
+  SocialPublishError: () => SocialPublishError,
+  TIKTOK_CHUNK_BYTES: () => TIKTOK_CHUNK_BYTES,
+  TIKTOK_SCOPES: () => TIKTOK_SCOPES,
+  UNPUBLISHED_SOCIAL_WORKSPACES: () => UNPUBLISHED_SOCIAL_WORKSPACES,
+  UNSPLASH_NOT_CONFIGURED: () => UNSPLASH_NOT_CONFIGURED,
+  VERIFY_BACKFILL_DAYS: () => VERIFY_BACKFILL_DAYS,
+  VERIFY_DEFAULT_WINDOW_HOURS: () => VERIFY_DEFAULT_WINDOW_HOURS,
+  VERIFY_GRACE_MINUTES: () => VERIFY_GRACE_MINUTES,
+  VERIFY_ON_OPEN_MIN_INTERVAL_MS: () => VERIFY_ON_OPEN_MIN_INTERVAL_MS,
+  VERIFY_ON_OPEN_WAIT_MS: () => VERIFY_ON_OPEN_WAIT_MS,
+  VERIFY_ROLLBACK_CAP: () => VERIFY_ROLLBACK_CAP,
+  YOUTUBE_ANALYTICS_SCOPE: () => YOUTUBE_ANALYTICS_SCOPE,
+  YOUTUBE_CATEGORY_SCIENCE_TECH: () => YOUTUBE_CATEGORY_SCIENCE_TECH,
+  YOUTUBE_INTERNAL_PAGE_NAMES: () => YOUTUBE_INTERNAL_PAGE_NAMES,
+  YOUTUBE_LONG_CAP: () => YOUTUBE_LONG_CAP,
+  YOUTUBE_SCOPES: () => YOUTUBE_SCOPES,
+  YOUTUBE_SHORT_CAP: () => YOUTUBE_SHORT_CAP,
+  YOUTUBE_STAFF_NAV_SECTION_LABELS: () => YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_TITLE_MAX: () => YOUTUBE_TITLE_MAX,
+  accessTokenFresh: () => accessTokenFresh,
+  accountNeedsReconnect: () => accountNeedsReconnect,
+  appClientKeyName: () => appClientKeyName,
+  applyBufferCreateResult: () => applyBufferCreateResult,
+  applyBufferEnvKeyFallback: () => applyBufferEnvKeyFallback,
+  applyBufferPollNodes: () => applyBufferPollNodes,
+  applyBufferPollStatus: () => applyBufferPollStatus,
+  applyGeoHashtagPolicy: () => applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption: () => applyGeoHashtagsToCaption,
+  applyProbeResult: () => applyProbeResult,
+  applyRollback: () => applyRollback,
+  applyYoutubeStaffEdit: () => applyYoutubeStaffEdit,
+  approveCreativeProblems: () => approveCreativeProblems,
+  assertBufferAccountsFitFree: () => assertBufferAccountsFitFree,
+  assessPublishedPost: () => assessPublishedPost,
+  authFailureAccountPlatforms: () => authFailureAccountPlatforms,
+  authFailureMarksAccount: () => authFailureMarksAccount,
+  averageHash: () => averageHash,
+  averageHashDistance: () => averageHashDistance,
+  backfillAppKeySql: () => backfillAppKeySql,
+  bearer: () => bearer,
+  blobExpiryIso: () => blobExpiryIso,
+  brandNameForGeoPolicy: () => brandNameForGeoPolicy,
+  brandPublishNowCheck: () => brandPublishNowCheck,
+  broadcastGoogleBusinessPost: () => broadcastGoogleBusinessPost,
+  bufferAccount: () => bufferAccount,
+  bufferConnectionForViewer: () => bufferConnectionForViewer,
+  bufferConnectionSteps: () => bufferConnectionSteps,
+  bufferCreatePost: () => bufferCreatePost,
+  bufferCreativeProblem: () => bufferCreativeProblem,
+  bufferCutoverKey: () => bufferCutoverKey,
+  bufferCutoverOn: () => bufferCutoverOn,
+  bufferDeskRow: () => bufferDeskRow,
+  bufferDueAtForSend: () => bufferDueAtForSend,
+  bufferFleetCounts: () => bufferFleetCounts,
+  bufferFleetReportLines: () => bufferFleetReportLines,
+  bufferHandoffLabel: () => bufferHandoffLabel,
+  bufferListChannels: () => bufferListChannels,
+  bufferListOrganizations: () => bufferListOrganizations,
+  bufferMediaProblem: () => bufferMediaProblem,
+  bufferOwnerForWorkspace: () => bufferOwnerForWorkspace,
+  bufferOwnsChannel: () => bufferOwnsChannel,
+  bufferPilotPreview: () => bufferPilotPreview,
+  bufferPollNodes: () => bufferPollNodes,
+  bufferPollPlan: () => bufferPollPlan,
+  bufferPollRequestsPerDay: () => bufferPollRequestsPerDay,
+  bufferPollVariables: () => bufferPollVariables,
+  bufferQueueRoom: () => bufferQueueRoom,
+  bufferReadPost: () => bufferReadPost,
+  bufferRequestHasSecret: () => bufferRequestHasSecret,
+  bufferRetryDelayMs: () => bufferRetryDelayMs,
+  bufferRollback: () => bufferRollback,
+  bufferSlot: () => bufferSlot,
+  bufferWarnings: () => bufferWarnings,
+  bufferWorkspaceChannel: () => bufferWorkspaceChannel,
+  buildBufferCreateInput: () => buildBufferCreateInput,
+  buildConnectionDirectory: () => buildConnectionDirectory,
+  buildDeskEvent: () => buildDeskEvent,
+  canManageBufferConnection: () => canManageBufferConnection,
+  captionOverlap: () => captionOverlap,
+  checkMetaPageToken: () => checkMetaPageToken,
+  checkSocialAllowlist: () => checkSocialAllowlist,
+  claimBufferSend: () => claimBufferSend,
+  classifyBufferRemote: () => classifyBufferRemote,
+  clearReconnectReminders: () => clearReconnectReminders,
+  codeForStatus: () => codeForStatus,
+  coerceNetworksForWorkspace: () => coerceNetworksForWorkspace,
+  composeYoutubeDescription: () => composeYoutubeDescription,
+  conformImageBytes: () => conformImageBytes,
+  conformImageForChannel: () => conformImageForChannel,
+  conformPlan: () => conformPlan,
+  conformTargetFor: () => conformTargetFor,
+  connectionDirectoryRow: () => connectionDirectoryRow,
+  connectionExpiry: () => connectionExpiry,
+  connectionInvalidated: () => connectionInvalidated,
+  connectionInvalidationEvents: () => connectionInvalidationEvents,
+  createTimedCache: () => createTimedCache,
+  creativeCheckMessage: () => creativeCheckMessage,
+  creativePresetFor: () => creativePresetFor,
+  daysLeft: () => daysLeft,
+  dedupeGbpIdenticalText: () => dedupeGbpIdenticalText,
+  defaultAppKeyForChannel: () => defaultAppKeyForChannel,
+  defaultAppScopeForWorkspace: () => defaultAppScopeForWorkspace,
+  defaultOutboundAuto: () => defaultOutboundAuto,
+  defaultSocialAllowlist: () => defaultSocialAllowlist,
+  describeMeasured: () => describeMeasured,
+  deskDailyCounts: () => deskDailyCounts,
+  deskEventLabel: () => deskEventLabel,
+  deskLogSchemaSql: () => deskLogSchemaSql,
+  deskStep: () => deskStep,
+  differenceHash: () => differenceHash,
+  draftNetworksForWorkspace: () => draftNetworksForWorkspace,
+  draftYoutubeSeo: () => draftYoutubeSeo,
+  duplicateHashtags: () => duplicateHashtags,
+  ensureBufferConnectionsTable: () => ensureBufferConnectionsTable,
+  errorText: () => errorText,
+  exchangeGoogleCode: () => exchangeGoogleCode,
+  exchangeLinkedInCode: () => exchangeLinkedInCode,
+  exchangeMetaCode: () => exchangeMetaCode,
+  exchangeTikTokCode: () => exchangeTikTokCode,
+  expectProvider: () => expectProvider,
+  expiringWindowMs: () => expiringWindowMs,
+  expiryIsoFromSeconds: () => expiryIsoFromSeconds,
+  expiryMsFromSeconds: () => expiryMsFromSeconds,
+  facebookAdapter: () => facebookAdapter,
+  fetchGoogleUserEmail: () => fetchGoogleUserEmail,
+  fetchMediaBytes: () => fetchMediaBytes,
+  ffmpegConformArgs: () => ffmpegConformArgs,
+  ffmpegConformFilter: () => ffmpegConformFilter,
+  fileBoardAlert: () => fileBoardAlert,
+  filterDeskEvents: () => filterDeskEvents,
+  findBannedPavilionMarketingTerms: () => findBannedPavilionMarketingTerms,
+  findNotificationForMute: () => findNotificationForMute,
+  findYoutubeInternalPageName: () => findYoutubeInternalPageName,
+  fleetReportLines: () => fleetReportLines,
+  fleetSetupNotifications: () => fleetSetupNotifications,
+  formatDateEt: () => formatDateEt,
+  formatEt: () => formatEt,
+  formatSocialConnectionsSection: () => formatSocialConnectionsSection,
+  gbp4x3Enabled: () => gbp4x3Enabled,
+  geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
+  googleBusinessAdapter: () => googleBusinessAdapter,
+  googleConsentNeeded: () => googleConsentNeeded,
+  googleOAuthErrorText: () => googleOAuthErrorText,
+  googleOAuthUrl: () => googleOAuthUrl,
+  googlePrompt: () => googlePrompt,
+  googleTokenClassify: () => googleTokenClassify,
+  grokBrandForWorkspace: () => grokBrandForWorkspace,
+  grokByHand: () => grokByHand,
+  grokDayKey: () => grokDayKey,
+  grokIsoWeek: () => grokIsoWeek,
+  handoffApprovedBufferPost: () => handoffApprovedBufferPost,
+  hasYouTubeAnalyticsScope: () => hasYouTubeAnalyticsScope,
+  healthFromExpiresAt: () => healthFromExpiresAt,
+  imageSizeFromBytes: () => imageSizeFromBytes,
+  instagramAdapter: () => instagramAdapter,
+  isBannedPavilionMarketingSource: () => isBannedPavilionMarketingSource,
+  isCfjcWorkspace: () => isCfjcWorkspace,
+  isDemoSocialWorkspace: () => isDemoSocialWorkspace,
+  isFalsePublished: () => isFalsePublished,
+  isFcwWorkspace: () => isFcwWorkspace,
+  isForcedHandPostChannel: () => isForcedHandPostChannel,
+  isGbpApiAccessDenied: () => isGbpApiAccessDenied,
+  isGbpChannel: () => isGbpChannel,
+  isGonePostError: () => isGonePostError,
+  isGoogleConsentRequired: () => isGoogleConsentRequired,
+  isHiddenAnalyticsPost: () => isHiddenAnalyticsPost,
+  isLocationHashtag: () => isLocationHashtag,
+  isMetaAuthErrorCode: () => isMetaAuthErrorCode,
+  isOverduePost: () => isOverduePost,
+  isPavilionDemoTenantHost: () => isPavilionDemoTenantHost,
+  isPublishAuthFailure: () => isPublishAuthFailure,
+  isSocialLogFailure: () => isSocialLogFailure,
+  isTestAlertWorkspace: () => isTestAlertWorkspace,
+  lastErrorLine: () => lastErrorLine,
+  lastOkLine: () => lastOkLine,
+  lateBy: () => lateBy,
+  linkedinAdapter: () => linkedinAdapter,
+  linkedinBrandPageOptions: () => linkedinBrandPageOptions,
+  linkedinMember: () => linkedinMember,
+  linkedinOAuthUrl: () => linkedinOAuthUrl,
+  linkedinScopeDrift: () => linkedinScopeDrift,
+  linkedinScopeLogText: () => linkedinScopeLogText,
+  listGoogleBusinessLocations: () => listGoogleBusinessLocations,
+  listLinkedInOrganizations: () => listLinkedInOrganizations,
+  listMetaPages: () => listMetaPages,
+  listYouTubeChannels: () => listYouTubeChannels,
+  loadBufferConnectionPublic: () => loadBufferConnectionPublic,
+  loadBufferConnectionPublicWithEnv: () => loadBufferConnectionPublicWithEnv,
+  loadBufferSecretEnc: () => loadBufferSecretEnc,
+  loadBufferSurfaceStates: () => loadBufferSurfaceStates,
+  logSocialEvent: () => logSocialEvent,
+  loggedSchedulerStore: () => loggedSchedulerStore,
+  logoBox: () => logoBox,
+  lookupBufferPost: () => lookupBufferPost,
+  lookupFacebookPost: () => lookupFacebookPost,
+  lookupInstagramMedia: () => lookupInstagramMedia,
+  lookupYouTubeVideo: () => lookupYouTubeVideo,
+  mapUnsplashResults: () => mapUnsplashResults,
+  markBufferLastOk: () => markBufferLastOk,
+  matchDiscoveredChannels: () => matchDiscoveredChannels,
+  mediaProblems: () => mediaProblems,
+  memoryRefreshLease: () => memoryRefreshLease,
+  memorySocialAlertStore: () => memorySocialAlertStore,
+  mergeRefreshedCreds: () => mergeRefreshedCreds,
+  metaErrorCodeOf: () => metaErrorCodeOf,
+  metaOAuthUrl: () => metaOAuthUrl,
+  metaPagesFromToken: () => metaPagesFromToken,
+  nextOpenDailySlots: () => nextOpenDailySlots,
+  normalizeAlertFingerprint: () => normalizeAlertFingerprint,
+  normalizeAlertSlug: () => normalizeAlertSlug,
+  normalizeBufferWorkspace: () => normalizeBufferWorkspace,
+  normalizeCaption: () => normalizeCaption,
+  normalizeSocialError: () => normalizeSocialError,
+  observePublishedPost: () => observePublishedPost,
+  openDeskDiscrepancies: () => openDeskDiscrepancies,
+  otherYouTubeClientDeploys: () => otherYouTubeClientDeploys,
+  outboundAutoMayEnable: () => outboundAutoMayEnable,
+  parseBufferConnectionPublic: () => parseBufferConnectionPublic,
+  parseConnectionDirectoryRows: () => parseConnectionDirectoryRows,
+  parseGoogleOAuthError: () => parseGoogleOAuthError,
+  parseReconnectReminderKey: () => parseReconnectReminderKey,
+  parseSocialConnections: () => parseSocialConnections,
+  parseYoutubeDescription: () => parseYoutubeDescription,
+  pauseYoutubeStaff: () => pauseYoutubeStaff,
+  peekBufferEnvKey: () => peekBufferEnvKey,
+  pickedUnsplashPhoto: () => pickedUnsplashPhoto,
+  planBufferConnectionSave: () => planBufferConnectionSave,
+  planBufferSwitchDryRun: () => planBufferSwitchDryRun,
+  planFalsePublishedRollback: () => planFalsePublishedRollback,
+  planGoogleRevoke: () => planGoogleRevoke,
+  planGrokPublish: () => planGrokPublish,
+  planPastDueCatchUp: () => planPastDueCatchUp,
+  planSeoApply: () => planSeoApply,
+  pollBufferPost: () => pollBufferPost,
+  preservedBufferCutover: () => preservedBufferCutover,
+  probeGoogleToken: () => probeGoogleToken,
+  probeHealth: () => probeHealth,
+  probeLinkedInToken: () => probeLinkedInToken,
+  probeMetaToken: () => probeMetaToken,
+  probeOutcomeForStatus: () => probeOutcomeForStatus,
+  probeRemoteMedia: () => probeRemoteMedia,
+  probeSocialToken: () => probeSocialToken,
+  probeTikTokToken: () => probeTikTokToken,
+  publicViewHasSecret: () => publicViewHasSecret,
+  publishCreativeProblems: () => publishCreativeProblems,
+  publishFailureInfo: () => publishFailureInfo,
+  publishSocialPost: () => publishSocialPost,
+  pullBufferLogin: () => pullBufferLogin,
+  raiseSocialAlert: () => raiseSocialAlert,
+  readBufferEnvKey: () => readBufferEnvKey,
+  readImageCredit: () => readImageCredit,
+  readPerVideoStats: () => readPerVideoStats,
+  readPublishLog: () => readPublishLog,
+  readYoutubeStaffState: () => readYoutubeStaffState,
+  reconnectByFromRecords: () => reconnectByFromRecords,
+  reconnectByLine: () => reconnectByLine,
+  reconnectDeadline: () => reconnectDeadline,
+  reconnectDueNotification: () => reconnectDueNotification,
+  reconnectReminderDeskEvent: () => reconnectReminderDeskEvent,
+  reconnectReminderDue: () => reconnectReminderDue,
+  reconnectReminderKey: () => reconnectReminderKey,
+  reconnectReminderNotifications: () => reconnectReminderNotifications,
+  reconnectReminderText: () => reconnectReminderText,
+  redactBufferSecret: () => redactBufferSecret,
+  redactDeskMeta: () => redactDeskMeta,
+  redactDeskSecrets: () => redactDeskSecrets,
+  redactProviderBody: () => redactProviderBody,
+  redactSecrets: () => redactSecrets,
+  refreshAccountLocked: () => refreshAccountLocked,
+  refreshFailureProbe: () => refreshFailureProbe,
+  refreshGoogleAccessToken: () => refreshGoogleAccessToken,
+  refreshLinkedInAccessToken: () => refreshLinkedInAccessToken,
+  refreshLocksInFlight: () => refreshLocksInFlight,
+  refreshMarginMs: () => refreshMarginMs,
+  refreshTikTokAccessToken: () => refreshTikTokAccessToken,
+  regenerateYoutubeField: () => regenerateYoutubeField,
+  reminderNetwork: () => reminderNetwork,
+  removeSocialPost: () => removeSocialPost,
+  replaceYoutubeDescriptionHook: () => replaceYoutubeDescriptionHook,
+  reportSocialStaffAlert: () => reportSocialStaffAlert,
+  republishEligibility: () => republishEligibility,
+  requestJson: () => requestJson,
+  resetVerifyOnDeskOpen: () => resetVerifyOnDeskOpen,
+  resolveAppCredentials: () => resolveAppCredentials,
+  resolveBufferApiKey: () => resolveBufferApiKey,
+  resolveSocialAlert: () => resolveSocialAlert,
+  resolveSocialContext: () => resolveSocialContext,
+  reuseGoogleRefreshToken: () => reuseGoogleRefreshToken,
+  revertYoutubeStaff: () => revertYoutubeStaff,
+  reviewGrokApproval: () => reviewGrokApproval,
+  reviewOutboundStep: () => reviewOutboundStep,
+  revokeGoogleGrantScoped: () => revokeGoogleGrantScoped,
+  revokeGoogleToken: () => revokeGoogleToken,
+  runDueSocialPosts: () => runDueSocialPosts,
+  runPublishVerifier: () => runPublishVerifier,
+  runSocialAllowlistCheck: () => runSocialAllowlistCheck,
+  runTokenHealthCron: () => runTokenHealthCron,
+  runWithConcurrency: () => runWithConcurrency,
+  safeBox: () => safeBox,
+  safeConnectionIdentity: () => safeConnectionIdentity,
+  safeReturnPath: () => safeReturnPath,
+  safeSocialAlertText: () => safeSocialAlertText,
+  saveBufferConnectionVault: () => saveBufferConnectionVault,
+  selectBufferSends: () => selectBufferSends,
+  setBufferCutoverFlags: () => setBufferCutoverFlags,
+  signState: () => signState,
+  socialAccountHealthMigrationSql: () => socialAccountHealthMigrationSql,
+  socialAlertKey: () => socialAlertKey,
+  socialChannelOf: () => socialChannelOf,
+  socialConnectionFailing: () => socialConnectionFailing,
+  socialConnectionNotifications: () => socialConnectionNotifications,
+  socialConnectionsBannerText: () => socialConnectionsBannerText,
+  socialConnectionsDigest: () => socialConnectionsDigest,
+  socialLogLine: () => socialLogLine,
+  socialNetworkLabel: () => socialNetworkLabel,
+  socialRetryDelayMinutes: () => socialRetryDelayMinutes,
+  socialVideoQuietHours: () => socialVideoQuietHours,
+  sqlSocialAlertStore: () => sqlSocialAlertStore,
+  stableAlertFingerprint: () => stableAlertFingerprint,
+  staffMediaSpecs: () => staffMediaSpecs,
+  staffNetworks: () => staffNetworks,
+  stampToSeconds: () => stampToSeconds,
+  storeBufferMapFromEnv: () => storeBufferMapFromEnv,
+  strictSizeProblem: () => strictSizeProblem,
+  stripGbpHashtags: () => stripGbpHashtags,
+  syncReconnectReminder: () => syncReconnectReminder,
+  tiktokAdapter: () => tiktokAdapter,
+  tiktokChunkPlan: () => tiktokChunkPlan,
+  tiktokCreatorInfo: () => tiktokCreatorInfo,
+  tiktokOAuthUrl: () => tiktokOAuthUrl,
+  toCatchUpQueuePost: () => toCatchUpQueuePost,
+  tokenBlobFromGrant: () => tokenBlobFromGrant,
+  tokenHealthAlterSql: () => tokenHealthAlterSql,
+  tokenHealthBadge: () => tokenHealthBadge,
+  unsplashCropUrl: () => unsplashCropUrl,
+  unsplashErrorMessage: () => unsplashErrorMessage,
+  unsplashImageSpec: () => unsplashImageSpec,
+  unsplashOrientation: () => unsplashOrientation,
+  unsplashPhotoUrl: () => unsplashPhotoUrl,
+  unsplashPick: () => unsplashPick,
+  unsplashSearch: () => unsplashSearch,
+  unsplashSearchUrl: () => unsplashSearchUrl,
+  unsplashUtm: () => unsplashUtm,
+  validateCreative: () => validateCreative,
+  validateSocialPost: () => validateSocialPost,
+  verifyOnDeskOpen: () => verifyOnDeskOpen,
+  verifyState: () => verifyState,
+  verifyTarget: () => verifyTarget,
+  visibleBufferChannels: () => visibleBufferChannels,
+  withPhotoCredit: () => withPhotoCredit,
+  withPublishLog: () => withPublishLog,
+  withSocialUtm: () => withSocialUtm,
+  withoutBufferOwnedConnections: () => withoutBufferOwnedConnections,
+  withoutBufferOwnedRows: () => withoutBufferOwnedRows,
+  workspaceSocialChannels: () => workspaceSocialChannels,
+  youtubeAdapter: () => youtubeAdapter,
+  youtubeAnalyticsScopeRequested: () => youtubeAnalyticsScopeRequested,
+  youtubeCategoryId: () => youtubeCategoryId,
+  youtubeChapterLines: () => youtubeChapterLines,
+  youtubeConnectScopes: () => youtubeConnectScopes,
+  youtubeContextFromMeta: () => youtubeContextFromMeta,
+  youtubeSeoFromAiMeta: () => youtubeSeoFromAiMeta,
+  youtubeStaffProblems: () => youtubeStaffProblems,
+  youtubeTags: () => youtubeTags,
+  youtubeTitle: () => youtubeTitle,
+  youtubeTitleBlocked: () => youtubeTitleBlocked,
+  youtubeVoiceoverFromMeta: () => youtubeVoiceoverFromMeta
+});
+module.exports = __toCommonJS(src_exports);
+
+// src/types.ts
+var SOCIAL_CONTRACT_VERSION = "social.v1";
+var SOCIAL_CHANNELS = ["facebook", "instagram", "youtube", "tiktok", "google_business", "linkedin"];
+var SOCIAL_FORMATS = ["feed", "carousel", "story", "reel", "video", "short"];
+
+// src/board-alert.ts
+var TEST_WORKSPACE = /^(org_8485de84b0094b65|post_qa_revoke_|hskrg-test|demo)/i;
+function normalizeAlertSlug(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function isTestAlertWorkspace(workspaceId) {
+  const raw = String(workspaceId || "").trim();
+  return TEST_WORKSPACE.test(raw) || TEST_WORKSPACE.test(raw.replace(/[^a-zA-Z0-9_]/g, ""));
+}
+function stableAlertFingerprint(fingerprint, workspaceId) {
+  const slug = String(workspaceId || "").trim();
+  let fp = String(fingerprint || "").trim().toLowerCase();
+  if (slug) {
+    const lower = slug.toLowerCase();
+    fp = fp.split(lower).join(normalizeAlertSlug(slug));
+  }
+  return fp;
+}
+var BOARD_ALERT_SOURCE_LABEL = "source:cron";
+async function fileBoardAlert(input, fetchImpl = fetch) {
+  var _a;
+  const key = ((_a = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a.trim()) || "";
+  if (isTestAlertWorkspace(input.workspaceId)) return "skipped";
+  if (!key) {
+    console.error(input.logTag, input.org, input.workspaceId, input.title);
+    return "skipped";
+  }
+  const base = (process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
+  const headers = {
+    Authorization: `Bearer ${key}`,
+    "x-org-id": input.org,
+    "Content-Type": "application/json"
+  };
+  const fingerprint = stableAlertFingerprint(input.fingerprint, input.workspaceId);
+  const mark = `<!-- board-activity:${fingerprint} -->`;
+  try {
+    const q = encodeURIComponent(`board-activity:${fingerprint}`);
+    const res = await fetchImpl(`${base}/api/issues?includeDone=false&q=${q}`, { headers });
+    if (!res.ok) {
+      console.error(input.logTag, "board lookup failed", res.status);
+      return "skipped";
+    }
+    const json = await res.json().catch(() => null);
+    const issues = json == null ? void 0 : json.issues;
+    if (!Array.isArray(issues)) {
+      console.error(input.logTag, "board lookup unreadable");
+      return "skipped";
+    }
+    const hit = issues.find((i) => i.status !== "done" && (i.description || "").includes(mark));
+    if (hit) {
+      const c = await fetchImpl(`${base}/api/issues/${hit.id}/comments`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ body: `### Repeat (${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16)}Z)
+
+${input.description}` })
+      });
+      if (!c.ok) console.error(input.logTag, "board comment failed", c.status);
+      return "commented";
+    }
+    const created = await fetchImpl(`${base}/api/issues`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: input.title.slice(0, 180),
+        description: `${input.description}
+
+${mark}`,
+        status: "open",
+        labels: Array.from(/* @__PURE__ */ new Set([...input.labels, BOARD_ALERT_SOURCE_LABEL]))
+      })
+    });
+    if (!created.ok) console.error(input.logTag, "board create failed", created.status);
+    return "created";
+  } catch (err) {
+    console.error(input.logTag, "board post failed", err instanceof Error ? err.message : "failed");
+    return "skipped";
+  }
+}
+
+// src/alerts.ts
+function safeSocialAlertText(text2) {
+  return text2.replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key)=([^&\s]+)/gi, "$1=[redacted]").slice(0, 1500);
+}
+function reportSocialStaffAlert(input) {
+  const title = safeSocialAlertText(input.title).slice(0, 140);
+  const body = safeSocialAlertText(input.body);
+  void fileBoardAlert({
+    org: input.org,
+    workspaceId: input.workspaceId,
+    title: `[agent-blocker] ${title}`,
+    description: `${body.trim()}
+
+Staff: ${input.staffUrl}`,
+    fingerprint: input.fingerprint,
+    labels: ["agent-blocker", "smm"],
+    logTag: "[social-alert]"
+  });
+}
+function normalizeAlertFingerprint(fp) {
+  return fp.trim().toLowerCase().split(":").map((seg) => seg.replace(/[-_\s]+/g, "")).join(":");
+}
+
+// src/ai/capabilities.ts
+var norm = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
+var SCREEN_WORDS = /* @__PURE__ */ new Set([
+  "home",
+  "page",
+  "pages",
+  "route",
+  "routes",
+  "staff",
+  "inbox",
+  "desk",
+  "dashboard",
+  "settings"
+]);
+var SCREEN_FILLER = /* @__PURE__ */ new Set([
+  "a",
+  "the",
+  "client",
+  "school",
+  "customer",
+  "parent",
+  "portal",
+  "video",
+  "site",
+  "app",
+  "member",
+  "messages",
+  "message",
+  "managed",
+  "social",
+  "seo",
+  "events",
+  "event"
+]);
+function isPageOrRouteLabel(title, surface2) {
+  const raw = title.replace(/\s+/g, " ").trim();
+  const t = norm(raw);
+  if (!t || raw.length > 60) return false;
+  const words2 = t.split(" ").filter(Boolean);
+  if (words2.length > 6) return false;
+  const s = norm(surface2 || "");
+  if (s && (t === s || s.endsWith(` ${t}`) || s.startsWith(`${t} `))) return true;
+  const screen = words2.filter((w) => SCREEN_WORDS.has(w));
+  const content = words2.filter((w) => !SCREEN_WORDS.has(w) && !SCREEN_FILLER.has(w));
+  return screen.length > 0 && content.length === 0;
+}
+var BUSINESSROCKET = [
+  {
+    id: "br-marketing-site",
+    brand: "businessrocket",
+    title: "Customer marketing website",
+    problem: "Trade businesses lose leads on a static brochure site that cannot take jobs or show live status.",
+    solution: "Business Rocket builds a branded marketing site on their domain with clear offers and conversion paths.",
+    offerPath: "/contact",
+    visualHint: "Trade contractor at a desk with paper plans and a closed laptop, hard hat and coffee nearby, no screen facing the camera, natural office light",
+    surface: "Marketing site",
+    proofImageUrl: "https://businessrocket.ai/gallery/clients/cfjc/cfjc-home.png"
+  },
+  {
+    id: "br-client-portal",
+    brand: "businessrocket",
+    title: "Client member portal",
+    problem: "Customers chase job updates by phone and email because they have no place to see status and billing.",
+    solution: "A client portal on their host for plans, billing, reports, and support in one login.",
+    offerPath: "/contact",
+    visualHint: "Over-the-shoulder of a contractor at a desk, monitor angled away so only the dark bezel edge shows, paperwork in focus, natural office light",
+    surface: "Member / client portal"
+  },
+  {
+    id: "br-client-staff-home",
+    brand: "businessrocket",
+    title: "Client Staff home",
+    problem: "Boards and ops teams do not know which workspace to open first across mail, families, and the site.",
+    solution: "One Staff desk for inbox, membership, programs, payments, the website, and help docs.",
+    offerPath: "/contact",
+    visualHint: "Staff desk with coffee and a notebook, large monitor facing away from the camera, keyboard in soft focus, no screen glow toward the lens",
+    surface: "Client Staff"
+  },
+  {
+    id: "br-staff-messages",
+    brand: "businessrocket",
+    title: "Portal messages desk",
+    problem: "Parent or customer questions sit in personal inboxes the team never sees together.",
+    solution: "Messages in Client Staff send notes to one person or a cohort and land in the portal inbox.",
+    offerPath: "/contact",
+    visualHint: "Office worker typing on a keyboard, phone face-down beside a closed laptop, warm office light, no screen facing the camera",
+    surface: "Client Staff Messages"
+  },
+  {
+    id: "br-staff-memberships",
+    brand: "businessrocket",
+    title: "Membership roster",
+    problem: "Teams chase who paid or joined across spreadsheets and lose follow-up.",
+    solution: "Membership roster inside Client Staff with lookup, tiers, and outreach from one desk.",
+    offerPath: "/contact",
+    visualHint: "Hands sorting printed roster sheets on a desk next to a closed laptop, pen and coffee mug, no screen facing the camera",
+    surface: "Client Staff Memberships"
+  },
+  {
+    id: "br-staff-pages",
+    brand: "businessrocket",
+    title: "Visitor page builder",
+    problem: "Volunteer boards cannot update visitor pages without waiting on a developer.",
+    solution: "Compose visitor pages in Staff with drag sections for hero, text, and calls to action.",
+    offerPath: "/contact",
+    visualHint: "Hands on a keyboard and notebook at a desk, monitor turned away from the camera, soft natural light",
+    surface: "Client Staff Pages"
+  },
+  {
+    id: "br-staff-programs",
+    brand: "businessrocket",
+    title: "Programs and attendance",
+    problem: "Class rosters and attendance live in separate spreadsheets that drift from the public catalog.",
+    solution: "Programs workspace for catalog, roster, attendance, and class nights in Client Staff.",
+    offerPath: "/contact",
+    visualHint: "Shop or classroom desk with a printed calendar, closed laptop, and tool or hard hat, no screen facing the camera",
+    surface: "Client Staff Programs"
+  },
+  {
+    id: "br-staff-events",
+    brand: "businessrocket",
+    title: "Events desk",
+    problem: "Event pages go stale while registration lives somewhere else.",
+    solution: "Create, edit, and cancel events in Client Staff so the public site and check-in stay aligned.",
+    offerPath: "/contact",
+    visualHint: "Event planning desk with printed invites and a tablet lying face-down, person reviewing paper, warm indoor light",
+    surface: "Client Staff Events"
+  },
+  {
+    id: "br-managed-seo",
+    brand: "businessrocket",
+    title: "Managed SEO desk",
+    problem: "Search problems stay buried until rankings slip for weeks.",
+    solution: "Business Rocket runs SEO from Staff with Search Console health and Approve site-fix tickets.",
+    offerPath: "/contact",
+    visualHint: "Marketing desk with a printed chart printout and open notebook, closed laptop to the side, no screen facing the camera",
+    surface: "Brand Staff SEO",
+    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-seo.png"
+  },
+  {
+    id: "br-managed-social",
+    brand: "businessrocket",
+    title: "Managed social queue",
+    problem: "Posts go live without review or sit as empty cadence slots.",
+    solution: "Staff Social Fill drafts from the brand kit, then Approve before anything publishes.",
+    offerPath: "/contact",
+    visualHint: "Phone face-down and closed laptop on a clean desk with a notebook, brand-colored sticky notes without text, soft daylight",
+    surface: "Brand Staff Social",
+    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-social.png"
+  }
+];
+var PAVILION = [
+  {
+    id: "pv-member-hub",
+    brand: "pavilion",
+    title: "Family member hub",
+    problem: "Parents bounce between calendar apps, payment links, and Facebook for school life.",
+    solution: "One member hub for account, students, calendar, store, surveys, and help.",
+    offerPath: "/contact",
+    visualHint: "Parent at a kitchen table reviewing school papers, tablet face-down beside a coffee mug, warm home light",
+    surface: "Member portal",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/member-hub.png"
+  },
+  {
+    id: "pv-client-staff",
+    brand: "pavilion",
+    title: "School Client Staff",
+    problem: "Board volunteers do not know which Staff workspace to open first.",
+    solution: "One Staff desk for inbox, membership, programs, payments, the website, and help docs.",
+    offerPath: "/contact",
+    visualHint: "School office desk with folders and a closed laptop, monitor angled away from the camera, soft daylight",
+    surface: "Client Staff",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-home.png"
+  },
+  {
+    id: "pv-memberships",
+    brand: "pavilion",
+    title: "PTO membership roster",
+    problem: "PTO boards chase rosters across spreadsheets and lose who paid or joined.",
+    solution: "Membership roster with email and WhatsApp groups inside Client Staff.",
+    offerPath: "/contact",
+    visualHint: "Volunteer sorting membership cards and a printed list on a desk, laptop closed, no screen facing the camera",
+    surface: "Client Staff Memberships",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-memberships.png"
+  },
+  {
+    id: "pv-programs",
+    brand: "pavilion",
+    title: "Enrichment programs",
+    problem: "Enrichment rosters and attendance live in separate spreadsheets.",
+    solution: "Programs workspace for roster, attendance, and class nights in Staff.",
+    offerPath: "/contact",
+    visualHint: "After-school table with craft supplies and a closed laptop, printed schedule nearby, no screen facing the camera",
+    surface: "Client Staff Programs",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-programs.png"
+  },
+  {
+    id: "pv-pages",
+    brand: "pavilion",
+    title: "School site pages",
+    problem: "Volunteer boards cannot update visitor pages without a developer.",
+    solution: "Compose visitor pages in Staff with modules gated per org.",
+    offerPath: "/contact",
+    visualHint: "Hands writing on a notepad at a school office desk, closed laptop beside them, no screen facing the camera",
+    surface: "Client Staff Pages",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-pages.png"
+  },
+  {
+    id: "pv-messages",
+    brand: "pavilion",
+    title: "Parent portal inbox",
+    problem: "Parent questions sit in personal inboxes the board never sees.",
+    solution: "Portal inbox so staff reply from the school Staff surface.",
+    offerPath: "/contact",
+    visualHint: "Staff desk with an open notebook and closed laptop, headset nearby, monitor facing away from the camera",
+    surface: "Client Staff Messages",
+    proofImageUrl: "https://www.onpavilion.com/gallery/features/client-staff-messages.png"
+  }
+];
+var AURAFLUX = [
+  {
+    id: "af-home",
+    brand: "auraflux",
+    title: "Customer video home",
+    problem: "Video operators open five tabs to see what to produce next.",
+    solution: "Hub for Peaks, Library, Jobs, Review, Channels, Billing, and Settings.",
+    offerPath: "/pricing",
+    visualHint: "Dark creative desk with headphones and a closed laptop, soft practical light, no screen facing the camera",
+    surface: "app.auraflux.co home",
+    proofImageUrl: "https://auraflux.co/gallery/features/portal-01-home.png"
+  },
+  {
+    id: "af-peaks",
+    brand: "auraflux",
+    title: "Peaks discovery",
+    problem: "Teams guess what clips to cut without a trend or VOD discovery layer.",
+    solution: "Peaks discovery so jobs start from what audiences are already watching.",
+    offerPath: "/pricing",
+    visualHint: "Creator desk with dual monitors angled away so screens are not visible, headphones and notebook in focus",
+    surface: "Peaks",
+    proofImageUrl: "https://auraflux.co/gallery/features/portal-02-peaks.png"
+  },
+  {
+    id: "af-jobs",
+    brand: "auraflux",
+    title: "Create video job",
+    problem: "Video briefs are Slack threads with no spec, so portals run the wrong steps.",
+    solution: "New job wizard that bakes plan tier and declared portals into the job spec.",
+    offerPath: "/pricing",
+    visualHint: "Over-the-shoulder of an operator at a desk, laptop lid partially closed so the screen is hidden, notes beside the keyboard",
+    surface: "My Jobs"
+  },
+  {
+    id: "af-review",
+    brand: "auraflux",
+    title: "Review queue",
+    problem: "Finished renders publish without a human gate on brand quality.",
+    solution: "Review queue to approve staging outputs before publish.",
+    offerPath: "/pricing",
+    visualHint: "Review desk with headphones and a large display angled away from the camera, soft practical light",
+    surface: "Review"
+  },
+  {
+    id: "af-channels",
+    brand: "auraflux",
+    title: "Source channels",
+    problem: "Clip sourcing has no connected Twitch, Kick, or YouTube source.",
+    solution: "Connect source channels so Peaks and jobs pull from the right streams.",
+    offerPath: "/pricing",
+    visualHint: "Settings desk with sticky notes and a closed laptop, cables neatly coiled, no screen facing the camera",
+    surface: "Settings Channels"
+  }
+];
+var BY_BRAND = {
+  businessrocket: BUSINESSROCKET,
+  pavilion: PAVILION,
+  auraflux: AURAFLUX
+};
+function pageRouteCapabilityTitles() {
+  const titles = [];
+  for (const caps of Object.values(BY_BRAND)) {
+    for (const cap of caps) {
+      if (isPageOrRouteLabel(cap.title, cap.surface)) titles.push(cap.title.trim());
+    }
+  }
+  return titles;
+}
+
+// src/http.ts
+var SocialPublishError = class extends Error {
+  constructor(code, message, status, externalId) {
+    super(message);
+    this.name = "SocialPublishError";
+    this.code = code;
+    this.retryable = code === "rate_limit" || code === "transient";
+    this.status = status;
+    this.externalId = externalId;
+  }
+};
+function codeForStatus(status) {
+  if (status === 401 || status === 403) return "auth";
+  if (status === 429) return "rate_limit";
+  if (status >= 500) return "transient";
+  return "platform";
+}
+function normalizeSocialError(err) {
+  if (err instanceof SocialPublishError) return err;
+  const message = err instanceof Error ? err.message : String(err);
+  return new SocialPublishError("transient", message || "Unknown publish error.");
+}
+function resolveSocialContext(ctx) {
+  var _a, _b;
+  return {
+    fetch: (_a = ctx == null ? void 0 : ctx.fetch) != null ? _a : ((input, init) => globalThis.fetch(input, init)),
+    sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  };
+}
+function expectProvider(creds, provider) {
+  if (creds.provider !== provider) {
+    throw new SocialPublishError("config", `Expected ${provider} credentials, got ${creds.provider}.`);
+  }
+  return creds;
+}
+function errorText(body) {
+  if (!body) return "";
+  if (typeof body === "string") return body.slice(0, 300);
+  if (typeof body !== "object") return "";
+  const b = body;
+  const err = b.error;
+  if (err && typeof err === "object") {
+    const e = err;
+    if (typeof e.message === "string" && e.message) return e.message;
+    if (typeof e.status === "string" && e.status) return e.status;
+  }
+  if (typeof b.error_description === "string" && b.error_description) return b.error_description;
+  if (typeof err === "string" && err) return err;
+  if (typeof b.message === "string" && b.message) return b.message;
+  return "";
+}
+async function requestJson(ctx, label, url, init = {}, classify) {
+  let res;
+  try {
+    res = await ctx.fetch(url, init);
+  } catch (err) {
+    throw new SocialPublishError("transient", `${label}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  const text2 = await res.text().catch(() => "");
+  let body = null;
+  if (text2) {
+    try {
+      body = JSON.parse(text2);
+    } catch (e) {
+      body = text2;
+    }
+  }
+  const custom = classify == null ? void 0 : classify(res.status, body);
+  if (custom) {
+    const e = new SocialPublishError(custom.code, `${label}: ${custom.message}`, res.status);
+    if (custom.metaCode != null && Number.isFinite(custom.metaCode)) e.metaCode = custom.metaCode;
+    throw e;
+  }
+  if (!res.ok) {
+    throw new SocialPublishError(codeForStatus(res.status), `${label}: ${errorText(body) || `HTTP ${res.status}`}`, res.status);
+  }
+  return { data: body, headers: res.headers, status: res.status };
+}
+async function fetchMediaBytes(ctx, label, url) {
+  let res;
+  try {
+    res = await ctx.fetch(url);
+  } catch (err) {
+    throw new SocialPublishError("transient", `${label}: media download failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!res.ok) {
+    const code = res.status >= 500 ? "transient" : "validation";
+    throw new SocialPublishError(code, `${label}: media download returned HTTP ${res.status}.`, res.status);
+  }
+  const bytes = await res.arrayBuffer();
+  if (!bytes.byteLength) throw new SocialPublishError("validation", `${label}: media file is empty.`);
+  return bytes;
+}
+function bearer(token, extra = {}) {
+  return __spreadValues({ Authorization: `Bearer ${token}` }, extra);
+}
+
+// src/adapters/meta.ts
+var META_GRAPH_VERSION = "v24.0";
+var GRAPH = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
+var META_PUBLISH_SCOPES = [
+  "pages_show_list",
+  "pages_read_engagement",
+  "pages_manage_posts",
+  "business_management",
+  "read_insights",
+  "instagram_basic",
+  "instagram_content_publish",
+  "instagram_manage_insights"
+];
+var META_MESSENGER_SCOPES = ["pages_messaging", "pages_manage_metadata"];
+var META_INSTAGRAM_DM_SCOPES = ["instagram_manage_messages"];
+var META_MESSENGER_WEBHOOK_FIELDS = ["messages", "messaging_postbacks"];
+var META_INSTAGRAM_WEBHOOK_FIELDS = ["messages", "messaging_postbacks", "messaging_seen"];
+var metaClassify = (status, body) => {
+  const err = body == null ? void 0 : body.error;
+  if (!err || typeof err !== "object") return null;
+  const message = err.message || `HTTP ${status}`;
+  const code = Number(err.code);
+  const metaCode = Number.isFinite(code) ? code : void 0;
+  if (code === 190 || code === 102 || code === 10) return { code: "auth", message, metaCode };
+  if ([4, 17, 32, 613].includes(code)) return { code: "rate_limit", message, metaCode };
+  if (err.is_transient || code === 1 || code === 2) return { code: "transient", message, metaCode };
+  return { code: status >= 500 ? "transient" : "platform", message, metaCode };
+};
+async function graph(ctx, method, path, params) {
+  const url = new URL(`${GRAPH}${path}`);
+  let body;
+  if (method === "POST") body = new URLSearchParams(params);
+  else for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const { data } = await requestJson(ctx, `Meta ${method} ${path}`, url.toString(), { method, body }, metaClassify);
+  return data;
+}
+function metaOAuthUrl(app, opts) {
+  var _a;
+  const u = new URL(`https://www.facebook.com/${META_GRAPH_VERSION}/dialog/oauth`);
+  u.searchParams.set("client_id", app.appId);
+  u.searchParams.set("redirect_uri", opts.redirectUri);
+  u.searchParams.set("state", opts.state);
+  u.searchParams.set("response_type", "code");
+  const configId = (opts.configId || process.env.META_OAUTH_CONFIG_ID || "").trim();
+  if (configId && !/[<>]/.test(configId)) {
+    u.searchParams.set("config_id", configId);
+    u.searchParams.set("override_default_response_type", "true");
+    return u.toString();
+  }
+  const scopes = ((_a = opts.scopes) == null ? void 0 : _a.length) ? opts.scopes : META_PUBLISH_SCOPES;
+  u.searchParams.set("scope", scopes.join(","));
+  u.searchParams.set("auth_type", "rerequest");
+  return u.toString();
+}
+async function exchangeMetaCode(app, opts, context) {
+  const ctx = resolveSocialContext(context);
+  const short = await graph(ctx, "GET", "/oauth/access_token", {
+    client_id: app.appId,
+    client_secret: app.appSecret,
+    redirect_uri: opts.redirectUri,
+    code: opts.code
+  });
+  const long = await graph(ctx, "GET", "/oauth/access_token", {
+    grant_type: "fb_exchange_token",
+    client_id: app.appId,
+    client_secret: app.appSecret,
+    fb_exchange_token: short.access_token
+  });
+  return long.access_token;
+}
+function toChoice(p, fallbackToken = "") {
+  var _a, _b;
+  return {
+    id: String(p.id),
+    name: String(p.name || p.id),
+    accessToken: String(p.access_token || fallbackToken),
+    igUserId: String(((_a = p.instagram_business_account) == null ? void 0 : _a.id) || ""),
+    igUsername: String(((_b = p.instagram_business_account) == null ? void 0 : _b.username) || "")
+  };
+}
+var PAGE_FIELDS = "id,name,access_token,instagram_business_account{id,username}";
+async function pageEdge(ctx, path, userAccessToken) {
+  const json = await graph(ctx, "GET", path, {
+    fields: PAGE_FIELDS,
+    limit: "100",
+    access_token: userAccessToken
+  });
+  return json.data || [];
+}
+async function hydratePage(ctx, row2, userAccessToken) {
+  if (!row2.id) return null;
+  if (row2.access_token) return toChoice(row2);
+  try {
+    const full = await graph(ctx, "GET", `/${row2.id}`, {
+      fields: PAGE_FIELDS,
+      access_token: userAccessToken
+    });
+    if (!full.access_token) return null;
+    return toChoice(__spreadProps(__spreadValues(__spreadValues({}, row2), full), { id: full.id || row2.id }));
+  } catch (e) {
+    return null;
+  }
+}
+async function collectPages(ctx, rows, userAccessToken, seen) {
+  const out = [];
+  for (const row2 of rows) {
+    if (!row2.id || seen.has(row2.id)) continue;
+    const page = await hydratePage(ctx, row2, userAccessToken);
+    if (!page) continue;
+    seen.add(page.id);
+    out.push(page);
+  }
+  return out;
+}
+async function listMetaPages(userAccessToken, context) {
+  var _a, _b;
+  const ctx = resolveSocialContext(context);
+  const seen = /* @__PURE__ */ new Set();
+  let direct = [];
+  let directError = null;
+  try {
+    direct = await pageEdge(ctx, "/me/accounts", userAccessToken);
+  } catch (err) {
+    directError = err;
+  }
+  const fromAccounts = await collectPages(ctx, direct, userAccessToken, seen);
+  if (fromAccounts.length) return fromAccounts;
+  const assigned = await pageEdge(ctx, "/me/assigned_pages", userAccessToken).catch(() => []);
+  const fromAssigned = await collectPages(ctx, assigned, userAccessToken, seen);
+  if (fromAssigned.length) return fromAssigned;
+  const businesses = await graph(ctx, "GET", "/me/businesses", {
+    fields: "id",
+    limit: "50",
+    access_token: userAccessToken
+  }).catch(() => ({ data: [] }));
+  const fromBusiness = [];
+  for (const biz of businesses.data || []) {
+    if (!biz.id) continue;
+    for (const edge of ["owned_pages", "client_pages"]) {
+      const rows = await pageEdge(ctx, `/${biz.id}/${edge}`, userAccessToken).catch(() => []);
+      fromBusiness.push(...await collectPages(ctx, rows, userAccessToken, seen));
+    }
+  }
+  if (fromBusiness.length) return fromBusiness;
+  const inspected = await graph(ctx, "GET", "/debug_token", {
+    input_token: userAccessToken,
+    access_token: userAccessToken
+  }).catch(() => null);
+  const ids = [];
+  for (const scope of ((_a = inspected == null ? void 0 : inspected.data) == null ? void 0 : _a.granular_scopes) || []) {
+    if (!((_b = scope.scope) == null ? void 0 : _b.startsWith("pages_"))) continue;
+    for (const id of scope.target_ids || []) {
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+  }
+  const fromToken = await collectPages(
+    ctx,
+    ids.map((id) => ({ id })),
+    userAccessToken,
+    seen
+  );
+  if (fromToken.length) return fromToken;
+  if (directError) throw directError;
+  return [];
+}
+async function metaPagesFromToken(token, context) {
+  const ctx = resolveSocialContext(context);
+  const pages = await listMetaPages(token, ctx).catch(() => []);
+  if (pages.length) return pages;
+  const me = await graph(ctx, "GET", "/me", {
+    fields: "id,name,instagram_business_account{id,username}",
+    access_token: token
+  }).catch(() => null);
+  if (!(me == null ? void 0 : me.id)) {
+    throw new SocialPublishError(
+      "auth",
+      "That token did not return any Facebook Pages. Assign the Page to the system user with full control, then generate the token again."
+    );
+  }
+  return [toChoice(me, token)];
+}
+function facebookMessage(post) {
+  if (!post.linkUrl || post.imageUrls.length === 0 || post.caption.includes(post.linkUrl)) return post.caption;
+  return `${post.caption}
+
+${post.linkUrl}`;
+}
+var facebookAdapter = {
+  channel: "facebook",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "meta");
+    if (post.videoUrl) {
+      throw new SocialPublishError("platform", "Facebook video is not supported yet. Use Reels on Instagram or YouTube instead.");
+    }
+    const token = c.pageAccessToken;
+    const priv = post.visibility === "private";
+    const visibility = priv ? "private" : "public";
+    const message = facebookMessage(post);
+    const done = (id) => ({ externalId: id, url: `https://www.facebook.com/${id}`, visibility });
+    if (post.imageUrls.length === 0) {
+      const out2 = await graph(ctx, "POST", `/${c.pageId}/feed`, __spreadProps(__spreadValues(__spreadValues({
+        message
+      }, post.linkUrl ? { link: post.linkUrl } : {}), priv ? { published: "false" } : {}), {
+        access_token: token
+      }));
+      return done(out2.id);
+    }
+    if (post.imageUrls.length === 1 && !priv) {
+      const out2 = await graph(ctx, "POST", `/${c.pageId}/photos`, {
+        url: post.imageUrls[0],
+        message,
+        published: "true",
+        access_token: token
+      });
+      return done(out2.post_id || out2.id);
+    }
+    const params = __spreadValues({ message, access_token: token }, priv ? { published: "false" } : {});
+    for (const [i, url] of post.imageUrls.entries()) {
+      const photo = await graph(ctx, "POST", `/${c.pageId}/photos`, {
+        url,
+        published: "false",
+        access_token: token
+      });
+      params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: photo.id });
+    }
+    const out = await graph(ctx, "POST", `/${c.pageId}/feed`, params);
+    return done(out.id);
+  },
+  async remove(externalId, creds, ctx) {
+    const c = expectProvider(creds, "meta");
+    await graph(ctx, "DELETE", `/${externalId}`, { access_token: c.pageAccessToken });
+  }
+};
+async function waitForContainer(ctx, id, token, video) {
+  const attempts = video ? 50 : 20;
+  const intervalMs = video ? 5e3 : 3e3;
+  for (let i = 0; i < attempts; i++) {
+    const s = await graph(ctx, "GET", `/${id}`, {
+      fields: "status_code,status",
+      access_token: token
+    });
+    if (s.status_code === "FINISHED" || s.status_code === "PUBLISHED") return;
+    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") {
+      throw new SocialPublishError("platform", `Instagram container ${s.status_code}: ${s.status || ""}`.trim());
+    }
+    await ctx.sleep(intervalMs);
+  }
+  throw new SocialPublishError("transient", "Instagram container did not finish processing in time.");
+}
+var instagramAdapter = {
+  channel: "instagram",
+  async publish(post, creds, ctx) {
+    var _a;
+    const c = expectProvider(creds, "meta");
+    if (!c.igUserId) {
+      throw new SocialPublishError(
+        "config",
+        "This Facebook Page has no Instagram business account linked. Link it in Meta Business Suite, then reconnect."
+      );
+    }
+    const ig = c.igUserId;
+    const token = c.pageAccessToken;
+    const video = ((_a = post.videoUrl) == null ? void 0 : _a.trim()) || "";
+    let containerId;
+    if (post.format === "story") {
+      const c1 = await graph(ctx, "POST", `/${ig}/media`, __spreadProps(__spreadValues({
+        media_type: "STORIES"
+      }, video ? { video_url: video } : { image_url: post.imageUrls[0] }), {
+        access_token: token
+      }));
+      containerId = c1.id;
+    } else if (post.format === "reel") {
+      const c1 = await graph(ctx, "POST", `/${ig}/media`, {
+        media_type: "REELS",
+        video_url: video,
+        caption: post.caption,
+        share_to_feed: "true",
+        access_token: token
+      });
+      containerId = c1.id;
+    } else if (post.imageUrls.length === 1) {
+      const c1 = await graph(ctx, "POST", `/${ig}/media`, {
+        image_url: post.imageUrls[0],
+        caption: post.caption,
+        access_token: token
+      });
+      containerId = c1.id;
+    } else {
+      const children = [];
+      for (const url of post.imageUrls.slice(0, 10)) {
+        const child = await graph(ctx, "POST", `/${ig}/media`, {
+          image_url: url,
+          is_carousel_item: "true",
+          access_token: token
+        });
+        children.push(child.id);
+      }
+      for (const id of children) await waitForContainer(ctx, id, token, false);
+      const parent = await graph(ctx, "POST", `/${ig}/media`, {
+        media_type: "CAROUSEL",
+        children: children.join(","),
+        caption: post.caption,
+        access_token: token
+      });
+      containerId = parent.id;
+    }
+    await waitForContainer(ctx, containerId, token, Boolean(video));
+    const published = await graph(ctx, "POST", `/${ig}/media_publish`, {
+      creation_id: containerId,
+      access_token: token
+    });
+    const meta = await graph(ctx, "GET", `/${published.id}`, {
+      fields: "permalink",
+      access_token: token
+    }).catch(() => null);
+    return { externalId: published.id, url: (meta == null ? void 0 : meta.permalink) || void 0, visibility: "public" };
+  }
+};
+
+// src/policy.ts
+var SOCIAL_CHANNEL_RULES = {
+  facebook: {
+    label: "Facebook",
+    provider: "meta",
+    formats: ["feed", "carousel"],
+    captionMax: 63206,
+    maxImages: 10,
+    media: "none",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  instagram: {
+    label: "Instagram",
+    provider: "meta",
+    formats: ["feed", "carousel", "story", "reel"],
+    captionMax: 2200,
+    maxImages: 10,
+    media: "image_or_video",
+    supportsPrivate: false,
+    canDelete: false,
+    available: true
+  },
+  youtube: {
+    label: "YouTube",
+    provider: "youtube",
+    formats: ["video", "short"],
+    captionMax: 5e3,
+    titleMax: 100,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  tiktok: {
+    label: "TikTok",
+    provider: "tiktok",
+    formats: ["video"],
+    captionMax: 2200,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: false,
+    available: true
+  },
+  google_business: {
+    label: "Google Business Profile",
+    provider: "google_business",
+    formats: ["feed"],
+    captionMax: 1500,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  },
+  linkedin: {
+    label: "LinkedIn",
+    provider: "linkedin",
+    formats: ["feed"],
+    captionMax: 3e3,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  }
+};
+function isForcedHandPostChannel(handPost, channel) {
+  return handPost.includes(channel);
+}
+function isHttpsUrl(value) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+var YOUTUBE_TITLE_MAX = 70;
+var YOUTUBE_CATEGORY_SCIENCE_TECH = "28";
+function youtubeTitle(post) {
+  return (post.title || "").replace(/[<>]/g, "").trim().slice(0, SOCIAL_CHANNEL_RULES.youtube.titleMax);
+}
+var YOUTUBE_TAG_BUDGET = 495;
+function youtubeTags(tags, caption = "") {
+  var _a, _b;
+  const fromCaption = (_b = (_a = caption.match(/#([\p{L}\p{N}_]+)/gu)) == null ? void 0 : _a.map((tag) => tag.slice(1))) != null ? _b : [];
+  const out = [];
+  let total = 0;
+  for (const raw of [...tags || [], ...fromCaption]) {
+    let tag = String(raw || "").replace(/^#+/, "").replace(/[<>,"]/g, "").replace(/\s+/g, " ").trim();
+    if (!tag || tag.includes("@")) continue;
+    if (tag.length > 100) tag = tag.slice(0, 100);
+    if (out.some((existing) => existing.toLowerCase() === tag.toLowerCase())) continue;
+    const cost = tag.length + (tag.includes(" ") ? 2 : 0) + 1;
+    if (total + cost > YOUTUBE_TAG_BUDGET) break;
+    out.push(tag);
+    total += cost;
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+function youtubeCategoryId(categoryId) {
+  const id = String(categoryId || "").trim();
+  return /^\d{1,2}$/.test(id) ? id : YOUTUBE_CATEGORY_SCIENCE_TECH;
+}
+var DANGLING_TITLE_WORD = /^(a|an|the|and|or|for|with|to|in|of|on|at|by|from|your|our|into|onto)$/i;
+var PAIN_TITLE = /^(stop|tired of|are you|discover|demonstrate|showcase|educate|transform|see how|show how|difficulty|lack of|struggling|fragmented)\b/i;
+var YOUTUBE_INTERNAL_PAGE_NAMES = [
+  "school client staff",
+  "client staff home",
+  "client staff",
+  "family member hub",
+  "member hub",
+  "customer video home",
+  "create video job",
+  "peaks discovery",
+  "staff workspace",
+  "client member portal",
+  "customer marketing website",
+  "pto membership roster",
+  // Staff home section labels (multi-word; safe for substring match)
+  "day to day",
+  "staff home",
+  "programs & events",
+  "comms & marketing",
+  "the store"
+];
+var YOUTUBE_STAFF_NAV_SECTION_LABELS = [
+  "day to day",
+  "families",
+  "programs",
+  "programs & events",
+  "money",
+  "the store",
+  "comms & marketing",
+  "website",
+  "site",
+  "help",
+  "staff home"
+];
+function findYoutubeInternalPageName(text2) {
+  const lower = String(text2 || "").toLowerCase();
+  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower.includes(name));
+  if (direct) return direct;
+  const hits = [];
+  for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
+    if (label.includes(" ")) {
+      if (lower.includes(label)) hits.push(label);
+    } else if (new RegExp(`\\b${label}\\b`, "i").test(text2)) {
+      hits.push(label);
+    }
+  }
+  const unique = [...new Set(hits)];
+  const multi = unique.filter((h) => h.includes(" "));
+  const short = unique.filter((h) => !h.includes(" "));
+  if (multi.length >= 1 && short.length >= 2) return unique.slice(0, 3).join(", ");
+  if (short.length >= 4) return unique.slice(0, 3).join(", ");
+  return null;
+}
+function normTitle(value) {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+function sameBrief(title, brief) {
+  const a = normTitle(title).replace(/[.?!]+$/g, "");
+  const b = normTitle(brief).replace(/[.?!]+$/g, "");
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.length >= 24 && (b.startsWith(a) || a.startsWith(b));
+}
+function youtubeTitleBlocked(title, context) {
+  const text2 = title.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  if (!text2) return null;
+  if (text2.length > YOUTUBE_TITLE_MAX) return "YouTube title is over 70 characters.";
+  if (/[.?!]$/.test(text2) || PAIN_TITLE.test(text2)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.topic) && sameBrief(text2, context.topic)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.brief) && sameBrief(text2, context.brief)) return "YouTube title repeats the topic brief.";
+  if (findYoutubeInternalPageName(text2)) {
+    return "YouTube title uses an internal page name.";
+  }
+  const key = normTitle(text2);
+  if (((context == null ? void 0 : context.queuedTitles) || []).some((other) => normTitle(other) === key)) {
+    return "YouTube title duplicates another queued video.";
+  }
+  return null;
+}
+function fitYoutubeTitle(raw) {
+  let text2 = raw.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  if (text2.length <= YOUTUBE_TITLE_MAX) return text2;
+  const branded = text2.match(/^(.*?)\s+\|\s+\S.*$/);
+  if (branded && branded[1].length >= 12 && branded[1].length <= YOUTUBE_TITLE_MAX) return branded[1];
+  for (const mark of [" | ", " With ", " for ", " in ", " and "]) {
+    const at = text2.lastIndexOf(mark);
+    if (at >= 12) {
+      const left = text2.slice(0, at).trim();
+      if (left.length >= 12 && left.length <= YOUTUBE_TITLE_MAX) return left;
+    }
+  }
+  const words2 = text2.split(" ");
+  while (words2.length > 3 && words2.join(" ").length > YOUTUBE_TITLE_MAX) words2.pop();
+  while (words2.length > 3 && DANGLING_TITLE_WORD.test(words2[words2.length - 1] || "")) words2.pop();
+  return words2.join(" ");
+}
+function scriptSentences(text2) {
+  return text2.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").split(new RegExp("(?<=[.!?])\\s+")).map((s) => s.trim()).filter((s) => s.length > 0);
+}
+function stamp(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function chapterLabel(text2) {
+  const words2 = text2.replace(/[<>]/g, "").split(/\s+/).filter(Boolean).slice(0, 8);
+  return words2.join(" ").replace(/[.!?]+$/, "").slice(0, 48).trim();
+}
+function youtubeChapterLines(script, durationSeconds) {
+  if (!Number.isFinite(durationSeconds) || durationSeconds < 60) return null;
+  const source = script.replace(/\s+/g, " ").trim();
+  if (!source) return null;
+  const sentences = scriptSentences(source);
+  const units = sentences.length >= 3 ? sentences : chunkWords(source, 3);
+  if (units.length < 3) return null;
+  const weights = units.map((u) => u.split(/\s+/).filter(Boolean).length || 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let t = 0;
+  const raw = units.map((unit, i) => {
+    const at = t;
+    t += weights[i] / total * durationSeconds;
+    return [at, chapterLabel(unit)];
+  });
+  const kept = [[0, raw[0][1]]];
+  for (let i = 1; i < raw.length; i++) {
+    const last = kept[kept.length - 1];
+    if (raw[i][0] - last[0] >= 10) kept.push([raw[i][0], raw[i][1]]);
+    else last[1] = chapterLabel(`${last[1]} ${raw[i][1]}`);
+  }
+  while (kept.length > 3 && durationSeconds - kept[kept.length - 1][0] < 10) {
+    const dropped = kept.pop();
+    if (dropped) kept[kept.length - 1][1] = chapterLabel(`${kept[kept.length - 1][1]} ${dropped[1]}`);
+  }
+  if (kept.length < 3) return null;
+  if (durationSeconds - kept[kept.length - 1][0] < 10) return null;
+  return kept.map(([at, label]) => `${stamp(at)} ${label}`);
+}
+function chunkWords(text2, n) {
+  const words2 = text2.split(/\s+/).filter(Boolean);
+  if (words2.length < n) return [];
+  const size = Math.ceil(words2.length / n);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const slice = words2.slice(i * size, (i + 1) * size);
+    if (slice.length) out.push(slice.join(" "));
+  }
+  return out;
+}
+var VIEWER_OFFERS = [
+  {
+    when: (text2) => /rosters and payments/.test(text2) || /pto membership/.test(text2),
+    long: "PTO Rosters and Payments in One Place",
+    short: "PTO Rosters and Payments in One Place",
+    hook: ["Rosters and payments stay together for the PTO.", "The board can see who joined and who paid."]
+  },
+  {
+    when: (text2) => /children's information/.test(text2) || /children’s information/.test(text2),
+    long: "Kids, Calendar, and Surveys in One Place",
+    short: "Kids, Calendar, and Surveys in One Place",
+    hook: ["Account, children, calendar, shop, and surveys stay together.", "Parents stop opening a different app for each one."]
+  },
+  {
+    when: (text2) => /school calendar/.test(text2) && /shop/.test(text2),
+    long: "School Calendar and Shop in One Place",
+    short: "School Calendar and Shop in One Place",
+    hook: ["School activities, the calendar, and the shop stay in one parent place.", "One account covers what the school needs next."]
+  },
+  {
+    when: (text2) => /calendars and payments/.test(text2),
+    long: "Calendars and Payments in One Place",
+    short: "Calendars and Payments in One Place",
+    hook: ["School calendars and payments stay in one parent place.", "Families see what is due without a second login."]
+  },
+  {
+    when: (text2) => /which staff workspace/.test(text2) || /client staff home/.test(text2) && /pavilion|school/.test(text2),
+    long: "Board Volunteers Stop Hunting Across Apps",
+    short: "Know Where to Start on Staff",
+    hook: [
+      "Unsure which Staff tool to open first?",
+      "Pavilion puts the school day in one clear place."
+    ]
+  },
+  {
+    when: (text2) => /field service/.test(text2) && /dispatch/.test(text2),
+    long: "Field Service CRM With Real-Time Dispatch",
+    short: "Real-Time Dispatch for Field Service",
+    hook: ["Dispatch updates land while the crew is still on the job.", "The office and the field see the same status."]
+  },
+  {
+    when: (text2) => /dispatch delays/.test(text2) || /dispatch/.test(text2) && /staff portal/.test(text2),
+    long: "Field Service CRM With Real-Time Dispatch",
+    short: "Real-Time Dispatch for Field Service",
+    hook: ["Dispatch updates land while the crew is still on the job.", "The office and the field see the same status."]
+  },
+  {
+    when: (text2) => /enhances customer engagement/.test(text2) || /improves customer experience/.test(text2),
+    long: "A Client Portal Customers Actually Use",
+    short: "A Client Portal Customers Want to Open",
+    hook: ["Customers get a portal they will actually use.", "Job updates and requests stay in one place."]
+  },
+  {
+    when: (text2) => /outdated technology/.test(text2) || /operational tool/.test(text2) && !/static website/.test(text2),
+    long: "A Website That Runs the Daily Work",
+    short: "A Website That Runs the Daily Work",
+    hook: ["The website does the daily work, not just the brochure.", "Leads get a next step instead of a dead page."]
+  },
+  {
+    when: (text2) => /static website/.test(text2) && /losing/.test(text2) && !/marketing site|powerful marketing/.test(text2),
+    long: "Replace a Static Site With a Working One",
+    short: "Replace a Static Site With a Working One",
+    hook: ["A working site answers leads while the team is on a job.", "Customers and the office share one live conversation."]
+  },
+  {
+    when: (text2) => /job updates/.test(text2) && (/real-time job/.test(text2) || /job statuses/.test(text2)),
+    long: "Real-Time Job Status for Customers",
+    short: "Real-Time Job Status for Customers",
+    hook: ["Customers see job status as it changes.", "They open one portal instead of calling the office."]
+  },
+  {
+    when: (text2) => /quotes, scheduling/.test(text2),
+    long: "Quotes, Scheduling, and a Customer Portal",
+    short: "Quotes, Scheduling, and a Customer Portal",
+    hook: ["Quotes, scheduling, and the customer portal share one system.", "A static page cannot do that work."]
+  },
+  {
+    when: (text2) => /client communications/.test(text2) || /disconnected systems/.test(text2) && !/daily operations|client families|quotes, scheduling/.test(text2),
+    long: "Client Messages and Job Status in One Place",
+    short: "Client Messages and Job Status Together",
+    hook: ["Client messages and job status live in one place.", "Nothing sits in a second inbox the crew never sees."]
+  },
+  {
+    when: (text2) => /communication gaps/.test(text2) || /service requests/.test(text2),
+    long: "A Client Portal With Live Job Status",
+    short: "Live Job Status Customers Can See",
+    hook: ["Customers see job status and can send a service request.", "A missed call does not have to become a lost lead."]
+  },
+  {
+    when: (text2) => /marketing site/.test(text2) || /powerful marketing/.test(text2),
+    long: "A Service Website That Brings in Clients",
+    short: "A Marketing Site That Brings in Clients",
+    hook: ["The site is built to bring in the next client.", "It does more than sit there looking finished."]
+  },
+  {
+    when: (text2) => /left in the dark/.test(text2) || /real-time visibility/.test(text2),
+    long: "Live Job Tracking Your Customers Can Open",
+    short: "Live Job Tracking Customers Can Open",
+    hook: ["Customers open the job and see where it stands.", "They are not left waiting for a callback."]
+  },
+  {
+    when: (text2) => /fragmented/.test(text2) || /integrated solution/.test(text2),
+    long: "One Connected System for Field Service",
+    short: "One Connected System for Field Service",
+    hook: ["Leads, jobs, and follow-up stay in one connected system.", "Work does not fall between separate tools."]
+  },
+  {
+    when: (text2) => /client families/.test(text2) || /daily operations/.test(text2),
+    long: "Daily Jobs and Customers in One Desk",
+    short: "Daily Jobs and Customers in One Desk",
+    hook: ["Jobs and the customers you serve stay in one desk.", "The office sees the same work the field sees."]
+  },
+  {
+    when: (text2) => /\bstatic site\b/.test(text2) && !/static website/.test(text2),
+    long: "One System for the Site and the Jobs",
+    short: "One System for the Site and the Jobs",
+    hook: ["The site and the jobs run in one system.", "Leads do not die on a page that cannot reply."]
+  },
+  {
+    when: (text2) => /job wizard/.test(text2) || /plan tiers/.test(text2) || /job spec/.test(text2),
+    long: "A Clear Brief for the Next Short",
+    short: "A Clear Brief for the Next Short",
+    hook: ["The next Short starts from a brief, not a blank page.", "The plan and the job stay on one path."]
+  },
+  {
+    when: (text2) => /multiple tabs/.test(text2) || /library, jobs/.test(text2),
+    long: "Peaks, Jobs, and Channels in One Creator Hub",
+    short: "Peaks, Jobs, and Channels in One Hub",
+    hook: ["Peaks, jobs, and channels stay in one creator hub.", "You stop keeping a tab open for each step."]
+  },
+  {
+    when: (text2) => /watching in real time/.test(text2) || /watching in real-time/.test(text2) || /guess which clips/.test(text2),
+    long: "See What Viewers Are Watching Live",
+    short: "See What Viewers Are Watching Live",
+    hook: ["See what viewers are watching while you are still live.", "Post that moment instead of guessing later."]
+  },
+  {
+    when: (text2) => /audience loves/.test(text2) || /clips your audience/.test(text2),
+    long: "Find the Live Moments Viewers Love",
+    short: "See Which Live Moments Get Rewatched",
+    hook: ["See which live moments people watch again.", "Those are the clips worth posting."]
+  },
+  {
+    when: (text2) => /unforgettable peak/.test(text2) || /capture peak moments live/.test(text2) || /capture those unforgettable/.test(text2),
+    long: "Catch the Peak While You Are Live",
+    short: "Catch the Peak While You Are Live",
+    hook: ["Catch the peak moment while the stream is still live.", "Turn that moment into something people can share."]
+  },
+  {
+    when: (text2) => /live viewer engagement/.test(text2) || /auraflux makes it easy/.test(text2),
+    long: "Turn Live Engagement Into a Short",
+    short: "Turn Live Engagement Into a Short",
+    hook: ["Live engagement becomes a Short people can share.", "You do not wait until the stream is over to start."]
+  },
+  {
+    when: (text2) => /editing takes forever/.test(text2) || /miss those peak/.test(text2) || /audience hooked/.test(text2),
+    long: "Share the Peak Before the Edit Drags On",
+    short: "Share the Peak Before Editing Drags",
+    hook: ["Share the peak before a long edit gets in the way.", "The moment is still the moment people came for."]
+  },
+  {
+    when: (text2) => /viral shorts/.test(text2) || /live streams/.test(text2) && /shorts/.test(text2),
+    long: "Turn Live Streams Into Shorts You Can Post",
+    short: "Turn a Live Stream Into a Postable Short",
+    hook: ["The best minutes of a live stream become a Short you can post.", "You are not hunting through the whole recording."]
+  }
+];
+function youtubeBrandName(brandUrl) {
+  const host = brandUrl.toLowerCase();
+  if (host.includes("businessrocket")) return "Business Rocket";
+  if (host.includes("auraflux")) return "AuraFlux";
+  if (host.includes("pavilion") || host.includes("onpavilion")) return "Pavilion";
+  return "";
+}
+function titled(core, brand, format) {
+  const clean2 = core.replace(/\s+/g, " ").trim();
+  if (format === "short" || !brand) return fitYoutubeTitle(clean2);
+  const full = `${clean2} | ${brand}`;
+  return full.length <= YOUTUBE_TITLE_MAX ? full : fitYoutubeTitle(clean2);
+}
+function fallbackOffers(brand) {
+  const row2 = (long, short, hook) => ({
+    when: () => true,
+    long,
+    short,
+    hook
+  });
+  if (brand === "Business Rocket") {
+    return [
+      row2("Field Service Software That Keeps Jobs Moving", "Software That Keeps Field Jobs Moving", [
+        "Quotes, jobs, and follow-up stay in one system.",
+        "The crew and the office see the same work."
+      ]),
+      row2("One Desk for Quotes, Jobs, and Follow-Up", "Quotes, Jobs, and Follow-Up Together", [
+        "Quotes, jobs, and follow-up share one desk.",
+        "Nothing waits in a tool the crew does not open."
+      ])
+    ];
+  }
+  if (brand === "AuraFlux") {
+    return [
+      row2("Post the Best Minute of a Live Stream", "Post the Best Minute of a Live Stream", [
+        "The best minute of a live stream is ready to post.",
+        "You do not scrub the whole recording to find it."
+      ]),
+      row2("A Shorter Cut of the Live Stream", "A Shorter Cut of What Just Went Live", [
+        "A shorter cut of the live stream is ready to share.",
+        "The moment people stayed for is the moment you post."
+      ])
+    ];
+  }
+  return [
+    row2("One Place for the School Week", "One Place for the School Week", [
+      "The school week stays in one place for parents.",
+      "Dates, payments, and updates are on the same page."
+    ]),
+    row2("School News and Payments Together", "School News and Payments Together", [
+      "School news and payments stay together.",
+      "Parents see what is next without another login."
+    ])
+  ];
+}
+function viewerTitle(spoken, format, brand, context) {
+  const text2 = spoken.toLowerCase();
+  const pool = [...VIEWER_OFFERS.filter((offer) => offer.when(text2)), ...fallbackOffers(brand)];
+  for (const offer of pool) {
+    const cores = format === "short" ? [offer.short, offer.long] : [offer.long, offer.short];
+    for (const core of cores) {
+      const title = titled(core, brand, format);
+      if (!youtubeTitleBlocked(title, context)) return { title, hook: offer.hook };
+    }
+  }
+  const lastResorts = [
+    "A Walkthrough Worth Watching",
+    "Parents See the Week in One Place",
+    "Payments and Dates on One Page",
+    "The Week Without Another Login",
+    "Dates and Payments on One Page",
+    "See the Week Before It Starts"
+  ];
+  for (const core of lastResorts) {
+    const title = titled(core, brand, format);
+    if (!youtubeTitleBlocked(title, context)) {
+      return {
+        title,
+        hook: ["Here is the walkthrough.", "The work is on one page."]
+      };
+    }
+  }
+  const spare = titled("See What Is Due This Week", brand, format);
+  return {
+    title: spare,
+    hook: ["Here is the walkthrough.", "The work is on one page."]
+  };
+}
+function replaceYoutubeDescriptionHook(description, hook1, hook2) {
+  const lines = description.replace(/\r\n/g, "\n").split("\n");
+  const prose = [];
+  const kept = [];
+  let pastProse = false;
+  for (const line of lines) {
+    const trim = line.trim();
+    const structural = /^\d+:\d{2}\s+\S/.test(trim) || /^https?:\/\//.test(trim) || /^get the details at /i.test(trim) || /^#\S/.test(trim);
+    if (structural) pastProse = true;
+    if (pastProse) kept.push(line);
+    else prose.push(line);
+  }
+  const rest = scriptSentences(prose.join(" ").trim()).slice(2).join(" ");
+  const parts = [hook1, hook2];
+  if (rest) parts.push("", rest);
+  const tail = kept.join("\n").trim();
+  if (tail) parts.push("", tail);
+  return parts.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function draftYoutubeSeo(input) {
+  const categoryId = youtubeCategoryId(input.categoryId);
+  const format = input.format === "short" || input.format === "reel" ? "short" : "video";
+  const topic = (input.topic || "").trim();
+  const brief = (input.brief || "").trim();
+  const context = {
+    topic,
+    brief,
+    queuedTitles: input.avoidTitles
+  };
+  const supplied = (input.title || "").trim();
+  const fitted = supplied ? fitYoutubeTitle(supplied) : "";
+  const usable = Boolean(fitted) && !youtubeTitleBlocked(fitted, context);
+  const spoken = (input.voiceover || "").trim() || (input.caption || "").trim();
+  const picked = usable ? null : viewerTitle(spoken, format, youtubeBrandName(input.brandUrl), context);
+  const title = picked ? picked.title : fitted;
+  const script = (input.voiceover || input.caption || "").trim();
+  const chapters = format === "short" ? null : youtubeChapterLines(script, input.durationSeconds || 0);
+  const base = youtubeDescriptionDraft({
+    caption: input.caption || "",
+    topic: "",
+    voiceover: input.voiceover || "",
+    brandUrl: input.brandUrl,
+    chapters
+  });
+  const description = picked ? replaceYoutubeDescriptionHook(base, picked.hook[0], picked.hook[1]) : base;
+  return { title, description, categoryId };
+}
+function youtubeDescriptionDraft(input) {
+  const brandUrl = input.brandUrl.trim();
+  const existing = input.caption.trim();
+  const source = input.voiceover.trim() || existing;
+  const lines = scriptSentences(source);
+  const hook1 = lines[0] || input.topic.trim() || "See the site, the portal, and the staff desk.";
+  const hook2 = lines[1] || "The walkthrough covers the marketing site, the customer portal, and the staff desk.";
+  const cta = `Get the details at ${brandUrl}`;
+  if (!existing) {
+    return [hook1, hook2, "", brandUrl, ...input.chapters ? ["", ...input.chapters] : [], "", cta].join("\n");
+  }
+  const parts = [existing];
+  if (brandUrl && !existing.includes(brandUrl)) parts.push("", brandUrl);
+  if (input.chapters && !/[0-9]+:[0-9]{2}/.test(existing)) parts.push("", ...input.chapters);
+  if (!existing.toLowerCase().includes("get the details")) parts.push("", cta);
+  return parts.join("\n");
+}
+function youtubeSeoFromAiMeta(aiMeta) {
+  if (!aiMeta || typeof aiMeta !== "object") return {};
+  const draft = aiMeta.post && typeof aiMeta.post === "object" ? aiMeta.post : null;
+  const tags = Array.isArray(draft == null ? void 0 : draft.hashtags) ? draft.hashtags.map((tag) => String(tag)) : [];
+  const cover = typeof aiMeta.coverUrl === "string" ? aiMeta.coverUrl.trim() : "";
+  const categoryId = typeof aiMeta.youtubeCategoryId === "string" ? aiMeta.youtubeCategoryId.trim() : "";
+  return __spreadValues(__spreadValues(__spreadValues({}, tags.length ? { tags } : {}), categoryId ? { categoryId } : {}), cover.startsWith("https://") ? { thumbnailUrl: cover } : {});
+}
+function validateSocialPost(post) {
+  var _a, _b;
+  const rule = SOCIAL_CHANNEL_RULES[post.channel];
+  if (!rule) return [`Unknown channel ${String(post.channel)}.`];
+  const problems = [];
+  const images = (_a = post.imageUrls) != null ? _a : [];
+  const video = ((_b = post.videoUrl) == null ? void 0 : _b.trim()) || "";
+  if (!rule.available) problems.push(`${rule.label} publishing is not available yet.`);
+  if (!rule.formats.includes(post.format)) {
+    problems.push(`${rule.label} does not support ${post.format} posts. Use ${rule.formats.join(", ")}.`);
+  }
+  if (post.caption.length > rule.captionMax) {
+    problems.push(`${rule.label} captions are limited to ${rule.captionMax} characters.`);
+  }
+  const coverBesideVideo = rule.media === "video" && Boolean(video);
+  if (!coverBesideVideo && images.length > rule.maxImages) {
+    problems.push(
+      rule.maxImages === 0 ? `${rule.label} posts take a video, not images.` : `${rule.label} takes at most ${rule.maxImages} image${rule.maxImages === 1 ? "" : "s"}.`
+    );
+  }
+  for (const url of [...images, ...video ? [video] : [], ...post.linkUrl ? [post.linkUrl] : []]) {
+    if (!isHttpsUrl(url)) problems.push(`${url} is not a public https URL.`);
+  }
+  if (rule.media === "video" && !video) problems.push(`${rule.label} needs a video.`);
+  if (rule.media === "image_or_video" && !video && images.length === 0) {
+    problems.push(`${rule.label} needs an image or a video.`);
+  }
+  if (post.format === "carousel" && images.length < 2) problems.push("A carousel needs at least 2 images.");
+  if (post.format === "reel" && !video) problems.push("A reel needs a video.");
+  if (post.format === "story" && images.length + (video ? 1 : 0) !== 1) {
+    problems.push("A story takes exactly one image or one video.");
+  }
+  if (post.channel === "instagram" && video && post.format !== "reel" && post.format !== "story") {
+    problems.push("Instagram videos post as a reel or a story.");
+  }
+  if (post.channel === "youtube" && !youtubeTitle(post)) problems.push("YouTube needs a title.");
+  if (post.channel === "youtube" && post.title) {
+    const reason = youtubeTitleBlocked(post.title, {
+      topic: post.topic,
+      brief: post.brief,
+      queuedTitles: post.queuedTitles
+    });
+    if (reason) problems.push(reason);
+  }
+  if (post.channel === "youtube" && !post.caption.trim()) problems.push("YouTube needs a description.");
+  if (post.channel === "youtube" && post.format !== "short" && post.format !== "reel" && !post.thumbnailUrl) {
+    problems.push("YouTube needs a thumbnail.");
+  }
+  if (post.channel === "youtube" && post.thumbnailUrl && !isHttpsUrl(post.thumbnailUrl)) {
+    problems.push("YouTube thumbnail must be a public https URL.");
+  }
+  if (post.channel === "google_business" && !post.caption.trim()) {
+    problems.push("Google Business Profile posts need text.");
+  }
+  if (post.channel === "facebook" && !post.caption.trim() && images.length === 0 && !post.linkUrl) {
+    problems.push("Facebook posts need text, a link, or an image.");
+  }
+  if (post.channel === "linkedin" && !post.caption.trim()) problems.push("LinkedIn posts need text.");
+  if (post.visibility === "private" && !rule.supportsPrivate) {
+    problems.push(`${rule.label} has no private posts. Publish publicly and delete it afterwards.`);
+  }
+  return problems;
+}
+var DEMO_SOCIAL_WORKSPACES = ["fieldlane", "cedar-grove", "riverside", "northline"];
+var UNPUBLISHED_SOCIAL_WORKSPACES = ["riverside", "northline"];
+function isDemoSocialWorkspace(workspaceId) {
+  const key = String(workspaceId || "").trim().toLowerCase();
+  if (!key) return false;
+  return DEMO_SOCIAL_WORKSPACES.includes(key) || key.startsWith("demo-") || key.startsWith("hskrg-test");
+}
+var SOCIAL_MAX_ATTEMPTS = 3;
+var RETRY_DELAYS_MINUTES = [10, 30, 90];
+function socialRetryDelayMinutes(attempts, retryable) {
+  var _a;
+  if (!retryable || attempts >= SOCIAL_MAX_ATTEMPTS) return null;
+  return (_a = RETRY_DELAYS_MINUTES[Math.max(0, attempts - 1)]) != null ? _a : RETRY_DELAYS_MINUTES[RETRY_DELAYS_MINUTES.length - 1];
+}
+function withSocialUtm(url, opts) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch (e) {
+    return url;
+  }
+  u.searchParams.set("utm_source", opts.channel);
+  u.searchParams.set("utm_medium", "social");
+  u.searchParams.set("utm_campaign", opts.campaign);
+  if (opts.content) u.searchParams.set("utm_content", opts.content);
+  return u.toString();
+}
+
+// src/video-stats.ts
+var LABELS = {
+  youtube: "YouTube",
+  instagram: "Instagram",
+  tiktok: "TikTok"
+};
+var ZEROS = { views: 0, likes: 0, comments: 0, shares: 0 };
+function count(value) {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+var PAGE_ROUTE_TITLES = new Set(pageRouteCapabilityTitles().map((title) => title.toLowerCase()));
+function isHiddenAnalyticsPost(text2) {
+  const t = String(text2 || "").replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  if (/test post/i.test(t)) return true;
+  if (/app review api test/i.test(t)) return true;
+  if (/safe to ignore or delete/i.test(t) && /instagram_content_publish/i.test(t)) return true;
+  if (PAGE_ROUTE_TITLES.has(t.toLowerCase())) return true;
+  return false;
+}
+function isGonePostError(message) {
+  const text2 = String(message || "");
+  return /Unsupported get request/i.test(text2) || /Object with ID\s+'[^']+'\s+does not exist/i.test(text2) || /does not exist(?:,|\.|$)/i.test(text2) || /cannot be loaded due to missing permissions/i.test(text2) || /This post is no longer available/i.test(text2);
+}
+function plainError(status, body) {
+  var _a, _b;
+  const clipped = body.replace(/Bearer\s+\S+/gi, "").slice(0, 180);
+  let msg = "";
+  try {
+    const json = JSON.parse(body);
+    msg = typeof json.error === "object" && (((_a = json.error) == null ? void 0 : _a.error_user_msg) || ((_b = json.error) == null ? void 0 : _b.message)) || (typeof json.error === "string" ? json.error : "") || json.message || "";
+    msg = String(msg || "");
+  } catch (e) {
+  }
+  const combined = `${msg} ${clipped}`;
+  if (isGonePostError(combined)) {
+    return "This post is no longer available";
+  }
+  if (/#\s*10\b|does not have permission|permission for this action|OAuthException/i.test(combined)) {
+    return "Instagram video stats aren't available for this account";
+  }
+  if (msg) return msg.slice(0, 180);
+  return clipped.trim() || `Stats request failed (${status}).`;
+}
+function row(input, extra = {}) {
+  var _a;
+  const name = ((_a = input.label) == null ? void 0 : _a.trim()) || input.externalId;
+  return __spreadValues(__spreadValues({
+    network: LABELS[input.network],
+    externalId: input.externalId,
+    name
+  }, ZEROS), extra);
+}
+async function readOne(input, fetchImpl) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const token = ((_a = input.accessToken) == null ? void 0 : _a.trim()) || "";
+  if (!token) return row(input, { error: `${LABELS[input.network]} is not connected.` });
+  const id = encodeURIComponent(input.externalId);
+  try {
+    if (input.network === "youtube") {
+      const res2 = await fetchImpl(
+        `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const text3 = await res2.text();
+      if (!res2.ok) return row(input, { error: plainError(res2.status, text3) });
+      const data2 = JSON.parse(text3);
+      const stats = (_c = (_b = data2.items) == null ? void 0 : _b[0]) == null ? void 0 : _c.statistics;
+      if (!stats) return row(input, { error: "YouTube returned no statistics for this video." });
+      return row(input, {
+        views: count(stats.viewCount),
+        likes: count(stats.likeCount),
+        comments: count(stats.commentCount),
+        shares: 0
+      });
+    }
+    if (input.network === "instagram") {
+      const res2 = await fetchImpl(
+        `https://graph.facebook.com/${META_GRAPH_VERSION}/${id}/insights?metric=views,likes,comments,shares`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const text3 = await res2.text();
+      if (!res2.ok) return row(input, { error: plainError(res2.status, text3) });
+      const data2 = JSON.parse(text3);
+      const metrics = new Map((data2.data || []).map((m) => {
+        var _a2, _b2;
+        return [m.name, count((_b2 = (_a2 = m.values) == null ? void 0 : _a2[0]) == null ? void 0 : _b2.value)];
+      }));
+      if (!metrics.size) return row(input, { error: "Instagram returned no insights for this video." });
+      return row(input, {
+        views: (_d = metrics.get("views")) != null ? _d : 0,
+        likes: (_e = metrics.get("likes")) != null ? _e : 0,
+        comments: (_f = metrics.get("comments")) != null ? _f : 0,
+        shares: (_g = metrics.get("shares")) != null ? _g : 0
+      });
+    }
+    const res = await fetchImpl(
+      "https://open.tiktokapis.com/v2/video/query/?fields=id,view_count,like_count,comment_count,share_count",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ filters: { video_ids: [input.externalId] } })
+      }
+    );
+    const text2 = await res.text();
+    if (!res.ok) return row(input, { error: plainError(res.status, text2) });
+    const data = JSON.parse(text2);
+    if (((_h = data.error) == null ? void 0 : _h.message) && data.error.code && data.error.code !== "ok") {
+      return row(input, { error: String(data.error.message).slice(0, 180) });
+    }
+    const video = (_j = (_i = data.data) == null ? void 0 : _i.videos) == null ? void 0 : _j[0];
+    if (!video) return row(input, { error: "TikTok returned no video query result." });
+    return row(input, {
+      views: count(video.view_count),
+      likes: count(video.like_count),
+      comments: count(video.comment_count),
+      shares: count(video.share_count)
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Stats request failed.";
+    return row(input, { error: message.replace(/Bearer\s+\S+/gi, "").slice(0, 180) || "Stats request failed." });
+  }
+}
+async function readPerVideoStats(input) {
+  var _a;
+  if (input.demo || isDemoSocialWorkspace(input.workspaceId)) {
+    return { videos: [], error: "Demo sessions do not load live stats." };
+  }
+  const fetchImpl = (_a = input.fetchImpl) != null ? _a : fetch;
+  const videos = [];
+  for (const video of input.videos) {
+    if (video.network !== "youtube" && video.network !== "instagram" && video.network !== "tiktok") continue;
+    if (!video.externalId.trim()) continue;
+    if (isHiddenAnalyticsPost(video.label)) continue;
+    const row2 = await readOne(video, fetchImpl);
+    if (isGonePostError(row2.error) || isHiddenAnalyticsPost(row2.name)) continue;
+    videos.push(row2);
+  }
+  return { videos };
+}
+
+// src/oauth-state.ts
+var import_node_crypto = require("crypto");
+var OAUTH_STATE_TTL_MS = 15 * 60 * 1e3;
+function safeReturnPath(raw, fallback = "/staff") {
+  const path = typeof raw === "string" ? raw.trim() : "";
+  if (!path.startsWith("/") || path.startsWith("//")) return fallback;
+  const lower = path.toLowerCase();
+  if (lower.includes("\\") || lower.includes("://") || lower.includes("%5c") || lower.includes("%2f%2f")) return fallback;
+  if (path.includes("\n") || path.includes("\r")) return fallback;
+  return path;
+}
+function signState(payload, secret, now = Date.now(), ttlMs = OAUTH_STATE_TTL_MS) {
+  const key = secret.trim();
+  if (!key) throw new Error("OAuth state secret is not set.");
+  const body = __spreadProps(__spreadValues({}, payload), { exp: now + ttlMs });
+  const data = Buffer.from(JSON.stringify(body)).toString("base64url");
+  const sig = (0, import_node_crypto.createHmac)("sha256", key).update(data).digest("base64url");
+  return `${data}.${sig}`;
+}
+function verifyState(token, secret, now = Date.now()) {
+  const key = secret.trim();
+  if (!token || !key || !token.includes(".")) return null;
+  const dot = token.indexOf(".");
+  const data = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!data || !sig || sig.includes(".")) return null;
+  const expected = (0, import_node_crypto.createHmac)("sha256", key).update(data).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !(0, import_node_crypto.timingSafeEqual)(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    if (typeof parsed.exp !== "number" || parsed.exp < now) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ../contracts/dist/chunk-N3ETBM74.js
+var __defProp2 = Object.defineProperty;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues2 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
+    }
+  return a;
+};
+
+// ../contracts/dist/index.js
+var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY.catalog,
+      PROGRAM_MODULE_CAPABILITY.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
+  }
+};
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_GROUPS = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL = MODULE_PRODUCTS;
+var PAVILION2 = ["pavilion"];
+var PAVILION_BR = ["pavilion", "businessrocket"];
+var BR = ["businessrocket"];
+var AF = ["auraflux"];
+var MODULE_DEFINITIONS = [
+  ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION2, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION2, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION2, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION2, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION2, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION2, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION2, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION2, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION2, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION2, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION2, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION2, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION2, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+];
+function defaultSurfaces(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG = MODULE_DEFINITIONS.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO = {
+  id: "pavilion-demo",
+  label: "Pavilion demo (Riverside)",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("businessrocket") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("auraflux") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS = [
+  MODULE_PRESET_CEDAR_GROVE,
+  MODULE_PRESET_FIELDLANE
+];
+var FLIPPA_MARKETPLACE_PRESETS = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE,
+  MODULE_PRESET_FLIPPA_TRADES_OS,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP,
+  MODULE_PRESET_FLIPPA_PROGRAMS,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER,
+  MODULE_PRESET_FLIPPA_RETAIL,
+  MODULE_PRESET_FLIPPA_FUNDRAISING,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL
+];
+var MODULE_PRESETS = [
+  MODULE_PRESET_PAVILION_DEMO,
+  MODULE_PRESET_PAVILION_CUSTOMER,
+  MODULE_PRESET_DEDICATED_SCHOOL,
+  MODULE_PRESET_BR_STARTER,
+  MODULE_PRESET_AF_STARTER,
+  ...FLIPPA_MARKETPLACE_PRESETS,
+  ...LISTING_BASELINE_PRESETS
+];
+var productSet = new Set(MODULE_PRODUCTS);
+var moduleSet = new Set(PRODUCT_MODULE_IDS);
+var groupSet = new Set(MODULE_GROUPS);
+var GSC_STALE_DAYS = 4;
+var GA4_STALE_DAYS = 2;
+var ADS_STALE_DAYS = 2;
+function def(label, unit, direction, desk, source, staleDays, window) {
+  return { label, unit, direction, desk, source, staleDays, window };
+}
+var KPI_METRICS = {
+  "seo.health_open": def("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS, "snapshot"),
+  "seo.organic_clicks": def("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_impressions": def("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_sessions": def("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.posts_published": def("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "outbound.replies": def("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS = {
+  "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.users_week7": def("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.avg_engagement_sec": def("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.engagement_rate": def("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.scroll90_pct": def("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.cta_clicks": def("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.conversions": def("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.gsc_clicks": def("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_impressions": def("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_avg_position": def("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.posts_published_day": def("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.clicks": def("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversions": def("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.impressions": def("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.daily_budget": def("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.pacing_pct": def("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.ctr": def("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpc": def("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpm": def("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_rate": def("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpa": def("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_value": def("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.roas": def("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.frequency": def("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.reach": def("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.spend_week7": def("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.clicks_week7": def("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.conversions_week7": def("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.meta_spend_week7": def("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_clicks_week7": def("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_leads_week7": def("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "nurture.sends_day": def("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_unique_week7": def("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_engagements_week7": def("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_views_prior": def("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_unique_prior": def("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_engagements_prior": def("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_reach_week7": def("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_reach_prior": def("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_media": def("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_engagement": def("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "social_desk.scheduled": def("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+};
+var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
+var METRIC_IDS = Object.keys(METRICS);
+var BANNED_MARKETING_PHRASES = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
+var BR_DEMO_URL = "https://homeservicesportal.com";
+var PAV_DEMO_URL = "https://communityboardhq.com";
+var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
+var PAV_DEMO_LINE = `Here's an example of what your new website could look like: ${PAV_DEMO_URL}`;
+var BR_COLD_BODY = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+
+Reply yes to this email and I will open your free seat this week. No links to click.`;
+var AF_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+
+Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OUTBOUND_COLD_STARTERS = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-peaks-trial",
+      label: "Free 30-day Peaks seat (design partner)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY
+        },
+        {
+          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+
+Reply yes and I will turn it on. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE = `Hey {{first_name|there}},
+
+I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
+var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES = [
+  ...NOVA_PROSPECT_COUNTIES,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var ENTERPRISE_ROLES = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  }
+});
+var BUFFER_LABEL = "Buffer";
+var NATIVE_AUTO_LABEL = "Native auto-publish";
+var CHANNEL_OFF_LABEL = "Off";
+var PAVILION_GBP_OFF_LABEL = "Off (awaiting Google verification)";
+var NOT_MANAGED_LABEL = "Not managed";
+function staffSurfaceOrg(workspaceId) {
+  const id = String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
+  if (id === "fcw" || id.includes("flooringclearance") || id.includes("flooring-clearance")) return "fcw";
+  if (id === "cfjc" || id.includes("cashforjunk") || id.includes("cash-for-junk")) return "cfjc";
+  if (id === "auraflux" || id === "af") return "auraflux";
+  if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
+  if (id === "rob-referrals" || id === "robreferrals") return "rob-referrals";
+  if (id === "pavilion" || id === "op") return "pavilion";
+  return "pavilion";
+}
+var BUFFER_CUTOVER_DEFAULTS = {
+  businessrocket: { tiktok: true, google_business: true },
+  cfjc: { google_business: true },
+  pavilion: { tiktok: true },
+  auraflux: { tiktok: true, google_business: true },
+  "rob-referrals": { tiktok: true },
+  fcw: {}
+};
+function bufferReady(state) {
+  return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
+}
+var NATIVE_CHANNELS = /* @__PURE__ */ new Set(["facebook", "instagram", "linkedin", "youtube"]);
+function surface(mode, label, canConnect = false) {
+  return {
+    mode,
+    label,
+    applicable: mode === "buffer" || mode === "native",
+    buffer: mode === "buffer",
+    native: mode === "native",
+    byHand: false,
+    canConnect
+  };
+}
+var KNOWN_BUFFER_WORKSPACES = /* @__PURE__ */ new Set([
+  "businessrocket",
+  "br",
+  "business-rocket",
+  "cfjc",
+  "cashforjunkcarscalgary",
+  "pavilion",
+  "op",
+  "auraflux",
+  "af",
+  "rob-referrals",
+  "robreferrals"
+]);
+function isKnownBufferWorkspace(workspaceId) {
+  return KNOWN_BUFFER_WORKSPACES.has(String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase());
+}
+function bufferOn(workspaceId, org, channel2, buffer) {
+  var _a;
+  if (buffer && typeof buffer.cutover === "boolean") return bufferReady(buffer);
+  if (!isKnownBufferWorkspace(workspaceId)) return false;
+  return ((_a = BUFFER_CUTOVER_DEFAULTS[org]) == null ? void 0 : _a[channel2]) === true;
+}
+function channelSurface(workspaceId, channel2, buffer) {
+  const org = staffSurfaceOrg(workspaceId);
+  const ch = String(channel2 || "").trim().toLowerCase();
+  if (ch === "google_business" || ch === "gbp") {
+    if (org === "fcw") return surface("not_managed", NOT_MANAGED_LABEL);
+    if (org === "pavilion" && isKnownBufferWorkspace(workspaceId) && !(buffer && bufferReady(buffer))) {
+      return surface("off", PAVILION_GBP_OFF_LABEL);
+    }
+    return bufferOn(workspaceId, org, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+  }
+  if (ch === "tiktok") {
+    return bufferOn(workspaceId, org, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+  }
+  if (NATIVE_CHANNELS.has(ch)) return surface("native", NATIVE_AUTO_LABEL, true);
+  return surface("off", CHANNEL_OFF_LABEL);
+}
+
+// src/grok-approver.ts
+var GROK_APPROVER = "grok-bot";
+var GROK_BRANDS = ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
+var GROK_WEEKLY_CAP = {
+  facebook: 3,
+  instagram: 3,
+  linkedin: 3,
+  tiktok: 3,
+  youtube: 4,
+  google_business: 2
+};
+var YOUTUBE_SHORT_CAP = 3;
+var YOUTUBE_LONG_CAP = 1;
+var OCCUPIES = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
+var SHORT_CHANNELS = /* @__PURE__ */ new Set(["instagram", "tiktok", "youtube"]);
+function nyParts(iso3) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date(iso3));
+  const pick2 = (type) => {
+    var _a;
+    return Number(((_a = parts.find((part) => part.type === type)) == null ? void 0 : _a.value) || 0);
+  };
+  return { year: pick2("year"), month: pick2("month"), day: pick2("day") };
+}
+function grokIsoWeek(iso3) {
+  const { year, month, day } = nyParts(iso3);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const weekday = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - weekday);
+  const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((date.getTime() - start.getTime()) / 864e5 + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+function grokDayKey(iso3) {
+  const { year, month, day } = nyParts(iso3);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+function differenceHash(gray, width, height) {
+  if (width < 9 || height < 8 || gray.length < width * height) return "";
+  let bits = "";
+  const cellW = Math.floor(width / 9);
+  const cellH = Math.floor(height / 8);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const left = gray[y * cellH * width + x * cellW] || 0;
+      const right = gray[y * cellH * width + (x + 1) * cellW] || 0;
+      bits += left > right ? "1" : "0";
+    }
+  }
+  return bits;
+}
+function grokBrandForWorkspace(workspaceId) {
+  const id = workspaceId.toLowerCase();
+  if (id === "pavilion" || id === "auraflux") return id;
+  if (id.includes("flooring") || id === "fcw") return "fcw";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk")) return "cfjc";
+  return "businessrocket";
+}
+function grokByHand(brand, channel) {
+  const surface2 = channelSurface(brand, channel);
+  if (surface2.mode === "not_managed") return { byHand: false, error: "Google Business is not used for this brand." };
+  if (surface2.mode === "off") return { byHand: false, error: `${channel === "google_business" ? "Google Business" : "TikTok"} is off for this brand (${surface2.label}).` };
+  return { byHand: false };
+}
+function occupies(row2) {
+  return OCCUPIES.has(row2.status);
+}
+function isShort(row2) {
+  return row2.format === "short" || row2.format === "reel";
+}
+function mediaKey(value) {
+  return (value || "").split("?")[0].trim();
+}
+function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new Date()).toISOString()) {
+  const others = queue.filter((row2) => row2.id !== candidate.id && row2.status !== "cancelled" && row2.status !== "removed");
+  const week = grokIsoWeek(candidate.scheduledAt);
+  const day = grokDayKey(candidate.scheduledAt);
+  const sameChannel = others.filter((row2) => row2.channel === candidate.channel && occupies(row2));
+  const weekRows = sameChannel.filter((row2) => grokIsoWeek(row2.scheduledAt) === week);
+  const dayTaken = sameChannel.some((row2) => grokDayKey(row2.scheduledAt) === day);
+  let cap = GROK_WEEKLY_CAP[candidate.channel];
+  if (candidate.channel === "youtube") {
+    const shorts = weekRows.filter(isShort).length + (isShort(candidate) ? 1 : 0);
+    const longs = weekRows.filter((row2) => !isShort(row2)).length + (isShort(candidate) ? 0 : 1);
+    if (isShort(candidate) && shorts > YOUTUBE_SHORT_CAP) cap = YOUTUBE_SHORT_CAP - 1;
+    if (!isShort(candidate) && longs > YOUTUBE_LONG_CAP) cap = YOUTUBE_LONG_CAP - 1;
+  }
+  const weekUsed = weekRows.length;
+  const remaining = { week: Math.max(0, GROK_WEEKLY_CAP[candidate.channel] - weekUsed - 1), dayFree: !dayTaken };
+  const block = (note) => ({
+    ok: false,
+    approver: GROK_APPROVER,
+    reviewedAt,
+    note,
+    next: "block",
+    block: note,
+    remaining
+  });
+  const image = mediaKey(candidate.imageHash);
+  if (image && others.some((row2) => mediaKey(row2.imageHash) === image)) {
+    return block("This image was already used. An image can be used once per brand.");
+  }
+  const video = mediaKey(candidate.videoKey);
+  if (video && SHORT_CHANNELS.has(candidate.channel) && (isShort(candidate) || candidate.channel !== "youtube")) {
+    const prior = others.filter(
+      (row2) => mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
+    );
+    if (prior.some((row2) => row2.channel === candidate.channel)) {
+      return block("This video is already on this channel.");
+    }
+    if (prior.some((row2) => grokIsoWeek(row2.scheduledAt) !== week)) {
+      return block("This video can only be reused in the same week, on Instagram, TikTok, or YouTube Shorts.");
+    }
+  }
+  if (dayTaken) return block("That channel already has a post that day.");
+  if (weekUsed + 1 > cap) return block("That channel is at its weekly cap.");
+  const hand = grokByHand(candidate.brand, candidate.channel);
+  if (hand.error) return block(hand.error);
+  return {
+    ok: true,
+    approver: GROK_APPROVER,
+    reviewedAt,
+    note: "Approved to schedule.",
+    next: "schedule",
+    remaining
+  };
+}
+function planGrokPublish(review, opts) {
+  if (!opts.dryRun) {
+    return { dryRun: true, action: "blocked", published: false, reason: "Publishing requires dryRun in this planner." };
+  }
+  if (!review.ok) return { dryRun: true, action: "blocked", published: false, reason: review.block || review.note };
+  if (review.next === "by_hand") {
+    return { dryRun: true, action: "queued_by_hand", published: false, reason: review.note };
+  }
+  if (!opts.connected) {
+    return { dryRun: true, action: "blocked", published: false, reason: "The channel is not connected." };
+  }
+  return { dryRun: true, action: "would_publish", published: false, reason: "Dry run. The post would publish on its scheduled time." };
+}
+function fleetReportLines(counts) {
+  const lines = [
+    `Duplicates blocked: ${counts.duplicatesBlocked}`,
+    `Approvals by grok-bot: ${counts.grokApprovals}`,
+    `Auto-published: ${counts.autoPublished}`
+  ];
+  if (counts.buffer) {
+    lines.push(
+      `Buffer pending handoff: ${counts.buffer.pendingHandoff}`,
+      `Buffer queued: ${counts.buffer.queued}`,
+      `Buffer published: ${counts.buffer.published}`,
+      `Buffer failed: ${counts.buffer.failed}`
+    );
+  }
+  return lines;
+}
+var MAINWP_HOST = "staging2.businessrocket.ai";
+var POST_TYPES = /* @__PURE__ */ new Set(["post", "page"]);
+function planSeoApply(input) {
+  if (input.before === input.after) return { ok: false, error: "The fix does not change the page." };
+  if (input.surface === "next") {
+    return { ok: true, apply: "pull_request", revert: { restore: input.before } };
+  }
+  let host = "";
+  try {
+    host = new URL(input.host || "").hostname;
+  } catch (e) {
+    host = "";
+  }
+  if (host !== MAINWP_HOST) {
+    return { ok: false, error: "MainWP writes stay on staging2.businessrocket.ai." };
+  }
+  if (!POST_TYPES.has(input.postType || "")) {
+    return { ok: false, error: "MainWP posts/pages edit is only for posts and pages." };
+  }
+  return { ok: true, apply: "mainwp", revert: { restore: input.before } };
+}
+function defaultOutboundAuto() {
+  return { enabled: false };
+}
+function outboundAutoMayEnable(stats) {
+  if (stats.windowDays < 14) return { ok: false, reason: "Auto needs 14 days of sending history." };
+  if (!(stats.bounceRate < 0.02)) return { ok: false, reason: "Bounce rate must stay under 2%." };
+  if (!(stats.complaintRate < 1e-3)) return { ok: false, reason: "Complaint rate must stay under 0.1%." };
+  return { ok: true, reason: "Auto may be turned on." };
+}
+function reviewOutboundStep(input) {
+  if (input.reviewedBy !== GROK_APPROVER) {
+    return { maySend: false, approver: null, note: "This step needs a grok-bot review." };
+  }
+  if (input.replied) return { maySend: false, approver: GROK_APPROVER, note: "Replied contacts are not emailed again." };
+  if (input.deducedAddress) return { maySend: false, approver: GROK_APPROVER, note: "Deduced addresses are not used." };
+  if (/[—–]/.test(`${input.subject}
+${input.body}`)) {
+    return { maySend: false, approver: GROK_APPROVER, note: "Subjects and bodies cannot use em or en dashes." };
+  }
+  const letters = input.subject.replace(/[^A-Za-z]/g, "");
+  if (letters && letters === letters.toLowerCase()) {
+    return { maySend: false, approver: GROK_APPROVER, note: "The subject cannot be all lowercase." };
+  }
+  if (input.brand === "pavilion" && !input.usesBrandPostalAddress) {
+    return { maySend: false, approver: GROK_APPROVER, note: "Pavilion mail uses the PTO address only." };
+  }
+  if (!input.autoEnabled) return { maySend: false, approver: GROK_APPROVER, note: "Outbound Auto is off." };
+  const gate = outboundAutoMayEnable(input);
+  if (!gate.ok) return { maySend: false, approver: GROK_APPROVER, note: gate.reason };
+  return { maySend: true, approver: GROK_APPROVER, note: "Reviewed. Auto may send this step." };
+}
+
+// src/youtube-staff.ts
+var CHAPTER_LINE = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+(\S.*)$/;
+var PAIN_TITLE2 = /^(stop|tired of|are you|discover|demonstrate|showcase|educate|transform|see how|show how|difficulty|lack of|struggling|fragmented)\b/i;
+var DASH = /[—–]/;
+var THUMB_MAX_BYTES = 2 * 1024 * 1024;
+function clean(value) {
+  return value.replace(/\s+/g, " ").trim();
+}
+function norm2(value) {
+  return clean(value).toLowerCase().replace(/[.?!]+$/g, "");
+}
+function copiesBrief(text2, brief) {
+  const a = norm2(text2);
+  const b = norm2(brief);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.length >= 24 && (b.startsWith(a) || a.startsWith(b));
+}
+function findInternalName(text2) {
+  return findYoutubeInternalPageName(text2);
+}
+function hasInternalName(text2) {
+  return Boolean(findInternalName(text2));
+}
+function internalNameMessage(fieldLabel, matched) {
+  return `${fieldLabel} uses the internal page name "${matched}". Rewrite that phrase as what the viewer sees.`;
+}
+var PAVILION_ONLY = ["families", "family", "parents", "parent", "pto"];
+function findPavilionOnlyWord(text2) {
+  for (const word of PAVILION_ONLY) {
+    if (new RegExp(`\\b${word}\\b`, "i").test(text2)) return word;
+  }
+  return null;
+}
+function youtubeBrandKind(workspaceId) {
+  const id = String(workspaceId || "").toLowerCase();
+  if (!id) return "other";
+  if (id === "pavilion" || id.startsWith("pavilion") || id === "op") return "pavilion";
+  if (id === "br" || id === "businessrocket" || id.includes("businessrocket")) return "businessrocket";
+  if (id === "auraflux" || id.includes("auraflux") || id === "af") return "auraflux";
+  return "other";
+}
+function hasDash(text2) {
+  return DASH.test(text2);
+}
+function parseYoutubeDescription(text2) {
+  const chapters = [];
+  const prose = [];
+  let cta = "";
+  for (const raw of text2.replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (/^https:\/\//i.test(line)) continue;
+    const chapter = line.match(CHAPTER_LINE);
+    if ((chapter == null ? void 0 : chapter[1]) && chapter[2]) {
+      chapters.push({ at: chapter[1], label: chapter[2].trim() });
+      continue;
+    }
+    if (/^get the details at\b/i.test(line)) {
+      cta = line;
+      continue;
+    }
+    prose.push(line);
+  }
+  return {
+    hook: prose.slice(0, 2).join("\n"),
+    body: prose.slice(2).join("\n"),
+    cta,
+    chapters
+  };
+}
+function composeYoutubeDescription(parts) {
+  const blocks = [parts.hook.trim(), parts.body.trim(), parts.cta.trim()].filter(Boolean);
+  const chapters = parts.chapters.map((chapter) => `${chapter.at.trim()} ${chapter.label.trim()}`.trim()).filter((line) => line.length > 3);
+  return [...blocks, ...chapters].join("\n\n");
+}
+function stampToSeconds(at) {
+  const text2 = at.trim();
+  const hms = text2.match(/^(\d+):(\d{2}):(\d{2})$/);
+  if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+  const ms = text2.match(/^(\d{1,2}):(\d{2})$/);
+  if (!ms) return null;
+  return Number(ms[1]) * 60 + Number(ms[2]);
+}
+function chapterProblems(chapters, format, durationSeconds) {
+  var _a;
+  if (format === "short") {
+    return chapters.length ? "Shorts do not use chapters. Remove them, or switch this post to a video." : null;
+  }
+  const duration = durationSeconds && durationSeconds > 0 ? durationSeconds : 0;
+  if (!chapters.length) {
+    return duration >= 60 ? "Add at least 3 chapters, starting at 0:00." : null;
+  }
+  const times = [];
+  for (const chapter of chapters) {
+    if (!chapter.label.trim()) return "Each chapter needs a label.";
+    if (findInternalName(chapter.label)) {
+      return internalNameMessage("A chapter label", findInternalName(chapter.label));
+    }
+    if (hasDash(chapter.label)) return "Write chapter labels in plain words. Do not use a long dash.";
+    const at = stampToSeconds(chapter.at);
+    if (at === null) return "Use a timestamp like 0:00.";
+    times.push(at);
+  }
+  if (times[0] !== 0) return "The first chapter must be 0:00.";
+  for (let i = 1; i < times.length; i += 1) {
+    if (times[i] - times[i - 1] < 10) return "Leave at least 10 seconds between chapters.";
+  }
+  if (chapters.length < 3) return "Add at least 3 chapters, starting at 0:00.";
+  const last = (_a = times[times.length - 1]) != null ? _a : 0;
+  if (duration >= 60 && last > duration - 10) {
+    return "The last chapter must be at least 10 seconds before the video ends.";
+  }
+  return null;
+}
+function tagList(tags) {
+  const out = [];
+  for (const tag of tags) {
+    const text2 = tag.replace(/^#+/, "").trim();
+    if (text2 && !out.some((have) => have.toLowerCase() === text2.toLowerCase())) out.push(text2);
+  }
+  return out.slice(0, 15);
+}
+function youtubeStaffProblems(fields, context) {
+  const problems = [];
+  const title = clean(fields.title);
+  const brand = youtubeBrandKind(context.workspaceId);
+  if (!title) problems.push({ field: "title", message: "Add a title." });
+  else if (title.length > 70) problems.push({ field: "title", message: "Shorten the title to 70 characters or fewer." });
+  else if (/[.?!]$/.test(title)) {
+    problems.push({ field: "title", message: "End the title on a word, not a period or question mark." });
+  } else if (PAIN_TITLE2.test(title)) {
+    problems.push({
+      field: "title",
+      message: "Rewrite the title as a plain offer. Do not open with Stop, Tired of, Discover, or a pain phrase."
+    });
+  } else if (context.topic && copiesBrief(title, context.topic) || context.brief && copiesBrief(title, context.brief)) {
+    problems.push({ field: "title", message: "This title copies the topic. Write what the viewer gets instead." });
+  } else if (findInternalName(title)) {
+    problems.push({ field: "title", message: internalNameMessage("Title", findInternalName(title)) });
+  } else if (hasDash(title)) {
+    problems.push({ field: "title", message: "Write the title in plain sentences. Do not use a long dash." });
+  } else {
+    const blocked = youtubeTitleBlocked(title, context);
+    if (blocked) problems.push({ field: "title", message: blocked });
+  }
+  const hook = fields.hook.trim();
+  if (!hook) {
+    problems.push({ field: "hook", message: "Add a hook. The first two lines are what people read under the title." });
+  } else if (hasDash(hook)) {
+    problems.push({ field: "hook", message: "Write the hook in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(hook)) {
+    problems.push({ field: "hook", message: internalNameMessage("Hook", findInternalName(hook)) });
+  } else if (context.topic && copiesBrief(hook.split("\n")[0] || hook, context.topic) || context.brief && copiesBrief(hook.split("\n")[0] || hook, context.brief)) {
+    problems.push({ field: "hook", message: "The hook copies the topic. Say what the viewer gets." });
+  }
+  if (hasDash(fields.body)) {
+    problems.push({ field: "body", message: "Write the description in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(fields.body)) {
+    problems.push({ field: "body", message: internalNameMessage("Description", findInternalName(fields.body)) });
+  }
+  if (hasDash(fields.cta)) {
+    problems.push({ field: "cta", message: "Write the call to action in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(fields.cta)) {
+    problems.push({ field: "cta", message: internalNameMessage("Call to action", findInternalName(fields.cta)) });
+  }
+  if (brand === "businessrocket" || brand === "auraflux") {
+    for (const [field, value] of [
+      ["title", title],
+      ["hook", hook],
+      ["body", fields.body],
+      ["cta", fields.cta]
+    ]) {
+      const word = findPavilionOnlyWord(value);
+      if (!word) continue;
+      problems.push({
+        field,
+        message: `${field === "title" ? "Title" : field === "hook" ? "Hook" : field === "body" ? "Description" : "Call to action"} uses the Pavilion word "${word}". Rewrite it for ${brand === "businessrocket" ? "trades customers" : "creators"} (try customers, clients, or viewers).`
+      });
+      break;
+    }
+  }
+  const chapterMessage = chapterProblems(fields.chapters, fields.format, context.durationSeconds);
+  if (chapterMessage) problems.push({ field: "chapters", message: chapterMessage });
+  const tags = tagList(fields.tags);
+  if (!tags.length) problems.push({ field: "tags", message: "Add at least one tag." });
+  else if (tags.length > 15) problems.push({ field: "tags", message: "Use 15 tags or fewer." });
+  else if (tags.some((tag) => tag.length > 30)) {
+    problems.push({ field: "tags", message: "Each tag must be 30 characters or fewer." });
+  } else if (tags.some((tag) => hasInternalName(tag))) {
+    problems.push({ field: "tags", message: "A tag uses an internal page name. Write what the viewer would search." });
+  } else if (tags.some((tag) => hasDash(tag))) {
+    problems.push({ field: "tags", message: "Write tags in plain words. Do not use a long dash." });
+  }
+  const thumb = fields.thumbnailUrl.trim();
+  if (!thumb) {
+    problems.push({ field: "thumbnail", message: "Add a thumbnail. Pick a frame from the video or upload an image." });
+  } else if (!thumb.startsWith("https://")) {
+    problems.push({ field: "thumbnail", message: "The thumbnail must be a public https image." });
+  } else if ((fields.thumbnailBytes || 0) > THUMB_MAX_BYTES) {
+    problems.push({ field: "thumbnail", message: "The thumbnail must be under 2 MB." });
+  } else if (fields.thumbnailWidth && fields.thumbnailHeight && (fields.thumbnailWidth < 1280 || fields.thumbnailHeight < 720)) {
+    problems.push({ field: "thumbnail", message: "Use an image at least 1280 by 720 so it stays sharp on YouTube." });
+  }
+  if (fields.categoryId && !/^\d{1,2}$/.test(fields.categoryId.trim())) {
+    problems.push({ field: "category", message: "Pick a YouTube category." });
+  }
+  return problems;
+}
+function youtubeVoiceoverFromMeta(meta) {
+  const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
+  const visual = post && typeof post.visual === "object" && post.visual ? post.visual : null;
+  const board = visual && typeof visual.storyboard === "object" && visual.storyboard ? visual.storyboard : null;
+  const voice = board && typeof board.voiceover === "string" ? board.voiceover.trim() : "";
+  if (voice) return voice;
+  return meta && typeof meta.voiceover === "string" ? meta.voiceover.trim() : "";
+}
+function youtubeContextFromMeta(meta) {
+  const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
+  const topic = typeof (meta == null ? void 0 : meta.topic) === "string" && meta.topic || (post && typeof post.topic === "string" ? post.topic : "") || "";
+  const brief = typeof (meta == null ? void 0 : meta.brief) === "string" && meta.brief || (post && typeof post.brief === "string" ? post.brief : "") || "";
+  const ms = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
+  const seconds = meta && typeof meta.durationSeconds === "number" ? meta.durationSeconds : 0;
+  return {
+    topic: topic.trim(),
+    brief: brief.trim(),
+    durationSeconds: ms > 0 ? Math.round(ms / 1e3) : seconds > 0 ? Math.round(seconds) : 0
+  };
+}
+function tagsFromSpokenTitle(title) {
+  var _a;
+  const left = ((_a = title.split("|")[0]) == null ? void 0 : _a.trim()) || title;
+  const tags = tagList([left, ...left.split(/\s+/).filter((word) => word.length > 3 && !/^(with|from|your|this|that|into|and|the|for)$/i.test(word))]);
+  return tags.slice(0, 5);
+}
+function regenerateYoutubeField(field, input) {
+  const voiceover = input.voiceover.trim();
+  if (!voiceover) return { error: "This post has no voiceover to draft from." };
+  const format = input.format === "short" ? "short" : "video";
+  const duration = input.durationSeconds && input.durationSeconds >= 60 ? input.durationSeconds : format === "video" ? 90 : 0;
+  const drafted = draftYoutubeSeo({
+    voiceover,
+    format,
+    brandUrl: input.brandUrl,
+    topic: input.topic,
+    brief: input.brief,
+    avoidTitles: input.avoidTitles,
+    durationSeconds: duration,
+    title: ""
+  });
+  if (field === "title") {
+    if (!drafted.title) return { error: "Could not draft a title from the voiceover." };
+    return { title: drafted.title };
+  }
+  if (field === "hook") {
+    const hook = parseYoutubeDescription(drafted.description).hook.trim();
+    if (!hook) return { error: "Could not draft a hook from the voiceover." };
+    return { hook };
+  }
+  if (field === "tags") return { tags: tagsFromSpokenTitle(drafted.title) };
+  const lines = youtubeChapterLines(voiceover, duration);
+  if (!(lines == null ? void 0 : lines.length)) return { error: "This video is too short for chapters, or the voiceover has too little to split." };
+  const chapters = lines.map((line) => {
+    const match = line.match(CHAPTER_LINE);
+    return (match == null ? void 0 : match[1]) && match[2] ? { at: match[1], label: match[2].trim() } : null;
+  }).filter((chapter) => Boolean(chapter));
+  return { chapters };
+}
+function asChapters(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((row2) => {
+    if (!row2 || typeof row2 !== "object") return null;
+    const at = "at" in row2 && typeof row2.at === "string" ? row2.at : "";
+    const label = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
+    return at || label ? { at, label } : null;
+  }).filter((chapter) => Boolean(chapter));
+}
+function asTags(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((tag) => String(tag));
+}
+function readYoutubeStaffState(input) {
+  const meta = input.aiMeta || {};
+  const parsed = parseYoutubeDescription(input.caption || "");
+  const structured = typeof meta.youtubeHook === "string";
+  const post = meta.post && typeof meta.post === "object" ? meta.post : null;
+  const tags = asTags(meta.youtubeTags).length ? asTags(meta.youtubeTags) : asTags(post == null ? void 0 : post.hashtags);
+  const cover = typeof meta.coverUrl === "string" ? meta.coverUrl : "";
+  const category = typeof meta.youtubeCategoryId === "string" ? meta.youtubeCategoryId : "28";
+  const format = input.format === "short" || input.format === "reel" ? "short" : "video";
+  return {
+    title: (input.title || (typeof meta.title === "string" ? meta.title : "")).trim(),
+    hook: structured ? String(meta.youtubeHook) : parsed.hook,
+    body: structured && typeof meta.youtubeBody === "string" ? meta.youtubeBody : parsed.body,
+    cta: structured && typeof meta.youtubeCta === "string" ? meta.youtubeCta : parsed.cta,
+    chapters: structured ? asChapters(meta.youtubeChapters) : parsed.chapters,
+    tags: tagList(tags.map((tag) => tag.replace(/^#+/, ""))),
+    categoryId: /^\d{1,2}$/.test(category) ? category : "28",
+    visibility: input.visibility === "private" || meta.visibility === "private" ? "private" : "public",
+    format,
+    thumbnailUrl: cover.trim(),
+    scheduledAt: input.scheduledAt || null
+  };
+}
+function logValue(field, fields, scheduledAt) {
+  if (field === "chapters") return JSON.stringify(fields.chapters);
+  if (field === "tags") return fields.tags.join("\n");
+  if (field === "category") return fields.categoryId;
+  if (field === "privacy") return fields.visibility;
+  if (field === "thumbnail") return fields.thumbnailUrl;
+  if (field === "format") return fields.format;
+  if (field === "schedule") return scheduledAt || "";
+  if (field === "title") return fields.title;
+  if (field === "hook") return fields.hook;
+  if (field === "body") return fields.body;
+  if (field === "cta") return fields.cta;
+  return "";
+}
+function readLog(meta) {
+  if (!Array.isArray(meta.youtubeLog)) return [];
+  return meta.youtubeLog.filter((row2) => {
+    if (!row2 || typeof row2 !== "object") return false;
+    const entry = row2;
+    return typeof entry.field === "string" && typeof entry.old === "string" && typeof entry.next === "string";
+  });
+}
+function withHashtags(meta, tags) {
+  const post = meta.post && typeof meta.post === "object" ? __spreadValues({}, meta.post) : null;
+  if (post) post.hashtags = tags;
+  return __spreadProps(__spreadValues(__spreadValues({}, meta), post ? { post } : {}), {
+    youtubeTags: tags
+  });
+}
+function baseMeta(meta, fields, scheduledAt) {
+  const tags = tagList(fields.tags);
+  return withHashtags(
+    __spreadValues(__spreadProps(__spreadValues({}, meta), {
+      youtubeHook: fields.hook.trim(),
+      youtubeBody: fields.body.trim(),
+      youtubeCta: fields.cta.trim(),
+      youtubeChapters: fields.chapters,
+      youtubeCategoryId: fields.categoryId.trim() || "28",
+      coverUrl: fields.thumbnailUrl.trim(),
+      visibility: fields.visibility,
+      staffFormat: fields.format,
+      title: fields.title.trim()
+    }), meta.videoDurationMs || !fields.durationSeconds ? {} : { videoDurationMs: Math.round(fields.durationSeconds * 1e3) }),
+    tags
+  );
+}
+function applyYoutubeStaffEdit(current, fields, actor, now = (/* @__PURE__ */ new Date()).toISOString(), queuedTitles = []) {
+  const meta = __spreadValues({}, current.aiMeta || {});
+  const before = readYoutubeStaffState(current);
+  const context = youtubeContextFromMeta(meta);
+  const nextSchedule = fields.scheduleChanged ? fields.scheduledAt : before.scheduledAt;
+  const next = __spreadProps(__spreadValues({}, fields), {
+    title: clean(fields.title),
+    tags: tagList(fields.tags),
+    categoryId: fields.categoryId.trim() || "28",
+    format: fields.format === "short" ? "short" : "video",
+    visibility: fields.visibility === "private" ? "private" : "public",
+    thumbnailUrl: fields.thumbnailUrl.trim(),
+    scheduledAt: nextSchedule
+  });
+  const problems = youtubeStaffProblems(next, {
+    topic: context.topic,
+    brief: context.brief,
+    queuedTitles,
+    durationSeconds: Math.max(context.durationSeconds, fields.durationSeconds || 0)
+  });
+  const caption = composeYoutubeDescription(next);
+  const changes = [];
+  const track = ["title", "hook", "body", "cta", "chapters", "tags", "category", "privacy", "thumbnail", "format"];
+  for (const field of track) {
+    const oldValue = logValue(field, before, before.scheduledAt);
+    const nextValue = logValue(field, next, nextSchedule);
+    if (oldValue !== nextValue) changes.push({ at: now, by: actor, field, old: oldValue, next: nextValue });
+  }
+  if ((before.scheduledAt || "") !== (nextSchedule || "")) {
+    changes.push({
+      at: now,
+      by: actor,
+      field: "schedule",
+      old: before.scheduledAt || "",
+      next: nextSchedule || ""
+    });
+  }
+  const log = [...readLog(meta), ...changes].slice(-40);
+  return {
+    problems,
+    caption,
+    title: next.title,
+    format: next.format,
+    visibility: next.visibility,
+    scheduledAt: nextSchedule,
+    status: "keep",
+    aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, nextSchedule)), { youtubeLog: log })
+  };
+}
+function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date()).toISOString()) {
+  const current = __spreadValues({}, meta || {});
+  const oldValue = current.youtubePaused === true ? "true" : "false";
+  const nextValue = paused ? "true" : "false";
+  const log = readLog(current);
+  if (oldValue !== nextValue) {
+    log.push({ at: now, by: actor, field: "paused", old: oldValue, next: nextValue });
+  }
+  return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
+}
+function fieldsFromLogValue(fields, field, value) {
+  const next = __spreadProps(__spreadValues({}, fields), { chapters: fields.chapters.map((chapter) => __spreadValues({}, chapter)), tags: [...fields.tags] });
+  if (field === "title") next.title = value;
+  if (field === "hook") next.hook = value;
+  if (field === "body") next.body = value;
+  if (field === "cta") next.cta = value;
+  if (field === "chapters") {
+    try {
+      next.chapters = asChapters(JSON.parse(value));
+    } catch (e) {
+      next.chapters = [];
+    }
+  }
+  if (field === "tags") next.tags = tagList(value.split("\n"));
+  if (field === "category") next.categoryId = value || "28";
+  if (field === "privacy") next.visibility = value === "private" ? "private" : "public";
+  if (field === "thumbnail") next.thumbnailUrl = value;
+  if (field === "format") next.format = value === "short" ? "short" : "video";
+  if (field === "schedule") next.scheduledAt = value || null;
+  return next;
+}
+function revertYoutubeStaff(current, actor, now = (/* @__PURE__ */ new Date()).toISOString()) {
+  const meta = __spreadValues({}, current.aiMeta || {});
+  const log = readLog(meta);
+  const last = log[log.length - 1];
+  if (!last) return { error: "Nothing to undo." };
+  const before = readYoutubeStaffState(current);
+  let next = fieldsFromLogValue(before, last.field, last.old);
+  let status = "keep";
+  if (last.field === "paused") {
+    const paused = last.old === "true";
+    const reverted2 = {
+      at: now,
+      by: actor,
+      field: "paused",
+      old: last.next,
+      next: last.old
+    };
+    return {
+      problems: [],
+      caption: current.caption || "",
+      title: before.title,
+      format: before.format,
+      visibility: before.visibility,
+      scheduledAt: before.scheduledAt,
+      status: "keep",
+      aiMeta: __spreadProps(__spreadValues({}, meta), { youtubePaused: paused, youtubeLog: [...log, reverted2].slice(-40) })
+    };
+  }
+  if (last.field === "schedule") {
+    next = __spreadProps(__spreadValues({}, next), { scheduledAt: last.old || null });
+    if (!last.old) status = "draft";
+    else if (current.status === "draft") status = "scheduled";
+  }
+  const caption = composeYoutubeDescription(next);
+  const reverted = {
+    at: now,
+    by: actor,
+    field: last.field,
+    old: last.next,
+    next: last.old
+  };
+  return {
+    problems: [],
+    caption,
+    title: next.title,
+    format: next.format,
+    visibility: next.visibility,
+    scheduledAt: next.scheduledAt,
+    status,
+    aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, next.scheduledAt)), { youtubeLog: [...log, reverted].slice(-40) })
+  };
+}
+
+// src/client-networks.ts
+var CFJC_IDS = /* @__PURE__ */ new Set([
+  "cashforjunkcarscalgary",
+  "cash-for-junk-cars-calgary",
+  "cfjc"
+]);
+var FCW_IDS = /* @__PURE__ */ new Set([
+  "flooringclearancewarehouse",
+  "flooring-clearance-warehouse",
+  "fcw"
+]);
+var DEFAULT_TENANT_CHANNELS = [
+  "facebook",
+  "instagram",
+  "linkedin",
+  "google_business"
+];
+function isCfjcWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (CFJC_IDS.has(key)) return true;
+  return key.includes("cashforjunk") || key.includes("cash-for-junk");
+}
+function isFcwWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (FCW_IDS.has(key)) return true;
+  return key.includes("flooringclearance") || key.includes("flooring-clearance");
+}
+function draftNetworksForWorkspace(workspaceId) {
+  if (isCfjcWorkspace(workspaceId)) return ["google_business"];
+  if (isFcwWorkspace(workspaceId)) return ["facebook", "instagram"];
+  return null;
+}
+function workspaceSocialChannels(workspaceId, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return forced;
+  if (channels && channels.length) return channels;
+  return DEFAULT_TENANT_CHANNELS;
+}
+function coerceNetworksForWorkspace(workspaceId, networks, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return [...forced];
+  const allowed = new Set(workspaceSocialChannels(workspaceId, channels));
+  const list = (networks || []).map((n) => n === "meta" ? "facebook" : n).filter((n) => allowed.has(n));
+  return list.length ? list : [...allowed].slice(0, 1);
+}
+
+// src/geo-hashtags.ts
+var TAG_RE = /^#[\p{L}\p{N}_]+$/u;
+function normalizeHashtag(raw) {
+  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
+  if (!cleaned) return null;
+  const tag = `#${cleaned}`;
+  return TAG_RE.test(tag) ? tag : null;
+}
+var LOCATION_STEMS = [
+  "calgary",
+  "ashburn",
+  "virginia",
+  "northernvirginia",
+  "nova",
+  "alberta",
+  "toronto",
+  "ottawa",
+  "vancouver",
+  "montreal",
+  "edmonton",
+  "texas",
+  "florida",
+  "california",
+  "newyork",
+  "nyc",
+  "maryland",
+  "washington",
+  "district"
+];
+function geoHashtagPolicyForBrand(brandName) {
+  const brand = brandName.toLowerCase();
+  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for") || brand.includes("flooring") || brand.includes("fcw")) {
+    return { mode: "calgary", allowedStems: ["calgary"] };
+  }
+  if (brand.includes("pavilion") || brand.includes("business rocket") || brand.includes("businessrocket") || brand.includes("auraflux") || brand === "br" || brand.includes("aura flux")) {
+    return { mode: "none", allowedStems: [] };
+  }
+  return { mode: "open", allowedStems: [] };
+}
+function isLocationHashtag(tag) {
+  const original = String(tag || "").replace(/^#/, "");
+  const raw = original.toLowerCase();
+  if (!raw) return false;
+  if (LOCATION_STEMS.some((stem) => raw.includes(stem))) return true;
+  if (original.length >= 5 && /[A-Za-z]{3,}(VA|AB|ON|BC|TX|FL|CA|NY|MD|DC|NC|SC|GA|IL|OH|PA|NJ|WA|OR|AZ|CO|NV)$/.test(original)) {
+    return true;
+  }
+  return false;
+}
+function serviceAreaStems(serviceArea) {
+  const words2 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  const joined = words2.join("");
+  return [...words2, ...joined ? [joined] : []];
+}
+function applyGeoHashtagPolicy(tags, opts) {
+  const net = (opts.network || "").toLowerCase();
+  if (net.includes("google")) return [];
+  const policy = geoHashtagPolicyForBrand(opts.brandName);
+  const localOk = Boolean(opts.local) && Boolean(String(opts.serviceArea || "").trim());
+  const localStems = localOk ? serviceAreaStems(opts.serviceArea) : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of tags) {
+    const tag = normalizeHashtag(raw);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    if (isLocationHashtag(tag)) {
+      if (policy.mode === "open") {
+      } else if (policy.mode === "calgary") {
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!policy.allowedStems.some((stem) => body.includes(stem))) continue;
+      } else if (policy.mode === "none") {
+        if (!localOk) continue;
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!localStems.some((stem) => body.includes(stem))) continue;
+      }
+    }
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
+function applyGeoHashtagsToCaption(text2, opts) {
+  const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text2 || "").match(/#[\p{L}\p{N}_]+/gu) || []);
+  const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
+  const keep = new Set(hashtags.map((t) => t.toLowerCase()));
+  let next = String(text2 || "").replace(/#[\p{L}\p{N}_]+/gu, (tag) => keep.has(tag.toLowerCase()) ? tag : "");
+  next = next.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  if (hashtags.length && !/#[\p{L}\p{N}_]/u.test(next)) {
+    next = `${next}
+
+${hashtags.join(" ")}`.trim();
+  }
+  return { text: next, hashtags };
+}
+function isGbpChannel(channel) {
+  return String(channel || "").toLowerCase().includes("google");
+}
+function stripGbpHashtags(text2, channel) {
+  const src = String(text2 != null ? text2 : "");
+  if (!isGbpChannel(channel)) return src;
+  return src.replace(new RegExp("(^|[\\s(])#(?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu"), "$1").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function brandNameForGeoPolicy(workspaceOrBrand) {
+  const id = workspaceOrBrand.toLowerCase();
+  if (id === "pavilion" || id.includes("pavilion")) return "Pavilion";
+  if (id === "auraflux" || id.includes("auraflux") || id.includes("aura flux")) return "AuraFlux";
+  if (id === "br" || id === "businessrocket" || id.includes("business rocket")) return "Business Rocket";
+  if (id.includes("flooring") || id === "fcw") return "Flooring Clearance Warehouse";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk") || id.includes("cash for")) {
+    return "Cash for Junk Cars Calgary";
+  }
+  return workspaceOrBrand;
+}
+
+// src/creative-specs.ts
+var CREATIVE_OUTPUT_SAR = "1:1";
+var MB = 1024 * 1024;
+var GB = 1024 * MB;
+var SHORT_FORM_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.34,
+  left: 0.11,
+  right: 0.28,
+  note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
+};
+var FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
+var GBP_SQUARE_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.125,
+  left: 0.04,
+  right: 0.04,
+  note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
+};
+var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
+var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
+var CREATIVE_PRESETS = [
+  {
+    id: "tiktok-video",
+    label: "TikTok video",
+    channel: "tiktok",
+    formats: ["short", "reel"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
+  },
+  {
+    id: "instagram-reel",
+    label: "Instagram Reel",
+    channel: "instagram",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-video",
+    label: "Instagram Story video",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-image",
+    label: "Instagram Story image",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "image",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["image/jpeg"],
+    caps: { maxBytes: 8 * MB },
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
+  },
+  {
+    id: "instagram-feed",
+    label: "Instagram feed image",
+    channel: "instagram",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1350,
+    aspect: "4:5",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
+    // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
+  },
+  {
+    id: "youtube-short",
+    label: "YouTube Short",
+    channel: "youtube",
+    formats: ["short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxDurationSec: 180 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
+  },
+  {
+    id: "youtube-long",
+    label: "YouTube video",
+    channel: "youtube",
+    formats: ["video", "feed"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
+    // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: {},
+    house: HOUSE_LONG,
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
+  },
+  {
+    id: "youtube-thumbnail",
+    label: "YouTube thumbnail",
+    channel: "youtube",
+    // Selected with `thumbnail: true`, not by format.
+    formats: ["video"],
+    kind: "image",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [
+      { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
+      { width: 1600, height: 900, note: "current 16:9 canvas" }
+    ],
+    // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
+    // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
+    mimes: ["image/jpeg", "image/png"],
+    // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
+    caps: { maxBytes: 2 * MB, minWidth: 640 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
+  },
+  {
+    id: "facebook-feed",
+    label: "Facebook feed image",
+    channel: "facebook",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [
+      { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
+      { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
+    ],
+    // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
+    mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
+    caps: { maxBytes: 10 * MB },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
+  },
+  {
+    id: "linkedin-image",
+    label: "LinkedIn image",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
+    // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
+    mimes: ["image/jpeg", "image/png", "image/gif"],
+    caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
+  },
+  {
+    id: "linkedin-link",
+    label: "LinkedIn link preview",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 627,
+    aspect: "1.91:1",
+    // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minWidth: 200 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
+  },
+  {
+    id: "gbp-photo",
+    label: "Google Business photo",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
+    // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
+    mimes: ["image/jpeg", "image/png"],
+    // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: GBP_SQUARE_SAFE_ZONE,
+    source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
+  },
+  {
+    id: "gbp-photo-4x3",
+    label: "Google Business photo (4:3)",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 900,
+    aspect: "4:3",
+    // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Google Business photos file rules; 4:3 canvas is the default."
+  },
+  // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
+  // empty and verified is false. Fill them in only from the platform's own page.
+  {
+    id: "linkedin-video",
+    label: "LinkedIn video (unverified)",
+    channel: "linkedin",
+    formats: ["video"],
+    kind: "video",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "facebook-reel",
+    label: "Facebook Reel (unverified)",
+    channel: "facebook",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "gbp-video",
+    label: "Google Business video (unverified)",
+    channel: "google_business",
+    formats: ["video"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
+    rendererWired: false,
+    verified: false
+  }
+];
+function gbp4x3Enabled(env = process.env) {
+  return !/^(0|false|no|off)$/i.test(String(env.SOCIAL_GBP_4X3 || "").trim());
+}
+function creativePresetFor(input) {
+  const byId = (id) => CREATIVE_PRESETS.find((p) => p.id === id) || null;
+  const fmt = String(input.format || "feed");
+  if (input.thumbnail) return input.channel === "youtube" ? byId("youtube-thumbnail") : null;
+  if (input.channel === "linkedin" && input.kind === "image") {
+    return input.linkUrl ? byId("linkedin-link") : byId("linkedin-image");
+  }
+  if (input.channel === "google_business") {
+    if (input.kind !== "image") return null;
+    return gbp4x3Enabled(input.env) ? byId("gbp-photo-4x3") : byId("gbp-photo");
+  }
+  if (input.channel === "youtube") {
+    if (input.kind !== "video") return null;
+    return fmt === "short" ? byId("youtube-short") : byId("youtube-long");
+  }
+  if (input.channel === "instagram") {
+    if (fmt === "story") return input.kind === "video" ? byId("instagram-story-video") : byId("instagram-story-image");
+    if (input.kind === "video") return byId("instagram-reel");
+    return byId("instagram-feed");
+  }
+  if (input.channel === "tiktok") return input.kind === "video" ? byId("tiktok-video") : null;
+  if (input.channel === "facebook") return input.kind === "image" ? byId("facebook-feed") : null;
+  return null;
+}
+function safeBox(preset, width, height) {
+  const z = preset.safeZone;
+  const x = Math.round(width * z.left);
+  const y = Math.round(height * z.top);
+  return { x, y, w: Math.round(width * (1 - z.left - z.right)), h: Math.round(height * (1 - z.top - z.bottom)) };
+}
+function logoBox(preset, width, height, markAspect = 1) {
+  const box = safeBox(preset, width, height);
+  const w = Math.round(width * 0.1);
+  const h = Math.round(w / Math.max(0.2, markAspect));
+  const clear = Math.round(h * 0.5);
+  return { x: box.x + clear, y: box.y + box.h - h - clear, w, h };
+}
+var ASPECT_TOLERANCE = 0.02;
+function within(inner, outer) {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+}
+function mb(n) {
+  return n >= MB ? `${Math.round(n / MB * 10) / 10} MB` : `${Math.round(n / 1024)} KB`;
+}
+function validateCreative(input) {
+  var _a, _b, _c;
+  const { media, stage } = input;
+  const preset = creativePresetFor(__spreadProps(__spreadValues({}, input), { kind: media.kind }));
+  const errors = [];
+  const warnings = [];
+  const unchecked = [];
+  let fallback;
+  if (!preset) {
+    return { ok: true, preset: null, errors, warnings, unchecked: ["preset"] };
+  }
+  const presetIssue = (issue) => (stage === "approve" ? errors : warnings).push(issue);
+  const strict = stage === "approve" && input.strict === true && preset.verified !== false;
+  const aspectIssue = (issue) => (stage === "approve" && (strict || preset.rendererWired !== false) ? errors : warnings).push(issue);
+  const cap = preset.caps;
+  if (media.mime) {
+    const mime = media.mime.toLowerCase().split(";")[0].trim();
+    if (!preset.mimes.includes(mime)) {
+      errors.push({ field: "mime", code: "type_not_allowed", message: `${preset.label} needs ${preset.mimes.join(", ")} (got ${mime}).` });
+    } else if (stage === "approve" && media.newRender && preset.id === "instagram-feed" && mime !== "image/jpeg") {
+      warnings.push({ field: "mime", code: "prefer_jpeg", message: "Instagram documents JPEG. PNG is accepted after transcode." });
+    }
+  } else unchecked.push("mime");
+  if (typeof media.bytes === "number") {
+    if (cap.maxBytes && media.bytes > cap.maxBytes) {
+      errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
+    }
+    if (cap.minBytes && media.bytes < cap.minBytes) {
+      errors.push({ field: "bytes", code: "too_small", message: `${preset.label} is ${mb(media.bytes)}. The minimum is ${mb(cap.minBytes)}.` });
+    }
+    if (preset.id === "facebook-feed" && media.mime === "image/png" && media.bytes > MB) {
+      warnings.push({ field: "bytes", code: "png_over_1mb", message: "Meta recommends PNG under 1 MB or it may look pixelated." });
+    }
+  } else unchecked.push("bytes");
+  if (typeof media.width === "number" && typeof media.height === "number" && media.width > 0 && media.height > 0) {
+    const { width: w, height: h } = media;
+    if (cap.minWidth && w < cap.minWidth) errors.push({ field: "width", code: "below_min", message: `${preset.label} is ${w}px wide. The minimum is ${cap.minWidth}px.` });
+    if (cap.minHeight && h < cap.minHeight) errors.push({ field: "height", code: "below_min", message: `${preset.label} is ${h}px tall. The minimum is ${cap.minHeight}px.` });
+    if (cap.maxWidth && w > cap.maxWidth) errors.push({ field: "width", code: "above_max", message: `${preset.label} is ${w}px wide. The maximum is ${cap.maxWidth}px.` });
+    if (cap.maxSide && Math.max(w, h) > cap.maxSide) errors.push({ field: "width", code: "above_max", message: `${preset.label} is ${w}x${h}. The maximum side is ${cap.maxSide}px.` });
+    const exact = w === preset.width && h === preset.height;
+    const alt = (preset.accept || []).find((a) => a.width === w && a.height === h);
+    if (alt) fallback = alt.note;
+    if (!exact && !alt) {
+      const want = preset.width / preset.height;
+      const got = w / h;
+      if (Math.abs(got - want) / want > ASPECT_TOLERANCE) {
+        aspectIssue({ field: "aspect", code: "wrong_aspect", message: `${preset.label} needs ${preset.aspect} (${preset.width}x${preset.height}). This is ${w}x${h}.` });
+      } else {
+        if (strict) {
+          errors.push({
+            field: "width",
+            code: "not_exact_size",
+            message: `${preset.label} must be exactly ${preset.width}x${preset.height}. This is ${w}x${h}. Use Conform in Write or upload it again so Staff conforms it.`
+          });
+        } else {
+          warnings.push({ field: "width", code: "wrong_size", message: `${preset.label} renders at ${preset.width}x${preset.height}. This is ${w}x${h}.` });
+        }
+      }
+    }
+  } else unchecked.push("pixels");
+  if (media.kind === "video") {
+    if (typeof media.durationSec === "number") {
+      const d = media.durationSec;
+      if (cap.maxDurationSec && d > cap.maxDurationSec) errors.push({ field: "duration", code: "above_platform_cap", message: `${preset.label} is ${d.toFixed(1)}s. The platform limit is ${cap.maxDurationSec}s.` });
+      if (cap.minDurationSec && d < cap.minDurationSec) errors.push({ field: "duration", code: "below_platform_min", message: `${preset.label} is ${d.toFixed(1)}s. The platform minimum is ${cap.minDurationSec}s.` });
+      if (preset.house && (d < preset.house.minDurationSec || d > preset.house.maxDurationSec)) {
+        presetIssue({ field: "duration", code: "outside_house_band", message: `${preset.label} is ${d.toFixed(1)}s. The house band is ${preset.house.minDurationSec} to ${preset.house.maxDurationSec}s.` });
+      }
+    } else unchecked.push("duration");
+    if (typeof media.fps === "number") {
+      if (cap.minFps && media.fps < cap.minFps || cap.maxFps && media.fps > cap.maxFps) {
+        errors.push({ field: "fps", code: "fps_out_of_range", message: `${preset.label} is ${media.fps} fps. Allowed is ${(_a = cap.minFps) != null ? _a : 1} to ${(_b = cap.maxFps) != null ? _b : 120} fps.` });
+      }
+    }
+    if (media.burnedCaptions === true) presetIssue({ field: "captions", code: "burned_captions", message: "Burned-in captions are not allowed. Re-render without captions." });
+    if (media.newRender && media.hasEndCard === false) presetIssue({ field: "end_card", code: "missing_end_card", message: "A new render needs the brand end card in the last 2 to 3 seconds." });
+    if (media.newRender && media.hasEndCard === void 0) unchecked.push("end_card");
+  }
+  if (((_c = media.overlays) == null ? void 0 : _c.length) && typeof media.width === "number" && typeof media.height === "number") {
+    const box = safeBox(preset, media.width, media.height);
+    for (const o of media.overlays) {
+      if (o.kind === "logo" && media.historical) continue;
+      if (!within(o, box)) {
+        presetIssue({
+          field: "safe_zone",
+          code: `${o.kind}_outside_safe_box`,
+          message: `The ${o.kind.replace("_", " ")} sits outside the safe area for ${preset.label} (${preset.safeZone.note}).`
+        });
+      }
+    }
+  }
+  return { ok: errors.length === 0, preset, errors, warnings, fallback, unchecked };
+}
+function creativeCheckMessage(check) {
+  return check.errors.map((e) => e.message).join(" ");
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+async function probeRemoteMedia(url, kind, fetchImpl = fetch) {
+  try {
+    const signal = AbortSignal.timeout(5e3);
+    if (kind === "video") {
+      const res2 = await fetchImpl(url, { method: "HEAD", signal });
+      if (!res2.ok) return {};
+      const len2 = Number(res2.headers.get("content-length") || 0);
+      return { mime: res2.headers.get("content-type") || void 0, bytes: len2 > 0 ? len2 : void 0 };
+    }
+    const res = await fetchImpl(url, { headers: { range: "bytes=0-65535" }, signal });
+    if (!res.ok && res.status !== 206) return {};
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const size = imageSizeFromBytes(buf);
+    const range = res.headers.get("content-range") || "";
+    const total = Number(range.split("/")[1] || 0);
+    const len = res.status === 206 ? total : Number(res.headers.get("content-length") || buf.length);
+    return {
+      mime: (size == null ? void 0 : size.mime) || res.headers.get("content-type") || void 0,
+      bytes: len > 0 ? len : void 0,
+      width: size == null ? void 0 : size.width,
+      height: size == null ? void 0 : size.height
+    };
+  } catch (e) {
+    return {};
+  }
+}
+async function publishCreativeProblems(post, fetchImpl = fetch) {
+  const errors = [];
+  const warnings = [];
+  const run = async (url, kind, thumbnail = false) => {
+    if (!/^https:\/\//i.test(url)) return;
+    const probed = await probeRemoteMedia(url, kind, fetchImpl);
+    const check = validateCreative({
+      channel: post.channel,
+      format: post.format,
+      linkUrl: post.linkUrl,
+      thumbnail,
+      stage: "publish",
+      media: __spreadValues({ kind, url }, probed)
+    });
+    errors.push(...check.errors);
+    warnings.push(...check.warnings);
+  };
+  if (post.videoUrl) await run(post.videoUrl, "video");
+  for (const url of (post.imageUrls || []).slice(0, 10)) await run(url, "image");
+  if (post.thumbnailUrl) await run(post.thumbnailUrl, "image", true);
+  return { errors, warnings };
+}
+async function bufferCreativeProblem(post, fetchImpl = fetch) {
+  const res = await publishCreativeProblems(
+    {
+      channel: post.channel,
+      format: post.channel === "tiktok" ? "short" : "feed",
+      imageUrls: post.mediaKind === "image" ? [post.mediaUrl] : [],
+      videoUrl: post.mediaKind === "video" ? post.mediaUrl : null
+    },
+    fetchImpl
+  );
+  return res.errors.length ? res.errors.map((e) => e.message).join(" ") : null;
+}
+var ASPECT_SIZES = {
+  "9:16": { width: 1080, height: 1920 },
+  "16:9": { width: 1920, height: 1080 },
+  "1:1": { width: 1080, height: 1080 },
+  "4:5": { width: 1080, height: 1350 }
+};
+async function approveCreativeProblems(row2, fetchImpl = fetch, opts = {}) {
+  const errors = [];
+  const warnings = [];
+  const strict = opts.strict === true;
+  const channel = String(row2.channel);
+  const format = String(row2.format || (row2.videoUrl ? channel === "youtube" ? "video" : "short" : "feed"));
+  const meta = row2.aiMeta || {};
+  const push = (c) => {
+    errors.push(...c.errors);
+    warnings.push(...c.warnings);
+  };
+  if (row2.videoUrl && /^https:\/\//i.test(row2.videoUrl)) {
+    const probed = await probeRemoteMedia(row2.videoUrl, "video", fetchImpl);
+    const aspect2 = typeof meta.videoAspectRatio === "string" ? meta.videoAspectRatio : "";
+    const storedW = Number(meta.videoWidth || 0);
+    const storedH = Number(meta.videoHeight || 0);
+    const dims = storedW > 0 && storedH > 0 ? { width: storedW, height: storedH } : probed.width && probed.height ? { width: probed.width, height: probed.height } : ASPECT_SIZES[aspect2];
+    const durationMs = Number(meta.videoDurationMs || 0);
+    const fmt = channel === "youtube" && aspect2 === "16:9" ? "video" : format;
+    push(
+      validateCreative({
+        channel,
+        format: fmt,
+        stage: "approve",
+        strict,
+        media: __spreadProps(__spreadValues(__spreadValues({
+          kind: "video"
+        }, probed), dims || {}), {
+          durationSec: durationMs > 0 ? durationMs / 1e3 : void 0,
+          // Our renderer never burns captions (renderSocialVideo passes empty captions).
+          burnedCaptions: typeof meta.videoCaptionsBurned === "boolean" ? meta.videoCaptionsBurned : void 0,
+          hasEndCard: typeof meta.videoEndCard === "boolean" ? meta.videoEndCard : void 0,
+          newRender: meta.videoEndCard !== void 0
+        })
+      })
+    );
+  }
+  for (const url of (row2.imageUrls || []).slice(0, 10)) {
+    if (!/^https:\/\//i.test(url)) continue;
+    if (row2.videoUrl) break;
+    const probed = await probeRemoteMedia(url, "image", fetchImpl);
+    push(validateCreative({ channel, format, linkUrl: row2.linkUrl, stage: "approve", strict, media: __spreadValues({ kind: "image", url }, probed) }));
+  }
+  if (row2.thumbnailUrl && channel === "youtube" && /^https:\/\//i.test(row2.thumbnailUrl)) {
+    const probed = await probeRemoteMedia(row2.thumbnailUrl, "image", fetchImpl);
+    push(validateCreative({ channel, format, thumbnail: true, stage: "approve", strict, media: __spreadValues({ kind: "image" }, probed) }));
+  }
+  return { errors, warnings };
+}
+
+// src/adapters/google-business.ts
+var GOOGLE_BUSINESS_SCOPES = ["https://www.googleapis.com/auth/business.manage"];
+var POSTS = "https://mybusiness.googleapis.com/v4";
+var ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+var LOCATIONS_READ = "name,title";
+var GBP_API_ACCESS_MESSAGE = "Google Business Profile API access is not approved on this Cloud project yet (quota 0). Sign in and submit Application for Basic API Access at https://support.google.com/business/workflow/16726127 (include Cloud project number). Wait until Account Management quota shows about 300 QPM, then Connect once. Do not retry Connect until then.";
+function isGbpApiAccessDenied(message) {
+  const m = message.toLowerCase();
+  return m.includes("quota exceeded") || m.includes("resource_exhausted") || m.includes("requests per minute") || m.includes("mybusinessaccountmanagement") && m.includes("quota") || m.includes("mybusinessbusinessinformation") && m.includes("quota");
+}
+var gbpApiClassify = (status, body) => {
+  const message = errorText(body) || `HTTP ${status}`;
+  if (status === 429 || isGbpApiAccessDenied(message)) {
+    return { code: "config", message: GBP_API_ACCESS_MESSAGE };
+  }
+  return null;
+};
+function bareAccountId(name) {
+  return name.replace(/^accounts\//, "");
+}
+function bareLocationId(name) {
+  const parts = name.split("/");
+  const locIdx = parts.indexOf("locations");
+  if (locIdx >= 0 && parts[locIdx + 1]) return parts[locIdx + 1];
+  return name.replace(/^locations\//, "");
+}
+async function listAllAccounts(accessToken, ctx) {
+  const accounts = [];
+  let pageToken;
+  do {
+    const q = new URLSearchParams({ pageSize: "100" });
+    if (pageToken) q.set("pageToken", pageToken);
+    const { data } = await requestJson(ctx, "Google Business accounts", `${ACCOUNTS}?${q}`, { headers: bearer(accessToken) }, gbpApiClassify);
+    for (const a of data.accounts || []) accounts.push(a);
+    pageToken = data.nextPageToken || void 0;
+  } while (pageToken);
+  return accounts;
+}
+async function listAllLocationsForAccount(accessToken, accountName, ctx) {
+  const locations = [];
+  let pageToken;
+  do {
+    const q = new URLSearchParams({ readMask: LOCATIONS_READ, pageSize: "100" });
+    if (pageToken) q.set("pageToken", pageToken);
+    const { data } = await requestJson(
+      ctx,
+      "Google Business locations",
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?${q}`,
+      { headers: bearer(accessToken) },
+      gbpApiClassify
+    );
+    for (const loc of data.locations || []) locations.push(loc);
+    pageToken = data.nextPageToken || void 0;
+  } while (pageToken);
+  return locations;
+}
+async function listGoogleBusinessLocations(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const accounts = await listAllAccounts(accessToken, ctx);
+  const out = [];
+  for (const account of accounts) {
+    if (!account.name) continue;
+    const accountId = bareAccountId(account.name);
+    const locations = await listAllLocationsForAccount(accessToken, account.name, ctx);
+    for (const loc of locations) {
+      if (!loc.name) continue;
+      out.push({
+        accountId,
+        locationId: bareLocationId(loc.name),
+        title: String(loc.title || loc.name)
+      });
+    }
+  }
+  return out;
+}
+function localPostBody(opts) {
+  return __spreadValues(__spreadValues({
+    languageCode: "en-US",
+    topicType: "STANDARD",
+    summary: opts.caption
+  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+}
+async function createLocalPost(accessToken, location, body, ctx) {
+  const { data } = await requestJson(
+    ctx,
+    "Google Business post",
+    `${POSTS}/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/localPosts`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": "application/json; charset=UTF-8" }),
+      body: JSON.stringify(body)
+    }
+  );
+  if (!(data == null ? void 0 : data.name)) throw new SocialPublishError("platform", "Google Business accepted the post but returned no id.");
+  return { externalId: data.name, url: data.searchUrl || void 0 };
+}
+async function broadcastGoogleBusinessPost(opts, context) {
+  const ctx = resolveSocialContext(context);
+  const body = localPostBody({
+    caption: stripGbpHashtags(opts.caption, "google_business"),
+    linkUrl: opts.linkUrl,
+    imageUrl: opts.imageUrl
+  });
+  const ok = [];
+  const failed = [];
+  for (const location of opts.locations) {
+    try {
+      const published = await createLocalPost(opts.accessToken, location, body, ctx);
+      ok.push({
+        locationId: location.locationId,
+        title: location.title,
+        externalId: published.externalId,
+        url: published.url
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[gbp-broadcast] location failed", location.locationId, location.title, message);
+      failed.push({ locationId: location.locationId, title: location.title, error: message });
+    }
+  }
+  return { ok, failed };
+}
+var googleBusinessAdapter = {
+  channel: "google_business",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "google_business");
+    const published = await createLocalPost(
+      c.accessToken,
+      { accountId: c.accountId, locationId: c.locationId, title: "" },
+      localPostBody({
+        caption: stripGbpHashtags(post.caption, "google_business"),
+        linkUrl: post.linkUrl,
+        imageUrl: post.imageUrls[0]
+      }),
+      resolveSocialContext(ctx)
+    );
+    return { externalId: published.externalId, url: published.url, visibility: "public" };
+  },
+  async remove(externalId, creds, ctx) {
+    const c = expectProvider(creds, "google_business");
+    const name = externalId.replace(/^\/+/, "");
+    await requestJson(ctx, "Google Business delete", `${POSTS}/${name}`, {
+      method: "DELETE",
+      headers: bearer(c.accessToken)
+    });
+  }
+};
+
+// src/adapters/tiktok.ts
+var API = "https://open.tiktokapis.com/v2";
+var TIKTOK_SCOPES = ["video.upload", "video.publish"];
+var AUTH_CODES = /* @__PURE__ */ new Set(["access_token_invalid", "scope_not_authorized", "scope_permission_missed", "invalid_grant", "invalid_client"]);
+var tiktokClassify = (status, body) => {
+  const b = body;
+  if (!b || typeof b !== "object") return null;
+  if (typeof b.error === "string") {
+    const message2 = b.error_description || b.error;
+    return { code: AUTH_CODES.has(b.error) ? "auth" : "platform", message: message2 };
+  }
+  const err = b.error;
+  if (!(err == null ? void 0 : err.code) || err.code === "ok") return null;
+  const message = err.message || err.code;
+  if (AUTH_CODES.has(err.code)) return { code: "auth", message };
+  if (err.code === "rate_limit_exceeded") return { code: "rate_limit", message };
+  if (err.code === "internal_error" || status >= 500) return { code: "transient", message };
+  return { code: "platform", message: `${err.code}: ${message}` };
+};
+function jsonPost(token, body) {
+  return {
+    method: "POST",
+    headers: bearer(token, { "Content-Type": "application/json; charset=UTF-8" }),
+    body: JSON.stringify(body)
+  };
+}
+function tiktokOAuthUrl(app, opts) {
+  const params = new URLSearchParams({
+    client_key: app.clientKey,
+    redirect_uri: opts.redirectUri,
+    response_type: "code",
+    scope: TIKTOK_SCOPES.join(","),
+    state: opts.state,
+    code_challenge: opts.codeChallenge,
+    code_challenge_method: "S256"
+  });
+  return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
+}
+async function tokenRequest(ctx, label, params) {
+  var _a;
+  const { data } = await requestJson(
+    ctx,
+    label,
+    `${API}/oauth/token/`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+      body: new URLSearchParams(params)
+    },
+    tiktokClassify
+  );
+  const t = (_a = data == null ? void 0 : data.data) != null ? _a : data;
+  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label}: no access token returned.`);
+  return {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token || void 0,
+    expiresIn: t.expires_in,
+    refreshExpiresIn: t.refresh_expires_in,
+    openId: t.open_id || void 0,
+    scope: t.scope || void 0
+  };
+}
+async function exchangeTikTokCode(app, opts, context) {
+  return tokenRequest(resolveSocialContext(context), "TikTok token exchange", {
+    client_key: app.clientKey,
+    client_secret: app.clientSecret,
+    code: opts.code,
+    grant_type: "authorization_code",
+    redirect_uri: opts.redirectUri,
+    code_verifier: opts.codeVerifier
+  });
+}
+async function refreshTikTokAccessToken(app, refreshToken, context) {
+  return tokenRequest(resolveSocialContext(context), "TikTok token refresh", {
+    client_key: app.clientKey,
+    client_secret: app.clientSecret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken
+  });
+}
+async function tiktokCreatorInfo(accessToken, context) {
+  var _a;
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "TikTok creator info",
+    `${API}/post/publish/creator_info/query/`,
+    jsonPost(accessToken, {}),
+    tiktokClassify
+  );
+  return (_a = data == null ? void 0 : data.data) != null ? _a : {};
+}
+var TIKTOK_CHUNK_BYTES = 10 * 1024 * 1024;
+var TIKTOK_SINGLE_CHUNK_MAX = 64 * 1024 * 1024;
+function tiktokChunkPlan(size) {
+  if (size <= TIKTOK_SINGLE_CHUNK_MAX) return { chunkSize: size, ranges: [[0, size - 1]] };
+  const count2 = Math.floor(size / TIKTOK_CHUNK_BYTES);
+  const ranges = [];
+  for (let i = 0; i < count2; i++) {
+    const start = i * TIKTOK_CHUNK_BYTES;
+    ranges.push([start, i === count2 - 1 ? size - 1 : start + TIKTOK_CHUNK_BYTES - 1]);
+  }
+  return { chunkSize: TIKTOK_CHUNK_BYTES, ranges };
+}
+var tiktokAdapter = {
+  channel: "tiktok",
+  async publish(post, creds, ctx) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const c = expectProvider(creds, "tiktok");
+    const creator = await tiktokCreatorInfo(c.accessToken, ctx);
+    const options = (_a = creator.privacy_level_options) != null ? _a : [];
+    const privacyLevel = post.visibility !== "private" && options.includes("PUBLIC_TO_EVERYONE") ? "PUBLIC_TO_EVERYONE" : "SELF_ONLY";
+    const bytes = await fetchMediaBytes(ctx, "TikTok", String(post.videoUrl));
+    const plan = tiktokChunkPlan(bytes.byteLength);
+    const { data: init } = await requestJson(
+      ctx,
+      "TikTok upload init",
+      `${API}/post/publish/video/init/`,
+      jsonPost(c.accessToken, {
+        post_info: __spreadValues({
+          title: post.caption.slice(0, 2200),
+          privacy_level: privacyLevel,
+          disable_comment: Boolean(creator.comment_disabled),
+          disable_duet: Boolean(creator.duet_disabled),
+          disable_stitch: Boolean(creator.stitch_disabled)
+        }, post.syntheticMedia === true ? { is_aigc: true } : {}),
+        source_info: {
+          source: "FILE_UPLOAD",
+          video_size: bytes.byteLength,
+          chunk_size: plan.chunkSize,
+          total_chunk_count: plan.ranges.length
+        }
+      }),
+      tiktokClassify
+    );
+    const publishId = (_b = init == null ? void 0 : init.data) == null ? void 0 : _b.publish_id;
+    const uploadUrl = (_c = init == null ? void 0 : init.data) == null ? void 0 : _c.upload_url;
+    if (!publishId || !uploadUrl) throw new SocialPublishError("platform", "TikTok did not return an upload URL.");
+    for (const [start, end] of plan.ranges) {
+      await requestJson(ctx, "TikTok upload", uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "video/mp4",
+          "Content-Range": `bytes ${start}-${end}/${bytes.byteLength}`
+        },
+        body: bytes.slice(start, end + 1)
+      });
+    }
+    for (let i = 0; i < 40; i++) {
+      const { data } = await requestJson(ctx, "TikTok status", `${API}/post/publish/status/fetch/`, jsonPost(c.accessToken, { publish_id: publishId }), tiktokClassify);
+      const status = (_d = data == null ? void 0 : data.data) == null ? void 0 : _d.status;
+      if (status === "FAILED") {
+        throw new SocialPublishError("platform", `TikTok publish failed: ${((_e = data == null ? void 0 : data.data) == null ? void 0 : _e.fail_reason) || "unknown reason"}.`);
+      }
+      if (status === "PUBLISH_COMPLETE") {
+        const postId = (_g = (_f = data == null ? void 0 : data.data) == null ? void 0 : _f.publicaly_available_post_id) == null ? void 0 : _g[0];
+        const visibility = privacyLevel === "SELF_ONLY" ? "private" : "public";
+        if (postId && creator.creator_username) {
+          return {
+            externalId: String(postId),
+            url: `https://www.tiktok.com/@${creator.creator_username}/video/${postId}`,
+            visibility
+          };
+        }
+        return { externalId: publishId, visibility };
+      }
+      await ctx.sleep(5e3);
+    }
+    throw new SocialPublishError("platform", "TikTok is still processing the upload. Check the TikTok app before retrying.");
+  }
+};
+
+// src/adapters/youtube.ts
+var API2 = "https://www.googleapis.com/youtube/v3";
+var UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos";
+var YOUTUBE_SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.readonly",
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/userinfo.profile"
+];
+var YOUTUBE_ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly";
+function youtubeAnalyticsScopeRequested(env = process.env) {
+  return /^(1|true|yes|on)$/i.test(String(env.YOUTUBE_REQUEST_ANALYTICS_SCOPE || "").trim());
+}
+function youtubeConnectScopes(env = process.env) {
+  return youtubeAnalyticsScopeRequested(env) ? [...YOUTUBE_SCOPES, YOUTUBE_ANALYTICS_SCOPE] : [...YOUTUBE_SCOPES];
+}
+function hasYouTubeAnalyticsScope(scope) {
+  return /yt-analytics\.readonly|youtube\.analytics/i.test(String(scope || ""));
+}
+var GOOGLE_REVOKE = "https://oauth2.googleapis.com/revoke";
+async function revokeGoogleToken(token, fetchImpl = fetch) {
+  const value = String(token || "").trim();
+  if (!value) return { ok: true, status: 0, alreadyInvalid: true };
+  const res = await fetchImpl(GOOGLE_REVOKE, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: value }).toString()
+  });
+  if (res.ok) return { ok: true, status: res.status, alreadyInvalid: false };
+  const text2 = await res.text().catch(() => "");
+  const alreadyInvalid = res.status === 400 && /invalid_token/i.test(text2);
+  let body = {};
+  try {
+    body = JSON.parse(text2);
+  } catch (e) {
+  }
+  const str = (v) => typeof v === "string" && v ? v.split(value).join("[redacted]").slice(0, 300) : void 0;
+  return __spreadValues(__spreadValues(__spreadValues({
+    ok: alreadyInvalid,
+    status: res.status,
+    alreadyInvalid
+  }, str(body.error) ? { error: str(body.error) } : {}), str(body.error_description) ? { errorDescription: str(body.error_description) } : {}), str(body.error_subtype) ? { errorSubtype: str(body.error_subtype) } : {});
+}
+async function listYouTubeChannels(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(ctx, "YouTube channels", `${API2}/channels?part=snippet&mine=true&maxResults=50`, { headers: bearer(accessToken) });
+  return (data.items || []).filter((c) => c.id).map((c) => {
+    var _a, _b;
+    return {
+      id: String(c.id),
+      title: String(((_a = c.snippet) == null ? void 0 : _a.title) || c.id),
+      handle: String(((_b = c.snippet) == null ? void 0 : _b.customUrl) || "")
+    };
+  });
+}
+function youtubeDescription(post) {
+  const caption = post.caption.replace(/[<>]/g, "").trim();
+  const shorts = post.format === "short" || post.format === "reel";
+  const withTag = shorts && !/#shorts/i.test(caption) ? `${caption}
+#Shorts` : caption;
+  return withTag.slice(0, 5e3);
+}
+async function setYouTubeThumbnail(ctx, accessToken, videoId, imageUrl) {
+  const resolved = resolveSocialContext(ctx);
+  const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
+  const contentType = /\.png(\?|$)/i.test(imageUrl) ? "image/png" : "image/jpeg";
+  await requestJson(
+    resolved,
+    "YouTube thumbnail",
+    `${UPLOAD.replace("/videos", "/thumbnails/set")}?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": contentType }),
+      body: image
+    }
+  );
+}
+async function assertTokenChannel(ctx, accessToken, channelId) {
+  if (!channelId) {
+    throw new SocialPublishError("config", "YouTube channel is not saved for this workspace. Connect it in Staff, Social.");
+  }
+  const channels = await listYouTubeChannels(accessToken, ctx);
+  const only = channels.length === 1 ? channels[0] : null;
+  if (!only || only.id !== channelId) {
+    throw new SocialPublishError(
+      "config",
+      "The connected Google account does not match the saved YouTube channel. Reconnect and pick that channel."
+    );
+  }
+}
+var youtubeAdapter = {
+  channel: "youtube",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "youtube");
+    await assertTokenChannel(ctx, c.accessToken, c.channelId);
+    const visibility = post.visibility === "private" ? "private" : "public";
+    const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
+    const tags = youtubeTags(post.tags, post.caption);
+    const metadata = {
+      snippet: __spreadProps(__spreadValues({
+        title: youtubeTitle(post),
+        description: youtubeDescription(post)
+      }, tags.length ? { tags } : {}), {
+        categoryId: youtubeCategoryId(post.categoryId),
+        defaultLanguage: "en",
+        defaultAudioLanguage: "en"
+      }),
+      status: __spreadValues({
+        privacyStatus: visibility,
+        selfDeclaredMadeForKids: false
+      }, typeof post.syntheticMedia === "boolean" ? { containsSyntheticMedia: post.syntheticMedia } : {})
+    };
+    const init = await requestJson(ctx, "YouTube upload init", `${UPLOAD}?uploadType=resumable&part=snippet,status`, {
+      method: "POST",
+      headers: bearer(c.accessToken, {
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": "video/*",
+        "X-Upload-Content-Length": String(bytes.byteLength)
+      }),
+      body: JSON.stringify(metadata)
+    });
+    const uploadUrl = init.headers.get("location");
+    if (!uploadUrl) throw new SocialPublishError("transient", "YouTube did not return an upload URL.");
+    let data;
+    try {
+      const uploaded = await requestJson(ctx, "YouTube upload", uploadUrl, {
+        method: "PUT",
+        headers: bearer(c.accessToken, { "Content-Type": "video/*" }),
+        body: bytes
+      });
+      data = uploaded.data;
+    } catch (e) {
+      throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
+    }
+    if (!(data == null ? void 0 : data.id)) throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
+    const still = (post.thumbnailUrl || "").trim();
+    if (still) {
+      try {
+        await setYouTubeThumbnail(ctx, c.accessToken, data.id, still);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
+        throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
+      }
+    }
+    return { externalId: data.id, url: `https://youtu.be/${data.id}`, visibility };
+  }
+  // No remove(): videos.delete needs the broad `youtube` scope, which this client no longer requests.
+  // removeSocialPost() then fails with a config error telling the user to delete it in YouTube Studio.
+};
+
+// src/adapters/linkedin.ts
+var LINKEDIN_API_VERSION = "202610";
+var LINKEDIN_SCOPES = ["openid", "profile", "email", "w_member_social"];
+var LINKEDIN_PERSONAL_SCOPES = ["r_basicprofile", "w_member_social"];
+var LINKEDIN_ORG_SCOPES = [
+  "r_basicprofile",
+  "rw_organization_admin",
+  "w_organization_social",
+  "r_organization_social"
+];
+var LINKEDIN_HSKRGCO_SCOPES = [
+  "r_basicprofile",
+  "w_member_social",
+  "rw_organization_admin",
+  "w_organization_social",
+  "r_organization_social"
+];
+var LINKEDIN_HSKRGCO_SCOPE_PARAM = LINKEDIN_HSKRGCO_SCOPES.join(" ");
+function linkedinScopeDrift(granted) {
+  const list = (Array.isArray(granted) ? granted : String(granted || "").split(/[\s,]+/)).map((s) => String(s).trim()).filter(Boolean);
+  const want = new Set(LINKEDIN_HSKRGCO_SCOPES);
+  const have = new Set(list);
+  const missing = [...want].filter((s) => !have.has(s));
+  const extra = [...have].filter((s) => !want.has(s));
+  return { granted: list, missing, extra, matches: list.length > 0 && missing.length === 0 && extra.length === 0 };
+}
+function linkedinScopeLogText(granted) {
+  const d = linkedinScopeDrift(granted);
+  if (!d.granted.length) return "LinkedIn returned no scope list";
+  if (d.matches) return `scope ok (${d.granted.join(" ")})`;
+  const parts = [d.missing.length ? `missing ${d.missing.join(" ")}` : "", d.extra.length ? `extra ${d.extra.join(" ")}` : ""];
+  return `scope differs from the shared hskrgco set: ${parts.filter(Boolean).join("; ")} (granted ${d.granted.join(" ")})`;
+}
+var POST_ROLES = /* @__PURE__ */ new Set(["ADMINISTRATOR", "CONTENT_ADMIN", "CONTENT_ADMINISTRATOR", "DIRECT_SPONSORED_CONTENT_POSTER"]);
+var AUTH = "https://www.linkedin.com/oauth/v2/authorization";
+var TOKEN = "https://www.linkedin.com/oauth/v2/accessToken";
+var API3 = "https://api.linkedin.com/rest";
+function linkedinOAuthUrl(app, opts) {
+  var _a;
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: app.clientId,
+    redirect_uri: opts.redirectUri,
+    state: opts.state,
+    // PLAT-546: the shared hskrgco set unless a caller (a tenant's own LinkedIn app) passes its own.
+    scope: (((_a = opts.scopes) == null ? void 0 : _a.length) ? opts.scopes : LINKEDIN_HSKRGCO_SCOPES).join(" ")
+  });
+  return `${AUTH}?${params}`;
+}
+function toTokens(body) {
+  const accessToken = String(body.access_token || "");
+  if (!accessToken) {
+    throw new SocialPublishError("auth", body.error_description || "LinkedIn did not return an access token.");
+  }
+  return __spreadProps(__spreadValues({
+    accessToken,
+    refreshToken: body.refresh_token || void 0,
+    expiresIn: body.expires_in
+  }, typeof body.refresh_token_expires_in === "number" ? { refreshTokenExpiresIn: body.refresh_token_expires_in } : {}), {
+    scope: body.scope
+  });
+}
+async function tokenRequest2(app, fields, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(ctx, "LinkedIn token", TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(__spreadValues({
+      client_id: app.clientId,
+      client_secret: app.clientSecret
+    }, fields))
+  });
+  return toTokens(data || {});
+}
+function exchangeLinkedInCode(app, opts, context) {
+  return tokenRequest2(app, { grant_type: "authorization_code", code: opts.code, redirect_uri: opts.redirectUri }, context);
+}
+function refreshLinkedInAccessToken(app, refreshToken, context) {
+  return tokenRequest2(app, { grant_type: "refresh_token", refresh_token: refreshToken }, context);
+}
+function liHeaders(token, extra = {}) {
+  return bearer(token, __spreadValues({
+    "X-Restli-Protocol-Version": "2.0.0",
+    "LinkedIn-Version": LINKEDIN_API_VERSION
+  }, extra));
+}
+function orgId(urn) {
+  const id = urn.split(":").pop() || "";
+  if (!/^\d+$/.test(id)) throw new SocialPublishError("validation", "LinkedIn organization id is missing.");
+  return id;
+}
+async function listLinkedInOrganizations(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn pages",
+    `${API3}/organizationAcls?q=roleAssignee&state=APPROVED&count=100`,
+    { headers: liHeaders(accessToken) }
+  );
+  const urns = [
+    ...new Set(
+      (data.elements || []).filter((row2) => row2.state === "APPROVED" && row2.organization && POST_ROLES.has(String(row2.role))).map((row2) => String(row2.organization))
+    )
+  ];
+  const out = [];
+  for (const organizationUrn of urns) {
+    const { data: org } = await requestJson(
+      ctx,
+      "LinkedIn page",
+      `${API3}/organizations/${orgId(organizationUrn)}`,
+      { headers: liHeaders(accessToken) }
+    );
+    out.push({ organizationUrn, name: org.localizedName || org.vanityName || organizationUrn });
+  }
+  return out;
+}
+function localizedGiven(value) {
+  if (!(value == null ? void 0 : value.localized)) return "";
+  return String(Object.values(value.localized)[0] || "").trim();
+}
+function linkedinMemberName(data) {
+  const parts = [data.localizedFirstName, data.localizedLastName].map((p) => String(p || "").trim()).filter(Boolean);
+  if (parts.length) return parts.join(" ");
+  const fromLocalized = [localizedGiven(data.firstName), localizedGiven(data.lastName)].filter(Boolean).join(" ").trim();
+  return fromLocalized || String(data.localizedName || "").trim() || String(data.vanityName || "").trim() || "LinkedIn";
+}
+function personUrn(id) {
+  const raw = id.trim();
+  return raw.startsWith("urn:li:person:") ? raw : `urn:li:person:${raw}`;
+}
+async function linkedinMember(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn member",
+    "https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,vanityName)",
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  const id = String(data.id || "").trim();
+  if (!id) throw new SocialPublishError("auth", "LinkedIn did not return the member id.");
+  return { organizationUrn: personUrn(id), name: linkedinMemberName(data) };
+}
+async function linkedinBrandPageOptions(accessToken, context) {
+  const orgs = await listLinkedInOrganizations(accessToken, context);
+  return orgs.map((o) => ({ id: o.organizationUrn, label: o.name }));
+}
+function articleTitle(post) {
+  const line = post.caption.split("\n").map((part) => part.trim()).find(Boolean) || "";
+  try {
+    return (line || new URL(post.linkUrl || "").hostname).slice(0, 200);
+  } catch (e) {
+    return line.slice(0, 200) || "Update";
+  }
+}
+async function uploadImage(token, owner, url, ctx) {
+  var _a, _b;
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn image",
+    `${API3}/images?action=initializeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ initializeUploadRequest: { owner } })
+    }
+  );
+  const uploadUrl = (_a = data.value) == null ? void 0 : _a.uploadUrl;
+  const image = (_b = data.value) == null ? void 0 : _b.image;
+  if (!uploadUrl || !image) throw new SocialPublishError("platform", "LinkedIn did not return an image upload.");
+  const bytes = await fetchMediaBytes(ctx, "LinkedIn image", url);
+  await requestJson(ctx, "LinkedIn image upload", uploadUrl, {
+    method: "PUT",
+    headers: liHeaders(token, { "Content-Type": "application/octet-stream" }),
+    body: bytes
+  });
+  return image;
+}
+var linkedinAdapter = {
+  channel: "linkedin",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "linkedin");
+    const author = c.organizationUrn;
+    if (!author.startsWith("urn:li:person:") && !author.startsWith("urn:li:organization:")) {
+      throw new SocialPublishError("config", "LinkedIn is connected without a member.");
+    }
+    const image = post.imageUrls[0];
+    const imageUrn = image ? await uploadImage(c.accessToken, author, image, ctx) : "";
+    const body = {
+      author,
+      commentary: post.caption,
+      visibility: "PUBLIC",
+      distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
+      lifecycleState: "PUBLISHED",
+      isReshareDisabledByAuthor: false
+    };
+    if (post.linkUrl) {
+      body.content = {
+        article: __spreadValues({
+          source: post.linkUrl,
+          title: articleTitle(post),
+          description: post.caption.slice(0, 300)
+        }, imageUrn ? { thumbnail: imageUrn } : {})
+      };
+    } else if (imageUrn) {
+      body.content = { media: { id: imageUrn } };
+    }
+    const { headers } = await requestJson(ctx, "LinkedIn post", `${API3}/posts`, {
+      method: "POST",
+      headers: liHeaders(c.accessToken, { "Content-Type": "application/json" }),
+      body: JSON.stringify(body)
+    });
+    const externalId = headers.get("x-restli-id") || "";
+    if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
+    return {
+      externalId,
+      url: `https://www.linkedin.com/feed/update/${encodeURIComponent(externalId)}`,
+      visibility: "public"
+    };
+  },
+  async remove(externalId, creds, ctx) {
+    const c = expectProvider(creds, "linkedin");
+    await requestJson(ctx, "LinkedIn delete", `${API3}/posts/${encodeURIComponent(externalId)}`, {
+      method: "DELETE",
+      headers: __spreadProps(__spreadValues({}, liHeaders(c.accessToken)), { "X-RestLi-Method": "DELETE" })
+    });
+  }
+};
+
+// src/scheduler.ts
+var DEFAULT_SOCIAL_ADAPTERS = {
+  facebook: facebookAdapter,
+  instagram: instagramAdapter,
+  youtube: youtubeAdapter,
+  tiktok: tiktokAdapter,
+  google_business: googleBusinessAdapter,
+  linkedin: linkedinAdapter
+};
+function adapterFor(channel, adapters) {
+  var _a, _b;
+  const adapter = adapters[channel];
+  if (!adapter) {
+    const label = (_b = (_a = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a.label) != null ? _b : channel;
+    throw new SocialPublishError("config", `${label} publishing is not available yet.`);
+  }
+  return adapter;
+}
+function withPublishUtm(post) {
+  var _a, _b;
+  if (!((_a = post.linkUrl) == null ? void 0 : _a.trim())) return post;
+  try {
+    const u = new URL(post.linkUrl);
+    if (u.searchParams.has("utm_source")) return post;
+  } catch (e) {
+    return post;
+  }
+  return __spreadProps(__spreadValues({}, post), {
+    linkUrl: withSocialUtm(post.linkUrl, {
+      channel: post.channel,
+      campaign: ((_b = post.topic) == null ? void 0 : _b.trim()) || "social",
+      content: post.format
+    })
+  });
+}
+async function publishSocialPost(post, creds, opts = {}) {
+  var _a, _b;
+  const problems = validateSocialPost(post);
+  if (problems.length) throw new SocialPublishError("validation", problems.join(" "));
+  if (opts.creativeCheck !== false) {
+    const creative = await publishCreativeProblems(post, (_a = opts.probeFetch) != null ? _a : fetch);
+    if (creative.errors.length) {
+      throw new SocialPublishError("validation", creative.errors.map((e) => e.message).join(" "));
+    }
+  }
+  const adapters = (_b = opts.adapters) != null ? _b : DEFAULT_SOCIAL_ADAPTERS;
+  try {
+    const adapter = adapterFor(post.channel, adapters);
+    const expected = SOCIAL_CHANNEL_RULES[post.channel].provider;
+    if (creds.provider !== expected) {
+      throw new SocialPublishError("config", `${SOCIAL_CHANNEL_RULES[post.channel].label} needs ${expected} credentials.`);
+    }
+    return await adapter.publish(withPublishUtm(post), creds, resolveSocialContext(opts));
+  } catch (err) {
+    throw normalizeSocialError(err);
+  }
+}
+async function removeSocialPost(channel, externalId, creds, opts = {}) {
+  var _a;
+  const adapters = (_a = opts.adapters) != null ? _a : DEFAULT_SOCIAL_ADAPTERS;
+  try {
+    const adapter = adapterFor(channel, adapters);
+    if (!adapter.remove) {
+      throw new SocialPublishError("config", `${SOCIAL_CHANNEL_RULES[channel].label} posts cannot be deleted through the API. Delete it in the app.`);
+    }
+    await adapter.remove(externalId, creds, resolveSocialContext(opts));
+  } catch (err) {
+    throw normalizeSocialError(err);
+  }
+}
+var SOCIAL_RUN_BUDGET_MS = 18e4;
+async function runDueSocialPosts(store, opts = {}) {
+  var _a, _b, _c, _d, _e;
+  const now = (_a = opts.now) != null ? _a : Date.now;
+  const started = now();
+  const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
+  const due = await store.claimDue((_c = opts.limit) != null ? _c : 10);
+  const summary = { claimed: due.length, published: [], failed: [] };
+  for (const [index, post] of due.entries()) {
+    if (index > 0 && now() - started >= budget) {
+      const rest = due.slice(index);
+      summary.released = [];
+      for (const left of rest) {
+        if (store.release) await store.release(left.id);
+        summary.released.push(left.id);
+      }
+      break;
+    }
+    try {
+      const creds = await store.resolveCredentials(post);
+      if (!creds) {
+        const label = (_e = (_d = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _d.label) != null ? _e : post.channel;
+        throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
+      }
+      const result2 = await publishSocialPost(post, creds, opts);
+      await store.markPublished(post.id, result2);
+      summary.published.push(post.id);
+    } catch (err) {
+      const e = normalizeSocialError(err);
+      const failure2 = {
+        message: e.message,
+        code: e.code,
+        retryInMinutes: socialRetryDelayMinutes(post.attempts, e.retryable),
+        externalId: e.externalId
+      };
+      await store.markFailed(post.id, failure2);
+      summary.failed.push({ id: post.id, code: e.code, error: e.message, retryInMinutes: failure2.retryInMinutes });
+    }
+  }
+  return summary;
+}
+
+// src/adapters/google.ts
+var TOKEN_URL = "https://oauth2.googleapis.com/token";
+var GOOGLE_IDENTITY_SCOPES = [
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email"
+];
+var googleTokenClassify = (status, body) => {
+  const err = body == null ? void 0 : body.error;
+  if (typeof err !== "string") return null;
+  const b = body;
+  const description = typeof b.error_description === "string" ? b.error_description : "";
+  const subtype = typeof b.error_subtype === "string" && b.error_subtype ? ` (subtype ${b.error_subtype})` : "";
+  const message = description ? `${description} [${err}]${subtype}` : `${err}${subtype}`;
+  if (err === "invalid_grant" || err === "invalid_client" || err === "unauthorized_client") return { code: "auth", message };
+  return { code: status >= 500 ? "transient" : "platform", message };
+};
+function googlePrompt(consent) {
+  return consent ? "select_account consent" : "select_account";
+}
+function googleConsentNeeded(input) {
+  return Boolean(input.forceConsent) || !input.storedRefreshToken;
+}
+function reuseGoogleRefreshToken(input) {
+  if (input.returned) return input.returned;
+  const who = String(input.googleAccount || "").trim().toLowerCase();
+  if (!who) return null;
+  const hit = input.stored.find((s) => s.refreshToken && String(s.googleAccount || "").trim().toLowerCase() === who);
+  return (hit == null ? void 0 : hit.refreshToken) || null;
+}
+var GoogleConsentRequiredError = class extends Error {
+  constructor(message = "Google did not return a refresh token for this account. Asking Google for consent once.") {
+    super(message);
+    this.consentRequired = true;
+    this.name = "GoogleConsentRequiredError";
+  }
+};
+function isGoogleConsentRequired(err) {
+  return Boolean(err && typeof err === "object" && err.consentRequired === true);
+}
+function googleOAuthUrl(app, opts) {
+  var _a;
+  const scopes = [.../* @__PURE__ */ new Set([...GOOGLE_IDENTITY_SCOPES, ...opts.scopes])];
+  const params = new URLSearchParams({
+    client_id: app.clientId,
+    redirect_uri: opts.redirectUri,
+    response_type: "code",
+    scope: scopes.join(" "),
+    access_type: "offline",
+    include_granted_scopes: "true",
+    prompt: googlePrompt((_a = opts.consent) != null ? _a : true),
+    state: opts.state
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+}
+async function fetchGoogleUserEmail(accessToken) {
+  const res = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    headers: { authorization: `Bearer ${accessToken}` }
+  });
+  if (!res.ok) return "";
+  const json = await res.json().catch(() => ({}));
+  return String(json.email || "").trim().toLowerCase();
+}
+function toTokens2(t) {
+  return {
+    accessToken: String(t.access_token || ""),
+    refreshToken: t.refresh_token || void 0,
+    expiresIn: typeof t.expires_in === "number" ? t.expires_in : void 0,
+    scope: t.scope || void 0
+  };
+}
+async function exchangeGoogleCode(app, opts, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "Google token exchange",
+    TOKEN_URL,
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        code: opts.code,
+        client_id: app.clientId,
+        client_secret: app.clientSecret,
+        redirect_uri: opts.redirectUri,
+        grant_type: "authorization_code"
+      })
+    },
+    googleTokenClassify
+  );
+  return toTokens2(data);
+}
+async function refreshGoogleAccessToken(app, refreshToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "Google token refresh",
+    TOKEN_URL,
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: app.clientId,
+        client_secret: app.clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      })
+    },
+    googleTokenClassify
+  );
+  return toTokens2(data);
+}
+
+// src/token-health.ts
+var SOCIAL_APP_REGISTRY = {
+  meta_pavilion_staff: { id: "META_STAFF_APP_ID", secret: "META_STAFF_APP_SECRET" },
+  meta_br_smm: { id: "META_APP_ID", secret: "META_APP_SECRET" },
+  meta_auraflux: { id: "META_APP_ID", secret: "META_APP_SECRET" },
+  tiktok_main: { key: "TIKTOK_CLIENT_KEY", keySecret: "TIKTOK_CLIENT_SECRET" },
+  google_youtube: { id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET" },
+  google_business: { id: "GOOGLE_BUSINESS_CLIENT_ID", secret: "GOOGLE_BUSINESS_CLIENT_SECRET" },
+  linkedin_main: { id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET" }
+};
+function defaultAppKeyForChannel(product, channel) {
+  if (channel === "facebook" || channel === "instagram") {
+    if (product === "pavilion") return "meta_pavilion_staff";
+    if (product === "businessrocket") return "meta_br_smm";
+    return "meta_auraflux";
+  }
+  if (channel === "tiktok") return "tiktok_main";
+  if (channel === "youtube") return "google_youtube";
+  if (channel === "google_business") return "google_business";
+  if (channel === "linkedin") return "linkedin_main";
+  return product === "pavilion" ? "meta_pavilion_staff" : product === "businessrocket" ? "meta_br_smm" : "meta_auraflux";
+}
+function defaultAppScopeForWorkspace(workspaceId, product) {
+  const brand = workspaceId === product || workspaceId === "br" || workspaceId === "hskrg";
+  return brand ? "internal_brand" : "customer_saas";
+}
+function resolveAppCredentials(appKey, env = process.env) {
+  var _a, _b, _c, _d, _e, _f;
+  const row2 = SOCIAL_APP_REGISTRY[appKey];
+  if (!row2) return null;
+  if (row2.key && row2.keySecret) {
+    const clientId2 = ((_a = env[row2.key]) == null ? void 0 : _a.trim()) || "";
+    const clientSecret2 = ((_b = env[row2.keySecret]) == null ? void 0 : _b.trim()) || "";
+    return clientId2 && clientSecret2 ? { clientId: clientId2, clientSecret: clientSecret2 } : null;
+  }
+  const idName = row2.id;
+  const secretName = row2.secret;
+  if (!idName || !secretName) return null;
+  let clientId = ((_c = env[idName]) == null ? void 0 : _c.trim()) || "";
+  let clientSecret = ((_d = env[secretName]) == null ? void 0 : _d.trim()) || "";
+  if (appKey === "meta_pavilion_staff" && (!clientId || !clientSecret)) {
+    clientId = ((_e = env.META_APP_ID) == null ? void 0 : _e.trim()) || clientId;
+    clientSecret = ((_f = env.META_APP_SECRET) == null ? void 0 : _f.trim()) || clientSecret;
+  }
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+var EXPIRING_MS = 24 * 60 * 60 * 1e3;
+var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
+function expiringWindowMs(input) {
+  const n = String(input.network || "").toLowerCase();
+  if (n === "facebook" || n === "instagram" || n === "meta") return NON_REFRESHABLE_EXPIRING_MS;
+  if (n === "linkedin" && !input.hasRefreshToken) return NON_REFRESHABLE_EXPIRING_MS;
+  return EXPIRING_MS;
+}
+function healthFromExpiresAt(expiresAt, now = Date.now(), opts = {}) {
+  var _a;
+  if (!expiresAt) return "ok";
+  const t = typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt));
+  if (!Number.isFinite(t)) return "ok";
+  if (t <= now) return "expired";
+  if (t - now <= ((_a = opts.windowMs) != null ? _a : EXPIRING_MS)) return "expiring";
+  return "ok";
+}
+function tokenHealthBadge(health, expiresAt, now = Date.now(), opts) {
+  const h = health || "ok";
+  if (h === "revoked") return { label: "Needs reconnect", tone: "bad" };
+  if (h === "error") return { label: "Needs reconnect", tone: "bad" };
+  if (h === "degraded") return { label: "Check failed, retrying", tone: "warn" };
+  if (h === "expired") {
+    if (opts == null ? void 0 : opts.refreshable) return { label: "Needs reconnect", tone: "bad" };
+    return { label: "Expired", tone: "bad" };
+  }
+  if (h === "expiring") {
+    if (opts == null ? void 0 : opts.refreshable) return { label: "OK", tone: "ok" };
+    const t = expiresAt ? typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt)) : NaN;
+    if (Number.isFinite(t) && t > now) {
+      const days = Math.max(1, Math.ceil((t - now) / (24 * 60 * 60 * 1e3)));
+      return { label: `Expires in ${days} day${days === 1 ? "" : "s"}`, tone: "warn" };
+    }
+    return { label: "Expires soon", tone: "warn" };
+  }
+  return { label: "OK", tone: "ok" };
+}
+function accountNeedsReconnect(health) {
+  return health === "expired" || health === "revoked" || health === "error";
+}
+var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
+var META_AUTH_SUBCODES = {
+  458: "App not installed",
+  459: "User checkpointed",
+  460: "Password changed",
+  463: "Token expired",
+  464: "Unconfirmed user",
+  467: "Invalid access token"
+};
+function isMetaAuthErrorCode(code) {
+  if (code == null || code === "") return false;
+  const n = typeof code === "number" ? code : Number(code);
+  if (!Number.isFinite(n)) return false;
+  return META_AUTH_ERROR_CODES.has(n);
+}
+function isPublishAuthFailure(opts) {
+  var _a;
+  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
+    return isMetaAuthErrorCode(opts.metaCode);
+  }
+  const status = (_a = opts.httpStatus) != null ? _a : 0;
+  if (status === 401) return true;
+  if (status && status !== 401) return false;
+  return opts.code === "auth";
+}
+function metaErrorCodeOf(err) {
+  var _a, _b, _c;
+  if (!err || typeof err !== "object") return null;
+  const e = err;
+  for (const v of [e.metaCode, (_a = e.error) == null ? void 0 : _a.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
+    if (v == null || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+function authFailureAccountPlatforms(network) {
+  const key = String(network || "").trim().toLowerCase();
+  if (key === "meta" || key === "facebook") return ["meta", "facebook"];
+  if (key === "instagram") return ["instagram"];
+  if (key === "gbp" || key === "google_business") return ["google_business"];
+  return key ? [key] : [];
+}
+function authFailureMarksAccount(failedNetwork, accountPlatform) {
+  return authFailureAccountPlatforms(failedNetwork).includes(String(accountPlatform || "").trim().toLowerCase());
+}
+function tokenHealthAlterSql(table) {
+  const expires = table === "social_integrations" ? "" : `alter table ${table} add column if not exists expires_at timestamptz;`;
+  return `
+alter table ${table} add column if not exists app_key text not null default '';
+alter table ${table} add column if not exists app_scope text not null default 'internal_brand';
+${expires}
+alter table ${table} add column if not exists last_checked_at timestamptz;
+alter table ${table} add column if not exists health text not null default 'ok';
+`.trim();
+}
+function backfillAppKeySql(table, product, channelColumn = "channel") {
+  const meta = defaultAppKeyForChannel(product, "facebook");
+  const col = channelColumn;
+  return `
+update ${table} set app_key = case
+  when ${col} in ('facebook','instagram') then '${meta}'
+  when ${col} = 'tiktok' then 'tiktok_main'
+  when ${col} = 'youtube' then 'google_youtube'
+  when ${col} = 'google_business' then 'google_business'
+  when ${col} = 'linkedin' then 'linkedin_main'
+  else '${meta}'
+end
+where coalesce(app_key, '') = '';
+`.trim();
+}
+
+// src/social-log.ts
+var SOCIAL_LOG_BODY_MAX = 300;
+var FAILURE_OUTCOMES = /* @__PURE__ */ new Set(["failed", "auth", "transient", "degraded", "revoked"]);
+function isSocialLogFailure(outcome) {
+  return FAILURE_OUTCOMES.has(outcome);
+}
+var SECRET_KEYS = "access_token|refresh_token|id_token|input_token|fb_exchange_token|client_secret|appsecret_proof|app_secret|api_key|apikey|token|password|secret|signature";
+var QUERY_SECRET_KEYS = `${SECRET_KEYS}|code|sig|key`;
+function redactSecrets(text2, secrets = []) {
+  let out = String(text2 != null ? text2 : "");
+  for (const s of secrets) {
+    const v = String(s || "").trim();
+    if (v.length >= 6) out = out.split(v).join("[redacted]");
+  }
+  return out.replace(/\b(Bearer|OAuth|Basic)\s+[A-Za-z0-9._~+/=|-]+/gi, "$1 [redacted]").replace(new RegExp(`([?&#\\s,;]|^)(${QUERY_SECRET_KEYS})=([^&\\s"',;]+)`, "gi"), "$1$2=[redacted]").replace(
+    new RegExp(`((?:%3F|%26|%23|%20|[?&#\\s,;=]|^)(?:${QUERY_SECRET_KEYS}))%3D((?:(?!%26|%23|%3B)[^&\\s"',;])+)`, "gi"),
+    "$1%3D[redacted]"
+  ).replace(
+    new RegExp(`("(?:${SECRET_KEYS}|accessToken|refreshToken|pageAccessToken|userAccessToken|clientSecret)"\\s*:\\s*)"[^"]*"`, "gi"),
+    '$1"[redacted]"'
+  ).replace(/EAA[A-Za-z0-9]{20,}/g, "[redacted]").replace(/\b(?:act|rft)\.[A-Za-z0-9!*._~-]{20,}/g, "[redacted]").replace(/ya29\.[A-Za-z0-9._-]{10,}/g, "[redacted]").replace(/\b1\/\/[A-Za-z0-9._-]{10,}/g, "[redacted]").replace(/\b1%2F%2F[A-Za-z0-9._-]{10,}/gi, "[redacted]").replace(/\bAQ[A-Za-z0-9_-]{40,}/g, "[redacted]").replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]").replace(/\b\d{8,20}\|[A-Za-z0-9_-]{16,}/g, "[redacted]");
+}
+function redactProviderBody(body, secrets = [], max = SOCIAL_LOG_BODY_MAX) {
+  if (body == null || body === "") return "";
+  let text2;
+  if (typeof body === "string") text2 = body;
+  else if (body instanceof Error) text2 = body.message;
+  else {
+    try {
+      text2 = JSON.stringify(body);
+    } catch (e) {
+      text2 = String(body);
+    }
+  }
+  const clean2 = redactSecrets(text2.replace(/\s+/g, " ").trim(), secrets);
+  return clean2.length > max ? clean2.slice(0, max) : clean2;
+}
+function socialLogLine(entry, opts = {}) {
+  var _a, _b;
+  const secrets = (_a = opts.secrets) != null ? _a : [];
+  const s = (v) => v == null ? void 0 : redactSecrets(String(v), secrets).slice(0, 200);
+  const line = {
+    tag: "social.event",
+    at: new Date((_b = opts.now) != null ? _b : Date.now()).toISOString(),
+    event: entry.event,
+    brand: s(entry.brand) || "",
+    network: s(entry.network) || "",
+    outcome: entry.outcome
+  };
+  if (entry.workspace) line.workspace = s(entry.workspace);
+  if (entry.accountLabel) line.accountLabel = s(entry.accountLabel);
+  if (entry.accountUrn) line.accountUrn = s(entry.accountUrn);
+  if (entry.pageId) line.pageId = s(entry.pageId);
+  if (entry.httpStatus != null && Number.isFinite(Number(entry.httpStatus))) line.httpStatus = Number(entry.httpStatus);
+  if (entry.providerCode != null && entry.providerCode !== "") {
+    line.providerCode = redactSecrets(String(entry.providerCode), secrets).slice(0, 80);
+  }
+  const body = redactProviderBody(entry.providerBody, secrets);
+  if (body) line.providerBody = body;
+  if (entry.postId) line.postId = s(entry.postId);
+  if (entry.attempt != null && Number.isFinite(entry.attempt)) line.attempt = entry.attempt;
+  if (entry.message) line.message = redactProviderBody(entry.message, secrets);
+  return line;
+}
+var consoleSink = {
+  info: (line) => console.info(line),
+  error: (line) => console.error(line)
+};
+function logSocialEvent(entry, opts = {}) {
+  var _a;
+  const line = socialLogLine(entry, opts);
+  try {
+    const text2 = JSON.stringify(line);
+    const sink = (_a = opts.sink) != null ? _a : consoleSink;
+    if (isSocialLogFailure(line.outcome)) sink.error(text2);
+    else sink.info(text2);
+  } catch (e) {
+  }
+  return line;
+}
+
+// src/token-probe.ts
+var DEFAULT_TIMEOUT_MS = 15e3;
+var META_TRANSIENT_CODES = /* @__PURE__ */ new Set([1, 2, 4, 17, 32, 341, 613]);
+var TIKTOK_AUTH_CODES = /* @__PURE__ */ new Set(["access_token_invalid", "invalid_grant", "token_expired"]);
+var TIKTOK_TRANSIENT_CODES = /* @__PURE__ */ new Set(["rate_limit_exceeded", "internal_error", "server_error"]);
+var LABELS2 = {
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  meta: "Meta",
+  youtube: "YouTube",
+  google_business: "Google Business",
+  tiktok: "TikTok"
+};
+function labelFor(network) {
+  return LABELS2[network] || network;
+}
+async function call(network, url, init, opts, secrets) {
+  var _a, _b;
+  const fetchImpl = (_a = opts.fetch) != null ? _a : ((input, i) => globalThis.fetch(input, i));
+  let res;
+  try {
+    res = await fetchImpl(url, __spreadProps(__spreadValues({}, init), { signal: AbortSignal.timeout((_b = opts.timeoutMs) != null ? _b : DEFAULT_TIMEOUT_MS) }));
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "";
+    const what = name === "TimeoutError" || name === "AbortError" ? "timed out" : "network error";
+    return result(network, "transient", {
+      message: `${labelFor(network)} check ${what}: ${redactSecrets(err instanceof Error ? err.message : String(err), secrets).slice(0, 160)}`
+    });
+  }
+  const text2 = await res.text().catch(() => "");
+  let body = null;
+  if (text2) {
+    try {
+      body = JSON.parse(text2);
+    } catch (e) {
+      body = text2;
+    }
+  }
+  return { status: res.status, body, text: text2 };
+}
+function isResult(v) {
+  return v.outcome !== void 0;
+}
+function result(network, outcome, fields = {}) {
+  var _a, _b, _c, _d, _e, _f;
+  return __spreadValues(__spreadValues(__spreadValues({
+    network,
+    outcome,
+    httpStatus: (_a = fields.httpStatus) != null ? _a : null,
+    providerCode: (_b = fields.providerCode) != null ? _b : null,
+    providerSubcode: (_c = fields.providerSubcode) != null ? _c : null,
+    providerBody: (_d = fields.providerBody) != null ? _d : "",
+    message: (_e = fields.message) != null ? _e : "",
+    expiresAt: (_f = fields.expiresAt) != null ? _f : null
+  }, fields.scopes ? { scopes: fields.scopes } : {}), fields.orgUrns ? { orgUrns: fields.orgUrns } : {}), fields.tokens ? { tokens: fields.tokens } : {});
+}
+function probeOutcomeForStatus(status) {
+  if (status === 401) return "auth";
+  if (status === 429 || status >= 500) return "transient";
+  return "unknown";
+}
+function failure(network, outcome, raw, code, detail, secrets, extra = {}) {
+  var _a;
+  const reason = redactSecrets(detail || `HTTP ${raw.status}`, secrets).replace(/\s+/g, " ").trim().slice(0, 240);
+  const tail = outcome === "auth" ? " Reconnect." : outcome === "transient" ? " Will retry next run." : "";
+  return result(network, outcome, __spreadValues({
+    httpStatus: raw.status,
+    providerCode: code,
+    providerBody: redactProviderBody((_a = raw.body) != null ? _a : raw.text, secrets),
+    message: `${labelFor(network)} ${raw.status}${code ? ` ${code}` : ""}: ${reason}.${tail}`.replace(/\.\./g, ".")
+  }, extra));
+}
+async function probeLinkedInToken(opts) {
+  const network = "linkedin";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
+  const org = opts.kind === "org";
+  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/userinfo";
+  const raw = await call(network, url, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${opts.accessToken}`, "X-Restli-Protocol-Version": "2.0.0" }
+  }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  if (raw.status >= 200 && raw.status < 300) {
+    const orgUrns = org ? [...new Set((b.elements || []).filter((e) => e.organization && (!e.state || e.state === "APPROVED")).map((e) => String(e.organization)))] : void 0;
+    return result(network, "ok", __spreadValues({ httpStatus: raw.status }, orgUrns ? { orgUrns } : {}));
+  }
+  const code = b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (/^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN)$/.test(code || "")) outcome = "auth";
+  return failure(network, outcome, raw, code, b.message || "", secrets);
+}
+async function probeMetaToken(opts) {
+  const network = opts.network || "facebook";
+  if (!opts.accessToken) return result(network, "auth", { message: `${labelFor(network)}: no access token stored. Reconnect.` });
+  const creds = opts.app ? { clientId: opts.app.appId, clientSecret: opts.app.appSecret } : opts.appKey ? resolveAppCredentials(opts.appKey, opts.env) : null;
+  if (!creds) return result(network, "config", { message: "Meta app credentials are not configured on this deploy." });
+  const appToken = `${creds.clientId}|${creds.clientSecret}`;
+  const secrets = [opts.accessToken, appToken, creds.clientSecret];
+  const v = opts.graphVersion || META_GRAPH_VERSION;
+  const url = `https://graph.facebook.com/${v}/debug_token?input_token=${encodeURIComponent(opts.accessToken)}&access_token=${encodeURIComponent(appToken)}`;
+  const raw = await call(network, url, { method: "GET" }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const body = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const describe = (e) => [(e == null ? void 0 : e.error_subcode) != null ? `subcode ${e.error_subcode}` : "", (e == null ? void 0 : e.message) || ""].filter(Boolean).join(". ");
+  if (raw.status < 200 || raw.status >= 300 || body.error) {
+    const e = body.error;
+    const code = (e == null ? void 0 : e.code) != null ? String(e.code) : null;
+    let outcome = probeOutcomeForStatus(raw.status);
+    if ((e == null ? void 0 : e.is_transient) || (e == null ? void 0 : e.code) != null && META_TRANSIENT_CODES.has(Number(e.code))) outcome = "transient";
+    else if (outcome === "auth" || isMetaAuthErrorCode(e == null ? void 0 : e.code)) outcome = "config";
+    return failure(network, outcome, raw, code ? `code ${code}` : null, describe(e) || "Meta token check failed", secrets);
+  }
+  const data = body.data;
+  if (!data || data.is_valid !== true) {
+    const e = data == null ? void 0 : data.error;
+    const code = (e == null ? void 0 : e.code) != null ? String(e.code) : null;
+    return failure(network, "auth", raw, code ? `code ${code}` : null, describe(e) || "Meta says this token is no longer valid", secrets);
+  }
+  const expiresAt = data.expires_at ? new Date(data.expires_at * 1e3).toISOString() : null;
+  return result(network, "ok", { httpStatus: raw.status, expiresAt, scopes: Array.isArray(data.scopes) ? data.scopes : void 0 });
+}
+async function checkMetaPageToken(opts) {
+  const probe = await probeMetaToken({ appKey: opts.appKey, accessToken: opts.accessToken, fetch: opts.fetch, env: opts.env });
+  const health = probeHealth(probe, opts.now);
+  return { health, expiresAt: probe.expiresAt, lastError: probe.outcome === "ok" ? "" : probe.message };
+}
+async function probeGoogleToken(opts) {
+  var _a, _b, _c;
+  const network = opts.network || "youtube";
+  const secrets = [opts.refreshToken || "", opts.accessToken || "", ((_a = opts.app) == null ? void 0 : _a.clientSecret) || ""].filter(Boolean);
+  if (opts.refreshToken) {
+    if (!opts.app) return result(network, "config", { message: "Google app credentials are not configured on this deploy." });
+    const raw2 = await call(network, "https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: opts.app.clientId,
+        client_secret: opts.app.clientSecret,
+        refresh_token: opts.refreshToken,
+        grant_type: "refresh_token"
+      }).toString()
+    }, opts, secrets);
+    if (isResult(raw2)) return raw2;
+    const b2 = raw2.body && typeof raw2.body === "object" ? raw2.body : {};
+    if (raw2.status >= 200 && raw2.status < 300 && b2.access_token) {
+      const now = (_b = opts.now) != null ? _b : Date.now();
+      return result(network, "ok", {
+        httpStatus: raw2.status,
+        expiresAt: b2.expires_in ? new Date(now + b2.expires_in * 1e3).toISOString() : null,
+        scopes: b2.scope ? b2.scope.split(/\s+/).filter(Boolean) : void 0,
+        tokens: { accessToken: b2.access_token, refreshToken: b2.refresh_token, expiresIn: b2.expires_in }
+      });
+    }
+    const code2 = b2.error ? String(b2.error) : null;
+    let outcome2 = probeOutcomeForStatus(raw2.status);
+    if (code2 === "invalid_grant") outcome2 = "auth";
+    else if (code2 === "invalid_client" || code2 === "unauthorized_client") outcome2 = "config";
+    else if (outcome2 === "auth") outcome2 = "unknown";
+    const detail = [b2.error_description, b2.error_subtype ? `subtype ${b2.error_subtype}` : ""].filter(Boolean).join("; ");
+    return failure(network, outcome2, raw2, code2, detail || "Google token refresh failed", secrets, { providerSubcode: b2.error_subtype || null });
+  }
+  if (!opts.accessToken) return result(network, "auth", { message: `${labelFor(network)}: no token stored. Reconnect.` });
+  const raw = await call(network, `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(opts.accessToken)}`, { method: "GET" }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  if (raw.status >= 200 && raw.status < 300 && !b.error) {
+    const sec = Number(b.expires_in);
+    const now = (_c = opts.now) != null ? _c : Date.now();
+    return result(network, "ok", {
+      httpStatus: raw.status,
+      expiresAt: Number.isFinite(sec) && sec > 0 ? new Date(now + sec * 1e3).toISOString() : null,
+      scopes: b.scope ? b.scope.split(/\s+/).filter(Boolean) : void 0
+    });
+  }
+  const code = b.error ? String(b.error) : null;
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (raw.status === 400 && (code === "invalid_token" || code === "invalid_request")) outcome = "auth";
+  return failure(network, outcome, raw, code, b.error_description || "Google token check failed", secrets);
+}
+async function probeTikTokToken(opts) {
+  var _a, _b;
+  const network = "tiktok";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "TikTok: no access token stored. Reconnect." });
+  const raw = await call(network, "https://open.tiktokapis.com/v2/post/publish/creator_info/query/", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${opts.accessToken}`, "Content-Type": "application/json; charset=UTF-8" },
+    body: "{}"
+  }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const code = ((_a = b.error) == null ? void 0 : _a.code) ? String(b.error.code) : null;
+  if (raw.status >= 200 && raw.status < 300 && (!code || code === "ok")) return result(network, "ok", { httpStatus: raw.status });
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (code && TIKTOK_AUTH_CODES.has(code)) outcome = "auth";
+  else if (code && TIKTOK_TRANSIENT_CODES.has(code)) outcome = "transient";
+  return failure(network, outcome, raw, code, ((_b = b.error) == null ? void 0 : _b.message) || "", secrets);
+}
+async function probeSocialToken(input) {
+  const n = String(input.network || "").toLowerCase();
+  const common = { fetch: input.fetch, timeoutMs: input.timeoutMs, now: input.now };
+  if (n === "facebook" || n === "instagram" || n === "meta") {
+    return probeMetaToken(__spreadProps(__spreadValues({}, common), { network: n === "meta" ? "facebook" : n, accessToken: input.accessToken || "", appKey: input.appKey, app: input.metaApp, env: input.env }));
+  }
+  if (n === "linkedin") return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind }));
+  if (n === "youtube" || n === "google_business" || n === "gbp") {
+    const app = input.googleApp || (input.appKey ? (() => {
+      const c = resolveAppCredentials(input.appKey, input.env);
+      return c ? { clientId: c.clientId, clientSecret: c.clientSecret } : void 0;
+    })() : void 0);
+    return probeGoogleToken(__spreadProps(__spreadValues({}, common), { network: n === "youtube" ? "youtube" : "google_business", refreshToken: input.refreshToken, accessToken: input.accessToken, app }));
+  }
+  if (n === "tiktok") return probeTikTokToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "" }));
+  return result(n, "unknown", { message: `No token probe for ${n}.` });
+}
+function probeHealth(probe, now = Date.now()) {
+  if (probe.outcome === "auth") return "revoked";
+  if (probe.outcome !== "ok") return "degraded";
+  if (probe.network === "youtube" || probe.network === "google_business") return "ok";
+  return healthFromExpiresAt(probe.expiresAt, now, { windowMs: expiringWindowMs({ network: probe.network }) });
+}
+function applyProbeResult(prev, probe, now = Date.now()) {
+  const at = new Date(now).toISOString();
+  const prevStatus = String(prev.status || "connected");
+  const prevHealth = String(prev.health || "ok");
+  const wasBad = prevStatus === "error" || ["revoked", "error", "expired", "degraded"].includes(prevHealth);
+  if (probe.outcome === "ok") {
+    return {
+      status: "connected",
+      health: probeHealth(probe, now),
+      lastError: null,
+      lastErrorAt: null,
+      lastErrorHttp: null,
+      lastOkAt: at,
+      recovered: wasBad,
+      newlyRevoked: false,
+      outcome: "ok"
+    };
+  }
+  const lastError = (probe.message || `${labelFor(probe.network)} check failed.`).slice(0, 500);
+  if (probe.outcome === "auth") {
+    return {
+      status: "error",
+      health: "revoked",
+      lastError,
+      lastErrorAt: at,
+      lastErrorHttp: probe.httpStatus,
+      lastOkAt: null,
+      recovered: false,
+      newlyRevoked: prevHealth !== "revoked" || prevStatus !== "error",
+      outcome: "auth"
+    };
+  }
+  const keep = prevStatus === "error";
+  return {
+    status: prevStatus,
+    health: keep ? ["revoked", "error", "expired"].includes(prevHealth) ? prevHealth : "error" : "degraded",
+    lastError,
+    lastErrorAt: at,
+    lastErrorHttp: probe.httpStatus,
+    lastOkAt: null,
+    recovered: false,
+    newlyRevoked: false,
+    outcome: probe.outcome
+  };
+}
+
+// src/refresh-lock.ts
+var REFRESH_MARGIN_MS = {
+  tiktok: 15 * 6e4,
+  youtube: 5 * 6e4,
+  google_business: 5 * 6e4,
+  google: 5 * 6e4,
+  linkedin: 10 * 6e4
+};
+var DEFAULT_MARGIN_MS = 2 * 6e4;
+function refreshMarginMs(network) {
+  var _a;
+  return (_a = REFRESH_MARGIN_MS[String(network || "").toLowerCase()]) != null ? _a : DEFAULT_MARGIN_MS;
+}
+function toMs(v) {
+  if (v == null || v === "") return NaN;
+  if (typeof v === "number") return v;
+  if (v instanceof Date) return v.getTime();
+  const n = Number(v);
+  if (Number.isFinite(n) && String(v).trim() !== "" && /^\d+$/.test(String(v).trim())) return n;
+  return Date.parse(String(v));
+}
+function accessTokenFresh(network, expiresAt, now = Date.now()) {
+  const t = toMs(expiresAt);
+  return Number.isFinite(t) && t - refreshMarginMs(network) > now;
+}
+function expiryIsoFromSeconds(seconds, now = Date.now()) {
+  const s = Number(seconds);
+  return Number.isFinite(s) && s > 0 ? new Date(now + s * 1e3).toISOString() : null;
+}
+function expiryMsFromSeconds(seconds, now = Date.now()) {
+  const s = Number(seconds);
+  return Number.isFinite(s) && s > 0 ? now + s * 1e3 : void 0;
+}
+function dropUndefined(o) {
+  for (const k of Object.keys(o)) if (o[k] === void 0) delete o[k];
+  return o;
+}
+function tokenBlobFromGrant(grant, now = Date.now()) {
+  var _a;
+  return dropUndefined({
+    accessToken: grant.accessToken,
+    refreshToken: grant.refreshToken || void 0,
+    expiresAt: expiryMsFromSeconds(grant.expiresIn, now),
+    refreshExpiresAt: expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now),
+    scope: grant.scope || void 0,
+    openId: grant.openId || void 0
+  });
+}
+function mergeRefreshedCreds(prev, grant, now = Date.now()) {
+  var _a;
+  const refreshExpiresAt = expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now);
+  const expiresAt = expiryMsFromSeconds(grant.expiresIn, now);
+  const prevRefresh = typeof prev.refreshToken === "string" ? prev.refreshToken : void 0;
+  return dropUndefined(__spreadProps(__spreadValues({}, prev), {
+    accessToken: grant.accessToken,
+    refreshToken: grant.refreshToken || prevRefresh,
+    expiresAt: expiresAt != null ? expiresAt : prev.expiresAt,
+    refreshExpiresAt: refreshExpiresAt != null ? refreshExpiresAt : prev.refreshExpiresAt,
+    scope: grant.scope || prev.scope,
+    openId: grant.openId || prev.openId
+  }));
+}
+function blobExpiryIso(v) {
+  const t = toMs(v);
+  return Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : null;
+}
+function memoryRefreshLease(now = Date.now) {
+  const held = /* @__PURE__ */ new Map();
+  return {
+    held,
+    async acquire(key, ttlMs) {
+      const until = held.get(key);
+      if (until && until > now()) return false;
+      held.set(key, now() + ttlMs);
+      return true;
+    },
+    async release(key) {
+      held.delete(key);
+    }
+  };
+}
+var inflight = /* @__PURE__ */ new Map();
+function refreshLocksInFlight() {
+  return inflight.size;
+}
+var defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function runLocked(opts) {
+  var _a, _b, _c, _d, _e;
+  const sleep = (_a = opts.sleep) != null ? _a : defaultSleep;
+  const now = (_b = opts.now) != null ? _b : Date.now;
+  const ttl = (_c = opts.leaseTtlMs) != null ? _c : 6e4;
+  let leased = false;
+  if (opts.lease) {
+    leased = await opts.lease.acquire(opts.key, ttl);
+    if (!leased) {
+      const deadline = now() + ((_d = opts.waitMs) != null ? _d : 2e4);
+      while (!leased && now() < deadline) {
+        await sleep((_e = opts.pollMs) != null ? _e : 500);
+        const b = await opts.read();
+        if (!b) return { blob: null, refreshed: false, reused: true };
+        if (opts.isFresh(b)) return { blob: b, refreshed: false, reused: true };
+        leased = await opts.lease.acquire(opts.key, ttl);
+      }
+      if (!leased) {
+        throw new SocialPublishError("transient", "Another token refresh for this account is still running. Try again in a moment.");
+      }
+    }
+  }
+  try {
+    const current = await opts.read();
+    if (!current) return { blob: null, refreshed: false, reused: false };
+    if (opts.isFresh(current)) return { blob: current, refreshed: false, reused: true };
+    const next = await opts.refresh(current);
+    await opts.save(next, current);
+    return { blob: next, refreshed: true, reused: false };
+  } finally {
+    if (leased && opts.lease) await opts.lease.release(opts.key).catch(() => void 0);
+  }
+}
+async function refreshAccountLocked(opts) {
+  const running = inflight.get(opts.key);
+  if (running) {
+    const r = await running;
+    return { blob: r.blob, refreshed: false, reused: true };
+  }
+  const p = runLocked(opts).finally(() => {
+    inflight.delete(opts.key);
+  });
+  inflight.set(opts.key, p);
+  return p;
+}
+async function runWithConcurrency(items, fn, opts = {}) {
+  var _a, _b, _c, _d;
+  const limit = Math.max(1, Math.floor((_a = opts.concurrency) != null ? _a : 3));
+  const jitter = Math.max(0, (_b = opts.jitterMs) != null ? _b : 0);
+  const sleep = (_c = opts.sleep) != null ? _c : defaultSleep;
+  const random = (_d = opts.random) != null ? _d : Math.random;
+  const out = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    for (; ; ) {
+      const i = next++;
+      if (i >= items.length) return;
+      if (jitter > 0) await sleep(Math.floor(random() * jitter));
+      out[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return out;
+}
+
+// src/social-connections.ts
+function socialAccountHealthMigrationSql(table, opts = {}) {
+  var _a;
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid social account table name");
+  const alerts = (_a = opts.alertsTable) != null ? _a : "social_connection_alerts";
+  if (!/^[a-z][a-z0-9_]*$/.test(alerts)) throw new Error("Invalid alerts table name");
+  return `
+-- PLAT-529: last error / last OK on every social account row (columns, not meta jsonb).
+alter table ${table} add column if not exists last_error text;
+alter table ${table} add column if not exists last_error_at timestamptz;
+alter table ${table} add column if not exists last_ok_at timestamptz;
+alter table ${table} add column if not exists last_error_http int;
+alter table ${table} add column if not exists health text not null default 'ok';
+
+-- PLAT-529: one open alert per brand:network:class. A repeat does not re-alert; recovery deletes it.
+create table if not exists ${alerts} (
+  key text primary key,
+  brand text not null,
+  network text not null,
+  class text not null,
+  workspace_id text not null default '',
+  account_label text not null default '',
+  first_failed_at timestamptz not null default now(),
+  last_failed_at timestamptz not null default now(),
+  last_error text not null default '',
+  failures int not null default 1
+);
+`.trim();
+}
+function socialConnectionFailing(c) {
+  var _a;
+  if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") return true;
+  if (((_a = c.allowlist) == null ? void 0 : _a.state) === "mismatch") return true;
+  if (c.status === "error" || c.health === "revoked" || c.health === "expired" || c.health === "error") return true;
+  return false;
+}
+function parseSocialConnections(raw) {
+  var _a, _b, _c, _d, _e, _f;
+  if (!Array.isArray(raw)) return [];
+  const str = (v) => typeof v === "string" ? v : v == null ? null : String(v);
+  const out = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") continue;
+    const o = r;
+    if (typeof o.brand !== "string" || typeof o.network !== "string") continue;
+    const allow = o.allowlist && typeof o.allowlist === "object" ? o.allowlist : null;
+    out.push({
+      brand: o.brand,
+      brandId: (_a = str(o.brandId)) != null ? _a : void 0,
+      network: o.network,
+      workspaceId: (_b = str(o.workspaceId)) != null ? _b : void 0,
+      accountLabel: (_c = str(o.accountLabel)) != null ? _c : void 0,
+      accountRef: (_d = str(o.accountRef)) != null ? _d : void 0,
+      connected: o.connected === true,
+      status: str(o.status),
+      health: str(o.health),
+      failingClass: (_e = str(o.failingClass)) != null ? _e : null,
+      failingSince: str(o.failingSince),
+      lastError: str(o.lastError),
+      lastErrorAt: str(o.lastErrorAt),
+      lastOkAt: str(o.lastOkAt),
+      lastErrorHttp: typeof o.lastErrorHttp === "number" ? o.lastErrorHttp : null,
+      reconnectBy: str(o.reconnectBy),
+      reconnectUrl: str(o.reconnectUrl),
+      allowlist: allow && typeof allow.state === "string" ? {
+        state: allow.state,
+        expected: Array.isArray(allow.expected) ? allow.expected.map(String) : void 0,
+        actual: (_f = str(allow.actual)) != null ? _f : void 0
+      } : null
+    });
+  }
+  return out;
+}
+function socialAlertKey(brand, network, cls) {
+  const n = (s) => String(s || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return `${n(brand)}:${n(network)}:${cls}`;
+}
+function memorySocialAlertStore(seed = []) {
+  const rows = new Map(seed.map((r) => [r.key, r]));
+  return {
+    rows,
+    get: async (k) => {
+      var _a;
+      return (_a = rows.get(k)) != null ? _a : null;
+    },
+    put: async (r) => void rows.set(r.key, r),
+    remove: async (k) => void rows.delete(k),
+    list: async () => [...rows.values()]
+  };
+}
+function sqlSocialAlertStore(query, table = "social_connection_alerts") {
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid alerts table name");
+  const iso3 = (v) => v instanceof Date ? v.toISOString() : String(v || "");
+  const toRec = (r) => ({
+    key: String(r.key),
+    brand: String(r.brand),
+    network: String(r.network),
+    class: String(r.class),
+    workspaceId: String(r.workspace_id || ""),
+    accountLabel: String(r.account_label || ""),
+    firstFailedAt: iso3(r.first_failed_at),
+    lastFailedAt: iso3(r.last_failed_at),
+    lastError: String(r.last_error || ""),
+    failures: Number(r.failures || 1)
+  });
+  return {
+    async get(key) {
+      const res = await query(`select * from ${table} where key = $1`, [key]);
+      return res.rows[0] ? toRec(res.rows[0]) : null;
+    },
+    async put(r) {
+      await query(
+        `insert into ${table} (key, brand, network, class, workspace_id, account_label, first_failed_at, last_failed_at, last_error, failures)
+         values ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)
+         on conflict (key) do update set last_failed_at = excluded.last_failed_at, last_error = excluded.last_error,
+           failures = excluded.failures, account_label = excluded.account_label`,
+        [r.key, r.brand, r.network, r.class, r.workspaceId || "", r.accountLabel || "", r.firstFailedAt, r.lastFailedAt, r.lastError.slice(0, 500), r.failures]
+      );
+    },
+    async remove(key) {
+      await query(`delete from ${table} where key = $1`, [key]);
+    },
+    async list() {
+      const res = await query(`select * from ${table} order by first_failed_at asc`);
+      return res.rows.map(toRec);
+    }
+  };
+}
+var CLASS_TEXT = {
+  auth: "needs reconnect (auth failure)",
+  transient: "check failing (provider unreachable)",
+  publish: "publish failing",
+  wrong_page: "connected to the wrong Page",
+  not_pinned: "Page id not pinned",
+  expiring: "reconnect due soon"
+};
+var NETWORK_LABELS = {
+  facebook: "Facebook",
+  meta: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  youtube: "YouTube",
+  google_business: "Google Business",
+  tiktok: "TikTok"
+};
+function socialNetworkLabel(network) {
+  return NETWORK_LABELS[network] || network;
+}
+async function raiseSocialAlert(input) {
+  var _a;
+  const key = socialAlertKey(input.brand, input.network, input.class);
+  const at = new Date((_a = input.now) != null ? _a : Date.now()).toISOString();
+  const existing = await input.store.get(key);
+  const message = String(input.message || "").slice(0, 500);
+  if (existing) {
+    const record2 = __spreadProps(__spreadValues({}, existing), { lastFailedAt: at, lastError: message || existing.lastError, failures: existing.failures + 1 });
+    await input.store.put(record2);
+    return { alerted: false, record: record2 };
+  }
+  const record = {
+    key,
+    brand: input.brand,
+    network: input.network,
+    class: input.class,
+    workspaceId: input.workspaceId,
+    accountLabel: input.accountLabel,
+    firstFailedAt: at,
+    lastFailedAt: at,
+    lastError: message,
+    failures: 1
+  };
+  await input.store.put(record);
+  if (input.class === "transient") return { alerted: false, record };
+  const title = `${input.brand} ${socialNetworkLabel(input.network)} ${CLASS_TEXT[input.class]}`;
+  const body = [
+    `${title}.`,
+    input.accountLabel ? `Account: ${input.accountLabel}.` : "",
+    message ? `Error: ${message}` : "",
+    `First seen ${formatEt(at)}.`
+  ].filter(Boolean).join("\n");
+  await input.send({ key, title, body, record });
+  return { alerted: true, record };
+}
+async function resolveSocialAlert(input) {
+  var _a;
+  const classes = (_a = input.classes) != null ? _a : ["auth", "transient", "publish", "wrong_page", "not_pinned"];
+  const cleared = [];
+  for (const c of classes) {
+    const key = socialAlertKey(input.brand, input.network, c);
+    if (await input.store.get(key)) {
+      await input.store.remove(key);
+      cleared.push(key);
+    }
+  }
+  return cleared;
+}
+var clip = (s, n) => s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
+function socialConnectionNotifications(opts) {
+  var _a, _b, _c, _d, _e;
+  const out = [];
+  for (const c of opts.connections) {
+    const due = !socialConnectionFailing(c) ? reconnectDueNotification(c, opts.href) : null;
+    if (due) out.push(due);
+    if (!socialConnectionFailing(c)) continue;
+    const cls = ((_a = c.allowlist) == null ? void 0 : _a.state) === "mismatch" ? "wrong_page" : c.failingClass && c.failingClass !== "transient" && c.failingClass !== "expiring" ? c.failingClass : "auth";
+    const net = socialNetworkLabel(c.network);
+    const err = c.lastError ? `: ${c.lastError.replace(/\s+/g, " ")}` : "";
+    const what = cls === "wrong_page" ? `connected to ${((_b = c.allowlist) == null ? void 0 : _b.actual) || "another Page"}, expected ${(((_c = c.allowlist) == null ? void 0 : _c.expected) || []).join(" or ") || "the brand Page"}` : CLASS_TEXT[cls];
+    out.push({
+      id: `socialconn:${socialAlertKey(c.brand, c.network, cls)}`,
+      source: "social",
+      brand: c.brand,
+      severity: "error",
+      title: clip(`Social ${net} ${what}${cls === "wrong_page" ? "" : err}`, 220),
+      href: opts.href,
+      firstSeen: (_e = (_d = c.failingSince) != null ? _d : c.lastErrorAt) != null ? _e : null,
+      resolved: false
+    });
+  }
+  return out;
+}
+var REMINDER_BUCKETS = [2, 3, 7, 14, 30];
+function reconnectDueNotification(c, href, now = Date.now()) {
+  if (!c.reconnectBy) return null;
+  const t = Date.parse(c.reconnectBy);
+  if (!Number.isFinite(t) || t <= now) return null;
+  const left = Math.ceil((t - now) / 864e5);
+  const bucket = REMINDER_BUCKETS.find((d) => left <= d);
+  if (!bucket) return null;
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(t));
+  return {
+    id: `socialconn:${socialAlertKey(c.brand, c.network, "expiring")}:${bucket}d`,
+    source: "social",
+    brand: c.brand,
+    severity: left <= 3 ? "error" : "warning",
+    title: `Social ${socialNetworkLabel(c.network)}: reconnect by ${day} (${left} day${left === 1 ? "" : "s"} left). Click to reconnect.`,
+    href: c.reconnectUrl || href,
+    firstSeen: null,
+    resolved: false
+  };
+}
+function socialConnectionsBannerText(connections) {
+  const bad = connections.filter(socialConnectionFailing);
+  if (!bad.length) return null;
+  const names = [...new Set(bad.map((c) => socialNetworkLabel(c.network)))];
+  const first = bad[0];
+  const tail = first.lastErrorAt ? ` Last error ${formatEt(first.lastErrorAt)}${first.lastError ? `: ${clip(first.lastError, 160)}` : ""}` : "";
+  return `${names.join(", ")} ${bad.length === 1 ? "needs" : "need"} attention.${tail}`;
+}
+function lastErrorLine(c) {
+  if (!c.lastErrorAt && !c.lastError) return null;
+  const when = c.lastErrorAt ? formatEt(c.lastErrorAt) : "time unknown";
+  const http = c.lastErrorHttp ? ` (HTTP ${c.lastErrorHttp})` : "";
+  return `Last error ${when}${http}${c.lastError ? `: ${clip(c.lastError, 300)}` : ""}`;
+}
+function lastOkLine(c) {
+  return c.lastOkAt ? `Last OK ${formatEt(c.lastOkAt)}` : "Last OK: never verified";
+}
+function fleetSetupNotifications(orgs, href = "/staff/diagnostics") {
+  var _a, _b, _c, _d;
+  const out = [];
+  for (const o of orgs) {
+    for (const n of [...(_b = (_a = o.social) == null ? void 0 : _a.needsSetup) != null ? _b : [], ...(_d = (_c = o.blog) == null ? void 0 : _c.needsSetup) != null ? _d : []]) {
+      out.push({
+        id: `fleet:${o.orgId}:${n.platform}:${n.permission}`,
+        source: "fleet",
+        brand: o.label,
+        severity: "warning",
+        title: `Fleet report setup: ${n.platform} needs ${n.permission}. ${n.how}`.slice(0, 220),
+        href,
+        firstSeen: null,
+        resolved: false
+      });
+    }
+  }
+  return out;
+}
+function createTimedCache(opts) {
+  let value = null;
+  let inflight2 = null;
+  const start = (now) => {
+    if (!inflight2) {
+      inflight2 = opts.load().then((v) => {
+        value = { at: now, v };
+        return v;
+      }).catch(() => value == null ? void 0 : value.v).finally(() => {
+        inflight2 = null;
+      });
+    }
+    return inflight2;
+  };
+  return {
+    /** Fresh value, or the last good value when the load is slower than timeoutMs. */
+    async get(now = Date.now()) {
+      if (value && now - value.at < opts.ttlMs) return value.v;
+      const p = start(now);
+      let timer;
+      const timeout = new Promise((resolve) => {
+        var _a;
+        timer = setTimeout(() => resolve(void 0), opts.timeoutMs);
+        (_a = timer.unref) == null ? void 0 : _a.call(timer);
+      });
+      const v = await Promise.race([p, timeout]);
+      if (timer) clearTimeout(timer);
+      return v != null ? v : value == null ? void 0 : value.v;
+    },
+    /** Wait for the full load (no timeout). For the notifications page and the mute API. */
+    async full(now = Date.now()) {
+      if (value && now - value.at < opts.ttlMs) return value.v;
+      return start(now);
+    },
+    /** Seed from a full build (the notifications page) so the banner matches it. */
+    set(v, now = Date.now()) {
+      value = { at: now, v };
+    }
+  };
+}
+async function findNotificationForMute(opts) {
+  var _a;
+  const fast = await opts.fast().catch(() => []);
+  const hit = fast.find((n) => n.id === opts.id);
+  if (hit) return hit;
+  const full = await opts.full().catch(() => []);
+  return (_a = full.find((n) => n.id === opts.id)) != null ? _a : null;
+}
+var ET = "America/New_York";
+function formatEt(iso3) {
+  if (!iso3) return "never";
+  const t = Date.parse(iso3);
+  if (!Number.isFinite(t)) return "unknown";
+  const s = new Intl.DateTimeFormat("en-US", {
+    timeZone: ET,
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(new Date(t));
+  return `${s.replace(",", "")} ET`;
+}
+function connectionLine(c) {
+  var _a, _b, _c;
+  const net = socialNetworkLabel(c.network);
+  const who = c.accountLabel ? ` (${c.accountLabel})` : "";
+  const parts = [];
+  if (!c.connected && !socialConnectionFailing(c)) parts.push("not connected");
+  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a = c.failingSince) != null ? _a : c.lastErrorAt)}`);
+  else if (c.health === "degraded") parts.push("connected, last check could not reach the provider (retrying)");
+  else parts.push("connected");
+  if (((_b = c.allowlist) == null ? void 0 : _b.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
+  if (((_c = c.allowlist) == null ? void 0 : _c.state) === "not_set") parts.push("Page id not pinned (allowlist not set)");
+  if (c.reconnectBy) {
+    const left = Math.ceil((Date.parse(c.reconnectBy) - Date.now()) / 864e5);
+    const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(c.reconnectBy));
+    parts.push(`RECONNECT BY ${day}${Number.isFinite(left) ? ` (${Math.max(0, left)} day${left === 1 ? "" : "s"})` : ""}${c.reconnectUrl ? `: ${c.reconnectUrl}` : ""}`);
+  }
+  if (c.lastErrorAt || c.lastError) parts.push(`last error ${formatEt(c.lastErrorAt)}${c.lastErrorHttp ? ` HTTP ${c.lastErrorHttp}` : ""}${c.lastError ? `: ${clip(c.lastError.replace(/\s+/g, " "), 200)}` : ""}`);
+  parts.push(`last OK ${formatEt(c.lastOkAt)}`);
+  return `- ${c.brand} ${net}${who}: ${parts.join(" \xB7 ")}`;
+}
+function formatSocialConnectionsSection(connections, opts = {}) {
+  var _a;
+  const lines = ["## Social connections"];
+  const sorted = [...connections].sort(
+    (a, b) => Number(socialConnectionFailing(b)) - Number(socialConnectionFailing(a)) || a.brand.localeCompare(b.brand) || a.network.localeCompare(b.network)
+  );
+  if (!sorted.length) lines.push("- No brand reported social connections yet.");
+  for (const c of sorted) lines.push(connectionLine(c));
+  for (const m of (_a = opts.missing) != null ? _a : []) lines.push(`- ${m}: did not report social connections (brand not on @hskrg/social 1.4 yet, or slice failed)`);
+  return lines.join("\n");
+}
+function socialConnectionsDigest(connections) {
+  const bad = connections.filter(socialConnectionFailing);
+  if (!bad.length) return null;
+  const subject = `Social connections failing: ${bad.length} (${[...new Set(bad.map((c) => `${c.brand} ${socialNetworkLabel(c.network)}`))].slice(0, 4).join(", ")})`;
+  const text2 = [
+    `${bad.length} social connection${bad.length === 1 ? " is" : "s are"} failing. Fix in each brand's Staff > Social > Accounts.`,
+    "",
+    ...bad.map(connectionLine),
+    "",
+    "Sent once a day by the Fleet morning report job, only when something is failing."
+  ].join("\n");
+  return { subject, text: text2 };
+}
+var BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
+var FCW_FACEBOOK_PAGE_ID = "111096942077668";
+var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
+var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
+var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
+var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
+var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
+var PERSONAL_LINKEDIN_WORKSPACES = /* @__PURE__ */ new Set(["rob-referrals"]);
+function defaultSocialAllowlist(overrides = {}) {
+  const ids = (...v) => v.map((x) => x.trim()).filter(Boolean);
+  const base = {
+    br: { facebook: ids(BUSINESS_ROCKET_FACEBOOK_PAGE_ID), linkedin: ids(BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT) },
+    flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
+    pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
+    auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
+    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID) }
+  };
+  for (const [ws, nets] of Object.entries(overrides)) {
+    base[ws] = __spreadValues({}, base[ws] || {});
+    for (const [net, list] of Object.entries(nets)) {
+      const next = ids(...list || []);
+      if (next.length) base[ws][net] = next;
+    }
+  }
+  return base;
+}
+function normalizeRef(network, ref) {
+  const v = String(ref || "").trim();
+  if (network === "linkedin" && /^\d+$/.test(v)) return `urn:li:organization:${v}`;
+  return v;
+}
+function checkSocialAllowlist(input) {
+  var _a, _b;
+  const list = (_a = input.allowlist) != null ? _a : defaultSocialAllowlist();
+  const net = input.network === "meta" ? "facebook" : input.network;
+  const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
+  const actual = normalizeRef(net, input.accountRef || "");
+  if (net === "linkedin" && PERSONAL_LINKEDIN_WORKSPACES.has(input.workspaceId)) {
+    return { state: "skipped", expected: [], actual };
+  }
+  if (!actual) return { state: "not_connected", expected, actual: "" };
+  if (!expected.length) return { state: "not_set", expected, actual };
+  return { state: expected.includes(actual) ? "ok" : "mismatch", expected, actual };
+}
+async function runSocialAllowlistCheck(input) {
+  const out = [];
+  for (const r of input.rows) {
+    const res = checkSocialAllowlist({ workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef, allowlist: input.allowlist });
+    let alerted = false;
+    const brand = `${input.brand}${r.workspaceId && r.workspaceId !== "br" ? ` ${r.workspaceId}` : ""}`;
+    if (input.store && input.send) {
+      if (res.state === "mismatch") {
+        alerted = (await raiseSocialAlert({
+          store: input.store,
+          send: input.send,
+          brand,
+          network: r.network,
+          class: "wrong_page",
+          message: `Connected to ${res.actual}${r.accountLabel ? ` (${r.accountLabel})` : ""}; allowed: ${res.expected.join(", ")}.`,
+          workspaceId: r.workspaceId,
+          accountLabel: r.accountLabel,
+          now: input.now
+        })).alerted;
+      } else if (res.state === "ok") {
+        await resolveSocialAlert({ store: input.store, brand, network: r.network, classes: ["wrong_page"] });
+      }
+    }
+    out.push(__spreadProps(__spreadValues({ workspaceId: r.workspaceId, network: r.network }, res), { alerted }));
+  }
+  return out;
+}
+function publishFailureInfo(input) {
+  var _a, _b;
+  const err = input.error;
+  const pub = err instanceof SocialPublishError ? err : null;
+  const message = err instanceof Error ? err.message : String(err != null ? err : "");
+  const metaCode = metaErrorCodeOf(err);
+  const httpStatus = (_a = pub == null ? void 0 : pub.status) != null ? _a : null;
+  const auth = isPublishAuthFailure({ code: pub == null ? void 0 : pub.code, httpStatus, metaCode });
+  const transient = !auth && (pub ? pub.retryable : false);
+  return {
+    auth,
+    transient,
+    httpStatus,
+    providerCode: metaCode != null ? String(metaCode) : (_b = pub == null ? void 0 : pub.code) != null ? _b : null,
+    message,
+    markPlatforms: auth ? authFailureAccountPlatforms(input.network) : []
+  };
+}
+
+// src/reconnect-reminders.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var RECONNECT_REMINDER_OFFSETS = {
+  linkedin: { access: [14, 7, 2], refresh: [30, 7] },
+  tiktok: { refresh: [14, 3] },
+  /** PLAT-546 #4: a Meta token with an expiry date (0 / none = never, no reminder). */
+  meta: { access: [14, 7, 2] }
+};
+function iso(v) {
+  if (v == null || v === "") return null;
+  const t = typeof v === "number" ? v : v instanceof Date ? v.getTime() : /^\d+$/.test(String(v)) ? Number(v) : Date.parse(String(v));
+  return Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : null;
+}
+function reconnectDeadline(input) {
+  const network = String(input.network || "").toLowerCase();
+  if (network === "linkedin") {
+    if (!input.hasRefreshToken) {
+      const by2 = iso(input.accessExpiresAt);
+      return by2 ? { network, by: by2, basis: "access", offsets: RECONNECT_REMINDER_OFFSETS.linkedin.access } : null;
+    }
+    const by = iso(input.refreshExpiresAt);
+    return by ? { network, by, basis: "refresh", offsets: RECONNECT_REMINDER_OFFSETS.linkedin.refresh } : null;
+  }
+  if (network === "facebook" || network === "instagram" || network === "meta") {
+    const by = iso(input.accessExpiresAt);
+    return by ? { network, by, basis: "access", offsets: RECONNECT_REMINDER_OFFSETS.meta.access } : null;
+  }
+  if (network === "tiktok") {
+    const by = iso(input.refreshExpiresAt);
+    return by && input.hasRefreshToken !== false ? { network, by, basis: "refresh", offsets: RECONNECT_REMINDER_OFFSETS.tiktok.refresh } : null;
+  }
+  return null;
+}
+function daysLeft(by, now = Date.now()) {
+  return Math.ceil((Date.parse(by) - now) / DAY_MS);
+}
+function reconnectReminderDue(deadline, now = Date.now()) {
+  const left = Date.parse(deadline.by) - now;
+  if (!(left > 0)) return null;
+  const reached = deadline.offsets.filter((d) => left <= d * DAY_MS);
+  return reached.length ? Math.min(...reached) : null;
+}
+function formatDateEt(v) {
+  const t = Date.parse(v);
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }).format(new Date(t));
+}
+function reconnectByLine(deadline) {
+  return (deadline == null ? void 0 : deadline.by) ? `Reconnect by ${formatDateEt(deadline.by)}` : null;
+}
+var REMINDER_PREFIX = "reconnect";
+var NET_SUFFIX = ":reconnect";
+function reminderNetwork(network) {
+  return `${network}${NET_SUFFIX}`;
+}
+function reconnectReminderKey(brand, network, deadline, offsetDays) {
+  const base = socialAlertKey(brand, network, "expiring");
+  return `${REMINDER_PREFIX}:${base}:${deadline.by.slice(0, 10)}:${offsetDays}d`;
+}
+function parseReconnectReminderKey(key) {
+  const m = /^reconnect:(.+):(\d{4}-\d{2}-\d{2}):(\d+)d$/.exec(String(key || ""));
+  return m ? { base: m[1], day: m[2], offsetDays: Number(m[3]) } : null;
+}
+function reconnectReminderText(input) {
+  const net = socialNetworkLabel(input.network);
+  const left = Math.max(0, daysLeft(input.deadline.by, input.now));
+  const why = input.deadline.basis === "access" ? `${net} access ends` : `${net} sign-in (refresh token) ends`;
+  const who = input.accountLabel ? ` (${input.accountLabel})` : "";
+  return `Reconnect ${input.brand} ${net}${who} by ${formatDateEt(input.deadline.by)}: ${why} in ${left} day${left === 1 ? "" : "s"}.`;
+}
+async function syncReconnectReminder(input) {
+  var _a, _b;
+  const now = (_a = input.now) != null ? _a : Date.now();
+  const cleared = await clearReconnectReminders({
+    store: input.store,
+    brand: input.brand,
+    network: input.network,
+    keepDay: (_b = input.deadline) == null ? void 0 : _b.by.slice(0, 10)
+  });
+  if (!input.deadline) return { sent: false, offsetDays: null, key: null, cleared };
+  const offset = reconnectReminderDue(input.deadline, now);
+  if (offset == null) return { sent: false, offsetDays: null, key: null, cleared };
+  const key = reconnectReminderKey(input.brand, input.network, input.deadline, offset);
+  if (await input.store.get(key)) return { sent: false, offsetDays: offset, key, cleared };
+  const at = new Date(now).toISOString();
+  const body = reconnectReminderText({ brand: input.brand, network: input.network, deadline: input.deadline, accountLabel: input.accountLabel, now });
+  const record = {
+    key,
+    brand: input.brand,
+    network: reminderNetwork(input.network),
+    class: "expiring",
+    workspaceId: input.workspaceId,
+    accountLabel: input.accountLabel,
+    firstFailedAt: at,
+    lastFailedAt: at,
+    lastError: body,
+    failures: 1
+  };
+  await input.store.put(record);
+  const title = `${input.brand} ${socialNetworkLabel(input.network)}: reconnect by ${formatDateEt(input.deadline.by)}`;
+  await input.send({ key, title, body: `${body}
+Reconnect: ${input.reconnectUrl}
+Sent ${formatEt(at)}.`, reconnectUrl: input.reconnectUrl, offsetDays: offset, deadline: input.deadline, record });
+  return { sent: true, offsetDays: offset, key, cleared };
+}
+async function clearReconnectReminders(input) {
+  if (!input.store.list) return [];
+  const base = socialAlertKey(input.brand, input.network, "expiring");
+  const rows = await input.store.list().catch(() => []);
+  const out = [];
+  for (const r of rows) {
+    const p = parseReconnectReminderKey(r.key);
+    if (!p || p.base !== base) continue;
+    if (input.keepDay && p.day === input.keepDay) continue;
+    await input.store.remove(r.key);
+    out.push(r.key);
+  }
+  return out;
+}
+function reconnectReminderNotifications(opts) {
+  var _a;
+  const now = (_a = opts.now) != null ? _a : Date.now();
+  const best = /* @__PURE__ */ new Map();
+  for (const r of opts.records) {
+    const p = parseReconnectReminderKey(r.key);
+    if (!p || r.class !== "expiring") continue;
+    if (Date.parse(`${p.day}T23:59:59Z`) < now) continue;
+    const prev = best.get(p.base);
+    if (!prev || p.offsetDays < prev.p.offsetDays) best.set(p.base, { r, p });
+  }
+  return [...best.values()].map(({ r, p }) => {
+    const network = r.network.endsWith(NET_SUFFIX) ? r.network.slice(0, -NET_SUFFIX.length) : r.network;
+    return {
+      id: `socialconn:${p.base}:${p.offsetDays}d`,
+      source: "social",
+      brand: r.brand,
+      severity: p.offsetDays <= 3 ? "error" : "warning",
+      title: `Social ${socialNetworkLabel(network)}: reconnect by ${formatDateEt(`${p.day}T12:00:00Z`)}. Click to reconnect.`,
+      href: opts.href({ brand: r.brand, network, workspaceId: r.workspaceId }),
+      firstSeen: r.firstFailedAt,
+      resolved: false
+    };
+  });
+}
+function reconnectReminderDeskEvent(input) {
+  return {
+    actor: "system:token-health",
+    brand: input.brand,
+    workspaceId: input.workspaceId,
+    desk: "connections",
+    action: "reminder",
+    outcome: "info",
+    objectId: `${input.workspaceId}:${input.network}`,
+    channel: input.network,
+    request: reconnectReminderText(__spreadProps(__spreadValues({}, input), { now: input.now })),
+    responseCode: null,
+    platformPostId: "",
+    platformUrl: input.reconnectUrl,
+    error: "",
+    meta: { reconnectBy: input.deadline.by, basis: input.deadline.basis, offsetDays: input.offsetDays, reconnectUrl: input.reconnectUrl, accountLabel: input.accountLabel || "" }
+  };
+}
+function reconnectByFromRecords(records, brand, network) {
+  const base = socialAlertKey(brand, network, "expiring");
+  let day = null;
+  for (const r of records) {
+    const p = parseReconnectReminderKey(r.key);
+    if (p && p.base === base && (!day || p.day < day)) day = p.day;
+  }
+  return day ? `${day}T12:00:00.000Z` : null;
+}
+
+// src/token-health-cron.ts
+var DAY_MS2 = 24 * 60 * 60 * 1e3;
+function asAppKey(raw, product, channel, env) {
+  const key = String(raw || "").trim();
+  if (key && resolveAppCredentials(key, env)) return key;
+  return defaultAppKeyForChannel(product, channel);
+}
+function bare(network, outcome, message, extra = {}) {
+  return __spreadValues({ network, outcome, httpStatus: null, providerCode: null, providerBody: "", message, expiresAt: null }, extra);
+}
+function refreshFailureProbe(network, r) {
+  var _a, _b;
+  const err = String(r.error || "Refresh failed.");
+  let outcome;
+  if (r.code === "auth" || /\binvalid_grant\b/.test(err)) outcome = "auth";
+  else if (r.code === "transient" || r.code === "rate_limit") outcome = "transient";
+  else if (r.httpStatus) outcome = probeOutcomeForStatus(r.httpStatus);
+  else if (r.code === "config") outcome = "config";
+  else outcome = "unknown";
+  return bare(network, outcome, err.slice(0, 500), { httpStatus: (_a = r.httpStatus) != null ? _a : null, providerCode: (_b = r.code) != null ? _b : null });
+}
+function logOutcome(patch) {
+  if (patch.outcome === "ok") return patch.recovered ? "recovered" : "ok";
+  if (patch.outcome === "auth") return "revoked";
+  if (patch.outcome === "transient") return "transient";
+  return "degraded";
+}
+var isMeta = (c) => c === "facebook" || c === "instagram" || c === "meta";
+var isGoogle = (c) => c === "youtube" || c === "google_business";
+async function probeRow(row2, deps, appKey, now) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const channel = row2.channel;
+  if (row2.probe) return { probe: await row2.probe(), refreshed: false };
+  const common = { fetch: deps.fetch, now, env: deps.env, appKey };
+  if (isMeta(channel)) {
+    if (!row2.accessToken) return { probe: bare(channel, "auth", "No access token stored. Reconnect."), refreshed: false };
+    return { probe: await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken })), refreshed: false };
+  }
+  let refreshed = false;
+  const exp = row2.expiresAt ? Date.parse(row2.expiresAt) : NaN;
+  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a = deps.refreshWithinMs) != null ? _a : DAY_MS2);
+  if (row2.refreshIfNeeded && (dueSoon || isGoogle(channel))) {
+    const r = await row2.refreshIfNeeded();
+    if (r.error) return { probe: refreshFailureProbe(channel, r), refreshed: false };
+    refreshed = (_c = r.refreshed) != null ? _c : r.expiresAt != null && r.expiresAt !== ((_b = row2.expiresAt) != null ? _b : null);
+    if (refreshed) {
+      if (r.accessToken && !isGoogle(channel)) {
+        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org" }));
+        return { probe: p, refreshed, fresh: r };
+      }
+      return { probe: bare(channel, "ok", "", { expiresAt: (_e = r.expiresAt) != null ? _e : null }), refreshed, fresh: r };
+    }
+  }
+  if (isGoogle(channel) && !row2.refreshIfNeeded && row2.refreshToken) {
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, refreshToken: row2.refreshToken }));
+    return { probe: p, refreshed: p.outcome === "ok" };
+  }
+  if (row2.accessToken) {
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org" }));
+    return { probe: p, refreshed };
+  }
+  const health = healthFromExpiresAt(row2.expiresAt, now);
+  if (health === "expired") return { probe: bare(channel, "auth", "Access token expired and there is no way to refresh it. Reconnect."), refreshed };
+  return { probe: bare(channel, "unknown", "Not verified: no token was passed to the health check.", { expiresAt: (_g = row2.expiresAt) != null ? _g : null }), refreshed };
+}
+async function runTokenHealthCron(deps) {
+  var _a, _b, _c, _d;
+  const now = (_b = (_a = deps.now) == null ? void 0 : _a.call(deps)) != null ? _b : Date.now();
+  const summary = { checked: 0, refreshed: 0, revoked: 0, errors: 0, degraded: 0, recovered: 0, ok: 0, reminders: 0 };
+  const rows = await deps.listAccounts();
+  await runWithConcurrency(
+    rows,
+    async (row2) => {
+      var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j;
+      summary.checked += 1;
+      const appKey = asAppKey(row2.appKey, deps.product, row2.channel, deps.env);
+      let probe;
+      let refreshed = false;
+      let fresh;
+      try {
+        ;
+        ({ probe, refreshed, fresh } = await probeRow(row2, deps, appKey, now));
+      } catch (err) {
+        probe = bare(row2.channel, "unknown", err instanceof Error ? err.message.slice(0, 300) : "Token health check failed.");
+      }
+      if (refreshed) summary.refreshed += 1;
+      const patch = applyProbeResult({ status: row2.status, health: row2.health }, probe, now);
+      const unverified = probe.outcome === "unknown" && /^Not verified/.test(probe.message);
+      const window = { windowMs: expiringWindowMs({ network: row2.channel, hasRefreshToken: Boolean(row2.refreshToken) }) };
+      const health = unverified && patch.status !== "error" ? healthFromExpiresAt(row2.expiresAt, now, window) : patch.health;
+      if (patch.outcome === "ok") summary.ok += 1;
+      else if (patch.outcome === "auth") summary.revoked += 1;
+      else if (!unverified) {
+        summary.degraded += 1;
+        summary.errors += 1;
+      }
+      if (patch.recovered) summary.recovered += 1;
+      try {
+        await deps.updateHealth({
+          id: row2.id,
+          health,
+          expiresAt: (_b2 = (_a2 = probe.expiresAt) != null ? _a2 : row2.expiresAt) != null ? _b2 : null,
+          lastError: unverified ? "" : (_c2 = patch.lastError) != null ? _c2 : "",
+          status: patch.status,
+          lastErrorAt: unverified ? null : patch.lastErrorAt,
+          lastErrorHttp: patch.lastErrorHttp,
+          lastOkAt: patch.lastOkAt,
+          outcome: patch.outcome,
+          recovered: patch.recovered
+        });
+      } catch (err) {
+        console.error("[social.token-health] update failed", row2.id, err instanceof Error ? err.message : "failed");
+      }
+      logSocialEvent(
+        __spreadProps(__spreadValues({
+          event: "token_health",
+          brand: deps.product,
+          network: row2.channel,
+          workspace: row2.workspaceId,
+          accountLabel: row2.accountLabel
+        }, ((_d2 = row2.accountRef) == null ? void 0 : _d2.startsWith("urn:")) ? { accountUrn: row2.accountRef } : row2.accountRef ? { pageId: row2.accountRef } : {}), {
+          httpStatus: probe.httpStatus,
+          providerCode: probe.providerCode,
+          providerBody: probe.providerBody,
+          outcome: unverified ? "skipped" : logOutcome(patch),
+          message: probe.message
+        }),
+        // Stored and freshly refreshed tokens (PLAT-528 follow-up).
+        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken], sink: deps.logSink, now }
+      );
+      if (deps.onResult) {
+        try {
+          await deps.onResult(row2, patch, probe);
+        } catch (err) {
+          console.error("[social.token-health] onResult failed", err instanceof Error ? err.message : "failed");
+        }
+      }
+      if (((_e = deps.reminders) == null ? void 0 : _e.store) && patch.outcome !== "auth") {
+        try {
+          const deadline = reconnectDeadline({
+            network: row2.channel,
+            accessExpiresAt: (_h = (_g = (_f = probe.expiresAt) != null ? _f : fresh == null ? void 0 : fresh.expiresAt) != null ? _g : row2.expiresAt) != null ? _h : null,
+            refreshExpiresAt: (_j = (_i = fresh == null ? void 0 : fresh.refreshExpiresAt) != null ? _i : row2.refreshExpiresAt) != null ? _j : null,
+            hasRefreshToken: Boolean((fresh == null ? void 0 : fresh.refreshToken) || row2.refreshToken)
+          });
+          const r = await syncReconnectReminder({
+            store: deps.reminders.store,
+            send: deps.reminders.send,
+            brand: deps.reminders.brand(row2),
+            network: row2.channel,
+            deadline,
+            reconnectUrl: deps.reminders.reconnectUrl(row2),
+            workspaceId: row2.workspaceId,
+            accountLabel: row2.accountLabel,
+            now
+          });
+          if (r.sent) summary.reminders += 1;
+        } catch (err) {
+          console.error("[social.token-health] reminder failed", err instanceof Error ? err.message : "failed");
+        }
+      }
+    },
+    { concurrency: (_c = deps.concurrency) != null ? _c : 3, jitterMs: (_d = deps.jitterMs) != null ? _d : 400, sleep: deps.sleep, random: deps.random }
+  );
+  return summary;
+}
+
+// src/buffer/model.ts
+var BUFFER_FREE_CHANNEL_CAP = 3;
+var BUFFER_FREE_QUEUE_CAP = 10;
+var BUFFER_FREE_USER_CAP = 1;
+var BUFFER_FREE_LIFETIME_PER_NETWORK = 8;
+var BUFFER_FREE_DAILY_REQUESTS = 600;
+var BUFFER_FREE_15_MIN_REQUESTS = 150;
+var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
+var BUFFER_POLL_STATUSES = ["scheduled", "sent", "error"];
+var BUFFER_MAX_SEND_ATTEMPTS = 4;
+var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
+var BUFFER_ACCOUNTS = [
+  {
+    owner: "businessrocket",
+    login: "Business Rocket Buffer",
+    channels: [
+      { workspaceId: "businessrocket", channel: "tiktok", label: "BR TikTok" },
+      { workspaceId: "businessrocket", channel: "google_business", label: "BR GBP" },
+      { workspaceId: "cfjc", channel: "google_business", label: "CFJC GBP" }
+    ]
+  },
+  {
+    owner: "pavilion",
+    login: "Pavilion Buffer",
+    channels: [
+      { workspaceId: "pavilion", channel: "tiktok", label: "Pavilion TikTok" },
+      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" },
+      // Rob's personal TikTok on the Pavilion Free login (3-channel ceiling).
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" }
+    ]
+  },
+  {
+    owner: "auraflux",
+    login: "AuraFlux Buffer",
+    channels: [
+      { workspaceId: "auraflux", channel: "google_business", label: "AuraFlux GBP" },
+      { workspaceId: "auraflux", channel: "tiktok", label: "AuraFlux TikTok" }
+    ]
+  }
+];
+function bufferAccount(owner) {
+  const found = BUFFER_ACCOUNTS.find((a) => a.owner === owner);
+  if (!found) throw new Error(`Unknown Buffer owner ${owner}`);
+  return found;
+}
+function normalizeBufferWorkspace(workspaceId) {
+  const id = workspaceId.trim().toLowerCase();
+  if (id === "br" || id === "businessrocket" || id === "business-rocket") return "businessrocket";
+  if (id === "op" || id === "pavilion") return "pavilion";
+  if (id === "af" || id === "auraflux") return "auraflux";
+  if (id === "cfjc" || id === "cashforjunkcarscalgary" || id === "cash-for-junk-cars-calgary") return "cfjc";
+  if (id === "fcw" || id === "flooringclearance" || id === "flooring-clearance") return "fcw";
+  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
+  return id;
+}
+function bufferCutoverKey(workspaceId, channel) {
+  return `${normalizeBufferWorkspace(workspaceId)}:${channel}`;
+}
+function bufferSlot(workspaceId, channel) {
+  const workspace = normalizeBufferWorkspace(workspaceId);
+  for (const account of BUFFER_ACCOUNTS) {
+    const slot = account.channels.find((c) => c.workspaceId === workspace && c.channel === channel);
+    if (slot) return slot;
+  }
+  return null;
+}
+function bufferOwnerForWorkspace(workspaceId, channel) {
+  const workspace = normalizeBufferWorkspace(workspaceId);
+  for (const account of BUFFER_ACCOUNTS) {
+    if (account.channels.some((c) => c.workspaceId === workspace && c.channel === channel)) return account.owner;
+  }
+  return null;
+}
+function canManageBufferConnection(viewerWorkspace, owner) {
+  return normalizeBufferWorkspace(viewerWorkspace) === owner;
+}
+function visibleBufferChannels(owner, viewerWorkspace) {
+  const account = bufferAccount(owner);
+  const viewer = normalizeBufferWorkspace(viewerWorkspace);
+  if (canManageBufferConnection(viewer, owner)) return account.channels;
+  if (owner === "businessrocket" && viewer === "cfjc") {
+    return account.channels.filter((c) => c.workspaceId === "cfjc");
+  }
+  if (owner === "pavilion" && viewer === "rob-referrals") {
+    return account.channels.filter((c) => c.workspaceId === "rob-referrals");
+  }
+  return [];
+}
+function assertBufferAccountsFitFree() {
+  for (const account of BUFFER_ACCOUNTS) {
+    if (account.channels.length > BUFFER_FREE_CHANNEL_CAP) {
+      throw new Error(`${account.login} has ${account.channels.length} channels. Free allows ${BUFFER_FREE_CHANNEL_CAP}.`);
+    }
+    if (BUFFER_FREE_USER_CAP !== 1) {
+      throw new Error("Free Buffer is documented as 1 user. CFJC isolation depends on that.");
+    }
+  }
+}
+function bufferCutoverOn(flags, workspaceId, channel) {
+  if (!bufferSlot(workspaceId, channel)) return false;
+  return (flags == null ? void 0 : flags[bufferCutoverKey(workspaceId, channel)]) === true;
+}
+function bufferPollRequestsPerDay(logins = BUFFER_ACCOUNTS.length) {
+  const pollsPerDay = Math.floor(24 * 60 * 60 * 1e3 / BUFFER_POLL_INTERVAL_MS);
+  return logins * BUFFER_POLL_STATUSES.length * pollsPerDay;
+}
+function bufferHandoffLabel(state) {
+  if (state === "pending_handoff") return "Pending handoff";
+  if (state === "queued") return "Queued in Buffer";
+  if (state === "published") return "Published";
+  if (state === "failed") return "Buffer failed";
+  return null;
+}
+function bufferFleetCounts(states) {
+  const counts = { pendingHandoff: 0, queued: 0, published: 0, failed: 0 };
+  for (const state of states) {
+    if (state === "pending_handoff") counts.pendingHandoff += 1;
+    else if (state === "queued") counts.queued += 1;
+    else if (state === "published") counts.published += 1;
+    else if (state === "failed") counts.failed += 1;
+  }
+  return counts;
+}
+function bufferFleetReportLines(counts) {
+  return [
+    `Buffer pending handoff: ${counts.pendingHandoff}`,
+    `Buffer queued: ${counts.queued}`,
+    `Buffer published: ${counts.published}`,
+    `Buffer failed: ${counts.failed}`
+  ];
+}
+function bufferRollback() {
+  const cutover = {};
+  for (const account of BUFFER_ACCOUNTS) {
+    for (const slot of account.channels) cutover[bufferCutoverKey(slot.workspaceId, slot.channel)] = false;
+  }
+  return {
+    cutover,
+    steps: [
+      "Turn every Buffer cutover flag off. Those channels are then off; native channels keep publishing.",
+      "Leave posts already queued in Buffer so a slot is not missed. Do not send them again from Staff.",
+      "Cancel a waiting Buffer post in Buffer only when that queue is wrong. Staff updates the row after a poll.",
+      "Do not delete posts Buffer already sent."
+    ]
+  };
+}
+function bufferConnectionSteps() {
+  return [
+    "Create three Free Buffer logins: Business Rocket, Pavilion, and AuraFlux. Do not buy a plan.",
+    "On Business Rocket connect only BR TikTok, BR Google Business, and CFJC Google Business. The Google user must be a Manager of the CFJC profile. Do not invite CFJC as a Buffer user.",
+    "On Pavilion connect Pavilion TikTok, Pavilion Google Business, and Rob Referrals TikTok (@robertcgregory). Free is at the 3-channel ceiling.",
+    "On AuraFlux connect AuraFlux Google Business and AuraFlux TikTok (@auafluxco). Move TikTok off the unaudited native app.",
+    "Do not connect Flooring Clearance Google Business.",
+    "A TikTok Business account is not required. Turn off Enable Notifications by default on each TikTok channel so Buffer does not store a Notify Me reminder.",
+    "In Settings, then API, create one key per login. Put each key in the server vault. Do not paste a key into chat, git, or a ticket.",
+    "Leave cutover off until a channel is checked. Existing scheduled posts stay where they are."
+  ];
+}
+function bufferChannelKind(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "tiktok") return "tiktok";
+  if (c === "google_business" || c === "gbp" || c === "google_business_profile") return "google_business";
+  return null;
+}
+function bufferOwnsChannel(workspaceId, channel, opts = {}) {
+  const kind = bufferChannelKind(channel);
+  if (!kind) return false;
+  if (opts.alwaysBuffer) {
+    for (const c of opts.alwaysBuffer) if (bufferChannelKind(c) === kind) return true;
+  }
+  return bufferSlot(workspaceId, kind) != null;
+}
+function withoutBufferOwnedRows(rows, keyOf, opts = {}) {
+  return rows.filter((row2) => {
+    const k = keyOf(row2);
+    return !bufferOwnsChannel(k.workspaceId, k.channel, opts);
+  });
+}
+
+// src/connection-directory.ts
+function appClientKeyName(appKey) {
+  const m = SOCIAL_APP_REGISTRY[String(appKey || "")];
+  if (!m) return "";
+  return m.id || m.key || "";
+}
+var TOKEN_SHAPES = [/^EAA/i, /^ya29\./, /^1\/\//, /^AQ[A-Za-z0-9_-]{20,}/, /^(act|rft)\.[A-Za-z0-9]{20,}/, /^eyJ[A-Za-z0-9_-]+\./];
+function safeConnectionIdentity(raw) {
+  const v = String(raw != null ? raw : "").trim();
+  if (!v || v.length > 120 || /\s/.test(v)) return "";
+  if (TOKEN_SHAPES.some((re) => re.test(v))) return "";
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return v.toLowerCase();
+  if (/^urn:li:(person|member|organization):[A-Za-z0-9_-]{1,60}$/.test(v)) return v;
+  if (/^[A-Za-z0-9_.:-]{1,64}$/.test(v)) return v;
+  return "";
+}
+var GOOGLE = /* @__PURE__ */ new Set(["youtube", "google_business", "gbp"]);
+function connectionExpiry(input) {
+  const n = String(input.network || "").toLowerCase();
+  if (input.neverExpires) return { expiresAt: null, expiryNote: "Never expires" };
+  if ((GOOGLE.has(n) || n === "tiktok") && input.refreshable) return { expiresAt: null, expiryNote: "Refreshes automatically" };
+  const t = input.expiresAt ? Date.parse(input.expiresAt) : NaN;
+  if (Number.isFinite(t)) {
+    if (GOOGLE.has(n)) return { expiresAt: null, expiryNote: "No refresh token: reconnect when it stops" };
+    return { expiresAt: new Date(t).toISOString(), expiryNote: `Reconnect by ${formatEt(new Date(t).toISOString())}` };
+  }
+  return { expiresAt: null, expiryNote: "No expiry on file" };
+}
+var iso2 = (v) => {
+  if (v == null || v === "") return null;
+  const t = v instanceof Date ? v.getTime() : Date.parse(String(v));
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+function connectionDirectoryRow(input) {
+  const str = (v, max = 200) => String(v != null ? v : "").trim().slice(0, max);
+  const http = input.lastErrorHttp == null || input.lastErrorHttp === "" ? null : Number(input.lastErrorHttp);
+  const appKey = str(input.appKey, 60);
+  return {
+    brand: str(input.brand, 80),
+    workspaceId: str(input.workspaceId, 80),
+    network: str(input.network, 40).toLowerCase(),
+    accountLabel: str(input.accountLabel, 160),
+    accountRef: safeConnectionIdentity(input.accountRef),
+    appKey,
+    clientKeyName: str(input.clientKeyName, 60) || appClientKeyName(appKey),
+    identity: safeConnectionIdentity(input.identity),
+    connectedBy: safeConnectionIdentity(input.connectedBy),
+    connectedAt: iso2(input.connectedAt),
+    status: input.status == null ? null : str(input.status, 30),
+    health: input.health == null ? null : str(input.health, 30),
+    lastVerifiedAt: iso2(input.lastVerifiedAt),
+    expiresAt: iso2(input.expiresAt),
+    expiryNote: str(input.expiryNote, 120),
+    lastError: input.lastError == null || input.lastError === "" ? null : str(input.lastError, 300),
+    lastErrorAt: iso2(input.lastErrorAt),
+    lastErrorHttp: http != null && Number.isFinite(http) ? Math.trunc(http) : null
+  };
+}
+function parseConnectionDirectoryRows(raw) {
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray(raw.rows) ? raw.rows : [];
+  return list.filter((r) => Boolean(r) && typeof r === "object" && !Array.isArray(r)).map((r) => connectionDirectoryRow(r)).filter((r) => r.brand && r.network);
+}
+function connectionInvalidated(r) {
+  return r.health === "revoked" || r.status === "error";
+}
+var DEFAULT_WINDOW_MS = 3 * 60 * 60 * 1e3;
+var CAUSE_AFTER_MS = 15 * 60 * 1e3;
+function groupKey(r) {
+  return `${r.network === "facebook" || r.network === "instagram" ? "meta" : r.network}|${r.clientKeyName || r.appKey || "?"}`;
+}
+function sameLogin(a, b) {
+  return !a || !b || a === b;
+}
+function eventText(e) {
+  const net = socialNetworkLabel(e.network);
+  const app = e.clientKeyName ? ` (${e.clientKeyName})` : "";
+  const n = e.rows.length;
+  const who = e.rows.map((r) => r.accountLabel ? `${r.brand} ${r.accountLabel}` : r.brand).join(", ");
+  const head = `${net}${app}: ${n} connection${n === 1 ? "" : "s"} stopped working around ${formatEt(e.at)}: ${who}.`;
+  if (!e.cause) return n > 1 ? `${head} One shared app and login, so treat this as one event and reconnect each once.` : head;
+  const why = e.network === "linkedin" ? " LinkedIn logs out every older token on one app and login when a connect asks for different permissions." : "";
+  return `${head} Likely cause: a new ${net} connect in ${e.cause.brand}${e.cause.accountLabel ? ` (${e.cause.accountLabel})` : ""} at ${formatEt(e.cause.at)}.${why}`;
+}
+function connectionInvalidationEvents(rows, opts = {}) {
+  var _a;
+  const windowMs = (_a = opts.windowMs) != null ? _a : DEFAULT_WINDOW_MS;
+  const failing = rows.filter((r) => connectionInvalidated(r) && r.lastErrorAt);
+  const byKey = /* @__PURE__ */ new Map();
+  for (const r of failing) {
+    const k = groupKey(r);
+    byKey.set(k, [...byKey.get(k) || [], r]);
+  }
+  const events = [];
+  for (const [k, list] of byKey) {
+    const sorted = [...list].sort((a, b) => Date.parse(a.lastErrorAt) - Date.parse(b.lastErrorAt));
+    let cluster = [];
+    const flush = () => {
+      if (!cluster.length) return;
+      const at = cluster[0].lastErrorAt;
+      const lastAt = cluster[cluster.length - 1].lastErrorAt;
+      const identities = [...new Set(cluster.map((r) => r.identity).filter(Boolean))];
+      const identity = identities.length === 1 ? identities[0] : "";
+      const failingWs = new Set(cluster.map((r) => `${r.workspaceId}|${r.network}`));
+      const t0 = Date.parse(at);
+      const cause = rows.filter((r) => groupKey(r) === k && !connectionInvalidated(r) && r.connectedAt).filter((r) => !failingWs.has(`${r.workspaceId}|${r.network}`)).filter((r) => !cluster.every((c) => c.workspaceId === r.workspaceId)).filter((r) => sameLogin(identity, r.identity)).filter((r) => {
+        const t = Date.parse(r.connectedAt);
+        return t >= t0 - windowMs && t <= t0 + CAUSE_AFTER_MS;
+      }).sort((a, b) => Date.parse(b.connectedAt) - Date.parse(a.connectedAt))[0] || null;
+      const base = {
+        network: cluster[0].network === "instagram" ? "facebook" : cluster[0].network,
+        clientKeyName: cluster[0].clientKeyName,
+        identity,
+        at,
+        lastAt,
+        brands: [...new Set(cluster.map((r) => r.brand))],
+        rows: cluster.map((r) => ({ brand: r.brand, workspaceId: r.workspaceId, accountLabel: r.accountLabel })),
+        cause: cause ? { brand: cause.brand, workspaceId: cause.workspaceId, accountLabel: cause.accountLabel, at: cause.connectedAt } : null
+      };
+      events.push(__spreadProps(__spreadValues({}, base), { id: `conn:${k}:${at}`, text: eventText(base) }));
+      cluster = [];
+    };
+    for (const r of sorted) {
+      if (cluster.length && Date.parse(r.lastErrorAt) - Date.parse(cluster[cluster.length - 1].lastErrorAt) > windowMs) flush();
+      cluster.push(r);
+    }
+    flush();
+  }
+  return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+function withoutBufferOwnedConnections(rows, opts = {}) {
+  return rows.filter((r) => !bufferOwnsChannel(r.workspaceId, r.network, opts));
+}
+function buildConnectionDirectory(rows, opts = {}) {
+  var _a, _b;
+  const clean2 = withoutBufferOwnedConnections(rows).map((r) => __spreadValues({}, r));
+  const events = connectionInvalidationEvents(clean2, { windowMs: opts.windowMs });
+  for (const e of events) {
+    for (const er of e.rows) {
+      const key = e.id.slice("conn:".length, e.id.lastIndexOf(`:${e.at}`));
+      const row2 = clean2.find((r) => r.workspaceId === er.workspaceId && r.brand === er.brand && groupKey(r) === key && connectionInvalidated(r));
+      if (row2) row2.eventId = e.id;
+    }
+  }
+  clean2.sort((a, b) => a.brand.localeCompare(b.brand) || a.workspaceId.localeCompare(b.workspaceId) || a.network.localeCompare(b.network));
+  return { generatedAt: new Date((_a = opts.now) != null ? _a : Date.now()).toISOString(), rows: clean2, events, sources: (_b = opts.sources) != null ? _b : [] };
+}
+
+// src/buffer/connection.ts
+var BUFFER_ENV_KEYS = {
+  businessrocket: "BUFFER_API_KEY_BR",
+  pavilion: "BUFFER_API_KEY_PAVILION",
+  auraflux: "BUFFER_API_KEY_AURAFLUX"
+};
+var BUFFER_CONNECTIONS_SCHEMA_SQL = `
+create table if not exists buffer_connections (
+  owner text primary key,
+  organization_id text not null default '',
+  secret_enc text not null default '',
+  channels jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+`;
+var BUFFER_CONNECTION_ADD_LAST_OK_SQL = "alter table buffer_connections add column if not exists last_ok_at timestamptz";
+var BUFFER_CONNECTION_PUBLIC_SQL = "select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '') as connected from buffer_connections";
+var BUFFER_CONNECTION_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, secret_enc, channels, updated_at) values ($1, $2, $3, $4::jsonb, now()) on conflict (owner) do update set organization_id = excluded.organization_id, secret_enc = excluded.secret_enc, channels = excluded.channels, updated_at = now()";
+var BUFFER_CONNECTION_SECRET_SQL = "select secret_enc from buffer_connections where owner = $1 limit 1";
+function parseBufferConnectionPublic(row2) {
+  if (!row2 || typeof row2.owner !== "string") return null;
+  const owner = row2.owner;
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === owner)) return null;
+  const channelsRaw = Array.isArray(row2.channels) ? row2.channels : [];
+  const channels = [];
+  for (const raw of channelsRaw) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw;
+    const channel = item.channel === "tiktok" || item.channel === "google_business" ? item.channel : null;
+    if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
+    const slot = bufferSlot(item.workspaceId, channel);
+    channels.push(__spreadValues(__spreadValues({
+      workspaceId: normalizeBufferWorkspace(item.workspaceId),
+      channel,
+      bufferChannelId: item.bufferChannelId,
+      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
+      // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
+      // with a stored key is sending; the stored flag is kept in the row but no longer read.
+      cutover: Boolean(item.bufferChannelId)
+    }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
+  }
+  return __spreadProps(__spreadValues({
+    owner,
+    organizationId: typeof row2.organization_id === "string" ? row2.organization_id : "",
+    connected: row2.connected === true || row2.connected === "t"
+  }, row2.last_ok_at ? { lastOkAt: new Date(row2.last_ok_at).toISOString() } : {}), {
+    channels
+  });
+}
+async function ensureBufferConnectionsTable(query) {
+  await query(BUFFER_CONNECTIONS_SCHEMA_SQL);
+  await query(BUFFER_CONNECTION_ADD_LAST_OK_SQL);
+}
+async function markBufferLastOk(query, owner, nowIso) {
+  await ensureBufferConnectionsTable(query);
+  await query("update buffer_connections set last_ok_at = $2::timestamptz where owner = $1", [owner, nowIso]);
+}
+function bufferWarnings(view, owner) {
+  const out = [];
+  const planned = bufferAccount(owner).channels;
+  if (!(view == null ? void 0 : view.connected)) {
+    for (const c of ((view == null ? void 0 : view.channels) || []).filter((row2) => row2.cutover)) {
+      out.push(`${c.label} is linked but no Buffer key is stored. Posts will not go out.`);
+    }
+    out.push(`No Buffer key is stored for ${owner}.`);
+    return out;
+  }
+  for (const slot of planned) {
+    const row2 = view.channels.find((c) => c.workspaceId === slot.workspaceId && c.channel === slot.channel);
+    if (!(row2 == null ? void 0 : row2.bufferChannelId)) out.push(`${slot.label} has no Buffer channel mapped.`);
+  }
+  return out;
+}
+function readBufferEnvKey(owner, envKeyName, env = {}, opts = {}) {
+  const value = (env[envKeyName] || "").trim();
+  if (value) return value;
+  const msg = `Buffer: ${envKeyName} is not set on this project, so the ${owner} key cannot sync from env. Set it here or store the key in Staff Accounts.`;
+  if (opts.strict) throw new Error(msg);
+  (opts.log || console.error)(msg);
+  return null;
+}
+function peekBufferEnvKey(owner, env = process.env) {
+  const value = (env[BUFFER_ENV_KEYS[owner]] || "").trim();
+  return value || null;
+}
+function applyBufferEnvKeyFallback(view, owner, env = process.env) {
+  if (view == null ? void 0 : view.connected) return __spreadProps(__spreadValues({}, view), { keySource: "db" });
+  if (!peekBufferEnvKey(owner, env)) return view;
+  if (view) return __spreadProps(__spreadValues({}, view), { connected: true, keySource: "env" });
+  return { owner, organizationId: "", connected: true, keySource: "env", channels: [] };
+}
+async function loadBufferConnectionPublicWithEnv(query, owner, env = process.env) {
+  const view = await loadBufferConnectionPublic(query, owner);
+  return applyBufferEnvKeyFallback(view, owner, env);
+}
+async function resolveBufferApiKey(input) {
+  const enc = await loadBufferSecretEnc(input.query, input.owner);
+  if (enc) {
+    try {
+      const apiKey = input.decrypt(enc).trim();
+      if (apiKey) return { apiKey, source: "db" };
+    } catch (e) {
+    }
+  }
+  const fromEnv = peekBufferEnvKey(input.owner, input.env || process.env);
+  if (fromEnv) return { apiKey: fromEnv, source: "env" };
+  return { apiKey: null, source: null };
+}
+async function loadBufferConnectionPublic(query, owner) {
+  await ensureBufferConnectionsTable(query);
+  const result2 = await query(`${BUFFER_CONNECTION_PUBLIC_SQL} where owner = $1 limit 1`, [owner]);
+  return parseBufferConnectionPublic(result2.rows[0]);
+}
+async function preservedBufferCutover(query, owner) {
+  const prior = await loadBufferConnectionPublic(query, owner).catch(() => null);
+  const on = /* @__PURE__ */ new Map();
+  for (const row2 of (prior == null ? void 0 : prior.channels) || []) {
+    if (row2.cutover && row2.bufferChannelId) on.set(`${row2.workspaceId}:${row2.channel}`, row2.bufferChannelId);
+  }
+  return (workspaceId, channel, bufferChannelId) => Boolean(bufferChannelId) && on.get(`${workspaceId}:${channel}`) === bufferChannelId;
+}
+async function saveBufferConnectionVault(input) {
+  const planned = planBufferConnectionSave({
+    viewerWorkspace: input.viewerWorkspace,
+    owner: input.owner,
+    organizationId: input.organizationId,
+    apiKey: input.apiKey,
+    channels: input.channels
+  });
+  if (!planned.ok) return planned;
+  if (publicViewHasSecret(planned.publicView, planned.secret)) {
+    return { ok: false, error: "Refusing to store a view that would leak the key." };
+  }
+  const secretEnc = input.encrypt(planned.secret);
+  if (!secretEnc || secretEnc === planned.secret) {
+    return { ok: false, error: "Could not encrypt the Buffer key." };
+  }
+  await ensureBufferConnectionsTable(input.query);
+  const keep = await preservedBufferCutover(input.query, input.owner);
+  const channelsJson = JSON.stringify(
+    planned.publicView.channels.map((c) => ({
+      workspaceId: c.workspaceId,
+      channel: c.channel,
+      bufferChannelId: c.bufferChannelId,
+      label: c.label,
+      cutover: keep(c.workspaceId, c.channel, c.bufferChannelId)
+    }))
+  );
+  await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
+    planned.publicView.owner,
+    planned.publicView.organizationId,
+    secretEnc,
+    channelsJson
+  ]);
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) {
+    return { ok: false, error: "Buffer key was not stored." };
+  }
+  return {
+    ok: true,
+    publicView: stored,
+    note: "Buffer key saved on the server. Flags on unchanged channels are kept; new channels start off."
+  };
+}
+async function storeBufferMapFromEnv(input) {
+  const planned = matchDiscoveredSave(input);
+  if (!planned.ok) return planned;
+  const secretEnc = input.encrypt(planned.secret);
+  if (!secretEnc || secretEnc === planned.secret) return { ok: false, error: "Could not encrypt the Buffer key." };
+  await ensureBufferConnectionsTable(input.query);
+  const keep = await preservedBufferCutover(input.query, input.owner);
+  const channels = planned.channels.map((row2) => __spreadProps(__spreadValues({}, row2), {
+    cutover: keep(row2.workspaceId, row2.channel, row2.bufferChannelId)
+  }));
+  await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
+    input.owner,
+    planned.organizationId,
+    secretEnc,
+    JSON.stringify(channels)
+  ]);
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) return { ok: false, error: "Buffer map was not stored." };
+  return { ok: true };
+}
+function matchDiscoveredSave(input) {
+  const organizationId = input.organizationId.trim();
+  const apiKey = input.apiKey.trim();
+  if (!organizationId) return { ok: false, error: "Organization id is required." };
+  if (apiKey.length < MIN_KEY_LENGTH) return { ok: false, error: "API key is too short." };
+  const planned = bufferAccount(input.owner).channels;
+  if (input.channels.length !== planned.length) return { ok: false, error: "Buffer map does not match this login." };
+  const channels = [];
+  for (const slot of planned) {
+    const row2 = input.channels.find(
+      (item) => normalizeBufferWorkspace(item.workspaceId) === slot.workspaceId && item.channel === slot.channel
+    );
+    if (!(row2 == null ? void 0 : row2.bufferChannelId.trim())) return { ok: false, error: `${slot.label} is not mapped.` };
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      label: slot.label,
+      bufferChannelId: row2.bufferChannelId.trim(),
+      cutover: false
+    });
+  }
+  return { ok: true, secret: apiKey, organizationId, channels };
+}
+async function loadBufferSecretEnc(query, owner) {
+  var _a;
+  await ensureBufferConnectionsTable(query);
+  const result2 = await query(BUFFER_CONNECTION_SECRET_SQL, [owner]);
+  const enc = (_a = result2.rows[0]) == null ? void 0 : _a.secret_enc;
+  return typeof enc === "string" && enc ? enc : null;
+}
+var MIN_KEY_LENGTH = 20;
+function planBufferConnectionSave(input) {
+  var _a;
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) return { ok: false, error: "Unknown Buffer login." };
+  if (!canManageBufferConnection(input.viewerWorkspace, input.owner)) {
+    return { ok: false, error: "This workspace cannot store that Buffer key." };
+  }
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) return { ok: false, error: "Organization id is required." };
+  const apiKey = input.apiKey.trim();
+  if (apiKey.length < MIN_KEY_LENGTH) return { ok: false, error: "API key is too short." };
+  const account = bufferAccount(input.owner);
+  if (input.channels.length > account.channels.length) {
+    return { ok: false, error: `${account.login} only maps ${account.channels.length} channels on Free.` };
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const channels = [];
+  for (const row2 of input.channels) {
+    const slot = bufferSlot(row2.workspaceId, row2.channel);
+    if (!slot || bufferAccount(input.owner).channels.every((c) => c.workspaceId !== slot.workspaceId || c.channel !== slot.channel)) {
+      return { ok: false, error: "That channel is not on this Buffer login." };
+    }
+    const key = `${slot.workspaceId}:${slot.channel}`;
+    if (seen.has(key)) return { ok: false, error: "Duplicate channel mapping." };
+    if (!row2.bufferChannelId.trim()) return { ok: false, error: "Buffer channel id is missing." };
+    seen.add(key);
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      label: slot.label,
+      bufferChannelId: row2.bufferChannelId.trim(),
+      cutover: ((_a = input.cutover) == null ? void 0 : _a[key]) === true
+    });
+  }
+  return {
+    ok: true,
+    secret: apiKey,
+    publicView: {
+      owner: input.owner,
+      organizationId,
+      connected: true,
+      channels
+    }
+  };
+}
+function bufferConnectionForViewer(view, viewerWorkspace) {
+  const allowed = new Set(visibleBufferChannels(view.owner, viewerWorkspace).map((c) => `${c.workspaceId}:${c.channel}`));
+  return {
+    owner: view.owner,
+    organizationId: canManageBufferConnection(viewerWorkspace, view.owner) ? view.organizationId : "",
+    connected: view.connected,
+    channels: view.channels.filter((c) => allowed.has(`${normalizeBufferWorkspace(c.workspaceId)}:${c.channel}`))
+  };
+}
+function publicViewHasSecret(view, secret) {
+  if (!secret) return false;
+  return JSON.stringify(view).includes(secret);
+}
+async function setBufferCutoverFlags(input) {
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) {
+    return { ok: false, error: "Unknown Buffer login." };
+  }
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) return { ok: false, error: "Buffer key is not stored for this login." };
+  if (!stored.channels.length) return { ok: false, error: "Buffer channels are not mapped yet." };
+  const planned = new Set(
+    bufferAccount(input.owner).channels.map((c) => `${c.workspaceId}:${c.channel}`)
+  );
+  const channels = stored.channels.map((row2) => {
+    const key = `${normalizeBufferWorkspace(row2.workspaceId)}:${row2.channel}`;
+    if (!planned.has(key)) return row2;
+    if (!(key in input.cutover)) return row2;
+    const next2 = input.cutover[key] === true;
+    if (next2 === row2.cutover) return row2;
+    return __spreadProps(__spreadValues({}, row2), {
+      cutover: next2,
+      switchedBy: input.actor || "staff",
+      switchedAt: input.nowIso || (/* @__PURE__ */ new Date()).toISOString()
+    });
+  });
+  await ensureBufferConnectionsTable(input.query);
+  await input.query(
+    `update buffer_connections set channels = $2::jsonb, updated_at = now() where owner = $1`,
+    [input.owner, JSON.stringify(channels)]
+  );
+  const next = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!next) return { ok: false, error: "Could not reload Buffer connection." };
+  return { ok: true, publicView: next };
+}
+
+// src/buffer/client.ts
+var BUFFER_API_URL = "https://api.buffer.com";
+var CREATE_QUERY = `mutation CreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    ... on PostActionSuccess { post { id dueAt } }
+    ... on MutationError { message }
+  }
+}`;
+var POLL_QUERY = `query Posts($input: PostsInput!, $first: Int!) {
+  posts(first: $first, input: $input) {
+    edges { node { id status dueAt channelId } }
+  }
+}`;
+function redactBufferSecret(text2, secret) {
+  if (!secret) return text2.slice(0, 300);
+  return text2.split(secret).join("[redacted]").slice(0, 300);
+}
+function retryAfterMs(headers) {
+  const raw = (headers == null ? void 0 : headers.get("retry-after")) || (headers == null ? void 0 : headers.get("Retry-After"));
+  if (!raw) return void 0;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1e3;
+  const when = Date.parse(raw);
+  if (Number.isFinite(when)) return Math.max(0, when - Date.now());
+  return void 0;
+}
+async function postGraphql(args) {
+  let response;
+  try {
+    response = await args.fetchImpl(BUFFER_API_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${args.apiKey}`
+      },
+      body: JSON.stringify({ query: args.query, variables: args.variables })
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Buffer request failed";
+    return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: true, status: 0 };
+  }
+  const status = response.status;
+  let payload;
+  try {
+    payload = await response.json();
+  } catch (e) {
+    let text2 = "";
+    try {
+      text2 = await response.text();
+    } catch (e2) {
+      text2 = "";
+    }
+    return {
+      ok: false,
+      error: redactBufferSecret(text2 || `Buffer returned ${status}`, args.apiKey),
+      retryable: status === 429 || status >= 500 || status === 0,
+      retryAfterMs: retryAfterMs(response.headers),
+      status
+    };
+  }
+  if (status === 429 || status >= 500) {
+    return {
+      ok: false,
+      error: redactBufferSecret(`Buffer returned ${status}`, args.apiKey),
+      retryable: true,
+      retryAfterMs: retryAfterMs(response.headers),
+      status
+    };
+  }
+  if (status >= 400) {
+    return { ok: false, error: `Buffer rejected the request (${status}).`, retryable: false, status };
+  }
+  return { ok: true, data: payload };
+}
+var ORGS_QUERY = `query GetOrganizations {
+  account { organizations { id name } }
+}`;
+var CHANNELS_QUERY = `query GetChannels($organizationId: OrganizationId!) {
+  channels(input: { organizationId: $organizationId }) {
+    id
+    name
+    displayName
+    service
+  }
+}`;
+var POST_QUERY = `query Post($id: PostId!) {
+  post(input: { id: $id }) {
+    id
+    status
+    schedulingType
+    dueAt
+    error { message }
+  }
+}`;
+async function bufferListOrganizations(args) {
+  var _a, _b;
+  const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: ORGS_QUERY, variables: {} });
+  if (!sent.ok) return { ok: false, error: sent.error };
+  const root = sent.data;
+  const organizations = (((_b = (_a = root.data) == null ? void 0 : _a.account) == null ? void 0 : _b.organizations) || []).map((org) => ({ id: String(org.id || ""), name: String(org.name || "") })).filter((org) => org.id);
+  return { ok: true, organizations };
+}
+async function bufferListChannels(args) {
+  var _a;
+  const sent = await postGraphql({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    query: CHANNELS_QUERY,
+    variables: { organizationId: args.organizationId }
+  });
+  if (!sent.ok) return { ok: false, error: sent.error };
+  const root = sent.data;
+  const channels = (((_a = root.data) == null ? void 0 : _a.channels) || []).map((row2) => ({
+    id: String(row2.id || ""),
+    name: String(row2.name || ""),
+    displayName: String(row2.displayName || ""),
+    service: String(row2.service || "")
+  }));
+  return { ok: true, channels: channels.filter((row2) => row2.id) };
+}
+async function bufferReadPost(args) {
+  var _a, _b, _c, _d;
+  const sent = await postGraphql({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    query: POST_QUERY,
+    variables: { id: args.id }
+  });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = (_b = (_a = root.errors) == null ? void 0 : _a[0]) == null ? void 0 : _b.message;
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
+  const post = (_c = root.data) == null ? void 0 : _c.post;
+  if (!(post == null ? void 0 : post.id)) return { ok: false, error: "Buffer did not return that post.", retryable: false };
+  return {
+    ok: true,
+    post: {
+      id: post.id,
+      status: String(post.status || ""),
+      schedulingType: String(post.schedulingType || ""),
+      error: String(((_d = post.error) == null ? void 0 : _d.message) || "")
+    }
+  };
+}
+async function bufferCreatePost(args) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const variables = {
+    input: __spreadValues({
+      text: args.input.text,
+      channelId: args.input.channelId,
+      schedulingType: "automatic",
+      mode: "customScheduled",
+      dueAt: args.input.dueAt,
+      assets: [args.input.asset]
+    }, args.input.metadata ? { metadata: args.input.metadata } : {})
+  };
+  const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: CREATE_QUERY, variables });
+  if (!sent.ok) return sent;
+  const root = sent.data;
+  const message = ((_b = (_a = root.data) == null ? void 0 : _a.createPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message);
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
+  const id = (_g = (_f = (_e = root.data) == null ? void 0 : _e.createPost) == null ? void 0 : _f.post) == null ? void 0 : _g.id;
+  if (!id) return { ok: false, error: "Buffer did not return a post id.", retryable: false };
+  return { ok: true, id };
+}
+function bufferPollVariables(organizationId, channelIds, status) {
+  return {
+    first: 20,
+    input: {
+      organizationId,
+      filter: { status: [status], channelIds }
+    }
+  };
+}
+function bufferPollPlan(connections) {
+  const calls = [];
+  for (const connection of connections) {
+    if (!connection.organizationId || connection.channelIds.length === 0) continue;
+    for (const status of BUFFER_POLL_STATUSES) {
+      calls.push({
+        owner: connection.owner,
+        query: POLL_QUERY,
+        variables: bufferPollVariables(connection.organizationId, connection.channelIds, status)
+      });
+    }
+  }
+  return calls;
+}
+function bufferPollNodes(payload) {
+  var _a, _b;
+  const root = payload;
+  const edges = ((_b = (_a = root.data) == null ? void 0 : _a.posts) == null ? void 0 : _b.edges) || [];
+  return edges.map((edge) => {
+    var _a2, _b2;
+    return { id: ((_a2 = edge.node) == null ? void 0 : _a2.id) || "", status: (_b2 = edge.node) == null ? void 0 : _b2.status };
+  }).filter((node) => node.id);
+}
+function bufferRequestHasSecret(body, secret) {
+  return Boolean(secret) && body.includes(secret);
+}
+
+// src/buffer/queue.ts
+var SIGNED_PARAMS = ["x-amz-algorithm", "x-amz-signature", "x-amz-expires", "x-amz-credential", "signature", "expires"];
+function bufferMediaProblem(post) {
+  let url;
+  try {
+    url = new URL(post.mediaUrl);
+  } catch (e) {
+    return "Media URL is not a URL.";
+  }
+  if (url.protocol !== "https:") return "Media URL must be public https. Signed and local URLs expire before Buffer fetches them.";
+  if (url.hostname === "localhost" || url.hostname.endsWith(".local")) return "Media URL must be a public host.";
+  for (const key of url.searchParams.keys()) {
+    if (SIGNED_PARAMS.includes(key.toLowerCase())) return "Media URL looks signed or expiring. Buffer fetches the file at publish time.";
+  }
+  const path = url.pathname.toLowerCase();
+  if (post.channel === "google_business") {
+    if (post.mediaKind !== "image") return "Google Business accepts one image. Video is not sent.";
+    if (path.endsWith(".webp") || path.endsWith(".gif")) return "Google Business image must be JPG or PNG.";
+  }
+  if (post.channel === "tiktok") {
+    if (post.mediaKind !== "video") return "TikTok needs one video.";
+    if (!path.endsWith(".mp4") && !path.endsWith(".mov") && !path.endsWith(".webm")) {
+      return "TikTok video URL must be MP4, MOV, or WEBM.";
+    }
+  }
+  return null;
+}
+function bufferRetryDelayMs(attempts) {
+  const n = Math.max(1, attempts);
+  return Math.min(BUFFER_RETRY_BASE_MS * 2 ** (n - 1), 6 * 60 * 60 * 1e3);
+}
+function retryReady(post, nowMs) {
+  if (post.handoff !== "failed" || !post.retryable) return false;
+  if (post.bufferPostId) return false;
+  if (post.attempts >= BUFFER_MAX_SEND_ATTEMPTS) return false;
+  if (!post.lastAttemptAt) return true;
+  const last = Date.parse(post.lastAttemptAt);
+  if (!Number.isFinite(last)) return true;
+  return nowMs - last >= bufferRetryDelayMs(post.attempts);
+}
+function channelKey(post) {
+  return bufferCutoverKey(post.workspaceId, post.channel);
+}
+function selectBufferSends(posts, flags, nowIso) {
+  const nowMs = Date.parse(nowIso);
+  const queued = /* @__PURE__ */ new Map();
+  for (const post of posts) {
+    if (post.handoff !== "queued") continue;
+    const key = channelKey(post);
+    queued.set(key, (queued.get(key) || 0) + 1);
+  }
+  const eligible = posts.filter((post) => {
+    if (!bufferCutoverOn(flags, post.workspaceId, post.channel)) return false;
+    if (!bufferSlot(post.workspaceId, post.channel)) return false;
+    if (post.approvedBy !== "grok-bot" || !post.qaPassed) return false;
+    if (post.bufferPostId || post.inFlight) return false;
+    if (!post.text.trim()) return false;
+    const due = Date.parse(post.scheduledAt);
+    if (!Number.isFinite(due)) return false;
+    if (bufferMediaProblem(post)) return false;
+    if (post.handoff === "pending_handoff") return true;
+    return retryReady(post, nowMs);
+  }).sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  const taken = /* @__PURE__ */ new Map();
+  const out = [];
+  for (const post of eligible) {
+    const key = channelKey(post);
+    const waiting = (queued.get(key) || 0) + (taken.get(key) || 0);
+    if (waiting >= BUFFER_FREE_QUEUE_CAP) continue;
+    taken.set(key, (taken.get(key) || 0) + 1);
+    out.push(post);
+  }
+  return out;
+}
+function claimBufferSend(post) {
+  if (post.bufferPostId) return { ok: false, reason: "duplicate" };
+  if (post.inFlight) return { ok: false, reason: "in_flight" };
+  return { ok: true, post: __spreadProps(__spreadValues({}, post), { inFlight: true }) };
+}
+function applyBufferCreateResult(post, result2, nowIso) {
+  if (post.bufferPostId) return post;
+  if (result2.ok) {
+    return __spreadProps(__spreadValues({}, post), {
+      inFlight: false,
+      bufferPostId: result2.id,
+      handoff: "queued",
+      attempts: post.attempts + 1,
+      lastAttemptAt: nowIso,
+      retryable: false
+    });
+  }
+  return __spreadProps(__spreadValues({}, post), {
+    inFlight: false,
+    handoff: "failed",
+    attempts: post.attempts + 1,
+    lastAttemptAt: nowIso,
+    retryable: result2.retryable
+  });
+}
+function classifyBufferRemote(remote) {
+  if ((remote.schedulingType || "").toLowerCase() === "notification") {
+    return {
+      handoff: "failed",
+      notifyMe: true,
+      error: "Buffer stored a Notify Me reminder instead of an automatic post."
+    };
+  }
+  if (remote.status === "sent") return { handoff: "published", error: "", notifyMe: false };
+  if (remote.status === "error") {
+    return { handoff: "failed", error: remote.error || "Buffer reported an error.", notifyMe: false };
+  }
+  return { handoff: "queued", error: "", notifyMe: false };
+}
+function applyBufferPollStatus(post, remoteStatus) {
+  if (remoteStatus === "scheduled") return __spreadProps(__spreadValues({}, post), { handoff: "queued" });
+  if (remoteStatus === "sent") return __spreadProps(__spreadValues({}, post), { handoff: "published", inFlight: false, retryable: false });
+  if (remoteStatus === "error") return __spreadProps(__spreadValues({}, post), { handoff: "failed", inFlight: false, retryable: false });
+  return post;
+}
+function applyBufferPollNodes(posts, nodes) {
+  const byId = new Map(nodes.filter((n) => n.id).map((n) => [n.id, n.status || ""]));
+  return posts.map((post) => {
+    if (!post.bufferPostId || !byId.has(post.bufferPostId)) return post;
+    return applyBufferPollStatus(post, byId.get(post.bufferPostId) || "");
+  });
+}
+function buildBufferCreateInput(post, channelId, nowIso = (/* @__PURE__ */ new Date()).toISOString()) {
+  const mediaError = bufferMediaProblem(post);
+  if (mediaError) return { ok: false, error: mediaError };
+  if (!channelId.trim()) return { ok: false, error: "Buffer channel id is missing." };
+  if (!post.text.trim()) return { ok: false, error: "Post text is empty." };
+  const asset = post.mediaKind === "video" ? { video: { url: post.mediaUrl } } : { image: { url: post.mediaUrl } };
+  const dueMs = Date.parse(post.scheduledAt);
+  const nowMs = Date.parse(nowIso);
+  if (Number.isFinite(dueMs) && Number.isFinite(nowMs) && dueMs <= nowMs + 6e4) {
+    return { ok: false, error: "Scheduled time has passed. Reschedule to the next open slot first." };
+  }
+  const dueAt = post.scheduledAt;
+  return {
+    ok: true,
+    input: __spreadValues({
+      text: post.channel === "google_business" ? stripGbpHashtags(post.text, post.channel) : post.text,
+      channelId,
+      dueAt,
+      asset
+    }, post.channel === "google_business" ? { metadata: { google: { type: "whats_new" } } } : {})
+  };
+}
+function bufferPilotPreview(posts, nowIso) {
+  const flags = {
+    "businessrocket:tiktok": true,
+    "businessrocket:google_business": true
+  };
+  const chosen = selectBufferSends(posts, flags, nowIso);
+  const chosenIds = new Set(chosen.map((post) => post.id));
+  const nowMs = Date.parse(nowIso);
+  const pastDueHeld = posts.filter((post) => {
+    if (normalizeBufferWorkspace(post.workspaceId) !== "businessrocket") return false;
+    if (post.channel !== "tiktok" && post.channel !== "google_business") return false;
+    if (post.bufferPostId || !post.qaPassed) return false;
+    if (chosenIds.has(post.id)) return false;
+    const due = Date.parse(post.scheduledAt);
+    return Number.isFinite(due) && due <= nowMs;
+  }).sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  return {
+    tiktok: chosen.filter((post) => post.channel === "tiktok"),
+    google_business: chosen.filter((post) => post.channel === "google_business"),
+    pastDueHeld
+  };
+}
+function bufferQueueRoom(posts, workspaceId, channel) {
+  const key = bufferCutoverKey(workspaceId, channel);
+  const waiting = posts.filter((p) => p.handoff === "queued" && channelKey(p) === key).length;
+  return Math.max(0, BUFFER_FREE_QUEUE_CAP - waiting);
+}
+function bufferWorkspaceChannel(workspaceId, channel) {
+  return `${normalizeBufferWorkspace(workspaceId)}:${channel}`;
+}
+
+// src/buffer/catch-up.ts
+var AF_TIKTOK_SKIP_IDS = Object.freeze([]);
+function normCaption(text2) {
+  return text2.replace(/\s+/g, " ").trim().toLowerCase();
+}
+function isPavilionWorkspace(workspaceId) {
+  const id = normalizeBufferWorkspace(workspaceId);
+  return id === "pavilion" || id === "op";
+}
+function dedupeGbpIdenticalText(posts) {
+  const gbp = posts.filter((p) => p.channel === "google_business").slice().sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  const seen = /* @__PURE__ */ new Map();
+  const keep = [];
+  const cancel = [];
+  for (const post of gbp) {
+    const key = `${normalizeBufferWorkspace(post.workspaceId)}::${normCaption(post.text)}`;
+    if (!normCaption(post.text)) {
+      keep.push(post);
+      continue;
+    }
+    if (seen.has(key)) {
+      cancel.push({ id: post.id, reason: "duplicate" });
+      continue;
+    }
+    seen.set(key, post.id);
+    keep.push(post);
+  }
+  const nonGbp = posts.filter((p) => p.channel !== "google_business");
+  return { keep: [...keep, ...nonGbp], cancel };
+}
+function bufferDueAtForSend(scheduledAt, nowIso) {
+  const due = Date.parse(scheduledAt);
+  const now = Date.parse(nowIso);
+  if (!Number.isFinite(due) || !Number.isFinite(now)) return scheduledAt || nowIso;
+  return due <= now ? new Date(now + 9e4).toISOString() : scheduledAt;
+}
+function planPastDueCatchUp(opts) {
+  const nowMs = Date.parse(opts.nowIso);
+  const skip = new Set(opts.skipIds || AF_TIKTOK_SKIP_IDS);
+  const due = opts.posts.filter((post) => {
+    if (skip.has(post.id)) return false;
+    if (post.bufferPostId) return false;
+    const at = Date.parse(post.scheduledAt);
+    return Number.isFinite(at) && at <= nowMs;
+  });
+  const { keep, cancel } = dedupeGbpIdenticalText(due);
+  const out = cancel.map((row2) => ({
+    id: row2.id,
+    action: "cancel",
+    reason: "duplicate"
+  }));
+  for (const id of skip) {
+    if (opts.posts.some((p) => p.id === id)) {
+      out.push({ id, action: "skip", reason: "Unaudited TikTok app. Do not auto-publish." });
+    }
+  }
+  const slots = /* @__PURE__ */ new Map();
+  const nextSlot = (key) => {
+    var _a;
+    let list = slots.get(key);
+    if (!list) {
+      list = (opts.openSlots[key] || []).filter((iso3) => Date.parse(iso3) > nowMs).sort((a, b) => Date.parse(a) - Date.parse(b));
+      slots.set(key, list);
+    }
+    return (_a = list.shift()) != null ? _a : null;
+  };
+  const ordered = keep.slice().sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  for (const post of ordered) {
+    if (isPavilionWorkspace(post.workspaceId) && post.channel === "google_business") {
+      out.push({ id: post.id, action: "hold", reason: "Pavilion GBP stays off until Google verifies it." });
+      continue;
+    }
+    const mediaError = bufferMediaProblem({
+      channel: post.channel,
+      mediaUrl: post.mediaUrl,
+      mediaKind: post.mediaKind
+    });
+    if (mediaError) {
+      out.push({ id: post.id, action: "needs_fix", reason: mediaError });
+      continue;
+    }
+    if (!post.text.trim()) {
+      out.push({ id: post.id, action: "needs_fix", reason: "Post text is empty." });
+      continue;
+    }
+    if (!bufferCutoverOn(opts.flags, post.workspaceId, post.channel)) {
+      out.push({ id: post.id, action: "hold", reason: "Waiting for the Buffer switch on this channel." });
+      continue;
+    }
+    const slot = nextSlot(bufferCutoverKey(post.workspaceId, post.channel));
+    if (!slot) {
+      out.push({ id: post.id, action: "hold", reason: "No open slot on this channel yet." });
+      continue;
+    }
+    out.push({ id: post.id, action: "reschedule_buffer", post, newScheduledAt: slot });
+  }
+  return out;
+}
+function nextOpenDailySlots(opts) {
+  const [hh, mm] = (opts.timeUtc || "14:30").split(":").map((n) => Number(n) || 0);
+  const nowMs = Date.parse(opts.nowIso);
+  const takenDays = new Set(
+    opts.takenIso.filter((iso3) => Date.parse(iso3) > nowMs).map((iso3) => iso3.slice(0, 10))
+  );
+  const out = [];
+  const day = new Date(nowMs);
+  day.setUTCHours(hh, mm, 0, 0);
+  for (let i = 0; out.length < opts.count && i < 400; i += 1) {
+    const at = new Date(day.getTime() + i * 864e5);
+    if (at.getTime() <= nowMs + 6e4) continue;
+    if (takenDays.has(at.toISOString().slice(0, 10))) continue;
+    out.push(at.toISOString());
+  }
+  return out;
+}
+function planBufferSwitchDryRun(opts) {
+  const nowMs = Date.parse(opts.nowIso);
+  const mine = opts.posts.filter(
+    (p) => !p.bufferPostId && bufferCutoverKey(p.workspaceId, p.channel) === opts.channelKey
+  );
+  const rows = [];
+  const late = planPastDueCatchUp({
+    posts: mine,
+    nowIso: opts.nowIso,
+    flags: { [opts.channelKey]: true },
+    openSlots: opts.openSlots
+  });
+  for (const d of late) {
+    if (d.action === "reschedule_buffer") rows.push({ id: d.id, from: d.post.scheduledAt, to: d.newScheduledAt, overdue: true });
+  }
+  for (const p of mine) {
+    const at = Date.parse(p.scheduledAt);
+    if (Number.isFinite(at) && at > nowMs && !bufferMediaProblem(p) && p.text.trim()) {
+      rows.push({ id: p.id, from: p.scheduledAt, to: p.scheduledAt, overdue: false });
+    }
+  }
+  return rows.sort((a, b) => Date.parse(a.to) - Date.parse(b.to) || a.id.localeCompare(b.id));
+}
+function toCatchUpQueuePost(post) {
+  return {
+    id: post.id,
+    workspaceId: post.workspaceId,
+    channel: post.channel,
+    scheduledAt: post.scheduledAt,
+    approvedBy: post.approvedBy || "grok-bot",
+    qaPassed: post.qaPassed !== false,
+    handoff: "pending_handoff",
+    mediaUrl: post.mediaUrl,
+    mediaKind: post.mediaKind,
+    text: post.text,
+    attempts: 0,
+    retryable: false,
+    inFlight: false
+  };
+}
+
+// src/buffer/discover.ts
+function serviceKind(service) {
+  const value = service.trim().toLowerCase().replace(/[\s_-]/g, "");
+  if (value === "tiktok") return "tiktok";
+  if (value === "googlebusiness" || value === "googlebusinessprofile") return "google_business";
+  return null;
+}
+function looksLikeCfjc(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /junk|calgary|cfjc/.test(hay);
+}
+function looksLikePavilionTikTok(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /pavilion55|pavilion/.test(hay) && !/robertcgregory|rob\s*gregory/.test(hay);
+}
+function looksLikeRobReferralsTikTok(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /robertcgregory|rob\s*gregory/.test(hay);
+}
+function matchDiscoveredChannels(owner, found) {
+  const planned = bufferAccount(owner).channels;
+  const blockers = [];
+  const usable = found.filter((row2) => row2.id.trim() && serviceKind(row2.service));
+  const orgs = [...new Set(usable.map((row2) => row2.organizationId).filter(Boolean))];
+  if (orgs.length > 1) {
+    blockers.push(`${owner} channels span more than one Buffer organization.`);
+  }
+  const organizationId = orgs[0] || "";
+  const taken = /* @__PURE__ */ new Set();
+  const channels = [];
+  for (const slot of planned) {
+    const candidates = usable.filter((row2) => serviceKind(row2.service) === slot.channel && !taken.has(row2.id));
+    let pick2;
+    if (slot.workspaceId === "cfjc") {
+      pick2 = candidates.find(looksLikeCfjc);
+      if (!pick2) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
+    } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
+      pick2 = candidates.find(looksLikeRobReferralsTikTok);
+      if (!pick2) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the Pavilion login.");
+    } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
+      pick2 = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
+      if (!pick2) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
+    } else if (slot.channel === "google_business" && owner === "businessrocket") {
+      const own = candidates.filter((row2) => !looksLikeCfjc(row2));
+      if (own.length !== 1) blockers.push("BR Google Business could not be told apart from the other Google profile.");
+      else pick2 = own[0];
+    } else if (candidates.length !== 1) {
+      blockers.push(`${slot.label} needs exactly one ${slot.channel} channel on this login. Found ${candidates.length}.`);
+    } else {
+      pick2 = candidates[0];
+    }
+    if (!pick2) continue;
+    taken.add(pick2.id);
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      bufferChannelId: pick2.id
+    });
+  }
+  if (channels.length !== planned.length) {
+    blockers.push(`${owner} map is incomplete (${channels.length} of ${planned.length}).`);
+  }
+  return {
+    organizationId: channels.length === planned.length ? organizationId : "",
+    channels: channels.length === planned.length ? channels : [],
+    blockers
+  };
+}
+async function pullBufferLogin(args) {
+  const orgs = await bufferListOrganizations({ fetchImpl: args.fetchImpl, apiKey: args.apiKey });
+  if (!orgs.ok) return { organizationId: "", channels: [], blockers: [orgs.error] };
+  if (orgs.organizations.length === 0) {
+    return { organizationId: "", channels: [], blockers: [`${args.owner} login returned no Buffer organization.`] };
+  }
+  const found = [];
+  for (const org of orgs.organizations) {
+    const listed = await bufferListChannels({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      organizationId: org.id
+    });
+    if (!listed.ok) return { organizationId: "", channels: [], blockers: [listed.error] };
+    for (const channel of listed.channels) {
+      found.push(__spreadProps(__spreadValues({}, channel), { organizationId: org.id }));
+    }
+  }
+  return matchDiscoveredChannels(args.owner, found);
+}
+
+// src/buffer/handoff.ts
+async function handoffApprovedBufferPost(args) {
+  var _a, _b, _c, _d, _e;
+  const post = args.post;
+  const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
+  if (!kind || !bufferSlot(post.workspaceId, kind)) {
+    return { sent: false, reason: "This channel is not on a Buffer login." };
+  }
+  const workspace = normalizeBufferWorkspace(post.workspaceId);
+  if (workspace === "pavilion" && kind === "google_business") {
+    return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
+  }
+  const mapped = (_a = args.connection) == null ? void 0 : _a.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
+  if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
+  if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
+  if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
+  if (args.waitingOnChannel >= BUFFER_FREE_QUEUE_CAP) {
+    return { sent: false, reason: "Outside the 10 waiting posts for this channel." };
+  }
+  const queuePost = {
+    id: post.id,
+    workspaceId: post.workspaceId,
+    channel: kind,
+    scheduledAt: post.scheduledAt,
+    approvedBy: "grok-bot",
+    qaPassed: true,
+    handoff: "pending_handoff",
+    mediaUrl: post.mediaUrl,
+    mediaKind: post.mediaKind,
+    text: post.text,
+    attempts: 0,
+    retryable: false,
+    inFlight: false
+  };
+  const built = buildBufferCreateInput(queuePost, mapped.bufferChannelId);
+  if (!built.ok) return { sent: false, reason: built.error };
+  const creative = await bufferCreativeProblem(queuePost, (_c = args.probeFetch) != null ? _c : fetch);
+  if (creative) return { sent: false, reason: creative };
+  if (!args.apiKey.trim()) return { sent: false, reason: "Buffer key is not stored." };
+  const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input });
+  if (!created.ok) {
+    await args.saveMeta({ bufferStatus: "failed", bufferError: created.error });
+    return { sent: false, reason: created.error };
+  }
+  const remote = await bufferReadPost({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    organizationId: ((_d = args.connection) == null ? void 0 : _d.organizationId) || "",
+    id: created.id
+  });
+  const classified = remote.ok ? classifyBufferRemote(remote.post) : classifyBufferRemote({ status: "scheduled", schedulingType: "automatic" });
+  await args.saveMeta({
+    bufferPostId: created.id,
+    bufferChannelId: mapped.bufferChannelId,
+    bufferStatus: classified.handoff,
+    bufferError: classified.error
+  });
+  if (classified.notifyMe) {
+    (_e = args.onNotifyMe) == null ? void 0 : _e.call(args, classified.error);
+    return { sent: false, reason: classified.error };
+  }
+  return { sent: true, bufferPostId: created.id, status: "queued" };
+}
+async function pollBufferPost(args) {
+  const remote = await bufferReadPost({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    organizationId: "",
+    id: args.id
+  });
+  if (!remote.ok) return { ok: false, error: remote.error };
+  const classified = classifyBufferRemote(remote.post);
+  const handoff = classified.handoff === "published" || classified.handoff === "failed" ? classified.handoff : "queued";
+  return {
+    ok: true,
+    update: { id: args.id, handoff, error: classified.error, notifyMe: classified.notifyMe }
+  };
+}
+
+// src/buffer/surface.ts
+async function loadBufferSurfaceStates(query, owner) {
+  try {
+    const view = await loadBufferConnectionPublic(query, owner);
+    const out = {};
+    for (const row2 of (view == null ? void 0 : view.channels) || []) {
+      out[`${row2.workspaceId}:${row2.channel}`] = {
+        cutover: Boolean((view == null ? void 0 : view.connected) && row2.cutover),
+        mapped: Boolean(row2.bufferChannelId)
+      };
+    }
+    return out;
+  } catch (e) {
+    return {};
+  }
+}
+function bufferDeskRow(workspaceId, channel, state, lastSync = "buffer") {
+  const desk = channel === "tiktok" ? "Social TikTok" : "Google Business";
+  const surface2 = channelSurface(workspaceId, channel, state || null);
+  if (surface2.mode === "not_managed" || surface2.mode === "off" && surface2.label !== "Off") {
+    return { desk, connection: surface2.label, lastSync: "none" };
+  }
+  if (!state) {
+    return { desk, connection: surface2.mode === "buffer" ? "Buffer on" : "Off", lastSync, error: "Live Buffer flag not read; showing the default." };
+  }
+  if (!state.mapped) return { desk, connection: "Buffer off (not mapped)", lastSync };
+  return { desk, connection: state.cutover ? "Buffer on" : "Buffer off", lastSync };
+}
+
+// src/media-conform.ts
+var NEAR = 0.02;
+function describeMeasured(m) {
+  const sar = m.sar && Math.abs(m.sar - 1) > 1e-6 ? m.sar : 1;
+  const coded = m.codedWidth && m.codedHeight ? `${m.codedWidth}x${m.codedHeight}` : `${m.width}x${m.height}`;
+  if (m.kind === "image") return `${m.width}x${m.height}`;
+  return sar === 1 ? `${coded} (SAR 1:1)` : `coded ${coded}, SAR ${sar.toFixed(4)}, display ${m.width}x${m.height}`;
+}
+function aspectLabel(w, h) {
+  const g = (a, b) => b ? g(b, a % b) : a;
+  const d = g(w, h);
+  return `${w / d}:${h / d}`;
+}
+function exactSizes(t) {
+  return [{ width: t.width, height: t.height }, ...t.accept || []];
+}
+function conformPlan(m, t, mode = "auto") {
+  if (m.kind !== t.kind) {
+    return { action: "reject", reason: `${t.label} needs ${t.kind === "video" ? "a video" : "an image"}.`, canCropOrPad: false };
+  }
+  const squarePixels = m.kind === "image" || !m.sar || Math.abs(m.sar - 1) < 1e-6;
+  const codedW = m.codedWidth || m.width;
+  const codedH = m.codedHeight || m.height;
+  const exact = exactSizes(t).some((s) => s.width === codedW && s.height === codedH);
+  if (exact && squarePixels) return { action: "keep" };
+  const ratio = m.width / m.height;
+  const want = t.width / t.height;
+  const off = Math.abs(ratio - want) / want;
+  if (off <= NEAR) {
+    return { action: "scale", note: `Scaled ${describeMeasured(m)} to ${t.width}x${t.height}${squarePixels ? "" : ", SAR 1:1"}.` };
+  }
+  if (mode === "crop") return { action: "crop", note: `Cropped ${describeMeasured(m)} to fill ${t.width}x${t.height}.` };
+  if (mode === "pad") return { action: "pad", note: `Padded ${describeMeasured(m)} to fit ${t.width}x${t.height}.` };
+  return {
+    action: "reject",
+    reason: `${t.label} must be exactly ${t.width}x${t.height} (${aspectLabel(t.width, t.height)}, square pixels). This file is ${describeMeasured(m)}. Choose Crop to fill or Pad to fit, or upload a file at that size.`,
+    canCropOrPad: true
+  };
+}
+function ffmpegConformFilter(action, t) {
+  const { width: w, height: h } = t;
+  if (action === "pad") {
+    return `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`;
+  }
+  if (action === "crop") return `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1`;
+  return `scale=${w}:${h},setsar=1`;
+}
+function ffmpegConformArgs(input, output, action, t) {
+  return [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-i",
+    input,
+    "-vf",
+    ffmpegConformFilter(action, t),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "20",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    output
+  ];
+}
+function socialChannelOf(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  if (n === "instagram" || n === "linkedin" || n === "youtube" || n === "tiktok") return n;
+  return null;
+}
+function staffNetworks(channelId) {
+  return String(channelId || "").split("+").map((s) => s.trim()).filter(Boolean);
+}
+function presetsFor(input) {
+  const out = [];
+  for (const network of staffNetworks(input.channel)) {
+    const channel = socialChannelOf(network);
+    if (!channel) continue;
+    const preset = creativePresetFor({ channel, format: input.format, kind: input.kind, linkUrl: input.linkUrl, env: input.env });
+    if (preset && preset.verified !== false && !out.includes(preset)) out.push(preset);
+  }
+  return out;
+}
+function conformTargetFor(input) {
+  const presets = presetsFor(input);
+  if (!presets.length) return { ok: true, target: null, presets };
+  const sizes = (p) => exactSizes(p);
+  const key = (s) => `${s.width}x${s.height}`;
+  let shared = sizes(presets[0]);
+  for (const p of presets.slice(1)) {
+    const keys = new Set(sizes(p).map(key));
+    shared = shared.filter((s) => keys.has(key(s)));
+  }
+  if (!shared.length) {
+    const each = presets.map((p) => `${p.label} ${p.width}x${p.height}`).join(", ");
+    return {
+      ok: false,
+      presets,
+      error: `These channels need different exact sizes (${each}). Split the post into one per channel so each file can match.`
+    };
+  }
+  const preferred = presets.map((p) => ({ width: p.width, height: p.height })).find((s) => shared.some((x) => key(x) === key(s))) || shared[0];
+  const label = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
+  return {
+    ok: true,
+    presets,
+    target: {
+      kind: input.kind,
+      width: preferred.width,
+      height: preferred.height,
+      label,
+      accept: shared.filter((s) => key(s) !== key(preferred))
+    }
+  };
+}
+function strictSizeProblem(measured, target) {
+  if (!target) return null;
+  if (exactSizes(target).some((s) => s.width === measured.width && s.height === measured.height)) return null;
+  return `${target.label} must be exactly ${target.width}x${target.height}. The attached file is ${measured.width}x${measured.height}. Use Conform in Write or upload it again so Staff conforms it.`;
+}
+async function conformImageBytes(sharp, bytes, action, t, png = false) {
+  const img = sharp(bytes, { failOn: "error" }).rotate().resize({
+    width: t.width,
+    height: t.height,
+    // A near miss crops at most 2% rather than stretching.
+    fit: action === "pad" ? "contain" : "cover",
+    position: "attention",
+    background: { r: 0, g: 0, b: 0, alpha: 1 }
+  });
+  return png ? img.png().toBuffer() : img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+}
+async function conformImageForChannel(input) {
+  const size = imageSizeFromBytes(input.bytes);
+  if (!size) return { ok: false, error: "That file is not a PNG, JPEG, WebP or GIF image.", canCropOrPad: false };
+  const resolved = conformTargetFor({ channel: input.channel, format: input.format, kind: "image", linkUrl: input.linkUrl, env: input.env });
+  if (!resolved.ok) return { ok: false, error: resolved.error, canCropOrPad: false };
+  const target = resolved.target;
+  if (!target) return { ok: true, bytes: input.bytes, mime: size.mime, width: size.width, height: size.height, note: "", target: null };
+  const plan = conformPlan({ kind: "image", width: size.width, height: size.height }, target, input.mode || "auto");
+  if (plan.action === "reject") return { ok: false, error: plan.reason, canCropOrPad: plan.canCropOrPad };
+  if (plan.action === "keep" && (size.mime === "image/png" || size.mime === "image/jpeg")) {
+    return { ok: true, bytes: input.bytes, mime: size.mime, width: size.width, height: size.height, note: "", target };
+  }
+  const action = plan.action === "keep" ? "scale" : plan.action;
+  const png = size.mime === "image/png";
+  const bytes = await conformImageBytes(input.sharp, input.bytes, action, target, png);
+  const note = plan.action === "keep" ? `Re-encoded ${size.mime.replace("image/", "").toUpperCase()} as JPEG.` : plan.note;
+  return { ok: true, bytes, mime: png ? "image/png" : "image/jpeg", width: target.width, height: target.height, note, target };
+}
+function captionMaxFor(channel) {
+  const limits = staffNetworks(channel).map((n) => socialChannelOf(n)).filter((c) => Boolean(c)).map((c) => SOCIAL_CHANNEL_RULES[c].captionMax);
+  return limits.length ? Math.min(...limits) : 0;
+}
+function mergedSafeZone(presets) {
+  if (presets.length === 1) return presets[0].safeZone;
+  const z = presets.map((p) => p.safeZone);
+  return {
+    top: Math.max(...z.map((s) => s.top)),
+    bottom: Math.max(...z.map((s) => s.bottom)),
+    left: Math.max(...z.map((s) => s.left)),
+    right: Math.max(...z.map((s) => s.right)),
+    note: [...new Set(z.map((s) => s.note))].join(" ")
+  };
+}
+function staffMediaSpecs(channels, opts = {}) {
+  const out = [];
+  for (const c of channels) {
+    for (const format of c.formats) {
+      for (const kind of ["image", "video"]) {
+        const resolved = conformTargetFor({ channel: c.id, format, kind, env: opts.env });
+        if (!resolved.presets.length) continue;
+        const base = {
+          channel: c.id,
+          format,
+          kind,
+          safeZone: mergedSafeZone(resolved.presets),
+          source: [...new Set(resolved.presets.map((p) => p.source))].join(" "),
+          captionMax: captionMaxFor(c.id)
+        };
+        if (!resolved.ok) {
+          const p = resolved.presets[0];
+          out.push(__spreadProps(__spreadValues({}, base), { label: resolved.presets.map((x) => x.label).join(" + "), width: p.width, height: p.height, accept: [], error: resolved.error }));
+        } else if (resolved.target) {
+          const t = resolved.target;
+          out.push(__spreadProps(__spreadValues({}, base), { label: t.label, width: t.width, height: t.height, accept: [...t.accept || []] }));
+        }
+      }
+    }
+  }
+  return out;
+}
+var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+
+// src/unsplash.ts
+var UNSPLASH_NOT_CONFIGURED = "Unsplash is not configured in this environment.";
+function unsplashOrientation(width, height) {
+  const r = width / height;
+  if (r > 1.15) return "landscape";
+  if (r < 0.87) return "portrait";
+  return "squarish";
+}
+function unsplashImageSpec(input) {
+  const fmt = String(input.format || "feed");
+  if (fmt === "short" || fmt === "reel" || fmt === "video") {
+    return { ok: false, error: "Find image is for image posts. Video posts get their frames from Make video." };
+  }
+  const resolved = conformTargetFor({ channel: input.channel, format: fmt, kind: "image", linkUrl: input.linkUrl });
+  if (!resolved.ok) return { ok: false, error: resolved.error };
+  const t = resolved.target;
+  if (!t) return { ok: false, error: "Find image works for channels with an image size in the spec registry." };
+  return {
+    ok: true,
+    spec: {
+      role: "media",
+      width: t.width,
+      height: t.height,
+      orientation: unsplashOrientation(t.width, t.height),
+      label: `${t.label} ${t.width}x${t.height}`
+    }
+  };
+}
+function unsplashUtm(url, utmSource) {
+  if (!url) return "";
+  const u = new URL(url);
+  u.searchParams.set("utm_source", utmSource);
+  u.searchParams.set("utm_medium", "referral");
+  return u.toString();
+}
+function unsplashSearchUrl(query, orientation, page = 1) {
+  const q = new URLSearchParams({
+    query: query.trim().slice(0, 100),
+    per_page: "18",
+    page: String(Math.max(1, Math.min(10, page))),
+    orientation,
+    content_filter: "high"
+  });
+  return `https://api.unsplash.com/search/photos?${q}`;
+}
+function unsplashCropUrl(rawUrl, spec) {
+  const u = new URL(rawUrl);
+  u.searchParams.set("w", String(spec.width));
+  u.searchParams.set("h", String(spec.height));
+  u.searchParams.set("fit", "crop");
+  u.searchParams.set("crop", "entropy");
+  u.searchParams.set("fm", "jpg");
+  u.searchParams.set("q", "85");
+  return u.toString();
+}
+function mapUnsplashResults(json, utmSource) {
+  var _a;
+  const rows = (_a = json == null ? void 0 : json.results) != null ? _a : [];
+  return rows.filter((r) => {
+    var _a2, _b;
+    return r.id && ((_a2 = r.urls) == null ? void 0 : _a2.raw) && ((_b = r.links) == null ? void 0 : _b.download_location);
+  }).map((r) => {
+    var _a2, _b, _c, _d, _e, _f;
+    return {
+      id: String(r.id),
+      thumb: ((_a2 = r.urls) == null ? void 0 : _a2.small) || ((_b = r.urls) == null ? void 0 : _b.thumb) || "",
+      width: Number(r.width) || 0,
+      height: Number(r.height) || 0,
+      alt: String(r.alt_description || r.description || "").trim(),
+      photographer: String(((_c = r.user) == null ? void 0 : _c.name) || "Unknown").trim(),
+      profileUrl: unsplashUtm(((_e = (_d = r.user) == null ? void 0 : _d.links) == null ? void 0 : _e.html) || "https://unsplash.com", utmSource),
+      photoUrl: unsplashUtm(((_f = r.links) == null ? void 0 : _f.html) || `https://unsplash.com/photos/${r.id}`, utmSource)
+    };
+  });
+}
+function unsplashPhotoUrl(id) {
+  return /^[A-Za-z0-9_-]{6,40}$/.test(id) ? `https://api.unsplash.com/photos/${id}` : null;
+}
+function pickedUnsplashPhoto(json, utmSource) {
+  var _a, _b;
+  const r = json;
+  const [result2] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
+  if (!result2 || !((_a = r == null ? void 0 : r.urls) == null ? void 0 : _a.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
+  return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result2 };
+}
+function unsplashErrorMessage(status) {
+  if (status === 401) return UNSPLASH_NOT_CONFIGURED;
+  if (status === 403 || status === 429) return "Unsplash says the hourly limit is used up. Try again in a little while.";
+  return `Unsplash did not answer (HTTP ${status}). Try again.`;
+}
+function readImageCredit(value) {
+  if (!value || typeof value !== "object") return null;
+  const v = value;
+  if (v.source !== "unsplash" || typeof v.photoId !== "string" || !/^[A-Za-z0-9_-]{6,40}$/.test(v.photoId)) return null;
+  const str = (k) => typeof v[k] === "string" ? String(v[k]).slice(0, 300) : "";
+  const safeUrl2 = (u) => /^https:\/\/unsplash\.com\//.test(u) ? u : "";
+  return {
+    source: "unsplash",
+    photoId: v.photoId,
+    photographer: str("photographer") || "Unknown",
+    profileUrl: safeUrl2(str("profileUrl")),
+    photoUrl: safeUrl2(str("photoUrl"))
+  };
+}
+function withPhotoCredit(caption, credit, add) {
+  if (!add || !credit) return caption;
+  const line = `Photo: ${credit.photographer} on Unsplash`;
+  return caption.includes(line) ? caption : `${caption.trimEnd()}
+
+${line}`;
+}
+async function unsplashSearch(input) {
+  const key = String(input.key || "").trim();
+  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
+  const query = String(input.query || "").trim();
+  if (!query) return { ok: false, status: 400, error: "Type what the photo should show." };
+  const f = input.fetchImpl || fetch;
+  try {
+    const res = await f(unsplashSearchUrl(query, input.spec.orientation, Number(input.page) || 1), {
+      headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" },
+      signal: AbortSignal.timeout(1e4)
+    });
+    if (!res.ok) return { ok: false, status: res.status === 401 ? 503 : 502, error: unsplashErrorMessage(res.status) };
+    return { ok: true, results: mapUnsplashResults(await res.json(), input.utmSource) };
+  } catch (e) {
+    return { ok: false, status: 502, error: "Find image failed. Try again." };
+  }
+}
+async function unsplashPick(input) {
+  var _a;
+  const key = String(input.key || "").trim();
+  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
+  const url = unsplashPhotoUrl(String(input.photoId || ""));
+  if (!url) return { ok: false, status: 400, error: "Pick a photo from the results." };
+  const f = input.fetchImpl || fetch;
+  const auth = { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" };
+  try {
+    const meta = await f(url, { headers: auth, signal: AbortSignal.timeout(1e4) });
+    if (!meta.ok) return { ok: false, status: meta.status === 401 ? 503 : 502, error: unsplashErrorMessage(meta.status) };
+    const photo = pickedUnsplashPhoto(await meta.json(), input.utmSource);
+    if (!photo) return { ok: false, status: 502, error: "Unsplash did not return that photo. Pick another." };
+    const tracked = await f(photo.downloadLocation, { headers: auth, signal: AbortSignal.timeout(1e4) }).catch(() => null);
+    const trackedOk = Boolean(tracked == null ? void 0 : tracked.ok);
+    (_a = input.onTracked) == null ? void 0 : _a.call(input, { photoId: photo.result.id, ok: trackedOk });
+    const image = await f(unsplashCropUrl(photo.raw, input.spec), { signal: AbortSignal.timeout(2e4) });
+    if (!image.ok) return { ok: false, status: 502, error: "Could not download the photo from Unsplash. Try again." };
+    const bytes = Buffer.from(await image.arrayBuffer());
+    const credit = {
+      source: "unsplash",
+      photoId: photo.result.id,
+      photographer: photo.result.photographer,
+      profileUrl: photo.result.profileUrl,
+      photoUrl: photo.result.photoUrl
+    };
+    return __spreadValues({
+      ok: true,
+      bytes,
+      credit
+    }, trackedOk ? {} : { warning: "Unsplash did not confirm the download count for this photo. The image was still attached." });
+  } catch (e) {
+    return { ok: false, status: 502, error: "Find image failed. Try again." };
+  }
+}
+
+// src/publish-now.ts
+var PUBLISH_REASON_MIN = 3;
+var PUBLISH_LOG_MAX = 50;
+function etHour(now) {
+  const h = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(now);
+  return Number(h) % 24;
+}
+function socialVideoQuietHours(now = /* @__PURE__ */ new Date()) {
+  const h = etHour(now);
+  return h >= 23 || h < 3;
+}
+function isOverduePost(p, now = /* @__PURE__ */ new Date()) {
+  if (p.status !== "scheduled" || !p.scheduledAt) return false;
+  const t = Date.parse(p.scheduledAt);
+  return Number.isFinite(t) && t <= now.getTime();
+}
+function lateBy(scheduledAt, now = /* @__PURE__ */ new Date()) {
+  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(scheduledAt)) / 6e4));
+  if (mins < 60) return `${mins}m late`;
+  const h = Math.floor(mins / 60);
+  if (h < 48) return `${h}h ${mins % 60}m late`;
+  return `${Math.floor(h / 24)}d late`;
+}
+var NOT_LIVE_STATES = /* @__PURE__ */ new Set(["no_link", "not_found"]);
+function realPlatformId(id) {
+  const v = String(id || "").trim();
+  return Boolean(v) && v !== "manual" && !v.startsWith("manual:");
+}
+function republishEligibility(p, now = /* @__PURE__ */ new Date()) {
+  var _a;
+  const status = String(p.status || "");
+  if (status === "failed") return { eligible: true, why: "failed", rollbackFirst: false };
+  if (isOverduePost({ status, scheduledAt: (_a = p.scheduledAt) != null ? _a : null }, now)) return { eligible: true, why: "overdue", rollbackFirst: false };
+  if (status !== "published" && status !== "partial") return { eligible: false };
+  if (NOT_LIVE_STATES.has(String(p.verifyState || ""))) return { eligible: true, why: "not_live", rollbackFirst: true };
+  if (p.verifyState === "verified" || p.verifyState === "mismatch" || p.postedByHand) return { eligible: false };
+  if (p.externalId !== void 0 && !realPlatformId(p.externalId) && !String(p.externalUrl || "").trim()) {
+    return { eligible: true, why: "no_link", rollbackFirst: true };
+  }
+  return { eligible: false };
+}
+function brandPublishNowCheck(input) {
+  var _a, _b;
+  const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
+  const status = String(input.status || "");
+  if (input.byHand) {
+    return { ok: false, byHand: true, error: "This channel posts through Buffer or by hand. Use Mark as posted, or Retry the handoff." };
+  }
+  const elig = republishEligibility(input, now);
+  if (elig.eligible && elig.rollbackFirst) {
+    if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
+      return { ok: false, error: "Approve this post first, then publish it." };
+    }
+    const reason2 = String(input.reason || "").trim().slice(0, 500);
+    if (reason2.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
+    if (input.isVideo && socialVideoQuietHours(now)) {
+      return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+    }
+    return { ok: true, kind: "republish_now", reason: reason2, why: elig.why, rollbackFirst: true };
+  }
+  const overdue = isOverduePost({ status, scheduledAt: (_b = input.scheduledAt) != null ? _b : null }, now);
+  if (status === "draft") return { ok: false, error: "Approve this post first. Publish now is for a failed post or one whose time has passed without publishing." };
+  if (status === "scheduled" && !overdue) {
+    return { ok: false, error: "This post is scheduled and not due yet. It publishes at its time, or reschedule it." };
+  }
+  if (status !== "failed" && !overdue) {
+    return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
+  }
+  if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
+    return { ok: false, error: "Approve this post first, then publish it." };
+  }
+  const reason = String(input.reason || "").trim().slice(0, 500);
+  if (reason.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
+  if (input.isVideo && socialVideoQuietHours(now)) {
+    return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+  }
+  return { ok: true, kind: "republish_now", reason };
+}
+function readPublishLog(meta) {
+  const raw = meta && Array.isArray(meta.publishLog) ? meta.publishLog : [];
+  return raw.filter((e) => Boolean(e) && typeof e === "object").map((e) => __spreadValues(__spreadValues(__spreadValues({
+    at: String(e.at || ""),
+    actor: String(e.actor || ""),
+    action: String(e.action || "")
+  }, typeof e.reason === "string" ? { reason: e.reason } : {}), e.result === "ok" || e.result === "failed" || e.result === "refused" ? { result: e.result } : {}), typeof e.detail === "string" ? { detail: e.detail } : {})).filter((e) => e.at && e.action);
+}
+function withPublishLog(meta, entry) {
+  const base = __spreadValues({}, meta || {});
+  const next = __spreadValues(__spreadValues(__spreadValues({
+    at: entry.at || (/* @__PURE__ */ new Date()).toISOString(),
+    actor: String(entry.actor || "").slice(0, 200),
+    action: entry.action
+  }, entry.reason ? { reason: String(entry.reason).slice(0, 500) } : {}), entry.result ? { result: entry.result } : {}), entry.detail ? { detail: String(entry.detail).slice(0, 500) } : {});
+  base.publishLog = [...readPublishLog(base), next].slice(-PUBLISH_LOG_MAX);
+  return base;
+}
+
+// src/pavilion-marketing-ban.ts
+var PAVILION_MARKETING_BANNED_TERMS = [
+  "Stone Hill",
+  "SHMS",
+  "shmspto.org",
+  "shmspto",
+  "Spring Hill",
+  "Panthers",
+  "The Cove",
+  "Bank of America",
+  "Riverside",
+  "The Perch",
+  "Fairhaven",
+  "Cove Digital Card"
+];
+var ESCAPE = /[.*+?^${}()|[\]\\]/g;
+function termPattern(term) {
+  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
+}
+var PAVILION_MARKETING_BANNED_RE = new RegExp(
+  PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
+  "i"
+);
+var PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
+var PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
+var PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
+function findBannedPavilionMarketingTerms(text2) {
+  const raw = String(text2 || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
+  if (!raw.trim()) return [];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
+  if (demo) {
+    seen.add("riverside");
+    hits.push({ term: "Riverside", excerpt: demo[0] });
+  }
+  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
+  if (internal) {
+    seen.add("shms");
+    hits.push({ term: "SHMS", excerpt: internal[0] });
+  }
+  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
+    const re = new RegExp(termPattern(term), "ig");
+    const match = re.exec(raw);
+    if (!match) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = Math.max(0, match.index - 24);
+    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
+    hits.push({ term, excerpt });
+  }
+  return hits;
+}
+function isBannedPavilionMarketingSource(text2) {
+  return findBannedPavilionMarketingTerms(text2).length > 0;
+}
+function isPavilionDemoTenantHost(urlOrHost) {
+  const raw = String(urlOrHost || "").trim().toLowerCase();
+  if (!raw) return false;
+  try {
+    const host = raw.includes("://") ? new URL(raw).hostname : raw.split("/")[0];
+    return host === "demo.onpavilion.com";
+  } catch (e) {
+    return /(?:^|\.)demo\.onpavilion\.com(?:[:/]|$)/i.test(raw);
+  }
+}
+
+// src/desk-log.ts
+var DESK_LOG_DESKS = ["social", "blog", "seo", "outbound", "gallery", "fill", "referrals", "admin", "connections"];
+var DESK_LOG_ACTIONS = [
+  "fill",
+  "fill_skip",
+  "draft",
+  "approve",
+  "schedule",
+  "publish_attempt",
+  "platform_response",
+  "retry",
+  "failure",
+  "blog_publish",
+  "seo_change",
+  "outbound_send",
+  "outbound_draft",
+  "gallery_capture",
+  "verify",
+  "rollback",
+  "republish",
+  "resolve",
+  "note",
+  "reminder",
+  "disconnect"
+];
+var DESK_LOG_OUTCOMES = ["ok", "verified", "unverified", "mismatch", "failed", "skipped", "info"];
+var DESK_LOG_PROBLEM_OUTCOMES = ["unverified", "mismatch", "failed", "skipped"];
+var MAX_TEXT = 1e3;
+var MAX_META = 4e3;
+function redactDeskSecrets(text2) {
+  return String(text2 != null ? text2 : "").replace(/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [redacted]").replace(
+    /([?&;\s"'{,]|^)((?:access_|refresh_|id_|page_)?token|api[_-]?key|apikey|key|client_secret|secret|password|passwd|authorization|signature)(["']?\s*[:=]\s*["']?)([^\s"'&,}]+)/gi,
+    "$1$2$3[redacted]"
+  ).replace(/([?&])(code|sig|state)=([^&\s"']+)/gi, "$1$2=[redacted]").replace(/\bEAA[A-Za-z0-9]{20,}\b/g, "[redacted]").replace(/\bAIza[0-9A-Za-z_-]{20,}/g, "[redacted]").replace(/\bya29\.[A-Za-z0-9._-]{10,}/g, "[redacted]").replace(/\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}\b/g, "[redacted]").replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[redacted]").replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}\b/g, "[redacted]").replace(/\b[a-f0-9]{40,}\b/gi, "[redacted]").replace(/\b[A-Za-z0-9+/]{48,}={0,2}/g, "[redacted]");
+}
+var SECRET_KEY = /token|secret|password|passwd|api[_-]?key|apikey|authorization|cookie|signature|creds|credential/i;
+function redactDeskMeta(meta, depth = 0) {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta) || depth > 4) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(meta)) {
+    if (SECRET_KEY.test(k)) continue;
+    out[k] = redactValue(v, depth + 1);
+  }
+  return out;
+}
+function redactValue(v, depth) {
+  if (typeof v === "string") return redactDeskSecrets(v).slice(0, MAX_TEXT);
+  if (typeof v === "number" || typeof v === "boolean" || v === null) return v;
+  if (Array.isArray(v)) return v.slice(0, 50).map((x) => redactValue(x, depth + 1));
+  if (typeof v === "object") return redactDeskMeta(v, depth);
+  return void 0;
+}
+function text(v, max = MAX_TEXT) {
+  return redactDeskSecrets(String(v != null ? v : "")).slice(0, max);
+}
+function pick(value, allowed, fallback) {
+  return allowed.includes(value) ? value : fallback;
+}
+var seq = 0;
+function defaultId(at) {
+  seq = (seq + 1) % 1e6;
+  return `dle_${Date.parse(at).toString(36)}_${seq.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+function buildDeskEvent(input, now = /* @__PURE__ */ new Date()) {
+  var _a, _b, _c;
+  const objectId = String((_a = input.objectId) != null ? _a : "").trim();
+  if (!objectId) throw new Error("Desk log event needs an object id.");
+  const at = input.at && Number.isFinite(Date.parse(input.at)) ? new Date(input.at).toISOString() : now.toISOString();
+  let meta = redactDeskMeta((_b = input.meta) != null ? _b : {});
+  if (JSON.stringify(meta).length > MAX_META) meta = { truncated: true };
+  const code = input.responseCode;
+  return {
+    id: ((_c = input.id) == null ? void 0 : _c.trim()) || defaultId(at),
+    at,
+    actor: text(input.actor || "system", 200),
+    brand: text(input.brand, 120),
+    workspaceId: text(input.workspaceId, 120),
+    desk: pick(input.desk, DESK_LOG_DESKS, "admin"),
+    action: pick(input.action, DESK_LOG_ACTIONS, "note"),
+    outcome: pick(input.outcome, DESK_LOG_OUTCOMES, "info"),
+    objectId: text(objectId, 200),
+    channel: text(input.channel, 60),
+    request: text(input.request, 500),
+    responseCode: typeof code === "number" && Number.isFinite(code) ? Math.trunc(code) : null,
+    platformPostId: text(input.platformPostId, 200),
+    platformUrl: safeUrl(input.platformUrl),
+    error: text(input.error),
+    meta,
+    refEventId: text(input.refEventId, 200)
+  };
+}
+function safeUrl(v) {
+  const s = String(v != null ? v : "").trim();
+  if (!/^https?:\/\//i.test(s)) return "";
+  return redactDeskSecrets(s).slice(0, 500);
+}
+function deskLogSchemaSql(table = "staff_desk_events") {
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid desk log table name");
+  return `create table if not exists ${table} (
+  id text primary key,
+  at timestamptz not null default now(),
+  actor text not null default '',
+  brand text not null default '',
+  workspace_id text not null default '',
+  desk text not null,
+  action text not null,
+  outcome text not null,
+  object_id text not null,
+  channel text not null default '',
+  request text not null default '',
+  response_code int,
+  platform_post_id text not null default '',
+  platform_url text not null default '',
+  error text not null default '',
+  meta jsonb not null default '{}'::jsonb,
+  ref_event_id text not null default ''
+);
+create index if not exists ${table}_at_idx on ${table} (at desc);
+create index if not exists ${table}_object_idx on ${table} (workspace_id, object_id, at desc);
+create index if not exists ${table}_outcome_idx on ${table} (outcome, at desc);`;
+}
+function deskEventLabel(e) {
+  const what = e.action.replace(/_/g, " ");
+  const where = e.channel ? `${e.channel} ` : e.desk === "social" ? "" : `${e.desk} `;
+  return `${where}${what}: ${e.outcome}`.replace(/^\w/, (c) => c.toUpperCase());
+}
+var NON_VERIFIED_DESKS = ["blog", "seo", "outbound", "gallery", "fill"];
+var DESK_STEPS = ["drafted", "approved", "scheduled", "published", "sent", "failed", "skipped"];
+var STEP_ACTION = {
+  blog: { drafted: "draft", approved: "approve", scheduled: "schedule", published: "blog_publish", sent: "blog_publish" },
+  seo: { drafted: "draft", approved: "approve", scheduled: "schedule", published: "seo_change", sent: "seo_change" },
+  outbound: { drafted: "outbound_draft", approved: "approve", scheduled: "schedule", published: "outbound_send", sent: "outbound_send" },
+  gallery: { drafted: "draft", approved: "approve", scheduled: "schedule", published: "gallery_capture", sent: "gallery_capture" },
+  fill: { drafted: "fill", approved: "approve", scheduled: "schedule", published: "fill", sent: "fill" },
+  social: { drafted: "draft", approved: "approve", scheduled: "schedule", published: "publish_attempt", sent: "publish_attempt" },
+  referrals: { drafted: "draft", approved: "approve", scheduled: "schedule", published: "publish_attempt", sent: "publish_attempt" },
+  admin: {},
+  connections: {}
+};
+function deskStep(desk, step, input) {
+  var _b, _c, _d, _e;
+  const _a = input, { of, reason } = _a, rest = __objRest(_a, ["of", "reason"]);
+  const map = (_b = STEP_ACTION[desk]) != null ? _b : {};
+  const problem = step === "failed" || step === "skipped";
+  const base = problem ? of || (desk === "outbound" ? "sent" : "published") : step;
+  const action = problem && desk === "fill" && step === "skipped" ? "fill_skip" : (_c = map[base]) != null ? _c : problem ? "failure" : "note";
+  const outcome = problem ? step : step === "approved" || step === "scheduled" ? "info" : "ok";
+  const why = String((_d = reason != null ? reason : input.error) != null ? _d : "").trim();
+  return __spreadProps(__spreadValues({}, rest), {
+    desk,
+    action,
+    outcome,
+    error: problem ? why || "No reason given" : rest.error,
+    meta: __spreadProps(__spreadValues({}, (_e = rest.meta) != null ? _e : {}), { step, clears: action })
+  });
+}
+function openDeskDiscrepancies(events) {
+  var _a;
+  const byObject = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const key = `${e.workspaceId}|${e.objectId}`;
+    const list = byObject.get(key);
+    if (list) list.push(e);
+    else byObject.set(key, [e]);
+  }
+  const out = [];
+  for (const list of byObject.values()) {
+    list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
+    let open = null;
+    let attempts = 0;
+    for (const e of list) {
+      if (e.action === "resolve" || e.outcome === "verified") {
+        open = null;
+        attempts = 0;
+      } else if (DESK_LOG_PROBLEM_OUTCOMES.includes(e.outcome)) {
+        open = e;
+        attempts += 1;
+      } else if (e.outcome === "ok" && (e.action === "blog_publish" || e.action === "seo_change" || e.action === "outbound_send" || e.action === "gallery_capture" || e.action === "fill" || e.action === ((_a = e.meta) == null ? void 0 : _a.clears) && NON_VERIFIED_DESKS.includes(e.desk))) {
+        open = null;
+        attempts = 0;
+      }
+    }
+    if (open) out.push({ event: open, attempts, kind: open.outcome });
+  }
+  return out.sort((a, b) => Date.parse(b.event.at) - Date.parse(a.event.at));
+}
+function deskDailyCounts(events, timeZone = "America/New_York") {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const map = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const t = Date.parse(e.at);
+    if (!Number.isFinite(t)) continue;
+    const day = fmt.format(new Date(t));
+    let row2 = map.get(day);
+    if (!row2) {
+      row2 = { day, total: 0, ok: 0, verified: 0, unverified: 0, mismatch: 0, failed: 0, skipped: 0, info: 0 };
+      map.set(day, row2);
+    }
+    row2.total += 1;
+    row2[e.outcome] += 1;
+  }
+  return [...map.values()].sort((a, b) => b.day.localeCompare(a.day));
+}
+function filterDeskEvents(events, f) {
+  var _a;
+  const q = (_a = f.q) == null ? void 0 : _a.trim().toLowerCase();
+  const since = f.sinceIso ? Date.parse(f.sinceIso) : NaN;
+  return events.filter(
+    (e) => (!f.workspaceId || e.workspaceId === f.workspaceId) && (!f.brand || e.brand === f.brand) && (!f.desk || e.desk === f.desk) && (!f.outcome || e.outcome === f.outcome) && (!f.objectId || e.objectId === f.objectId) && (!Number.isFinite(since) || Date.parse(e.at) >= since) && (!q || [e.objectId, e.request, e.error, e.platformUrl, e.channel, e.actor].some((s) => s.toLowerCase().includes(q)))
+  );
+}
+
+// src/verify.ts
+var HASHTAG = /#[\p{L}\p{N}_]+/gu;
+function normalizeCaption(text2) {
+  return String(text2 || "").replace(/https?:\/\/\S+/g, " ").replace(HASHTAG, " ").replace(/[​-‍﻿]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+}
+function duplicateHashtags(text2) {
+  var _a;
+  const seen = /* @__PURE__ */ new Map();
+  for (const m of String(text2 || "").matchAll(HASHTAG)) {
+    const k = m[0].toLowerCase();
+    seen.set(k, ((_a = seen.get(k)) != null ? _a : 0) + 1);
+  }
+  return [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
+}
+function words(s) {
+  return s.split(" ").filter(Boolean);
+}
+function captionOverlap(approved, live) {
+  const a = words(normalizeCaption(approved));
+  if (!a.length) return 1;
+  const b = new Set(words(normalizeCaption(live)));
+  return a.filter((w) => b.has(w)).length / a.length;
+}
+var CAPTION_MATCH_MIN = 0.85;
+function aspect(m) {
+  return m.width && m.height ? m.width / m.height : null;
+}
+function mediaProblems(approved, live) {
+  if (!approved.length || !live) return [];
+  if (!live.length) return ["The platform shows no media, but the approved post has media."];
+  const out = [];
+  const n = Math.min(approved.length, live.length);
+  for (let i = 0; i < n; i++) {
+    const a = approved[i];
+    const b = live[i];
+    if (a.hash && b.hash) {
+      if (!sameMediaHash(a.hash, b.hash)) out.push(`Media ${i + 1} on the platform is not the approved image.`);
+      continue;
+    }
+    const ra = aspect(a);
+    const rb = aspect(b);
+    if (ra && rb && Math.abs(ra - rb) / ra > 0.02) {
+      out.push(`Media ${i + 1} on the platform is ${b.width}x${b.height}, approved ${a.width}x${a.height}.`);
+    }
+  }
+  if (live.length < approved.length) out.push(`The platform shows ${live.length} of ${approved.length} approved media.`);
+  return out;
+}
+function averageHash(gray8x8) {
+  if (gray8x8.length !== 64) throw new Error("averageHash needs 64 grayscale values (8x8).");
+  let sum = 0;
+  for (let i = 0; i < 64; i++) sum += gray8x8[i];
+  const mean = sum / 64;
+  let hex = "";
+  for (let i = 0; i < 64; i += 4) {
+    let nibble = 0;
+    for (let j = 0; j < 4; j++) nibble = nibble << 1 | (gray8x8[i + j] > mean ? 1 : 0);
+    hex += nibble.toString(16);
+  }
+  return `ahash:${hex}`;
+}
+function averageHashDistance(a, b) {
+  var _a, _b;
+  const x = (_a = /^ahash:([0-9a-f]{16})$/.exec(a)) == null ? void 0 : _a[1];
+  const y = (_b = /^ahash:([0-9a-f]{16})$/.exec(b)) == null ? void 0 : _b[1];
+  if (!x || !y) return 64;
+  let d = 0;
+  for (let i = 0; i < 16; i++) {
+    let v = parseInt(x[i], 16) ^ parseInt(y[i], 16);
+    while (v) {
+      d += v & 1;
+      v >>= 1;
+    }
+  }
+  return d;
+}
+var AVERAGE_HASH_MAX_DISTANCE = 10;
+function sameMediaHash(a, b) {
+  if (a.startsWith("ahash:") && b.startsWith("ahash:")) return averageHashDistance(a, b) <= AVERAGE_HASH_MAX_DISTANCE;
+  return a === b;
+}
+function assessPublishedPost(post, observed) {
+  const permalink = (observed == null ? void 0 : observed.permalink) || "";
+  if (!post.externalId && !post.externalUrl) {
+    return {
+      state: "no_link",
+      reasons: ["Staff marked this published, but there is no platform id or link to check. Published (no link) is not success."],
+      permalink: "",
+      observed
+    };
+  }
+  if (!observed) {
+    return { state: "unverifiable", reasons: ["No lookup is available for this channel."], permalink: "", observed };
+  }
+  if (observed.error && !observed.found && !isNotFoundCode(observed.code)) {
+    return { state: "unverifiable", reasons: [observed.error], permalink: "", observed };
+  }
+  if (observed.processing) {
+    return { state: "pending", reasons: ["The platform is still processing this post."], permalink, observed };
+  }
+  if (!observed.found) {
+    const why = observed.bufferStatus ? `Buffer status is "${observed.bufferStatus}"; the post never went out.` : "The platform says this post does not exist.";
+    return { state: "not_found", reasons: [why], permalink: "", observed };
+  }
+  const reasons = [];
+  if (!permalink) reasons.push("The platform returned no permalink.");
+  if (observed.caption !== void 0) {
+    const dups = duplicateHashtags(observed.caption);
+    if (dups.length) reasons.push(`Hashtags appear twice on the platform: ${dups.slice(0, 6).join(" ")}.`);
+    const overlap = captionOverlap(post.caption, observed.caption);
+    if (overlap < CAPTION_MATCH_MIN) reasons.push(`The caption on the platform differs from the approved caption (${Math.round(overlap * 100)}% match).`);
+  }
+  reasons.push(...mediaProblems(post.media, observed.media));
+  return { state: reasons.length ? "mismatch" : "verified", reasons, permalink, observed };
+}
+function isNotFoundCode(code) {
+  return code === 404 || code === 410 || code === 100;
+}
+function isFalsePublished(result2) {
+  return result2.state === "no_link" || result2.state === "not_found";
+}
+var VERIFY_ROLLBACK_CAP = 3;
+function nyDay(iso3) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    typeof iso3 === "string" ? new Date(iso3) : iso3
+  );
+}
+function planFalsePublishedRollback(opts) {
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const attempt = (opts.post.rollbacks || 0) + 1;
+  if (attempt > ((_b = opts.cap) != null ? _b : VERIFY_ROLLBACK_CAP)) return { action: "cap_reached", attempt };
+  const lead = Math.max(0, Math.min(30, (_c = opts.leadMinutes) != null ? _c : 5));
+  const soon = new Date(now.getTime() + lead * 6e4).toISOString();
+  const sameDay = opts.post.scheduledAt ? nyDay(opts.post.scheduledAt) === nyDay(now) : false;
+  if (sameDay || !opts.nextOpenSlot) return { action: "republish_now", scheduledAt: soon, attempt };
+  return { action: "next_open_slot", scheduledAt: opts.nextOpenSlot, attempt };
+}
+async function getJson(fetchImpl, url, headers = {}) {
+  try {
+    const res = await fetchImpl(url, { headers });
+    const body = await res.json().catch(() => ({}));
+    return { status: res.status, body, error: "" };
+  } catch (err) {
+    return { status: 0, body: {}, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+function graphError(body) {
+  const e = body.error;
+  return e ? { code: typeof e.code === "number" ? e.code : null, message: String(e.message || "Graph API error") } : null;
+}
+async function lookupFacebookPost(id, token, fetchImpl = fetch) {
+  const url = `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(id)}?fields=permalink_url,message,full_picture,is_published`;
+  const r = await getJson(fetchImpl, url, { Authorization: `Bearer ${token}` });
+  const err = graphError(r.body);
+  if (r.status === 0) return { found: false, code: null, error: r.error || "Network error" };
+  if (err) return { found: false, code: err.code === 100 || r.status === 404 ? 404 : r.status, error: err.message };
+  return {
+    found: r.body.is_published !== false,
+    permalink: String(r.body.permalink_url || ""),
+    caption: String(r.body.message || ""),
+    media: r.body.full_picture ? [{ url: String(r.body.full_picture), kind: "image" }] : [],
+    code: r.status
+  };
+}
+async function lookupInstagramMedia(id, token, fetchImpl = fetch) {
+  const url = `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(id)}?fields=permalink,caption,media_type,media_url,thumbnail_url`;
+  const r = await getJson(fetchImpl, url, { Authorization: `Bearer ${token}` });
+  const err = graphError(r.body);
+  if (r.status === 0) return { found: false, code: null, error: r.error || "Network error" };
+  if (err) return { found: false, code: err.code === 100 || r.status === 404 ? 404 : r.status, error: err.message };
+  const type = String(r.body.media_type || "");
+  const mediaUrl = String(r.body.media_url || r.body.thumbnail_url || "");
+  return {
+    found: true,
+    permalink: String(r.body.permalink || ""),
+    caption: String(r.body.caption || ""),
+    media: mediaUrl ? [{ url: mediaUrl, kind: type === "VIDEO" || type === "REELS" ? "video" : "image" }] : [],
+    code: r.status
+  };
+}
+async function lookupYouTubeVideo(id, creds, fetchImpl = fetch) {
+  var _a, _b, _c, _d;
+  const key = creds.apiKey ? `&key=${encodeURIComponent(creds.apiKey)}` : "";
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,status,processingDetails&id=${encodeURIComponent(id)}${key}`;
+  const r = await getJson(fetchImpl, url, creds.accessToken ? { Authorization: `Bearer ${creds.accessToken}` } : {});
+  if (r.status === 0) return { found: false, code: null, error: r.error || "Network error" };
+  if (r.status >= 400) return { found: false, code: r.status, error: `YouTube returned ${r.status}.` };
+  const item = (_a = r.body.items) == null ? void 0 : _a[0];
+  if (!item) return { found: false, code: 404 };
+  const upload = String(((_b = item.status) == null ? void 0 : _b.uploadStatus) || "");
+  if (upload === "rejected" || upload === "failed" || upload === "deleted") return { found: false, code: 410, error: `YouTube upload status is ${upload}.` };
+  return {
+    found: true,
+    processing: upload === "uploaded",
+    permalink: `https://www.youtube.com/watch?v=${id}`,
+    caption: `${String(((_c = item.snippet) == null ? void 0 : _c.title) || "")}
+${String(((_d = item.snippet) == null ? void 0 : _d.description) || "")}`,
+    code: r.status
+  };
+}
+async function lookupBufferPost(id, lookup) {
+  const r = await lookup(id).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : String(err) }));
+  if (!r.ok) return { found: false, code: null, error: r.error };
+  const status = r.status.toLowerCase();
+  if (status === "sent" && !r.error) return { found: true, permalink: r.externalUrl || "", bufferStatus: r.status, code: 200 };
+  if (status === "sending" || status === "scheduled" || status === "buffer" || status === "draft" || status === "needs_approval") {
+    return { found: false, processing: true, bufferStatus: r.status, code: 200 };
+  }
+  return { found: false, bufferStatus: r.status, code: 404, error: r.error || void 0 };
+}
+function verifyTarget(post) {
+  const raw = String(post.externalId || "").trim();
+  if (raw.startsWith("buffer:")) return { id: raw.slice(7), viaBuffer: true };
+  if (raw) return { id: raw, viaBuffer: false };
+  const yt = /(?:youtu\.be\/|[?&]v=|\/shorts\/)([A-Za-z0-9_-]{6,})/.exec(post.externalUrl || "");
+  if (yt && post.channel === "youtube") return { id: yt[1], viaBuffer: false };
+  return null;
+}
+async function observePublishedPost(post, creds, fetchImpl = fetch) {
+  const target = verifyTarget(post);
+  if (!target || !creds) return null;
+  if (target.viaBuffer || creds.provider === "buffer") {
+    return creds.provider === "buffer" ? lookupBufferPost(target.id, creds.lookup) : null;
+  }
+  if (creds.provider === "meta") {
+    if (post.channel === "instagram") return lookupInstagramMedia(target.id, creds.pageAccessToken, fetchImpl);
+    if (post.channel === "facebook") return lookupFacebookPost(target.id, creds.pageAccessToken, fetchImpl);
+    return null;
+  }
+  if (creds.provider === "youtube" && post.channel === "youtube") return lookupYouTubeVideo(target.id, creds, fetchImpl);
+  return null;
+}
+
+// src/verify-run.ts
+var VERIFY_DEFAULT_WINDOW_HOURS = 48;
+var VERIFY_BACKFILL_DAYS = 14;
+var VERIFY_GRACE_MINUTES = 10;
+function outcomeFor(result2) {
+  if (result2.state === "verified") return "verified";
+  if (result2.state === "mismatch") return "mismatch";
+  if (result2.state === "no_link" || result2.state === "not_found") return "unverified";
+  return "info";
+}
+async function runPublishVerifier(opts) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const hours = opts.backfill ? VERIFY_BACKFILL_DAYS * 24 : (_b = opts.windowHours) != null ? _b : VERIFY_DEFAULT_WINDOW_HOURS;
+  const sinceIso = new Date(now.getTime() - hours * 36e5).toISOString();
+  const untilIso = new Date(now.getTime() - VERIFY_GRACE_MINUTES * 6e4).toISOString();
+  const posts = await opts.store.listForVerify({ sinceIso, untilIso, limit: (_c = opts.limit) != null ? _c : 50 });
+  const sum = {
+    checked: 0,
+    verified: 0,
+    mismatch: 0,
+    falsePublished: 0,
+    rolledBack: 0,
+    capReached: 0,
+    pending: 0,
+    unverifiable: 0,
+    events: []
+  };
+  let current = null;
+  const write = async (input) => {
+    var _a2;
+    const e = buildDeskEvent(__spreadProps(__spreadValues({ actor: "system:verifier", brand: (current == null ? void 0 : current.brand) || opts.brand }, input), { desk: (_a2 = input.desk) != null ? _a2 : "social" }), now);
+    await opts.log.append(e);
+    sum.events.push(e);
+    if (opts.notify && ["unverified", "mismatch", "failed"].includes(e.outcome)) await opts.notify(e);
+    return e;
+  };
+  for (const post of posts) {
+    current = post;
+    sum.checked += 1;
+    const creds = await opts.store.credsFor(post).catch(() => null);
+    let observed = await observePublishedPost(post, creds, (_d = opts.fetch) != null ? _d : fetch);
+    if (observed && opts.store.enrichObservation) observed = await opts.store.enrichObservation(observed).catch(() => observed);
+    const result2 = assessPublishedPost(post, observed);
+    await opts.store.saveVerify(post, result2);
+    if (result2.state === "pending") {
+      sum.pending += 1;
+      continue;
+    }
+    if (result2.state === "unverifiable") sum.unverifiable += 1;
+    if (result2.state === "verified") sum.verified += 1;
+    if (result2.state === "mismatch") sum.mismatch += 1;
+    const falsePublished = isFalsePublished(result2);
+    if (falsePublished) sum.falsePublished += 1;
+    if (post.lastVerifyState === result2.state && !falsePublished) continue;
+    const verifyEvent = await write({
+      action: "verify",
+      outcome: outcomeFor(result2),
+      workspaceId: post.workspaceId,
+      objectId: post.id,
+      channel: post.channel,
+      request: `Verify ${post.channel} post scheduled ${(_e = post.scheduledAt) != null ? _e : "unknown"}`,
+      responseCode: (_f = observed == null ? void 0 : observed.code) != null ? _f : null,
+      platformPostId: post.externalId,
+      platformUrl: result2.permalink || post.externalUrl,
+      error: result2.state === "verified" ? "" : result2.reasons.join(" "),
+      meta: {
+        state: result2.state,
+        reasons: result2.reasons,
+        bufferStatus: (_g = observed == null ? void 0 : observed.bufferStatus) != null ? _g : "",
+        observedCaption: (_i = (_h = observed == null ? void 0 : observed.caption) == null ? void 0 : _h.slice(0, 600)) != null ? _i : "",
+        observedMedia: (_j = observed == null ? void 0 : observed.media) != null ? _j : []
+      }
+    });
+    if (!falsePublished) continue;
+    const plan = planFalsePublishedRollback({
+      post,
+      now,
+      nextOpenSlot: await opts.store.nextOpenSlot(post).catch(() => null)
+    });
+    if (plan.action === "cap_reached") {
+      sum.capReached += 1;
+      await write({
+        action: "rollback",
+        outcome: "failed",
+        workspaceId: post.workspaceId,
+        objectId: post.id,
+        channel: post.channel,
+        request: "Automatic rollback and republish",
+        error: `Stopped after ${plan.attempt - 1} automatic rollbacks. Check the channel, then use Roll back and republish or Resolve.`,
+        meta: { plan },
+        refEventId: verifyEvent.id
+      });
+      continue;
+    }
+    if (!opts.autoRollback) {
+      await write({
+        action: "note",
+        outcome: "info",
+        workspaceId: post.workspaceId,
+        objectId: post.id,
+        channel: post.channel,
+        request: "Automatic rollback is off on this deploy; Roll back and republish is available on this entry.",
+        meta: { plan },
+        refEventId: verifyEvent.id
+      });
+      continue;
+    }
+    await applyRollback({ post, plan, store: opts.store, write, refEventId: verifyEvent.id, actor: "system:verifier" });
+    sum.rolledBack += 1;
+  }
+  return sum;
+}
+async function applyRollback(opts) {
+  var _a, _b, _c;
+  const { post, plan } = opts;
+  const ok = await opts.store.rollbackToApproved(post, { scheduledAt: plan.scheduledAt, attempt: plan.attempt });
+  await opts.write({
+    actor: opts.actor,
+    action: "rollback",
+    outcome: ok ? "info" : "failed",
+    workspaceId: post.workspaceId,
+    objectId: post.id,
+    channel: post.channel,
+    request: "Roll back to Approved (not published): cleared published time, external id and link",
+    error: ok ? "" : "The row is no longer published, so nothing was rolled back.",
+    platformPostId: post.externalId,
+    platformUrl: post.externalUrl,
+    meta: { attempt: plan.attempt, previousPublishedAt: post.publishedAt, note: (_a = opts.note) != null ? _a : "" },
+    refEventId: (_b = opts.refEventId) != null ? _b : ""
+  });
+  if (!ok) return false;
+  await opts.write({
+    actor: opts.actor,
+    action: "republish",
+    outcome: "info",
+    workspaceId: post.workspaceId,
+    objectId: post.id,
+    channel: post.channel,
+    request: plan.action === "republish_now" ? `Republish now (scheduled earlier today, New York): queued for ${plan.scheduledAt}` : `Republish at the next open slot: ${plan.scheduledAt}`,
+    meta: { attempt: plan.attempt, scheduledAt: plan.scheduledAt, rule: plan.action },
+    refEventId: (_c = opts.refEventId) != null ? _c : ""
+  });
+  return true;
+}
+function loggedSchedulerStore(store, log, ctx) {
+  const claimed = /* @__PURE__ */ new Map();
+  const write = async (input) => {
+    var _a, _b, _c;
+    const p = claimed.get(input.objectId);
+    const brand = p && ((_a = ctx.brandFor) == null ? void 0 : _a.call(ctx, p)) || ctx.brand;
+    try {
+      await log.append(buildDeskEvent(__spreadProps(__spreadValues({ actor: "system:scheduler", brand }, input), { desk: (_c = (_b = input.desk) != null ? _b : ctx.desk) != null ? _c : "social" })));
+    } catch (e) {
+    }
+  };
+  const ws = (id) => {
+    const p = claimed.get(id);
+    return p && ctx.workspaceFor ? ctx.workspaceFor(p) : "";
+  };
+  return {
+    async claimDue(limit) {
+      var _a, _b, _c, _d;
+      const due = await store.claimDue(limit);
+      for (const p of due) {
+        claimed.set(p.id, p);
+        await write({
+          action: "publish_attempt",
+          outcome: "info",
+          workspaceId: (_b = (_a = ctx.workspaceFor) == null ? void 0 : _a.call(ctx, p)) != null ? _b : "",
+          objectId: p.id,
+          channel: p.channel,
+          request: `Publish ${p.channel} ${(_c = p.format) != null ? _c : ""} (attempt ${p.attempts})`.replace(/\s+/g, " "),
+          meta: { attempt: p.attempts, media: ((_d = p.imageUrls) != null ? _d : []).length + (p.videoUrl ? 1 : 0) }
+        });
+      }
+      return due;
+    },
+    resolveCredentials: (post) => store.resolveCredentials(post),
+    async markPublished(id, result2) {
+      var _a, _b;
+      await store.markPublished(id, result2);
+      const p = claimed.get(id);
+      await write({
+        action: "platform_response",
+        outcome: "ok",
+        workspaceId: ws(id),
+        objectId: id,
+        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
+        request: "Platform accepted the post (not Verified until the verifier finds it live)",
+        responseCode: 200,
+        platformPostId: result2.externalId,
+        platformUrl: (_b = result2.url) != null ? _b : "",
+        meta: { visibility: result2.visibility }
+      });
+    },
+    async markFailed(id, failure2) {
+      var _a, _b;
+      await store.markFailed(id, failure2);
+      const p = claimed.get(id);
+      await write({
+        action: failure2.retryInMinutes === null ? "failure" : "retry",
+        outcome: "failed",
+        workspaceId: ws(id),
+        objectId: id,
+        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
+        request: failure2.retryInMinutes === null ? "Publish failed" : `Publish failed; retry in ${failure2.retryInMinutes} minutes`,
+        error: failure2.message,
+        platformPostId: (_b = failure2.externalId) != null ? _b : "",
+        meta: { code: failure2.code, retryInMinutes: failure2.retryInMinutes }
+      });
+    },
+    release: store.release ? async (id) => {
+      var _a;
+      await store.release(id);
+      const p = claimed.get(id);
+      await write({
+        action: "note",
+        outcome: "info",
+        workspaceId: ws(id),
+        objectId: id,
+        channel: (_a = p == null ? void 0 : p.channel) != null ? _a : "",
+        request: "Run time budget reached; post released back to scheduled for the next run"
+      });
+    } : void 0
+  };
+}
+var VERIFY_ON_OPEN_MIN_INTERVAL_MS = 5 * 6e4;
+var VERIFY_ON_OPEN_WAIT_MS = 2e4;
+var TIMED_OUT = /* @__PURE__ */ Symbol("timed-out");
+var openRuns = /* @__PURE__ */ new Map();
+async function verifyOnDeskOpen(key, run, opts = {}) {
+  var _a, _b;
+  const now = (_a = opts.now) != null ? _a : Date.now();
+  const prev = openRuns.get(key);
+  if (prev == null ? void 0 : prev.running) return { ran: false, skipped: "running", result: null, timedOut: false };
+  if (!opts.backfill && prev && now - prev.at < ((_b = opts.minIntervalMs) != null ? _b : VERIFY_ON_OPEN_MIN_INTERVAL_MS)) {
+    return { ran: false, skipped: "recent", result: null, timedOut: false };
+  }
+  const state = { at: now, running: null };
+  openRuns.set(key, state);
+  let error;
+  const running = Promise.resolve().then(run).catch((err) => {
+    error = err instanceof Error ? err.message : String(err);
+    return null;
+  }).finally(() => {
+    state.running = null;
+  });
+  state.running = running;
+  let timer;
+  const timeout = new Promise((resolve) => {
+    var _a2;
+    timer = setTimeout(() => resolve(TIMED_OUT), (_a2 = opts.waitMs) != null ? _a2 : VERIFY_ON_OPEN_WAIT_MS);
+  });
+  const out = await Promise.race([running, timeout]);
+  if (timer) clearTimeout(timer);
+  if (out === TIMED_OUT) return { ran: true, result: null, timedOut: true };
+  return __spreadValues({ ran: true, result: out != null ? out : null, timedOut: false }, error ? { error } : {});
+}
+function resetVerifyOnDeskOpen() {
+  openRuns.clear();
+}
+
+// src/google-revoke.ts
+var HSKRG_YOUTUBE_GOOGLE_PROJECT = "aurafluxprod";
+var HSKRG_YOUTUBE_CLIENT_DEPLOYS = ["businessrocket", "pavilion", "auraflux", "hskrg"];
+function otherYouTubeClientDeploys(self) {
+  return HSKRG_YOUTUBE_CLIENT_DEPLOYS.filter((d) => d !== self);
+}
+function parseGoogleOAuthError(body) {
+  let b = body;
+  if (typeof b === "string") {
+    try {
+      b = JSON.parse(b);
+    } catch (e) {
+      return null;
+    }
+  }
+  if (!b || typeof b !== "object") return null;
+  const o = b;
+  if (typeof o.error !== "string" || !o.error) return null;
+  return {
+    error: o.error,
+    errorDescription: typeof o.error_description === "string" ? o.error_description : "",
+    errorSubtype: typeof o.error_subtype === "string" ? o.error_subtype : ""
+  };
+}
+function googleOAuthErrorText(e, secrets = []) {
+  const parts = [e.error];
+  const tail = [e.errorDescription, e.errorSubtype ? `(subtype ${e.errorSubtype})` : ""].filter(Boolean).join(" ");
+  const text2 = tail ? `${parts[0]}: ${tail}` : parts[0];
+  return redactSecrets(text2, secrets).slice(0, 500);
+}
+var norm3 = (s) => String(s || "").trim().toLowerCase();
+function sameProject(a, b) {
+  const pa = norm3(a.project);
+  const pb = norm3(b.project);
+  return !pa || !pb || pa === pb;
+}
+function planGoogleRevoke(input) {
+  const target = input.target;
+  const others = input.others.filter((o) => o.id !== target.id && sameProject(target, o));
+  const account = norm3(target.googleAccount);
+  const keep = "Google access was kept; only this connection was removed here.";
+  if (account) {
+    const shared = others.filter((o) => !norm3(o.googleAccount) || norm3(o.googleAccount) === account);
+    if (shared.length) {
+      return {
+        revoke: false,
+        reason: "shared_account",
+        sharedWith: shared,
+        message: `Not revoked at Google: ${shared.length} other connection${shared.length === 1 ? "" : "s"} on the same Google Cloud project may use ${account}. ${keep}`
+      };
+    }
+  } else if (others.length) {
+    return {
+      revoke: false,
+      reason: "unknown_account",
+      sharedWith: others,
+      message: `Not revoked at Google: the Google account for this connection is unknown and other connections use the same Google Cloud project. ${keep}`
+    };
+  }
+  const unseen = [...new Set((input.unseenDeploys || []).filter(Boolean))];
+  if (unseen.length) {
+    return {
+      revoke: false,
+      reason: "unseen_deploys",
+      sharedWith: [],
+      message: `Not revoked at Google: ${unseen.join(", ")} use the same Google Cloud project and their connections cannot be checked from here. ${keep} To remove access everywhere, use myaccount.google.com/permissions.`
+    };
+  }
+  return { revoke: true, reason: "no_other_grant", sharedWith: [], message: "No other connection shares this Google grant; revoked at Google." };
+}
+async function revokeGoogleGrantScoped(input) {
+  const plan = planGoogleRevoke({ target: input.target, others: input.others, unseenDeploys: input.unseenDeploys });
+  if (!plan.revoke) return { plan, revoked: false, skipped: true, status: 0, lastError: null };
+  try {
+    const res = await revokeGoogleToken(input.token, input.fetch);
+    const err = res.ok ? null : res.error ? googleOAuthErrorText({ error: res.error, errorDescription: res.errorDescription || "", errorSubtype: res.errorSubtype || "" }, [input.token]) : `Google revoke answered HTTP ${res.status}.`;
+    return { plan, revoked: res.ok, skipped: false, status: res.status, lastError: err };
+  } catch (e) {
+    const msg = redactSecrets(e instanceof Error ? e.message : String(e), [input.token]).slice(0, 300);
+    return { plan, revoked: false, skipped: false, status: -1, lastError: `Google revoke failed: ${msg}` };
+  }
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_PAGE_ID,
+  AURAFLUX_LINKEDIN_ORG_URN,
+  AVERAGE_HASH_MAX_DISTANCE,
+  BOARD_ALERT_SOURCE_LABEL,
+  BUFFER_ACCOUNTS,
+  BUFFER_API_URL,
+  BUFFER_CONNECTIONS_SCHEMA_SQL,
+  BUFFER_CONNECTION_ADD_LAST_OK_SQL,
+  BUFFER_CONNECTION_PUBLIC_SQL,
+  BUFFER_CONNECTION_SECRET_SQL,
+  BUFFER_CONNECTION_UPSERT_SQL,
+  BUFFER_ENV_KEYS,
+  BUFFER_FREE_15_MIN_REQUESTS,
+  BUFFER_FREE_CHANNEL_CAP,
+  BUFFER_FREE_DAILY_REQUESTS,
+  BUFFER_FREE_LIFETIME_PER_NETWORK,
+  BUFFER_FREE_QUEUE_CAP,
+  BUFFER_FREE_USER_CAP,
+  BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_POLL_INTERVAL_MS,
+  BUFFER_POLL_STATUSES,
+  BUFFER_RETRY_BASE_MS,
+  BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
+  BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
+  CAPTION_MATCH_MIN,
+  CONFORM_PRESET_IDS,
+  CREATIVE_OUTPUT_SAR,
+  CREATIVE_PRESETS,
+  DEFAULT_SOCIAL_ADAPTERS,
+  DEMO_SOCIAL_WORKSPACES,
+  DESK_LOG_ACTIONS,
+  DESK_LOG_DESKS,
+  DESK_LOG_OUTCOMES,
+  DESK_LOG_PROBLEM_OUTCOMES,
+  DESK_STEPS,
+  FCW_FACEBOOK_PAGE_ID,
+  FEED_SAFE_ZONE,
+  GBP_API_ACCESS_MESSAGE,
+  GBP_SQUARE_SAFE_ZONE,
+  GOOGLE_BUSINESS_SCOPES,
+  GOOGLE_IDENTITY_SCOPES,
+  GROK_APPROVER,
+  GROK_BRANDS,
+  GROK_WEEKLY_CAP,
+  GoogleConsentRequiredError,
+  HSKRG_YOUTUBE_CLIENT_DEPLOYS,
+  HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  LINKEDIN_API_VERSION,
+  LINKEDIN_HSKRGCO_SCOPES,
+  LINKEDIN_HSKRGCO_SCOPE_PARAM,
+  LINKEDIN_ORG_SCOPES,
+  LINKEDIN_PERSONAL_SCOPES,
+  LINKEDIN_SCOPES,
+  META_AUTH_ERROR_CODES,
+  META_AUTH_SUBCODES,
+  META_GRAPH_VERSION,
+  META_INSTAGRAM_DM_SCOPES,
+  META_INSTAGRAM_WEBHOOK_FIELDS,
+  META_MESSENGER_SCOPES,
+  META_MESSENGER_WEBHOOK_FIELDS,
+  META_PUBLISH_SCOPES,
+  NON_REFRESHABLE_EXPIRING_MS,
+  OAUTH_STATE_TTL_MS,
+  PAVILION_APPROVED_SHMS_CAPTURE_RE,
+  PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_FACEBOOK_PAGE_ID,
+  PAVILION_INTERNAL_CAPTURE_RE,
+  PAVILION_LINKEDIN_ORG_URN,
+  PAVILION_MARKETING_BANNED_RE,
+  PAVILION_MARKETING_BANNED_TERMS,
+  PERSONAL_LINKEDIN_WORKSPACES,
+  PUBLISH_LOG_MAX,
+  PUBLISH_REASON_MIN,
+  RECONNECT_REMINDER_OFFSETS,
+  REFRESH_MARGIN_MS,
+  ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  SHORT_FORM_SAFE_ZONE,
+  SOCIAL_APP_REGISTRY,
+  SOCIAL_CHANNELS,
+  SOCIAL_CHANNEL_RULES,
+  SOCIAL_CONTRACT_VERSION,
+  SOCIAL_FORMATS,
+  SOCIAL_LOG_BODY_MAX,
+  SOCIAL_MAX_ATTEMPTS,
+  SOCIAL_RUN_BUDGET_MS,
+  SocialPublishError,
+  TIKTOK_CHUNK_BYTES,
+  TIKTOK_SCOPES,
+  UNPUBLISHED_SOCIAL_WORKSPACES,
+  UNSPLASH_NOT_CONFIGURED,
+  VERIFY_BACKFILL_DAYS,
+  VERIFY_DEFAULT_WINDOW_HOURS,
+  VERIFY_GRACE_MINUTES,
+  VERIFY_ON_OPEN_MIN_INTERVAL_MS,
+  VERIFY_ON_OPEN_WAIT_MS,
+  VERIFY_ROLLBACK_CAP,
+  YOUTUBE_ANALYTICS_SCOPE,
+  YOUTUBE_CATEGORY_SCIENCE_TECH,
+  YOUTUBE_INTERNAL_PAGE_NAMES,
+  YOUTUBE_LONG_CAP,
+  YOUTUBE_SCOPES,
+  YOUTUBE_SHORT_CAP,
+  YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_TITLE_MAX,
+  accessTokenFresh,
+  accountNeedsReconnect,
+  appClientKeyName,
+  applyBufferCreateResult,
+  applyBufferEnvKeyFallback,
+  applyBufferPollNodes,
+  applyBufferPollStatus,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  applyProbeResult,
+  applyRollback,
+  applyYoutubeStaffEdit,
+  approveCreativeProblems,
+  assertBufferAccountsFitFree,
+  assessPublishedPost,
+  authFailureAccountPlatforms,
+  authFailureMarksAccount,
+  averageHash,
+  averageHashDistance,
+  backfillAppKeySql,
+  bearer,
+  blobExpiryIso,
+  brandNameForGeoPolicy,
+  brandPublishNowCheck,
+  broadcastGoogleBusinessPost,
+  bufferAccount,
+  bufferConnectionForViewer,
+  bufferConnectionSteps,
+  bufferCreatePost,
+  bufferCreativeProblem,
+  bufferCutoverKey,
+  bufferCutoverOn,
+  bufferDeskRow,
+  bufferDueAtForSend,
+  bufferFleetCounts,
+  bufferFleetReportLines,
+  bufferHandoffLabel,
+  bufferListChannels,
+  bufferListOrganizations,
+  bufferMediaProblem,
+  bufferOwnerForWorkspace,
+  bufferOwnsChannel,
+  bufferPilotPreview,
+  bufferPollNodes,
+  bufferPollPlan,
+  bufferPollRequestsPerDay,
+  bufferPollVariables,
+  bufferQueueRoom,
+  bufferReadPost,
+  bufferRequestHasSecret,
+  bufferRetryDelayMs,
+  bufferRollback,
+  bufferSlot,
+  bufferWarnings,
+  bufferWorkspaceChannel,
+  buildBufferCreateInput,
+  buildConnectionDirectory,
+  buildDeskEvent,
+  canManageBufferConnection,
+  captionOverlap,
+  checkMetaPageToken,
+  checkSocialAllowlist,
+  claimBufferSend,
+  classifyBufferRemote,
+  clearReconnectReminders,
+  codeForStatus,
+  coerceNetworksForWorkspace,
+  composeYoutubeDescription,
+  conformImageBytes,
+  conformImageForChannel,
+  conformPlan,
+  conformTargetFor,
+  connectionDirectoryRow,
+  connectionExpiry,
+  connectionInvalidated,
+  connectionInvalidationEvents,
+  createTimedCache,
+  creativeCheckMessage,
+  creativePresetFor,
+  daysLeft,
+  dedupeGbpIdenticalText,
+  defaultAppKeyForChannel,
+  defaultAppScopeForWorkspace,
+  defaultOutboundAuto,
+  defaultSocialAllowlist,
+  describeMeasured,
+  deskDailyCounts,
+  deskEventLabel,
+  deskLogSchemaSql,
+  deskStep,
+  differenceHash,
+  draftNetworksForWorkspace,
+  draftYoutubeSeo,
+  duplicateHashtags,
+  ensureBufferConnectionsTable,
+  errorText,
+  exchangeGoogleCode,
+  exchangeLinkedInCode,
+  exchangeMetaCode,
+  exchangeTikTokCode,
+  expectProvider,
+  expiringWindowMs,
+  expiryIsoFromSeconds,
+  expiryMsFromSeconds,
+  facebookAdapter,
+  fetchGoogleUserEmail,
+  fetchMediaBytes,
+  ffmpegConformArgs,
+  ffmpegConformFilter,
+  fileBoardAlert,
+  filterDeskEvents,
+  findBannedPavilionMarketingTerms,
+  findNotificationForMute,
+  findYoutubeInternalPageName,
+  fleetReportLines,
+  fleetSetupNotifications,
+  formatDateEt,
+  formatEt,
+  formatSocialConnectionsSection,
+  gbp4x3Enabled,
+  geoHashtagPolicyForBrand,
+  googleBusinessAdapter,
+  googleConsentNeeded,
+  googleOAuthErrorText,
+  googleOAuthUrl,
+  googlePrompt,
+  googleTokenClassify,
+  grokBrandForWorkspace,
+  grokByHand,
+  grokDayKey,
+  grokIsoWeek,
+  handoffApprovedBufferPost,
+  hasYouTubeAnalyticsScope,
+  healthFromExpiresAt,
+  imageSizeFromBytes,
+  instagramAdapter,
+  isBannedPavilionMarketingSource,
+  isCfjcWorkspace,
+  isDemoSocialWorkspace,
+  isFalsePublished,
+  isFcwWorkspace,
+  isForcedHandPostChannel,
+  isGbpApiAccessDenied,
+  isGbpChannel,
+  isGonePostError,
+  isGoogleConsentRequired,
+  isHiddenAnalyticsPost,
+  isLocationHashtag,
+  isMetaAuthErrorCode,
+  isOverduePost,
+  isPavilionDemoTenantHost,
+  isPublishAuthFailure,
+  isSocialLogFailure,
+  isTestAlertWorkspace,
+  lastErrorLine,
+  lastOkLine,
+  lateBy,
+  linkedinAdapter,
+  linkedinBrandPageOptions,
+  linkedinMember,
+  linkedinOAuthUrl,
+  linkedinScopeDrift,
+  linkedinScopeLogText,
+  listGoogleBusinessLocations,
+  listLinkedInOrganizations,
+  listMetaPages,
+  listYouTubeChannels,
+  loadBufferConnectionPublic,
+  loadBufferConnectionPublicWithEnv,
+  loadBufferSecretEnc,
+  loadBufferSurfaceStates,
+  logSocialEvent,
+  loggedSchedulerStore,
+  logoBox,
+  lookupBufferPost,
+  lookupFacebookPost,
+  lookupInstagramMedia,
+  lookupYouTubeVideo,
+  mapUnsplashResults,
+  markBufferLastOk,
+  matchDiscoveredChannels,
+  mediaProblems,
+  memoryRefreshLease,
+  memorySocialAlertStore,
+  mergeRefreshedCreds,
+  metaErrorCodeOf,
+  metaOAuthUrl,
+  metaPagesFromToken,
+  nextOpenDailySlots,
+  normalizeAlertFingerprint,
+  normalizeAlertSlug,
+  normalizeBufferWorkspace,
+  normalizeCaption,
+  normalizeSocialError,
+  observePublishedPost,
+  openDeskDiscrepancies,
+  otherYouTubeClientDeploys,
+  outboundAutoMayEnable,
+  parseBufferConnectionPublic,
+  parseConnectionDirectoryRows,
+  parseGoogleOAuthError,
+  parseReconnectReminderKey,
+  parseSocialConnections,
+  parseYoutubeDescription,
+  pauseYoutubeStaff,
+  peekBufferEnvKey,
+  pickedUnsplashPhoto,
+  planBufferConnectionSave,
+  planBufferSwitchDryRun,
+  planFalsePublishedRollback,
+  planGoogleRevoke,
+  planGrokPublish,
+  planPastDueCatchUp,
+  planSeoApply,
+  pollBufferPost,
+  preservedBufferCutover,
+  probeGoogleToken,
+  probeHealth,
+  probeLinkedInToken,
+  probeMetaToken,
+  probeOutcomeForStatus,
+  probeRemoteMedia,
+  probeSocialToken,
+  probeTikTokToken,
+  publicViewHasSecret,
+  publishCreativeProblems,
+  publishFailureInfo,
+  publishSocialPost,
+  pullBufferLogin,
+  raiseSocialAlert,
+  readBufferEnvKey,
+  readImageCredit,
+  readPerVideoStats,
+  readPublishLog,
+  readYoutubeStaffState,
+  reconnectByFromRecords,
+  reconnectByLine,
+  reconnectDeadline,
+  reconnectDueNotification,
+  reconnectReminderDeskEvent,
+  reconnectReminderDue,
+  reconnectReminderKey,
+  reconnectReminderNotifications,
+  reconnectReminderText,
+  redactBufferSecret,
+  redactDeskMeta,
+  redactDeskSecrets,
+  redactProviderBody,
+  redactSecrets,
+  refreshAccountLocked,
+  refreshFailureProbe,
+  refreshGoogleAccessToken,
+  refreshLinkedInAccessToken,
+  refreshLocksInFlight,
+  refreshMarginMs,
+  refreshTikTokAccessToken,
+  regenerateYoutubeField,
+  reminderNetwork,
+  removeSocialPost,
+  replaceYoutubeDescriptionHook,
+  reportSocialStaffAlert,
+  republishEligibility,
+  requestJson,
+  resetVerifyOnDeskOpen,
+  resolveAppCredentials,
+  resolveBufferApiKey,
+  resolveSocialAlert,
+  resolveSocialContext,
+  reuseGoogleRefreshToken,
+  revertYoutubeStaff,
+  reviewGrokApproval,
+  reviewOutboundStep,
+  revokeGoogleGrantScoped,
+  revokeGoogleToken,
+  runDueSocialPosts,
+  runPublishVerifier,
+  runSocialAllowlistCheck,
+  runTokenHealthCron,
+  runWithConcurrency,
+  safeBox,
+  safeConnectionIdentity,
+  safeReturnPath,
+  safeSocialAlertText,
+  saveBufferConnectionVault,
+  selectBufferSends,
+  setBufferCutoverFlags,
+  signState,
+  socialAccountHealthMigrationSql,
+  socialAlertKey,
+  socialChannelOf,
+  socialConnectionFailing,
+  socialConnectionNotifications,
+  socialConnectionsBannerText,
+  socialConnectionsDigest,
+  socialLogLine,
+  socialNetworkLabel,
+  socialRetryDelayMinutes,
+  socialVideoQuietHours,
+  sqlSocialAlertStore,
+  stableAlertFingerprint,
+  staffMediaSpecs,
+  staffNetworks,
+  stampToSeconds,
+  storeBufferMapFromEnv,
+  strictSizeProblem,
+  stripGbpHashtags,
+  syncReconnectReminder,
+  tiktokAdapter,
+  tiktokChunkPlan,
+  tiktokCreatorInfo,
+  tiktokOAuthUrl,
+  toCatchUpQueuePost,
+  tokenBlobFromGrant,
+  tokenHealthAlterSql,
+  tokenHealthBadge,
+  unsplashCropUrl,
+  unsplashErrorMessage,
+  unsplashImageSpec,
+  unsplashOrientation,
+  unsplashPhotoUrl,
+  unsplashPick,
+  unsplashSearch,
+  unsplashSearchUrl,
+  unsplashUtm,
+  validateCreative,
+  validateSocialPost,
+  verifyOnDeskOpen,
+  verifyState,
+  verifyTarget,
+  visibleBufferChannels,
+  withPhotoCredit,
+  withPublishLog,
+  withSocialUtm,
+  withoutBufferOwnedConnections,
+  withoutBufferOwnedRows,
+  workspaceSocialChannels,
+  youtubeAdapter,
+  youtubeAnalyticsScopeRequested,
+  youtubeCategoryId,
+  youtubeChapterLines,
+  youtubeConnectScopes,
+  youtubeContextFromMeta,
+  youtubeSeoFromAiMeta,
+  youtubeStaffProblems,
+  youtubeTags,
+  youtubeTitle,
+  youtubeTitleBlocked,
+  youtubeVoiceoverFromMeta
+});

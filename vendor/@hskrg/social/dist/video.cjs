@@ -1,0 +1,5662 @@
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/video/cta.ts
+function wrapCtaOverlayLines(text, maxLineChars = 32, maxLines = 2) {
+  const words = (text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let i = 0;
+  while (i < words.length && lines.length < maxLines) {
+    const lastLine = lines.length === maxLines - 1;
+    let line = words[i++];
+    while (i < words.length) {
+      const trial = `${line} ${words[i]}`;
+      if (!lastLine && trial.length > maxLineChars) break;
+      line = trial;
+      i++;
+    }
+    if (lastLine && i < words.length) {
+      line = [line, ...words.slice(i)].join(" ");
+      i = words.length;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function videoCtaOverlayText(draft, brandName) {
+  const raw = (draft.cta || "").replace(/\s+/g, " ").trim();
+  const clipped = raw.replace(/\bhttps?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  if (clipped && /^(book|get|claim|start|save|tap|upgrade|schedule|join)\b/i.test(clipped)) {
+    const words = clipped.split(" ");
+    return (words.length > 14 ? words.slice(0, 14).join(" ") : clipped).trim();
+  }
+  void brandName;
+  return "Book your demo today";
+}
+function endCardPhrase(words) {
+  const out = words.map((w) => w.replace(/[,:;.!?]+$/, "")).filter(Boolean);
+  while (out.length && DANGLING.has(out[out.length - 1].toLowerCase())) out.pop();
+  return out.length >= 2 ? out.join(" ") : "Start your free trial";
+}
+function videoCtaPillText(draft, brandName, offerUrl) {
+  const full = videoCtaOverlayText(draft, brandName);
+  const words = full.split(/\s+/).filter(Boolean);
+  let short = words.length <= 4 ? full : endCardPhrase(words.slice(0, 4));
+  const link = String(offerUrl || "").trim();
+  const hostMatch = link.match(/https?:\/\/([^/]+)/i);
+  const pathMatch = link.match(/https?:\/\/[^/]+(\/pricing|\/trial|\/demo)/i);
+  if (pathMatch && hostMatch) {
+    const host = hostMatch[1].replace(/^www\./, "");
+    const path2 = pathMatch[1];
+    if (!short.toLowerCase().includes(host.toLowerCase())) {
+      short = `${short} \u2192 ${host}${path2}`;
+    }
+  }
+  void brandName;
+  return short;
+}
+function ensureVoiceoverEndsWithCta(voiceover, ctaOverlay) {
+  const vo = (voiceover || "").replace(/\s+/g, " ").trim();
+  const cta = (ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  if (!cta) return vo;
+  if (!vo) return `${cta}!`;
+  const ctaNorm = cta.toLowerCase();
+  const tail = vo.slice(-Math.max(cta.length + 24, 72)).toLowerCase();
+  if (tail.includes(ctaNorm) || /\bbook (your |a )?(free )?demo\b/i.test(vo.slice(-80))) {
+    return /[.!?]$/.test(vo) ? vo : `${vo}!`;
+  }
+  const base = /[.!?]$/.test(vo) ? vo.replace(/[.!]+$/, "") : vo;
+  return `${base}. ${cta}!`;
+}
+var DANGLING;
+var init_cta = __esm({
+  "src/video/cta.ts"() {
+    "use strict";
+    DANGLING = /* @__PURE__ */ new Set(["to", "and", "or", "the", "a", "an", "for", "with", "of", "your", "our", "in", "on", "at", "by", "from", "that"]);
+  }
+});
+
+// src/video/video-beats.ts
+function clean(text) {
+  return (text || "").replace(/\s+/g, " ").replace(/[\u2013\u2014]/g, ",").trim();
+}
+function splitCopyLines(text) {
+  const raw = (text || "").replace(/\r/g, "");
+  const bits = raw.split(new RegExp("\\n+|(?<=[.!?])\\s+")).map((line) => clean(line.replace(/^[\s*\-•]+/, ""))).filter((line) => line.length > 1);
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const line of bits) {
+    const key = line.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(line);
+  }
+  return out;
+}
+function wordCount(text) {
+  return clean(text).split(" ").filter(Boolean).length;
+}
+function verbatimClause(sentence, keywords, maxWords = MAX_LINE_WORDS) {
+  const words = clean(sentence).split(" ").filter(Boolean);
+  if (!words.length) return "";
+  if (words.length <= maxWords) return words.join(" ");
+  if (!keywords) return words.slice(0, maxWords).join(" ");
+  let at = 0;
+  for (let i = 0; i < words.length; i++) {
+    const window = words.slice(i, Math.min(words.length, i + 4)).join(" ");
+    if (keywords.test(window) || keywords.test(words[i])) {
+      at = i;
+      break;
+    }
+  }
+  const start = Math.max(0, Math.min(at, words.length - maxWords));
+  return words.slice(start, start + maxWords).join(" ");
+}
+function spokenClauseForBeat(sentence, keywords, maxWords = MAX_VOICEOVER_WORDS) {
+  const words = clean(sentence).split(" ").filter(Boolean);
+  if (!words.length) return "";
+  if (words.length <= maxWords) return spokenClause(words.join(" "));
+  let end = maxWords;
+  if (keywords) {
+    for (let i = 0; i < words.length; i++) {
+      const window = words.slice(i, Math.min(words.length, i + 4)).join(" ");
+      if (keywords.test(window) || keywords.test(words[i])) {
+        end = Math.min(words.length, Math.max(i + 3, Math.min(maxWords, words.length)));
+        break;
+      }
+    }
+  }
+  return spokenClause(words.slice(0, end).join(" "));
+}
+function captionFromLine(line, keywords) {
+  const words = clean(line).replace(/[^\p{L}\p{N}\s']/gu, "").split(" ").filter(Boolean);
+  if (!words.length) return "";
+  if (words.length <= MAX_CAPTION_WORDS) return words.join(" ");
+  if (keywords) {
+    for (let n = Math.min(8, words.length); n >= 3; n--) {
+      for (let i = 0; i + n <= words.length; i++) {
+        const phrase = words.slice(i, i + n).join(" ");
+        if (keywords.test(phrase)) {
+          const end = Math.min(words.length, Math.max(i + n, Math.min(MAX_CAPTION_WORDS, words.length)));
+          return words.slice(0, end).join(" ");
+        }
+      }
+    }
+  }
+  return words.slice(0, MAX_CAPTION_WORDS).join(" ");
+}
+function spokenWords(beats) {
+  return beats.reduce((n, b) => n + wordCount(b.voiceoverLine), 0);
+}
+function beatFromScene(scene, line) {
+  return {
+    id: scene.id,
+    voiceoverLine: spokenClauseForBeat(line, scene.keywords),
+    captionText: captionFromLine(line, scene.keywords),
+    visualType: "ui_capture",
+    route: scene.route,
+    targetSelector: scene.targetSelector,
+    uiActions: scene.uiActions
+  };
+}
+function matchSpan(sentence, keywords) {
+  const flags = keywords.flags.includes("g") ? keywords.flags : `${keywords.flags}g`;
+  const re = new RegExp(keywords.source, flags);
+  const match = re.exec(sentence);
+  if (!match || match.index == null || !match[0]) return null;
+  return { index: match.index, text: match[0] };
+}
+function spokenClause(text) {
+  let clause = clean(text).replace(/^[\s,;:]+/, "").replace(/[\s,;:]+$/, "");
+  clause = clause.replace(/^(and|or|then|with|plus)\s+/i, (lead) => lead.trim().charAt(0).toUpperCase() + lead.trim().slice(1) + " ");
+  if (!clause) return "";
+  clause = clause.charAt(0).toUpperCase() + clause.slice(1);
+  if (!/[.!?]$/.test(clause)) clause = `${clause}.`;
+  return clause;
+}
+function splitFeatureClauses(sentence, scenes) {
+  const cleaned = clean(sentence);
+  const found = [];
+  for (const scene of scenes) {
+    const span = matchSpan(cleaned, scene.keywords);
+    if (!span) continue;
+    found.push({ scene, index: span.index, text: span.text });
+  }
+  found.sort((a, b) => a.index - b.index || a.text.length - b.text.length);
+  const spans = found.filter((span, i) => found.findIndex((other) => other.scene.id === span.scene.id) === i);
+  if (!spans.length) return [];
+  if (spans.length === 1) {
+    return [{ scene: spans[0].scene, clause: spokenClauseForBeat(cleaned, spans[0].scene.keywords) }];
+  }
+  return spans.map((span, i) => {
+    const start = i === 0 ? 0 : spans[i - 1].index + spans[i - 1].text.length;
+    const end = i === spans.length - 1 ? cleaned.length : span.index + span.text.length;
+    let raw = cleaned.slice(start, end).trim();
+    if (i < spans.length - 1) raw = raw.replace(/\s+(and|or|then|with|plus)\s*$/i, "");
+    if (!span.scene.keywords.test(raw)) raw = span.text;
+    const clause = spokenClauseForBeat(raw, span.scene.keywords);
+    return { scene: span.scene, clause };
+  });
+}
+function distinctFromPrevious(clause, previous, fallback) {
+  if (clean(clause).toLowerCase() !== clean(previous).toLowerCase()) return clause;
+  const alt = spokenClause(String(fallback || "").replace(/[_-]+/g, " "));
+  if (alt && clean(alt).toLowerCase() !== clean(previous).toLowerCase()) return alt;
+  return clause;
+}
+function brollBeat(id, line, visualType) {
+  return {
+    id,
+    voiceoverLine: spokenClauseForBeat(line),
+    captionText: captionFromLine(line),
+    visualType
+  };
+}
+function planVideoBeats(input) {
+  var _a;
+  const maxBeats = Math.min(MAX_BEATS, Math.max(3, input.maxBeats || MAX_BEATS));
+  const registry = input.registry || [];
+  const writeLines = splitCopyLines(input.writeText || "");
+  const voiceLines = splitCopyLines(input.voiceover || "");
+  const lines = writeLines.length ? writeLines : voiceLines;
+  const pool = lines.length ? lines : voiceLines;
+  const usedScenes = /* @__PURE__ */ new Set();
+  const usedLines = /* @__PURE__ */ new Set();
+  const features = [];
+  const takeFeatures = (line) => {
+    var _a2;
+    const open = registry.filter((scene) => !usedScenes.has(scene.id));
+    const parts = splitFeatureClauses(line, open);
+    if (!parts.length) return;
+    let previous = ((_a2 = features.at(-1)) == null ? void 0 : _a2.voiceoverLine) || "";
+    for (const part of parts) {
+      const beat = beatFromScene(part.scene, part.clause);
+      beat.voiceoverLine = distinctFromPrevious(part.clause, previous, part.scene.label);
+      beat.captionText = captionFromLine(part.clause, part.scene.keywords);
+      features.push(beat);
+      usedScenes.add(part.scene.id);
+      previous = beat.voiceoverLine;
+    }
+    usedLines.add(line.toLowerCase());
+  };
+  for (const line of pool) takeFeatures(line);
+  if (writeLines.length) {
+    for (const line of voiceLines) takeFeatures(line);
+  }
+  const featureBeats = features.slice(0, maxBeats);
+  const beats = [...featureBeats];
+  const opener = pool.find((line) => !usedLines.has(line.toLowerCase()) && !CTA_RE.test(line));
+  if (opener && beats.length < maxBeats) {
+    beats.unshift(brollBeat("hook", opener, "broll_motion"));
+    usedLines.add(opener.toLowerCase());
+  }
+  const ctaSource = clean(input.cta || "") || [...pool].reverse().find((line) => CTA_RE.test(line)) || "";
+  if (ctaSource) {
+    const ctaBeat = brollBeat("cta", ctaSource, "cta_card");
+    const existing = beats.findIndex((b) => b.visualType === "cta_card" || b.id === "cta");
+    if (existing >= 0) {
+      beats.splice(existing, 1);
+    } else if (beats.length >= maxBeats) {
+      const drop = beats.findIndex((b) => b.visualType === "broll_motion");
+      if (drop >= 0) beats.splice(drop, 1);
+      else beats.pop();
+    }
+    beats.push(ctaBeat);
+  }
+  if (spokenWords(beats) < MIN_SPOKEN_WORDS) {
+    for (const line of pool) {
+      if (beats.length >= maxBeats) break;
+      if (spokenWords(beats) >= MIN_SPOKEN_WORDS) break;
+      if (usedLines.has(line.toLowerCase())) continue;
+      if (beats.some((b) => b.voiceoverLine === verbatimClause(line))) continue;
+      const insertAt = ((_a = beats.at(-1)) == null ? void 0 : _a.visualType) === "cta_card" ? beats.length - 1 : beats.length;
+      beats.splice(insertAt, 0, brollBeat(`line-${beats.length + 1}`, line, "broll_motion"));
+      usedLines.add(line.toLowerCase());
+    }
+  }
+  if (!beats.length && pool[0]) beats.push(brollBeat("hook", pool[0], "broll_motion"));
+  while (beats.length > maxBeats || spokenWords(beats) > MAX_SPOKEN_WORDS && beats.some((b) => b.visualType !== "ui_capture")) {
+    if (beats.length <= 1) break;
+    const drop = beats.findIndex((b) => b.visualType !== "ui_capture");
+    if (drop < 0) break;
+    beats.splice(drop, 1);
+  }
+  for (let i = 1; i < beats.length; i++) {
+    if (clean(beats[i].voiceoverLine).toLowerCase() !== clean(beats[i - 1].voiceoverLine).toLowerCase()) continue;
+    beats[i] = __spreadProps(__spreadValues({}, beats[i]), {
+      voiceoverLine: distinctFromPrevious(beats[i].voiceoverLine, beats[i - 1].voiceoverLine, beats[i].captionText || beats[i].id)
+    });
+  }
+  return beats;
+}
+function voiceoverFromBeats(beats) {
+  return beats.map((b) => clean(b.voiceoverLine)).filter(Boolean).join(" ");
+}
+function assignBeatTimestamps(beats, totalSeconds) {
+  const total = Number.isFinite(totalSeconds) ? Math.max(0, totalSeconds) : 0;
+  if (!beats.length || total <= 0) {
+    return beats.map((b) => __spreadProps(__spreadValues({}, b), { audioStartSec: 0, audioEndSec: 0 }));
+  }
+  const weights = beats.map((b) => Math.max(1, clean(b.voiceoverLine).length));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let t = 0;
+  return beats.map((b, i) => {
+    const start = Math.round(t * 100) / 100;
+    const share = weights[i] / sum * total;
+    const end = i === beats.length - 1 ? Math.round(total * 100) / 100 : Math.round((t + share) * 100) / 100;
+    t = end;
+    return __spreadProps(__spreadValues({}, b), { audioStartSec: start, audioEndSec: Math.max(end, start) });
+  });
+}
+function logVideoBeatManifest(beats, meta) {
+  const payload = {
+    postId: (meta == null ? void 0 : meta.postId) || null,
+    timing: (meta == null ? void 0 : meta.timing) || (beats.some((b) => b.audioEndSec != null) ? "sentence-weight" : "preview"),
+    beats
+  };
+  const json = JSON.stringify(payload, null, 2);
+  console.log(`[video-beats] manifest
+${json}`);
+  return json;
+}
+function focusTransformForBox(box, viewport, pad = 0.08) {
+  const width = Math.max(1, box.width);
+  const height = Math.max(1, box.height);
+  const innerW = viewport.width * (1 - pad * 2);
+  const innerH = viewport.height * (1 - pad * 2);
+  const raw = Math.min(innerW / width, innerH / height);
+  const scale = Math.max(1, Math.min(2.2, raw));
+  return {
+    scale: Math.round(scale * 100) / 100,
+    originX: Math.round((box.x + box.width / 2) * 100) / 100,
+    originY: Math.round((box.y + box.height / 2) * 100) / 100
+  };
+}
+function captionSafeBottomPx(width, height) {
+  if (height > width) return Math.round(height * 0.28);
+  return Math.round(height * 0.22);
+}
+var VERTICAL_UI_VIEWPORT, CTA_RE, MAX_BEATS, MIN_SPOKEN_WORDS, MAX_LINE_WORDS, MAX_VOICEOVER_WORDS, MAX_CAPTION_WORDS, MAX_SPOKEN_WORDS;
+var init_video_beats = __esm({
+  "src/video/video-beats.ts"() {
+    "use strict";
+    VERTICAL_UI_VIEWPORT = { width: 430, height: 932, deviceScaleFactor: 2 };
+    CTA_RE = /^(tap|book|get|claim|start|save|comment|watch|open|try)\b/i;
+    MAX_BEATS = 5;
+    MIN_SPOKEN_WORDS = 32;
+    MAX_LINE_WORDS = 11;
+    MAX_VOICEOVER_WORDS = 24;
+    MAX_CAPTION_WORDS = 14;
+    MAX_SPOKEN_WORDS = 42;
+  }
+});
+
+// src/video/caption-still.ts
+var caption_still_exports = {};
+__export(caption_still_exports, {
+  burnCaptionOnStill: () => burnCaptionOnStill,
+  burnCtaBannerOnStill: () => burnCtaBannerOnStill,
+  endCardTextColor: () => endCardTextColor,
+  loadInter: () => loadInter,
+  renderCaptionOverlayPng: () => renderCaptionOverlayPng,
+  renderTextCardPng: () => renderTextCardPng,
+  shortOfferLabel: () => shortOfferLabel
+});
+function satori(...args) {
+  const mod = import_satori.default;
+  const fn = typeof mod === "function" ? mod : typeof (mod == null ? void 0 : mod.default) === "function" ? mod.default : null;
+  if (!fn) throw new Error("satori module did not export a function");
+  return fn(...args);
+}
+function h(type, props, ...children) {
+  const flat = children.flat(Infinity).filter((c) => c !== null && c !== void 0 && c !== false);
+  return { type, props: __spreadProps(__spreadValues({}, props || {}), { children: flat.length === 1 ? flat[0] : flat }) };
+}
+async function loadInter() {
+  var _a;
+  try {
+    const cssRes = await fetch(
+      "https://fonts.googleapis.com/css2?family=Inter:wght@700",
+      { signal: AbortSignal.timeout(8e3), headers: { "User-Agent": "Mozilla/5.0" } }
+    );
+    const css = cssRes.ok ? await cssRes.text() : "";
+    const url = (_a = css.match(/src:\s*url\(([^)]+)\)\s*format\('(?:truetype|opentype)'\)/)) == null ? void 0 : _a[1];
+    if (!url) return null;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8e3) });
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch (e) {
+    return null;
+  }
+}
+function shortOfferLabel(url) {
+  const raw = (url || "").trim();
+  if (!raw) return "";
+  try {
+    const u = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    const host = u.hostname.replace(/^www\./, "");
+    const path2 = u.pathname === "/" ? "" : u.pathname.replace(/\/$/, "");
+    return `${host}${path2}`.slice(0, 48);
+  } catch (e) {
+    return raw.replace(/^https?:\/\//i, "").replace(/^www\./, "").slice(0, 48);
+  }
+}
+function endCardTextColor(accent) {
+  const m = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(accent);
+  if (!m) return "#ffffff";
+  const lin = (h2) => {
+    const c = parseInt(h2, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = 0.2126 * lin(m[1]) + 0.7152 * lin(m[2]) + 0.0722 * lin(m[3]);
+  return lum > 0.4 ? "#10233f" : "#ffffff";
+}
+async function burnCtaBannerOnStill(still, opts) {
+  var _a, _b;
+  const width = (_a = opts.width) != null ? _a : 1080;
+  const height = (_b = opts.height) != null ? _b : 1920;
+  const text = (opts.ctaText || "").replace(/\s+/g, " ").trim();
+  if (!text) return still;
+  const font = await loadInter();
+  if (!font) return still;
+  const accent = /^#[0-9a-fA-F]{6}$/.test(opts.accentColor || "") ? opts.accentColor : "#ff6600";
+  const ink = endCardTextColor(accent);
+  void opts.offerUrl;
+  const mime = still[0] === 255 && still[1] === 216 ? "image/jpeg" : "image/png";
+  const dataUrl = `data:${mime};base64,${still.toString("base64")}`;
+  const maxLineChars = width >= 1600 ? 40 : 34;
+  const lines = wrapCtaOverlayLines(text, maxLineChars, 2);
+  const long = text.length > 48 || lines.length > 1;
+  const titleSize = width >= 1600 ? long ? 40 : 52 : long ? 34 : 44;
+  const bottom = height > width ? 160 : 96;
+  const titleNodes = lines.map(
+    (line, idx) => h(
+      "div",
+      {
+        style: {
+          color: ink,
+          fontSize: titleSize,
+          fontWeight: 700,
+          fontFamily: "Inter",
+          textAlign: "center",
+          lineHeight: 1.25,
+          display: "flex",
+          marginTop: idx === 0 ? 0 : 6
+        }
+      },
+      line
+    )
+  );
+  const svg = await satori(
+    h(
+      "div",
+      {
+        style: {
+          width,
+          height,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          position: "relative"
+        }
+      },
+      h("img", {
+        src: dataUrl,
+        width,
+        height,
+        style: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width,
+          height,
+          objectFit: "cover"
+        }
+      }),
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            width: width - 80,
+            margin: `0 40px ${bottom}px`,
+            padding: "28px 36px",
+            background: accent,
+            borderRadius: 20
+          }
+        },
+        ...titleNodes
+      )
+    ),
+    {
+      width,
+      height,
+      fonts: [{ name: "Inter", data: font, weight: 700, style: "normal" }]
+    }
+  );
+  const resvg = new import_resvg_js.Resvg(svg, {
+    fitTo: { mode: "width", value: width }
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+function wrapCaptionLines(text, maxLineChars, maxLines = 3) {
+  const words = (text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let i = 0;
+  while (i < words.length && lines.length < maxLines) {
+    const lastLine = lines.length === maxLines - 1;
+    let line = words[i++];
+    while (i < words.length) {
+      const trial = `${line} ${words[i]}`;
+      if (!lastLine && trial.length > maxLineChars) break;
+      line = trial;
+      i++;
+    }
+    if (lastLine && i < words.length) {
+      line = [line, ...words.slice(i)].join(" ");
+      i = words.length;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+async function renderCaptionOverlayPng(captions, width = 1080, height = 1920) {
+  const text = (captions || "").replace(/\s+/g, " ").trim().slice(0, 220);
+  if (!text) return null;
+  const font = await loadInter();
+  if (!font) return null;
+  const maxLineChars = width >= 1600 ? 42 : 34;
+  const lines = wrapCaptionLines(text, maxLineChars, 3);
+  const fontSize = width >= 1600 ? lines.length > 2 ? 44 : 52 : lines.length > 2 ? 36 : 44;
+  const bottom = captionSafeBottomPx(width, height);
+  const lineNodes = lines.map(
+    (line) => h(
+      "div",
+      {
+        style: {
+          color: "#ffffff",
+          fontSize,
+          fontWeight: 700,
+          fontFamily: "Inter",
+          textAlign: "center",
+          lineHeight: 1.25,
+          display: "flex"
+        }
+      },
+      line
+    )
+  );
+  const svg = await satori(
+    h(
+      "div",
+      {
+        style: {
+          width,
+          height,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          background: "rgba(0,0,0,0)"
+        }
+      },
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            margin: `0 48px ${bottom}px`,
+            padding: "24px 32px",
+            background: "rgba(0,0,0,0.55)",
+            borderRadius: 16
+          }
+        },
+        ...lineNodes
+      )
+    ),
+    {
+      width,
+      height,
+      fonts: [{ name: "Inter", data: font, weight: 700, style: "normal" }]
+    }
+  );
+  const resvg = new import_resvg_js.Resvg(svg, {
+    fitTo: { mode: "width", value: width }
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+async function burnCaptionOnStill(still, captions, width = 1080, height = 1920) {
+  const overlay = await renderCaptionOverlayPng(captions, width, height);
+  if (!overlay) return still;
+  const mime = still[0] === 255 && still[1] === 216 ? "image/jpeg" : "image/png";
+  const dataUrl = `data:${mime};base64,${still.toString("base64")}`;
+  const overlayUrl = `data:image/png;base64,${overlay.toString("base64")}`;
+  const font = await loadInter();
+  if (!font) return still;
+  const svg = await satori(
+    h(
+      "div",
+      {
+        style: {
+          width,
+          height,
+          display: "flex",
+          position: "relative"
+        }
+      },
+      h("img", {
+        src: dataUrl,
+        width,
+        height,
+        style: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width,
+          height,
+          objectFit: "cover"
+        }
+      }),
+      h("img", {
+        src: overlayUrl,
+        width,
+        height,
+        style: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width,
+          height
+        }
+      })
+    ),
+    {
+      width,
+      height,
+      fonts: [{ name: "Inter", data: font, weight: 700, style: "normal" }]
+    }
+  );
+  const resvg = new import_resvg_js.Resvg(svg, {
+    fitTo: { mode: "width", value: width }
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+async function renderTextCardPng(opts) {
+  const font = await loadInter();
+  if (!font) return null;
+  const { width, height, lines, fontSize, lineHeight, safe, background, color } = opts;
+  const svg = await satori(
+    h(
+      "div",
+      { style: { width, height, display: "flex", background, position: "relative" } },
+      h(
+        "div",
+        {
+          style: {
+            position: "absolute",
+            left: safe.x,
+            top: safe.y,
+            width: safe.width,
+            height: safe.height,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center"
+          }
+        },
+        ...lines.map(
+          (line) => h(
+            "div",
+            {
+              style: {
+                color,
+                fontSize,
+                fontWeight: 700,
+                fontFamily: "Inter",
+                lineHeight,
+                textAlign: "center",
+                display: "flex"
+              }
+            },
+            line
+          )
+        )
+      )
+    ),
+    { width, height, fonts: [{ name: "Inter", data: font, weight: 700, style: "normal" }] }
+  );
+  return Buffer.from(new import_resvg_js.Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng());
+}
+var import_resvg_js, import_satori;
+var init_caption_still = __esm({
+  "src/video/caption-still.ts"() {
+    "use strict";
+    import_resvg_js = require("@resvg/resvg-js");
+    import_satori = __toESM(require("satori"), 1);
+    init_cta();
+    init_video_beats();
+  }
+});
+
+// src/ai/spend-cap.ts
+var spend_cap_exports = {};
+__export(spend_cap_exports, {
+  ELEVENLABS_USD_PER_CHAR: () => ELEVENLABS_USD_PER_CHAR,
+  assertProviderSpend: () => assertProviderSpend,
+  elevenLabsEstimateUsd: () => elevenLabsEstimateUsd,
+  openAiImageEstimateUsd: () => openAiImageEstimateUsd,
+  openAiTextEstimateUsd: () => openAiTextEstimateUsd
+});
+function capFor(provider) {
+  const env = provider === "elevenlabs" ? process.env.SOCIAL_ELEVENLABS_MONTHLY_USD_CAP : process.env.SOCIAL_OPENAI_MONTHLY_USD_CAP;
+  const raw = Number(env);
+  if (!Number.isFinite(raw) || raw < 0) return DEFAULT_USD;
+  return raw;
+}
+function monthKey() {
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 7);
+}
+function withDatabase() {
+  if (process.env.SOCIAL_SPEND_LEDGER === "memory") return false;
+  return process.env.NODE_ENV === "production";
+}
+async function databasePool() {
+  var _a;
+  if (!((_a = process.env.DATABASE_URL) == null ? void 0 : _a.trim())) return null;
+  if (!poolPromise) {
+    poolPromise = Promise.resolve().then(() => {
+      var _a2;
+      const req = (0, import_node_module3.createRequire)(import_node_path6.default.join(process.cwd(), "package.json"));
+      const mod = req("pg");
+      return new mod.Pool({
+        connectionString: process.env.DATABASE_URL,
+        max: 2,
+        ssl: ((_a2 = process.env.DATABASE_URL) == null ? void 0 : _a2.includes("localhost")) ? void 0 : { rejectUnauthorized: false }
+      });
+    }).catch(() => null);
+  }
+  return poolPromise;
+}
+async function ensureTable(pool) {
+  if (!tableReady) {
+    tableReady = pool.query(
+      `create table if not exists hskrg_provider_spend (
+           month text not null,
+           provider text not null,
+           usd double precision not null default 0,
+           primary key (month, provider)
+         )`
+    ).then(() => void 0);
+  }
+  await tableReady;
+}
+async function reserveDatabase(provider, usd, cap) {
+  const pool = await databasePool();
+  if (!pool) throw new Error("Monthly spend tracking is not configured.");
+  await ensureTable(pool);
+  await pool.query(
+    `insert into hskrg_provider_spend (month, provider, usd) values ($1, $2, 0)
+     on conflict (month, provider) do nothing`,
+    [monthKey(), provider]
+  );
+  const updated = await pool.query(
+    `update hskrg_provider_spend
+        set usd = usd + $3
+      where month = $1 and provider = $2 and usd + $3 <= $4`,
+    [monthKey(), provider, usd, cap]
+  );
+  return (updated.rowCount || 0) > 0;
+}
+function reserveMemory(provider, usd, cap) {
+  const key = `${monthKey()}:${provider}`;
+  const used = memory.get(key) || 0;
+  if (used + usd > cap) return false;
+  memory.set(key, used + usd);
+  return true;
+}
+async function assertProviderSpend(provider, usd) {
+  const amount = Number.isFinite(usd) && usd > 0 ? usd : 0;
+  if (amount <= 0) return;
+  const cap = capFor(provider);
+  const allowed = withDatabase() ? await reserveDatabase(provider, amount, cap) : reserveMemory(provider, amount, cap);
+  if (!allowed) throw new Error("This workspace is over its monthly generation cap.");
+}
+function openAiImageEstimateUsd() {
+  return IMAGE_USD;
+}
+function openAiTextEstimateUsd() {
+  return TEXT_USD;
+}
+function elevenLabsEstimateUsd(chars) {
+  const n = Number.isFinite(chars) && chars > 0 ? chars : 0;
+  return Math.max(0.01, Math.round(n * ELEVENLABS_USD_PER_CHAR * 1e4) / 1e4);
+}
+var import_node_module3, import_node_path6, DEFAULT_USD, IMAGE_USD, TEXT_USD, ELEVENLABS_USD_PER_CHAR, memory, poolPromise, tableReady;
+var init_spend_cap = __esm({
+  "src/ai/spend-cap.ts"() {
+    "use strict";
+    import_node_module3 = require("module");
+    import_node_path6 = __toESM(require("path"), 1);
+    DEFAULT_USD = 50;
+    IMAGE_USD = 0.04;
+    TEXT_USD = 0.01;
+    ELEVENLABS_USD_PER_CHAR = 3e-4;
+    memory = /* @__PURE__ */ new Map();
+    poolPromise = null;
+    tableReady = null;
+  }
+});
+
+// src/video/index.ts
+var video_exports = {};
+__export(video_exports, {
+  APPROVED_VIDEO_PREFIX: () => APPROVED_VIDEO_PREFIX,
+  AURAFLUX_VIDEO_SCENE_REGISTRY: () => AURAFLUX_VIDEO_SCENE_REGISTRY,
+  COMPOSITOR_FFMPEG_THREADS: () => COMPOSITOR_FFMPEG_THREADS,
+  COMPOSITOR_XFADE_DURATION: () => COMPOSITOR_XFADE_DURATION,
+  COVER_SIZES: () => COVER_SIZES,
+  DEFAULT_SOCIAL_VOICE: () => DEFAULT_SOCIAL_VOICE,
+  DEFAULT_SOCIAL_VOICE_PITCH: () => DEFAULT_SOCIAL_VOICE_PITCH,
+  DEFAULT_SOCIAL_VOICE_RATE: () => DEFAULT_SOCIAL_VOICE_RATE,
+  HSKRG_PLATFORM_TTS_VOICE_ID: () => HSKRG_PLATFORM_TTS_VOICE_ID,
+  OVERNIGHT_VIDEO_MAX_FAILURES: () => OVERNIGHT_VIDEO_MAX_FAILURES,
+  ROB_ARCHIVE_VOICE_FILENAME: () => ROB_ARCHIVE_VOICE_FILENAME,
+  ROB_ARCHIVE_VOICE_ID: () => ROB_ARCHIVE_VOICE_ID,
+  ROB_HSKRG_VOICE_ID: () => ROB_HSKRG_VOICE_ID,
+  ROB_LOCAL_VOICE_ID: () => ROB_LOCAL_VOICE_ID,
+  SOCIAL_BODY_SECONDS: () => SOCIAL_BODY_SECONDS,
+  SOCIAL_CTA_END_SECONDS: () => SOCIAL_CTA_END_SECONDS,
+  SOCIAL_HOOK_SECONDS: () => SOCIAL_HOOK_SECONDS,
+  SOCIAL_VIDEO_END_BUFFER_SECONDS: () => SOCIAL_VIDEO_END_BUFFER_SECONDS,
+  SOCIAL_VIDEO_GENERATING_STALE_MS: () => SOCIAL_VIDEO_GENERATING_STALE_MS,
+  SOCIAL_VIDEO_HEIGHT: () => SOCIAL_VIDEO_HEIGHT,
+  SOCIAL_VIDEO_LAYOUTS: () => SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_WIDTH: () => SOCIAL_VIDEO_WIDTH,
+  TITLE_CARD_CANONICAL: () => TITLE_CARD_CANONICAL,
+  UI_FOCAL_Y: () => UI_FOCAL_Y,
+  UI_GUTTER_FRACTION: () => UI_GUTTER_FRACTION,
+  UI_PAN_START: () => UI_PAN_START,
+  UI_PAN_TRAVEL: () => UI_PAN_TRAVEL,
+  UI_STILL_CAPTURE_VIEWPORT: () => UI_STILL_CAPTURE_VIEWPORT,
+  UI_STILL_ZOOM_END: () => UI_STILL_ZOOM_END,
+  UNAPPROVED_VIDEO_PREFIX: () => UNAPPROVED_VIDEO_PREFIX,
+  UNAPPROVED_VIDEO_RETENTION_MS: () => UNAPPROVED_VIDEO_RETENTION_MS,
+  VERTICAL_UI_VIEWPORT: () => VERTICAL_UI_VIEWPORT,
+  VOICEOVER_FADE_IN_SECONDS: () => VOICEOVER_FADE_IN_SECONDS,
+  VOICEOVER_LOUDNORM_I: () => VOICEOVER_LOUDNORM_I,
+  VOICEOVER_MAX_SILENCE_SECONDS: () => VOICEOVER_MAX_SILENCE_SECONDS,
+  VOICEOVER_PAUSE_COMMA_MS: () => VOICEOVER_PAUSE_COMMA_MS,
+  VOICEOVER_PAUSE_SENTENCE_MS: () => VOICEOVER_PAUSE_SENTENCE_MS,
+  VOICEOVER_PLAYBACK_RATE: () => VOICEOVER_PLAYBACK_RATE,
+  VOICEOVER_PRESENCE_GAIN_DB: () => VOICEOVER_PRESENCE_GAIN_DB,
+  VOICEOVER_PRESENCE_HZ: () => VOICEOVER_PRESENCE_HZ,
+  VOICEOVER_START_PAD_MS: () => VOICEOVER_START_PAD_MS,
+  approvedVideoKey: () => approvedVideoKey,
+  assembleBeatSheetVideo: () => assembleBeatSheetVideo,
+  assembleVerticalVideo: () => assembleVerticalVideo,
+  assertRenderedDurationBand: () => assertRenderedDurationBand,
+  assertShortsPreRender: () => assertShortsPreRender,
+  assignBeatTimestamps: () => assignBeatTimestamps,
+  atempoChain: () => atempoChain,
+  beatSheetTotalSeconds: () => beatSheetTotalSeconds,
+  buildEdgeVoiceoverSsml: () => buildEdgeVoiceoverSsml,
+  buildSceneFilterGraph: () => buildSceneFilterGraph,
+  buildScenePrepFilter: () => buildScenePrepFilter,
+  buildVerticalFilterGraph: () => buildVerticalFilterGraph,
+  buildVoiceoverPolishFilter: () => buildVoiceoverPolishFilter,
+  burnCaptionOnStill: () => burnCaptionOnStill,
+  burnCtaBannerOnStill: () => burnCtaBannerOnStill,
+  captionCuesForSceneWindow: () => captionCuesForSceneWindow,
+  captionCuesFromVoiceover: () => captionCuesFromVoiceover,
+  captionFromLine: () => captionFromLine,
+  captionSafeBottomPx: () => captionSafeBottomPx,
+  captionsFromSpokenVoiceover: () => captionsFromSpokenVoiceover,
+  chunkCaptionLine: () => chunkCaptionLine,
+  clearOvernightGenerateFailures: () => clearOvernightGenerateFailures,
+  coalesceIdenticalImageScenes: () => coalesceIdenticalImageScenes,
+  conformVideo: () => conformVideo,
+  coverFrameArgs: () => coverFrameArgs,
+  coverTargetFor: () => coverTargetFor,
+  cuesFromSceneCaptions: () => cuesFromSceneCaptions,
+  detectFfmpegFilters: () => detectFfmpegFilters,
+  ensureFfmpegPath: () => ensureFfmpegPath,
+  ensureVoiceoverEndsWithCta: () => ensureVoiceoverEndsWithCta,
+  escapeDrawtext: () => escapeDrawtext,
+  escapeXmlText: () => escapeXmlText,
+  extractCoverFrame: () => extractCoverFrame,
+  ffmpegAvailable: () => ffmpegAvailable,
+  focusTransformForBox: () => focusTransformForBox,
+  headlineFromPost: () => headlineFromPost,
+  headlineIsGroundedInPost: () => headlineIsGroundedInPost,
+  houseVoiceProblem: () => houseVoiceProblem,
+  hskrgPlatformConnectSecret: () => hskrgPlatformConnectSecret,
+  hskrgPlatformOrigin: () => hskrgPlatformOrigin,
+  hskrgPlatformTtsConfigured: () => hskrgPlatformTtsConfigured,
+  injectSsmlBreaksEscaped: () => injectSsmlBreaksEscaped,
+  injectVoiceoverEmphasis: () => injectVoiceoverEmphasis,
+  isResumableVideoTimeout: () => isResumableVideoTimeout,
+  isSocialVideoGeneratingBusy: () => isSocialVideoGeneratingBusy,
+  layoutTitleCard: () => layoutTitleCard,
+  logVideoBeatManifest: () => logVideoBeatManifest,
+  markSocialVideoGenerating: () => markSocialVideoGenerating,
+  moveVideoToApprovedPrefix: () => moveVideoToApprovedPrefix,
+  normalizeSceneDurationsToVoiceover: () => normalizeSceneDurationsToVoiceover,
+  overnightGenerateExhausted: () => overnightGenerateExhausted,
+  overnightGenerateFailureCount: () => overnightGenerateFailureCount,
+  padScenesToDuration: () => padScenesToDuration,
+  planVideoBeats: () => planVideoBeats,
+  polishVoiceoverAudio: () => polishVoiceoverAudio,
+  postNeedsVideoGenerate: () => postNeedsVideoGenerate,
+  posterFrameHash: () => posterFrameHash,
+  postersAreUnique: () => postersAreUnique,
+  postsNeedingOvernightVideoGenerate: () => postsNeedingOvernightVideoGenerate,
+  postsNeedingVideoGenerate: () => postsNeedingVideoGenerate,
+  probeMediaDurationSeconds: () => probeMediaDurationSeconds,
+  recordOvernightGenerateFailure: () => recordOvernightGenerateFailure,
+  renderCaptionOverlayPng: () => renderCaptionOverlayPng,
+  renderSocialVideo: () => renderSocialVideo,
+  renderSocialVideoOnce: () => renderSocialVideoOnce,
+  renderTitleCardPng: () => renderTitleCardPng,
+  resetFfmpegFilterCache: () => resetFfmpegFilterCache,
+  resolveArchiveVoiceoverCandidates: () => resolveArchiveVoiceoverCandidates,
+  resolveArchiveVoiceoverPath: () => resolveArchiveVoiceoverPath,
+  resolveCtaEndSeconds: () => resolveCtaEndSeconds,
+  resolveFfmpegPath: () => resolveFfmpegPath,
+  resolveSocialVideoLayout: () => resolveSocialVideoLayout,
+  resolveSocialVideoTimeline: () => resolveSocialVideoTimeline,
+  rewriteVideoUrl: () => rewriteVideoUrl,
+  scaleCropFilter: () => scaleCropFilter,
+  shortOfferLabel: () => shortOfferLabel,
+  shouldOvernightFillVideoSlots: () => shouldOvernightFillVideoSlots,
+  socialVideoDurationIssue: () => socialVideoDurationIssue,
+  socialVideoRenderHash: () => socialVideoRenderHash,
+  splitCopyLines: () => splitCopyLines,
+  splitVoiceoverPhrases: () => splitVoiceoverPhrases,
+  spokenClauseForBeat: () => spokenClauseForBeat,
+  stampRender: () => stampRender,
+  storedPlatformVoiceId: () => storedPlatformVoiceId,
+  synthesizeEdgeSsml: () => synthesizeEdgeSsml,
+  synthesizeViaHskrgPlatform: () => synthesizeViaHskrgPlatform,
+  synthesizeVoiceover: () => synthesizeVoiceover,
+  titleCardOverflows: () => titleCardOverflows,
+  titleCardSafeZone: () => titleCardSafeZone,
+  titleCardSvg: () => titleCardSvg,
+  toTitleCaseHeadline: () => toTitleCaseHeadline,
+  uiStillPanOffsets: () => uiStillPanOffsets,
+  unapprovedVideoKeysToDelete: () => unapprovedVideoKeysToDelete,
+  uniquePosterFrame: () => uniquePosterFrame,
+  uniqueVoiceoverOutPath: () => uniqueVoiceoverOutPath,
+  validateShortsPreRender: () => validateShortsPreRender,
+  verbatimClause: () => verbatimClause,
+  videoCtaOverlayText: () => videoCtaOverlayText,
+  videoCtaPillText: () => videoCtaPillText,
+  videoObjectKey: () => videoObjectKey,
+  voiceoverFromBeats: () => voiceoverFromBeats,
+  wrapCtaOverlayLines: () => wrapCtaOverlayLines
+});
+module.exports = __toCommonJS(video_exports);
+
+// src/video/generating-lock.ts
+var SOCIAL_VIDEO_GENERATING_STALE_MS = 5 * 60 * 1e3;
+function isSocialVideoGeneratingBusy(aiMeta, now = Date.now()) {
+  if (!aiMeta || aiMeta.videoGenerating !== true) return false;
+  const raw = aiMeta.videoGeneratingStartedAt;
+  const started = typeof raw === "string" ? Date.parse(raw) : NaN;
+  if (!Number.isFinite(started)) return false;
+  return now - started < SOCIAL_VIDEO_GENERATING_STALE_MS;
+}
+function markSocialVideoGenerating(aiMeta, now = /* @__PURE__ */ new Date()) {
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), {
+    videoGenerating: true,
+    videoGeneratingStartedAt: now.toISOString()
+  });
+  delete next.videoError;
+  delete next.videoDurationMs;
+  delete next.videoGeneratedAt;
+  delete next.videoAspectRatio;
+  delete next.videoWidth;
+  delete next.videoHeight;
+  delete next.videoEndCard;
+  delete next.videoStretched;
+  delete next.videoVoiceoverSeconds;
+  return next;
+}
+
+// src/video/duration-band.ts
+function isLongForm(input) {
+  if (input.aspectRatio === "16:9") return true;
+  if (input.aspectRatio === "9:16") return false;
+  if (input.videoForm === "long") return true;
+  if (input.videoForm === "short") return false;
+  return (input.format || "").toLowerCase() === "video";
+}
+function isShortForm(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.videoForm === "short") return true;
+  if (input.aspectRatio === "16:9" || input.videoForm === "long") return false;
+  const f = (input.format || "").toLowerCase();
+  return f === "short" || f === "reel";
+}
+function socialVideoDurationIssue(input) {
+  if (typeof input.durationMs !== "number" || !Number.isFinite(input.durationMs)) return null;
+  const sec = input.durationMs / 1e3;
+  if (isLongForm(input)) {
+    if (sec < 55) {
+      return `Long-form cut is only ${sec.toFixed(1)}s. Need 60 to 90s. Generate video again (do not Approve).`;
+    }
+    if (sec > 95) {
+      return `Long-form cut is ${sec.toFixed(1)}s. Cap is about 90s. Generate video again (do not Approve).`;
+    }
+    return null;
+  }
+  if (isShortForm(input)) {
+    if (sec < 12) {
+      return `Short cut is only ${sec.toFixed(1)}s. Need about 15s. Generate video again (do not Approve).`;
+    }
+    if (sec > 20) {
+      return `Short cut is ${sec.toFixed(1)}s. Need about 15s (max 18s). Generate video again (do not Approve).`;
+    }
+    return null;
+  }
+  if (sec > 20 && sec < 55) {
+    return `Cut is ${sec.toFixed(1)}s. That length fits neither Shorts (~15s) nor YouTube long (60 to 90s). Generate video again (do not Approve).`;
+  }
+  return null;
+}
+function assertRenderedDurationBand(aspect, durationMs) {
+  const issue = socialVideoDurationIssue({
+    durationMs,
+    aspectRatio: aspect === "16:9" || aspect === "9:16" ? aspect : aspect || null
+  });
+  if (issue) throw new Error(issue);
+}
+
+// src/video/pending-generate.ts
+var OVERNIGHT_VIDEO_MAX_FAILURES = 3;
+function isResumableVideoTimeout(message) {
+  const m = String(message || "");
+  return /generate video timed out/i.test(m) || /generate video hit the time limit/i.test(m) || /voice synthesis timed out/i.test(m) || /hskrg platform tts timed out/i.test(m) || /platform tts timed out/i.test(m) || /timed out after \d+s/i.test(m);
+}
+function postNeedsVideoGenerate(post) {
+  var _a, _b, _c, _d;
+  if (post.status !== "draft" && post.status !== "failed") return false;
+  if (post.videoUrl) return false;
+  if (((_c = (_b = (_a = post.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) !== "video") return false;
+  if (((_d = post.ai) == null ? void 0 : _d.videoGenerating) === true) return false;
+  return true;
+}
+function overnightGenerateFailureCount(ai) {
+  const raw = ai && typeof ai === "object" && "overnightGenerateFailures" in ai ? ai.overnightGenerateFailures : void 0;
+  const n = typeof raw === "number" ? raw : Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+function overnightGenerateExhausted(ai) {
+  return overnightGenerateFailureCount(ai) >= OVERNIGHT_VIDEO_MAX_FAILURES;
+}
+function recordOvernightGenerateFailure(aiMeta, message) {
+  const videoError = message || "Generate video failed";
+  if (isResumableVideoTimeout(videoError)) {
+    const next2 = __spreadProps(__spreadValues({}, aiMeta || {}), {
+      videoGenerating: false,
+      videoError
+    });
+    delete next2.videoGeneratingStartedAt;
+    return next2;
+  }
+  const prev = overnightGenerateFailureCount(aiMeta);
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), {
+    overnightGenerateFailures: prev + 1,
+    videoGenerating: false,
+    videoError
+  });
+  delete next.videoGeneratingStartedAt;
+  return next;
+}
+function clearOvernightGenerateFailures(aiMeta) {
+  const next = __spreadValues({}, aiMeta || {});
+  delete next.overnightGenerateFailures;
+  delete next.videoError;
+  delete next.videoGenerating;
+  delete next.videoGeneratingStartedAt;
+  return next;
+}
+function postsNeedingVideoGenerate(posts) {
+  var _a;
+  const rank = (p) => {
+    const ch = (p.channel || "").toLowerCase();
+    if (ch.includes("youtube")) return 0;
+    if (ch.includes("instagram")) return 1;
+    if (ch.includes("tiktok")) return 2;
+    return 3;
+  };
+  const candidates = posts.filter(postNeedsVideoGenerate).sort((a, b) => {
+    const byRank = rank(a) - rank(b);
+    if (byRank) return byRank;
+    return String(a.scheduledAt || "").localeCompare(String(b.scheduledAt || ""));
+  });
+  const seenGroups = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const p of candidates) {
+    const gid = typeof ((_a = p.ai) == null ? void 0 : _a.videoGroupId) === "string" ? p.ai.videoGroupId.trim() : "";
+    if (gid) {
+      if (seenGroups.has(gid)) continue;
+      seenGroups.add(gid);
+    }
+    out.push(p);
+  }
+  return out;
+}
+function postsNeedingOvernightVideoGenerate(posts) {
+  return postsNeedingVideoGenerate(posts).filter((p) => !overnightGenerateExhausted(p.ai));
+}
+function shouldOvernightFillVideoSlots(pendingGenerateCount) {
+  return pendingGenerateCount <= 0;
+}
+
+// src/video/compositor.ts
+var import_promises2 = require("fs/promises");
+var import_node_path3 = require("path");
+var import_node_os3 = require("os");
+var import_node_crypto2 = require("crypto");
+var import_node_child_process2 = require("child_process");
+init_caption_still();
+
+// src/video/ffmpeg-path.ts
+var import_node_fs = require("fs");
+var import_node_module = require("module");
+var import_node_os = require("os");
+var import_node_path = require("path");
+var import_node_zlib = require("zlib");
+var FFMPEG_RELEASE = "b6.1.1";
+var FFMPEG_DOWNLOAD_BASE = "https://github.com/eugeneware/ffmpeg-static/releases/download";
+function tryFfmpegStatic(from) {
+  try {
+    const req = (0, import_node_module.createRequire)(from);
+    const staticPath = req("ffmpeg-static");
+    if (staticPath && (0, import_node_fs.existsSync)(
+      /*turbopackIgnore: true*/
+      staticPath
+    )) return staticPath;
+    if (staticPath) {
+      const pkgDir = (0, import_node_path.dirname)(req.resolve("ffmpeg-static/package.json"));
+      const bin = (0, import_node_path.join)(pkgDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+      if ((0, import_node_fs.existsSync)(
+        /*turbopackIgnore: true*/
+        bin
+      )) return bin;
+    }
+  } catch (e) {
+  }
+  return null;
+}
+function candidatePaths() {
+  const cwd = process.cwd();
+  const out = [];
+  const fromEnv = (process.env.SOCIAL_FFMPEG_PATH || "").trim();
+  if (fromEnv) out.push(fromEnv);
+  out.push((0, import_node_path.join)(cwd, "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)(cwd, "web", "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)(cwd, "frontend", "bin", "ffmpeg"));
+  out.push((0, import_node_path.join)((0, import_node_os.tmpdir)(), "hskrg-ffmpeg"));
+  out.push("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg");
+  return out;
+}
+function resolveFromStaticPackage() {
+  const cwd = process.cwd();
+  for (const from of [
+    (0, import_node_path.join)(cwd, "package.json"),
+    (0, import_node_path.join)(cwd, "node_modules", "ffmpeg-static", "package.json"),
+    (0, import_node_path.join)(cwd, "web", "package.json"),
+    (0, import_node_path.join)(cwd, "frontend", "package.json")
+  ]) {
+    const hit = tryFfmpegStatic(from);
+    if (hit) return hit;
+  }
+  return null;
+}
+function resolveFfmpegPath() {
+  for (const path2 of candidatePaths()) {
+    if (path2 && (0, import_node_fs.existsSync)(
+      /*turbopackIgnore: true*/
+      path2
+    )) return path2;
+  }
+  const fromPkg = resolveFromStaticPackage();
+  if (fromPkg) return fromPkg;
+  throw new Error(
+    "ffmpeg is not available. Install ffmpeg-static, or set SOCIAL_FFMPEG_PATH to a system ffmpeg binary."
+  );
+}
+function ffmpegAvailable() {
+  try {
+    resolveFfmpegPath();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function downloadFfmpegToTmp() {
+  const dest = (0, import_node_path.join)((0, import_node_os.tmpdir)(), "hskrg-ffmpeg");
+  if ((0, import_node_fs.existsSync)(
+    /*turbopackIgnore: true*/
+    dest
+  )) return dest;
+  const platform = process.platform;
+  const arch = process.arch;
+  const url = `${FFMPEG_DOWNLOAD_BASE}/${FFMPEG_RELEASE}/ffmpeg-${platform}-${arch}.gz`;
+  const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(12e4) });
+  if (!res.ok) {
+    throw new Error(`Failed to download ffmpeg (${res.status}) from ${url}`);
+  }
+  const compressed = Buffer.from(await res.arrayBuffer());
+  const binary = (0, import_node_zlib.gunzipSync)(compressed);
+  if (!binary.length) throw new Error("Downloaded ffmpeg binary was empty");
+  (0, import_node_fs.writeFileSync)(dest, binary);
+  (0, import_node_fs.chmodSync)(dest, 493);
+  return dest;
+}
+async function ensureFfmpegPath() {
+  try {
+    const hit = resolveFfmpegPath();
+    process.env.SOCIAL_FFMPEG_PATH = hit;
+    return hit;
+  } catch (e) {
+  }
+  try {
+    const downloaded = await downloadFfmpegToTmp();
+    process.env.SOCIAL_FFMPEG_PATH = downloaded;
+    return downloaded;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `ffmpeg is not available. Install ffmpeg-static, stage bin/ffmpeg in the deploy, or set SOCIAL_FFMPEG_PATH. (${detail})`
+    );
+  }
+}
+
+// src/video/voiceover-pauses.ts
+var VOICEOVER_PAUSE_SENTENCE_MS = 300;
+var VOICEOVER_PAUSE_COMMA_MS = 150;
+var SOCIAL_VIDEO_END_BUFFER_SECONDS = 0.5;
+function splitVoiceoverPhrases(text) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  const phrases = [];
+  let buf = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    buf += ch;
+    if (ch === "." || ch === "?" || ch === "!") {
+      const next = raw[i + 1];
+      if (next && /[A-Za-z0-9]/.test(next)) continue;
+      const trimmed = buf.trim();
+      if (trimmed) {
+        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_SENTENCE_MS });
+      }
+      buf = "";
+    } else if (ch === ",") {
+      const trimmed = buf.trim();
+      if (trimmed) {
+        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_COMMA_MS });
+      }
+      buf = "";
+    }
+  }
+  const tail = buf.trim();
+  if (tail) phrases.push({ text: tail, pauseAfterMs: 0 });
+  const merged = [];
+  for (const p of phrases) {
+    const words = p.text.replace(/[^\w\s]/g, "").trim().split(/\s+/).filter(Boolean);
+    if (merged.length && words.length === 1) {
+      const prev = merged[merged.length - 1];
+      merged[merged.length - 1] = {
+        text: `${prev.text} ${p.text}`.replace(/\s+/g, " ").trim(),
+        pauseAfterMs: Math.max(prev.pauseAfterMs, p.pauseAfterMs)
+      };
+    } else {
+      merged.push(p);
+    }
+  }
+  return merged;
+}
+function injectSsmlBreaksEscaped(escapedPlain) {
+  return escapedPlain.replace(/([.!?])(\s+|$)/g, `$1<break time="${VOICEOVER_PAUSE_SENTENCE_MS}ms"/>$2`).replace(/(,)(\s+)/g, `$1<break time="${VOICEOVER_PAUSE_COMMA_MS}ms"/>$2`);
+}
+function captionsFromSpokenVoiceover(voiceover, maxChars = 96) {
+  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
+  let out = "";
+  for (const sentence of sentences) {
+    const piece = sentence.trim();
+    if (!piece) continue;
+    const next = out ? `${out} ${piece}` : piece;
+    if (next.length > maxChars) {
+      if (!out) return piece.slice(0, maxChars).trim();
+      break;
+    }
+    out = next;
+    if (out.length >= 48) break;
+  }
+  return out || raw.slice(0, maxChars).trim();
+}
+function chunkCaptionLine(text, maxChars = 68) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  if (raw.length <= maxChars) return [raw];
+  const words = raw.split(" ");
+  const chunks = [];
+  let buf = "";
+  for (const word of words) {
+    const next = buf ? `${buf} ${word}` : word;
+    if (next.length > maxChars && buf) {
+      chunks.push(buf);
+      buf = word;
+    } else {
+      buf = next;
+    }
+  }
+  if (buf) chunks.push(buf);
+  while (chunks.length > 1 && chunks[chunks.length - 1].length < 18) {
+    const tail = chunks.pop();
+    chunks[chunks.length - 1] = `${chunks[chunks.length - 1]} ${tail}`;
+  }
+  return chunks;
+}
+function captionCuesFromVoiceover(voiceover, totalSeconds, opts) {
+  var _a, _b;
+  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
+  const total = Number.isFinite(totalSeconds) ? Math.max(0, totalSeconds) : 0;
+  if (!raw || total <= 0) return [];
+  const maxChars = (_a = opts == null ? void 0 : opts.maxChars) != null ? _a : 68;
+  const mute = Math.max(0, (_b = opts == null ? void 0 : opts.muteLastSeconds) != null ? _b : 0);
+  const speakWindow = Math.max(0.5, total - mute);
+  const maxCues = (opts == null ? void 0 : opts.maxCues) != null && Number.isFinite(opts.maxCues) ? Math.max(1, Math.floor(opts.maxCues)) : Infinity;
+  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
+  let chunks = sentences.flatMap((s) => chunkCaptionLine(s.trim(), maxChars)).map((t2) => t2.trim()).filter(Boolean);
+  if (!chunks.length) return [];
+  if (chunks.length > maxCues) {
+    const head = chunks.slice(0, maxCues - 1);
+    const tail = chunks.slice(maxCues - 1).join(" ");
+    chunks = [...head, tail];
+  }
+  const weights = chunks.map((c) => Math.max(8, c.length));
+  const weightSum = weights.reduce((a, b) => a + b, 0);
+  const cues = [];
+  let t = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const share = weights[i] / weightSum;
+    let dur = Math.round(speakWindow * share * 100) / 100;
+    if (i < chunks.length - 1) dur = Math.max(1.1, dur);
+    const startSec = Math.round(t * 100) / 100;
+    let endSec = Math.round((t + dur) * 100) / 100;
+    if (i === chunks.length - 1) endSec = Math.round(speakWindow * 100) / 100;
+    if (endSec <= startSec) endSec = Math.min(speakWindow, startSec + 1.1);
+    cues.push({ text: chunks[i], startSec, endSec });
+    t = endSec;
+  }
+  return cues;
+}
+
+// src/video/layout.ts
+var SOCIAL_VIDEO_LAYOUTS = {
+  "9:16": {
+    id: "9:16",
+    // 720p vertical keeps FFmpeg + caption stills under Render starter/standard RAM.
+    width: 720,
+    height: 1280,
+    defaultSeconds: 15,
+    // Shorts floor: pad the final CTA hold when VO is under 12s (no copy change).
+    minSeconds: 12,
+    // Hard Shorts/Reels/TikTok cap. Longer VO must re-Fill at 35 to 42 words (~15s).
+    maxSeconds: 18,
+    hookShare: 0.2,
+    targetSeconds: { min: 14, max: 18 }
+  },
+  "16:9": {
+    id: "16:9",
+    // 720p keeps long-form FFmpeg + caption PNGs under Vercel function RAM.
+    width: 1280,
+    height: 720,
+    defaultSeconds: 60,
+    minSeconds: 60,
+    maxSeconds: 90,
+    hookShare: 0.15,
+    targetSeconds: { min: 60, max: 90 }
+  }
+};
+var SOCIAL_VIDEO_WIDTH = SOCIAL_VIDEO_LAYOUTS["9:16"].width;
+var SOCIAL_VIDEO_HEIGHT = SOCIAL_VIDEO_LAYOUTS["9:16"].height;
+var SOCIAL_HOOK_SECONDS = 3;
+var SOCIAL_BODY_SECONDS = 12;
+var SOCIAL_CTA_END_SECONDS = 3;
+function resolveCtaEndSeconds(totalSeconds) {
+  const total = Number.isFinite(totalSeconds) ? totalSeconds : 0;
+  if (total < 10) return 0;
+  return Math.min(SOCIAL_CTA_END_SECONDS, Math.max(2, Math.round(total * 0.2 * 10) / 10));
+}
+function resolveSocialVideoLayout(aspectRatio) {
+  const key = (aspectRatio || "").trim();
+  if (key === "16:9") return SOCIAL_VIDEO_LAYOUTS["16:9"];
+  return SOCIAL_VIDEO_LAYOUTS["9:16"];
+}
+function resolveSocialVideoTimeline(input) {
+  void input.padShortVoiceover;
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const vo = Number.isFinite(input.voiceoverSeconds) ? Math.max(0, input.voiceoverSeconds) : 0;
+  let total = input.totalSeconds && input.totalSeconds > 0 ? input.totalSeconds : vo > 0 ? (
+    // 9:16: spoken length + short end buffer (breathing room, no forced 15s floor).
+    layout.id === "9:16" ? vo + SOCIAL_VIDEO_END_BUFFER_SECONDS : vo
+  ) : layout.defaultSeconds;
+  let padded = false;
+  const stretched = false;
+  let trimmed = false;
+  if (layout.id === "9:16" && vo > 0 && !input.totalSeconds) {
+    padded = SOCIAL_VIDEO_END_BUFFER_SECONDS > 0;
+  }
+  if (layout.minSeconds > 0 && total < layout.minSeconds) {
+    total = layout.minSeconds;
+    padded = true;
+  }
+  if (layout.maxSeconds != null && total > layout.maxSeconds) {
+    total = layout.maxSeconds;
+    trimmed = vo > layout.maxSeconds;
+  }
+  total = Math.round(total * 10) / 10;
+  let hookSeconds = Math.round(total * layout.hookShare * 10) / 10;
+  if (hookSeconds < 1) hookSeconds = 1;
+  if (hookSeconds > total - 1) hookSeconds = Math.max(1, total - 1);
+  let ctaEndSeconds = resolveCtaEndSeconds(total);
+  let bodySeconds = Math.round((total - hookSeconds - ctaEndSeconds) * 10) / 10;
+  if (bodySeconds < 1) {
+    ctaEndSeconds = 0;
+    bodySeconds = Math.round((total - hookSeconds) * 10) / 10;
+  }
+  return {
+    layout,
+    width: layout.width,
+    height: layout.height,
+    totalSeconds: Math.round((hookSeconds + bodySeconds + ctaEndSeconds) * 10) / 10,
+    hookSeconds,
+    bodySeconds,
+    ctaEndSeconds,
+    voiceoverSeconds: vo,
+    padded,
+    stretched,
+    trimmed
+  };
+}
+function scaleCropFilter(width, height, zoom = 1) {
+  const tw = Math.round(width * zoom);
+  const th = Math.round(height * zoom);
+  return `scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
+}
+
+// src/video/assemble.ts
+var import_promises = require("fs/promises");
+var import_node_path2 = require("path");
+var import_node_os2 = require("os");
+var import_node_crypto = require("crypto");
+var import_node_child_process = require("child_process");
+init_caption_still();
+init_caption_still();
+function escapeDrawtext(text) {
+  return (text || "").replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'").replace(/%/g, "\\%").trim().slice(0, 120);
+}
+function probeMediaDurationSeconds(ffmpegPath, filePath) {
+  const run = (0, import_node_child_process.spawnSync)(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    ["-i", filePath],
+    { encoding: "utf8" }
+  );
+  const text = `${run.stderr || ""}${run.stdout || ""}`;
+  const m = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) return 0;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+function atempoChain(rate) {
+  if (!Number.isFinite(rate) || rate <= 0) return "atempo=1";
+  const parts = [];
+  let r = rate;
+  while (r < 0.5 - 1e-9) {
+    parts.push("atempo=0.5");
+    r /= 0.5;
+  }
+  while (r > 2 + 1e-9) {
+    parts.push("atempo=2.0");
+    r /= 2;
+  }
+  if (Math.abs(r - 1) > 1e-3) parts.push(`atempo=${Number(r.toFixed(4))}`);
+  return parts.length ? parts.join(",") : "atempo=1";
+}
+function buildVerticalFilterGraph(opts) {
+  var _a, _b;
+  void opts.captions;
+  void opts.padShortVoiceover;
+  const w = (_a = opts.width) != null ? _a : SOCIAL_VIDEO_WIDTH;
+  const h2 = (_b = opts.height) != null ? _b : SOCIAL_VIDEO_HEIGHT;
+  const cta = opts.ctaEndSeconds && opts.ctaEndSeconds > 0 ? opts.ctaEndSeconds : 0;
+  const total = opts.hookSeconds + opts.bodySeconds + cta;
+  const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : total;
+  const fps = w >= 1280 && h2 <= 720 ? 24 : 30;
+  const pan = (idx, seconds, zoom) => {
+    const overW = Math.round(w * zoom);
+    const overH = Math.round(h2 * zoom);
+    const dur = Math.max(0.1, seconds);
+    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,crop=${w}:${h2}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
+  };
+  const audioIdx = cta > 0 ? 3 : 2;
+  let audio;
+  if (vo > 0 && vo < total - 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS,apad=whole_dur=${total}[aout]`;
+  } else if (vo > total + 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,atrim=0:${total},asetpts=PTS-STARTPTS[aout]`;
+  } else {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS[aout]`;
+  }
+  const parts = [pan(0, opts.hookSeconds, 1.12), pan(1, opts.bodySeconds, 1.18)];
+  const cues = opts.captionCues || [];
+  const baseLabel = cues.length ? "vbase" : "vout";
+  if (cta > 0) {
+    parts.push(pan(2, cta, 1.1), `[v0][v1][v2]concat=n=3:v=1:a=0[${baseLabel}]`);
+  } else {
+    parts.push(`[v0][v1]concat=n=2:v=1:a=0[${baseLabel}]`);
+  }
+  if (cues.length) {
+    let prev = baseLabel;
+    for (let i = 0; i < cues.length; i++) {
+      const inputIdx = audioIdx + 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === cues.length - 1 ? "vout" : `vo${i}`;
+      const start = Math.max(0, cues[i].startSec);
+      const end = Math.max(start + 0.05, cues[i].endSec);
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${prev}][${cueLabel}]overlay=0:0:enable='between(t\\,${start}\\,${end})'[${outLabel}]`
+      );
+      prev = outLabel;
+    }
+  }
+  parts.push(audio);
+  return parts.join(";");
+}
+async function assembleVerticalVideo(input) {
+  var _a, _b, _c;
+  if (!((_a = input.hookStill) == null ? void 0 : _a.length)) throw new Error("hookStill is required");
+  if (!((_b = input.bodyStill) == null ? void 0 : _b.length)) throw new Error("bodyStill is required");
+  if (!((_c = input.voiceoverMp3) == null ? void 0 : _c.length)) throw new Error("voiceoverMp3 is required");
+  const workDir = input.workDir || (0, import_node_path2.join)((0, import_node_os2.tmpdir)(), `hskrg-social-vid-${(0, import_node_crypto.randomUUID)().slice(0, 8)}`);
+  await (0, import_promises.mkdir)(workDir, { recursive: true });
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const ctaText = (input.ctaOverlayText || "").trim();
+  const hookPath = (0, import_node_path2.join)(workDir, "hook.png");
+  const bodyPath = (0, import_node_path2.join)(workDir, "body.png");
+  const ctaPath = (0, import_node_path2.join)(workDir, "cta.png");
+  const audioPath = (0, import_node_path2.join)(workDir, "voice.mp3");
+  const outPath = (0, import_node_path2.join)(workDir, "out.mp4");
+  await (0, import_promises.writeFile)(hookPath, input.hookStill);
+  await (0, import_promises.writeFile)(bodyPath, input.bodyStill);
+  await (0, import_promises.unlink)(audioPath).catch(() => void 0);
+  await (0, import_promises.writeFile)(audioPath, input.voiceoverMp3);
+  const ffmpegPath = await ensureFfmpegPath();
+  const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
+  let timeline;
+  if (input.hookSeconds != null && input.bodySeconds != null) {
+    const total = input.hookSeconds + input.bodySeconds;
+    timeline = resolveSocialVideoTimeline({
+      aspectRatio: input.aspectRatio,
+      voiceoverSeconds: voSeconds,
+      totalSeconds: total,
+      padShortVoiceover: input.padShortVoiceover
+    });
+    timeline = __spreadProps(__spreadValues({}, timeline), {
+      hookSeconds: input.hookSeconds,
+      bodySeconds: input.bodySeconds,
+      ctaEndSeconds: 0,
+      totalSeconds: Math.round((input.hookSeconds + input.bodySeconds) * 10) / 10
+    });
+  } else {
+    timeline = resolveSocialVideoTimeline({
+      aspectRatio: input.aspectRatio,
+      voiceoverSeconds: voSeconds,
+      padShortVoiceover: input.padShortVoiceover
+    });
+  }
+  if (!ctaText) {
+    timeline = __spreadProps(__spreadValues({}, timeline), {
+      bodySeconds: Math.round((timeline.totalSeconds - timeline.hookSeconds) * 10) / 10,
+      ctaEndSeconds: 0
+    });
+  }
+  if (timeline.ctaEndSeconds > 0 && ctaText) {
+    const ctaStill = await burnCtaBannerOnStill(input.bodyStill, {
+      ctaText,
+      accentColor: input.accentColor || void 0,
+      // Tap / publish uses post.linkUrl. Do not burn the URL into the end card.
+      width: layout.width,
+      height: layout.height
+    });
+    await (0, import_promises.writeFile)(ctaPath, ctaStill);
+  }
+  const filter = buildVerticalFilterGraph({
+    captions: "",
+    hookSeconds: timeline.hookSeconds,
+    bodySeconds: timeline.bodySeconds,
+    ctaEndSeconds: timeline.ctaEndSeconds,
+    width: timeline.width,
+    height: timeline.height,
+    voiceoverSeconds: timeline.voiceoverSeconds,
+    padShortVoiceover: Boolean(input.padShortVoiceover || timeline.padded && !timeline.stretched),
+    captionCues: []
+  });
+  let ffmpeg;
+  try {
+    const mod = await import("fluent-ffmpeg");
+    ffmpeg = typeof mod === "function" ? mod : mod.default;
+    if (typeof ffmpeg !== "function") throw new Error("fluent-ffmpeg export missing");
+  } catch (err) {
+    throw new Error(
+      `fluent-ffmpeg is required for video assemble. Install it as a peer of @hskrg/social. ${err instanceof Error ? err.message : ""}`.trim()
+    );
+  }
+  await new Promise((resolve, reject) => {
+    var _a2, _b2;
+    if ((_a2 = input.signal) == null ? void 0 : _a2.aborted) {
+      reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+      return;
+    }
+    const cmd = ffmpeg();
+    cmd.setFfmpegPath(ffmpegPath);
+    const onAbort = () => {
+      try {
+        cmd.kill("SIGKILL");
+      } catch (e) {
+      }
+      reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+    };
+    (_b2 = input.signal) == null ? void 0 : _b2.addEventListener("abort", onAbort, { once: true });
+    cmd.input(hookPath).inputOptions(["-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-loop", "1", "-t", String(timeline.bodySeconds)]);
+    if (timeline.ctaEndSeconds > 0 && ctaText) {
+      cmd.input(ctaPath).inputOptions(["-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
+    }
+    cmd.input(audioPath);
+    cmd.complexFilter(filter).outputOptions([
+      "-map",
+      "[vout]",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "libx264",
+      "-preset",
+      layout.id === "16:9" ? "ultrafast" : "veryfast",
+      "-crf",
+      layout.id === "16:9" ? "28" : "23",
+      "-tune",
+      "stillimage",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ar",
+      "44100",
+      "-b:a",
+      layout.id === "16:9" ? "128k" : "192k",
+      // Match the resolved timeline (VO length after layout floor/cap).
+      "-t",
+      String(timeline.totalSeconds),
+      "-movflags",
+      "+faststart"
+    ]).output(outPath).on("end", () => {
+      var _a3;
+      (_a3 = input.signal) == null ? void 0 : _a3.removeEventListener("abort", onAbort);
+      resolve();
+    }).on("error", (err) => {
+      var _a3;
+      (_a3 = input.signal) == null ? void 0 : _a3.removeEventListener("abort", onAbort);
+      reject(err);
+    }).run();
+  });
+  const bytes = await (0, import_promises.readFile)(outPath);
+  if (!bytes.length) throw new Error("FFmpeg produced an empty mp4");
+  if (!input.keepWorkDir && !input.workDir) {
+    await (0, import_promises.rm)(workDir, { recursive: true, force: true }).catch(() => void 0);
+  }
+  return {
+    bytes,
+    mimeType: "video/mp4",
+    width: timeline.width,
+    height: timeline.height,
+    durationMs: Math.round(timeline.totalSeconds * 1e3),
+    path: outPath,
+    timeline
+  };
+}
+
+// src/video/ui-still.ts
+var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
+var UI_STILL_ZOOM_END = 1.06;
+var UI_PAN_TRAVEL = 0.14;
+var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
+var UI_GUTTER_FRACTION = 0.18;
+var UI_FOCAL_Y = 0.35;
+function uiStillPanOffsets(overflow) {
+  const span = Math.max(0, overflow);
+  const inset = span * UI_GUTTER_FRACTION;
+  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
+  const lo = inset;
+  const hi = Math.max(inset, span - inset);
+  const center = span / 2;
+  const start = Math.min(hi, Math.max(lo, center - travel / 2));
+  const end = Math.min(hi, Math.max(lo, center + travel / 2));
+  return { start, end };
+}
+
+// src/video/compositor.ts
+var COMPOSITOR_XFADE_DURATION = 0.35;
+var cachedCaps = null;
+function detectFfmpegFilters(ffmpegPath) {
+  if ((cachedCaps == null ? void 0 : cachedCaps.path) === ffmpegPath) return cachedCaps.caps;
+  const run = (0, import_node_child_process2.spawnSync)(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    ["-hide_banner", "-filters"],
+    {
+      encoding: "utf8",
+      maxBuffer: 2 * 1024 * 1024
+    }
+  );
+  const text = `${run.stdout || ""}${run.stderr || ""}`;
+  const caps = {
+    zoompan: /\bzoompan\b/i.test(text),
+    xfade: /\bxfade\b/i.test(text),
+    boxblur: /\bboxblur\b/i.test(text)
+  };
+  cachedCaps = { path: ffmpegPath, caps };
+  return caps;
+}
+function resetFfmpegFilterCache() {
+  cachedCaps = null;
+}
+async function coalesceIdenticalImageScenes(scenes) {
+  if (scenes.length < 2) return scenes;
+  const out = [];
+  let prevHash = null;
+  for (const scene of scenes) {
+    if (scene.type !== "image") {
+      out.push(scene);
+      prevHash = null;
+      continue;
+    }
+    const bytes = await (0, import_promises2.readFile)(scene.filePath);
+    const hash = (0, import_node_crypto2.createHash)("sha256").update(bytes).digest("hex");
+    const last = out[out.length - 1];
+    if (last && last.type === "image" && prevHash === hash) {
+      out[out.length - 1] = __spreadProps(__spreadValues({}, last), {
+        duration: Math.round((last.duration + scene.duration) * 100) / 100
+      });
+      continue;
+    }
+    out.push(scene);
+    prevHash = hash;
+  }
+  return out;
+}
+function stillPrep(inputLabel, scene, opts) {
+  const { width: W, height: H, fps, caps, trimGutters } = opts;
+  const frames = Math.max(1, Math.round(scene.duration * fps));
+  const dur = Math.max(0.1, scene.duration);
+  const keep = (1 - UI_GUTTER_FRACTION * 2).toFixed(2);
+  const gutter = UI_GUTTER_FRACTION.toFixed(2);
+  const contentCrop = trimGutters ? `crop=w='if(gt(a\\,1)\\,iw*${keep}\\,iw)':h=ih:x='if(gt(a\\,1)\\,iw*${gutter}\\,0)':y=0,` : "";
+  const overW = Math.round(W * UI_STILL_ZOOM_END);
+  const overH = Math.round(H * UI_STILL_ZOOM_END);
+  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase`;
+  const pan = scene.cameraMotion === "pan-left";
+  const panStart = UI_PAN_START.toFixed(2);
+  const panTravel = UI_PAN_TRAVEL.toFixed(2);
+  const focalY = UI_FOCAL_Y.toFixed(2);
+  if (caps.zoompan) {
+    const z = `min(1+${(UI_STILL_ZOOM_END - 1).toFixed(2)}*on/${frames},${UI_STILL_ZOOM_END})`;
+    const x = pan ? `(iw-iw/zoom)*(${panStart}+${panTravel}*on/${frames})` : `(iw-iw/zoom)*0.5`;
+    const y = `(ih-ih/zoom)*${focalY}`;
+    return `${inputLabel}${contentCrop}${cover},zoompan=z='${z}':d=${frames}:x='${x}':y='${y}':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p`;
+  }
+  const xExpr = `(iw-ow)*(${panStart}+${panTravel}*t/${dur})`;
+  const yExpr = `(ih-oh)*${focalY}`;
+  return `${inputLabel}${contentCrop}${cover},crop=${W}:${H}:x='${xExpr}':y='${yExpr}',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+}
+function buildScenePrepFilter(sceneIndex, scene, opts) {
+  const { width: W, height: H, fps, caps, isVertical } = opts;
+  const i = sceneIndex;
+  const preScale = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+  if (scene.type === "image") {
+    const body = stillPrep(`[${i}:v]`, scene, {
+      width: W,
+      height: H,
+      fps,
+      caps,
+      trimGutters: isVertical
+    });
+    return `${body}[v${i}]`;
+  }
+  if (scene.fit === "contain") {
+    const frames = Math.max(1, Math.round(scene.duration * fps));
+    const zoomEnd = UI_STILL_ZOOM_END;
+    const zoomDelta = (zoomEnd - 1).toFixed(2);
+    if (caps.zoompan) {
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,zoompan=z='min(1+${zoomDelta}*on/${frames},${zoomEnd})':d=${frames}:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
+    }
+    const overW = Math.round(W * zoomEnd);
+    const overH = Math.round(H * zoomEnd);
+    const dur = Math.max(0.1, scene.duration);
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,crop=${W}:${H}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',setsar=1,format=yuv420p[v${i}]`;
+  }
+  if (isVertical) {
+    if (caps.boxblur) {
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},${preScale},split=2[bg${i}][fg${i}];[bg${i}]boxblur=10:3[bg_blur${i}];[fg${i}]scale=${W}:-2:force_original_aspect_ratio=decrease[fg_scaled${i}];[bg_blur${i}][fg_scaled${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v${i}]`;
+    }
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
+  }
+  return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
+}
+function buildSceneFilterGraph(opts) {
+  const scenes = opts.scenes;
+  if (!scenes.length) throw new Error("buildSceneFilterGraph requires at least one scene");
+  const W = opts.width;
+  const H = opts.height;
+  const fps = W >= 1280 && H <= 720 ? 24 : 30;
+  const caps = opts.capabilities || { zoompan: false, xfade: false, boxblur: false };
+  const useXfade = Boolean(opts.preferXfade !== false && caps.xfade && scenes.length > 1);
+  const TRANS = COMPOSITOR_XFADE_DURATION;
+  const parts = [];
+  for (let i = 0; i < scenes.length; i++) {
+    parts.push(
+      buildScenePrepFilter(i, scenes[i], {
+        width: W,
+        height: H,
+        isVertical: opts.isVertical,
+        fps,
+        caps
+      })
+    );
+  }
+  const cues = opts.captionCues || [];
+  const finalVideoLabel = cues.length ? "vjoined" : "vout";
+  let joinedLabel = scenes.length === 1 ? finalVideoLabel : "v0";
+  let cumulative = scenes[0].duration;
+  if (scenes.length === 1) {
+    parts.push(`[v0]setsar=1[${finalVideoLabel}]`);
+    joinedLabel = finalVideoLabel;
+  } else if (useXfade) {
+    for (let i = 1; i < scenes.length; i++) {
+      const transition = scenes[i].transition === "concat" ? "fade" : scenes[i].transition === "fade" ? "fade" : scenes[i].transition;
+      const xfadeName = transition === "smoothleft" || transition === "wiperight" || transition === "slideup" || transition === "fade" ? transition : "fade";
+      const offset = Math.max(0, cumulative - TRANS);
+      const outLabel = i === scenes.length - 1 ? finalVideoLabel : `vx${i}`;
+      parts.push(
+        `[${joinedLabel}][v${i}]xfade=transition=${xfadeName}:duration=${TRANS}:offset=${offset.toFixed(2)}[${outLabel}]`
+      );
+      joinedLabel = outLabel;
+      cumulative += scenes[i].duration - TRANS;
+    }
+  } else {
+    const labels = scenes.map((_, i) => `[v${i}]`).join("");
+    parts.push(`${labels}concat=n=${scenes.length}:v=1:a=0[${finalVideoLabel}]`);
+    joinedLabel = finalVideoLabel;
+    cumulative = scenes.reduce((s, sc) => s + sc.duration, 0);
+  }
+  const totalSeconds = useXfade ? cumulative : scenes.reduce((s, sc) => s + sc.duration, 0);
+  const audioIdx = scenes.length;
+  if (cues.length) {
+    let prev = joinedLabel;
+    for (let i = 0; i < cues.length; i++) {
+      const inputIdx = audioIdx + 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === cues.length - 1 ? "vout" : `vo${i}`;
+      const start = Math.max(0, cues[i].startSec);
+      const end = Math.max(start + 0.05, cues[i].endSec);
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${prev}][${cueLabel}]overlay=0:0:enable='between(t,${start},${end})'[${outLabel}]`
+      );
+      prev = outLabel;
+    }
+  }
+  const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : totalSeconds;
+  let audio;
+  if (vo > 0 && vo < totalSeconds - 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS,apad=whole_dur=${totalSeconds}[aout]`;
+  } else if (vo > totalSeconds + 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,atrim=0:${totalSeconds},asetpts=PTS-STARTPTS[aout]`;
+  } else {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS[aout]`;
+  }
+  parts.push(audio);
+  return parts.join(";");
+}
+function cuesFromSceneCaptions(scenes) {
+  const cues = [];
+  let t = 0;
+  for (const scene of scenes) {
+    const text = (scene.captionText || "").replace(/\s+/g, " ").trim();
+    const start = Math.round(t * 100) / 100;
+    const end = Math.round((t + scene.duration) * 100) / 100;
+    if (text) cues.push({ text, startSec: start, endSec: end });
+    t = end;
+  }
+  return cues;
+}
+function beatSheetTotalSeconds(scenes, useXfade, xfadeDur = COMPOSITOR_XFADE_DURATION) {
+  if (!scenes.length) return 0;
+  if (!useXfade || scenes.length === 1) {
+    return Math.round(scenes.reduce((s, sc) => s + sc.duration, 0) * 10) / 10;
+  }
+  let total = scenes[0].duration;
+  for (let i = 1; i < scenes.length; i++) {
+    total += scenes[i].duration - xfadeDur;
+  }
+  return Math.round(Math.max(0, total) * 10) / 10;
+}
+function normalizeSceneDurationsToVoiceover(scenes, voiceoverSeconds, useXfade) {
+  if (!scenes.length) return scenes;
+  const vo = Number.isFinite(voiceoverSeconds) ? Math.max(0.5, voiceoverSeconds) : 0;
+  if (vo <= 0) return scenes;
+  const current = beatSheetTotalSeconds(scenes, useXfade);
+  if (current < 0.05) return scenes;
+  const scale = vo / current;
+  const scaled = scenes.map((s) => __spreadProps(__spreadValues({}, s), {
+    duration: Math.max(0.8, Math.round(s.duration * scale * 100) / 100)
+  }));
+  let joined = beatSheetTotalSeconds(scaled, useXfade);
+  const drift = Math.round((vo - joined) * 100) / 100;
+  if (Math.abs(drift) >= 0.05 && scaled.length) {
+    const last = scaled[scaled.length - 1];
+    scaled[scaled.length - 1] = __spreadProps(__spreadValues({}, last), {
+      duration: Math.max(0.8, Math.round((last.duration + drift) * 100) / 100)
+    });
+    joined = beatSheetTotalSeconds(scaled, useXfade);
+  }
+  void joined;
+  return scaled;
+}
+function padScenesToDuration(scenes, targetSeconds, useXfade) {
+  if (!scenes.length) return scenes;
+  const target = Number.isFinite(targetSeconds) ? Math.max(0.5, targetSeconds) : 0;
+  if (target <= 0) return scenes;
+  const current = beatSheetTotalSeconds(scenes, useXfade);
+  const deficit = Math.round((target - current) * 100) / 100;
+  if (deficit < 0.05) return scenes;
+  const out = scenes.map((s) => __spreadValues({}, s));
+  const last = out[out.length - 1];
+  out[out.length - 1] = __spreadProps(__spreadValues({}, last), {
+    duration: Math.max(0.8, Math.round((last.duration + deficit) * 100) / 100)
+  });
+  return out;
+}
+function appendEndCardScene(scenes, endSeconds, cardPath, minScene = 0.8) {
+  const end = Math.round(endSeconds * 100) / 100;
+  if (!(end > 0) || !scenes.length) return { scenes, endSeconds: 0 };
+  const room = scenes.reduce((a, s) => a + Math.max(0, s.duration - minScene), 0);
+  if (room + 1e-6 < end) return { scenes, endSeconds: 0 };
+  const out = scenes.map((s) => __spreadValues({}, s));
+  let left = end;
+  for (let i = out.length - 1; i >= 0 && left > 1e-6; i--) {
+    const take = Math.min(left, Math.max(0, out[i].duration - minScene));
+    out[i].duration = Math.round((out[i].duration - take) * 100) / 100;
+    left = Math.round((left - take) * 100) / 100;
+  }
+  const last = out[out.length - 1];
+  out.push(__spreadProps(__spreadValues({}, last), { filePath: cardPath, type: "image", duration: end, captionText: void 0 }));
+  return { scenes: out, endSeconds: end };
+}
+var COMPOSITOR_FFMPEG_THREADS = 1;
+var VIDEO_TIMEOUT_MESSAGE = "Generate video timed out. Try again, or use a shorter voiceover.";
+function runFfmpegOrThrow(ffmpegPath, args, label, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal == null ? void 0 : signal.aborted) {
+      reject(new Error(VIDEO_TIMEOUT_MESSAGE));
+      return;
+    }
+    const child = (0, import_node_child_process2.spawn)(ffmpegPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    child.stderr.on("data", (chunk) => {
+      err = `${err}${chunk}`.slice(-800);
+    });
+    const onAbort = () => {
+      child.kill("SIGKILL");
+    };
+    signal == null ? void 0 : signal.addEventListener("abort", onAbort, { once: true });
+    child.on("error", (error) => {
+      signal == null ? void 0 : signal.removeEventListener("abort", onAbort);
+      reject(error);
+    });
+    child.on("close", (code) => {
+      signal == null ? void 0 : signal.removeEventListener("abort", onAbort);
+      if (signal == null ? void 0 : signal.aborted) {
+        reject(new Error(VIDEO_TIMEOUT_MESSAGE));
+        return;
+      }
+      if (code !== 0) {
+        reject(new Error(`FFmpeg ${label} failed (exit ${code}): ${err.trim() || "no output"}`));
+        return;
+      }
+      resolve();
+    });
+  });
+}
+function captionCuesForSceneWindow(cues, sceneStartSec, sceneDuration) {
+  const sceneEnd = sceneStartSec + sceneDuration;
+  const out = [];
+  for (const cue of cues) {
+    if (cue.endSec <= sceneStartSec || cue.startSec >= sceneEnd) continue;
+    const localStart = Math.max(0, cue.startSec - sceneStartSec);
+    const localEnd = Math.min(sceneDuration, cue.endSec - sceneStartSec);
+    if (localEnd - localStart < 0.05) continue;
+    out.push({ text: cue.text, localStart, localEnd });
+  }
+  return out;
+}
+async function encodeSceneClipSequential(opts) {
+  const { scene, width: W, height: H, fps, caps, ffmpegPath, outPath, crf } = opts;
+  const prep = buildScenePrepFilter(0, scene, {
+    width: W,
+    height: H,
+    isVertical: opts.isVertical,
+    fps,
+    caps
+  });
+  const parts = [prep];
+  let videoLabel = "v0";
+  if (opts.localCaptions.length) {
+    for (let i = 0; i < opts.localCaptions.length; i++) {
+      const cue = opts.localCaptions[i];
+      const inputIdx = 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === opts.localCaptions.length - 1 ? "vout" : `vo${i}`;
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${videoLabel}][${cueLabel}]overlay=0:0:enable='between(t\\,${cue.localStart.toFixed(2)}\\,${cue.localEnd.toFixed(2)})'[${outLabel}]`
+      );
+      videoLabel = outLabel;
+    }
+  } else {
+    parts.push(`[v0]setsar=1[vout]`);
+    videoLabel = "vout";
+  }
+  void videoLabel;
+  const args = ["-y", "-hide_banner", "-loglevel", "error"];
+  if (scene.type === "image") {
+    args.push("-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
+  } else {
+    args.push("-i", scene.filePath);
+  }
+  for (const cap of opts.localCaptions) {
+    args.push("-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
+  }
+  args.push(
+    "-filter_complex",
+    parts.join(";"),
+    "-map",
+    "[vout]",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-threads",
+    String(COMPOSITOR_FFMPEG_THREADS),
+    "-preset",
+    "ultrafast",
+    "-x264-params",
+    "rc-lookahead=10:sync-lookahead=0",
+    "-crf",
+    crf,
+    "-pix_fmt",
+    "yuv420p",
+    "-r",
+    String(fps),
+    "-t",
+    String(scene.duration),
+    "-movflags",
+    "+faststart",
+    outPath
+  );
+  await runFfmpegOrThrow(ffmpegPath, args, `scene ${outPath}`, opts.signal);
+}
+async function assembleBeatSheetVideo(input) {
+  var _a, _b, _c, _d;
+  if (!((_a = input.scenes) == null ? void 0 : _a.length)) throw new Error("scenes are required");
+  if (!((_b = input.voiceoverMp3) == null ? void 0 : _b.length)) throw new Error("voiceoverMp3 is required");
+  const workDir = input.workDir || (0, import_node_path3.join)((0, import_node_os3.tmpdir)(), `hskrg-beats-${(0, import_node_crypto2.randomUUID)().slice(0, 8)}`);
+  await (0, import_promises2.mkdir)(workDir, { recursive: true });
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const isVertical = layout.id === "9:16";
+  const fps = layout.width >= 1280 && layout.height <= 720 ? 24 : 30;
+  const ffmpegPath = await ensureFfmpegPath();
+  const detected = input.capabilities || detectFfmpegFilters(ffmpegPath);
+  const caps = __spreadProps(__spreadValues({}, detected), {
+    // Sequential encode keeps peak RAM near one scene, so Ken Burns is safe on Render.
+    zoompan: input.preferZoompan === false ? false : detected.zoompan,
+    // Concat -c copy cannot apply xfade; force hard cuts.
+    xfade: false
+  });
+  const preferXfade = false;
+  const audioPath = (0, import_node_path3.join)(workDir, "voice.mp3");
+  const outPath = (0, import_node_path3.join)(workDir, "out.mp4");
+  await (0, import_promises2.writeFile)(audioPath, input.voiceoverMp3);
+  const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
+  const policy = resolveSocialVideoTimeline({
+    aspectRatio: input.aspectRatio,
+    voiceoverSeconds: voSeconds,
+    padShortVoiceover: input.padShortVoiceover
+  });
+  let scenes = normalizeSceneDurationsToVoiceover([...input.scenes], voSeconds, preferXfade);
+  scenes = padScenesToDuration(scenes, policy.totalSeconds, preferXfade);
+  if (input.coalesceIdenticalStills !== false) {
+    scenes = await coalesceIdenticalImageScenes(scenes);
+  }
+  let ctaEndSeconds = 0;
+  const ctaText = (input.ctaOverlayText || "").trim();
+  const lastStill = scenes.length && scenes[scenes.length - 1].type === "image" ? await (0, import_promises2.readFile)(scenes[scenes.length - 1].filePath).catch(() => null) : null;
+  const cardBase = (lastStill == null ? void 0 : lastStill.length) ? lastStill : input.ctaStill;
+  if (ctaText && (cardBase == null ? void 0 : cardBase.length)) {
+    const want = resolveCtaEndSeconds(beatSheetTotalSeconds(scenes, preferXfade));
+    if (want > 0) {
+      const card = await burnCtaBannerOnStill(cardBase, {
+        ctaText,
+        accentColor: input.accentColor || void 0,
+        width: layout.width,
+        height: layout.height
+      });
+      const cardPath = (0, import_node_path3.join)(workDir, "end-card.png");
+      await (0, import_promises2.writeFile)(cardPath, card);
+      const carved = appendEndCardScene(scenes, want, cardPath);
+      scenes = carved.scenes;
+      ctaEndSeconds = carved.endSeconds;
+    }
+  }
+  const finalTotal = beatSheetTotalSeconds(scenes, preferXfade);
+  const captionCues = [];
+  const crf = layout.id === "16:9" ? "28" : "23";
+  const clipPaths = [];
+  let sceneStart = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const localCues = captionCuesForSceneWindow(captionCues, sceneStart, scene.duration);
+    const localCaptions = [];
+    for (let c = 0; c < localCues.length; c++) {
+      const png = await renderCaptionOverlayPng(localCues[c].text, layout.width, layout.height);
+      if (!png) continue;
+      const pngPath = (0, import_node_path3.join)(workDir, `caption-s${i}-${c}.png`);
+      await (0, import_promises2.writeFile)(pngPath, png);
+      localCaptions.push(__spreadProps(__spreadValues({}, localCues[c]), { pngPath }));
+    }
+    const clipPath = (0, import_node_path3.join)(workDir, `scene-${String(i).padStart(2, "0")}.mp4`);
+    await encodeSceneClipSequential({
+      ffmpegPath,
+      scene,
+      outPath: clipPath,
+      width: layout.width,
+      height: layout.height,
+      isVertical,
+      fps,
+      caps,
+      crf,
+      localCaptions,
+      signal: input.signal
+    });
+    clipPaths.push(clipPath);
+    sceneStart += scene.duration;
+  }
+  const listPath = (0, import_node_path3.join)(workDir, "concat.txt");
+  const listBody = clipPaths.map((p) => `file '${p.replace(/'/g, `'\\''`)}'`).join("\n");
+  await (0, import_promises2.writeFile)(listPath, `${listBody}
+`);
+  const silentPath = (0, import_node_path3.join)(workDir, "silent.mp4");
+  await runFfmpegOrThrow(
+    ffmpegPath,
+    [
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-f",
+      "concat",
+      "-safe",
+      "0",
+      "-i",
+      listPath,
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      silentPath
+    ],
+    "concat",
+    input.signal
+  );
+  const needAudioPad = finalTotal > voSeconds + 0.05;
+  const muxArgs = needAudioPad ? [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-i",
+    silentPath,
+    "-i",
+    audioPath,
+    "-filter_complex",
+    `[1:a]aresample=44100,apad=whole_dur=${finalTotal}[a]`,
+    "-map",
+    "0:v",
+    "-map",
+    "[a]",
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-ar",
+    "44100",
+    "-b:a",
+    layout.id === "16:9" ? "128k" : "192k",
+    "-t",
+    String(finalTotal),
+    "-movflags",
+    "+faststart",
+    outPath
+  ] : [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-i",
+    silentPath,
+    "-i",
+    audioPath,
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-ar",
+    "44100",
+    "-b:a",
+    layout.id === "16:9" ? "128k" : "192k",
+    "-shortest",
+    "-movflags",
+    "+faststart",
+    outPath
+  ];
+  await runFfmpegOrThrow(ffmpegPath, muxArgs, "mux-audio", input.signal);
+  const bytes = await (0, import_promises2.readFile)(outPath);
+  if (!bytes.length) throw new Error("FFmpeg produced an empty mp4");
+  if (!input.keepWorkDir && !input.workDir) {
+    await (0, import_promises2.rm)(workDir, { recursive: true, force: true }).catch(() => void 0);
+  }
+  const timeline = __spreadProps(__spreadValues({}, policy), {
+    totalSeconds: finalTotal,
+    hookSeconds: ((_c = scenes[0]) == null ? void 0 : _c.duration) || policy.hookSeconds,
+    bodySeconds: Math.max(0, finalTotal - (((_d = scenes[0]) == null ? void 0 : _d.duration) || 0) - ctaEndSeconds),
+    ctaEndSeconds,
+    width: layout.width,
+    height: layout.height
+  });
+  return {
+    bytes,
+    mimeType: "video/mp4",
+    width: layout.width,
+    height: layout.height,
+    durationMs: Math.round(finalTotal * 1e3),
+    path: outPath,
+    timeline,
+    usedXfade: false,
+    usedZoompan: caps.zoompan,
+    usedSequential: true
+  };
+}
+
+// src/video/index.ts
+init_cta();
+
+// src/video/retention.ts
+var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
+var APPROVED_VIDEO_PREFIX = "staff-video/approved/";
+var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+function videoObjectKey(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let path2 = raw;
+  try {
+    path2 = decodeURIComponent(new URL(raw).pathname);
+  } catch (e) {
+    try {
+      path2 = decodeURIComponent(raw);
+    } catch (e2) {
+      path2 = raw;
+    }
+  }
+  const at = path2.indexOf("staff-video/");
+  if (at < 0) return null;
+  const key = path2.slice(at).split("?")[0];
+  if (key.includes("..")) return null;
+  if (!/^staff-video\/(unapproved|approved)\/[a-zA-Z0-9._/-]+$/.test(key)) return null;
+  return key;
+}
+function approvedVideoKey(key) {
+  if (!key.startsWith(UNAPPROVED_VIDEO_PREFIX) || key.includes("..")) return null;
+  const rest = key.slice(UNAPPROVED_VIDEO_PREFIX.length);
+  if (!rest || rest.includes("..")) return null;
+  return `${APPROVED_VIDEO_PREFIX}${rest}`;
+}
+function rewriteVideoUrl(url, fromKey, toKey) {
+  const encodedFrom = fromKey.split("/").map(encodeURIComponent).join("/");
+  const encodedTo = toKey.split("/").map(encodeURIComponent).join("/");
+  const wholeFrom = encodeURIComponent(fromKey);
+  const wholeTo = encodeURIComponent(toKey);
+  if (wholeFrom !== fromKey && url.includes(wholeFrom)) return url.split(wholeFrom).join(wholeTo);
+  if (url.includes(encodedFrom)) return url.split(encodedFrom).join(encodedTo);
+  if (url.includes(fromKey)) return url.split(fromKey).join(toKey);
+  return url;
+}
+function unapprovedVideoKeysToDelete(records, now = /* @__PURE__ */ new Date()) {
+  const cutoff = now.getTime() - UNAPPROVED_VIDEO_RETENTION_MS;
+  const protectedKeys = /* @__PURE__ */ new Set();
+  for (const row of records) {
+    const key = String(row.key || "").trim();
+    if (!key) continue;
+    if (row.live || row.approvedAt || key.startsWith(APPROVED_VIDEO_PREFIX)) {
+      protectedKeys.add(key);
+    }
+  }
+  const keys = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const row of records) {
+    if (row.live || row.approvedAt) continue;
+    const key = String(row.key || "").trim();
+    if (!key || key.includes("..") || key.startsWith(APPROVED_VIDEO_PREFIX)) continue;
+    if (protectedKeys.has(key) || seen.has(key)) continue;
+    const written = Date.parse(row.lastModified);
+    if (!Number.isFinite(written) || written >= cutoff) continue;
+    const unapproved = key.startsWith(UNAPPROVED_VIDEO_PREFIX);
+    if (!unapproved && !row.urlOnly) continue;
+    seen.add(key);
+    keys.push(key);
+  }
+  return keys;
+}
+async function moveVideoToApprovedPrefix(store, url) {
+  const fromKey = videoObjectKey(url);
+  if (!fromKey) return null;
+  const toKey = approvedVideoKey(fromKey);
+  if (!toKey) return null;
+  await store.copy(fromKey, toKey);
+  await store.remove(fromKey);
+  return { url: rewriteVideoUrl(url, fromKey, toKey), fromKey, toKey };
+}
+
+// src/video/tts.ts
+var import_promises6 = require("fs/promises");
+var import_node_fs3 = require("fs");
+var import_node_child_process4 = require("child_process");
+var import_node_crypto5 = require("crypto");
+var import_node_path7 = require("path");
+var import_node_os5 = require("os");
+var import_node_module4 = require("module");
+var import_node_url = require("url");
+
+// src/video/edge-ssml.ts
+var import_node_crypto3 = require("crypto");
+var import_node_fs2 = require("fs");
+var import_promises3 = require("fs/promises");
+var import_node_path4 = require("path");
+var import_node_module2 = require("module");
+var import_promises4 = require("stream/promises");
+var EMPHASIS_PHRASES = [
+  "slowing down",
+  "waste your time and money",
+  "waste",
+  "integrated system",
+  "integrated platform",
+  "book a demo today",
+  "book your demo today",
+  "book your free demo today",
+  "book a demo",
+  "book your demo"
+];
+function escapeXmlText(value) {
+  return value.replace(/[<>&"']/g, (c) => {
+    switch (c) {
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case "&":
+        return "&amp;";
+      case '"':
+        return "&quot;";
+      case "'":
+        return "&apos;";
+      default:
+        return c;
+    }
+  });
+}
+function injectVoiceoverEmphasis(text) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const phrases = [...EMPHASIS_PHRASES].sort((a, b) => b.length - a.length);
+  const lower = raw.toLowerCase();
+  const spans = [];
+  for (const phrase of phrases) {
+    const needle = phrase.toLowerCase();
+    let from = 0;
+    while (from < lower.length) {
+      const idx = lower.indexOf(needle, from);
+      if (idx < 0) break;
+      const end = idx + needle.length;
+      const overlaps = spans.some((s) => idx < s.end && end > s.start);
+      if (!overlaps) spans.push({ start: idx, end });
+      from = idx + needle.length;
+    }
+  }
+  spans.sort((a, b) => a.start - b.start);
+  let out = "";
+  if (!spans.length) {
+    out = escapeXmlText(raw);
+  } else {
+    let cursor = 0;
+    for (const span of spans) {
+      if (span.start > cursor) out += escapeXmlText(raw.slice(cursor, span.start));
+      out += `<emphasis level="strong">${escapeXmlText(raw.slice(span.start, span.end))}</emphasis>`;
+      cursor = span.end;
+    }
+    if (cursor < raw.length) out += escapeXmlText(raw.slice(cursor));
+  }
+  return injectSsmlBreaksEscaped(out);
+}
+function buildEdgeVoiceoverSsml(input) {
+  const voice = (input.voice || "en-US-AndrewNeural").trim() || "en-US-AndrewNeural";
+  const lang = (input.lang || voice.slice(0, 5) || "en-US").trim() || "en-US";
+  const rate = (input.rate || "+8%").trim() || "+8%";
+  const pitch = (input.pitch || "+2Hz").trim() || "+2Hz";
+  const volume = (input.volume || "default").trim() || "default";
+  const body = injectVoiceoverEmphasis(input.text);
+  return [
+    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${escapeXmlText(lang)}">`,
+    `  <voice name="${escapeXmlText(voice)}">`,
+    `    <prosody rate="${escapeXmlText(rate)}" pitch="${escapeXmlText(pitch)}" volume="${escapeXmlText(volume)}">`,
+    `      ${body}`,
+    `    </prosody>`,
+    `  </voice>`,
+    `</speak>`
+  ].join("\n");
+}
+function loadEdgeDeps() {
+  const req = (0, import_node_module2.createRequire)(
+    typeof __filename !== "undefined" ? __filename : (0, import_node_path4.join)(process.cwd(), "package.json")
+  );
+  let WebSocket;
+  let drm;
+  try {
+    WebSocket = req("ws");
+  } catch (e) {
+    throw new Error("ws is required for Edge SSML TTS (peer of node-edge-tts)");
+  }
+  try {
+    drm = req("node-edge-tts/dist/drm.js");
+  } catch (e) {
+    try {
+      drm = req("node-edge-tts/dist/drm.cjs");
+    } catch (e2) {
+      throw new Error("node-edge-tts DRM helpers are required for Edge SSML TTS");
+    }
+  }
+  return { WebSocket, drm };
+}
+async function synthesizeEdgeSsml(ssml, outPath, opts) {
+  var _a;
+  const doc = (ssml || "").trim();
+  if (!doc) throw new Error("SSML is required");
+  const { WebSocket, drm } = loadEdgeDeps();
+  const timeoutMs = (_a = opts == null ? void 0 : opts.timeoutMs) != null ? _a : 6e4;
+  const outputFormat = (opts == null ? void 0 : opts.outputFormat) || "audio-24khz-48kbitrate-mono-mp3";
+  const token = drm.generateSecMsGecToken_V2();
+  const chromiumMajor = String(drm.CHROMIUM_FULL_VERSION || "143.0.0.0").split(".")[0] || "143";
+  await (0, import_promises3.mkdir)((0, import_node_path4.dirname)(outPath), { recursive: true });
+  await (0, import_promises3.unlink)(outPath).catch(() => void 0);
+  const chunks = [];
+  await new Promise((resolve, reject) => {
+    const started = Date.now();
+    const ws = new WebSocket(
+      `wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?Ocp-Apim-Subscription-Key=${drm.TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${token}&Sec-MS-GEC-Version=${drm.SEC_MS_GEC_VERSION_V2}`,
+      {
+        host: "speech.platform.bing.com",
+        origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
+        headers: {
+          Pragma: "no-cache",
+          "Cache-Control": "no-cache",
+          "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromiumMajor}.0.0.0 Safari/537.36 Edg/${chromiumMajor}.0.0.0`,
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9"
+        }
+      }
+    );
+    let settled = false;
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        ws.terminate();
+      } catch (e) {
+      }
+      if (err) reject(err);
+      else resolve();
+    };
+    const timer = setTimeout(
+      () => finish(new Error("Timed out waiting for Edge SSML TTS")),
+      Math.max(5e3, timeoutMs - (Date.now() - started))
+    );
+    ws.on("error", (err) => finish(err instanceof Error ? err : new Error(String(err))));
+    ws.on("close", (code) => {
+      if (!settled) finish(new Error(`WebSocket closed before turn.end (code ${code})`));
+    });
+    ws.on("open", () => {
+      ws.send(
+        `Content-Type:application/json; charset=utf-8\r
+Path:speech.config\r
+\r
+` + JSON.stringify({
+          context: {
+            synthesis: {
+              audio: {
+                metadataoptions: {
+                  sentenceBoundaryEnabled: "false",
+                  wordBoundaryEnabled: "false"
+                },
+                outputFormat
+              }
+            }
+          }
+        })
+      );
+      const requestId = (0, import_node_crypto3.randomBytes)(16).toString("hex");
+      ws.send(
+        `X-RequestId:${requestId}\r
+Content-Type:application/ssml+xml\r
+Path:ssml\r
+\r
+` + doc
+      );
+    });
+    ws.on("message", (data, isBinary) => {
+      if (isBinary) {
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+        if (buf.length < 2) {
+          finish(new Error("Invalid audio frame header"));
+          return;
+        }
+        const payloadOffset = buf.readUInt16BE(0) + 2;
+        if (payloadOffset > buf.length) {
+          finish(new Error("Invalid audio frame header length"));
+          return;
+        }
+        const audioData = buf.subarray(payloadOffset);
+        if (audioData.length > 0) chunks.push(Buffer.from(audioData));
+        return;
+      }
+      const message = data.toString();
+      if (message.includes("Path:turn.end")) finish();
+    });
+  });
+  if (!chunks.length) throw new Error("Edge SSML TTS returned no audio");
+  const bytes = Buffer.concat(chunks);
+  const stream = (0, import_node_fs2.createWriteStream)(outPath);
+  stream.write(bytes);
+  stream.end();
+  await (0, import_promises4.finished)(stream);
+  return bytes;
+}
+
+// src/video/platform-tts.ts
+var ROB_HSKRG_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
+var HSKRG_PLATFORM_TTS_VOICE_ID = ROB_HSKRG_VOICE_ID;
+function storedPlatformVoiceId(header, allowedVoiceIds) {
+  const id = (header || "").trim();
+  if (!id || id === "platform:elevenlabs" || id === ROB_HSKRG_VOICE_ID) return ROB_HSKRG_VOICE_ID;
+  if (allowedVoiceIds == null ? void 0 : allowedVoiceIds.some((v) => v.trim() && v.trim() === id)) return id;
+  throw new Error(
+    "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+  );
+}
+function hskrgPlatformOrigin() {
+  var _a, _b, _c;
+  return (((_a = process.env.HSKRG_PLATFORM_ORIGIN) == null ? void 0 : _a.trim()) || ((_b = process.env.NEXT_PUBLIC_HSKRG_PLATFORM_ORIGIN) == null ? void 0 : _b.trim()) || ((_c = process.env.HSKRG_PLATFORM_URL) == null ? void 0 : _c.trim()) || "https://platform.hskrg.com").replace(/\/$/, "");
+}
+function hskrgPlatformConnectSecret() {
+  var _a, _b, _c, _d;
+  return ((_a = process.env.HSKRG_TTS_SECRET) == null ? void 0 : _a.trim()) || ((_b = process.env.HSKRG_GBP_CONNECT_SECRET) == null ? void 0 : _b.trim()) || ((_c = process.env.HSKRG_TTS_CONNECT_SECRET) == null ? void 0 : _c.trim()) || ((_d = process.env.CRON_SECRET) == null ? void 0 : _d.trim()) || "";
+}
+function hskrgPlatformTtsConfigured() {
+  return Boolean(hskrgPlatformConnectSecret());
+}
+async function synthesizeViaHskrgPlatform(input) {
+  var _a, _b, _c, _d, _e;
+  const secret = hskrgPlatformConnectSecret();
+  if (!secret) return null;
+  const text = (input.text || "").trim();
+  if (!text) throw new Error("voiceover text is required");
+  const origin = hskrgPlatformOrigin();
+  let res;
+  try {
+    res = await fetch(`${origin}/api/staff/social/tts`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+        Accept: "audio/mpeg"
+      },
+      body: JSON.stringify({
+        text,
+        voiceId: ((_a = input.voiceId) == null ? void 0 : _a.trim()) || void 0,
+        modelId: ((_b = input.modelId) == null ? void 0 : _b.trim()) || void 0,
+        product: ((_c = input.product) == null ? void 0 : _c.trim()) || void 0,
+        workspace: ((_d = input.workspace) == null ? void 0 : _d.trim()) || void 0,
+        postId: ((_e = input.postId) == null ? void 0 : _e.trim()) || void 0
+      }),
+      signal: AbortSignal.timeout(12e4)
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const timedOut = /timeout|aborted/i.test(message);
+    console.error("[hskrg/social] platform TTS response", {
+      product: input.product || "",
+      workspace: input.workspace || "",
+      postId: input.postId || "",
+      status: timedOut ? 504 : 0,
+      body: message.slice(0, 500)
+    });
+    throw new Error(
+      timedOut ? "HSKRG platform TTS timed out after 120s." : `HSKRG platform TTS failed: ${message}`
+    );
+  }
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 400);
+    let message = detail;
+    try {
+      const json = JSON.parse(detail);
+      if (json.error) message = json.error;
+    } catch (e) {
+    }
+    console.error("[hskrg/social] platform TTS response", {
+      product: input.product || "",
+      workspace: input.workspace || "",
+      postId: input.postId || "",
+      status: res.status,
+      body: message.slice(0, 500)
+    });
+    if (res.status === 429) {
+      throw new Error(message || "This workspace is over its monthly voice cap.");
+    }
+    throw new Error(`HSKRG platform TTS ${res.status}: ${message || res.statusText}`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes.length) throw new Error("HSKRG platform TTS returned empty audio");
+  return {
+    bytes,
+    voiceId: storedPlatformVoiceId(res.headers.get("x-hskrg-tts-voice"), input.allowedVoiceIds),
+    modelId: res.headers.get("x-hskrg-tts-model") || "elevenlabs"
+  };
+}
+
+// src/video/voiceover-polish.ts
+var import_node_child_process3 = require("child_process");
+var import_promises5 = require("fs/promises");
+var import_node_path5 = require("path");
+var import_node_os4 = require("os");
+var import_node_crypto4 = require("crypto");
+var VOICEOVER_PLAYBACK_RATE = 1;
+var VOICEOVER_MAX_SILENCE_SECONDS = 0.25;
+var VOICEOVER_PRESENCE_HZ = 4e3;
+var VOICEOVER_PRESENCE_GAIN_DB = 0;
+var VOICEOVER_LOUDNORM_I = -16;
+var VOICEOVER_FADE_IN_SECONDS = 0.03;
+var VOICEOVER_START_PAD_MS = 0;
+function buildVoiceoverPolishFilter(_rate = VOICEOVER_PLAYBACK_RATE) {
+  void _rate;
+  return `afade=t=in:st=0:d=${VOICEOVER_FADE_IN_SECONDS},aresample=44100,loudnorm=I=${VOICEOVER_LOUDNORM_I}:TP=-1.5:LRA=11`;
+}
+function polishEnabled(explicit) {
+  if (explicit === false) return false;
+  if (explicit === true) return true;
+  const env = (process.env.SOCIAL_TTS_POLISH || "").trim().toLowerCase();
+  if (env === "0" || env === "false" || env === "off" || env === "no") return false;
+  return true;
+}
+function inputExtForMime(mime) {
+  if (mime == null ? void 0 : mime.includes("wav")) return ".wav";
+  return ".mp3";
+}
+async function unlinkQuiet(path2) {
+  await (0, import_promises5.unlink)(path2).catch(() => void 0);
+}
+async function polishVoiceoverAudio(input) {
+  var _a, _b, _c;
+  const filter = buildVoiceoverPolishFilter(input.rate);
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-polish-${(0, import_node_crypto4.randomUUID)()}.mp3`);
+  if (!polishEnabled(input.enabled)) {
+    if ((_b = input.outPath) == null ? void 0 : _b.trim()) {
+      await (0, import_promises5.mkdir)((0, import_node_path5.dirname)(outPath), { recursive: true });
+      await unlinkQuiet(outPath);
+      await (0, import_promises5.writeFile)(outPath, input.bytes);
+    }
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  if (!((_c = input.bytes) == null ? void 0 : _c.length)) {
+    throw new Error("polishVoiceoverAudio: empty input bytes");
+  }
+  const ffmpegPath = await ensureFfmpegPath();
+  const ext = inputExtForMime(input.mimeType);
+  const inPath = (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-raw-${(0, import_node_crypto4.randomUUID)()}${ext}`);
+  await (0, import_promises5.writeFile)(inPath, input.bytes);
+  await (0, import_promises5.mkdir)((0, import_node_path5.dirname)(outPath), { recursive: true });
+  await unlinkQuiet(outPath);
+  const args = [
+    "-y",
+    "-i",
+    inPath,
+    "-af",
+    filter,
+    "-ar",
+    "44100",
+    "-codec:a",
+    "libmp3lame",
+    "-b:a",
+    "192k",
+    outPath
+  ];
+  const run = (0, import_node_child_process3.spawnSync)(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    args,
+    { encoding: "utf8" }
+  );
+  await unlinkQuiet(inPath);
+  if (run.status !== 0) {
+    console.warn(
+      "[hskrg/social] voiceover polish failed; using raw TTS:",
+      (run.stderr || run.stdout || "").slice(-400)
+    );
+    await (0, import_promises5.writeFile)(outPath, input.bytes);
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  const bytes = await (0, import_promises5.readFile)(outPath);
+  if (!bytes.length) {
+    await (0, import_promises5.writeFile)(outPath, input.bytes);
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  return { bytes, path: outPath, mimeType: "audio/mpeg", polished: true, filter };
+}
+
+// src/video/tts.ts
+var import_meta = {};
+var DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
+var DEFAULT_SOCIAL_VOICE_RATE = "+8%";
+var DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
+var ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
+var ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
+var ROB_LOCAL_VOICE_ID = "local:rob_clone";
+function resolveEdgeVoice(input) {
+  const fromEnv = (process.env.SOCIAL_TTS_VOICE || "").trim();
+  return (input || fromEnv || DEFAULT_SOCIAL_VOICE).trim() || DEFAULT_SOCIAL_VOICE;
+}
+function mimeForPath(path2) {
+  const lower = path2.toLowerCase();
+  if (lower.endsWith(".m4a") || lower.endsWith(".mp4")) return "audio/mp4";
+  if (lower.endsWith(".wav")) return "audio/wav";
+  return "audio/mpeg";
+}
+function packageRootCandidates() {
+  const out = [];
+  try {
+    const here = (0, import_node_path7.dirname)((0, import_node_url.fileURLToPath)(import_meta.url));
+    out.push((0, import_node_path7.join)(here, ".."), (0, import_node_path7.join)(here, "../.."));
+  } catch (e) {
+  }
+  try {
+    const cjsDir = typeof __dirname !== "undefined" ? __dirname : "";
+    if (cjsDir) out.push((0, import_node_path7.join)(cjsDir, ".."), (0, import_node_path7.join)(cjsDir, "../.."));
+  } catch (e) {
+  }
+  try {
+    const req = (0, import_node_module4.createRequire)(
+      typeof __filename !== "undefined" ? __filename : (0, import_node_path7.join)(process.cwd(), "package.json")
+    );
+    out.push((0, import_node_path7.dirname)(req.resolve("@hskrg/social/package.json")));
+  } catch (e) {
+  }
+  return [...new Set(out)];
+}
+function resolveArchiveVoiceoverCandidates(explicit) {
+  const home = (0, import_node_os5.homedir)();
+  const cwd = process.cwd();
+  const envFile = (process.env.SOCIAL_VOICEOVER_FILE || "").trim();
+  const useBundled = (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim() === "1" || (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim().toLowerCase() === "true";
+  const names = [ROB_ARCHIVE_VOICE_FILENAME, "voice_preview_bobby_g_cwn_clone.mp3"];
+  const dirs = useBundled ? [
+    ...packageRootCandidates().map((root) => (0, import_node_path7.join)(root, "assets", "voices")),
+    (0, import_node_path7.join)(cwd, "vendor", "@hskrg", "social", "assets", "voices"),
+    (0, import_node_path7.join)(cwd, "assets", "voices"),
+    (0, import_node_path7.join)(home, "hskrg-voice-archive", "previews"),
+    (0, import_node_path7.join)(home, "pavilion", "promo-videos", "voices", "elevenlabs-archive", "previews")
+  ] : [];
+  const fromDirs = dirs.flatMap((dir) => names.map((n) => (0, import_node_path7.join)(dir, n)));
+  return [...new Set([explicit == null ? void 0 : explicit.trim(), envFile, ...fromDirs].filter(Boolean))];
+}
+async function firstReadable(paths) {
+  for (const p of paths) {
+    try {
+      await (0, import_promises6.access)(p, import_node_fs3.constants.R_OK);
+      return p;
+    } catch (e) {
+    }
+  }
+  return null;
+}
+async function resolveArchiveVoiceoverPath(explicit) {
+  return firstReadable(resolveArchiveVoiceoverCandidates(explicit));
+}
+function uniqueVoiceoverOutPath(text) {
+  const hash = (0, import_node_crypto5.createHash)("sha1").update(text || "").update((0, import_node_crypto5.randomUUID)()).digest("hex").slice(0, 12);
+  return (0, import_node_path7.join)((0, import_node_os5.tmpdir)(), `hskrg-social-vo-${hash}.mp3`);
+}
+async function loadArchiveVoiceover(outPath, explicit) {
+  const src = await resolveArchiveVoiceoverPath(explicit);
+  if (!src) return null;
+  const bytes = await (0, import_promises6.readFile)(src);
+  if (!bytes.length) return null;
+  await (0, import_promises6.mkdir)((0, import_node_path7.dirname)(outPath), { recursive: true });
+  await (0, import_promises6.writeFile)(outPath, bytes);
+  return {
+    bytes,
+    path: outPath,
+    mimeType: mimeForPath(src),
+    voice: ROB_ARCHIVE_VOICE_ID,
+    rate: "0%",
+    pitch: "+0Hz",
+    provider: "archive"
+  };
+}
+async function synthesizeEdge(text, voice, rate, pitch, volume, outPath) {
+  var _a;
+  await (0, import_promises6.mkdir)((0, import_node_path7.dirname)(outPath), { recursive: true });
+  await (0, import_promises6.unlink)(outPath).catch(() => void 0);
+  try {
+    const ssml = buildEdgeVoiceoverSsml({ text, voice, rate, pitch, volume });
+    return await synthesizeEdgeSsml(ssml, outPath);
+  } catch (ssmlErr) {
+    console.warn(
+      "[hskrg/social] Edge SSML speaker failed; falling back to node-edge-tts:",
+      ssmlErr instanceof Error ? ssmlErr.message : ssmlErr
+    );
+  }
+  let EdgeTTS;
+  try {
+    const mod = await import("node-edge-tts");
+    EdgeTTS = mod.EdgeTTS || ((_a = mod.default) == null ? void 0 : _a.EdgeTTS);
+    if (!EdgeTTS) throw new Error("EdgeTTS export missing");
+  } catch (err) {
+    throw new Error(
+      `node-edge-tts is required for voiceover. Install it as a peer of @hskrg/social. ${err instanceof Error ? err.message : ""}`.trim()
+    );
+  }
+  await (0, import_promises6.unlink)(outPath).catch(() => void 0);
+  const tts = new EdgeTTS({
+    voice,
+    lang: voice.slice(0, 5) || "en-US",
+    rate,
+    pitch,
+    volume
+  });
+  await tts.ttsPromise(text, outPath);
+  const bytes = await (0, import_promises6.readFile)(outPath);
+  if (!bytes.length) {
+    throw new Error("edge-tts returned an empty audio file");
+  }
+  return bytes;
+}
+function wantsArchive(input) {
+  var _a;
+  if (input.forceEdge || input.skipLocalClone || input.skipPlatform) return false;
+  if ((process.env.SOCIAL_TTS_FORCE_EDGE || "").trim() === "1") return false;
+  if ((process.env.SOCIAL_TTS_FORCE_EDGE || "").trim().toLowerCase() === "true") return false;
+  if ((_a = input.voiceoverFile) == null ? void 0 : _a.trim()) return true;
+  if ((process.env.SOCIAL_VOICEOVER_FILE || "").trim()) return true;
+  const use = (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim();
+  return use === "1" || use.toLowerCase() === "true";
+}
+function localTtsBaseUrl() {
+  return (process.env.SOCIAL_LOCAL_TTS_URL || process.env.ROB_TTS_URL || "").trim().replace(/\/$/, "");
+}
+async function fetchLocalCloneBytes(text) {
+  const base = localTtsBaseUrl();
+  if (!base) return null;
+  const token = (process.env.SOCIAL_LOCAL_TTS_TOKEN || process.env.ROB_TTS_TOKEN || "").trim();
+  const headers = { "Content-Type": "application/json", Accept: "audio/mpeg" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res;
+  try {
+    res = await fetch(`${base}/v1/tts`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(18e4)
+    });
+  } catch (err) {
+    console.warn(
+      "[hskrg/social] local Rob TTS unreachable; falling back:",
+      err instanceof Error ? err.message : err
+    );
+    return null;
+  }
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 200);
+    console.warn(`[hskrg/social] local Rob TTS ${res.status}: ${detail || res.statusText}`);
+    return null;
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes.length) {
+    console.warn("[hskrg/social] local Rob TTS returned empty audio");
+    return null;
+  }
+  return bytes;
+}
+async function concatPhrasesWithSilence(parts, outPath) {
+  if (!parts.length) return null;
+  if (parts.length === 1 && parts[0].pauseAfterMs <= 0) return parts[0].bytes;
+  const ffmpegPath = await ensureFfmpegPath();
+  const work = (0, import_node_path7.join)((0, import_node_os5.tmpdir)(), `hskrg-vo-pause-${(0, import_node_crypto5.randomUUID)()}`);
+  await (0, import_promises6.mkdir)(work, { recursive: true });
+  const listPath = (0, import_node_path7.join)(work, "list.txt");
+  const lines = [];
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      const phrasePath = (0, import_node_path7.join)(work, `p${i}.mp3`);
+      await (0, import_promises6.writeFile)(phrasePath, parts[i].bytes);
+      lines.push(`file '${phrasePath.replace(/'/g, "'\\''")}'`);
+      const pauseMs = parts[i].pauseAfterMs;
+      if (pauseMs > 0 && i < parts.length - 1) {
+        const silencePath = (0, import_node_path7.join)(work, `s${i}.mp3`);
+        const dur = (pauseMs / 1e3).toFixed(3);
+        const silence = (0, import_node_child_process4.spawnSync)(
+          /*turbopackIgnore: true*/
+          ffmpegPath,
+          [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            `anullsrc=r=44100:cl=mono`,
+            "-t",
+            dur,
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            silencePath
+          ],
+          { encoding: "utf8" }
+        );
+        if (silence.status !== 0) {
+          console.warn("[hskrg/social] pause silence gen failed:", (silence.stderr || "").slice(-200));
+          continue;
+        }
+        lines.push(`file '${silencePath.replace(/'/g, "'\\''")}'`);
+      }
+    }
+    await (0, import_promises6.writeFile)(listPath, `${lines.join("\n")}
+`);
+    await (0, import_promises6.unlink)(outPath).catch(() => void 0);
+    const concat = (0, import_node_child_process4.spawnSync)(
+      /*turbopackIgnore: true*/
+      ffmpegPath,
+      ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", outPath],
+      { encoding: "utf8" }
+    );
+    if (concat.status !== 0) {
+      console.warn("[hskrg/social] pause concat failed:", (concat.stderr || "").slice(-300));
+      return null;
+    }
+    return await (0, import_promises6.readFile)(outPath);
+  } finally {
+    for (const name of ["list.txt", ...parts.map((_, i) => `p${i}.mp3`), ...parts.map((_, i) => `s${i}.mp3`)]) {
+      await (0, import_promises6.unlink)((0, import_node_path7.join)(work, name)).catch(() => void 0);
+    }
+  }
+}
+async function synthesizePlatform(text, outPath, opts) {
+  if (!hskrgPlatformTtsConfigured()) return null;
+  const { assertProviderSpend: assertProviderSpend2, elevenLabsEstimateUsd: elevenLabsEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+  await assertProviderSpend2("elevenlabs", elevenLabsEstimateUsd2(text.length));
+  try {
+    const result = await synthesizeViaHskrgPlatform({
+      text,
+      voiceId: opts == null ? void 0 : opts.voiceId,
+      product: opts == null ? void 0 : opts.product,
+      workspace: opts == null ? void 0 : opts.workspace,
+      postId: opts == null ? void 0 : opts.postId,
+      allowedVoiceIds: opts == null ? void 0 : opts.allowedVoiceIds
+    });
+    if (!(result == null ? void 0 : result.bytes.length)) throw new Error("HSKRG platform TTS returned empty audio");
+    await (0, import_promises6.mkdir)((0, import_node_path7.dirname)(outPath), { recursive: true });
+    await (0, import_promises6.unlink)(outPath).catch(() => void 0);
+    await (0, import_promises6.writeFile)(outPath, result.bytes);
+    return {
+      bytes: result.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      voice: storedPlatformVoiceId(result.voiceId || HSKRG_PLATFORM_TTS_VOICE_ID, opts == null ? void 0 : opts.allowedVoiceIds),
+      rate: "0%",
+      pitch: "+0Hz",
+      provider: "platform"
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[hskrg/social] platform TTS", {
+      product: (opts == null ? void 0 : opts.product) || "",
+      workspace: (opts == null ? void 0 : opts.workspace) || "",
+      postId: (opts == null ? void 0 : opts.postId) || "",
+      error: message.slice(0, 500)
+    });
+    throw err instanceof Error ? err : new Error(message);
+  }
+}
+async function synthesizeLocalClone(text, outPath) {
+  if (!localTtsBaseUrl()) return null;
+  const phrases = splitVoiceoverPhrases(text);
+  const usePhrases = phrases.length > 1;
+  let bytes = null;
+  if (usePhrases) {
+    const parts = [];
+    for (const phrase of phrases) {
+      const chunk = await fetchLocalCloneBytes(phrase.text);
+      if (!(chunk == null ? void 0 : chunk.length)) {
+        parts.length = 0;
+        break;
+      }
+      parts.push({ bytes: chunk, pauseAfterMs: phrase.pauseAfterMs });
+    }
+    if (parts.length === phrases.length) {
+      bytes = await concatPhrasesWithSilence(parts, outPath);
+    }
+  }
+  if (!(bytes == null ? void 0 : bytes.length)) {
+    bytes = await fetchLocalCloneBytes(text);
+    if (!(bytes == null ? void 0 : bytes.length)) return null;
+    await (0, import_promises6.mkdir)((0, import_node_path7.dirname)(outPath), { recursive: true });
+    await (0, import_promises6.unlink)(outPath).catch(() => void 0);
+    await (0, import_promises6.writeFile)(outPath, bytes);
+  }
+  return {
+    bytes,
+    path: outPath,
+    mimeType: "audio/mpeg",
+    voice: ROB_LOCAL_VOICE_ID,
+    rate: "0%",
+    pitch: "+0Hz",
+    provider: "local"
+  };
+}
+async function synthesizeVoiceover(input) {
+  var _a, _b;
+  const text = (input.text || "").trim();
+  const rate = (input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE).trim() || DEFAULT_SOCIAL_VOICE_RATE;
+  const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
+  const volume = (input.volume || "default").trim() || "default";
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || uniqueVoiceoverOutPath(text);
+  if (wantsArchive(input)) {
+    const archived = await loadArchiveVoiceover(outPath, input.voiceoverFile);
+    if (archived) return archived;
+    if (!text) {
+      throw new Error(
+        `Archive voiceover file not found (SOCIAL_VOICEOVER_FILE / voiceoverFile / SOCIAL_TTS_USE_ARCHIVE).`
+      );
+    }
+  }
+  if (!text) throw new Error("voiceover text is required");
+  const forceEdge = Boolean(input.forceEdge) || (process.env.SOCIAL_TTS_FORCE_EDGE || "").trim() === "1" || (process.env.SOCIAL_TTS_FORCE_EDGE || "").trim().toLowerCase() === "true";
+  let raw = null;
+  if (!forceEdge && !input.skipPlatform) {
+    raw = await synthesizePlatform(text, outPath, {
+      voiceId: input.elevenLabsVoiceId,
+      product: input.product,
+      workspace: input.workspace,
+      postId: input.postId,
+      allowedVoiceIds: input.allowedVoiceIds
+    });
+  }
+  if (!raw && !forceEdge && !input.skipLocalClone && !input.skipPlatform) {
+    raw = await synthesizeLocalClone(text, outPath);
+  }
+  if (!raw) {
+    const allowEdge = (process.env.SOCIAL_TTS_ALLOW_EDGE || "").trim() === "1" || (process.env.SOCIAL_TTS_ALLOW_EDGE || "").trim().toLowerCase() === "true" || Boolean(input.forceEdge);
+    if (!allowEdge && !input.skipPlatform) {
+      throw new Error(
+        "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+      );
+    }
+    const voice2 = resolveEdgeVoice(input.voice);
+    const bytes = await synthesizeEdge(text, voice2, rate, pitch, volume, outPath);
+    raw = { bytes, path: outPath, mimeType: "audio/mpeg", voice: voice2, rate, pitch, provider: "edge" };
+  }
+  const polished = await polishVoiceoverAudio({
+    bytes: raw.bytes,
+    outPath,
+    mimeType: raw.mimeType === "audio/wav" ? "audio/wav" : "audio/mpeg"
+  });
+  const brandPath = !forceEdge && !input.skipPlatform;
+  if (brandPath && raw.provider !== "platform" && raw.provider !== "archive") {
+    throw new Error(
+      "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+    );
+  }
+  const allowed = /* @__PURE__ */ new Set([ROB_HSKRG_VOICE_ID, ...((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean)]);
+  const voice = raw.provider === "platform" ? storedPlatformVoiceId(raw.voice, input.allowedVoiceIds) : raw.voice;
+  if (!voice.trim() || brandPath && raw.provider === "platform" && !allowed.has(voice)) {
+    throw new Error(
+      "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+    );
+  }
+  return __spreadProps(__spreadValues({}, raw), {
+    bytes: polished.bytes,
+    path: polished.path,
+    mimeType: polished.mimeType,
+    voice,
+    rate: raw.provider === "edge" ? rate : "+8%",
+    polished: polished.polished
+  });
+}
+
+// src/video/render.ts
+init_cta();
+
+// ../contracts/dist/chunk-N3ETBM74.js
+var __defProp2 = Object.defineProperty;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues2 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
+    }
+  return a;
+};
+
+// ../contracts/dist/index.js
+var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY.catalog,
+      PROGRAM_MODULE_CAPABILITY.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
+  }
+};
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_GROUPS = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL = MODULE_PRODUCTS;
+var PAVILION = ["pavilion"];
+var PAVILION_BR = ["pavilion", "businessrocket"];
+var BR = ["businessrocket"];
+var AF = ["auraflux"];
+var MODULE_DEFINITIONS = [
+  ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+];
+function defaultSurfaces(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG = MODULE_DEFINITIONS.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO = {
+  id: "pavilion-demo",
+  label: "Pavilion demo (Riverside)",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("businessrocket") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("auraflux") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS = [
+  MODULE_PRESET_CEDAR_GROVE,
+  MODULE_PRESET_FIELDLANE
+];
+var FLIPPA_MARKETPLACE_PRESETS = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE,
+  MODULE_PRESET_FLIPPA_TRADES_OS,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP,
+  MODULE_PRESET_FLIPPA_PROGRAMS,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER,
+  MODULE_PRESET_FLIPPA_RETAIL,
+  MODULE_PRESET_FLIPPA_FUNDRAISING,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL
+];
+var MODULE_PRESETS = [
+  MODULE_PRESET_PAVILION_DEMO,
+  MODULE_PRESET_PAVILION_CUSTOMER,
+  MODULE_PRESET_DEDICATED_SCHOOL,
+  MODULE_PRESET_BR_STARTER,
+  MODULE_PRESET_AF_STARTER,
+  ...FLIPPA_MARKETPLACE_PRESETS,
+  ...LISTING_BASELINE_PRESETS
+];
+var productSet = new Set(MODULE_PRODUCTS);
+var moduleSet = new Set(PRODUCT_MODULE_IDS);
+var groupSet = new Set(MODULE_GROUPS);
+var GSC_STALE_DAYS = 4;
+var GA4_STALE_DAYS = 2;
+var ADS_STALE_DAYS = 2;
+function def(label, unit, direction, desk, source, staleDays, window) {
+  return { label, unit, direction, desk, source, staleDays, window };
+}
+var KPI_METRICS = {
+  "seo.health_open": def("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS, "snapshot"),
+  "seo.organic_clicks": def("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_impressions": def("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_sessions": def("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.posts_published": def("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "outbound.replies": def("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS = {
+  "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.users_week7": def("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.avg_engagement_sec": def("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.engagement_rate": def("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.scroll90_pct": def("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.cta_clicks": def("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.conversions": def("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.gsc_clicks": def("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_impressions": def("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_avg_position": def("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.posts_published_day": def("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.clicks": def("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversions": def("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.impressions": def("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.daily_budget": def("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.pacing_pct": def("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.ctr": def("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpc": def("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpm": def("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_rate": def("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpa": def("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_value": def("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.roas": def("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.frequency": def("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.reach": def("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.spend_week7": def("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.clicks_week7": def("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.conversions_week7": def("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.meta_spend_week7": def("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_clicks_week7": def("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_leads_week7": def("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "nurture.sends_day": def("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_unique_week7": def("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_engagements_week7": def("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_views_prior": def("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_unique_prior": def("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_engagements_prior": def("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_reach_week7": def("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_reach_prior": def("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_media": def("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_engagement": def("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "social_desk.scheduled": def("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+};
+var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
+var METRIC_IDS = Object.keys(METRICS);
+var BANNED_MARKETING_PHRASES = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
+var BR_DEMO_URL = "https://homeservicesportal.com";
+var PAV_DEMO_URL = "https://communityboardhq.com";
+var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
+var PAV_DEMO_LINE = `Here's an example of what your new website could look like: ${PAV_DEMO_URL}`;
+var BR_COLD_BODY = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+
+Reply yes to this email and I will open your free seat this week. No links to click.`;
+var AF_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+
+Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OUTBOUND_COLD_STARTERS = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-peaks-trial",
+      label: "Free 30-day Peaks seat (design partner)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY
+        },
+        {
+          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+
+Reply yes and I will turn it on. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE = `Hey {{first_name|there}},
+
+I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
+var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES = [
+  ...NOVA_PROSPECT_COUNTIES,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var ENTERPRISE_ROLES = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  }
+});
+
+// src/ai/openai.ts
+var OPENAI = "https://api.openai.com/v1";
+var AI_TIMEOUT_MS = 45e3;
+function aiFetch(cfg) {
+  if (cfg.fetch) return cfg.fetch;
+  return (input, init) => {
+    var _a;
+    return fetch(input, __spreadProps(__spreadValues({}, init), { signal: (_a = init == null ? void 0 : init.signal) != null ? _a : AbortSignal.timeout(AI_TIMEOUT_MS) }));
+  };
+}
+
+// src/ai/writer.ts
+init_cta();
+var SHAPE_BASE = `{"hook":"","body":"","cta":"","link":"","visual":{"type":"image","aspectRatio":"1:1","concept":"","overlayText":"","imagePrompt":"","videoPrompt":"","storyboard":{"hookVisual":"","bodyVisual":"","captions":"","voiceover":"","beats":{"scenes":[{"duration":3.2,"source":"canva_asset","assetId":"","cameraMotion":"zoom-in","transitionIn":"fade"}]}}},"hashtags":["#a","#b","#c"]}`;
+var SHAPE_NO_TAGS = SHAPE_BASE.replace('["#a","#b","#c"]', "[]");
+var dashless = (s) => typeof s === "string" ? s.replace(/\s*[\u2013\u2014]\s*/g, ", ").trim() : "";
+async function expandLongFormVoiceover(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Start your trial today";
+  const system = [
+    "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    "voiceover: 140 to 220 words, spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.",
+    `The FINAL sentence must be exactly this spoken CTA: "${spokenCta}!" Do not paraphrase it.`,
+    "Use contractions and plain talk. No corporate filler. No invented stats, prices, or guarantees.",
+    "Keep every real fact from CURRENT VOICEOVER. Add only natural elaboration, not new claims.",
+    "captions: 10 to 20 words for on-screen lower third, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; expand to 140 to 220):
+${voiceover}`,
+    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.55,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to expand the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < 130) {
+    return {
+      ok: false,
+      error: `Expanded voiceover was still too short (${voWords} words; need 140 to 220).`
+    };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 96)) || syncedVo.slice(0, 96),
+    model
+  };
+}
+
+// src/video/render.ts
+var import_promises8 = require("fs/promises");
+var import_node_os7 = require("os");
+var import_node_path9 = require("path");
+var import_node_crypto7 = require("crypto");
+
+// src/video/cover-frame.ts
+var import_node_child_process5 = require("child_process");
+var import_promises7 = require("fs/promises");
+var import_node_os6 = require("os");
+var import_node_path8 = require("path");
+var COVER_SIZES = {
+  "youtube-long": { width: 1920, height: 1080 },
+  "youtube-short": { width: 1080, height: 1920 },
+  "instagram-reel": { width: 1080, height: 1920 }
+};
+function coverTargetFor(channel, format) {
+  if (channel === "youtube") return format === "short" ? "youtube-short" : "youtube-long";
+  if (channel === "instagram" && format === "reel") return "instagram-reel";
+  return null;
+}
+function coverFrameArgs(input, out, target, atSeconds) {
+  const { width, height } = COVER_SIZES[target];
+  return [
+    "-y",
+    "-ss",
+    String(Math.max(0, atSeconds)),
+    "-i",
+    input,
+    "-frames:v",
+    "1",
+    "-vf",
+    scaleCropFilter(width, height),
+    "-q:v",
+    "3",
+    out
+  ];
+}
+async function extractCoverFrame(video, target, atSeconds = 1) {
+  const ffmpeg = await ensureFfmpegPath();
+  const dir = await (0, import_promises7.mkdtemp)((0, import_node_path8.join)((0, import_node_os6.tmpdir)(), "cover-"));
+  try {
+    const src = (0, import_node_path8.join)(dir, "in.mp4");
+    const out = (0, import_node_path8.join)(dir, "cover.jpg");
+    await (0, import_promises7.writeFile)(src, video);
+    const run = (0, import_node_child_process5.spawnSync)(
+      /*turbopackIgnore: true*/
+      ffmpeg,
+      coverFrameArgs(src, out, target, atSeconds),
+      { encoding: "utf8" }
+    );
+    if (run.status !== 0) throw new Error(`Cover frame extraction failed: ${(run.stderr || "").slice(-200)}`);
+    return __spreadValues({ bytes: await (0, import_promises7.readFile)(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+  } finally {
+    await (0, import_promises7.rm)(dir, { recursive: true, force: true });
+  }
+}
+
+// src/video/title-card.ts
+var TITLE_CARD_CANONICAL = { width: 1080, height: 1920 };
+var AVG_CHAR = 0.62;
+var LINE_HEIGHT = 1.2;
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "to",
+  "of",
+  "for",
+  "your",
+  "you",
+  "in",
+  "on",
+  "with",
+  "this",
+  "that",
+  "is",
+  "are",
+  "be"
+]);
+function titleCardSafeZone(width, height) {
+  const sx = width / TITLE_CARD_CANONICAL.width;
+  const sy = height / TITLE_CARD_CANONICAL.height;
+  const left = Math.round(90 * sx);
+  const right = Math.round(180 * sx);
+  const top = Math.round(220 * sy);
+  const bottom = Math.round(420 * sy);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(1, width - left - right),
+    height: Math.max(1, height - top - bottom)
+  };
+}
+function measureTitleLine(text, fontSize) {
+  return Math.ceil(String(text || "").length * fontSize * AVG_CHAR);
+}
+function wrapWords(text, maxWidth, fontSize) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const trial = `${line} ${words[i]}`;
+    if (measureTitleLine(trial, fontSize) <= maxWidth) {
+      line = trial;
+    } else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+function significantWords(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+function normalize(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function headlineIsGroundedInPost(headline, corpus) {
+  const words = significantWords(headline);
+  if (!words.length) return false;
+  const hay = new Set(normalize(corpus).split(/[^a-z0-9]+/).filter(Boolean));
+  const hits = words.filter((w) => hay.has(w) || hay.has(`${w}s`) || hay.has(w.replace(/s$/, "")));
+  return hits.length >= Math.max(1, Math.ceil(words.length * 0.5));
+}
+function firstClause(text) {
+  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  const clause = cleaned.split(/[.?!\n]/)[0] || cleaned;
+  const words = clause.split(" ").filter(Boolean);
+  if (words.length <= 10) return words.join(" ");
+  const cut = words.slice(0, 8);
+  const filler = /* @__PURE__ */ new Set(["in", "on", "at", "to", "of", "for", "with", "and", "or", "the", "a", "an", "your", "our", "by", "from", "that", "not", "should", "can", "is", "are", "be"]);
+  while (cut.length > 3 && filler.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
+  return cut.join(" ").replace(/[,;:]+$/, "");
+}
+function toTitleCaseHeadline(text) {
+  const small = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "to", "of", "for", "in", "on", "with"]);
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  return words.map((word, i) => {
+    const lower = word.toLowerCase();
+    if (i > 0 && i < words.length - 1 && small.has(lower)) return lower;
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join(" ");
+}
+function headlineFromPost(input) {
+  const overlay = String(input.overlayText || "").replace(/\s+/g, " ").trim();
+  const hook = String(input.hook || "").replace(/\s+/g, " ").trim();
+  const caption = String(input.caption || "").replace(/\s+/g, " ").trim();
+  const title = String(input.title || "").replace(/\s+/g, " ").trim();
+  const body = String(input.body || "").replace(/\s+/g, " ").trim();
+  const corpus = (hook || title ? [hook, title] : [caption, body]).filter(Boolean).join(" ");
+  if (overlay && headlineIsGroundedInPost(overlay, corpus)) {
+    return toTitleCaseHeadline(overlay);
+  }
+  if (hook) return toTitleCaseHeadline(firstClause(hook));
+  if (title) return toTitleCaseHeadline(firstClause(title));
+  if (caption) return toTitleCaseHeadline(firstClause(caption));
+  if (body) return toTitleCaseHeadline(firstClause(body));
+  return "";
+}
+function layoutTitleCard(headline, width, height) {
+  const safe = titleCardSafeZone(width, height);
+  const text = String(headline || "").replace(/\s+/g, " ").trim();
+  const start = Math.round(96 * (width / TITLE_CARD_CANONICAL.width));
+  const minFont = Math.max(22, Math.round(36 * (width / TITLE_CARD_CANONICAL.width)));
+  let fontSize = Math.min(start, Math.max(minFont, Math.round(safe.height / 3.5)));
+  let lines = [];
+  let blockWidth = 0;
+  let blockHeight = 0;
+  let overflow = true;
+  if (!text) {
+    return {
+      headline: "",
+      width,
+      height,
+      fontSize: minFont,
+      lines: [],
+      blockWidth: 0,
+      blockHeight: 0,
+      safe,
+      overflow: true
+    };
+  }
+  while (fontSize >= minFont) {
+    lines = wrapWords(text, safe.width, fontSize);
+    blockWidth = Math.max(0, ...lines.map((line) => measureTitleLine(line, fontSize)));
+    blockHeight = Math.ceil(lines.length * fontSize * LINE_HEIGHT);
+    const tooManyLines = lines.length > 5;
+    if (!tooManyLines && blockWidth <= safe.width && blockHeight <= safe.height) {
+      overflow = false;
+      break;
+    }
+    if (fontSize === minFont) break;
+    fontSize = Math.max(minFont, fontSize - 2);
+  }
+  return { headline: text, width, height, fontSize, lines, blockWidth, blockHeight, safe, overflow };
+}
+function titleCardOverflows(layout) {
+  if (!layout.headline || !layout.lines.length) return true;
+  return layout.overflow;
+}
+function escapeXml(text) {
+  return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function titleCardSvg(layout, opts) {
+  const bg = (opts == null ? void 0 : opts.background) || "#0b1f33";
+  const color = (opts == null ? void 0 : opts.color) || "#ffffff";
+  const { width, height, fontSize, lines, safe, blockHeight } = layout;
+  const id = String((opts == null ? void 0 : opts.postId) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12);
+  const marker = id ? `<text x="8" y="${height - 8}" font-family="DejaVu Sans, sans-serif" font-size="8" fill="${color}" fill-opacity="0.04">${id}</text>` : "";
+  const startY = safe.y + Math.max(0, (safe.height - blockHeight) / 2) + fontSize;
+  const texts = lines.map((line, i) => {
+    const y = startY + i * fontSize * LINE_HEIGHT;
+    return `<text x="${safe.x + safe.width / 2}" y="${y}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="${fontSize}" fill="${color}">${escapeXml(line)}</text>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${bg}"/>${texts}${marker}</svg>`;
+}
+var interFontPath = null;
+async function interFontFile() {
+  if (!interFontPath) {
+    interFontPath = (async () => {
+      const { loadInter: loadInter2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
+      const buf = await loadInter2();
+      if (!buf) return null;
+      const { writeFile: writeFile7 } = await import("fs/promises");
+      const { join: join9 } = await import("path");
+      const { tmpdir: tmpdir8 } = await import("os");
+      const path2 = join9(tmpdir8(), "hskrg-inter-700.ttf");
+      await writeFile7(path2, Buffer.from(buf));
+      return path2;
+    })().catch(() => null);
+  }
+  return interFontPath;
+}
+async function renderTitleCardPng(layout, opts) {
+  const { renderTextCardPng: renderTextCardPng2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
+  const viaSatori = await renderTextCardPng2({
+    width: layout.width,
+    height: layout.height,
+    lines: layout.lines,
+    fontSize: layout.fontSize,
+    lineHeight: LINE_HEIGHT,
+    safe: layout.safe,
+    background: (opts == null ? void 0 : opts.background) || "#0b1f33",
+    color: (opts == null ? void 0 : opts.color) || "#ffffff"
+  }).catch(() => null);
+  if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
+  const { Resvg: Resvg2 } = await import("@resvg/resvg-js");
+  const svg = titleCardSvg(layout, opts);
+  const fontFile = await interFontFile();
+  const resvg = new Resvg2(svg, {
+    fitTo: { mode: "width", value: layout.width },
+    font: fontFile ? { fontFiles: [fontFile], defaultFontFamily: "Inter", sansSerifFamily: "Inter", loadSystemFonts: false } : void 0
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+
+// src/pavilion-marketing-ban.ts
+var PAVILION_MARKETING_BANNED_TERMS = [
+  "Stone Hill",
+  "SHMS",
+  "shmspto.org",
+  "shmspto",
+  "Spring Hill",
+  "Panthers",
+  "The Cove",
+  "Bank of America",
+  "Riverside",
+  "The Perch",
+  "Fairhaven",
+  "Cove Digital Card"
+];
+var ESCAPE = /[.*+?^${}()|[\]\\]/g;
+function termPattern(term) {
+  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
+}
+var PAVILION_MARKETING_BANNED_RE = new RegExp(
+  PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
+  "i"
+);
+var PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
+var PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
+var PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
+function findBannedPavilionMarketingTerms(text) {
+  const raw = String(text || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
+  if (!raw.trim()) return [];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
+  if (demo) {
+    seen.add("riverside");
+    hits.push({ term: "Riverside", excerpt: demo[0] });
+  }
+  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
+  if (internal) {
+    seen.add("shms");
+    hits.push({ term: "SHMS", excerpt: internal[0] });
+  }
+  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
+    const re = new RegExp(termPattern(term), "ig");
+    const match = re.exec(raw);
+    if (!match) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = Math.max(0, match.index - 24);
+    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
+    hits.push({ term, excerpt });
+  }
+  return hits;
+}
+function isPavilionDemoTenantHost(urlOrHost) {
+  const raw = String(urlOrHost || "").trim().toLowerCase();
+  if (!raw) return false;
+  try {
+    const host = raw.includes("://") ? new URL(raw).hostname : raw.split("/")[0];
+    return host === "demo.onpavilion.com";
+  } catch (e) {
+    return /(?:^|\.)demo\.onpavilion\.com(?:[:/]|$)/i.test(raw);
+  }
+}
+
+// src/video/pre-render-validate.ts
+var ALWAYS_BANNED_EVEN_ON_DEMO = /stone\s*hill|\bshms\b|shmspto|spring\s*hill|\bpanthers\b|bank of america|fairhaven|the\s+perch|cove digital card|\bthe cove\b/i;
+var BR_BANNED_SOURCE = /staff-br-|demo-br-staff|sanitized brand staff|transform your website today|fake customers only/i;
+var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff(\/|\b)|staff home/i;
+function sourceHaystack(source) {
+  return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
+}
+function isDemoOnlySource(source) {
+  const hay = sourceHaystack(source);
+  return isPavilionDemoTenantHost(source.url || "") || /demo\.onpavilion\.com/i.test(hay);
+}
+function validateShortsPreRender(input) {
+  const width = input.width || TITLE_CARD_CANONICAL.width;
+  const height = input.height || TITLE_CARD_CANONICAL.height;
+  const headline = headlineFromPost(input.headlineSource);
+  const layout = layoutTitleCard(headline, width, height);
+  const issues = [];
+  if (!headline) {
+    issues.push({
+      code: "empty_headline",
+      message: "This post is missing a headline for the title card."
+    });
+  } else if (titleCardOverflows(layout)) {
+    issues.push({
+      code: "title_overflow",
+      message: `The title card does not fit the ${width}x${height} safe zone: "${headline}".`
+    });
+  }
+  const blobs = [
+    ...input.textBlobs || [],
+    input.headlineSource.overlayText || "",
+    input.headlineSource.hook || "",
+    input.headlineSource.caption || "",
+    input.headlineSource.title || "",
+    input.headlineSource.body || "",
+    ...(input.sources || []).map(sourceHaystack)
+  ];
+  const brand = String(input.brand || "").toLowerCase();
+  const bannedHits = [];
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const blob of blobs) {
+      for (const hit of findBannedPavilionMarketingTerms(blob)) {
+        const demoOk = Boolean(input.demoTenant) && /riverside/i.test(hit.term) && !ALWAYS_BANNED_EVEN_ON_DEMO.test(hit.term);
+        if (demoOk) continue;
+        if (bannedHits.some((existing) => existing.term === hit.term)) continue;
+        bannedHits.push(hit);
+        issues.push({
+          code: "banned_term",
+          term: hit.term,
+          excerpt: hit.excerpt,
+          message: `Banned name "${hit.term}" appears in a source capture or on-screen text.`
+        });
+      }
+    }
+    if (!input.demoTenant) {
+      for (const source of input.sources || []) {
+        if (isDemoOnlySource(source) || /\/gallery\/riverside-/i.test(sourceHaystack(source))) {
+          const already = issues.some((issue) => issue.code === "banned_term" && /riverside|demo/i.test(issue.term || issue.message));
+          if (!already) {
+            issues.push({
+              code: "banned_term",
+              term: "Riverside",
+              message: "Demo-tenant or Riverside captures cannot be used in Pavilion marketing posts."
+            });
+          }
+        }
+      }
+    }
+  }
+  if (brand === "businessrocket" || brand === "br") {
+    for (const blob of blobs) {
+      const m = BR_BANNED_SOURCE.exec(blob);
+      if (m && !bannedHits.some((h2) => h2.term === m[0].toLowerCase())) {
+        bannedHits.push({ term: m[0].toLowerCase(), excerpt: blob.slice(Math.max(0, m.index - 20), m.index + 60) });
+        issues.push({
+          code: "banned_term",
+          term: m[0],
+          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in Business Rocket marketing renders.`
+        });
+      }
+    }
+  }
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const source of input.sources || []) {
+      const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+      if (m && !issues.some((i) => i.term === "Staff UI")) {
+        issues.push({
+          code: "banned_term",
+          term: "Staff UI",
+          message: `Staff screens cannot be used in Pavilion marketing renders (${m[0]}).`
+        });
+      }
+    }
+  }
+  return { ok: issues.length === 0, headline, layout, issues, bannedHits };
+}
+function assertShortsPreRender(input) {
+  const result = validateShortsPreRender(input);
+  if (!result.ok) {
+    const details = result.issues.map((issue) => issue.message).join(" ");
+    throw new Error(`Pre-render validation failed. ${details}`);
+  }
+  return result;
+}
+
+// src/video/poster-frame.ts
+var import_node_crypto6 = require("crypto");
+function posterFrameHash(postId, bytes, source) {
+  return (0, import_node_crypto6.createHash)("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
+}
+function uniquePosterFrame(input) {
+  var _a, _b;
+  const postId = String(input.postId || "").trim();
+  if (!postId) throw new Error("A post id is required for a unique poster frame.");
+  if ((_a = input.titleCard) == null ? void 0 : _a.length) {
+    const bytes2 = Buffer.from(input.titleCard);
+    return { bytes: bytes2, hash: posterFrameHash(postId, bytes2, "title_card"), source: "title_card" };
+  }
+  if (!((_b = input.fallback) == null ? void 0 : _b.length)) {
+    throw new Error("A title card or fallback still is required for the poster frame.");
+  }
+  const bytes = Buffer.from(input.fallback);
+  return {
+    bytes,
+    hash: posterFrameHash(postId, bytes, "post_unique_fallback"),
+    source: "post_unique_fallback"
+  };
+}
+function postersAreUnique(a, b) {
+  return a.hash !== b.hash;
+}
+
+// src/video/render.ts
+function stampRender(renderHash, body) {
+  if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
+  return __spreadProps(__spreadValues({}, body), {
+    aiMeta: {
+      renderHash,
+      videoEndCard: body.endCard,
+      videoCaptionsBurned: body.captions.length > 0,
+      videoWidth: body.width,
+      videoHeight: body.height
+    }
+  });
+}
+function houseVoiceProblem(input) {
+  var _a, _b;
+  if (input.skipPlatform || input.skipLocalClone) return null;
+  const requested = (_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim();
+  const approved = ((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean);
+  if (requested && requested !== ROB_HSKRG_VOICE_ID && !approved.includes(requested)) {
+    return `Render blocked: wrong voice ${requested}. House voice is ${ROB_HSKRG_VOICE_ID}.`;
+  }
+  return null;
+}
+function socialVideoRenderHash(input) {
+  var _a, _b, _c;
+  const d = input.draft;
+  const payload = JSON.stringify({
+    id: input.postId || null,
+    aspect: ((_a = d == null ? void 0 : d.visual) == null ? void 0 : _a.aspectRatio) || "9:16",
+    hook: (d == null ? void 0 : d.hook) || "",
+    body: (d == null ? void 0 : d.body) || "",
+    overlay: ((_b = d == null ? void 0 : d.visual) == null ? void 0 : _b.overlayText) || "",
+    storyboard: ((_c = d == null ? void 0 : d.visual) == null ? void 0 : _c.storyboard) || null,
+    voice: input.voice || "",
+    voiceId: input.elevenLabsVoiceId || "",
+    brand: input.brandName || "",
+    beats: (input.beatScenes || []).map((s) => s.filePath)
+  });
+  return (0, import_node_crypto7.createHash)("sha256").update(payload).digest("hex").slice(0, 16);
+}
+async function renderSocialVideoOnce(input, log = console.log) {
+  const renderHash = socialVideoRenderHash(input);
+  if (input.existingRenderHash && input.existingRenderHash === renderHash) {
+    log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
+    return { skipped: true, reason: "skipped, already rendered", renderHash };
+  }
+  return { skipped: false, renderHash, result: await renderSocialVideo(input) };
+}
+async function renderSocialVideo(input) {
+  var _a;
+  const result = await renderSocialVideoCore(input);
+  const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
+  if (!target) return result;
+  return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
+}
+async function renderSocialVideoCore(input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const draft = input.draft;
+  if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
+  if (draft.visual.type !== "video") {
+    throw new Error(`draft.visual.type must be video (got ${draft.visual.type})`);
+  }
+  const sb = draft.visual.storyboard;
+  if (!sb) throw new Error("draft.visual.storyboard is required");
+  const voiceoverRaw = (sb.voiceover || "").trim();
+  if (!voiceoverRaw) throw new Error("storyboard.voiceover is required");
+  const aspectRatio = draft.visual.aspectRatio || "9:16";
+  const layout = resolveSocialVideoLayout(aspectRatio);
+  const ctaSpoken = videoCtaOverlayText(draft, input.brandName);
+  const ctaEndCard = videoCtaPillText(draft, input.brandName, input.offerUrl);
+  const renderHash = socialVideoRenderHash(input);
+  const voiceProblem = houseVoiceProblem(input);
+  if (voiceProblem) throw new Error(voiceProblem);
+  if (!ctaEndCard.trim() || !ctaSpoken.trim()) {
+    throw new Error("Render blocked: the post has no end card CTA text.");
+  }
+  const sourceRefs = [
+    ...input.sourceRefs || [],
+    ...(input.beatScenes || []).map((scene) => ({ filePath: scene.filePath, filename: scene.sourceLabel }))
+  ];
+  const pre = assertShortsPreRender({
+    headlineSource: {
+      overlayText: draft.visual.overlayText,
+      hook: draft.hook,
+      caption: [draft.body, sb.captions, sb.voiceover].filter(Boolean).join("\n"),
+      body: draft.body
+    },
+    width: layout.id === "9:16" ? 1080 : layout.width,
+    height: layout.id === "9:16" ? 1920 : layout.height,
+    brand: input.product,
+    demoTenant: input.demoTenant,
+    sources: sourceRefs
+  });
+  let titleCard = null;
+  let poster;
+  let beatScenes = input.beatScenes;
+  if (layout.id === "9:16") {
+    const cardLayout = layoutTitleCard(pre.headline, layout.width, layout.height);
+    if (cardLayout.overflow) {
+      throw new Error(`Pre-render validation failed. The title card does not fit the ${layout.width}x${layout.height} safe zone: "${pre.headline}".`);
+    }
+    titleCard = await renderTitleCardPng(cardLayout, { postId: input.postId || pre.headline });
+    poster = uniquePosterFrame({
+      postId: input.postId || pre.headline || "draft",
+      titleCard
+    });
+    if (beatScenes == null ? void 0 : beatScenes.length) {
+      const dir = input.workDir || (0, import_node_path9.join)((0, import_node_os7.tmpdir)(), `title-${(0, import_node_crypto7.randomUUID)().slice(0, 8)}`);
+      await (0, import_promises8.mkdir)(dir, { recursive: true });
+      const titlePath = (0, import_node_path9.join)(dir, "title-card.png");
+      await (0, import_promises8.writeFile)(titlePath, titleCard);
+      beatScenes = [
+        {
+          filePath: titlePath,
+          type: "image",
+          duration: Math.max(2, Math.min(3, layout.hookShare ? 2.5 : 2.5)),
+          transition: "fade",
+          cameraMotion: "zoom-in",
+          fit: "contain"
+        },
+        ...beatScenes
+      ];
+    }
+  }
+  let voiceover = ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
+  let words = voiceover.split(/\s+/).filter(Boolean).length;
+  const keepVo = Boolean(input.preserveVoiceover);
+  if (!keepVo && layout.id === "16:9" && words < 120) {
+    if (!((_a = input.openaiKey) == null ? void 0 : _a.trim())) {
+      throw new Error(
+        `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    const expanded = await expandLongFormVoiceover(
+      { openaiKey: input.openaiKey.trim() },
+      {
+        voiceover,
+        captions: sb.captions,
+        brandName: input.brandName || "Brand",
+        topic: input.topic,
+        offerHint: input.offerUrl || void 0,
+        ctaOverlay: ctaSpoken
+      }
+    );
+    if (!expanded.ok) {
+      throw new Error(
+        `${expanded.error} Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    voiceover = expanded.voiceover;
+    words = voiceover.split(/\s+/).filter(Boolean).length;
+    if (draft.visual.storyboard) {
+      draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), {
+        voiceover,
+        captions: expanded.captions || draft.visual.storyboard.captions
+      });
+    }
+  }
+  if (!keepVo && layout.id === "9:16" && words > 50) {
+    throw new Error(
+      `Short voiceover is too long (${words} words). Need 35 to 42 words for a ~15s Short. Re-run Fill or Regenerate the storyboard, then Generate video again.`
+    );
+  }
+  const captions = "";
+  await ensureFfmpegPath();
+  if ((_b = input.signal) == null ? void 0 : _b.aborted) {
+    throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
+  }
+  const voice = input.voice || DEFAULT_SOCIAL_VOICE;
+  const useBeats = Boolean(beatScenes == null ? void 0 : beatScenes.length);
+  const ttsInput = {
+    text: voiceover,
+    voice,
+    voiceoverFile: input.voiceoverFile,
+    product: input.product,
+    workspace: input.workspace,
+    postId: input.postId,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_c = input.elevenLabsVoiceId) == null ? void 0 : _c.trim()) || ROB_HSKRG_VOICE_ID,
+    skipPlatform: input.skipPlatform,
+    allowedVoiceIds: input.allowedVoiceIds,
+    skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
+    forceEdge: Boolean(input.skipPlatform || input.skipLocalClone),
+    outPath: uniqueVoiceoverOutPath(voiceover)
+  };
+  if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
+    const audio2 = await synthesizeVoiceover(ttsInput);
+    const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
+    const assembled2 = await assembleBeatSheetVideo({
+      scenes: beatScenes,
+      voiceoverMp3: audio2.bytes,
+      captions: "",
+      ctaOverlayText: ctaEndCard,
+      accentColor: input.accentColor,
+      aspectRatio,
+      ctaStill: ((_d = input.stills) == null ? void 0 : _d.bodyStill) || ((_e = input.stills) == null ? void 0 : _e.hookStill) || null,
+      padShortVoiceover: useArchivePad2,
+      workDir: input.workDir,
+      keepWorkDir: input.keepWorkDir,
+      preferXfade: input.preferXfade,
+      preferZoompan: input.preferZoompan,
+      coalesceIdenticalStills: input.coalesceIdenticalStills,
+      signal: input.signal
+    });
+    assertRenderedDurationBand(layout.id, assembled2.durationMs);
+    return stampRender(renderHash, {
+      bytes: assembled2.bytes,
+      mimeType: assembled2.mimeType,
+      width: assembled2.width || layout.width || SOCIAL_VIDEO_WIDTH,
+      height: assembled2.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+      durationMs: assembled2.durationMs,
+      voice: audio2.voice,
+      captions,
+      aspectRatio: layout.id,
+      timeline: assembled2.timeline,
+      endCard: assembled2.timeline.ctaEndSeconds > 0,
+      posterBytes: poster == null ? void 0 : poster.bytes,
+      posterHash: poster == null ? void 0 : poster.hash,
+      headline: pre.headline
+    });
+  }
+  const audioPromise = synthesizeVoiceover(ttsInput);
+  const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
+  const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
+  const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
+  if (!((_f = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _f.length) || !((_g = stills.bodyStill) == null ? void 0 : _g.length)) {
+    throw new Error("hookStill and bodyStill buffers are required");
+  }
+  const assembled = await assembleVerticalVideo({
+    hookStill: titleCard || stills.hookStill,
+    bodyStill: stills.bodyStill,
+    voiceoverMp3: audio.bytes,
+    captions: "",
+    ctaOverlayText: ctaEndCard,
+    accentColor: input.accentColor,
+    offerUrl: input.offerUrl,
+    aspectRatio,
+    padShortVoiceover: useArchivePad,
+    hookSeconds: input.hookSeconds,
+    bodySeconds: input.bodySeconds,
+    workDir: input.workDir,
+    keepWorkDir: input.keepWorkDir,
+    signal: input.signal
+  });
+  assertRenderedDurationBand(layout.id, assembled.durationMs);
+  return stampRender(renderHash, {
+    bytes: assembled.bytes,
+    mimeType: assembled.mimeType,
+    width: assembled.width || layout.width || SOCIAL_VIDEO_WIDTH,
+    height: assembled.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+    durationMs: assembled.durationMs,
+    voice: audio.voice,
+    captions,
+    aspectRatio: layout.id,
+    timeline: assembled.timeline,
+    endCard: assembled.timeline.ctaEndSeconds > 0,
+    posterBytes: poster == null ? void 0 : poster.bytes,
+    posterHash: poster == null ? void 0 : poster.hash,
+    headline: pre.headline
+  });
+}
+
+// src/video/index.ts
+init_video_beats();
+
+// src/video/video-scene-registry.ts
+var AURAFLUX_VIDEO_SCENE_REGISTRY = [
+  {
+    id: "job_wizard",
+    label: "Job Wizard",
+    keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="job-wizard"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
+    ]
+  },
+  {
+    id: "plan_tiers",
+    label: "Plan tiers",
+    keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="plan-tiers"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="plan-tiers"]' },
+      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
+    ]
+  },
+  {
+    id: "defined_portals",
+    label: "Defined portals",
+    keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="portal-select"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="portal-select"]' },
+      { action: "highlight", selector: '[data-video-target="portal-select"]' }
+    ]
+  },
+  {
+    id: "live_streams",
+    label: "Live streams and moments",
+    keywords: /live\s*streams?|\bmoments\b|vods?|stream\s*clips?/i,
+    route: "/library",
+    targetSelector: '[data-video-target="stream-clips"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "highlight", selector: '[data-video-target="stream-clips"]' }
+    ]
+  }
+];
+
+// src/creative-specs.ts
+var MB = 1024 * 1024;
+var GB = 1024 * MB;
+var SHORT_FORM_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.34,
+  left: 0.11,
+  right: 0.28,
+  note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
+};
+var FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
+var GBP_SQUARE_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.125,
+  left: 0.04,
+  right: 0.04,
+  note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
+};
+var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
+var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
+var CREATIVE_PRESETS = [
+  {
+    id: "tiktok-video",
+    label: "TikTok video",
+    channel: "tiktok",
+    formats: ["short", "reel"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
+  },
+  {
+    id: "instagram-reel",
+    label: "Instagram Reel",
+    channel: "instagram",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-video",
+    label: "Instagram Story video",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-image",
+    label: "Instagram Story image",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "image",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["image/jpeg"],
+    caps: { maxBytes: 8 * MB },
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
+  },
+  {
+    id: "instagram-feed",
+    label: "Instagram feed image",
+    channel: "instagram",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1350,
+    aspect: "4:5",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
+    // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
+  },
+  {
+    id: "youtube-short",
+    label: "YouTube Short",
+    channel: "youtube",
+    formats: ["short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxDurationSec: 180 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
+  },
+  {
+    id: "youtube-long",
+    label: "YouTube video",
+    channel: "youtube",
+    formats: ["video", "feed"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
+    // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: {},
+    house: HOUSE_LONG,
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
+  },
+  {
+    id: "youtube-thumbnail",
+    label: "YouTube thumbnail",
+    channel: "youtube",
+    // Selected with `thumbnail: true`, not by format.
+    formats: ["video"],
+    kind: "image",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [
+      { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
+      { width: 1600, height: 900, note: "current 16:9 canvas" }
+    ],
+    // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
+    // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
+    mimes: ["image/jpeg", "image/png"],
+    // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
+    caps: { maxBytes: 2 * MB, minWidth: 640 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
+  },
+  {
+    id: "facebook-feed",
+    label: "Facebook feed image",
+    channel: "facebook",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [
+      { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
+      { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
+    ],
+    // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
+    mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
+    caps: { maxBytes: 10 * MB },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
+  },
+  {
+    id: "linkedin-image",
+    label: "LinkedIn image",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
+    // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
+    mimes: ["image/jpeg", "image/png", "image/gif"],
+    caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
+  },
+  {
+    id: "linkedin-link",
+    label: "LinkedIn link preview",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 627,
+    aspect: "1.91:1",
+    // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minWidth: 200 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
+  },
+  {
+    id: "gbp-photo",
+    label: "Google Business photo",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
+    // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
+    mimes: ["image/jpeg", "image/png"],
+    // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: GBP_SQUARE_SAFE_ZONE,
+    source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
+  },
+  {
+    id: "gbp-photo-4x3",
+    label: "Google Business photo (4:3)",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 900,
+    aspect: "4:3",
+    // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Google Business photos file rules; 4:3 canvas is the default."
+  },
+  // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
+  // empty and verified is false. Fill them in only from the platform's own page.
+  {
+    id: "linkedin-video",
+    label: "LinkedIn video (unverified)",
+    channel: "linkedin",
+    formats: ["video"],
+    kind: "video",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "facebook-reel",
+    label: "Facebook Reel (unverified)",
+    channel: "facebook",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "gbp-video",
+    label: "Google Business video (unverified)",
+    channel: "google_business",
+    formats: ["video"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
+    rendererWired: false,
+    verified: false
+  }
+];
+
+// src/media-conform.ts
+function ffmpegConformFilter(action, t) {
+  const { width: w, height: h2 } = t;
+  if (action === "pad") {
+    return `scale=${w}:${h2}:force_original_aspect_ratio=decrease,pad=${w}:${h2}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`;
+  }
+  if (action === "crop") return `scale=${w}:${h2}:force_original_aspect_ratio=increase,crop=${w}:${h2},setsar=1`;
+  return `scale=${w}:${h2},setsar=1`;
+}
+function ffmpegConformArgs(input, output, action, t) {
+  return [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-i",
+    input,
+    "-vf",
+    ffmpegConformFilter(action, t),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "20",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    output
+  ];
+}
+var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+
+// src/video/conform-video.ts
+async function conformVideo(bytes, action, t, ffmpegPath) {
+  const { mkdtemp: mkdtemp2, readFile: readFile6, rm: rm4, writeFile: writeFile7 } = await import("fs/promises");
+  const { tmpdir: tmpdir8 } = await import("os");
+  const { join: join9 } = await import("path");
+  const { spawn: spawn2 } = await import("child_process");
+  const bin = ffmpegPath || await ensureFfmpegPath();
+  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
+  try {
+    const input = join9(dir, "in.mp4");
+    const output = join9(dir, "out.mp4");
+    await writeFile7(input, bytes);
+    await new Promise((resolve, reject) => {
+      const p = spawn2(
+        /*turbopackIgnore: true*/
+        bin,
+        ffmpegConformArgs(input, output, action, t),
+        { stdio: ["ignore", "ignore", "pipe"] }
+      );
+      let err = "";
+      p.stderr.on("data", (d) => err += String(d));
+      const timer = setTimeout(() => p.kill("SIGKILL"), 24e4);
+      p.on("error", reject);
+      p.on("close", (code) => {
+        clearTimeout(timer);
+        if (code === 0) resolve();
+        else reject(new Error(`ffmpeg exited ${code}: ${err.slice(-300)}`));
+      });
+    });
+    return await readFile6(output);
+  } finally {
+    await rm4(dir, { recursive: true, force: true });
+  }
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  APPROVED_VIDEO_PREFIX,
+  AURAFLUX_VIDEO_SCENE_REGISTRY,
+  COMPOSITOR_FFMPEG_THREADS,
+  COMPOSITOR_XFADE_DURATION,
+  COVER_SIZES,
+  DEFAULT_SOCIAL_VOICE,
+  DEFAULT_SOCIAL_VOICE_PITCH,
+  DEFAULT_SOCIAL_VOICE_RATE,
+  HSKRG_PLATFORM_TTS_VOICE_ID,
+  OVERNIGHT_VIDEO_MAX_FAILURES,
+  ROB_ARCHIVE_VOICE_FILENAME,
+  ROB_ARCHIVE_VOICE_ID,
+  ROB_HSKRG_VOICE_ID,
+  ROB_LOCAL_VOICE_ID,
+  SOCIAL_BODY_SECONDS,
+  SOCIAL_CTA_END_SECONDS,
+  SOCIAL_HOOK_SECONDS,
+  SOCIAL_VIDEO_END_BUFFER_SECONDS,
+  SOCIAL_VIDEO_GENERATING_STALE_MS,
+  SOCIAL_VIDEO_HEIGHT,
+  SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_WIDTH,
+  TITLE_CARD_CANONICAL,
+  UI_FOCAL_Y,
+  UI_GUTTER_FRACTION,
+  UI_PAN_START,
+  UI_PAN_TRAVEL,
+  UI_STILL_CAPTURE_VIEWPORT,
+  UI_STILL_ZOOM_END,
+  UNAPPROVED_VIDEO_PREFIX,
+  UNAPPROVED_VIDEO_RETENTION_MS,
+  VERTICAL_UI_VIEWPORT,
+  VOICEOVER_FADE_IN_SECONDS,
+  VOICEOVER_LOUDNORM_I,
+  VOICEOVER_MAX_SILENCE_SECONDS,
+  VOICEOVER_PAUSE_COMMA_MS,
+  VOICEOVER_PAUSE_SENTENCE_MS,
+  VOICEOVER_PLAYBACK_RATE,
+  VOICEOVER_PRESENCE_GAIN_DB,
+  VOICEOVER_PRESENCE_HZ,
+  VOICEOVER_START_PAD_MS,
+  approvedVideoKey,
+  assembleBeatSheetVideo,
+  assembleVerticalVideo,
+  assertRenderedDurationBand,
+  assertShortsPreRender,
+  assignBeatTimestamps,
+  atempoChain,
+  beatSheetTotalSeconds,
+  buildEdgeVoiceoverSsml,
+  buildSceneFilterGraph,
+  buildScenePrepFilter,
+  buildVerticalFilterGraph,
+  buildVoiceoverPolishFilter,
+  burnCaptionOnStill,
+  burnCtaBannerOnStill,
+  captionCuesForSceneWindow,
+  captionCuesFromVoiceover,
+  captionFromLine,
+  captionSafeBottomPx,
+  captionsFromSpokenVoiceover,
+  chunkCaptionLine,
+  clearOvernightGenerateFailures,
+  coalesceIdenticalImageScenes,
+  conformVideo,
+  coverFrameArgs,
+  coverTargetFor,
+  cuesFromSceneCaptions,
+  detectFfmpegFilters,
+  ensureFfmpegPath,
+  ensureVoiceoverEndsWithCta,
+  escapeDrawtext,
+  escapeXmlText,
+  extractCoverFrame,
+  ffmpegAvailable,
+  focusTransformForBox,
+  headlineFromPost,
+  headlineIsGroundedInPost,
+  houseVoiceProblem,
+  hskrgPlatformConnectSecret,
+  hskrgPlatformOrigin,
+  hskrgPlatformTtsConfigured,
+  injectSsmlBreaksEscaped,
+  injectVoiceoverEmphasis,
+  isResumableVideoTimeout,
+  isSocialVideoGeneratingBusy,
+  layoutTitleCard,
+  logVideoBeatManifest,
+  markSocialVideoGenerating,
+  moveVideoToApprovedPrefix,
+  normalizeSceneDurationsToVoiceover,
+  overnightGenerateExhausted,
+  overnightGenerateFailureCount,
+  padScenesToDuration,
+  planVideoBeats,
+  polishVoiceoverAudio,
+  postNeedsVideoGenerate,
+  posterFrameHash,
+  postersAreUnique,
+  postsNeedingOvernightVideoGenerate,
+  postsNeedingVideoGenerate,
+  probeMediaDurationSeconds,
+  recordOvernightGenerateFailure,
+  renderCaptionOverlayPng,
+  renderSocialVideo,
+  renderSocialVideoOnce,
+  renderTitleCardPng,
+  resetFfmpegFilterCache,
+  resolveArchiveVoiceoverCandidates,
+  resolveArchiveVoiceoverPath,
+  resolveCtaEndSeconds,
+  resolveFfmpegPath,
+  resolveSocialVideoLayout,
+  resolveSocialVideoTimeline,
+  rewriteVideoUrl,
+  scaleCropFilter,
+  shortOfferLabel,
+  shouldOvernightFillVideoSlots,
+  socialVideoDurationIssue,
+  socialVideoRenderHash,
+  splitCopyLines,
+  splitVoiceoverPhrases,
+  spokenClauseForBeat,
+  stampRender,
+  storedPlatformVoiceId,
+  synthesizeEdgeSsml,
+  synthesizeViaHskrgPlatform,
+  synthesizeVoiceover,
+  titleCardOverflows,
+  titleCardSafeZone,
+  titleCardSvg,
+  toTitleCaseHeadline,
+  uiStillPanOffsets,
+  unapprovedVideoKeysToDelete,
+  uniquePosterFrame,
+  uniqueVoiceoverOutPath,
+  validateShortsPreRender,
+  verbatimClause,
+  videoCtaOverlayText,
+  videoCtaPillText,
+  videoObjectKey,
+  voiceoverFromBeats,
+  wrapCtaOverlayLines
+});

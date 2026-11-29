@@ -1,0 +1,180 @@
+// src/shell-css.ts
+var STAFF_SHELL_STYLE_ID = "hskrg-staff-shell";
+var STAFF_SHELL_CSS = `
+.hsk-staff{--hsk-staff-dark:#0f172a;--hsk-staff-accent:#f5c542;--hsk-staff-warm:#f5f0e8;--hsk-staff-soft:#eef2f6;--hsk-staff-line:#e5e7eb;--hsk-staff-ink:#111827;--hsk-staff-muted:#4b5563;--hsk-staff-link:#00274d;min-height:100vh;display:flex;flex-direction:column;background:var(--hsk-staff-warm);color:var(--hsk-staff-ink);font-family:var(--hsk-staff-font,inherit)}
+.hsk-staff *{box-sizing:border-box}
+.hsk-staff-bar{position:sticky;top:0;z-index:80;background:var(--hsk-staff-dark);color:#fff;box-shadow:0 4px 6px -1px rgb(0 0 0/.1),0 2px 4px -2px rgb(0 0 0/.1)}
+.hsk-staff-bar-in{max-width:72rem;min-width:0;margin:0 auto;min-height:3.5rem;padding:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .75rem}
+@media(min-width:640px){.hsk-staff-bar-in{padding:.5rem 1.5rem}}
+.hsk-staff-brands{display:inline-flex;flex-shrink:0;border:1px solid rgb(255 255 255/.3);border-radius:.375rem;padding:.125rem}
+.hsk-staff-brands button{border:0;background:transparent;color:rgb(255 255 255/.85);border-radius:.25rem;padding:.25rem .5rem;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.hsk-staff-brands button:hover{background:rgb(255 255 255/.1)}
+.hsk-staff-brands button[aria-pressed=true]{background:#fff;color:var(--hsk-staff-dark)}
+.hsk-staff-who{flex:1 1 8rem;min-width:0;padding:.125rem .25rem}
+.hsk-staff-eyebrow{margin:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--hsk-staff-accent)}
+.hsk-staff-person{margin:0;font-size:.875rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hsk-staff-links{display:flex;align-items:center;gap:.75rem}
+.hsk-staff-links a,.hsk-staff-links button{border:0;background:transparent;padding:0;font:inherit;font-size:.75rem;font-weight:600;color:rgb(255 255 255/.8);text-decoration:none;cursor:pointer}
+.hsk-staff-links a:hover,.hsk-staff-links button:hover{color:#fff}
+.hsk-staff-nav{position:relative;order:9999;flex-basis:100%;max-width:100%;display:flex;align-items:center;gap:.125rem;min-width:0}
+.hsk-staff-desks{display:flex;align-items:center;gap:.125rem;min-width:0;overflow-x:auto}
+.hsk-staff-tab{flex-shrink:0;display:inline-flex;align-items:center;gap:.25rem;border:0;background:transparent;border-radius:.375rem;padding:.375rem .625rem;font:inherit;font-size:.75rem;font-weight:600;line-height:1rem;color:rgb(255 255 255/.85);text-decoration:none;cursor:pointer;transition:background-color .15s}
+.hsk-staff-tab:hover{background:rgb(255 255 255/.1)}
+.hsk-staff-tab[aria-current=page],.hsk-staff-tab[data-open=true]{background:#fff;color:var(--hsk-staff-dark)}
+.hsk-staff-more{flex-shrink:0}
+.hsk-staff-menu{position:absolute;left:0;top:100%;z-index:50;margin-top:.25rem;width:100%;max-height:70vh;overflow-y:auto;display:grid;gap:.75rem;border:1px solid var(--hsk-staff-line);border-radius:.5rem;background:#fff;color:var(--hsk-staff-ink);padding:.75rem;box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}
+@media(min-width:640px){.hsk-staff-menu{width:36rem;grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hsk-staff-menu-head{margin:0;padding:0 .5rem .25rem;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--hsk-staff-muted)}
+.hsk-staff-menu-item{display:block;width:100%;border:0;background:transparent;border-radius:.375rem;padding:.375rem .5rem;text-align:left;font:inherit;font-size:.875rem;font-weight:600;color:inherit;cursor:pointer}
+.hsk-staff-menu-item:hover{background:var(--hsk-staff-warm)}
+.hsk-staff-menu-item[aria-current=page]{background:var(--hsk-staff-soft)}
+.hsk-staff-section{border-bottom:1px solid var(--hsk-staff-line);background:var(--hsk-staff-soft);color:var(--hsk-staff-ink)}
+.hsk-staff-section-in{max-width:72rem;margin:0 auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+@media(min-width:640px){.hsk-staff-section-in{padding:.5rem 1.5rem}}
+.hsk-staff-wide .hsk-staff-section-in,.hsk-staff-wide .hsk-staff-main-in{max-width:none}
+.hsk-staff-back{border:0;background:transparent;padding:0;font:inherit;font-size:.875rem;font-weight:600;color:var(--hsk-staff-link);cursor:pointer}
+.hsk-staff-back:hover{text-decoration:underline}
+.hsk-staff-pages{display:flex;flex-wrap:wrap;gap:.25rem}
+.hsk-staff-page{border:0;background:transparent;border-radius:.375rem;padding:.25rem .625rem;font:inherit;font-size:.75rem;font-weight:600;color:var(--hsk-staff-ink);cursor:pointer}
+.hsk-staff-page:hover{background:#fff}
+.hsk-staff-page[aria-current=page]{background:var(--hsk-staff-dark);color:#fff}
+.hsk-staff-editing{font-size:.75rem;color:var(--hsk-staff-muted)}
+.hsk-staff-main{flex:1;min-width:0}
+.hsk-staff-main-in{max-width:72rem;margin:0 auto;padding:1.5rem 1rem}
+@media(min-width:640px){.hsk-staff-main-in{padding:1.5rem}}
+.hsk-staff-wide .hsk-staff-main-in{padding:1rem}
+@media(min-width:640px){.hsk-staff-wide .hsk-staff-main-in{padding:1.25rem 1.5rem}}
+.hsk-staff-home{display:flex;flex-direction:column;gap:2rem}
+.hsk-staff-home h1{margin:0;font-size:1.5rem;line-height:2rem;font-weight:700;color:var(--hsk-staff-ink)}
+.hsk-staff-lead{margin:.25rem 0 0;font-size:.875rem;color:var(--hsk-staff-muted);white-space:pre-line}
+.hsk-staff-groups{display:grid;gap:1rem}
+@media(min-width:640px){.hsk-staff-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.hsk-staff-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hsk-staff-group{border:1px solid var(--hsk-staff-line);border-radius:.75rem;background:#fff;padding:1rem}
+.hsk-staff-group h2{margin:0;font-size:1rem;font-weight:700;color:var(--hsk-staff-ink)}
+.hsk-staff-group-blurb{margin:.125rem 0 0;font-size:.75rem;color:var(--hsk-staff-muted)}
+.hsk-staff-group ul{list-style:none;margin:.75rem 0 0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.hsk-staff-card{display:block;border-radius:.5rem;padding:.375rem .5rem;text-decoration:none}
+.hsk-staff-card:hover{background:var(--hsk-staff-soft)}
+.hsk-staff-card-label{font-size:.875rem;font-weight:600;color:var(--hsk-staff-link)}
+.hsk-staff-card-blurb{display:block;font-size:.75rem;color:var(--hsk-staff-muted);white-space:pre-line}
+.hsk-staff-owner{margin-left:.375rem;border-radius:9999px;background:var(--hsk-staff-soft);padding:0 .375rem;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--hsk-staff-muted)}
+`;
+
+// src/comms-labels.ts
+var STAFF_COMMS_LABELS = {
+  /** Cold outreach (Focus touch 1 and follow-ups). */
+  outboundSequences: "Outbound sequences",
+  /** Opt-in drips (welcome + follow-ups after a form signup). Replaces Newsletter / Drip. */
+  nurtureSequences: "Nurture sequences",
+  /** Trigger-based flows (opened, clicked, replied, booked, purchased). */
+  automations: "Automations",
+  /** One-off sends to a list. */
+  broadcasts: "Broadcasts",
+  /** Live brand mailbox: inbox, threads, reply, one-off compose. */
+  messages: "Messages"
+};
+var STAFF_COMMS_PATHS = {
+  outboundSequences: "/staff/outbound-sequences",
+  nurtureSequences: "/staff/nurture-sequences",
+  /** Brand mailbox inbox and one-off compose. */
+  messages: "/staff/messages",
+  /** Legacy paths kept as aliases. */
+  outboundLegacy: "/staff/outbound",
+  newsletterLegacy: "/staff/newsletter"
+};
+
+// src/shell-model.ts
+function isExternalHref(href) {
+  return /^https?:\/\//.test(href);
+}
+var AURAFLUX_STAFF = {
+  id: "auraflux",
+  label: "AuraFlux",
+  siteUrl: "https://auraflux.co",
+  theme: {
+    dark: "#050a12",
+    accent: "#f5c542",
+    warm: "#f4f1ea",
+    soft: "#eef2f6",
+    line: "#e5e7eb",
+    ink: "#1a1a1a",
+    muted: "#5A6070",
+    link: "#0b1220"
+  },
+  hiddenDesks: ["ads"],
+  brandDesks: [
+    {
+      id: "jobs",
+      label: "Operator",
+      blurb: "Customer video jobs, review, and generate.",
+      onBar: true,
+      moduleId: "staff.jobs",
+      pages: [
+        { label: "Operator", href: "/operator" },
+        { label: "Review", href: "/operator?filter=review" },
+        { label: "Peak why", href: "/staff/peaks" },
+        { label: "Generate", href: "/generate" }
+      ]
+    }
+  ],
+  pages: {
+    outbound: [
+      { label: STAFF_COMMS_LABELS.outboundSequences, href: STAFF_COMMS_PATHS.outboundSequences },
+      { label: "AF-pool", href: `${STAFF_COMMS_PATHS.outboundSequences}?tab=prospects&list=AF-pool` },
+      {
+        label: "Creator leads",
+        href: `${STAFF_COMMS_PATHS.outboundSequences}?tab=prospects&list=AF-pool&creatorFilter=discord_no_email`
+      }
+    ]
+  }
+};
+
+// src/home.tsx
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+function PlainLink({ href, className, children }) {
+  return /* @__PURE__ */ jsx("a", { href, className, children });
+}
+function StaffShellStyles() {
+  return /* @__PURE__ */ jsx("style", { href: STAFF_SHELL_STYLE_ID, precedence: "default", children: STAFF_SHELL_CSS });
+}
+var STAFF_HOME_LEAD = "What needs you first.\nEverything else is one click away below or under More.";
+function StaffHome({
+  model,
+  title = "Home",
+  lead = STAFF_HOME_LEAD,
+  needs,
+  Link = PlainLink
+}) {
+  return /* @__PURE__ */ jsxs("div", { className: "hsk-staff-home", "data-staff-brand": model.brand.id, children: [
+    /* @__PURE__ */ jsx(StaffShellStyles, {}),
+    /* @__PURE__ */ jsxs("div", { children: [
+      /* @__PURE__ */ jsx("h1", { children: title }),
+      lead ? /* @__PURE__ */ jsx("p", { className: "hsk-staff-lead", children: lead }) : null
+    ] }),
+    needs,
+    /* @__PURE__ */ jsx("div", { className: "hsk-staff-groups", children: model.groups.map((group) => /* @__PURE__ */ jsxs("section", { className: "hsk-staff-group", "data-group": group.id, children: [
+      /* @__PURE__ */ jsx("h2", { children: group.label }),
+      /* @__PURE__ */ jsx("p", { className: "hsk-staff-group-blurb", children: group.blurb }),
+      /* @__PURE__ */ jsx("ul", { children: group.desks.map((desk) => {
+        var _a, _b;
+        const href = (_b = (_a = desk.pages[0]) == null ? void 0 : _a.href) != null ? _b : "/staff";
+        const external = isExternalHref(href);
+        const body = /* @__PURE__ */ jsxs(Fragment, { children: [
+          /* @__PURE__ */ jsxs("span", { className: "hsk-staff-card-label", children: [
+            desk.label,
+            external ? " \u2197" : ""
+          ] }),
+          desk.ownerOnly ? /* @__PURE__ */ jsx("span", { className: "hsk-staff-owner", children: "Owners" }) : null,
+          /* @__PURE__ */ jsx("span", { className: "hsk-staff-card-blurb", children: desk.blurb })
+        ] });
+        return /* @__PURE__ */ jsx("li", { "data-desk": desk.id, children: external ? /* @__PURE__ */ jsx("a", { href, className: "hsk-staff-card", children: body }) : /* @__PURE__ */ jsx(Link, { href, className: "hsk-staff-card", children: body }) }, desk.id);
+      }) })
+    ] }, group.id)) })
+  ] });
+}
+export {
+  STAFF_HOME_LEAD,
+  StaffHome,
+  StaffShellStyles
+};

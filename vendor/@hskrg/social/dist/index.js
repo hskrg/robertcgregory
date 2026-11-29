@@ -1,0 +1,4459 @@
+import {
+  CONFORM_PRESET_IDS,
+  conformImageBytes,
+  conformImageForChannel,
+  conformPlan,
+  conformTargetFor,
+  describeMeasured,
+  ffmpegConformArgs,
+  ffmpegConformFilter,
+  socialChannelOf,
+  staffMediaSpecs,
+  staffNetworks,
+  strictSizeProblem
+} from "./chunk-J6MUDB7G.js";
+import {
+  channelSurface,
+  pageRouteCapabilityTitles
+} from "./chunk-3URDGMBJ.js";
+import {
+  AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_PAGE_ID,
+  AURAFLUX_LINKEDIN_ORG_URN,
+  AVERAGE_HASH_MAX_DISTANCE,
+  BUFFER_ACCOUNTS,
+  BUFFER_FREE_15_MIN_REQUESTS,
+  BUFFER_FREE_CHANNEL_CAP,
+  BUFFER_FREE_DAILY_REQUESTS,
+  BUFFER_FREE_LIFETIME_PER_NETWORK,
+  BUFFER_FREE_QUEUE_CAP,
+  BUFFER_FREE_USER_CAP,
+  BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_POLL_INTERVAL_MS,
+  BUFFER_POLL_STATUSES,
+  BUFFER_RETRY_BASE_MS,
+  BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
+  BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
+  CAPTION_MATCH_MIN,
+  DESK_LOG_ACTIONS,
+  DESK_LOG_DESKS,
+  DESK_LOG_OUTCOMES,
+  DESK_LOG_PROBLEM_OUTCOMES,
+  DESK_STEPS,
+  FCW_FACEBOOK_PAGE_ID,
+  META_AUTH_ERROR_CODES,
+  META_AUTH_SUBCODES,
+  META_GRAPH_VERSION,
+  META_INSTAGRAM_DM_SCOPES,
+  META_INSTAGRAM_WEBHOOK_FIELDS,
+  META_MESSENGER_SCOPES,
+  META_MESSENGER_WEBHOOK_FIELDS,
+  META_PUBLISH_SCOPES,
+  NON_REFRESHABLE_EXPIRING_MS,
+  PAVILION_FACEBOOK_PAGE_ID,
+  PAVILION_LINKEDIN_ORG_URN,
+  PERSONAL_LINKEDIN_WORKSPACES,
+  PUBLISH_LOG_MAX,
+  PUBLISH_REASON_MIN,
+  ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  SOCIAL_APP_REGISTRY,
+  SocialPublishError,
+  VERIFY_BACKFILL_DAYS,
+  VERIFY_DEFAULT_WINDOW_HOURS,
+  VERIFY_GRACE_MINUTES,
+  VERIFY_ON_OPEN_MIN_INTERVAL_MS,
+  VERIFY_ON_OPEN_WAIT_MS,
+  VERIFY_ROLLBACK_CAP,
+  accountNeedsReconnect,
+  appClientKeyName,
+  applyBufferCreateResult,
+  applyBufferPollNodes,
+  applyBufferPollStatus,
+  applyRollback,
+  assertBufferAccountsFitFree,
+  assessPublishedPost,
+  authFailureAccountPlatforms,
+  authFailureMarksAccount,
+  averageHash,
+  averageHashDistance,
+  backfillAppKeySql,
+  bearer,
+  brandPublishNowCheck,
+  bufferAccount,
+  bufferConnectionSteps,
+  bufferCutoverKey,
+  bufferCutoverOn,
+  bufferDueAtForSend,
+  bufferFleetCounts,
+  bufferFleetReportLines,
+  bufferHandoffLabel,
+  bufferMediaProblem,
+  bufferOwnerForWorkspace,
+  bufferOwnsChannel,
+  bufferPilotPreview,
+  bufferPollRequestsPerDay,
+  bufferQueueRoom,
+  bufferRetryDelayMs,
+  bufferRollback,
+  bufferSlot,
+  bufferWorkspaceChannel,
+  buildBufferCreateInput,
+  buildConnectionDirectory,
+  buildDeskEvent,
+  canManageBufferConnection,
+  captionOverlap,
+  checkSocialAllowlist,
+  claimBufferSend,
+  classifyBufferRemote,
+  codeForStatus,
+  connectionDirectoryRow,
+  connectionExpiry,
+  connectionInvalidated,
+  connectionInvalidationEvents,
+  createTimedCache,
+  dedupeGbpIdenticalText,
+  defaultAppKeyForChannel,
+  defaultAppScopeForWorkspace,
+  defaultSocialAllowlist,
+  deskDailyCounts,
+  deskEventLabel,
+  deskLogSchemaSql,
+  deskStep,
+  duplicateHashtags,
+  errorText,
+  exchangeMetaCode,
+  expectProvider,
+  expiringWindowMs,
+  facebookAdapter,
+  fetchMediaBytes,
+  filterDeskEvents,
+  findNotificationForMute,
+  fleetSetupNotifications,
+  formatEt,
+  formatSocialConnectionsSection,
+  healthFromExpiresAt,
+  instagramAdapter,
+  isFalsePublished,
+  isMetaAuthErrorCode,
+  isOverduePost,
+  isPublishAuthFailure,
+  lastErrorLine,
+  lastOkLine,
+  lateBy,
+  listMetaPages,
+  loggedSchedulerStore,
+  lookupBufferPost,
+  lookupFacebookPost,
+  lookupInstagramMedia,
+  lookupYouTubeVideo,
+  mediaProblems,
+  memorySocialAlertStore,
+  metaErrorCodeOf,
+  metaOAuthUrl,
+  metaPagesFromToken,
+  nextOpenDailySlots,
+  normalizeBufferWorkspace,
+  normalizeCaption,
+  normalizeSocialError,
+  observePublishedPost,
+  openDeskDiscrepancies,
+  parseConnectionDirectoryRows,
+  parseSocialConnections,
+  planBufferSwitchDryRun,
+  planFalsePublishedRollback,
+  planPastDueCatchUp,
+  publishFailureInfo,
+  raiseSocialAlert,
+  readPublishLog,
+  reconnectDueNotification,
+  redactDeskMeta,
+  redactDeskSecrets,
+  republishEligibility,
+  requestJson,
+  resetVerifyOnDeskOpen,
+  resolveAppCredentials,
+  resolveSocialAlert,
+  resolveSocialContext,
+  runPublishVerifier,
+  runSocialAllowlistCheck,
+  safeConnectionIdentity,
+  selectBufferSends,
+  socialAccountHealthMigrationSql,
+  socialAlertKey,
+  socialConnectionFailing,
+  socialConnectionNotifications,
+  socialConnectionsBannerText,
+  socialConnectionsDigest,
+  socialNetworkLabel,
+  socialVideoQuietHours,
+  sqlSocialAlertStore,
+  toCatchUpQueuePost,
+  tokenHealthAlterSql,
+  tokenHealthBadge,
+  verifyOnDeskOpen,
+  verifyTarget,
+  visibleBufferChannels,
+  withPublishLog,
+  withoutBufferOwnedConnections,
+  withoutBufferOwnedRows
+} from "./chunk-HCW3DN6S.js";
+import {
+  DEMO_SOCIAL_WORKSPACES,
+  SOCIAL_CHANNEL_RULES,
+  SOCIAL_MAX_ATTEMPTS,
+  UNPUBLISHED_SOCIAL_WORKSPACES,
+  YOUTUBE_CATEGORY_SCIENCE_TECH,
+  YOUTUBE_INTERNAL_PAGE_NAMES,
+  YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_TITLE_MAX,
+  draftYoutubeSeo,
+  findYoutubeInternalPageName,
+  isDemoSocialWorkspace,
+  isForcedHandPostChannel,
+  replaceYoutubeDescriptionHook,
+  socialRetryDelayMinutes,
+  validateSocialPost,
+  withSocialUtm,
+  youtubeCategoryId,
+  youtubeChapterLines,
+  youtubeSeoFromAiMeta,
+  youtubeTags,
+  youtubeTitle,
+  youtubeTitleBlocked
+} from "./chunk-HC5KSW2D.js";
+import {
+  CREATIVE_OUTPUT_SAR,
+  CREATIVE_PRESETS,
+  FEED_SAFE_ZONE,
+  GBP_SQUARE_SAFE_ZONE,
+  SHORT_FORM_SAFE_ZONE,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  approveCreativeProblems,
+  brandNameForGeoPolicy,
+  bufferCreativeProblem,
+  creativeCheckMessage,
+  creativePresetFor,
+  gbp4x3Enabled,
+  geoHashtagPolicyForBrand,
+  imageSizeFromBytes,
+  isGbpChannel,
+  isLocationHashtag,
+  logoBox,
+  probeRemoteMedia,
+  publishCreativeProblems,
+  safeBox,
+  stripGbpHashtags,
+  validateCreative
+} from "./chunk-R2Z5DDAW.js";
+import {
+  PAVILION_APPROVED_SHMS_CAPTURE_RE,
+  PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_INTERNAL_CAPTURE_RE,
+  PAVILION_MARKETING_BANNED_RE,
+  PAVILION_MARKETING_BANNED_TERMS,
+  findBannedPavilionMarketingTerms,
+  isBannedPavilionMarketingSource,
+  isPavilionDemoTenantHost
+} from "./chunk-WPTYTXJM.js";
+import {
+  __spreadProps,
+  __spreadValues
+} from "./chunk-ORMEWXMH.js";
+
+// src/types.ts
+var SOCIAL_CONTRACT_VERSION = "social.v1";
+var SOCIAL_CHANNELS = ["facebook", "instagram", "youtube", "tiktok", "google_business", "linkedin"];
+var SOCIAL_FORMATS = ["feed", "carousel", "story", "reel", "video", "short"];
+
+// src/board-alert.ts
+var TEST_WORKSPACE = /^(org_8485de84b0094b65|post_qa_revoke_|hskrg-test|demo)/i;
+function normalizeAlertSlug(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function isTestAlertWorkspace(workspaceId) {
+  const raw = String(workspaceId || "").trim();
+  return TEST_WORKSPACE.test(raw) || TEST_WORKSPACE.test(raw.replace(/[^a-zA-Z0-9_]/g, ""));
+}
+function stableAlertFingerprint(fingerprint, workspaceId) {
+  const slug = String(workspaceId || "").trim();
+  let fp = String(fingerprint || "").trim().toLowerCase();
+  if (slug) {
+    const lower = slug.toLowerCase();
+    fp = fp.split(lower).join(normalizeAlertSlug(slug));
+  }
+  return fp;
+}
+var BOARD_ALERT_SOURCE_LABEL = "source:cron";
+async function fileBoardAlert(input, fetchImpl = fetch) {
+  var _a;
+  const key = ((_a = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a.trim()) || "";
+  if (isTestAlertWorkspace(input.workspaceId)) return "skipped";
+  if (!key) {
+    console.error(input.logTag, input.org, input.workspaceId, input.title);
+    return "skipped";
+  }
+  const base = (process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
+  const headers = {
+    Authorization: `Bearer ${key}`,
+    "x-org-id": input.org,
+    "Content-Type": "application/json"
+  };
+  const fingerprint = stableAlertFingerprint(input.fingerprint, input.workspaceId);
+  const mark = `<!-- board-activity:${fingerprint} -->`;
+  try {
+    const q = encodeURIComponent(`board-activity:${fingerprint}`);
+    const res = await fetchImpl(`${base}/api/issues?includeDone=false&q=${q}`, { headers });
+    if (!res.ok) {
+      console.error(input.logTag, "board lookup failed", res.status);
+      return "skipped";
+    }
+    const json = await res.json().catch(() => null);
+    const issues = json == null ? void 0 : json.issues;
+    if (!Array.isArray(issues)) {
+      console.error(input.logTag, "board lookup unreadable");
+      return "skipped";
+    }
+    const hit = issues.find((i) => i.status !== "done" && (i.description || "").includes(mark));
+    if (hit) {
+      const c = await fetchImpl(`${base}/api/issues/${hit.id}/comments`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ body: `### Repeat (${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16)}Z)
+
+${input.description}` })
+      });
+      if (!c.ok) console.error(input.logTag, "board comment failed", c.status);
+      return "commented";
+    }
+    const created = await fetchImpl(`${base}/api/issues`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: input.title.slice(0, 180),
+        description: `${input.description}
+
+${mark}`,
+        status: "open",
+        labels: Array.from(/* @__PURE__ */ new Set([...input.labels, BOARD_ALERT_SOURCE_LABEL]))
+      })
+    });
+    if (!created.ok) console.error(input.logTag, "board create failed", created.status);
+    return "created";
+  } catch (err) {
+    console.error(input.logTag, "board post failed", err instanceof Error ? err.message : "failed");
+    return "skipped";
+  }
+}
+
+// src/alerts.ts
+function safeSocialAlertText(text) {
+  return text.replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key)=([^&\s]+)/gi, "$1=[redacted]").slice(0, 1500);
+}
+function reportSocialStaffAlert(input) {
+  const title = safeSocialAlertText(input.title).slice(0, 140);
+  const body = safeSocialAlertText(input.body);
+  void fileBoardAlert({
+    org: input.org,
+    workspaceId: input.workspaceId,
+    title: `[agent-blocker] ${title}`,
+    description: `${body.trim()}
+
+Staff: ${input.staffUrl}`,
+    fingerprint: input.fingerprint,
+    labels: ["agent-blocker", "smm"],
+    logTag: "[social-alert]"
+  });
+}
+function normalizeAlertFingerprint(fp) {
+  return fp.trim().toLowerCase().split(":").map((seg) => seg.replace(/[-_\s]+/g, "")).join(":");
+}
+
+// src/video-stats.ts
+var LABELS = {
+  youtube: "YouTube",
+  instagram: "Instagram",
+  tiktok: "TikTok"
+};
+var ZEROS = { views: 0, likes: 0, comments: 0, shares: 0 };
+function count(value) {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+var PAGE_ROUTE_TITLES = new Set(pageRouteCapabilityTitles().map((title) => title.toLowerCase()));
+function isHiddenAnalyticsPost(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  if (/test post/i.test(t)) return true;
+  if (/app review api test/i.test(t)) return true;
+  if (/safe to ignore or delete/i.test(t) && /instagram_content_publish/i.test(t)) return true;
+  if (PAGE_ROUTE_TITLES.has(t.toLowerCase())) return true;
+  return false;
+}
+function isGonePostError(message) {
+  const text = String(message || "");
+  return /Unsupported get request/i.test(text) || /Object with ID\s+'[^']+'\s+does not exist/i.test(text) || /does not exist(?:,|\.|$)/i.test(text) || /cannot be loaded due to missing permissions/i.test(text) || /This post is no longer available/i.test(text);
+}
+function plainError(status, body) {
+  var _a, _b;
+  const clipped = body.replace(/Bearer\s+\S+/gi, "").slice(0, 180);
+  let msg = "";
+  try {
+    const json = JSON.parse(body);
+    msg = typeof json.error === "object" && (((_a = json.error) == null ? void 0 : _a.error_user_msg) || ((_b = json.error) == null ? void 0 : _b.message)) || (typeof json.error === "string" ? json.error : "") || json.message || "";
+    msg = String(msg || "");
+  } catch (e) {
+  }
+  const combined = `${msg} ${clipped}`;
+  if (isGonePostError(combined)) {
+    return "This post is no longer available";
+  }
+  if (/#\s*10\b|does not have permission|permission for this action|OAuthException/i.test(combined)) {
+    return "Instagram video stats aren't available for this account";
+  }
+  if (msg) return msg.slice(0, 180);
+  return clipped.trim() || `Stats request failed (${status}).`;
+}
+function row(input, extra = {}) {
+  var _a;
+  const name = ((_a = input.label) == null ? void 0 : _a.trim()) || input.externalId;
+  return __spreadValues(__spreadValues({
+    network: LABELS[input.network],
+    externalId: input.externalId,
+    name
+  }, ZEROS), extra);
+}
+async function readOne(input, fetchImpl) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const token = ((_a = input.accessToken) == null ? void 0 : _a.trim()) || "";
+  if (!token) return row(input, { error: `${LABELS[input.network]} is not connected.` });
+  const id = encodeURIComponent(input.externalId);
+  try {
+    if (input.network === "youtube") {
+      const res2 = await fetchImpl(
+        `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const text2 = await res2.text();
+      if (!res2.ok) return row(input, { error: plainError(res2.status, text2) });
+      const data2 = JSON.parse(text2);
+      const stats = (_c = (_b = data2.items) == null ? void 0 : _b[0]) == null ? void 0 : _c.statistics;
+      if (!stats) return row(input, { error: "YouTube returned no statistics for this video." });
+      return row(input, {
+        views: count(stats.viewCount),
+        likes: count(stats.likeCount),
+        comments: count(stats.commentCount),
+        shares: 0
+      });
+    }
+    if (input.network === "instagram") {
+      const res2 = await fetchImpl(
+        `https://graph.facebook.com/${META_GRAPH_VERSION}/${id}/insights?metric=views,likes,comments,shares`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const text2 = await res2.text();
+      if (!res2.ok) return row(input, { error: plainError(res2.status, text2) });
+      const data2 = JSON.parse(text2);
+      const metrics = new Map((data2.data || []).map((m) => {
+        var _a2, _b2;
+        return [m.name, count((_b2 = (_a2 = m.values) == null ? void 0 : _a2[0]) == null ? void 0 : _b2.value)];
+      }));
+      if (!metrics.size) return row(input, { error: "Instagram returned no insights for this video." });
+      return row(input, {
+        views: (_d = metrics.get("views")) != null ? _d : 0,
+        likes: (_e = metrics.get("likes")) != null ? _e : 0,
+        comments: (_f = metrics.get("comments")) != null ? _f : 0,
+        shares: (_g = metrics.get("shares")) != null ? _g : 0
+      });
+    }
+    const res = await fetchImpl(
+      "https://open.tiktokapis.com/v2/video/query/?fields=id,view_count,like_count,comment_count,share_count",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ filters: { video_ids: [input.externalId] } })
+      }
+    );
+    const text = await res.text();
+    if (!res.ok) return row(input, { error: plainError(res.status, text) });
+    const data = JSON.parse(text);
+    if (((_h = data.error) == null ? void 0 : _h.message) && data.error.code && data.error.code !== "ok") {
+      return row(input, { error: String(data.error.message).slice(0, 180) });
+    }
+    const video = (_j = (_i = data.data) == null ? void 0 : _i.videos) == null ? void 0 : _j[0];
+    if (!video) return row(input, { error: "TikTok returned no video query result." });
+    return row(input, {
+      views: count(video.view_count),
+      likes: count(video.like_count),
+      comments: count(video.comment_count),
+      shares: count(video.share_count)
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Stats request failed.";
+    return row(input, { error: message.replace(/Bearer\s+\S+/gi, "").slice(0, 180) || "Stats request failed." });
+  }
+}
+async function readPerVideoStats(input) {
+  var _a;
+  if (input.demo || isDemoSocialWorkspace(input.workspaceId)) {
+    return { videos: [], error: "Demo sessions do not load live stats." };
+  }
+  const fetchImpl = (_a = input.fetchImpl) != null ? _a : fetch;
+  const videos = [];
+  for (const video of input.videos) {
+    if (video.network !== "youtube" && video.network !== "instagram" && video.network !== "tiktok") continue;
+    if (!video.externalId.trim()) continue;
+    if (isHiddenAnalyticsPost(video.label)) continue;
+    const row2 = await readOne(video, fetchImpl);
+    if (isGonePostError(row2.error) || isHiddenAnalyticsPost(row2.name)) continue;
+    videos.push(row2);
+  }
+  return { videos };
+}
+
+// src/oauth-state.ts
+import { createHmac, timingSafeEqual } from "crypto";
+var OAUTH_STATE_TTL_MS = 15 * 60 * 1e3;
+function safeReturnPath(raw, fallback = "/staff") {
+  const path = typeof raw === "string" ? raw.trim() : "";
+  if (!path.startsWith("/") || path.startsWith("//")) return fallback;
+  const lower = path.toLowerCase();
+  if (lower.includes("\\") || lower.includes("://") || lower.includes("%5c") || lower.includes("%2f%2f")) return fallback;
+  if (path.includes("\n") || path.includes("\r")) return fallback;
+  return path;
+}
+function signState(payload, secret, now = Date.now(), ttlMs = OAUTH_STATE_TTL_MS) {
+  const key = secret.trim();
+  if (!key) throw new Error("OAuth state secret is not set.");
+  const body = __spreadProps(__spreadValues({}, payload), { exp: now + ttlMs });
+  const data = Buffer.from(JSON.stringify(body)).toString("base64url");
+  const sig = createHmac("sha256", key).update(data).digest("base64url");
+  return `${data}.${sig}`;
+}
+function verifyState(token, secret, now = Date.now()) {
+  const key = secret.trim();
+  if (!token || !key || !token.includes(".")) return null;
+  const dot = token.indexOf(".");
+  const data = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!data || !sig || sig.includes(".")) return null;
+  const expected = createHmac("sha256", key).update(data).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    if (typeof parsed.exp !== "number" || parsed.exp < now) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+// src/grok-approver.ts
+var GROK_APPROVER = "grok-bot";
+var GROK_BRANDS = ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
+var GROK_WEEKLY_CAP = {
+  facebook: 3,
+  instagram: 3,
+  linkedin: 3,
+  tiktok: 3,
+  youtube: 4,
+  google_business: 2
+};
+var YOUTUBE_SHORT_CAP = 3;
+var YOUTUBE_LONG_CAP = 1;
+var OCCUPIES = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
+var SHORT_CHANNELS = /* @__PURE__ */ new Set(["instagram", "tiktok", "youtube"]);
+function nyParts(iso2) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date(iso2));
+  const pick = (type) => {
+    var _a;
+    return Number(((_a = parts.find((part) => part.type === type)) == null ? void 0 : _a.value) || 0);
+  };
+  return { year: pick("year"), month: pick("month"), day: pick("day") };
+}
+function grokIsoWeek(iso2) {
+  const { year, month, day } = nyParts(iso2);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const weekday = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - weekday);
+  const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((date.getTime() - start.getTime()) / 864e5 + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+function grokDayKey(iso2) {
+  const { year, month, day } = nyParts(iso2);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+function differenceHash(gray, width, height) {
+  if (width < 9 || height < 8 || gray.length < width * height) return "";
+  let bits = "";
+  const cellW = Math.floor(width / 9);
+  const cellH = Math.floor(height / 8);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const left = gray[y * cellH * width + x * cellW] || 0;
+      const right = gray[y * cellH * width + (x + 1) * cellW] || 0;
+      bits += left > right ? "1" : "0";
+    }
+  }
+  return bits;
+}
+function grokBrandForWorkspace(workspaceId) {
+  const id = workspaceId.toLowerCase();
+  if (id === "pavilion" || id === "auraflux") return id;
+  if (id.includes("flooring") || id === "fcw") return "fcw";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk")) return "cfjc";
+  return "businessrocket";
+}
+function grokByHand(brand, channel) {
+  const surface = channelSurface(brand, channel);
+  if (surface.mode === "not_managed") return { byHand: false, error: "Google Business is not used for this brand." };
+  if (surface.mode === "off") return { byHand: false, error: `${channel === "google_business" ? "Google Business" : "TikTok"} is off for this brand (${surface.label}).` };
+  return { byHand: false };
+}
+function occupies(row2) {
+  return OCCUPIES.has(row2.status);
+}
+function isShort(row2) {
+  return row2.format === "short" || row2.format === "reel";
+}
+function mediaKey(value) {
+  return (value || "").split("?")[0].trim();
+}
+function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new Date()).toISOString()) {
+  const others = queue.filter((row2) => row2.id !== candidate.id && row2.status !== "cancelled" && row2.status !== "removed");
+  const week = grokIsoWeek(candidate.scheduledAt);
+  const day = grokDayKey(candidate.scheduledAt);
+  const sameChannel = others.filter((row2) => row2.channel === candidate.channel && occupies(row2));
+  const weekRows = sameChannel.filter((row2) => grokIsoWeek(row2.scheduledAt) === week);
+  const dayTaken = sameChannel.some((row2) => grokDayKey(row2.scheduledAt) === day);
+  let cap = GROK_WEEKLY_CAP[candidate.channel];
+  if (candidate.channel === "youtube") {
+    const shorts = weekRows.filter(isShort).length + (isShort(candidate) ? 1 : 0);
+    const longs = weekRows.filter((row2) => !isShort(row2)).length + (isShort(candidate) ? 0 : 1);
+    if (isShort(candidate) && shorts > YOUTUBE_SHORT_CAP) cap = YOUTUBE_SHORT_CAP - 1;
+    if (!isShort(candidate) && longs > YOUTUBE_LONG_CAP) cap = YOUTUBE_LONG_CAP - 1;
+  }
+  const weekUsed = weekRows.length;
+  const remaining = { week: Math.max(0, GROK_WEEKLY_CAP[candidate.channel] - weekUsed - 1), dayFree: !dayTaken };
+  const block = (note) => ({
+    ok: false,
+    approver: GROK_APPROVER,
+    reviewedAt,
+    note,
+    next: "block",
+    block: note,
+    remaining
+  });
+  const image = mediaKey(candidate.imageHash);
+  if (image && others.some((row2) => mediaKey(row2.imageHash) === image)) {
+    return block("This image was already used. An image can be used once per brand.");
+  }
+  const video = mediaKey(candidate.videoKey);
+  if (video && SHORT_CHANNELS.has(candidate.channel) && (isShort(candidate) || candidate.channel !== "youtube")) {
+    const prior = others.filter(
+      (row2) => mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
+    );
+    if (prior.some((row2) => row2.channel === candidate.channel)) {
+      return block("This video is already on this channel.");
+    }
+    if (prior.some((row2) => grokIsoWeek(row2.scheduledAt) !== week)) {
+      return block("This video can only be reused in the same week, on Instagram, TikTok, or YouTube Shorts.");
+    }
+  }
+  if (dayTaken) return block("That channel already has a post that day.");
+  if (weekUsed + 1 > cap) return block("That channel is at its weekly cap.");
+  const hand = grokByHand(candidate.brand, candidate.channel);
+  if (hand.error) return block(hand.error);
+  return {
+    ok: true,
+    approver: GROK_APPROVER,
+    reviewedAt,
+    note: "Approved to schedule.",
+    next: "schedule",
+    remaining
+  };
+}
+function planGrokPublish(review, opts) {
+  if (!opts.dryRun) {
+    return { dryRun: true, action: "blocked", published: false, reason: "Publishing requires dryRun in this planner." };
+  }
+  if (!review.ok) return { dryRun: true, action: "blocked", published: false, reason: review.block || review.note };
+  if (review.next === "by_hand") {
+    return { dryRun: true, action: "queued_by_hand", published: false, reason: review.note };
+  }
+  if (!opts.connected) {
+    return { dryRun: true, action: "blocked", published: false, reason: "The channel is not connected." };
+  }
+  return { dryRun: true, action: "would_publish", published: false, reason: "Dry run. The post would publish on its scheduled time." };
+}
+function fleetReportLines(counts) {
+  const lines = [
+    `Duplicates blocked: ${counts.duplicatesBlocked}`,
+    `Approvals by grok-bot: ${counts.grokApprovals}`,
+    `Auto-published: ${counts.autoPublished}`
+  ];
+  if (counts.buffer) {
+    lines.push(
+      `Buffer pending handoff: ${counts.buffer.pendingHandoff}`,
+      `Buffer queued: ${counts.buffer.queued}`,
+      `Buffer published: ${counts.buffer.published}`,
+      `Buffer failed: ${counts.buffer.failed}`
+    );
+  }
+  return lines;
+}
+var MAINWP_HOST = "staging2.businessrocket.ai";
+var POST_TYPES = /* @__PURE__ */ new Set(["post", "page"]);
+function planSeoApply(input) {
+  if (input.before === input.after) return { ok: false, error: "The fix does not change the page." };
+  if (input.surface === "next") {
+    return { ok: true, apply: "pull_request", revert: { restore: input.before } };
+  }
+  let host = "";
+  try {
+    host = new URL(input.host || "").hostname;
+  } catch (e) {
+    host = "";
+  }
+  if (host !== MAINWP_HOST) {
+    return { ok: false, error: "MainWP writes stay on staging2.businessrocket.ai." };
+  }
+  if (!POST_TYPES.has(input.postType || "")) {
+    return { ok: false, error: "MainWP posts/pages edit is only for posts and pages." };
+  }
+  return { ok: true, apply: "mainwp", revert: { restore: input.before } };
+}
+function defaultOutboundAuto() {
+  return { enabled: false };
+}
+function outboundAutoMayEnable(stats) {
+  if (stats.windowDays < 14) return { ok: false, reason: "Auto needs 14 days of sending history." };
+  if (!(stats.bounceRate < 0.02)) return { ok: false, reason: "Bounce rate must stay under 2%." };
+  if (!(stats.complaintRate < 1e-3)) return { ok: false, reason: "Complaint rate must stay under 0.1%." };
+  return { ok: true, reason: "Auto may be turned on." };
+}
+function reviewOutboundStep(input) {
+  if (input.reviewedBy !== GROK_APPROVER) {
+    return { maySend: false, approver: null, note: "This step needs a grok-bot review." };
+  }
+  if (input.replied) return { maySend: false, approver: GROK_APPROVER, note: "Replied contacts are not emailed again." };
+  if (input.deducedAddress) return { maySend: false, approver: GROK_APPROVER, note: "Deduced addresses are not used." };
+  if (/[—–]/.test(`${input.subject}
+${input.body}`)) {
+    return { maySend: false, approver: GROK_APPROVER, note: "Subjects and bodies cannot use em or en dashes." };
+  }
+  const letters = input.subject.replace(/[^A-Za-z]/g, "");
+  if (letters && letters === letters.toLowerCase()) {
+    return { maySend: false, approver: GROK_APPROVER, note: "The subject cannot be all lowercase." };
+  }
+  if (input.brand === "pavilion" && !input.usesBrandPostalAddress) {
+    return { maySend: false, approver: GROK_APPROVER, note: "Pavilion mail uses the PTO address only." };
+  }
+  if (!input.autoEnabled) return { maySend: false, approver: GROK_APPROVER, note: "Outbound Auto is off." };
+  const gate = outboundAutoMayEnable(input);
+  if (!gate.ok) return { maySend: false, approver: GROK_APPROVER, note: gate.reason };
+  return { maySend: true, approver: GROK_APPROVER, note: "Reviewed. Auto may send this step." };
+}
+
+// src/youtube-staff.ts
+var CHAPTER_LINE = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+(\S.*)$/;
+var PAIN_TITLE = /^(stop|tired of|are you|discover|demonstrate|showcase|educate|transform|see how|show how|difficulty|lack of|struggling|fragmented)\b/i;
+var DASH = /[—–]/;
+var THUMB_MAX_BYTES = 2 * 1024 * 1024;
+function clean(value) {
+  return value.replace(/\s+/g, " ").trim();
+}
+function norm(value) {
+  return clean(value).toLowerCase().replace(/[.?!]+$/g, "");
+}
+function copiesBrief(text, brief) {
+  const a = norm(text);
+  const b = norm(brief);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.length >= 24 && (b.startsWith(a) || a.startsWith(b));
+}
+function findInternalName(text) {
+  return findYoutubeInternalPageName(text);
+}
+function hasInternalName(text) {
+  return Boolean(findInternalName(text));
+}
+function internalNameMessage(fieldLabel, matched) {
+  return `${fieldLabel} uses the internal page name "${matched}". Rewrite that phrase as what the viewer sees.`;
+}
+var PAVILION_ONLY = ["families", "family", "parents", "parent", "pto"];
+function findPavilionOnlyWord(text) {
+  for (const word of PAVILION_ONLY) {
+    if (new RegExp(`\\b${word}\\b`, "i").test(text)) return word;
+  }
+  return null;
+}
+function youtubeBrandKind(workspaceId) {
+  const id = String(workspaceId || "").toLowerCase();
+  if (!id) return "other";
+  if (id === "pavilion" || id.startsWith("pavilion") || id === "op") return "pavilion";
+  if (id === "br" || id === "businessrocket" || id.includes("businessrocket")) return "businessrocket";
+  if (id === "auraflux" || id.includes("auraflux") || id === "af") return "auraflux";
+  return "other";
+}
+function hasDash(text) {
+  return DASH.test(text);
+}
+function parseYoutubeDescription(text) {
+  const chapters = [];
+  const prose = [];
+  let cta = "";
+  for (const raw of text.replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (/^https:\/\//i.test(line)) continue;
+    const chapter = line.match(CHAPTER_LINE);
+    if ((chapter == null ? void 0 : chapter[1]) && chapter[2]) {
+      chapters.push({ at: chapter[1], label: chapter[2].trim() });
+      continue;
+    }
+    if (/^get the details at\b/i.test(line)) {
+      cta = line;
+      continue;
+    }
+    prose.push(line);
+  }
+  return {
+    hook: prose.slice(0, 2).join("\n"),
+    body: prose.slice(2).join("\n"),
+    cta,
+    chapters
+  };
+}
+function composeYoutubeDescription(parts) {
+  const blocks = [parts.hook.trim(), parts.body.trim(), parts.cta.trim()].filter(Boolean);
+  const chapters = parts.chapters.map((chapter) => `${chapter.at.trim()} ${chapter.label.trim()}`.trim()).filter((line) => line.length > 3);
+  return [...blocks, ...chapters].join("\n\n");
+}
+function stampToSeconds(at) {
+  const text = at.trim();
+  const hms = text.match(/^(\d+):(\d{2}):(\d{2})$/);
+  if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+  const ms = text.match(/^(\d{1,2}):(\d{2})$/);
+  if (!ms) return null;
+  return Number(ms[1]) * 60 + Number(ms[2]);
+}
+function chapterProblems(chapters, format, durationSeconds) {
+  var _a;
+  if (format === "short") {
+    return chapters.length ? "Shorts do not use chapters. Remove them, or switch this post to a video." : null;
+  }
+  const duration = durationSeconds && durationSeconds > 0 ? durationSeconds : 0;
+  if (!chapters.length) {
+    return duration >= 60 ? "Add at least 3 chapters, starting at 0:00." : null;
+  }
+  const times = [];
+  for (const chapter of chapters) {
+    if (!chapter.label.trim()) return "Each chapter needs a label.";
+    if (findInternalName(chapter.label)) {
+      return internalNameMessage("A chapter label", findInternalName(chapter.label));
+    }
+    if (hasDash(chapter.label)) return "Write chapter labels in plain words. Do not use a long dash.";
+    const at = stampToSeconds(chapter.at);
+    if (at === null) return "Use a timestamp like 0:00.";
+    times.push(at);
+  }
+  if (times[0] !== 0) return "The first chapter must be 0:00.";
+  for (let i = 1; i < times.length; i += 1) {
+    if (times[i] - times[i - 1] < 10) return "Leave at least 10 seconds between chapters.";
+  }
+  if (chapters.length < 3) return "Add at least 3 chapters, starting at 0:00.";
+  const last = (_a = times[times.length - 1]) != null ? _a : 0;
+  if (duration >= 60 && last > duration - 10) {
+    return "The last chapter must be at least 10 seconds before the video ends.";
+  }
+  return null;
+}
+function tagList(tags) {
+  const out = [];
+  for (const tag of tags) {
+    const text = tag.replace(/^#+/, "").trim();
+    if (text && !out.some((have) => have.toLowerCase() === text.toLowerCase())) out.push(text);
+  }
+  return out.slice(0, 15);
+}
+function youtubeStaffProblems(fields, context) {
+  const problems = [];
+  const title = clean(fields.title);
+  const brand = youtubeBrandKind(context.workspaceId);
+  if (!title) problems.push({ field: "title", message: "Add a title." });
+  else if (title.length > 70) problems.push({ field: "title", message: "Shorten the title to 70 characters or fewer." });
+  else if (/[.?!]$/.test(title)) {
+    problems.push({ field: "title", message: "End the title on a word, not a period or question mark." });
+  } else if (PAIN_TITLE.test(title)) {
+    problems.push({
+      field: "title",
+      message: "Rewrite the title as a plain offer. Do not open with Stop, Tired of, Discover, or a pain phrase."
+    });
+  } else if (context.topic && copiesBrief(title, context.topic) || context.brief && copiesBrief(title, context.brief)) {
+    problems.push({ field: "title", message: "This title copies the topic. Write what the viewer gets instead." });
+  } else if (findInternalName(title)) {
+    problems.push({ field: "title", message: internalNameMessage("Title", findInternalName(title)) });
+  } else if (hasDash(title)) {
+    problems.push({ field: "title", message: "Write the title in plain sentences. Do not use a long dash." });
+  } else {
+    const blocked = youtubeTitleBlocked(title, context);
+    if (blocked) problems.push({ field: "title", message: blocked });
+  }
+  const hook = fields.hook.trim();
+  if (!hook) {
+    problems.push({ field: "hook", message: "Add a hook. The first two lines are what people read under the title." });
+  } else if (hasDash(hook)) {
+    problems.push({ field: "hook", message: "Write the hook in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(hook)) {
+    problems.push({ field: "hook", message: internalNameMessage("Hook", findInternalName(hook)) });
+  } else if (context.topic && copiesBrief(hook.split("\n")[0] || hook, context.topic) || context.brief && copiesBrief(hook.split("\n")[0] || hook, context.brief)) {
+    problems.push({ field: "hook", message: "The hook copies the topic. Say what the viewer gets." });
+  }
+  if (hasDash(fields.body)) {
+    problems.push({ field: "body", message: "Write the description in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(fields.body)) {
+    problems.push({ field: "body", message: internalNameMessage("Description", findInternalName(fields.body)) });
+  }
+  if (hasDash(fields.cta)) {
+    problems.push({ field: "cta", message: "Write the call to action in plain sentences. Do not use a long dash." });
+  } else if (findInternalName(fields.cta)) {
+    problems.push({ field: "cta", message: internalNameMessage("Call to action", findInternalName(fields.cta)) });
+  }
+  if (brand === "businessrocket" || brand === "auraflux") {
+    for (const [field, value] of [
+      ["title", title],
+      ["hook", hook],
+      ["body", fields.body],
+      ["cta", fields.cta]
+    ]) {
+      const word = findPavilionOnlyWord(value);
+      if (!word) continue;
+      problems.push({
+        field,
+        message: `${field === "title" ? "Title" : field === "hook" ? "Hook" : field === "body" ? "Description" : "Call to action"} uses the Pavilion word "${word}". Rewrite it for ${brand === "businessrocket" ? "trades customers" : "creators"} (try customers, clients, or viewers).`
+      });
+      break;
+    }
+  }
+  const chapterMessage = chapterProblems(fields.chapters, fields.format, context.durationSeconds);
+  if (chapterMessage) problems.push({ field: "chapters", message: chapterMessage });
+  const tags = tagList(fields.tags);
+  if (!tags.length) problems.push({ field: "tags", message: "Add at least one tag." });
+  else if (tags.length > 15) problems.push({ field: "tags", message: "Use 15 tags or fewer." });
+  else if (tags.some((tag) => tag.length > 30)) {
+    problems.push({ field: "tags", message: "Each tag must be 30 characters or fewer." });
+  } else if (tags.some((tag) => hasInternalName(tag))) {
+    problems.push({ field: "tags", message: "A tag uses an internal page name. Write what the viewer would search." });
+  } else if (tags.some((tag) => hasDash(tag))) {
+    problems.push({ field: "tags", message: "Write tags in plain words. Do not use a long dash." });
+  }
+  const thumb = fields.thumbnailUrl.trim();
+  if (!thumb) {
+    problems.push({ field: "thumbnail", message: "Add a thumbnail. Pick a frame from the video or upload an image." });
+  } else if (!thumb.startsWith("https://")) {
+    problems.push({ field: "thumbnail", message: "The thumbnail must be a public https image." });
+  } else if ((fields.thumbnailBytes || 0) > THUMB_MAX_BYTES) {
+    problems.push({ field: "thumbnail", message: "The thumbnail must be under 2 MB." });
+  } else if (fields.thumbnailWidth && fields.thumbnailHeight && (fields.thumbnailWidth < 1280 || fields.thumbnailHeight < 720)) {
+    problems.push({ field: "thumbnail", message: "Use an image at least 1280 by 720 so it stays sharp on YouTube." });
+  }
+  if (fields.categoryId && !/^\d{1,2}$/.test(fields.categoryId.trim())) {
+    problems.push({ field: "category", message: "Pick a YouTube category." });
+  }
+  return problems;
+}
+function youtubeVoiceoverFromMeta(meta) {
+  const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
+  const visual = post && typeof post.visual === "object" && post.visual ? post.visual : null;
+  const board = visual && typeof visual.storyboard === "object" && visual.storyboard ? visual.storyboard : null;
+  const voice = board && typeof board.voiceover === "string" ? board.voiceover.trim() : "";
+  if (voice) return voice;
+  return meta && typeof meta.voiceover === "string" ? meta.voiceover.trim() : "";
+}
+function youtubeContextFromMeta(meta) {
+  const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
+  const topic = typeof (meta == null ? void 0 : meta.topic) === "string" && meta.topic || (post && typeof post.topic === "string" ? post.topic : "") || "";
+  const brief = typeof (meta == null ? void 0 : meta.brief) === "string" && meta.brief || (post && typeof post.brief === "string" ? post.brief : "") || "";
+  const ms = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
+  const seconds = meta && typeof meta.durationSeconds === "number" ? meta.durationSeconds : 0;
+  return {
+    topic: topic.trim(),
+    brief: brief.trim(),
+    durationSeconds: ms > 0 ? Math.round(ms / 1e3) : seconds > 0 ? Math.round(seconds) : 0
+  };
+}
+function tagsFromSpokenTitle(title) {
+  var _a;
+  const left = ((_a = title.split("|")[0]) == null ? void 0 : _a.trim()) || title;
+  const tags = tagList([left, ...left.split(/\s+/).filter((word) => word.length > 3 && !/^(with|from|your|this|that|into|and|the|for)$/i.test(word))]);
+  return tags.slice(0, 5);
+}
+function regenerateYoutubeField(field, input) {
+  const voiceover = input.voiceover.trim();
+  if (!voiceover) return { error: "This post has no voiceover to draft from." };
+  const format = input.format === "short" ? "short" : "video";
+  const duration = input.durationSeconds && input.durationSeconds >= 60 ? input.durationSeconds : format === "video" ? 90 : 0;
+  const drafted = draftYoutubeSeo({
+    voiceover,
+    format,
+    brandUrl: input.brandUrl,
+    topic: input.topic,
+    brief: input.brief,
+    avoidTitles: input.avoidTitles,
+    durationSeconds: duration,
+    title: ""
+  });
+  if (field === "title") {
+    if (!drafted.title) return { error: "Could not draft a title from the voiceover." };
+    return { title: drafted.title };
+  }
+  if (field === "hook") {
+    const hook = parseYoutubeDescription(drafted.description).hook.trim();
+    if (!hook) return { error: "Could not draft a hook from the voiceover." };
+    return { hook };
+  }
+  if (field === "tags") return { tags: tagsFromSpokenTitle(drafted.title) };
+  const lines = youtubeChapterLines(voiceover, duration);
+  if (!(lines == null ? void 0 : lines.length)) return { error: "This video is too short for chapters, or the voiceover has too little to split." };
+  const chapters = lines.map((line) => {
+    const match = line.match(CHAPTER_LINE);
+    return (match == null ? void 0 : match[1]) && match[2] ? { at: match[1], label: match[2].trim() } : null;
+  }).filter((chapter) => Boolean(chapter));
+  return { chapters };
+}
+function asChapters(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((row2) => {
+    if (!row2 || typeof row2 !== "object") return null;
+    const at = "at" in row2 && typeof row2.at === "string" ? row2.at : "";
+    const label = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
+    return at || label ? { at, label } : null;
+  }).filter((chapter) => Boolean(chapter));
+}
+function asTags(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((tag) => String(tag));
+}
+function readYoutubeStaffState(input) {
+  const meta = input.aiMeta || {};
+  const parsed = parseYoutubeDescription(input.caption || "");
+  const structured = typeof meta.youtubeHook === "string";
+  const post = meta.post && typeof meta.post === "object" ? meta.post : null;
+  const tags = asTags(meta.youtubeTags).length ? asTags(meta.youtubeTags) : asTags(post == null ? void 0 : post.hashtags);
+  const cover = typeof meta.coverUrl === "string" ? meta.coverUrl : "";
+  const category = typeof meta.youtubeCategoryId === "string" ? meta.youtubeCategoryId : "28";
+  const format = input.format === "short" || input.format === "reel" ? "short" : "video";
+  return {
+    title: (input.title || (typeof meta.title === "string" ? meta.title : "")).trim(),
+    hook: structured ? String(meta.youtubeHook) : parsed.hook,
+    body: structured && typeof meta.youtubeBody === "string" ? meta.youtubeBody : parsed.body,
+    cta: structured && typeof meta.youtubeCta === "string" ? meta.youtubeCta : parsed.cta,
+    chapters: structured ? asChapters(meta.youtubeChapters) : parsed.chapters,
+    tags: tagList(tags.map((tag) => tag.replace(/^#+/, ""))),
+    categoryId: /^\d{1,2}$/.test(category) ? category : "28",
+    visibility: input.visibility === "private" || meta.visibility === "private" ? "private" : "public",
+    format,
+    thumbnailUrl: cover.trim(),
+    scheduledAt: input.scheduledAt || null
+  };
+}
+function logValue(field, fields, scheduledAt) {
+  if (field === "chapters") return JSON.stringify(fields.chapters);
+  if (field === "tags") return fields.tags.join("\n");
+  if (field === "category") return fields.categoryId;
+  if (field === "privacy") return fields.visibility;
+  if (field === "thumbnail") return fields.thumbnailUrl;
+  if (field === "format") return fields.format;
+  if (field === "schedule") return scheduledAt || "";
+  if (field === "title") return fields.title;
+  if (field === "hook") return fields.hook;
+  if (field === "body") return fields.body;
+  if (field === "cta") return fields.cta;
+  return "";
+}
+function readLog(meta) {
+  if (!Array.isArray(meta.youtubeLog)) return [];
+  return meta.youtubeLog.filter((row2) => {
+    if (!row2 || typeof row2 !== "object") return false;
+    const entry = row2;
+    return typeof entry.field === "string" && typeof entry.old === "string" && typeof entry.next === "string";
+  });
+}
+function withHashtags(meta, tags) {
+  const post = meta.post && typeof meta.post === "object" ? __spreadValues({}, meta.post) : null;
+  if (post) post.hashtags = tags;
+  return __spreadProps(__spreadValues(__spreadValues({}, meta), post ? { post } : {}), {
+    youtubeTags: tags
+  });
+}
+function baseMeta(meta, fields, scheduledAt) {
+  const tags = tagList(fields.tags);
+  return withHashtags(
+    __spreadValues(__spreadProps(__spreadValues({}, meta), {
+      youtubeHook: fields.hook.trim(),
+      youtubeBody: fields.body.trim(),
+      youtubeCta: fields.cta.trim(),
+      youtubeChapters: fields.chapters,
+      youtubeCategoryId: fields.categoryId.trim() || "28",
+      coverUrl: fields.thumbnailUrl.trim(),
+      visibility: fields.visibility,
+      staffFormat: fields.format,
+      title: fields.title.trim()
+    }), meta.videoDurationMs || !fields.durationSeconds ? {} : { videoDurationMs: Math.round(fields.durationSeconds * 1e3) }),
+    tags
+  );
+}
+function applyYoutubeStaffEdit(current, fields, actor, now = (/* @__PURE__ */ new Date()).toISOString(), queuedTitles = []) {
+  const meta = __spreadValues({}, current.aiMeta || {});
+  const before = readYoutubeStaffState(current);
+  const context = youtubeContextFromMeta(meta);
+  const nextSchedule = fields.scheduleChanged ? fields.scheduledAt : before.scheduledAt;
+  const next = __spreadProps(__spreadValues({}, fields), {
+    title: clean(fields.title),
+    tags: tagList(fields.tags),
+    categoryId: fields.categoryId.trim() || "28",
+    format: fields.format === "short" ? "short" : "video",
+    visibility: fields.visibility === "private" ? "private" : "public",
+    thumbnailUrl: fields.thumbnailUrl.trim(),
+    scheduledAt: nextSchedule
+  });
+  const problems = youtubeStaffProblems(next, {
+    topic: context.topic,
+    brief: context.brief,
+    queuedTitles,
+    durationSeconds: Math.max(context.durationSeconds, fields.durationSeconds || 0)
+  });
+  const caption = composeYoutubeDescription(next);
+  const changes = [];
+  const track = ["title", "hook", "body", "cta", "chapters", "tags", "category", "privacy", "thumbnail", "format"];
+  for (const field of track) {
+    const oldValue = logValue(field, before, before.scheduledAt);
+    const nextValue = logValue(field, next, nextSchedule);
+    if (oldValue !== nextValue) changes.push({ at: now, by: actor, field, old: oldValue, next: nextValue });
+  }
+  if ((before.scheduledAt || "") !== (nextSchedule || "")) {
+    changes.push({
+      at: now,
+      by: actor,
+      field: "schedule",
+      old: before.scheduledAt || "",
+      next: nextSchedule || ""
+    });
+  }
+  const log = [...readLog(meta), ...changes].slice(-40);
+  return {
+    problems,
+    caption,
+    title: next.title,
+    format: next.format,
+    visibility: next.visibility,
+    scheduledAt: nextSchedule,
+    status: "keep",
+    aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, nextSchedule)), { youtubeLog: log })
+  };
+}
+function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date()).toISOString()) {
+  const current = __spreadValues({}, meta || {});
+  const oldValue = current.youtubePaused === true ? "true" : "false";
+  const nextValue = paused ? "true" : "false";
+  const log = readLog(current);
+  if (oldValue !== nextValue) {
+    log.push({ at: now, by: actor, field: "paused", old: oldValue, next: nextValue });
+  }
+  return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
+}
+function fieldsFromLogValue(fields, field, value) {
+  const next = __spreadProps(__spreadValues({}, fields), { chapters: fields.chapters.map((chapter) => __spreadValues({}, chapter)), tags: [...fields.tags] });
+  if (field === "title") next.title = value;
+  if (field === "hook") next.hook = value;
+  if (field === "body") next.body = value;
+  if (field === "cta") next.cta = value;
+  if (field === "chapters") {
+    try {
+      next.chapters = asChapters(JSON.parse(value));
+    } catch (e) {
+      next.chapters = [];
+    }
+  }
+  if (field === "tags") next.tags = tagList(value.split("\n"));
+  if (field === "category") next.categoryId = value || "28";
+  if (field === "privacy") next.visibility = value === "private" ? "private" : "public";
+  if (field === "thumbnail") next.thumbnailUrl = value;
+  if (field === "format") next.format = value === "short" ? "short" : "video";
+  if (field === "schedule") next.scheduledAt = value || null;
+  return next;
+}
+function revertYoutubeStaff(current, actor, now = (/* @__PURE__ */ new Date()).toISOString()) {
+  const meta = __spreadValues({}, current.aiMeta || {});
+  const log = readLog(meta);
+  const last = log[log.length - 1];
+  if (!last) return { error: "Nothing to undo." };
+  const before = readYoutubeStaffState(current);
+  let next = fieldsFromLogValue(before, last.field, last.old);
+  let status = "keep";
+  if (last.field === "paused") {
+    const paused = last.old === "true";
+    const reverted2 = {
+      at: now,
+      by: actor,
+      field: "paused",
+      old: last.next,
+      next: last.old
+    };
+    return {
+      problems: [],
+      caption: current.caption || "",
+      title: before.title,
+      format: before.format,
+      visibility: before.visibility,
+      scheduledAt: before.scheduledAt,
+      status: "keep",
+      aiMeta: __spreadProps(__spreadValues({}, meta), { youtubePaused: paused, youtubeLog: [...log, reverted2].slice(-40) })
+    };
+  }
+  if (last.field === "schedule") {
+    next = __spreadProps(__spreadValues({}, next), { scheduledAt: last.old || null });
+    if (!last.old) status = "draft";
+    else if (current.status === "draft") status = "scheduled";
+  }
+  const caption = composeYoutubeDescription(next);
+  const reverted = {
+    at: now,
+    by: actor,
+    field: last.field,
+    old: last.next,
+    next: last.old
+  };
+  return {
+    problems: [],
+    caption,
+    title: next.title,
+    format: next.format,
+    visibility: next.visibility,
+    scheduledAt: next.scheduledAt,
+    status,
+    aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, next.scheduledAt)), { youtubeLog: [...log, reverted].slice(-40) })
+  };
+}
+
+// src/client-networks.ts
+var CFJC_IDS = /* @__PURE__ */ new Set([
+  "cashforjunkcarscalgary",
+  "cash-for-junk-cars-calgary",
+  "cfjc"
+]);
+var FCW_IDS = /* @__PURE__ */ new Set([
+  "flooringclearancewarehouse",
+  "flooring-clearance-warehouse",
+  "fcw"
+]);
+var DEFAULT_TENANT_CHANNELS = [
+  "facebook",
+  "instagram",
+  "linkedin",
+  "google_business"
+];
+function isCfjcWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (CFJC_IDS.has(key)) return true;
+  return key.includes("cashforjunk") || key.includes("cash-for-junk");
+}
+function isFcwWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (FCW_IDS.has(key)) return true;
+  return key.includes("flooringclearance") || key.includes("flooring-clearance");
+}
+function draftNetworksForWorkspace(workspaceId) {
+  if (isCfjcWorkspace(workspaceId)) return ["google_business"];
+  if (isFcwWorkspace(workspaceId)) return ["facebook", "instagram"];
+  return null;
+}
+function workspaceSocialChannels(workspaceId, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return forced;
+  if (channels && channels.length) return channels;
+  return DEFAULT_TENANT_CHANNELS;
+}
+function coerceNetworksForWorkspace(workspaceId, networks, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return [...forced];
+  const allowed = new Set(workspaceSocialChannels(workspaceId, channels));
+  const list = (networks || []).map((n) => n === "meta" ? "facebook" : n).filter((n) => allowed.has(n));
+  return list.length ? list : [...allowed].slice(0, 1);
+}
+
+// src/adapters/google-business.ts
+var GOOGLE_BUSINESS_SCOPES = ["https://www.googleapis.com/auth/business.manage"];
+var POSTS = "https://mybusiness.googleapis.com/v4";
+var ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+var LOCATIONS_READ = "name,title";
+var GBP_API_ACCESS_MESSAGE = "Google Business Profile API access is not approved on this Cloud project yet (quota 0). Sign in and submit Application for Basic API Access at https://support.google.com/business/workflow/16726127 (include Cloud project number). Wait until Account Management quota shows about 300 QPM, then Connect once. Do not retry Connect until then.";
+function isGbpApiAccessDenied(message) {
+  const m = message.toLowerCase();
+  return m.includes("quota exceeded") || m.includes("resource_exhausted") || m.includes("requests per minute") || m.includes("mybusinessaccountmanagement") && m.includes("quota") || m.includes("mybusinessbusinessinformation") && m.includes("quota");
+}
+var gbpApiClassify = (status, body) => {
+  const message = errorText(body) || `HTTP ${status}`;
+  if (status === 429 || isGbpApiAccessDenied(message)) {
+    return { code: "config", message: GBP_API_ACCESS_MESSAGE };
+  }
+  return null;
+};
+function bareAccountId(name) {
+  return name.replace(/^accounts\//, "");
+}
+function bareLocationId(name) {
+  const parts = name.split("/");
+  const locIdx = parts.indexOf("locations");
+  if (locIdx >= 0 && parts[locIdx + 1]) return parts[locIdx + 1];
+  return name.replace(/^locations\//, "");
+}
+async function listAllAccounts(accessToken, ctx) {
+  const accounts = [];
+  let pageToken;
+  do {
+    const q = new URLSearchParams({ pageSize: "100" });
+    if (pageToken) q.set("pageToken", pageToken);
+    const { data } = await requestJson(ctx, "Google Business accounts", `${ACCOUNTS}?${q}`, { headers: bearer(accessToken) }, gbpApiClassify);
+    for (const a of data.accounts || []) accounts.push(a);
+    pageToken = data.nextPageToken || void 0;
+  } while (pageToken);
+  return accounts;
+}
+async function listAllLocationsForAccount(accessToken, accountName, ctx) {
+  const locations = [];
+  let pageToken;
+  do {
+    const q = new URLSearchParams({ readMask: LOCATIONS_READ, pageSize: "100" });
+    if (pageToken) q.set("pageToken", pageToken);
+    const { data } = await requestJson(
+      ctx,
+      "Google Business locations",
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?${q}`,
+      { headers: bearer(accessToken) },
+      gbpApiClassify
+    );
+    for (const loc of data.locations || []) locations.push(loc);
+    pageToken = data.nextPageToken || void 0;
+  } while (pageToken);
+  return locations;
+}
+async function listGoogleBusinessLocations(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const accounts = await listAllAccounts(accessToken, ctx);
+  const out = [];
+  for (const account of accounts) {
+    if (!account.name) continue;
+    const accountId = bareAccountId(account.name);
+    const locations = await listAllLocationsForAccount(accessToken, account.name, ctx);
+    for (const loc of locations) {
+      if (!loc.name) continue;
+      out.push({
+        accountId,
+        locationId: bareLocationId(loc.name),
+        title: String(loc.title || loc.name)
+      });
+    }
+  }
+  return out;
+}
+function localPostBody(opts) {
+  return __spreadValues(__spreadValues({
+    languageCode: "en-US",
+    topicType: "STANDARD",
+    summary: opts.caption
+  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+}
+async function createLocalPost(accessToken, location, body, ctx) {
+  const { data } = await requestJson(
+    ctx,
+    "Google Business post",
+    `${POSTS}/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/localPosts`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": "application/json; charset=UTF-8" }),
+      body: JSON.stringify(body)
+    }
+  );
+  if (!(data == null ? void 0 : data.name)) throw new SocialPublishError("platform", "Google Business accepted the post but returned no id.");
+  return { externalId: data.name, url: data.searchUrl || void 0 };
+}
+async function broadcastGoogleBusinessPost(opts, context) {
+  const ctx = resolveSocialContext(context);
+  const body = localPostBody({
+    caption: stripGbpHashtags(opts.caption, "google_business"),
+    linkUrl: opts.linkUrl,
+    imageUrl: opts.imageUrl
+  });
+  const ok = [];
+  const failed = [];
+  for (const location of opts.locations) {
+    try {
+      const published = await createLocalPost(opts.accessToken, location, body, ctx);
+      ok.push({
+        locationId: location.locationId,
+        title: location.title,
+        externalId: published.externalId,
+        url: published.url
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[gbp-broadcast] location failed", location.locationId, location.title, message);
+      failed.push({ locationId: location.locationId, title: location.title, error: message });
+    }
+  }
+  return { ok, failed };
+}
+var googleBusinessAdapter = {
+  channel: "google_business",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "google_business");
+    const published = await createLocalPost(
+      c.accessToken,
+      { accountId: c.accountId, locationId: c.locationId, title: "" },
+      localPostBody({
+        caption: stripGbpHashtags(post.caption, "google_business"),
+        linkUrl: post.linkUrl,
+        imageUrl: post.imageUrls[0]
+      }),
+      resolveSocialContext(ctx)
+    );
+    return { externalId: published.externalId, url: published.url, visibility: "public" };
+  },
+  async remove(externalId, creds, ctx) {
+    const c = expectProvider(creds, "google_business");
+    const name = externalId.replace(/^\/+/, "");
+    await requestJson(ctx, "Google Business delete", `${POSTS}/${name}`, {
+      method: "DELETE",
+      headers: bearer(c.accessToken)
+    });
+  }
+};
+
+// src/adapters/tiktok.ts
+var API = "https://open.tiktokapis.com/v2";
+var TIKTOK_SCOPES = ["video.upload", "video.publish"];
+var AUTH_CODES = /* @__PURE__ */ new Set(["access_token_invalid", "scope_not_authorized", "scope_permission_missed", "invalid_grant", "invalid_client"]);
+var tiktokClassify = (status, body) => {
+  const b = body;
+  if (!b || typeof b !== "object") return null;
+  if (typeof b.error === "string") {
+    const message2 = b.error_description || b.error;
+    return { code: AUTH_CODES.has(b.error) ? "auth" : "platform", message: message2 };
+  }
+  const err = b.error;
+  if (!(err == null ? void 0 : err.code) || err.code === "ok") return null;
+  const message = err.message || err.code;
+  if (AUTH_CODES.has(err.code)) return { code: "auth", message };
+  if (err.code === "rate_limit_exceeded") return { code: "rate_limit", message };
+  if (err.code === "internal_error" || status >= 500) return { code: "transient", message };
+  return { code: "platform", message: `${err.code}: ${message}` };
+};
+function jsonPost(token, body) {
+  return {
+    method: "POST",
+    headers: bearer(token, { "Content-Type": "application/json; charset=UTF-8" }),
+    body: JSON.stringify(body)
+  };
+}
+function tiktokOAuthUrl(app, opts) {
+  const params = new URLSearchParams({
+    client_key: app.clientKey,
+    redirect_uri: opts.redirectUri,
+    response_type: "code",
+    scope: TIKTOK_SCOPES.join(","),
+    state: opts.state,
+    code_challenge: opts.codeChallenge,
+    code_challenge_method: "S256"
+  });
+  return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
+}
+async function tokenRequest(ctx, label, params) {
+  var _a;
+  const { data } = await requestJson(
+    ctx,
+    label,
+    `${API}/oauth/token/`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+      body: new URLSearchParams(params)
+    },
+    tiktokClassify
+  );
+  const t = (_a = data == null ? void 0 : data.data) != null ? _a : data;
+  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label}: no access token returned.`);
+  return {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token || void 0,
+    expiresIn: t.expires_in,
+    refreshExpiresIn: t.refresh_expires_in,
+    openId: t.open_id || void 0,
+    scope: t.scope || void 0
+  };
+}
+async function exchangeTikTokCode(app, opts, context) {
+  return tokenRequest(resolveSocialContext(context), "TikTok token exchange", {
+    client_key: app.clientKey,
+    client_secret: app.clientSecret,
+    code: opts.code,
+    grant_type: "authorization_code",
+    redirect_uri: opts.redirectUri,
+    code_verifier: opts.codeVerifier
+  });
+}
+async function refreshTikTokAccessToken(app, refreshToken, context) {
+  return tokenRequest(resolveSocialContext(context), "TikTok token refresh", {
+    client_key: app.clientKey,
+    client_secret: app.clientSecret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken
+  });
+}
+async function tiktokCreatorInfo(accessToken, context) {
+  var _a;
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "TikTok creator info",
+    `${API}/post/publish/creator_info/query/`,
+    jsonPost(accessToken, {}),
+    tiktokClassify
+  );
+  return (_a = data == null ? void 0 : data.data) != null ? _a : {};
+}
+var TIKTOK_CHUNK_BYTES = 10 * 1024 * 1024;
+var TIKTOK_SINGLE_CHUNK_MAX = 64 * 1024 * 1024;
+function tiktokChunkPlan(size) {
+  if (size <= TIKTOK_SINGLE_CHUNK_MAX) return { chunkSize: size, ranges: [[0, size - 1]] };
+  const count2 = Math.floor(size / TIKTOK_CHUNK_BYTES);
+  const ranges = [];
+  for (let i = 0; i < count2; i++) {
+    const start = i * TIKTOK_CHUNK_BYTES;
+    ranges.push([start, i === count2 - 1 ? size - 1 : start + TIKTOK_CHUNK_BYTES - 1]);
+  }
+  return { chunkSize: TIKTOK_CHUNK_BYTES, ranges };
+}
+var tiktokAdapter = {
+  channel: "tiktok",
+  async publish(post, creds, ctx) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const c = expectProvider(creds, "tiktok");
+    const creator = await tiktokCreatorInfo(c.accessToken, ctx);
+    const options = (_a = creator.privacy_level_options) != null ? _a : [];
+    const privacyLevel = post.visibility !== "private" && options.includes("PUBLIC_TO_EVERYONE") ? "PUBLIC_TO_EVERYONE" : "SELF_ONLY";
+    const bytes = await fetchMediaBytes(ctx, "TikTok", String(post.videoUrl));
+    const plan = tiktokChunkPlan(bytes.byteLength);
+    const { data: init } = await requestJson(
+      ctx,
+      "TikTok upload init",
+      `${API}/post/publish/video/init/`,
+      jsonPost(c.accessToken, {
+        post_info: __spreadValues({
+          title: post.caption.slice(0, 2200),
+          privacy_level: privacyLevel,
+          disable_comment: Boolean(creator.comment_disabled),
+          disable_duet: Boolean(creator.duet_disabled),
+          disable_stitch: Boolean(creator.stitch_disabled)
+        }, post.syntheticMedia === true ? { is_aigc: true } : {}),
+        source_info: {
+          source: "FILE_UPLOAD",
+          video_size: bytes.byteLength,
+          chunk_size: plan.chunkSize,
+          total_chunk_count: plan.ranges.length
+        }
+      }),
+      tiktokClassify
+    );
+    const publishId = (_b = init == null ? void 0 : init.data) == null ? void 0 : _b.publish_id;
+    const uploadUrl = (_c = init == null ? void 0 : init.data) == null ? void 0 : _c.upload_url;
+    if (!publishId || !uploadUrl) throw new SocialPublishError("platform", "TikTok did not return an upload URL.");
+    for (const [start, end] of plan.ranges) {
+      await requestJson(ctx, "TikTok upload", uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "video/mp4",
+          "Content-Range": `bytes ${start}-${end}/${bytes.byteLength}`
+        },
+        body: bytes.slice(start, end + 1)
+      });
+    }
+    for (let i = 0; i < 40; i++) {
+      const { data } = await requestJson(ctx, "TikTok status", `${API}/post/publish/status/fetch/`, jsonPost(c.accessToken, { publish_id: publishId }), tiktokClassify);
+      const status = (_d = data == null ? void 0 : data.data) == null ? void 0 : _d.status;
+      if (status === "FAILED") {
+        throw new SocialPublishError("platform", `TikTok publish failed: ${((_e = data == null ? void 0 : data.data) == null ? void 0 : _e.fail_reason) || "unknown reason"}.`);
+      }
+      if (status === "PUBLISH_COMPLETE") {
+        const postId = (_g = (_f = data == null ? void 0 : data.data) == null ? void 0 : _f.publicaly_available_post_id) == null ? void 0 : _g[0];
+        const visibility = privacyLevel === "SELF_ONLY" ? "private" : "public";
+        if (postId && creator.creator_username) {
+          return {
+            externalId: String(postId),
+            url: `https://www.tiktok.com/@${creator.creator_username}/video/${postId}`,
+            visibility
+          };
+        }
+        return { externalId: publishId, visibility };
+      }
+      await ctx.sleep(5e3);
+    }
+    throw new SocialPublishError("platform", "TikTok is still processing the upload. Check the TikTok app before retrying.");
+  }
+};
+
+// src/adapters/youtube.ts
+var API2 = "https://www.googleapis.com/youtube/v3";
+var UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos";
+var YOUTUBE_SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.readonly",
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/userinfo.profile"
+];
+var YOUTUBE_ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly";
+function youtubeAnalyticsScopeRequested(env = process.env) {
+  return /^(1|true|yes|on)$/i.test(String(env.YOUTUBE_REQUEST_ANALYTICS_SCOPE || "").trim());
+}
+function youtubeConnectScopes(env = process.env) {
+  return youtubeAnalyticsScopeRequested(env) ? [...YOUTUBE_SCOPES, YOUTUBE_ANALYTICS_SCOPE] : [...YOUTUBE_SCOPES];
+}
+function hasYouTubeAnalyticsScope(scope) {
+  return /yt-analytics\.readonly|youtube\.analytics/i.test(String(scope || ""));
+}
+var GOOGLE_REVOKE = "https://oauth2.googleapis.com/revoke";
+async function revokeGoogleToken(token, fetchImpl = fetch) {
+  const value = String(token || "").trim();
+  if (!value) return { ok: true, status: 0, alreadyInvalid: true };
+  const res = await fetchImpl(GOOGLE_REVOKE, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: value }).toString()
+  });
+  if (res.ok) return { ok: true, status: res.status, alreadyInvalid: false };
+  const text = await res.text().catch(() => "");
+  const alreadyInvalid = res.status === 400 && /invalid_token/i.test(text);
+  let body = {};
+  try {
+    body = JSON.parse(text);
+  } catch (e) {
+  }
+  const str = (v) => typeof v === "string" && v ? v.split(value).join("[redacted]").slice(0, 300) : void 0;
+  return __spreadValues(__spreadValues(__spreadValues({
+    ok: alreadyInvalid,
+    status: res.status,
+    alreadyInvalid
+  }, str(body.error) ? { error: str(body.error) } : {}), str(body.error_description) ? { errorDescription: str(body.error_description) } : {}), str(body.error_subtype) ? { errorSubtype: str(body.error_subtype) } : {});
+}
+async function listYouTubeChannels(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(ctx, "YouTube channels", `${API2}/channels?part=snippet&mine=true&maxResults=50`, { headers: bearer(accessToken) });
+  return (data.items || []).filter((c) => c.id).map((c) => {
+    var _a, _b;
+    return {
+      id: String(c.id),
+      title: String(((_a = c.snippet) == null ? void 0 : _a.title) || c.id),
+      handle: String(((_b = c.snippet) == null ? void 0 : _b.customUrl) || "")
+    };
+  });
+}
+function youtubeDescription(post) {
+  const caption = post.caption.replace(/[<>]/g, "").trim();
+  const shorts = post.format === "short" || post.format === "reel";
+  const withTag = shorts && !/#shorts/i.test(caption) ? `${caption}
+#Shorts` : caption;
+  return withTag.slice(0, 5e3);
+}
+async function setYouTubeThumbnail(ctx, accessToken, videoId, imageUrl) {
+  const resolved = resolveSocialContext(ctx);
+  const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
+  const contentType = /\.png(\?|$)/i.test(imageUrl) ? "image/png" : "image/jpeg";
+  await requestJson(
+    resolved,
+    "YouTube thumbnail",
+    `${UPLOAD.replace("/videos", "/thumbnails/set")}?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": contentType }),
+      body: image
+    }
+  );
+}
+async function assertTokenChannel(ctx, accessToken, channelId) {
+  if (!channelId) {
+    throw new SocialPublishError("config", "YouTube channel is not saved for this workspace. Connect it in Staff, Social.");
+  }
+  const channels = await listYouTubeChannels(accessToken, ctx);
+  const only = channels.length === 1 ? channels[0] : null;
+  if (!only || only.id !== channelId) {
+    throw new SocialPublishError(
+      "config",
+      "The connected Google account does not match the saved YouTube channel. Reconnect and pick that channel."
+    );
+  }
+}
+var youtubeAdapter = {
+  channel: "youtube",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "youtube");
+    await assertTokenChannel(ctx, c.accessToken, c.channelId);
+    const visibility = post.visibility === "private" ? "private" : "public";
+    const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
+    const tags = youtubeTags(post.tags, post.caption);
+    const metadata = {
+      snippet: __spreadProps(__spreadValues({
+        title: youtubeTitle(post),
+        description: youtubeDescription(post)
+      }, tags.length ? { tags } : {}), {
+        categoryId: youtubeCategoryId(post.categoryId),
+        defaultLanguage: "en",
+        defaultAudioLanguage: "en"
+      }),
+      status: __spreadValues({
+        privacyStatus: visibility,
+        selfDeclaredMadeForKids: false
+      }, typeof post.syntheticMedia === "boolean" ? { containsSyntheticMedia: post.syntheticMedia } : {})
+    };
+    const init = await requestJson(ctx, "YouTube upload init", `${UPLOAD}?uploadType=resumable&part=snippet,status`, {
+      method: "POST",
+      headers: bearer(c.accessToken, {
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": "video/*",
+        "X-Upload-Content-Length": String(bytes.byteLength)
+      }),
+      body: JSON.stringify(metadata)
+    });
+    const uploadUrl = init.headers.get("location");
+    if (!uploadUrl) throw new SocialPublishError("transient", "YouTube did not return an upload URL.");
+    let data;
+    try {
+      const uploaded = await requestJson(ctx, "YouTube upload", uploadUrl, {
+        method: "PUT",
+        headers: bearer(c.accessToken, { "Content-Type": "video/*" }),
+        body: bytes
+      });
+      data = uploaded.data;
+    } catch (e) {
+      throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
+    }
+    if (!(data == null ? void 0 : data.id)) throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
+    const still = (post.thumbnailUrl || "").trim();
+    if (still) {
+      try {
+        await setYouTubeThumbnail(ctx, c.accessToken, data.id, still);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
+        throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
+      }
+    }
+    return { externalId: data.id, url: `https://youtu.be/${data.id}`, visibility };
+  }
+  // No remove(): videos.delete needs the broad `youtube` scope, which this client no longer requests.
+  // removeSocialPost() then fails with a config error telling the user to delete it in YouTube Studio.
+};
+
+// src/adapters/linkedin.ts
+var LINKEDIN_API_VERSION = "202610";
+var LINKEDIN_SCOPES = ["openid", "profile", "email", "w_member_social"];
+var LINKEDIN_PERSONAL_SCOPES = ["r_basicprofile", "w_member_social"];
+var LINKEDIN_ORG_SCOPES = [
+  "r_basicprofile",
+  "rw_organization_admin",
+  "w_organization_social",
+  "r_organization_social"
+];
+var LINKEDIN_HSKRGCO_SCOPES = [
+  "r_basicprofile",
+  "w_member_social",
+  "rw_organization_admin",
+  "w_organization_social",
+  "r_organization_social"
+];
+var LINKEDIN_HSKRGCO_SCOPE_PARAM = LINKEDIN_HSKRGCO_SCOPES.join(" ");
+function linkedinScopeDrift(granted) {
+  const list = (Array.isArray(granted) ? granted : String(granted || "").split(/[\s,]+/)).map((s) => String(s).trim()).filter(Boolean);
+  const want = new Set(LINKEDIN_HSKRGCO_SCOPES);
+  const have = new Set(list);
+  const missing = [...want].filter((s) => !have.has(s));
+  const extra = [...have].filter((s) => !want.has(s));
+  return { granted: list, missing, extra, matches: list.length > 0 && missing.length === 0 && extra.length === 0 };
+}
+function linkedinScopeLogText(granted) {
+  const d = linkedinScopeDrift(granted);
+  if (!d.granted.length) return "LinkedIn returned no scope list";
+  if (d.matches) return `scope ok (${d.granted.join(" ")})`;
+  const parts = [d.missing.length ? `missing ${d.missing.join(" ")}` : "", d.extra.length ? `extra ${d.extra.join(" ")}` : ""];
+  return `scope differs from the shared hskrgco set: ${parts.filter(Boolean).join("; ")} (granted ${d.granted.join(" ")})`;
+}
+var POST_ROLES = /* @__PURE__ */ new Set(["ADMINISTRATOR", "CONTENT_ADMIN", "CONTENT_ADMINISTRATOR", "DIRECT_SPONSORED_CONTENT_POSTER"]);
+var AUTH = "https://www.linkedin.com/oauth/v2/authorization";
+var TOKEN = "https://www.linkedin.com/oauth/v2/accessToken";
+var API3 = "https://api.linkedin.com/rest";
+function linkedinOAuthUrl(app, opts) {
+  var _a;
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: app.clientId,
+    redirect_uri: opts.redirectUri,
+    state: opts.state,
+    // PLAT-546: the shared hskrgco set unless a caller (a tenant's own LinkedIn app) passes its own.
+    scope: (((_a = opts.scopes) == null ? void 0 : _a.length) ? opts.scopes : LINKEDIN_HSKRGCO_SCOPES).join(" ")
+  });
+  return `${AUTH}?${params}`;
+}
+function toTokens(body) {
+  const accessToken = String(body.access_token || "");
+  if (!accessToken) {
+    throw new SocialPublishError("auth", body.error_description || "LinkedIn did not return an access token.");
+  }
+  return __spreadProps(__spreadValues({
+    accessToken,
+    refreshToken: body.refresh_token || void 0,
+    expiresIn: body.expires_in
+  }, typeof body.refresh_token_expires_in === "number" ? { refreshTokenExpiresIn: body.refresh_token_expires_in } : {}), {
+    scope: body.scope
+  });
+}
+async function tokenRequest2(app, fields, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(ctx, "LinkedIn token", TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(__spreadValues({
+      client_id: app.clientId,
+      client_secret: app.clientSecret
+    }, fields))
+  });
+  return toTokens(data || {});
+}
+function exchangeLinkedInCode(app, opts, context) {
+  return tokenRequest2(app, { grant_type: "authorization_code", code: opts.code, redirect_uri: opts.redirectUri }, context);
+}
+function refreshLinkedInAccessToken(app, refreshToken, context) {
+  return tokenRequest2(app, { grant_type: "refresh_token", refresh_token: refreshToken }, context);
+}
+function liHeaders(token, extra = {}) {
+  return bearer(token, __spreadValues({
+    "X-Restli-Protocol-Version": "2.0.0",
+    "LinkedIn-Version": LINKEDIN_API_VERSION
+  }, extra));
+}
+function orgId(urn) {
+  const id = urn.split(":").pop() || "";
+  if (!/^\d+$/.test(id)) throw new SocialPublishError("validation", "LinkedIn organization id is missing.");
+  return id;
+}
+async function listLinkedInOrganizations(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn pages",
+    `${API3}/organizationAcls?q=roleAssignee&state=APPROVED&count=100`,
+    { headers: liHeaders(accessToken) }
+  );
+  const urns = [
+    ...new Set(
+      (data.elements || []).filter((row2) => row2.state === "APPROVED" && row2.organization && POST_ROLES.has(String(row2.role))).map((row2) => String(row2.organization))
+    )
+  ];
+  const out = [];
+  for (const organizationUrn of urns) {
+    const { data: org } = await requestJson(
+      ctx,
+      "LinkedIn page",
+      `${API3}/organizations/${orgId(organizationUrn)}`,
+      { headers: liHeaders(accessToken) }
+    );
+    out.push({ organizationUrn, name: org.localizedName || org.vanityName || organizationUrn });
+  }
+  return out;
+}
+function localizedGiven(value) {
+  if (!(value == null ? void 0 : value.localized)) return "";
+  return String(Object.values(value.localized)[0] || "").trim();
+}
+function linkedinMemberName(data) {
+  const parts = [data.localizedFirstName, data.localizedLastName].map((p) => String(p || "").trim()).filter(Boolean);
+  if (parts.length) return parts.join(" ");
+  const fromLocalized = [localizedGiven(data.firstName), localizedGiven(data.lastName)].filter(Boolean).join(" ").trim();
+  return fromLocalized || String(data.localizedName || "").trim() || String(data.vanityName || "").trim() || "LinkedIn";
+}
+function personUrn(id) {
+  const raw = id.trim();
+  return raw.startsWith("urn:li:person:") ? raw : `urn:li:person:${raw}`;
+}
+async function linkedinMember(accessToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn member",
+    "https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,vanityName)",
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  const id = String(data.id || "").trim();
+  if (!id) throw new SocialPublishError("auth", "LinkedIn did not return the member id.");
+  return { organizationUrn: personUrn(id), name: linkedinMemberName(data) };
+}
+async function linkedinBrandPageOptions(accessToken, context) {
+  const orgs = await listLinkedInOrganizations(accessToken, context);
+  return orgs.map((o) => ({ id: o.organizationUrn, label: o.name }));
+}
+function articleTitle(post) {
+  const line = post.caption.split("\n").map((part) => part.trim()).find(Boolean) || "";
+  try {
+    return (line || new URL(post.linkUrl || "").hostname).slice(0, 200);
+  } catch (e) {
+    return line.slice(0, 200) || "Update";
+  }
+}
+async function uploadImage(token, owner, url, ctx) {
+  var _a, _b;
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn image",
+    `${API3}/images?action=initializeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ initializeUploadRequest: { owner } })
+    }
+  );
+  const uploadUrl = (_a = data.value) == null ? void 0 : _a.uploadUrl;
+  const image = (_b = data.value) == null ? void 0 : _b.image;
+  if (!uploadUrl || !image) throw new SocialPublishError("platform", "LinkedIn did not return an image upload.");
+  const bytes = await fetchMediaBytes(ctx, "LinkedIn image", url);
+  await requestJson(ctx, "LinkedIn image upload", uploadUrl, {
+    method: "PUT",
+    headers: liHeaders(token, { "Content-Type": "application/octet-stream" }),
+    body: bytes
+  });
+  return image;
+}
+var linkedinAdapter = {
+  channel: "linkedin",
+  async publish(post, creds, ctx) {
+    const c = expectProvider(creds, "linkedin");
+    const author = c.organizationUrn;
+    if (!author.startsWith("urn:li:person:") && !author.startsWith("urn:li:organization:")) {
+      throw new SocialPublishError("config", "LinkedIn is connected without a member.");
+    }
+    const image = post.imageUrls[0];
+    const imageUrn = image ? await uploadImage(c.accessToken, author, image, ctx) : "";
+    const body = {
+      author,
+      commentary: post.caption,
+      visibility: "PUBLIC",
+      distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
+      lifecycleState: "PUBLISHED",
+      isReshareDisabledByAuthor: false
+    };
+    if (post.linkUrl) {
+      body.content = {
+        article: __spreadValues({
+          source: post.linkUrl,
+          title: articleTitle(post),
+          description: post.caption.slice(0, 300)
+        }, imageUrn ? { thumbnail: imageUrn } : {})
+      };
+    } else if (imageUrn) {
+      body.content = { media: { id: imageUrn } };
+    }
+    const { headers } = await requestJson(ctx, "LinkedIn post", `${API3}/posts`, {
+      method: "POST",
+      headers: liHeaders(c.accessToken, { "Content-Type": "application/json" }),
+      body: JSON.stringify(body)
+    });
+    const externalId = headers.get("x-restli-id") || "";
+    if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
+    return {
+      externalId,
+      url: `https://www.linkedin.com/feed/update/${encodeURIComponent(externalId)}`,
+      visibility: "public"
+    };
+  },
+  async remove(externalId, creds, ctx) {
+    const c = expectProvider(creds, "linkedin");
+    await requestJson(ctx, "LinkedIn delete", `${API3}/posts/${encodeURIComponent(externalId)}`, {
+      method: "DELETE",
+      headers: __spreadProps(__spreadValues({}, liHeaders(c.accessToken)), { "X-RestLi-Method": "DELETE" })
+    });
+  }
+};
+
+// src/scheduler.ts
+var DEFAULT_SOCIAL_ADAPTERS = {
+  facebook: facebookAdapter,
+  instagram: instagramAdapter,
+  youtube: youtubeAdapter,
+  tiktok: tiktokAdapter,
+  google_business: googleBusinessAdapter,
+  linkedin: linkedinAdapter
+};
+function adapterFor(channel, adapters) {
+  var _a, _b;
+  const adapter = adapters[channel];
+  if (!adapter) {
+    const label = (_b = (_a = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a.label) != null ? _b : channel;
+    throw new SocialPublishError("config", `${label} publishing is not available yet.`);
+  }
+  return adapter;
+}
+function withPublishUtm(post) {
+  var _a, _b;
+  if (!((_a = post.linkUrl) == null ? void 0 : _a.trim())) return post;
+  try {
+    const u = new URL(post.linkUrl);
+    if (u.searchParams.has("utm_source")) return post;
+  } catch (e) {
+    return post;
+  }
+  return __spreadProps(__spreadValues({}, post), {
+    linkUrl: withSocialUtm(post.linkUrl, {
+      channel: post.channel,
+      campaign: ((_b = post.topic) == null ? void 0 : _b.trim()) || "social",
+      content: post.format
+    })
+  });
+}
+async function publishSocialPost(post, creds, opts = {}) {
+  var _a, _b;
+  const problems = validateSocialPost(post);
+  if (problems.length) throw new SocialPublishError("validation", problems.join(" "));
+  if (opts.creativeCheck !== false) {
+    const creative = await publishCreativeProblems(post, (_a = opts.probeFetch) != null ? _a : fetch);
+    if (creative.errors.length) {
+      throw new SocialPublishError("validation", creative.errors.map((e) => e.message).join(" "));
+    }
+  }
+  const adapters = (_b = opts.adapters) != null ? _b : DEFAULT_SOCIAL_ADAPTERS;
+  try {
+    const adapter = adapterFor(post.channel, adapters);
+    const expected = SOCIAL_CHANNEL_RULES[post.channel].provider;
+    if (creds.provider !== expected) {
+      throw new SocialPublishError("config", `${SOCIAL_CHANNEL_RULES[post.channel].label} needs ${expected} credentials.`);
+    }
+    return await adapter.publish(withPublishUtm(post), creds, resolveSocialContext(opts));
+  } catch (err) {
+    throw normalizeSocialError(err);
+  }
+}
+async function removeSocialPost(channel, externalId, creds, opts = {}) {
+  var _a;
+  const adapters = (_a = opts.adapters) != null ? _a : DEFAULT_SOCIAL_ADAPTERS;
+  try {
+    const adapter = adapterFor(channel, adapters);
+    if (!adapter.remove) {
+      throw new SocialPublishError("config", `${SOCIAL_CHANNEL_RULES[channel].label} posts cannot be deleted through the API. Delete it in the app.`);
+    }
+    await adapter.remove(externalId, creds, resolveSocialContext(opts));
+  } catch (err) {
+    throw normalizeSocialError(err);
+  }
+}
+var SOCIAL_RUN_BUDGET_MS = 18e4;
+async function runDueSocialPosts(store, opts = {}) {
+  var _a, _b, _c, _d, _e;
+  const now = (_a = opts.now) != null ? _a : Date.now;
+  const started = now();
+  const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
+  const due = await store.claimDue((_c = opts.limit) != null ? _c : 10);
+  const summary = { claimed: due.length, published: [], failed: [] };
+  for (const [index, post] of due.entries()) {
+    if (index > 0 && now() - started >= budget) {
+      const rest = due.slice(index);
+      summary.released = [];
+      for (const left of rest) {
+        if (store.release) await store.release(left.id);
+        summary.released.push(left.id);
+      }
+      break;
+    }
+    try {
+      const creds = await store.resolveCredentials(post);
+      if (!creds) {
+        const label = (_e = (_d = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _d.label) != null ? _e : post.channel;
+        throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
+      }
+      const result2 = await publishSocialPost(post, creds, opts);
+      await store.markPublished(post.id, result2);
+      summary.published.push(post.id);
+    } catch (err) {
+      const e = normalizeSocialError(err);
+      const failure2 = {
+        message: e.message,
+        code: e.code,
+        retryInMinutes: socialRetryDelayMinutes(post.attempts, e.retryable),
+        externalId: e.externalId
+      };
+      await store.markFailed(post.id, failure2);
+      summary.failed.push({ id: post.id, code: e.code, error: e.message, retryInMinutes: failure2.retryInMinutes });
+    }
+  }
+  return summary;
+}
+
+// src/adapters/google.ts
+var TOKEN_URL = "https://oauth2.googleapis.com/token";
+var GOOGLE_IDENTITY_SCOPES = [
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email"
+];
+var googleTokenClassify = (status, body) => {
+  const err = body == null ? void 0 : body.error;
+  if (typeof err !== "string") return null;
+  const b = body;
+  const description = typeof b.error_description === "string" ? b.error_description : "";
+  const subtype = typeof b.error_subtype === "string" && b.error_subtype ? ` (subtype ${b.error_subtype})` : "";
+  const message = description ? `${description} [${err}]${subtype}` : `${err}${subtype}`;
+  if (err === "invalid_grant" || err === "invalid_client" || err === "unauthorized_client") return { code: "auth", message };
+  return { code: status >= 500 ? "transient" : "platform", message };
+};
+function googlePrompt(consent) {
+  return consent ? "select_account consent" : "select_account";
+}
+function googleConsentNeeded(input) {
+  return Boolean(input.forceConsent) || !input.storedRefreshToken;
+}
+function reuseGoogleRefreshToken(input) {
+  if (input.returned) return input.returned;
+  const who = String(input.googleAccount || "").trim().toLowerCase();
+  if (!who) return null;
+  const hit = input.stored.find((s) => s.refreshToken && String(s.googleAccount || "").trim().toLowerCase() === who);
+  return (hit == null ? void 0 : hit.refreshToken) || null;
+}
+var GoogleConsentRequiredError = class extends Error {
+  constructor(message = "Google did not return a refresh token for this account. Asking Google for consent once.") {
+    super(message);
+    this.consentRequired = true;
+    this.name = "GoogleConsentRequiredError";
+  }
+};
+function isGoogleConsentRequired(err) {
+  return Boolean(err && typeof err === "object" && err.consentRequired === true);
+}
+function googleOAuthUrl(app, opts) {
+  var _a;
+  const scopes = [.../* @__PURE__ */ new Set([...GOOGLE_IDENTITY_SCOPES, ...opts.scopes])];
+  const params = new URLSearchParams({
+    client_id: app.clientId,
+    redirect_uri: opts.redirectUri,
+    response_type: "code",
+    scope: scopes.join(" "),
+    access_type: "offline",
+    include_granted_scopes: "true",
+    prompt: googlePrompt((_a = opts.consent) != null ? _a : true),
+    state: opts.state
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+}
+async function fetchGoogleUserEmail(accessToken) {
+  const res = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    headers: { authorization: `Bearer ${accessToken}` }
+  });
+  if (!res.ok) return "";
+  const json = await res.json().catch(() => ({}));
+  return String(json.email || "").trim().toLowerCase();
+}
+function toTokens2(t) {
+  return {
+    accessToken: String(t.access_token || ""),
+    refreshToken: t.refresh_token || void 0,
+    expiresIn: typeof t.expires_in === "number" ? t.expires_in : void 0,
+    scope: t.scope || void 0
+  };
+}
+async function exchangeGoogleCode(app, opts, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "Google token exchange",
+    TOKEN_URL,
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        code: opts.code,
+        client_id: app.clientId,
+        client_secret: app.clientSecret,
+        redirect_uri: opts.redirectUri,
+        grant_type: "authorization_code"
+      })
+    },
+    googleTokenClassify
+  );
+  return toTokens2(data);
+}
+async function refreshGoogleAccessToken(app, refreshToken, context) {
+  const ctx = resolveSocialContext(context);
+  const { data } = await requestJson(
+    ctx,
+    "Google token refresh",
+    TOKEN_URL,
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: app.clientId,
+        client_secret: app.clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      })
+    },
+    googleTokenClassify
+  );
+  return toTokens2(data);
+}
+
+// src/social-log.ts
+var SOCIAL_LOG_BODY_MAX = 300;
+var FAILURE_OUTCOMES = /* @__PURE__ */ new Set(["failed", "auth", "transient", "degraded", "revoked"]);
+function isSocialLogFailure(outcome) {
+  return FAILURE_OUTCOMES.has(outcome);
+}
+var SECRET_KEYS = "access_token|refresh_token|id_token|input_token|fb_exchange_token|client_secret|appsecret_proof|app_secret|api_key|apikey|token|password|secret|signature";
+var QUERY_SECRET_KEYS = `${SECRET_KEYS}|code|sig|key`;
+function redactSecrets(text, secrets = []) {
+  let out = String(text != null ? text : "");
+  for (const s of secrets) {
+    const v = String(s || "").trim();
+    if (v.length >= 6) out = out.split(v).join("[redacted]");
+  }
+  return out.replace(/\b(Bearer|OAuth|Basic)\s+[A-Za-z0-9._~+/=|-]+/gi, "$1 [redacted]").replace(new RegExp(`([?&#\\s,;]|^)(${QUERY_SECRET_KEYS})=([^&\\s"',;]+)`, "gi"), "$1$2=[redacted]").replace(
+    new RegExp(`((?:%3F|%26|%23|%20|[?&#\\s,;=]|^)(?:${QUERY_SECRET_KEYS}))%3D((?:(?!%26|%23|%3B)[^&\\s"',;])+)`, "gi"),
+    "$1%3D[redacted]"
+  ).replace(
+    new RegExp(`("(?:${SECRET_KEYS}|accessToken|refreshToken|pageAccessToken|userAccessToken|clientSecret)"\\s*:\\s*)"[^"]*"`, "gi"),
+    '$1"[redacted]"'
+  ).replace(/EAA[A-Za-z0-9]{20,}/g, "[redacted]").replace(/\b(?:act|rft)\.[A-Za-z0-9!*._~-]{20,}/g, "[redacted]").replace(/ya29\.[A-Za-z0-9._-]{10,}/g, "[redacted]").replace(/\b1\/\/[A-Za-z0-9._-]{10,}/g, "[redacted]").replace(/\b1%2F%2F[A-Za-z0-9._-]{10,}/gi, "[redacted]").replace(/\bAQ[A-Za-z0-9_-]{40,}/g, "[redacted]").replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]").replace(/\b\d{8,20}\|[A-Za-z0-9_-]{16,}/g, "[redacted]");
+}
+function redactProviderBody(body, secrets = [], max = SOCIAL_LOG_BODY_MAX) {
+  if (body == null || body === "") return "";
+  let text;
+  if (typeof body === "string") text = body;
+  else if (body instanceof Error) text = body.message;
+  else {
+    try {
+      text = JSON.stringify(body);
+    } catch (e) {
+      text = String(body);
+    }
+  }
+  const clean2 = redactSecrets(text.replace(/\s+/g, " ").trim(), secrets);
+  return clean2.length > max ? clean2.slice(0, max) : clean2;
+}
+function socialLogLine(entry, opts = {}) {
+  var _a, _b;
+  const secrets = (_a = opts.secrets) != null ? _a : [];
+  const s = (v) => v == null ? void 0 : redactSecrets(String(v), secrets).slice(0, 200);
+  const line = {
+    tag: "social.event",
+    at: new Date((_b = opts.now) != null ? _b : Date.now()).toISOString(),
+    event: entry.event,
+    brand: s(entry.brand) || "",
+    network: s(entry.network) || "",
+    outcome: entry.outcome
+  };
+  if (entry.workspace) line.workspace = s(entry.workspace);
+  if (entry.accountLabel) line.accountLabel = s(entry.accountLabel);
+  if (entry.accountUrn) line.accountUrn = s(entry.accountUrn);
+  if (entry.pageId) line.pageId = s(entry.pageId);
+  if (entry.httpStatus != null && Number.isFinite(Number(entry.httpStatus))) line.httpStatus = Number(entry.httpStatus);
+  if (entry.providerCode != null && entry.providerCode !== "") {
+    line.providerCode = redactSecrets(String(entry.providerCode), secrets).slice(0, 80);
+  }
+  const body = redactProviderBody(entry.providerBody, secrets);
+  if (body) line.providerBody = body;
+  if (entry.postId) line.postId = s(entry.postId);
+  if (entry.attempt != null && Number.isFinite(entry.attempt)) line.attempt = entry.attempt;
+  if (entry.message) line.message = redactProviderBody(entry.message, secrets);
+  return line;
+}
+var consoleSink = {
+  info: (line) => console.info(line),
+  error: (line) => console.error(line)
+};
+function logSocialEvent(entry, opts = {}) {
+  var _a;
+  const line = socialLogLine(entry, opts);
+  try {
+    const text = JSON.stringify(line);
+    const sink = (_a = opts.sink) != null ? _a : consoleSink;
+    if (isSocialLogFailure(line.outcome)) sink.error(text);
+    else sink.info(text);
+  } catch (e) {
+  }
+  return line;
+}
+
+// src/token-probe.ts
+var DEFAULT_TIMEOUT_MS = 15e3;
+var META_TRANSIENT_CODES = /* @__PURE__ */ new Set([1, 2, 4, 17, 32, 341, 613]);
+var TIKTOK_AUTH_CODES = /* @__PURE__ */ new Set(["access_token_invalid", "invalid_grant", "token_expired"]);
+var TIKTOK_TRANSIENT_CODES = /* @__PURE__ */ new Set(["rate_limit_exceeded", "internal_error", "server_error"]);
+var LABELS2 = {
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  meta: "Meta",
+  youtube: "YouTube",
+  google_business: "Google Business",
+  tiktok: "TikTok"
+};
+function labelFor(network) {
+  return LABELS2[network] || network;
+}
+async function call(network, url, init, opts, secrets) {
+  var _a, _b;
+  const fetchImpl = (_a = opts.fetch) != null ? _a : ((input, i) => globalThis.fetch(input, i));
+  let res;
+  try {
+    res = await fetchImpl(url, __spreadProps(__spreadValues({}, init), { signal: AbortSignal.timeout((_b = opts.timeoutMs) != null ? _b : DEFAULT_TIMEOUT_MS) }));
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "";
+    const what = name === "TimeoutError" || name === "AbortError" ? "timed out" : "network error";
+    return result(network, "transient", {
+      message: `${labelFor(network)} check ${what}: ${redactSecrets(err instanceof Error ? err.message : String(err), secrets).slice(0, 160)}`
+    });
+  }
+  const text = await res.text().catch(() => "");
+  let body = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch (e) {
+      body = text;
+    }
+  }
+  return { status: res.status, body, text };
+}
+function isResult(v) {
+  return v.outcome !== void 0;
+}
+function result(network, outcome, fields = {}) {
+  var _a, _b, _c, _d, _e, _f;
+  return __spreadValues(__spreadValues(__spreadValues({
+    network,
+    outcome,
+    httpStatus: (_a = fields.httpStatus) != null ? _a : null,
+    providerCode: (_b = fields.providerCode) != null ? _b : null,
+    providerSubcode: (_c = fields.providerSubcode) != null ? _c : null,
+    providerBody: (_d = fields.providerBody) != null ? _d : "",
+    message: (_e = fields.message) != null ? _e : "",
+    expiresAt: (_f = fields.expiresAt) != null ? _f : null
+  }, fields.scopes ? { scopes: fields.scopes } : {}), fields.orgUrns ? { orgUrns: fields.orgUrns } : {}), fields.tokens ? { tokens: fields.tokens } : {});
+}
+function probeOutcomeForStatus(status) {
+  if (status === 401) return "auth";
+  if (status === 429 || status >= 500) return "transient";
+  return "unknown";
+}
+function failure(network, outcome, raw, code, detail, secrets, extra = {}) {
+  var _a;
+  const reason = redactSecrets(detail || `HTTP ${raw.status}`, secrets).replace(/\s+/g, " ").trim().slice(0, 240);
+  const tail = outcome === "auth" ? " Reconnect." : outcome === "transient" ? " Will retry next run." : "";
+  return result(network, outcome, __spreadValues({
+    httpStatus: raw.status,
+    providerCode: code,
+    providerBody: redactProviderBody((_a = raw.body) != null ? _a : raw.text, secrets),
+    message: `${labelFor(network)} ${raw.status}${code ? ` ${code}` : ""}: ${reason}.${tail}`.replace(/\.\./g, ".")
+  }, extra));
+}
+async function probeLinkedInToken(opts) {
+  const network = "linkedin";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
+  const org = opts.kind === "org";
+  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/userinfo";
+  const raw = await call(network, url, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${opts.accessToken}`, "X-Restli-Protocol-Version": "2.0.0" }
+  }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  if (raw.status >= 200 && raw.status < 300) {
+    const orgUrns = org ? [...new Set((b.elements || []).filter((e) => e.organization && (!e.state || e.state === "APPROVED")).map((e) => String(e.organization)))] : void 0;
+    return result(network, "ok", __spreadValues({ httpStatus: raw.status }, orgUrns ? { orgUrns } : {}));
+  }
+  const code = b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (/^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN)$/.test(code || "")) outcome = "auth";
+  return failure(network, outcome, raw, code, b.message || "", secrets);
+}
+async function probeMetaToken(opts) {
+  const network = opts.network || "facebook";
+  if (!opts.accessToken) return result(network, "auth", { message: `${labelFor(network)}: no access token stored. Reconnect.` });
+  const creds = opts.app ? { clientId: opts.app.appId, clientSecret: opts.app.appSecret } : opts.appKey ? resolveAppCredentials(opts.appKey, opts.env) : null;
+  if (!creds) return result(network, "config", { message: "Meta app credentials are not configured on this deploy." });
+  const appToken = `${creds.clientId}|${creds.clientSecret}`;
+  const secrets = [opts.accessToken, appToken, creds.clientSecret];
+  const v = opts.graphVersion || META_GRAPH_VERSION;
+  const url = `https://graph.facebook.com/${v}/debug_token?input_token=${encodeURIComponent(opts.accessToken)}&access_token=${encodeURIComponent(appToken)}`;
+  const raw = await call(network, url, { method: "GET" }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const body = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const describe = (e) => [(e == null ? void 0 : e.error_subcode) != null ? `subcode ${e.error_subcode}` : "", (e == null ? void 0 : e.message) || ""].filter(Boolean).join(". ");
+  if (raw.status < 200 || raw.status >= 300 || body.error) {
+    const e = body.error;
+    const code = (e == null ? void 0 : e.code) != null ? String(e.code) : null;
+    let outcome = probeOutcomeForStatus(raw.status);
+    if ((e == null ? void 0 : e.is_transient) || (e == null ? void 0 : e.code) != null && META_TRANSIENT_CODES.has(Number(e.code))) outcome = "transient";
+    else if (outcome === "auth" || isMetaAuthErrorCode(e == null ? void 0 : e.code)) outcome = "config";
+    return failure(network, outcome, raw, code ? `code ${code}` : null, describe(e) || "Meta token check failed", secrets);
+  }
+  const data = body.data;
+  if (!data || data.is_valid !== true) {
+    const e = data == null ? void 0 : data.error;
+    const code = (e == null ? void 0 : e.code) != null ? String(e.code) : null;
+    return failure(network, "auth", raw, code ? `code ${code}` : null, describe(e) || "Meta says this token is no longer valid", secrets);
+  }
+  const expiresAt = data.expires_at ? new Date(data.expires_at * 1e3).toISOString() : null;
+  return result(network, "ok", { httpStatus: raw.status, expiresAt, scopes: Array.isArray(data.scopes) ? data.scopes : void 0 });
+}
+async function checkMetaPageToken(opts) {
+  const probe = await probeMetaToken({ appKey: opts.appKey, accessToken: opts.accessToken, fetch: opts.fetch, env: opts.env });
+  const health = probeHealth(probe, opts.now);
+  return { health, expiresAt: probe.expiresAt, lastError: probe.outcome === "ok" ? "" : probe.message };
+}
+async function probeGoogleToken(opts) {
+  var _a, _b, _c;
+  const network = opts.network || "youtube";
+  const secrets = [opts.refreshToken || "", opts.accessToken || "", ((_a = opts.app) == null ? void 0 : _a.clientSecret) || ""].filter(Boolean);
+  if (opts.refreshToken) {
+    if (!opts.app) return result(network, "config", { message: "Google app credentials are not configured on this deploy." });
+    const raw2 = await call(network, "https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: opts.app.clientId,
+        client_secret: opts.app.clientSecret,
+        refresh_token: opts.refreshToken,
+        grant_type: "refresh_token"
+      }).toString()
+    }, opts, secrets);
+    if (isResult(raw2)) return raw2;
+    const b2 = raw2.body && typeof raw2.body === "object" ? raw2.body : {};
+    if (raw2.status >= 200 && raw2.status < 300 && b2.access_token) {
+      const now = (_b = opts.now) != null ? _b : Date.now();
+      return result(network, "ok", {
+        httpStatus: raw2.status,
+        expiresAt: b2.expires_in ? new Date(now + b2.expires_in * 1e3).toISOString() : null,
+        scopes: b2.scope ? b2.scope.split(/\s+/).filter(Boolean) : void 0,
+        tokens: { accessToken: b2.access_token, refreshToken: b2.refresh_token, expiresIn: b2.expires_in }
+      });
+    }
+    const code2 = b2.error ? String(b2.error) : null;
+    let outcome2 = probeOutcomeForStatus(raw2.status);
+    if (code2 === "invalid_grant") outcome2 = "auth";
+    else if (code2 === "invalid_client" || code2 === "unauthorized_client") outcome2 = "config";
+    else if (outcome2 === "auth") outcome2 = "unknown";
+    const detail = [b2.error_description, b2.error_subtype ? `subtype ${b2.error_subtype}` : ""].filter(Boolean).join("; ");
+    return failure(network, outcome2, raw2, code2, detail || "Google token refresh failed", secrets, { providerSubcode: b2.error_subtype || null });
+  }
+  if (!opts.accessToken) return result(network, "auth", { message: `${labelFor(network)}: no token stored. Reconnect.` });
+  const raw = await call(network, `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(opts.accessToken)}`, { method: "GET" }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  if (raw.status >= 200 && raw.status < 300 && !b.error) {
+    const sec = Number(b.expires_in);
+    const now = (_c = opts.now) != null ? _c : Date.now();
+    return result(network, "ok", {
+      httpStatus: raw.status,
+      expiresAt: Number.isFinite(sec) && sec > 0 ? new Date(now + sec * 1e3).toISOString() : null,
+      scopes: b.scope ? b.scope.split(/\s+/).filter(Boolean) : void 0
+    });
+  }
+  const code = b.error ? String(b.error) : null;
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (raw.status === 400 && (code === "invalid_token" || code === "invalid_request")) outcome = "auth";
+  return failure(network, outcome, raw, code, b.error_description || "Google token check failed", secrets);
+}
+async function probeTikTokToken(opts) {
+  var _a, _b;
+  const network = "tiktok";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "TikTok: no access token stored. Reconnect." });
+  const raw = await call(network, "https://open.tiktokapis.com/v2/post/publish/creator_info/query/", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${opts.accessToken}`, "Content-Type": "application/json; charset=UTF-8" },
+    body: "{}"
+  }, opts, secrets);
+  if (isResult(raw)) return raw;
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const code = ((_a = b.error) == null ? void 0 : _a.code) ? String(b.error.code) : null;
+  if (raw.status >= 200 && raw.status < 300 && (!code || code === "ok")) return result(network, "ok", { httpStatus: raw.status });
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (code && TIKTOK_AUTH_CODES.has(code)) outcome = "auth";
+  else if (code && TIKTOK_TRANSIENT_CODES.has(code)) outcome = "transient";
+  return failure(network, outcome, raw, code, ((_b = b.error) == null ? void 0 : _b.message) || "", secrets);
+}
+async function probeSocialToken(input) {
+  const n = String(input.network || "").toLowerCase();
+  const common = { fetch: input.fetch, timeoutMs: input.timeoutMs, now: input.now };
+  if (n === "facebook" || n === "instagram" || n === "meta") {
+    return probeMetaToken(__spreadProps(__spreadValues({}, common), { network: n === "meta" ? "facebook" : n, accessToken: input.accessToken || "", appKey: input.appKey, app: input.metaApp, env: input.env }));
+  }
+  if (n === "linkedin") return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind }));
+  if (n === "youtube" || n === "google_business" || n === "gbp") {
+    const app = input.googleApp || (input.appKey ? (() => {
+      const c = resolveAppCredentials(input.appKey, input.env);
+      return c ? { clientId: c.clientId, clientSecret: c.clientSecret } : void 0;
+    })() : void 0);
+    return probeGoogleToken(__spreadProps(__spreadValues({}, common), { network: n === "youtube" ? "youtube" : "google_business", refreshToken: input.refreshToken, accessToken: input.accessToken, app }));
+  }
+  if (n === "tiktok") return probeTikTokToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "" }));
+  return result(n, "unknown", { message: `No token probe for ${n}.` });
+}
+function probeHealth(probe, now = Date.now()) {
+  if (probe.outcome === "auth") return "revoked";
+  if (probe.outcome !== "ok") return "degraded";
+  if (probe.network === "youtube" || probe.network === "google_business") return "ok";
+  return healthFromExpiresAt(probe.expiresAt, now, { windowMs: expiringWindowMs({ network: probe.network }) });
+}
+function applyProbeResult(prev, probe, now = Date.now()) {
+  const at = new Date(now).toISOString();
+  const prevStatus = String(prev.status || "connected");
+  const prevHealth = String(prev.health || "ok");
+  const wasBad = prevStatus === "error" || ["revoked", "error", "expired", "degraded"].includes(prevHealth);
+  if (probe.outcome === "ok") {
+    return {
+      status: "connected",
+      health: probeHealth(probe, now),
+      lastError: null,
+      lastErrorAt: null,
+      lastErrorHttp: null,
+      lastOkAt: at,
+      recovered: wasBad,
+      newlyRevoked: false,
+      outcome: "ok"
+    };
+  }
+  const lastError = (probe.message || `${labelFor(probe.network)} check failed.`).slice(0, 500);
+  if (probe.outcome === "auth") {
+    return {
+      status: "error",
+      health: "revoked",
+      lastError,
+      lastErrorAt: at,
+      lastErrorHttp: probe.httpStatus,
+      lastOkAt: null,
+      recovered: false,
+      newlyRevoked: prevHealth !== "revoked" || prevStatus !== "error",
+      outcome: "auth"
+    };
+  }
+  const keep = prevStatus === "error";
+  return {
+    status: prevStatus,
+    health: keep ? ["revoked", "error", "expired"].includes(prevHealth) ? prevHealth : "error" : "degraded",
+    lastError,
+    lastErrorAt: at,
+    lastErrorHttp: probe.httpStatus,
+    lastOkAt: null,
+    recovered: false,
+    newlyRevoked: false,
+    outcome: probe.outcome
+  };
+}
+
+// src/refresh-lock.ts
+var REFRESH_MARGIN_MS = {
+  tiktok: 15 * 6e4,
+  youtube: 5 * 6e4,
+  google_business: 5 * 6e4,
+  google: 5 * 6e4,
+  linkedin: 10 * 6e4
+};
+var DEFAULT_MARGIN_MS = 2 * 6e4;
+function refreshMarginMs(network) {
+  var _a;
+  return (_a = REFRESH_MARGIN_MS[String(network || "").toLowerCase()]) != null ? _a : DEFAULT_MARGIN_MS;
+}
+function toMs(v) {
+  if (v == null || v === "") return NaN;
+  if (typeof v === "number") return v;
+  if (v instanceof Date) return v.getTime();
+  const n = Number(v);
+  if (Number.isFinite(n) && String(v).trim() !== "" && /^\d+$/.test(String(v).trim())) return n;
+  return Date.parse(String(v));
+}
+function accessTokenFresh(network, expiresAt, now = Date.now()) {
+  const t = toMs(expiresAt);
+  return Number.isFinite(t) && t - refreshMarginMs(network) > now;
+}
+function expiryIsoFromSeconds(seconds, now = Date.now()) {
+  const s = Number(seconds);
+  return Number.isFinite(s) && s > 0 ? new Date(now + s * 1e3).toISOString() : null;
+}
+function expiryMsFromSeconds(seconds, now = Date.now()) {
+  const s = Number(seconds);
+  return Number.isFinite(s) && s > 0 ? now + s * 1e3 : void 0;
+}
+function dropUndefined(o) {
+  for (const k of Object.keys(o)) if (o[k] === void 0) delete o[k];
+  return o;
+}
+function tokenBlobFromGrant(grant, now = Date.now()) {
+  var _a;
+  return dropUndefined({
+    accessToken: grant.accessToken,
+    refreshToken: grant.refreshToken || void 0,
+    expiresAt: expiryMsFromSeconds(grant.expiresIn, now),
+    refreshExpiresAt: expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now),
+    scope: grant.scope || void 0,
+    openId: grant.openId || void 0
+  });
+}
+function mergeRefreshedCreds(prev, grant, now = Date.now()) {
+  var _a;
+  const refreshExpiresAt = expiryMsFromSeconds((_a = grant.refreshExpiresIn) != null ? _a : grant.refreshTokenExpiresIn, now);
+  const expiresAt = expiryMsFromSeconds(grant.expiresIn, now);
+  const prevRefresh = typeof prev.refreshToken === "string" ? prev.refreshToken : void 0;
+  return dropUndefined(__spreadProps(__spreadValues({}, prev), {
+    accessToken: grant.accessToken,
+    refreshToken: grant.refreshToken || prevRefresh,
+    expiresAt: expiresAt != null ? expiresAt : prev.expiresAt,
+    refreshExpiresAt: refreshExpiresAt != null ? refreshExpiresAt : prev.refreshExpiresAt,
+    scope: grant.scope || prev.scope,
+    openId: grant.openId || prev.openId
+  }));
+}
+function blobExpiryIso(v) {
+  const t = toMs(v);
+  return Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : null;
+}
+function memoryRefreshLease(now = Date.now) {
+  const held = /* @__PURE__ */ new Map();
+  return {
+    held,
+    async acquire(key, ttlMs) {
+      const until = held.get(key);
+      if (until && until > now()) return false;
+      held.set(key, now() + ttlMs);
+      return true;
+    },
+    async release(key) {
+      held.delete(key);
+    }
+  };
+}
+var inflight = /* @__PURE__ */ new Map();
+function refreshLocksInFlight() {
+  return inflight.size;
+}
+var defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function runLocked(opts) {
+  var _a, _b, _c, _d, _e;
+  const sleep = (_a = opts.sleep) != null ? _a : defaultSleep;
+  const now = (_b = opts.now) != null ? _b : Date.now;
+  const ttl = (_c = opts.leaseTtlMs) != null ? _c : 6e4;
+  let leased = false;
+  if (opts.lease) {
+    leased = await opts.lease.acquire(opts.key, ttl);
+    if (!leased) {
+      const deadline = now() + ((_d = opts.waitMs) != null ? _d : 2e4);
+      while (!leased && now() < deadline) {
+        await sleep((_e = opts.pollMs) != null ? _e : 500);
+        const b = await opts.read();
+        if (!b) return { blob: null, refreshed: false, reused: true };
+        if (opts.isFresh(b)) return { blob: b, refreshed: false, reused: true };
+        leased = await opts.lease.acquire(opts.key, ttl);
+      }
+      if (!leased) {
+        throw new SocialPublishError("transient", "Another token refresh for this account is still running. Try again in a moment.");
+      }
+    }
+  }
+  try {
+    const current = await opts.read();
+    if (!current) return { blob: null, refreshed: false, reused: false };
+    if (opts.isFresh(current)) return { blob: current, refreshed: false, reused: true };
+    const next = await opts.refresh(current);
+    await opts.save(next, current);
+    return { blob: next, refreshed: true, reused: false };
+  } finally {
+    if (leased && opts.lease) await opts.lease.release(opts.key).catch(() => void 0);
+  }
+}
+async function refreshAccountLocked(opts) {
+  const running = inflight.get(opts.key);
+  if (running) {
+    const r = await running;
+    return { blob: r.blob, refreshed: false, reused: true };
+  }
+  const p = runLocked(opts).finally(() => {
+    inflight.delete(opts.key);
+  });
+  inflight.set(opts.key, p);
+  return p;
+}
+async function runWithConcurrency(items, fn, opts = {}) {
+  var _a, _b, _c, _d;
+  const limit = Math.max(1, Math.floor((_a = opts.concurrency) != null ? _a : 3));
+  const jitter = Math.max(0, (_b = opts.jitterMs) != null ? _b : 0);
+  const sleep = (_c = opts.sleep) != null ? _c : defaultSleep;
+  const random = (_d = opts.random) != null ? _d : Math.random;
+  const out = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    for (; ; ) {
+      const i = next++;
+      if (i >= items.length) return;
+      if (jitter > 0) await sleep(Math.floor(random() * jitter));
+      out[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return out;
+}
+
+// src/reconnect-reminders.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var RECONNECT_REMINDER_OFFSETS = {
+  linkedin: { access: [14, 7, 2], refresh: [30, 7] },
+  tiktok: { refresh: [14, 3] },
+  /** PLAT-546 #4: a Meta token with an expiry date (0 / none = never, no reminder). */
+  meta: { access: [14, 7, 2] }
+};
+function iso(v) {
+  if (v == null || v === "") return null;
+  const t = typeof v === "number" ? v : v instanceof Date ? v.getTime() : /^\d+$/.test(String(v)) ? Number(v) : Date.parse(String(v));
+  return Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : null;
+}
+function reconnectDeadline(input) {
+  const network = String(input.network || "").toLowerCase();
+  if (network === "linkedin") {
+    if (!input.hasRefreshToken) {
+      const by2 = iso(input.accessExpiresAt);
+      return by2 ? { network, by: by2, basis: "access", offsets: RECONNECT_REMINDER_OFFSETS.linkedin.access } : null;
+    }
+    const by = iso(input.refreshExpiresAt);
+    return by ? { network, by, basis: "refresh", offsets: RECONNECT_REMINDER_OFFSETS.linkedin.refresh } : null;
+  }
+  if (network === "facebook" || network === "instagram" || network === "meta") {
+    const by = iso(input.accessExpiresAt);
+    return by ? { network, by, basis: "access", offsets: RECONNECT_REMINDER_OFFSETS.meta.access } : null;
+  }
+  if (network === "tiktok") {
+    const by = iso(input.refreshExpiresAt);
+    return by && input.hasRefreshToken !== false ? { network, by, basis: "refresh", offsets: RECONNECT_REMINDER_OFFSETS.tiktok.refresh } : null;
+  }
+  return null;
+}
+function daysLeft(by, now = Date.now()) {
+  return Math.ceil((Date.parse(by) - now) / DAY_MS);
+}
+function reconnectReminderDue(deadline, now = Date.now()) {
+  const left = Date.parse(deadline.by) - now;
+  if (!(left > 0)) return null;
+  const reached = deadline.offsets.filter((d) => left <= d * DAY_MS);
+  return reached.length ? Math.min(...reached) : null;
+}
+function formatDateEt(v) {
+  const t = Date.parse(v);
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }).format(new Date(t));
+}
+function reconnectByLine(deadline) {
+  return (deadline == null ? void 0 : deadline.by) ? `Reconnect by ${formatDateEt(deadline.by)}` : null;
+}
+var REMINDER_PREFIX = "reconnect";
+var NET_SUFFIX = ":reconnect";
+function reminderNetwork(network) {
+  return `${network}${NET_SUFFIX}`;
+}
+function reconnectReminderKey(brand, network, deadline, offsetDays) {
+  const base = socialAlertKey(brand, network, "expiring");
+  return `${REMINDER_PREFIX}:${base}:${deadline.by.slice(0, 10)}:${offsetDays}d`;
+}
+function parseReconnectReminderKey(key) {
+  const m = /^reconnect:(.+):(\d{4}-\d{2}-\d{2}):(\d+)d$/.exec(String(key || ""));
+  return m ? { base: m[1], day: m[2], offsetDays: Number(m[3]) } : null;
+}
+function reconnectReminderText(input) {
+  const net = socialNetworkLabel(input.network);
+  const left = Math.max(0, daysLeft(input.deadline.by, input.now));
+  const why = input.deadline.basis === "access" ? `${net} access ends` : `${net} sign-in (refresh token) ends`;
+  const who = input.accountLabel ? ` (${input.accountLabel})` : "";
+  return `Reconnect ${input.brand} ${net}${who} by ${formatDateEt(input.deadline.by)}: ${why} in ${left} day${left === 1 ? "" : "s"}.`;
+}
+async function syncReconnectReminder(input) {
+  var _a, _b;
+  const now = (_a = input.now) != null ? _a : Date.now();
+  const cleared = await clearReconnectReminders({
+    store: input.store,
+    brand: input.brand,
+    network: input.network,
+    keepDay: (_b = input.deadline) == null ? void 0 : _b.by.slice(0, 10)
+  });
+  if (!input.deadline) return { sent: false, offsetDays: null, key: null, cleared };
+  const offset = reconnectReminderDue(input.deadline, now);
+  if (offset == null) return { sent: false, offsetDays: null, key: null, cleared };
+  const key = reconnectReminderKey(input.brand, input.network, input.deadline, offset);
+  if (await input.store.get(key)) return { sent: false, offsetDays: offset, key, cleared };
+  const at = new Date(now).toISOString();
+  const body = reconnectReminderText({ brand: input.brand, network: input.network, deadline: input.deadline, accountLabel: input.accountLabel, now });
+  const record = {
+    key,
+    brand: input.brand,
+    network: reminderNetwork(input.network),
+    class: "expiring",
+    workspaceId: input.workspaceId,
+    accountLabel: input.accountLabel,
+    firstFailedAt: at,
+    lastFailedAt: at,
+    lastError: body,
+    failures: 1
+  };
+  await input.store.put(record);
+  const title = `${input.brand} ${socialNetworkLabel(input.network)}: reconnect by ${formatDateEt(input.deadline.by)}`;
+  await input.send({ key, title, body: `${body}
+Reconnect: ${input.reconnectUrl}
+Sent ${formatEt(at)}.`, reconnectUrl: input.reconnectUrl, offsetDays: offset, deadline: input.deadline, record });
+  return { sent: true, offsetDays: offset, key, cleared };
+}
+async function clearReconnectReminders(input) {
+  if (!input.store.list) return [];
+  const base = socialAlertKey(input.brand, input.network, "expiring");
+  const rows = await input.store.list().catch(() => []);
+  const out = [];
+  for (const r of rows) {
+    const p = parseReconnectReminderKey(r.key);
+    if (!p || p.base !== base) continue;
+    if (input.keepDay && p.day === input.keepDay) continue;
+    await input.store.remove(r.key);
+    out.push(r.key);
+  }
+  return out;
+}
+function reconnectReminderNotifications(opts) {
+  var _a;
+  const now = (_a = opts.now) != null ? _a : Date.now();
+  const best = /* @__PURE__ */ new Map();
+  for (const r of opts.records) {
+    const p = parseReconnectReminderKey(r.key);
+    if (!p || r.class !== "expiring") continue;
+    if (Date.parse(`${p.day}T23:59:59Z`) < now) continue;
+    const prev = best.get(p.base);
+    if (!prev || p.offsetDays < prev.p.offsetDays) best.set(p.base, { r, p });
+  }
+  return [...best.values()].map(({ r, p }) => {
+    const network = r.network.endsWith(NET_SUFFIX) ? r.network.slice(0, -NET_SUFFIX.length) : r.network;
+    return {
+      id: `socialconn:${p.base}:${p.offsetDays}d`,
+      source: "social",
+      brand: r.brand,
+      severity: p.offsetDays <= 3 ? "error" : "warning",
+      title: `Social ${socialNetworkLabel(network)}: reconnect by ${formatDateEt(`${p.day}T12:00:00Z`)}. Click to reconnect.`,
+      href: opts.href({ brand: r.brand, network, workspaceId: r.workspaceId }),
+      firstSeen: r.firstFailedAt,
+      resolved: false
+    };
+  });
+}
+function reconnectReminderDeskEvent(input) {
+  return {
+    actor: "system:token-health",
+    brand: input.brand,
+    workspaceId: input.workspaceId,
+    desk: "connections",
+    action: "reminder",
+    outcome: "info",
+    objectId: `${input.workspaceId}:${input.network}`,
+    channel: input.network,
+    request: reconnectReminderText(__spreadProps(__spreadValues({}, input), { now: input.now })),
+    responseCode: null,
+    platformPostId: "",
+    platformUrl: input.reconnectUrl,
+    error: "",
+    meta: { reconnectBy: input.deadline.by, basis: input.deadline.basis, offsetDays: input.offsetDays, reconnectUrl: input.reconnectUrl, accountLabel: input.accountLabel || "" }
+  };
+}
+function reconnectByFromRecords(records, brand, network) {
+  const base = socialAlertKey(brand, network, "expiring");
+  let day = null;
+  for (const r of records) {
+    const p = parseReconnectReminderKey(r.key);
+    if (p && p.base === base && (!day || p.day < day)) day = p.day;
+  }
+  return day ? `${day}T12:00:00.000Z` : null;
+}
+
+// src/token-health-cron.ts
+var DAY_MS2 = 24 * 60 * 60 * 1e3;
+function asAppKey(raw, product, channel, env) {
+  const key = String(raw || "").trim();
+  if (key && resolveAppCredentials(key, env)) return key;
+  return defaultAppKeyForChannel(product, channel);
+}
+function bare(network, outcome, message, extra = {}) {
+  return __spreadValues({ network, outcome, httpStatus: null, providerCode: null, providerBody: "", message, expiresAt: null }, extra);
+}
+function refreshFailureProbe(network, r) {
+  var _a, _b;
+  const err = String(r.error || "Refresh failed.");
+  let outcome;
+  if (r.code === "auth" || /\binvalid_grant\b/.test(err)) outcome = "auth";
+  else if (r.code === "transient" || r.code === "rate_limit") outcome = "transient";
+  else if (r.httpStatus) outcome = probeOutcomeForStatus(r.httpStatus);
+  else if (r.code === "config") outcome = "config";
+  else outcome = "unknown";
+  return bare(network, outcome, err.slice(0, 500), { httpStatus: (_a = r.httpStatus) != null ? _a : null, providerCode: (_b = r.code) != null ? _b : null });
+}
+function logOutcome(patch) {
+  if (patch.outcome === "ok") return patch.recovered ? "recovered" : "ok";
+  if (patch.outcome === "auth") return "revoked";
+  if (patch.outcome === "transient") return "transient";
+  return "degraded";
+}
+var isMeta = (c) => c === "facebook" || c === "instagram" || c === "meta";
+var isGoogle = (c) => c === "youtube" || c === "google_business";
+async function probeRow(row2, deps, appKey, now) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const channel = row2.channel;
+  if (row2.probe) return { probe: await row2.probe(), refreshed: false };
+  const common = { fetch: deps.fetch, now, env: deps.env, appKey };
+  if (isMeta(channel)) {
+    if (!row2.accessToken) return { probe: bare(channel, "auth", "No access token stored. Reconnect."), refreshed: false };
+    return { probe: await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken })), refreshed: false };
+  }
+  let refreshed = false;
+  const exp = row2.expiresAt ? Date.parse(row2.expiresAt) : NaN;
+  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a = deps.refreshWithinMs) != null ? _a : DAY_MS2);
+  if (row2.refreshIfNeeded && (dueSoon || isGoogle(channel))) {
+    const r = await row2.refreshIfNeeded();
+    if (r.error) return { probe: refreshFailureProbe(channel, r), refreshed: false };
+    refreshed = (_c = r.refreshed) != null ? _c : r.expiresAt != null && r.expiresAt !== ((_b = row2.expiresAt) != null ? _b : null);
+    if (refreshed) {
+      if (r.accessToken && !isGoogle(channel)) {
+        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org" }));
+        return { probe: p, refreshed, fresh: r };
+      }
+      return { probe: bare(channel, "ok", "", { expiresAt: (_e = r.expiresAt) != null ? _e : null }), refreshed, fresh: r };
+    }
+  }
+  if (isGoogle(channel) && !row2.refreshIfNeeded && row2.refreshToken) {
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, refreshToken: row2.refreshToken }));
+    return { probe: p, refreshed: p.outcome === "ok" };
+  }
+  if (row2.accessToken) {
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org" }));
+    return { probe: p, refreshed };
+  }
+  const health = healthFromExpiresAt(row2.expiresAt, now);
+  if (health === "expired") return { probe: bare(channel, "auth", "Access token expired and there is no way to refresh it. Reconnect."), refreshed };
+  return { probe: bare(channel, "unknown", "Not verified: no token was passed to the health check.", { expiresAt: (_g = row2.expiresAt) != null ? _g : null }), refreshed };
+}
+async function runTokenHealthCron(deps) {
+  var _a, _b, _c, _d;
+  const now = (_b = (_a = deps.now) == null ? void 0 : _a.call(deps)) != null ? _b : Date.now();
+  const summary = { checked: 0, refreshed: 0, revoked: 0, errors: 0, degraded: 0, recovered: 0, ok: 0, reminders: 0 };
+  const rows = await deps.listAccounts();
+  await runWithConcurrency(
+    rows,
+    async (row2) => {
+      var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j;
+      summary.checked += 1;
+      const appKey = asAppKey(row2.appKey, deps.product, row2.channel, deps.env);
+      let probe;
+      let refreshed = false;
+      let fresh;
+      try {
+        ;
+        ({ probe, refreshed, fresh } = await probeRow(row2, deps, appKey, now));
+      } catch (err) {
+        probe = bare(row2.channel, "unknown", err instanceof Error ? err.message.slice(0, 300) : "Token health check failed.");
+      }
+      if (refreshed) summary.refreshed += 1;
+      const patch = applyProbeResult({ status: row2.status, health: row2.health }, probe, now);
+      const unverified = probe.outcome === "unknown" && /^Not verified/.test(probe.message);
+      const window = { windowMs: expiringWindowMs({ network: row2.channel, hasRefreshToken: Boolean(row2.refreshToken) }) };
+      const health = unverified && patch.status !== "error" ? healthFromExpiresAt(row2.expiresAt, now, window) : patch.health;
+      if (patch.outcome === "ok") summary.ok += 1;
+      else if (patch.outcome === "auth") summary.revoked += 1;
+      else if (!unverified) {
+        summary.degraded += 1;
+        summary.errors += 1;
+      }
+      if (patch.recovered) summary.recovered += 1;
+      try {
+        await deps.updateHealth({
+          id: row2.id,
+          health,
+          expiresAt: (_b2 = (_a2 = probe.expiresAt) != null ? _a2 : row2.expiresAt) != null ? _b2 : null,
+          lastError: unverified ? "" : (_c2 = patch.lastError) != null ? _c2 : "",
+          status: patch.status,
+          lastErrorAt: unverified ? null : patch.lastErrorAt,
+          lastErrorHttp: patch.lastErrorHttp,
+          lastOkAt: patch.lastOkAt,
+          outcome: patch.outcome,
+          recovered: patch.recovered
+        });
+      } catch (err) {
+        console.error("[social.token-health] update failed", row2.id, err instanceof Error ? err.message : "failed");
+      }
+      logSocialEvent(
+        __spreadProps(__spreadValues({
+          event: "token_health",
+          brand: deps.product,
+          network: row2.channel,
+          workspace: row2.workspaceId,
+          accountLabel: row2.accountLabel
+        }, ((_d2 = row2.accountRef) == null ? void 0 : _d2.startsWith("urn:")) ? { accountUrn: row2.accountRef } : row2.accountRef ? { pageId: row2.accountRef } : {}), {
+          httpStatus: probe.httpStatus,
+          providerCode: probe.providerCode,
+          providerBody: probe.providerBody,
+          outcome: unverified ? "skipped" : logOutcome(patch),
+          message: probe.message
+        }),
+        // Stored and freshly refreshed tokens (PLAT-528 follow-up).
+        { secrets: [row2.accessToken, row2.refreshToken, fresh == null ? void 0 : fresh.accessToken, fresh == null ? void 0 : fresh.refreshToken], sink: deps.logSink, now }
+      );
+      if (deps.onResult) {
+        try {
+          await deps.onResult(row2, patch, probe);
+        } catch (err) {
+          console.error("[social.token-health] onResult failed", err instanceof Error ? err.message : "failed");
+        }
+      }
+      if (((_e = deps.reminders) == null ? void 0 : _e.store) && patch.outcome !== "auth") {
+        try {
+          const deadline = reconnectDeadline({
+            network: row2.channel,
+            accessExpiresAt: (_h = (_g = (_f = probe.expiresAt) != null ? _f : fresh == null ? void 0 : fresh.expiresAt) != null ? _g : row2.expiresAt) != null ? _h : null,
+            refreshExpiresAt: (_j = (_i = fresh == null ? void 0 : fresh.refreshExpiresAt) != null ? _i : row2.refreshExpiresAt) != null ? _j : null,
+            hasRefreshToken: Boolean((fresh == null ? void 0 : fresh.refreshToken) || row2.refreshToken)
+          });
+          const r = await syncReconnectReminder({
+            store: deps.reminders.store,
+            send: deps.reminders.send,
+            brand: deps.reminders.brand(row2),
+            network: row2.channel,
+            deadline,
+            reconnectUrl: deps.reminders.reconnectUrl(row2),
+            workspaceId: row2.workspaceId,
+            accountLabel: row2.accountLabel,
+            now
+          });
+          if (r.sent) summary.reminders += 1;
+        } catch (err) {
+          console.error("[social.token-health] reminder failed", err instanceof Error ? err.message : "failed");
+        }
+      }
+    },
+    { concurrency: (_c = deps.concurrency) != null ? _c : 3, jitterMs: (_d = deps.jitterMs) != null ? _d : 400, sleep: deps.sleep, random: deps.random }
+  );
+  return summary;
+}
+
+// src/buffer/connection.ts
+var BUFFER_ENV_KEYS = {
+  businessrocket: "BUFFER_API_KEY_BR",
+  pavilion: "BUFFER_API_KEY_PAVILION",
+  auraflux: "BUFFER_API_KEY_AURAFLUX"
+};
+var BUFFER_CONNECTIONS_SCHEMA_SQL = `
+create table if not exists buffer_connections (
+  owner text primary key,
+  organization_id text not null default '',
+  secret_enc text not null default '',
+  channels jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+`;
+var BUFFER_CONNECTION_ADD_LAST_OK_SQL = "alter table buffer_connections add column if not exists last_ok_at timestamptz";
+var BUFFER_CONNECTION_PUBLIC_SQL = "select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '') as connected from buffer_connections";
+var BUFFER_CONNECTION_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, secret_enc, channels, updated_at) values ($1, $2, $3, $4::jsonb, now()) on conflict (owner) do update set organization_id = excluded.organization_id, secret_enc = excluded.secret_enc, channels = excluded.channels, updated_at = now()";
+var BUFFER_CONNECTION_SECRET_SQL = "select secret_enc from buffer_connections where owner = $1 limit 1";
+function parseBufferConnectionPublic(row2) {
+  if (!row2 || typeof row2.owner !== "string") return null;
+  const owner = row2.owner;
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === owner)) return null;
+  const channelsRaw = Array.isArray(row2.channels) ? row2.channels : [];
+  const channels = [];
+  for (const raw of channelsRaw) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw;
+    const channel = item.channel === "tiktok" || item.channel === "google_business" ? item.channel : null;
+    if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
+    const slot = bufferSlot(item.workspaceId, channel);
+    channels.push(__spreadValues(__spreadValues({
+      workspaceId: normalizeBufferWorkspace(item.workspaceId),
+      channel,
+      bufferChannelId: item.bufferChannelId,
+      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
+      // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
+      // with a stored key is sending; the stored flag is kept in the row but no longer read.
+      cutover: Boolean(item.bufferChannelId)
+    }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
+  }
+  return __spreadProps(__spreadValues({
+    owner,
+    organizationId: typeof row2.organization_id === "string" ? row2.organization_id : "",
+    connected: row2.connected === true || row2.connected === "t"
+  }, row2.last_ok_at ? { lastOkAt: new Date(row2.last_ok_at).toISOString() } : {}), {
+    channels
+  });
+}
+async function ensureBufferConnectionsTable(query) {
+  await query(BUFFER_CONNECTIONS_SCHEMA_SQL);
+  await query(BUFFER_CONNECTION_ADD_LAST_OK_SQL);
+}
+async function markBufferLastOk(query, owner, nowIso) {
+  await ensureBufferConnectionsTable(query);
+  await query("update buffer_connections set last_ok_at = $2::timestamptz where owner = $1", [owner, nowIso]);
+}
+function bufferWarnings(view, owner) {
+  const out = [];
+  const planned = bufferAccount(owner).channels;
+  if (!(view == null ? void 0 : view.connected)) {
+    for (const c of ((view == null ? void 0 : view.channels) || []).filter((row2) => row2.cutover)) {
+      out.push(`${c.label} is linked but no Buffer key is stored. Posts will not go out.`);
+    }
+    out.push(`No Buffer key is stored for ${owner}.`);
+    return out;
+  }
+  for (const slot of planned) {
+    const row2 = view.channels.find((c) => c.workspaceId === slot.workspaceId && c.channel === slot.channel);
+    if (!(row2 == null ? void 0 : row2.bufferChannelId)) out.push(`${slot.label} has no Buffer channel mapped.`);
+  }
+  return out;
+}
+function readBufferEnvKey(owner, envKeyName, env = {}, opts = {}) {
+  const value = (env[envKeyName] || "").trim();
+  if (value) return value;
+  const msg = `Buffer: ${envKeyName} is not set on this project, so the ${owner} key cannot sync from env. Set it here or store the key in Staff Accounts.`;
+  if (opts.strict) throw new Error(msg);
+  (opts.log || console.error)(msg);
+  return null;
+}
+function peekBufferEnvKey(owner, env = process.env) {
+  const value = (env[BUFFER_ENV_KEYS[owner]] || "").trim();
+  return value || null;
+}
+function applyBufferEnvKeyFallback(view, owner, env = process.env) {
+  if (view == null ? void 0 : view.connected) return __spreadProps(__spreadValues({}, view), { keySource: "db" });
+  if (!peekBufferEnvKey(owner, env)) return view;
+  if (view) return __spreadProps(__spreadValues({}, view), { connected: true, keySource: "env" });
+  return { owner, organizationId: "", connected: true, keySource: "env", channels: [] };
+}
+async function loadBufferConnectionPublicWithEnv(query, owner, env = process.env) {
+  const view = await loadBufferConnectionPublic(query, owner);
+  return applyBufferEnvKeyFallback(view, owner, env);
+}
+async function resolveBufferApiKey(input) {
+  const enc = await loadBufferSecretEnc(input.query, input.owner);
+  if (enc) {
+    try {
+      const apiKey = input.decrypt(enc).trim();
+      if (apiKey) return { apiKey, source: "db" };
+    } catch (e) {
+    }
+  }
+  const fromEnv = peekBufferEnvKey(input.owner, input.env || process.env);
+  if (fromEnv) return { apiKey: fromEnv, source: "env" };
+  return { apiKey: null, source: null };
+}
+async function loadBufferConnectionPublic(query, owner) {
+  await ensureBufferConnectionsTable(query);
+  const result2 = await query(`${BUFFER_CONNECTION_PUBLIC_SQL} where owner = $1 limit 1`, [owner]);
+  return parseBufferConnectionPublic(result2.rows[0]);
+}
+async function preservedBufferCutover(query, owner) {
+  const prior = await loadBufferConnectionPublic(query, owner).catch(() => null);
+  const on = /* @__PURE__ */ new Map();
+  for (const row2 of (prior == null ? void 0 : prior.channels) || []) {
+    if (row2.cutover && row2.bufferChannelId) on.set(`${row2.workspaceId}:${row2.channel}`, row2.bufferChannelId);
+  }
+  return (workspaceId, channel, bufferChannelId) => Boolean(bufferChannelId) && on.get(`${workspaceId}:${channel}`) === bufferChannelId;
+}
+async function saveBufferConnectionVault(input) {
+  const planned = planBufferConnectionSave({
+    viewerWorkspace: input.viewerWorkspace,
+    owner: input.owner,
+    organizationId: input.organizationId,
+    apiKey: input.apiKey,
+    channels: input.channels
+  });
+  if (!planned.ok) return planned;
+  if (publicViewHasSecret(planned.publicView, planned.secret)) {
+    return { ok: false, error: "Refusing to store a view that would leak the key." };
+  }
+  const secretEnc = input.encrypt(planned.secret);
+  if (!secretEnc || secretEnc === planned.secret) {
+    return { ok: false, error: "Could not encrypt the Buffer key." };
+  }
+  await ensureBufferConnectionsTable(input.query);
+  const keep = await preservedBufferCutover(input.query, input.owner);
+  const channelsJson = JSON.stringify(
+    planned.publicView.channels.map((c) => ({
+      workspaceId: c.workspaceId,
+      channel: c.channel,
+      bufferChannelId: c.bufferChannelId,
+      label: c.label,
+      cutover: keep(c.workspaceId, c.channel, c.bufferChannelId)
+    }))
+  );
+  await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
+    planned.publicView.owner,
+    planned.publicView.organizationId,
+    secretEnc,
+    channelsJson
+  ]);
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) {
+    return { ok: false, error: "Buffer key was not stored." };
+  }
+  return {
+    ok: true,
+    publicView: stored,
+    note: "Buffer key saved on the server. Flags on unchanged channels are kept; new channels start off."
+  };
+}
+async function storeBufferMapFromEnv(input) {
+  const planned = matchDiscoveredSave(input);
+  if (!planned.ok) return planned;
+  const secretEnc = input.encrypt(planned.secret);
+  if (!secretEnc || secretEnc === planned.secret) return { ok: false, error: "Could not encrypt the Buffer key." };
+  await ensureBufferConnectionsTable(input.query);
+  const keep = await preservedBufferCutover(input.query, input.owner);
+  const channels = planned.channels.map((row2) => __spreadProps(__spreadValues({}, row2), {
+    cutover: keep(row2.workspaceId, row2.channel, row2.bufferChannelId)
+  }));
+  await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
+    input.owner,
+    planned.organizationId,
+    secretEnc,
+    JSON.stringify(channels)
+  ]);
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) return { ok: false, error: "Buffer map was not stored." };
+  return { ok: true };
+}
+function matchDiscoveredSave(input) {
+  const organizationId = input.organizationId.trim();
+  const apiKey = input.apiKey.trim();
+  if (!organizationId) return { ok: false, error: "Organization id is required." };
+  if (apiKey.length < MIN_KEY_LENGTH) return { ok: false, error: "API key is too short." };
+  const planned = bufferAccount(input.owner).channels;
+  if (input.channels.length !== planned.length) return { ok: false, error: "Buffer map does not match this login." };
+  const channels = [];
+  for (const slot of planned) {
+    const row2 = input.channels.find(
+      (item) => normalizeBufferWorkspace(item.workspaceId) === slot.workspaceId && item.channel === slot.channel
+    );
+    if (!(row2 == null ? void 0 : row2.bufferChannelId.trim())) return { ok: false, error: `${slot.label} is not mapped.` };
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      label: slot.label,
+      bufferChannelId: row2.bufferChannelId.trim(),
+      cutover: false
+    });
+  }
+  return { ok: true, secret: apiKey, organizationId, channels };
+}
+async function loadBufferSecretEnc(query, owner) {
+  var _a;
+  await ensureBufferConnectionsTable(query);
+  const result2 = await query(BUFFER_CONNECTION_SECRET_SQL, [owner]);
+  const enc = (_a = result2.rows[0]) == null ? void 0 : _a.secret_enc;
+  return typeof enc === "string" && enc ? enc : null;
+}
+var MIN_KEY_LENGTH = 20;
+function planBufferConnectionSave(input) {
+  var _a;
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) return { ok: false, error: "Unknown Buffer login." };
+  if (!canManageBufferConnection(input.viewerWorkspace, input.owner)) {
+    return { ok: false, error: "This workspace cannot store that Buffer key." };
+  }
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) return { ok: false, error: "Organization id is required." };
+  const apiKey = input.apiKey.trim();
+  if (apiKey.length < MIN_KEY_LENGTH) return { ok: false, error: "API key is too short." };
+  const account = bufferAccount(input.owner);
+  if (input.channels.length > account.channels.length) {
+    return { ok: false, error: `${account.login} only maps ${account.channels.length} channels on Free.` };
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const channels = [];
+  for (const row2 of input.channels) {
+    const slot = bufferSlot(row2.workspaceId, row2.channel);
+    if (!slot || bufferAccount(input.owner).channels.every((c) => c.workspaceId !== slot.workspaceId || c.channel !== slot.channel)) {
+      return { ok: false, error: "That channel is not on this Buffer login." };
+    }
+    const key = `${slot.workspaceId}:${slot.channel}`;
+    if (seen.has(key)) return { ok: false, error: "Duplicate channel mapping." };
+    if (!row2.bufferChannelId.trim()) return { ok: false, error: "Buffer channel id is missing." };
+    seen.add(key);
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      label: slot.label,
+      bufferChannelId: row2.bufferChannelId.trim(),
+      cutover: ((_a = input.cutover) == null ? void 0 : _a[key]) === true
+    });
+  }
+  return {
+    ok: true,
+    secret: apiKey,
+    publicView: {
+      owner: input.owner,
+      organizationId,
+      connected: true,
+      channels
+    }
+  };
+}
+function bufferConnectionForViewer(view, viewerWorkspace) {
+  const allowed = new Set(visibleBufferChannels(view.owner, viewerWorkspace).map((c) => `${c.workspaceId}:${c.channel}`));
+  return {
+    owner: view.owner,
+    organizationId: canManageBufferConnection(viewerWorkspace, view.owner) ? view.organizationId : "",
+    connected: view.connected,
+    channels: view.channels.filter((c) => allowed.has(`${normalizeBufferWorkspace(c.workspaceId)}:${c.channel}`))
+  };
+}
+function publicViewHasSecret(view, secret) {
+  if (!secret) return false;
+  return JSON.stringify(view).includes(secret);
+}
+async function setBufferCutoverFlags(input) {
+  if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) {
+    return { ok: false, error: "Unknown Buffer login." };
+  }
+  const stored = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!(stored == null ? void 0 : stored.connected)) return { ok: false, error: "Buffer key is not stored for this login." };
+  if (!stored.channels.length) return { ok: false, error: "Buffer channels are not mapped yet." };
+  const planned = new Set(
+    bufferAccount(input.owner).channels.map((c) => `${c.workspaceId}:${c.channel}`)
+  );
+  const channels = stored.channels.map((row2) => {
+    const key = `${normalizeBufferWorkspace(row2.workspaceId)}:${row2.channel}`;
+    if (!planned.has(key)) return row2;
+    if (!(key in input.cutover)) return row2;
+    const next2 = input.cutover[key] === true;
+    if (next2 === row2.cutover) return row2;
+    return __spreadProps(__spreadValues({}, row2), {
+      cutover: next2,
+      switchedBy: input.actor || "staff",
+      switchedAt: input.nowIso || (/* @__PURE__ */ new Date()).toISOString()
+    });
+  });
+  await ensureBufferConnectionsTable(input.query);
+  await input.query(
+    `update buffer_connections set channels = $2::jsonb, updated_at = now() where owner = $1`,
+    [input.owner, JSON.stringify(channels)]
+  );
+  const next = await loadBufferConnectionPublic(input.query, input.owner);
+  if (!next) return { ok: false, error: "Could not reload Buffer connection." };
+  return { ok: true, publicView: next };
+}
+
+// src/buffer/client.ts
+var BUFFER_API_URL = "https://api.buffer.com";
+var CREATE_QUERY = `mutation CreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    ... on PostActionSuccess { post { id dueAt } }
+    ... on MutationError { message }
+  }
+}`;
+var POLL_QUERY = `query Posts($input: PostsInput!, $first: Int!) {
+  posts(first: $first, input: $input) {
+    edges { node { id status dueAt channelId } }
+  }
+}`;
+function redactBufferSecret(text, secret) {
+  if (!secret) return text.slice(0, 300);
+  return text.split(secret).join("[redacted]").slice(0, 300);
+}
+function retryAfterMs(headers) {
+  const raw = (headers == null ? void 0 : headers.get("retry-after")) || (headers == null ? void 0 : headers.get("Retry-After"));
+  if (!raw) return void 0;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1e3;
+  const when = Date.parse(raw);
+  if (Number.isFinite(when)) return Math.max(0, when - Date.now());
+  return void 0;
+}
+async function postGraphql(args) {
+  let response;
+  try {
+    response = await args.fetchImpl(BUFFER_API_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${args.apiKey}`
+      },
+      body: JSON.stringify({ query: args.query, variables: args.variables })
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Buffer request failed";
+    return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: true, status: 0 };
+  }
+  const status = response.status;
+  let payload;
+  try {
+    payload = await response.json();
+  } catch (e) {
+    let text = "";
+    try {
+      text = await response.text();
+    } catch (e2) {
+      text = "";
+    }
+    return {
+      ok: false,
+      error: redactBufferSecret(text || `Buffer returned ${status}`, args.apiKey),
+      retryable: status === 429 || status >= 500 || status === 0,
+      retryAfterMs: retryAfterMs(response.headers),
+      status
+    };
+  }
+  if (status === 429 || status >= 500) {
+    return {
+      ok: false,
+      error: redactBufferSecret(`Buffer returned ${status}`, args.apiKey),
+      retryable: true,
+      retryAfterMs: retryAfterMs(response.headers),
+      status
+    };
+  }
+  if (status >= 400) {
+    return { ok: false, error: `Buffer rejected the request (${status}).`, retryable: false, status };
+  }
+  return { ok: true, data: payload };
+}
+var ORGS_QUERY = `query GetOrganizations {
+  account { organizations { id name } }
+}`;
+var CHANNELS_QUERY = `query GetChannels($organizationId: OrganizationId!) {
+  channels(input: { organizationId: $organizationId }) {
+    id
+    name
+    displayName
+    service
+  }
+}`;
+var POST_QUERY = `query Post($id: PostId!) {
+  post(input: { id: $id }) {
+    id
+    status
+    schedulingType
+    dueAt
+    error { message }
+  }
+}`;
+async function bufferListOrganizations(args) {
+  var _a, _b;
+  const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: ORGS_QUERY, variables: {} });
+  if (!sent.ok) return { ok: false, error: sent.error };
+  const root = sent.data;
+  const organizations = (((_b = (_a = root.data) == null ? void 0 : _a.account) == null ? void 0 : _b.organizations) || []).map((org) => ({ id: String(org.id || ""), name: String(org.name || "") })).filter((org) => org.id);
+  return { ok: true, organizations };
+}
+async function bufferListChannels(args) {
+  var _a;
+  const sent = await postGraphql({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    query: CHANNELS_QUERY,
+    variables: { organizationId: args.organizationId }
+  });
+  if (!sent.ok) return { ok: false, error: sent.error };
+  const root = sent.data;
+  const channels = (((_a = root.data) == null ? void 0 : _a.channels) || []).map((row2) => ({
+    id: String(row2.id || ""),
+    name: String(row2.name || ""),
+    displayName: String(row2.displayName || ""),
+    service: String(row2.service || "")
+  }));
+  return { ok: true, channels: channels.filter((row2) => row2.id) };
+}
+async function bufferReadPost(args) {
+  var _a, _b, _c, _d;
+  const sent = await postGraphql({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    query: POST_QUERY,
+    variables: { id: args.id }
+  });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = (_b = (_a = root.errors) == null ? void 0 : _a[0]) == null ? void 0 : _b.message;
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
+  const post = (_c = root.data) == null ? void 0 : _c.post;
+  if (!(post == null ? void 0 : post.id)) return { ok: false, error: "Buffer did not return that post.", retryable: false };
+  return {
+    ok: true,
+    post: {
+      id: post.id,
+      status: String(post.status || ""),
+      schedulingType: String(post.schedulingType || ""),
+      error: String(((_d = post.error) == null ? void 0 : _d.message) || "")
+    }
+  };
+}
+async function bufferCreatePost(args) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const variables = {
+    input: __spreadValues({
+      text: args.input.text,
+      channelId: args.input.channelId,
+      schedulingType: "automatic",
+      mode: "customScheduled",
+      dueAt: args.input.dueAt,
+      assets: [args.input.asset]
+    }, args.input.metadata ? { metadata: args.input.metadata } : {})
+  };
+  const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: CREATE_QUERY, variables });
+  if (!sent.ok) return sent;
+  const root = sent.data;
+  const message = ((_b = (_a = root.data) == null ? void 0 : _a.createPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message);
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false };
+  const id = (_g = (_f = (_e = root.data) == null ? void 0 : _e.createPost) == null ? void 0 : _f.post) == null ? void 0 : _g.id;
+  if (!id) return { ok: false, error: "Buffer did not return a post id.", retryable: false };
+  return { ok: true, id };
+}
+function bufferPollVariables(organizationId, channelIds, status) {
+  return {
+    first: 20,
+    input: {
+      organizationId,
+      filter: { status: [status], channelIds }
+    }
+  };
+}
+function bufferPollPlan(connections) {
+  const calls = [];
+  for (const connection of connections) {
+    if (!connection.organizationId || connection.channelIds.length === 0) continue;
+    for (const status of BUFFER_POLL_STATUSES) {
+      calls.push({
+        owner: connection.owner,
+        query: POLL_QUERY,
+        variables: bufferPollVariables(connection.organizationId, connection.channelIds, status)
+      });
+    }
+  }
+  return calls;
+}
+function bufferPollNodes(payload) {
+  var _a, _b;
+  const root = payload;
+  const edges = ((_b = (_a = root.data) == null ? void 0 : _a.posts) == null ? void 0 : _b.edges) || [];
+  return edges.map((edge) => {
+    var _a2, _b2;
+    return { id: ((_a2 = edge.node) == null ? void 0 : _a2.id) || "", status: (_b2 = edge.node) == null ? void 0 : _b2.status };
+  }).filter((node) => node.id);
+}
+function bufferRequestHasSecret(body, secret) {
+  return Boolean(secret) && body.includes(secret);
+}
+
+// src/buffer/discover.ts
+function serviceKind(service) {
+  const value = service.trim().toLowerCase().replace(/[\s_-]/g, "");
+  if (value === "tiktok") return "tiktok";
+  if (value === "googlebusiness" || value === "googlebusinessprofile") return "google_business";
+  return null;
+}
+function looksLikeCfjc(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /junk|calgary|cfjc/.test(hay);
+}
+function looksLikePavilionTikTok(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /pavilion55|pavilion/.test(hay) && !/robertcgregory|rob\s*gregory/.test(hay);
+}
+function looksLikeRobReferralsTikTok(channel) {
+  const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
+  return /robertcgregory|rob\s*gregory/.test(hay);
+}
+function matchDiscoveredChannels(owner, found) {
+  const planned = bufferAccount(owner).channels;
+  const blockers = [];
+  const usable = found.filter((row2) => row2.id.trim() && serviceKind(row2.service));
+  const orgs = [...new Set(usable.map((row2) => row2.organizationId).filter(Boolean))];
+  if (orgs.length > 1) {
+    blockers.push(`${owner} channels span more than one Buffer organization.`);
+  }
+  const organizationId = orgs[0] || "";
+  const taken = /* @__PURE__ */ new Set();
+  const channels = [];
+  for (const slot of planned) {
+    const candidates = usable.filter((row2) => serviceKind(row2.service) === slot.channel && !taken.has(row2.id));
+    let pick;
+    if (slot.workspaceId === "cfjc") {
+      pick = candidates.find(looksLikeCfjc);
+      if (!pick) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
+    } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
+      pick = candidates.find(looksLikeRobReferralsTikTok);
+      if (!pick) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the Pavilion login.");
+    } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
+      pick = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
+      if (!pick) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
+    } else if (slot.channel === "google_business" && owner === "businessrocket") {
+      const own = candidates.filter((row2) => !looksLikeCfjc(row2));
+      if (own.length !== 1) blockers.push("BR Google Business could not be told apart from the other Google profile.");
+      else pick = own[0];
+    } else if (candidates.length !== 1) {
+      blockers.push(`${slot.label} needs exactly one ${slot.channel} channel on this login. Found ${candidates.length}.`);
+    } else {
+      pick = candidates[0];
+    }
+    if (!pick) continue;
+    taken.add(pick.id);
+    channels.push({
+      workspaceId: slot.workspaceId,
+      channel: slot.channel,
+      bufferChannelId: pick.id
+    });
+  }
+  if (channels.length !== planned.length) {
+    blockers.push(`${owner} map is incomplete (${channels.length} of ${planned.length}).`);
+  }
+  return {
+    organizationId: channels.length === planned.length ? organizationId : "",
+    channels: channels.length === planned.length ? channels : [],
+    blockers
+  };
+}
+async function pullBufferLogin(args) {
+  const orgs = await bufferListOrganizations({ fetchImpl: args.fetchImpl, apiKey: args.apiKey });
+  if (!orgs.ok) return { organizationId: "", channels: [], blockers: [orgs.error] };
+  if (orgs.organizations.length === 0) {
+    return { organizationId: "", channels: [], blockers: [`${args.owner} login returned no Buffer organization.`] };
+  }
+  const found = [];
+  for (const org of orgs.organizations) {
+    const listed = await bufferListChannels({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      organizationId: org.id
+    });
+    if (!listed.ok) return { organizationId: "", channels: [], blockers: [listed.error] };
+    for (const channel of listed.channels) {
+      found.push(__spreadProps(__spreadValues({}, channel), { organizationId: org.id }));
+    }
+  }
+  return matchDiscoveredChannels(args.owner, found);
+}
+
+// src/buffer/handoff.ts
+async function handoffApprovedBufferPost(args) {
+  var _a, _b, _c, _d, _e;
+  const post = args.post;
+  const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
+  if (!kind || !bufferSlot(post.workspaceId, kind)) {
+    return { sent: false, reason: "This channel is not on a Buffer login." };
+  }
+  const workspace = normalizeBufferWorkspace(post.workspaceId);
+  if (workspace === "pavilion" && kind === "google_business") {
+    return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
+  }
+  const mapped = (_a = args.connection) == null ? void 0 : _a.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
+  if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
+  if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
+  if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
+  if (args.waitingOnChannel >= BUFFER_FREE_QUEUE_CAP) {
+    return { sent: false, reason: "Outside the 10 waiting posts for this channel." };
+  }
+  const queuePost = {
+    id: post.id,
+    workspaceId: post.workspaceId,
+    channel: kind,
+    scheduledAt: post.scheduledAt,
+    approvedBy: "grok-bot",
+    qaPassed: true,
+    handoff: "pending_handoff",
+    mediaUrl: post.mediaUrl,
+    mediaKind: post.mediaKind,
+    text: post.text,
+    attempts: 0,
+    retryable: false,
+    inFlight: false
+  };
+  const built = buildBufferCreateInput(queuePost, mapped.bufferChannelId);
+  if (!built.ok) return { sent: false, reason: built.error };
+  const creative = await bufferCreativeProblem(queuePost, (_c = args.probeFetch) != null ? _c : fetch);
+  if (creative) return { sent: false, reason: creative };
+  if (!args.apiKey.trim()) return { sent: false, reason: "Buffer key is not stored." };
+  const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input });
+  if (!created.ok) {
+    await args.saveMeta({ bufferStatus: "failed", bufferError: created.error });
+    return { sent: false, reason: created.error };
+  }
+  const remote = await bufferReadPost({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    organizationId: ((_d = args.connection) == null ? void 0 : _d.organizationId) || "",
+    id: created.id
+  });
+  const classified = remote.ok ? classifyBufferRemote(remote.post) : classifyBufferRemote({ status: "scheduled", schedulingType: "automatic" });
+  await args.saveMeta({
+    bufferPostId: created.id,
+    bufferChannelId: mapped.bufferChannelId,
+    bufferStatus: classified.handoff,
+    bufferError: classified.error
+  });
+  if (classified.notifyMe) {
+    (_e = args.onNotifyMe) == null ? void 0 : _e.call(args, classified.error);
+    return { sent: false, reason: classified.error };
+  }
+  return { sent: true, bufferPostId: created.id, status: "queued" };
+}
+async function pollBufferPost(args) {
+  const remote = await bufferReadPost({
+    fetchImpl: args.fetchImpl,
+    apiKey: args.apiKey,
+    organizationId: "",
+    id: args.id
+  });
+  if (!remote.ok) return { ok: false, error: remote.error };
+  const classified = classifyBufferRemote(remote.post);
+  const handoff = classified.handoff === "published" || classified.handoff === "failed" ? classified.handoff : "queued";
+  return {
+    ok: true,
+    update: { id: args.id, handoff, error: classified.error, notifyMe: classified.notifyMe }
+  };
+}
+
+// src/buffer/surface.ts
+async function loadBufferSurfaceStates(query, owner) {
+  try {
+    const view = await loadBufferConnectionPublic(query, owner);
+    const out = {};
+    for (const row2 of (view == null ? void 0 : view.channels) || []) {
+      out[`${row2.workspaceId}:${row2.channel}`] = {
+        cutover: Boolean((view == null ? void 0 : view.connected) && row2.cutover),
+        mapped: Boolean(row2.bufferChannelId)
+      };
+    }
+    return out;
+  } catch (e) {
+    return {};
+  }
+}
+function bufferDeskRow(workspaceId, channel, state, lastSync = "buffer") {
+  const desk = channel === "tiktok" ? "Social TikTok" : "Google Business";
+  const surface = channelSurface(workspaceId, channel, state || null);
+  if (surface.mode === "not_managed" || surface.mode === "off" && surface.label !== "Off") {
+    return { desk, connection: surface.label, lastSync: "none" };
+  }
+  if (!state) {
+    return { desk, connection: surface.mode === "buffer" ? "Buffer on" : "Off", lastSync, error: "Live Buffer flag not read; showing the default." };
+  }
+  if (!state.mapped) return { desk, connection: "Buffer off (not mapped)", lastSync };
+  return { desk, connection: state.cutover ? "Buffer on" : "Buffer off", lastSync };
+}
+
+// src/unsplash.ts
+var UNSPLASH_NOT_CONFIGURED = "Unsplash is not configured in this environment.";
+function unsplashOrientation(width, height) {
+  const r = width / height;
+  if (r > 1.15) return "landscape";
+  if (r < 0.87) return "portrait";
+  return "squarish";
+}
+function unsplashImageSpec(input) {
+  const fmt = String(input.format || "feed");
+  if (fmt === "short" || fmt === "reel" || fmt === "video") {
+    return { ok: false, error: "Find image is for image posts. Video posts get their frames from Make video." };
+  }
+  const resolved = conformTargetFor({ channel: input.channel, format: fmt, kind: "image", linkUrl: input.linkUrl });
+  if (!resolved.ok) return { ok: false, error: resolved.error };
+  const t = resolved.target;
+  if (!t) return { ok: false, error: "Find image works for channels with an image size in the spec registry." };
+  return {
+    ok: true,
+    spec: {
+      role: "media",
+      width: t.width,
+      height: t.height,
+      orientation: unsplashOrientation(t.width, t.height),
+      label: `${t.label} ${t.width}x${t.height}`
+    }
+  };
+}
+function unsplashUtm(url, utmSource) {
+  if (!url) return "";
+  const u = new URL(url);
+  u.searchParams.set("utm_source", utmSource);
+  u.searchParams.set("utm_medium", "referral");
+  return u.toString();
+}
+function unsplashSearchUrl(query, orientation, page = 1) {
+  const q = new URLSearchParams({
+    query: query.trim().slice(0, 100),
+    per_page: "18",
+    page: String(Math.max(1, Math.min(10, page))),
+    orientation,
+    content_filter: "high"
+  });
+  return `https://api.unsplash.com/search/photos?${q}`;
+}
+function unsplashCropUrl(rawUrl, spec) {
+  const u = new URL(rawUrl);
+  u.searchParams.set("w", String(spec.width));
+  u.searchParams.set("h", String(spec.height));
+  u.searchParams.set("fit", "crop");
+  u.searchParams.set("crop", "entropy");
+  u.searchParams.set("fm", "jpg");
+  u.searchParams.set("q", "85");
+  return u.toString();
+}
+function mapUnsplashResults(json, utmSource) {
+  var _a;
+  const rows = (_a = json == null ? void 0 : json.results) != null ? _a : [];
+  return rows.filter((r) => {
+    var _a2, _b;
+    return r.id && ((_a2 = r.urls) == null ? void 0 : _a2.raw) && ((_b = r.links) == null ? void 0 : _b.download_location);
+  }).map((r) => {
+    var _a2, _b, _c, _d, _e, _f;
+    return {
+      id: String(r.id),
+      thumb: ((_a2 = r.urls) == null ? void 0 : _a2.small) || ((_b = r.urls) == null ? void 0 : _b.thumb) || "",
+      width: Number(r.width) || 0,
+      height: Number(r.height) || 0,
+      alt: String(r.alt_description || r.description || "").trim(),
+      photographer: String(((_c = r.user) == null ? void 0 : _c.name) || "Unknown").trim(),
+      profileUrl: unsplashUtm(((_e = (_d = r.user) == null ? void 0 : _d.links) == null ? void 0 : _e.html) || "https://unsplash.com", utmSource),
+      photoUrl: unsplashUtm(((_f = r.links) == null ? void 0 : _f.html) || `https://unsplash.com/photos/${r.id}`, utmSource)
+    };
+  });
+}
+function unsplashPhotoUrl(id) {
+  return /^[A-Za-z0-9_-]{6,40}$/.test(id) ? `https://api.unsplash.com/photos/${id}` : null;
+}
+function pickedUnsplashPhoto(json, utmSource) {
+  var _a, _b;
+  const r = json;
+  const [result2] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
+  if (!result2 || !((_a = r == null ? void 0 : r.urls) == null ? void 0 : _a.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
+  return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result2 };
+}
+function unsplashErrorMessage(status) {
+  if (status === 401) return UNSPLASH_NOT_CONFIGURED;
+  if (status === 403 || status === 429) return "Unsplash says the hourly limit is used up. Try again in a little while.";
+  return `Unsplash did not answer (HTTP ${status}). Try again.`;
+}
+function readImageCredit(value) {
+  if (!value || typeof value !== "object") return null;
+  const v = value;
+  if (v.source !== "unsplash" || typeof v.photoId !== "string" || !/^[A-Za-z0-9_-]{6,40}$/.test(v.photoId)) return null;
+  const str = (k) => typeof v[k] === "string" ? String(v[k]).slice(0, 300) : "";
+  const safeUrl = (u) => /^https:\/\/unsplash\.com\//.test(u) ? u : "";
+  return {
+    source: "unsplash",
+    photoId: v.photoId,
+    photographer: str("photographer") || "Unknown",
+    profileUrl: safeUrl(str("profileUrl")),
+    photoUrl: safeUrl(str("photoUrl"))
+  };
+}
+function withPhotoCredit(caption, credit, add) {
+  if (!add || !credit) return caption;
+  const line = `Photo: ${credit.photographer} on Unsplash`;
+  return caption.includes(line) ? caption : `${caption.trimEnd()}
+
+${line}`;
+}
+async function unsplashSearch(input) {
+  const key = String(input.key || "").trim();
+  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
+  const query = String(input.query || "").trim();
+  if (!query) return { ok: false, status: 400, error: "Type what the photo should show." };
+  const f = input.fetchImpl || fetch;
+  try {
+    const res = await f(unsplashSearchUrl(query, input.spec.orientation, Number(input.page) || 1), {
+      headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" },
+      signal: AbortSignal.timeout(1e4)
+    });
+    if (!res.ok) return { ok: false, status: res.status === 401 ? 503 : 502, error: unsplashErrorMessage(res.status) };
+    return { ok: true, results: mapUnsplashResults(await res.json(), input.utmSource) };
+  } catch (e) {
+    return { ok: false, status: 502, error: "Find image failed. Try again." };
+  }
+}
+async function unsplashPick(input) {
+  var _a;
+  const key = String(input.key || "").trim();
+  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
+  const url = unsplashPhotoUrl(String(input.photoId || ""));
+  if (!url) return { ok: false, status: 400, error: "Pick a photo from the results." };
+  const f = input.fetchImpl || fetch;
+  const auth = { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" };
+  try {
+    const meta = await f(url, { headers: auth, signal: AbortSignal.timeout(1e4) });
+    if (!meta.ok) return { ok: false, status: meta.status === 401 ? 503 : 502, error: unsplashErrorMessage(meta.status) };
+    const photo = pickedUnsplashPhoto(await meta.json(), input.utmSource);
+    if (!photo) return { ok: false, status: 502, error: "Unsplash did not return that photo. Pick another." };
+    const tracked = await f(photo.downloadLocation, { headers: auth, signal: AbortSignal.timeout(1e4) }).catch(() => null);
+    const trackedOk = Boolean(tracked == null ? void 0 : tracked.ok);
+    (_a = input.onTracked) == null ? void 0 : _a.call(input, { photoId: photo.result.id, ok: trackedOk });
+    const image = await f(unsplashCropUrl(photo.raw, input.spec), { signal: AbortSignal.timeout(2e4) });
+    if (!image.ok) return { ok: false, status: 502, error: "Could not download the photo from Unsplash. Try again." };
+    const bytes = Buffer.from(await image.arrayBuffer());
+    const credit = {
+      source: "unsplash",
+      photoId: photo.result.id,
+      photographer: photo.result.photographer,
+      profileUrl: photo.result.profileUrl,
+      photoUrl: photo.result.photoUrl
+    };
+    return __spreadValues({
+      ok: true,
+      bytes,
+      credit
+    }, trackedOk ? {} : { warning: "Unsplash did not confirm the download count for this photo. The image was still attached." });
+  } catch (e) {
+    return { ok: false, status: 502, error: "Find image failed. Try again." };
+  }
+}
+
+// src/google-revoke.ts
+var HSKRG_YOUTUBE_GOOGLE_PROJECT = "aurafluxprod";
+var HSKRG_YOUTUBE_CLIENT_DEPLOYS = ["businessrocket", "pavilion", "auraflux", "hskrg"];
+function otherYouTubeClientDeploys(self) {
+  return HSKRG_YOUTUBE_CLIENT_DEPLOYS.filter((d) => d !== self);
+}
+function parseGoogleOAuthError(body) {
+  let b = body;
+  if (typeof b === "string") {
+    try {
+      b = JSON.parse(b);
+    } catch (e) {
+      return null;
+    }
+  }
+  if (!b || typeof b !== "object") return null;
+  const o = b;
+  if (typeof o.error !== "string" || !o.error) return null;
+  return {
+    error: o.error,
+    errorDescription: typeof o.error_description === "string" ? o.error_description : "",
+    errorSubtype: typeof o.error_subtype === "string" ? o.error_subtype : ""
+  };
+}
+function googleOAuthErrorText(e, secrets = []) {
+  const parts = [e.error];
+  const tail = [e.errorDescription, e.errorSubtype ? `(subtype ${e.errorSubtype})` : ""].filter(Boolean).join(" ");
+  const text = tail ? `${parts[0]}: ${tail}` : parts[0];
+  return redactSecrets(text, secrets).slice(0, 500);
+}
+var norm2 = (s) => String(s || "").trim().toLowerCase();
+function sameProject(a, b) {
+  const pa = norm2(a.project);
+  const pb = norm2(b.project);
+  return !pa || !pb || pa === pb;
+}
+function planGoogleRevoke(input) {
+  const target = input.target;
+  const others = input.others.filter((o) => o.id !== target.id && sameProject(target, o));
+  const account = norm2(target.googleAccount);
+  const keep = "Google access was kept; only this connection was removed here.";
+  if (account) {
+    const shared = others.filter((o) => !norm2(o.googleAccount) || norm2(o.googleAccount) === account);
+    if (shared.length) {
+      return {
+        revoke: false,
+        reason: "shared_account",
+        sharedWith: shared,
+        message: `Not revoked at Google: ${shared.length} other connection${shared.length === 1 ? "" : "s"} on the same Google Cloud project may use ${account}. ${keep}`
+      };
+    }
+  } else if (others.length) {
+    return {
+      revoke: false,
+      reason: "unknown_account",
+      sharedWith: others,
+      message: `Not revoked at Google: the Google account for this connection is unknown and other connections use the same Google Cloud project. ${keep}`
+    };
+  }
+  const unseen = [...new Set((input.unseenDeploys || []).filter(Boolean))];
+  if (unseen.length) {
+    return {
+      revoke: false,
+      reason: "unseen_deploys",
+      sharedWith: [],
+      message: `Not revoked at Google: ${unseen.join(", ")} use the same Google Cloud project and their connections cannot be checked from here. ${keep} To remove access everywhere, use myaccount.google.com/permissions.`
+    };
+  }
+  return { revoke: true, reason: "no_other_grant", sharedWith: [], message: "No other connection shares this Google grant; revoked at Google." };
+}
+async function revokeGoogleGrantScoped(input) {
+  const plan = planGoogleRevoke({ target: input.target, others: input.others, unseenDeploys: input.unseenDeploys });
+  if (!plan.revoke) return { plan, revoked: false, skipped: true, status: 0, lastError: null };
+  try {
+    const res = await revokeGoogleToken(input.token, input.fetch);
+    const err = res.ok ? null : res.error ? googleOAuthErrorText({ error: res.error, errorDescription: res.errorDescription || "", errorSubtype: res.errorSubtype || "" }, [input.token]) : `Google revoke answered HTTP ${res.status}.`;
+    return { plan, revoked: res.ok, skipped: false, status: res.status, lastError: err };
+  } catch (e) {
+    const msg = redactSecrets(e instanceof Error ? e.message : String(e), [input.token]).slice(0, 300);
+    return { plan, revoked: false, skipped: false, status: -1, lastError: `Google revoke failed: ${msg}` };
+  }
+}
+export {
+  AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_PAGE_ID,
+  AURAFLUX_LINKEDIN_ORG_URN,
+  AVERAGE_HASH_MAX_DISTANCE,
+  BOARD_ALERT_SOURCE_LABEL,
+  BUFFER_ACCOUNTS,
+  BUFFER_API_URL,
+  BUFFER_CONNECTIONS_SCHEMA_SQL,
+  BUFFER_CONNECTION_ADD_LAST_OK_SQL,
+  BUFFER_CONNECTION_PUBLIC_SQL,
+  BUFFER_CONNECTION_SECRET_SQL,
+  BUFFER_CONNECTION_UPSERT_SQL,
+  BUFFER_ENV_KEYS,
+  BUFFER_FREE_15_MIN_REQUESTS,
+  BUFFER_FREE_CHANNEL_CAP,
+  BUFFER_FREE_DAILY_REQUESTS,
+  BUFFER_FREE_LIFETIME_PER_NETWORK,
+  BUFFER_FREE_QUEUE_CAP,
+  BUFFER_FREE_USER_CAP,
+  BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_POLL_INTERVAL_MS,
+  BUFFER_POLL_STATUSES,
+  BUFFER_RETRY_BASE_MS,
+  BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
+  BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
+  CAPTION_MATCH_MIN,
+  CONFORM_PRESET_IDS,
+  CREATIVE_OUTPUT_SAR,
+  CREATIVE_PRESETS,
+  DEFAULT_SOCIAL_ADAPTERS,
+  DEMO_SOCIAL_WORKSPACES,
+  DESK_LOG_ACTIONS,
+  DESK_LOG_DESKS,
+  DESK_LOG_OUTCOMES,
+  DESK_LOG_PROBLEM_OUTCOMES,
+  DESK_STEPS,
+  FCW_FACEBOOK_PAGE_ID,
+  FEED_SAFE_ZONE,
+  GBP_API_ACCESS_MESSAGE,
+  GBP_SQUARE_SAFE_ZONE,
+  GOOGLE_BUSINESS_SCOPES,
+  GOOGLE_IDENTITY_SCOPES,
+  GROK_APPROVER,
+  GROK_BRANDS,
+  GROK_WEEKLY_CAP,
+  GoogleConsentRequiredError,
+  HSKRG_YOUTUBE_CLIENT_DEPLOYS,
+  HSKRG_YOUTUBE_GOOGLE_PROJECT,
+  LINKEDIN_API_VERSION,
+  LINKEDIN_HSKRGCO_SCOPES,
+  LINKEDIN_HSKRGCO_SCOPE_PARAM,
+  LINKEDIN_ORG_SCOPES,
+  LINKEDIN_PERSONAL_SCOPES,
+  LINKEDIN_SCOPES,
+  META_AUTH_ERROR_CODES,
+  META_AUTH_SUBCODES,
+  META_GRAPH_VERSION,
+  META_INSTAGRAM_DM_SCOPES,
+  META_INSTAGRAM_WEBHOOK_FIELDS,
+  META_MESSENGER_SCOPES,
+  META_MESSENGER_WEBHOOK_FIELDS,
+  META_PUBLISH_SCOPES,
+  NON_REFRESHABLE_EXPIRING_MS,
+  OAUTH_STATE_TTL_MS,
+  PAVILION_APPROVED_SHMS_CAPTURE_RE,
+  PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_FACEBOOK_PAGE_ID,
+  PAVILION_INTERNAL_CAPTURE_RE,
+  PAVILION_LINKEDIN_ORG_URN,
+  PAVILION_MARKETING_BANNED_RE,
+  PAVILION_MARKETING_BANNED_TERMS,
+  PERSONAL_LINKEDIN_WORKSPACES,
+  PUBLISH_LOG_MAX,
+  PUBLISH_REASON_MIN,
+  RECONNECT_REMINDER_OFFSETS,
+  REFRESH_MARGIN_MS,
+  ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  SHORT_FORM_SAFE_ZONE,
+  SOCIAL_APP_REGISTRY,
+  SOCIAL_CHANNELS,
+  SOCIAL_CHANNEL_RULES,
+  SOCIAL_CONTRACT_VERSION,
+  SOCIAL_FORMATS,
+  SOCIAL_LOG_BODY_MAX,
+  SOCIAL_MAX_ATTEMPTS,
+  SOCIAL_RUN_BUDGET_MS,
+  SocialPublishError,
+  TIKTOK_CHUNK_BYTES,
+  TIKTOK_SCOPES,
+  UNPUBLISHED_SOCIAL_WORKSPACES,
+  UNSPLASH_NOT_CONFIGURED,
+  VERIFY_BACKFILL_DAYS,
+  VERIFY_DEFAULT_WINDOW_HOURS,
+  VERIFY_GRACE_MINUTES,
+  VERIFY_ON_OPEN_MIN_INTERVAL_MS,
+  VERIFY_ON_OPEN_WAIT_MS,
+  VERIFY_ROLLBACK_CAP,
+  YOUTUBE_ANALYTICS_SCOPE,
+  YOUTUBE_CATEGORY_SCIENCE_TECH,
+  YOUTUBE_INTERNAL_PAGE_NAMES,
+  YOUTUBE_LONG_CAP,
+  YOUTUBE_SCOPES,
+  YOUTUBE_SHORT_CAP,
+  YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_TITLE_MAX,
+  accessTokenFresh,
+  accountNeedsReconnect,
+  appClientKeyName,
+  applyBufferCreateResult,
+  applyBufferEnvKeyFallback,
+  applyBufferPollNodes,
+  applyBufferPollStatus,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  applyProbeResult,
+  applyRollback,
+  applyYoutubeStaffEdit,
+  approveCreativeProblems,
+  assertBufferAccountsFitFree,
+  assessPublishedPost,
+  authFailureAccountPlatforms,
+  authFailureMarksAccount,
+  averageHash,
+  averageHashDistance,
+  backfillAppKeySql,
+  bearer,
+  blobExpiryIso,
+  brandNameForGeoPolicy,
+  brandPublishNowCheck,
+  broadcastGoogleBusinessPost,
+  bufferAccount,
+  bufferConnectionForViewer,
+  bufferConnectionSteps,
+  bufferCreatePost,
+  bufferCreativeProblem,
+  bufferCutoverKey,
+  bufferCutoverOn,
+  bufferDeskRow,
+  bufferDueAtForSend,
+  bufferFleetCounts,
+  bufferFleetReportLines,
+  bufferHandoffLabel,
+  bufferListChannels,
+  bufferListOrganizations,
+  bufferMediaProblem,
+  bufferOwnerForWorkspace,
+  bufferOwnsChannel,
+  bufferPilotPreview,
+  bufferPollNodes,
+  bufferPollPlan,
+  bufferPollRequestsPerDay,
+  bufferPollVariables,
+  bufferQueueRoom,
+  bufferReadPost,
+  bufferRequestHasSecret,
+  bufferRetryDelayMs,
+  bufferRollback,
+  bufferSlot,
+  bufferWarnings,
+  bufferWorkspaceChannel,
+  buildBufferCreateInput,
+  buildConnectionDirectory,
+  buildDeskEvent,
+  canManageBufferConnection,
+  captionOverlap,
+  checkMetaPageToken,
+  checkSocialAllowlist,
+  claimBufferSend,
+  classifyBufferRemote,
+  clearReconnectReminders,
+  codeForStatus,
+  coerceNetworksForWorkspace,
+  composeYoutubeDescription,
+  conformImageBytes,
+  conformImageForChannel,
+  conformPlan,
+  conformTargetFor,
+  connectionDirectoryRow,
+  connectionExpiry,
+  connectionInvalidated,
+  connectionInvalidationEvents,
+  createTimedCache,
+  creativeCheckMessage,
+  creativePresetFor,
+  daysLeft,
+  dedupeGbpIdenticalText,
+  defaultAppKeyForChannel,
+  defaultAppScopeForWorkspace,
+  defaultOutboundAuto,
+  defaultSocialAllowlist,
+  describeMeasured,
+  deskDailyCounts,
+  deskEventLabel,
+  deskLogSchemaSql,
+  deskStep,
+  differenceHash,
+  draftNetworksForWorkspace,
+  draftYoutubeSeo,
+  duplicateHashtags,
+  ensureBufferConnectionsTable,
+  errorText,
+  exchangeGoogleCode,
+  exchangeLinkedInCode,
+  exchangeMetaCode,
+  exchangeTikTokCode,
+  expectProvider,
+  expiringWindowMs,
+  expiryIsoFromSeconds,
+  expiryMsFromSeconds,
+  facebookAdapter,
+  fetchGoogleUserEmail,
+  fetchMediaBytes,
+  ffmpegConformArgs,
+  ffmpegConformFilter,
+  fileBoardAlert,
+  filterDeskEvents,
+  findBannedPavilionMarketingTerms,
+  findNotificationForMute,
+  findYoutubeInternalPageName,
+  fleetReportLines,
+  fleetSetupNotifications,
+  formatDateEt,
+  formatEt,
+  formatSocialConnectionsSection,
+  gbp4x3Enabled,
+  geoHashtagPolicyForBrand,
+  googleBusinessAdapter,
+  googleConsentNeeded,
+  googleOAuthErrorText,
+  googleOAuthUrl,
+  googlePrompt,
+  googleTokenClassify,
+  grokBrandForWorkspace,
+  grokByHand,
+  grokDayKey,
+  grokIsoWeek,
+  handoffApprovedBufferPost,
+  hasYouTubeAnalyticsScope,
+  healthFromExpiresAt,
+  imageSizeFromBytes,
+  instagramAdapter,
+  isBannedPavilionMarketingSource,
+  isCfjcWorkspace,
+  isDemoSocialWorkspace,
+  isFalsePublished,
+  isFcwWorkspace,
+  isForcedHandPostChannel,
+  isGbpApiAccessDenied,
+  isGbpChannel,
+  isGonePostError,
+  isGoogleConsentRequired,
+  isHiddenAnalyticsPost,
+  isLocationHashtag,
+  isMetaAuthErrorCode,
+  isOverduePost,
+  isPavilionDemoTenantHost,
+  isPublishAuthFailure,
+  isSocialLogFailure,
+  isTestAlertWorkspace,
+  lastErrorLine,
+  lastOkLine,
+  lateBy,
+  linkedinAdapter,
+  linkedinBrandPageOptions,
+  linkedinMember,
+  linkedinOAuthUrl,
+  linkedinScopeDrift,
+  linkedinScopeLogText,
+  listGoogleBusinessLocations,
+  listLinkedInOrganizations,
+  listMetaPages,
+  listYouTubeChannels,
+  loadBufferConnectionPublic,
+  loadBufferConnectionPublicWithEnv,
+  loadBufferSecretEnc,
+  loadBufferSurfaceStates,
+  logSocialEvent,
+  loggedSchedulerStore,
+  logoBox,
+  lookupBufferPost,
+  lookupFacebookPost,
+  lookupInstagramMedia,
+  lookupYouTubeVideo,
+  mapUnsplashResults,
+  markBufferLastOk,
+  matchDiscoveredChannels,
+  mediaProblems,
+  memoryRefreshLease,
+  memorySocialAlertStore,
+  mergeRefreshedCreds,
+  metaErrorCodeOf,
+  metaOAuthUrl,
+  metaPagesFromToken,
+  nextOpenDailySlots,
+  normalizeAlertFingerprint,
+  normalizeAlertSlug,
+  normalizeBufferWorkspace,
+  normalizeCaption,
+  normalizeSocialError,
+  observePublishedPost,
+  openDeskDiscrepancies,
+  otherYouTubeClientDeploys,
+  outboundAutoMayEnable,
+  parseBufferConnectionPublic,
+  parseConnectionDirectoryRows,
+  parseGoogleOAuthError,
+  parseReconnectReminderKey,
+  parseSocialConnections,
+  parseYoutubeDescription,
+  pauseYoutubeStaff,
+  peekBufferEnvKey,
+  pickedUnsplashPhoto,
+  planBufferConnectionSave,
+  planBufferSwitchDryRun,
+  planFalsePublishedRollback,
+  planGoogleRevoke,
+  planGrokPublish,
+  planPastDueCatchUp,
+  planSeoApply,
+  pollBufferPost,
+  preservedBufferCutover,
+  probeGoogleToken,
+  probeHealth,
+  probeLinkedInToken,
+  probeMetaToken,
+  probeOutcomeForStatus,
+  probeRemoteMedia,
+  probeSocialToken,
+  probeTikTokToken,
+  publicViewHasSecret,
+  publishCreativeProblems,
+  publishFailureInfo,
+  publishSocialPost,
+  pullBufferLogin,
+  raiseSocialAlert,
+  readBufferEnvKey,
+  readImageCredit,
+  readPerVideoStats,
+  readPublishLog,
+  readYoutubeStaffState,
+  reconnectByFromRecords,
+  reconnectByLine,
+  reconnectDeadline,
+  reconnectDueNotification,
+  reconnectReminderDeskEvent,
+  reconnectReminderDue,
+  reconnectReminderKey,
+  reconnectReminderNotifications,
+  reconnectReminderText,
+  redactBufferSecret,
+  redactDeskMeta,
+  redactDeskSecrets,
+  redactProviderBody,
+  redactSecrets,
+  refreshAccountLocked,
+  refreshFailureProbe,
+  refreshGoogleAccessToken,
+  refreshLinkedInAccessToken,
+  refreshLocksInFlight,
+  refreshMarginMs,
+  refreshTikTokAccessToken,
+  regenerateYoutubeField,
+  reminderNetwork,
+  removeSocialPost,
+  replaceYoutubeDescriptionHook,
+  reportSocialStaffAlert,
+  republishEligibility,
+  requestJson,
+  resetVerifyOnDeskOpen,
+  resolveAppCredentials,
+  resolveBufferApiKey,
+  resolveSocialAlert,
+  resolveSocialContext,
+  reuseGoogleRefreshToken,
+  revertYoutubeStaff,
+  reviewGrokApproval,
+  reviewOutboundStep,
+  revokeGoogleGrantScoped,
+  revokeGoogleToken,
+  runDueSocialPosts,
+  runPublishVerifier,
+  runSocialAllowlistCheck,
+  runTokenHealthCron,
+  runWithConcurrency,
+  safeBox,
+  safeConnectionIdentity,
+  safeReturnPath,
+  safeSocialAlertText,
+  saveBufferConnectionVault,
+  selectBufferSends,
+  setBufferCutoverFlags,
+  signState,
+  socialAccountHealthMigrationSql,
+  socialAlertKey,
+  socialChannelOf,
+  socialConnectionFailing,
+  socialConnectionNotifications,
+  socialConnectionsBannerText,
+  socialConnectionsDigest,
+  socialLogLine,
+  socialNetworkLabel,
+  socialRetryDelayMinutes,
+  socialVideoQuietHours,
+  sqlSocialAlertStore,
+  stableAlertFingerprint,
+  staffMediaSpecs,
+  staffNetworks,
+  stampToSeconds,
+  storeBufferMapFromEnv,
+  strictSizeProblem,
+  stripGbpHashtags,
+  syncReconnectReminder,
+  tiktokAdapter,
+  tiktokChunkPlan,
+  tiktokCreatorInfo,
+  tiktokOAuthUrl,
+  toCatchUpQueuePost,
+  tokenBlobFromGrant,
+  tokenHealthAlterSql,
+  tokenHealthBadge,
+  unsplashCropUrl,
+  unsplashErrorMessage,
+  unsplashImageSpec,
+  unsplashOrientation,
+  unsplashPhotoUrl,
+  unsplashPick,
+  unsplashSearch,
+  unsplashSearchUrl,
+  unsplashUtm,
+  validateCreative,
+  validateSocialPost,
+  verifyOnDeskOpen,
+  verifyState,
+  verifyTarget,
+  visibleBufferChannels,
+  withPhotoCredit,
+  withPublishLog,
+  withSocialUtm,
+  withoutBufferOwnedConnections,
+  withoutBufferOwnedRows,
+  workspaceSocialChannels,
+  youtubeAdapter,
+  youtubeAnalyticsScopeRequested,
+  youtubeCategoryId,
+  youtubeChapterLines,
+  youtubeConnectScopes,
+  youtubeContextFromMeta,
+  youtubeSeoFromAiMeta,
+  youtubeStaffProblems,
+  youtubeTags,
+  youtubeTitle,
+  youtubeTitleBlocked,
+  youtubeVoiceoverFromMeta
+};

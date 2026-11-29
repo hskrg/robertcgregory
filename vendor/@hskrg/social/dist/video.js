@@ -1,0 +1,3121 @@
+import {
+  ffmpegConformArgs
+} from "./chunk-J6MUDB7G.js";
+import {
+  expandLongFormVoiceover
+} from "./chunk-FRS7RRNJ.js";
+import "./chunk-3URDGMBJ.js";
+import "./chunk-HC5KSW2D.js";
+import "./chunk-R2Z5DDAW.js";
+import "./chunk-SFSXJ3OB.js";
+import "./chunk-OFA4A62T.js";
+import {
+  findBannedPavilionMarketingTerms,
+  isPavilionDemoTenantHost
+} from "./chunk-WPTYTXJM.js";
+import {
+  VERTICAL_UI_VIEWPORT,
+  assignBeatTimestamps,
+  burnCaptionOnStill,
+  burnCtaBannerOnStill,
+  captionFromLine,
+  captionSafeBottomPx,
+  focusTransformForBox,
+  logVideoBeatManifest,
+  planVideoBeats,
+  renderCaptionOverlayPng,
+  shortOfferLabel,
+  splitCopyLines,
+  spokenClauseForBeat,
+  verbatimClause,
+  voiceoverFromBeats
+} from "./chunk-L4GIPTX6.js";
+import {
+  ensureVoiceoverEndsWithCta,
+  videoCtaOverlayText,
+  videoCtaPillText,
+  wrapCtaOverlayLines
+} from "./chunk-KKGRVQ5E.js";
+import {
+  __spreadProps,
+  __spreadValues
+} from "./chunk-ORMEWXMH.js";
+
+// src/video/generating-lock.ts
+var SOCIAL_VIDEO_GENERATING_STALE_MS = 5 * 60 * 1e3;
+function isSocialVideoGeneratingBusy(aiMeta, now = Date.now()) {
+  if (!aiMeta || aiMeta.videoGenerating !== true) return false;
+  const raw = aiMeta.videoGeneratingStartedAt;
+  const started = typeof raw === "string" ? Date.parse(raw) : NaN;
+  if (!Number.isFinite(started)) return false;
+  return now - started < SOCIAL_VIDEO_GENERATING_STALE_MS;
+}
+function markSocialVideoGenerating(aiMeta, now = /* @__PURE__ */ new Date()) {
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), {
+    videoGenerating: true,
+    videoGeneratingStartedAt: now.toISOString()
+  });
+  delete next.videoError;
+  delete next.videoDurationMs;
+  delete next.videoGeneratedAt;
+  delete next.videoAspectRatio;
+  delete next.videoWidth;
+  delete next.videoHeight;
+  delete next.videoEndCard;
+  delete next.videoStretched;
+  delete next.videoVoiceoverSeconds;
+  return next;
+}
+
+// src/video/duration-band.ts
+function isLongForm(input) {
+  if (input.aspectRatio === "16:9") return true;
+  if (input.aspectRatio === "9:16") return false;
+  if (input.videoForm === "long") return true;
+  if (input.videoForm === "short") return false;
+  return (input.format || "").toLowerCase() === "video";
+}
+function isShortForm(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.videoForm === "short") return true;
+  if (input.aspectRatio === "16:9" || input.videoForm === "long") return false;
+  const f = (input.format || "").toLowerCase();
+  return f === "short" || f === "reel";
+}
+function socialVideoDurationIssue(input) {
+  if (typeof input.durationMs !== "number" || !Number.isFinite(input.durationMs)) return null;
+  const sec = input.durationMs / 1e3;
+  if (isLongForm(input)) {
+    if (sec < 55) {
+      return `Long-form cut is only ${sec.toFixed(1)}s. Need 60 to 90s. Generate video again (do not Approve).`;
+    }
+    if (sec > 95) {
+      return `Long-form cut is ${sec.toFixed(1)}s. Cap is about 90s. Generate video again (do not Approve).`;
+    }
+    return null;
+  }
+  if (isShortForm(input)) {
+    if (sec < 12) {
+      return `Short cut is only ${sec.toFixed(1)}s. Need about 15s. Generate video again (do not Approve).`;
+    }
+    if (sec > 20) {
+      return `Short cut is ${sec.toFixed(1)}s. Need about 15s (max 18s). Generate video again (do not Approve).`;
+    }
+    return null;
+  }
+  if (sec > 20 && sec < 55) {
+    return `Cut is ${sec.toFixed(1)}s. That length fits neither Shorts (~15s) nor YouTube long (60 to 90s). Generate video again (do not Approve).`;
+  }
+  return null;
+}
+function assertRenderedDurationBand(aspect, durationMs) {
+  const issue = socialVideoDurationIssue({
+    durationMs,
+    aspectRatio: aspect === "16:9" || aspect === "9:16" ? aspect : aspect || null
+  });
+  if (issue) throw new Error(issue);
+}
+
+// src/video/pending-generate.ts
+var OVERNIGHT_VIDEO_MAX_FAILURES = 3;
+function isResumableVideoTimeout(message) {
+  const m = String(message || "");
+  return /generate video timed out/i.test(m) || /generate video hit the time limit/i.test(m) || /voice synthesis timed out/i.test(m) || /hskrg platform tts timed out/i.test(m) || /platform tts timed out/i.test(m) || /timed out after \d+s/i.test(m);
+}
+function postNeedsVideoGenerate(post) {
+  var _a, _b, _c, _d;
+  if (post.status !== "draft" && post.status !== "failed") return false;
+  if (post.videoUrl) return false;
+  if (((_c = (_b = (_a = post.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) !== "video") return false;
+  if (((_d = post.ai) == null ? void 0 : _d.videoGenerating) === true) return false;
+  return true;
+}
+function overnightGenerateFailureCount(ai) {
+  const raw = ai && typeof ai === "object" && "overnightGenerateFailures" in ai ? ai.overnightGenerateFailures : void 0;
+  const n = typeof raw === "number" ? raw : Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+function overnightGenerateExhausted(ai) {
+  return overnightGenerateFailureCount(ai) >= OVERNIGHT_VIDEO_MAX_FAILURES;
+}
+function recordOvernightGenerateFailure(aiMeta, message) {
+  const videoError = message || "Generate video failed";
+  if (isResumableVideoTimeout(videoError)) {
+    const next2 = __spreadProps(__spreadValues({}, aiMeta || {}), {
+      videoGenerating: false,
+      videoError
+    });
+    delete next2.videoGeneratingStartedAt;
+    return next2;
+  }
+  const prev = overnightGenerateFailureCount(aiMeta);
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), {
+    overnightGenerateFailures: prev + 1,
+    videoGenerating: false,
+    videoError
+  });
+  delete next.videoGeneratingStartedAt;
+  return next;
+}
+function clearOvernightGenerateFailures(aiMeta) {
+  const next = __spreadValues({}, aiMeta || {});
+  delete next.overnightGenerateFailures;
+  delete next.videoError;
+  delete next.videoGenerating;
+  delete next.videoGeneratingStartedAt;
+  return next;
+}
+function postsNeedingVideoGenerate(posts) {
+  var _a;
+  const rank = (p) => {
+    const ch = (p.channel || "").toLowerCase();
+    if (ch.includes("youtube")) return 0;
+    if (ch.includes("instagram")) return 1;
+    if (ch.includes("tiktok")) return 2;
+    return 3;
+  };
+  const candidates = posts.filter(postNeedsVideoGenerate).sort((a, b) => {
+    const byRank = rank(a) - rank(b);
+    if (byRank) return byRank;
+    return String(a.scheduledAt || "").localeCompare(String(b.scheduledAt || ""));
+  });
+  const seenGroups = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const p of candidates) {
+    const gid = typeof ((_a = p.ai) == null ? void 0 : _a.videoGroupId) === "string" ? p.ai.videoGroupId.trim() : "";
+    if (gid) {
+      if (seenGroups.has(gid)) continue;
+      seenGroups.add(gid);
+    }
+    out.push(p);
+  }
+  return out;
+}
+function postsNeedingOvernightVideoGenerate(posts) {
+  return postsNeedingVideoGenerate(posts).filter((p) => !overnightGenerateExhausted(p.ai));
+}
+function shouldOvernightFillVideoSlots(pendingGenerateCount) {
+  return pendingGenerateCount <= 0;
+}
+
+// src/video/compositor.ts
+import { mkdir as mkdir2, readFile as readFile2, rm as rm2, writeFile as writeFile2 } from "fs/promises";
+import { join as join3 } from "path";
+import { tmpdir as tmpdir3 } from "os";
+import { createHash, randomUUID as randomUUID2 } from "crypto";
+import { spawn, spawnSync as spawnSync2 } from "child_process";
+
+// src/video/ffmpeg-path.ts
+import { chmodSync, existsSync, writeFileSync } from "fs";
+import { createRequire } from "module";
+import { tmpdir } from "os";
+import { dirname, join } from "path";
+import { gunzipSync } from "zlib";
+var FFMPEG_RELEASE = "b6.1.1";
+var FFMPEG_DOWNLOAD_BASE = "https://github.com/eugeneware/ffmpeg-static/releases/download";
+function tryFfmpegStatic(from) {
+  try {
+    const req = createRequire(from);
+    const staticPath = req("ffmpeg-static");
+    if (staticPath && existsSync(
+      /*turbopackIgnore: true*/
+      staticPath
+    )) return staticPath;
+    if (staticPath) {
+      const pkgDir = dirname(req.resolve("ffmpeg-static/package.json"));
+      const bin = join(pkgDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+      if (existsSync(
+        /*turbopackIgnore: true*/
+        bin
+      )) return bin;
+    }
+  } catch (e) {
+  }
+  return null;
+}
+function candidatePaths() {
+  const cwd = process.cwd();
+  const out = [];
+  const fromEnv = (process.env.SOCIAL_FFMPEG_PATH || "").trim();
+  if (fromEnv) out.push(fromEnv);
+  out.push(join(cwd, "bin", "ffmpeg"));
+  out.push(join(cwd, "web", "bin", "ffmpeg"));
+  out.push(join(cwd, "frontend", "bin", "ffmpeg"));
+  out.push(join(tmpdir(), "hskrg-ffmpeg"));
+  out.push("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg");
+  return out;
+}
+function resolveFromStaticPackage() {
+  const cwd = process.cwd();
+  for (const from of [
+    join(cwd, "package.json"),
+    join(cwd, "node_modules", "ffmpeg-static", "package.json"),
+    join(cwd, "web", "package.json"),
+    join(cwd, "frontend", "package.json")
+  ]) {
+    const hit = tryFfmpegStatic(from);
+    if (hit) return hit;
+  }
+  return null;
+}
+function resolveFfmpegPath() {
+  for (const path of candidatePaths()) {
+    if (path && existsSync(
+      /*turbopackIgnore: true*/
+      path
+    )) return path;
+  }
+  const fromPkg = resolveFromStaticPackage();
+  if (fromPkg) return fromPkg;
+  throw new Error(
+    "ffmpeg is not available. Install ffmpeg-static, or set SOCIAL_FFMPEG_PATH to a system ffmpeg binary."
+  );
+}
+function ffmpegAvailable() {
+  try {
+    resolveFfmpegPath();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+async function downloadFfmpegToTmp() {
+  const dest = join(tmpdir(), "hskrg-ffmpeg");
+  if (existsSync(
+    /*turbopackIgnore: true*/
+    dest
+  )) return dest;
+  const platform = process.platform;
+  const arch = process.arch;
+  const url = `${FFMPEG_DOWNLOAD_BASE}/${FFMPEG_RELEASE}/ffmpeg-${platform}-${arch}.gz`;
+  const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(12e4) });
+  if (!res.ok) {
+    throw new Error(`Failed to download ffmpeg (${res.status}) from ${url}`);
+  }
+  const compressed = Buffer.from(await res.arrayBuffer());
+  const binary = gunzipSync(compressed);
+  if (!binary.length) throw new Error("Downloaded ffmpeg binary was empty");
+  writeFileSync(dest, binary);
+  chmodSync(dest, 493);
+  return dest;
+}
+async function ensureFfmpegPath() {
+  try {
+    const hit = resolveFfmpegPath();
+    process.env.SOCIAL_FFMPEG_PATH = hit;
+    return hit;
+  } catch (e) {
+  }
+  try {
+    const downloaded = await downloadFfmpegToTmp();
+    process.env.SOCIAL_FFMPEG_PATH = downloaded;
+    return downloaded;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `ffmpeg is not available. Install ffmpeg-static, stage bin/ffmpeg in the deploy, or set SOCIAL_FFMPEG_PATH. (${detail})`
+    );
+  }
+}
+
+// src/video/voiceover-pauses.ts
+var VOICEOVER_PAUSE_SENTENCE_MS = 300;
+var VOICEOVER_PAUSE_COMMA_MS = 150;
+var SOCIAL_VIDEO_END_BUFFER_SECONDS = 0.5;
+function splitVoiceoverPhrases(text) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  const phrases = [];
+  let buf = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    buf += ch;
+    if (ch === "." || ch === "?" || ch === "!") {
+      const next = raw[i + 1];
+      if (next && /[A-Za-z0-9]/.test(next)) continue;
+      const trimmed = buf.trim();
+      if (trimmed) {
+        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_SENTENCE_MS });
+      }
+      buf = "";
+    } else if (ch === ",") {
+      const trimmed = buf.trim();
+      if (trimmed) {
+        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_COMMA_MS });
+      }
+      buf = "";
+    }
+  }
+  const tail = buf.trim();
+  if (tail) phrases.push({ text: tail, pauseAfterMs: 0 });
+  const merged = [];
+  for (const p of phrases) {
+    const words = p.text.replace(/[^\w\s]/g, "").trim().split(/\s+/).filter(Boolean);
+    if (merged.length && words.length === 1) {
+      const prev = merged[merged.length - 1];
+      merged[merged.length - 1] = {
+        text: `${prev.text} ${p.text}`.replace(/\s+/g, " ").trim(),
+        pauseAfterMs: Math.max(prev.pauseAfterMs, p.pauseAfterMs)
+      };
+    } else {
+      merged.push(p);
+    }
+  }
+  return merged;
+}
+function injectSsmlBreaksEscaped(escapedPlain) {
+  return escapedPlain.replace(/([.!?])(\s+|$)/g, `$1<break time="${VOICEOVER_PAUSE_SENTENCE_MS}ms"/>$2`).replace(/(,)(\s+)/g, `$1<break time="${VOICEOVER_PAUSE_COMMA_MS}ms"/>$2`);
+}
+function captionsFromSpokenVoiceover(voiceover, maxChars = 96) {
+  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
+  let out = "";
+  for (const sentence of sentences) {
+    const piece = sentence.trim();
+    if (!piece) continue;
+    const next = out ? `${out} ${piece}` : piece;
+    if (next.length > maxChars) {
+      if (!out) return piece.slice(0, maxChars).trim();
+      break;
+    }
+    out = next;
+    if (out.length >= 48) break;
+  }
+  return out || raw.slice(0, maxChars).trim();
+}
+function chunkCaptionLine(text, maxChars = 68) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  if (raw.length <= maxChars) return [raw];
+  const words = raw.split(" ");
+  const chunks = [];
+  let buf = "";
+  for (const word of words) {
+    const next = buf ? `${buf} ${word}` : word;
+    if (next.length > maxChars && buf) {
+      chunks.push(buf);
+      buf = word;
+    } else {
+      buf = next;
+    }
+  }
+  if (buf) chunks.push(buf);
+  while (chunks.length > 1 && chunks[chunks.length - 1].length < 18) {
+    const tail = chunks.pop();
+    chunks[chunks.length - 1] = `${chunks[chunks.length - 1]} ${tail}`;
+  }
+  return chunks;
+}
+function captionCuesFromVoiceover(voiceover, totalSeconds, opts) {
+  var _a, _b;
+  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
+  const total = Number.isFinite(totalSeconds) ? Math.max(0, totalSeconds) : 0;
+  if (!raw || total <= 0) return [];
+  const maxChars = (_a = opts == null ? void 0 : opts.maxChars) != null ? _a : 68;
+  const mute = Math.max(0, (_b = opts == null ? void 0 : opts.muteLastSeconds) != null ? _b : 0);
+  const speakWindow = Math.max(0.5, total - mute);
+  const maxCues = (opts == null ? void 0 : opts.maxCues) != null && Number.isFinite(opts.maxCues) ? Math.max(1, Math.floor(opts.maxCues)) : Infinity;
+  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
+  let chunks = sentences.flatMap((s) => chunkCaptionLine(s.trim(), maxChars)).map((t2) => t2.trim()).filter(Boolean);
+  if (!chunks.length) return [];
+  if (chunks.length > maxCues) {
+    const head = chunks.slice(0, maxCues - 1);
+    const tail = chunks.slice(maxCues - 1).join(" ");
+    chunks = [...head, tail];
+  }
+  const weights = chunks.map((c) => Math.max(8, c.length));
+  const weightSum = weights.reduce((a, b) => a + b, 0);
+  const cues = [];
+  let t = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const share = weights[i] / weightSum;
+    let dur = Math.round(speakWindow * share * 100) / 100;
+    if (i < chunks.length - 1) dur = Math.max(1.1, dur);
+    const startSec = Math.round(t * 100) / 100;
+    let endSec = Math.round((t + dur) * 100) / 100;
+    if (i === chunks.length - 1) endSec = Math.round(speakWindow * 100) / 100;
+    if (endSec <= startSec) endSec = Math.min(speakWindow, startSec + 1.1);
+    cues.push({ text: chunks[i], startSec, endSec });
+    t = endSec;
+  }
+  return cues;
+}
+
+// src/video/layout.ts
+var SOCIAL_VIDEO_LAYOUTS = {
+  "9:16": {
+    id: "9:16",
+    // 720p vertical keeps FFmpeg + caption stills under Render starter/standard RAM.
+    width: 720,
+    height: 1280,
+    defaultSeconds: 15,
+    // Shorts floor: pad the final CTA hold when VO is under 12s (no copy change).
+    minSeconds: 12,
+    // Hard Shorts/Reels/TikTok cap. Longer VO must re-Fill at 35 to 42 words (~15s).
+    maxSeconds: 18,
+    hookShare: 0.2,
+    targetSeconds: { min: 14, max: 18 }
+  },
+  "16:9": {
+    id: "16:9",
+    // 720p keeps long-form FFmpeg + caption PNGs under Vercel function RAM.
+    width: 1280,
+    height: 720,
+    defaultSeconds: 60,
+    minSeconds: 60,
+    maxSeconds: 90,
+    hookShare: 0.15,
+    targetSeconds: { min: 60, max: 90 }
+  }
+};
+var SOCIAL_VIDEO_WIDTH = SOCIAL_VIDEO_LAYOUTS["9:16"].width;
+var SOCIAL_VIDEO_HEIGHT = SOCIAL_VIDEO_LAYOUTS["9:16"].height;
+var SOCIAL_HOOK_SECONDS = 3;
+var SOCIAL_BODY_SECONDS = 12;
+var SOCIAL_CTA_END_SECONDS = 3;
+function resolveCtaEndSeconds(totalSeconds) {
+  const total = Number.isFinite(totalSeconds) ? totalSeconds : 0;
+  if (total < 10) return 0;
+  return Math.min(SOCIAL_CTA_END_SECONDS, Math.max(2, Math.round(total * 0.2 * 10) / 10));
+}
+function resolveSocialVideoLayout(aspectRatio) {
+  const key = (aspectRatio || "").trim();
+  if (key === "16:9") return SOCIAL_VIDEO_LAYOUTS["16:9"];
+  return SOCIAL_VIDEO_LAYOUTS["9:16"];
+}
+function resolveSocialVideoTimeline(input) {
+  void input.padShortVoiceover;
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const vo = Number.isFinite(input.voiceoverSeconds) ? Math.max(0, input.voiceoverSeconds) : 0;
+  let total = input.totalSeconds && input.totalSeconds > 0 ? input.totalSeconds : vo > 0 ? (
+    // 9:16: spoken length + short end buffer (breathing room, no forced 15s floor).
+    layout.id === "9:16" ? vo + SOCIAL_VIDEO_END_BUFFER_SECONDS : vo
+  ) : layout.defaultSeconds;
+  let padded = false;
+  const stretched = false;
+  let trimmed = false;
+  if (layout.id === "9:16" && vo > 0 && !input.totalSeconds) {
+    padded = SOCIAL_VIDEO_END_BUFFER_SECONDS > 0;
+  }
+  if (layout.minSeconds > 0 && total < layout.minSeconds) {
+    total = layout.minSeconds;
+    padded = true;
+  }
+  if (layout.maxSeconds != null && total > layout.maxSeconds) {
+    total = layout.maxSeconds;
+    trimmed = vo > layout.maxSeconds;
+  }
+  total = Math.round(total * 10) / 10;
+  let hookSeconds = Math.round(total * layout.hookShare * 10) / 10;
+  if (hookSeconds < 1) hookSeconds = 1;
+  if (hookSeconds > total - 1) hookSeconds = Math.max(1, total - 1);
+  let ctaEndSeconds = resolveCtaEndSeconds(total);
+  let bodySeconds = Math.round((total - hookSeconds - ctaEndSeconds) * 10) / 10;
+  if (bodySeconds < 1) {
+    ctaEndSeconds = 0;
+    bodySeconds = Math.round((total - hookSeconds) * 10) / 10;
+  }
+  return {
+    layout,
+    width: layout.width,
+    height: layout.height,
+    totalSeconds: Math.round((hookSeconds + bodySeconds + ctaEndSeconds) * 10) / 10,
+    hookSeconds,
+    bodySeconds,
+    ctaEndSeconds,
+    voiceoverSeconds: vo,
+    padded,
+    stretched,
+    trimmed
+  };
+}
+function scaleCropFilter(width, height, zoom = 1) {
+  const tw = Math.round(width * zoom);
+  const th = Math.round(height * zoom);
+  return `scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
+}
+
+// src/video/assemble.ts
+import { mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
+import { join as join2 } from "path";
+import { tmpdir as tmpdir2 } from "os";
+import { randomUUID } from "crypto";
+import { spawnSync } from "child_process";
+function escapeDrawtext(text) {
+  return (text || "").replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'").replace(/%/g, "\\%").trim().slice(0, 120);
+}
+function probeMediaDurationSeconds(ffmpegPath, filePath) {
+  const run = spawnSync(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    ["-i", filePath],
+    { encoding: "utf8" }
+  );
+  const text = `${run.stderr || ""}${run.stdout || ""}`;
+  const m = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) return 0;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+function atempoChain(rate) {
+  if (!Number.isFinite(rate) || rate <= 0) return "atempo=1";
+  const parts = [];
+  let r = rate;
+  while (r < 0.5 - 1e-9) {
+    parts.push("atempo=0.5");
+    r /= 0.5;
+  }
+  while (r > 2 + 1e-9) {
+    parts.push("atempo=2.0");
+    r /= 2;
+  }
+  if (Math.abs(r - 1) > 1e-3) parts.push(`atempo=${Number(r.toFixed(4))}`);
+  return parts.length ? parts.join(",") : "atempo=1";
+}
+function buildVerticalFilterGraph(opts) {
+  var _a, _b;
+  void opts.captions;
+  void opts.padShortVoiceover;
+  const w = (_a = opts.width) != null ? _a : SOCIAL_VIDEO_WIDTH;
+  const h = (_b = opts.height) != null ? _b : SOCIAL_VIDEO_HEIGHT;
+  const cta = opts.ctaEndSeconds && opts.ctaEndSeconds > 0 ? opts.ctaEndSeconds : 0;
+  const total = opts.hookSeconds + opts.bodySeconds + cta;
+  const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : total;
+  const fps = w >= 1280 && h <= 720 ? 24 : 30;
+  const pan = (idx, seconds, zoom) => {
+    const overW = Math.round(w * zoom);
+    const overH = Math.round(h * zoom);
+    const dur = Math.max(0.1, seconds);
+    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,crop=${w}:${h}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
+  };
+  const audioIdx = cta > 0 ? 3 : 2;
+  let audio;
+  if (vo > 0 && vo < total - 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS,apad=whole_dur=${total}[aout]`;
+  } else if (vo > total + 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,atrim=0:${total},asetpts=PTS-STARTPTS[aout]`;
+  } else {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS[aout]`;
+  }
+  const parts = [pan(0, opts.hookSeconds, 1.12), pan(1, opts.bodySeconds, 1.18)];
+  const cues = opts.captionCues || [];
+  const baseLabel = cues.length ? "vbase" : "vout";
+  if (cta > 0) {
+    parts.push(pan(2, cta, 1.1), `[v0][v1][v2]concat=n=3:v=1:a=0[${baseLabel}]`);
+  } else {
+    parts.push(`[v0][v1]concat=n=2:v=1:a=0[${baseLabel}]`);
+  }
+  if (cues.length) {
+    let prev = baseLabel;
+    for (let i = 0; i < cues.length; i++) {
+      const inputIdx = audioIdx + 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === cues.length - 1 ? "vout" : `vo${i}`;
+      const start = Math.max(0, cues[i].startSec);
+      const end = Math.max(start + 0.05, cues[i].endSec);
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${prev}][${cueLabel}]overlay=0:0:enable='between(t\\,${start}\\,${end})'[${outLabel}]`
+      );
+      prev = outLabel;
+    }
+  }
+  parts.push(audio);
+  return parts.join(";");
+}
+async function assembleVerticalVideo(input) {
+  var _a, _b, _c;
+  if (!((_a = input.hookStill) == null ? void 0 : _a.length)) throw new Error("hookStill is required");
+  if (!((_b = input.bodyStill) == null ? void 0 : _b.length)) throw new Error("bodyStill is required");
+  if (!((_c = input.voiceoverMp3) == null ? void 0 : _c.length)) throw new Error("voiceoverMp3 is required");
+  const workDir = input.workDir || join2(tmpdir2(), `hskrg-social-vid-${randomUUID().slice(0, 8)}`);
+  await mkdir(workDir, { recursive: true });
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const ctaText = (input.ctaOverlayText || "").trim();
+  const hookPath = join2(workDir, "hook.png");
+  const bodyPath = join2(workDir, "body.png");
+  const ctaPath = join2(workDir, "cta.png");
+  const audioPath = join2(workDir, "voice.mp3");
+  const outPath = join2(workDir, "out.mp4");
+  await writeFile(hookPath, input.hookStill);
+  await writeFile(bodyPath, input.bodyStill);
+  await unlink(audioPath).catch(() => void 0);
+  await writeFile(audioPath, input.voiceoverMp3);
+  const ffmpegPath = await ensureFfmpegPath();
+  const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
+  let timeline;
+  if (input.hookSeconds != null && input.bodySeconds != null) {
+    const total = input.hookSeconds + input.bodySeconds;
+    timeline = resolveSocialVideoTimeline({
+      aspectRatio: input.aspectRatio,
+      voiceoverSeconds: voSeconds,
+      totalSeconds: total,
+      padShortVoiceover: input.padShortVoiceover
+    });
+    timeline = __spreadProps(__spreadValues({}, timeline), {
+      hookSeconds: input.hookSeconds,
+      bodySeconds: input.bodySeconds,
+      ctaEndSeconds: 0,
+      totalSeconds: Math.round((input.hookSeconds + input.bodySeconds) * 10) / 10
+    });
+  } else {
+    timeline = resolveSocialVideoTimeline({
+      aspectRatio: input.aspectRatio,
+      voiceoverSeconds: voSeconds,
+      padShortVoiceover: input.padShortVoiceover
+    });
+  }
+  if (!ctaText) {
+    timeline = __spreadProps(__spreadValues({}, timeline), {
+      bodySeconds: Math.round((timeline.totalSeconds - timeline.hookSeconds) * 10) / 10,
+      ctaEndSeconds: 0
+    });
+  }
+  if (timeline.ctaEndSeconds > 0 && ctaText) {
+    const ctaStill = await burnCtaBannerOnStill(input.bodyStill, {
+      ctaText,
+      accentColor: input.accentColor || void 0,
+      // Tap / publish uses post.linkUrl. Do not burn the URL into the end card.
+      width: layout.width,
+      height: layout.height
+    });
+    await writeFile(ctaPath, ctaStill);
+  }
+  const filter = buildVerticalFilterGraph({
+    captions: "",
+    hookSeconds: timeline.hookSeconds,
+    bodySeconds: timeline.bodySeconds,
+    ctaEndSeconds: timeline.ctaEndSeconds,
+    width: timeline.width,
+    height: timeline.height,
+    voiceoverSeconds: timeline.voiceoverSeconds,
+    padShortVoiceover: Boolean(input.padShortVoiceover || timeline.padded && !timeline.stretched),
+    captionCues: []
+  });
+  let ffmpeg;
+  try {
+    const mod = await import("fluent-ffmpeg");
+    ffmpeg = typeof mod === "function" ? mod : mod.default;
+    if (typeof ffmpeg !== "function") throw new Error("fluent-ffmpeg export missing");
+  } catch (err) {
+    throw new Error(
+      `fluent-ffmpeg is required for video assemble. Install it as a peer of @hskrg/social. ${err instanceof Error ? err.message : ""}`.trim()
+    );
+  }
+  await new Promise((resolve, reject) => {
+    var _a2, _b2;
+    if ((_a2 = input.signal) == null ? void 0 : _a2.aborted) {
+      reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+      return;
+    }
+    const cmd = ffmpeg();
+    cmd.setFfmpegPath(ffmpegPath);
+    const onAbort = () => {
+      try {
+        cmd.kill("SIGKILL");
+      } catch (e) {
+      }
+      reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+    };
+    (_b2 = input.signal) == null ? void 0 : _b2.addEventListener("abort", onAbort, { once: true });
+    cmd.input(hookPath).inputOptions(["-loop", "1", "-t", String(timeline.hookSeconds)]).input(bodyPath).inputOptions(["-loop", "1", "-t", String(timeline.bodySeconds)]);
+    if (timeline.ctaEndSeconds > 0 && ctaText) {
+      cmd.input(ctaPath).inputOptions(["-loop", "1", "-t", String(timeline.ctaEndSeconds)]);
+    }
+    cmd.input(audioPath);
+    cmd.complexFilter(filter).outputOptions([
+      "-map",
+      "[vout]",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "libx264",
+      "-preset",
+      layout.id === "16:9" ? "ultrafast" : "veryfast",
+      "-crf",
+      layout.id === "16:9" ? "28" : "23",
+      "-tune",
+      "stillimage",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ar",
+      "44100",
+      "-b:a",
+      layout.id === "16:9" ? "128k" : "192k",
+      // Match the resolved timeline (VO length after layout floor/cap).
+      "-t",
+      String(timeline.totalSeconds),
+      "-movflags",
+      "+faststart"
+    ]).output(outPath).on("end", () => {
+      var _a3;
+      (_a3 = input.signal) == null ? void 0 : _a3.removeEventListener("abort", onAbort);
+      resolve();
+    }).on("error", (err) => {
+      var _a3;
+      (_a3 = input.signal) == null ? void 0 : _a3.removeEventListener("abort", onAbort);
+      reject(err);
+    }).run();
+  });
+  const bytes = await readFile(outPath);
+  if (!bytes.length) throw new Error("FFmpeg produced an empty mp4");
+  if (!input.keepWorkDir && !input.workDir) {
+    await rm(workDir, { recursive: true, force: true }).catch(() => void 0);
+  }
+  return {
+    bytes,
+    mimeType: "video/mp4",
+    width: timeline.width,
+    height: timeline.height,
+    durationMs: Math.round(timeline.totalSeconds * 1e3),
+    path: outPath,
+    timeline
+  };
+}
+
+// src/video/ui-still.ts
+var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
+var UI_STILL_ZOOM_END = 1.06;
+var UI_PAN_TRAVEL = 0.14;
+var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
+var UI_GUTTER_FRACTION = 0.18;
+var UI_FOCAL_Y = 0.35;
+function uiStillPanOffsets(overflow) {
+  const span = Math.max(0, overflow);
+  const inset = span * UI_GUTTER_FRACTION;
+  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
+  const lo = inset;
+  const hi = Math.max(inset, span - inset);
+  const center = span / 2;
+  const start = Math.min(hi, Math.max(lo, center - travel / 2));
+  const end = Math.min(hi, Math.max(lo, center + travel / 2));
+  return { start, end };
+}
+
+// src/video/compositor.ts
+var COMPOSITOR_XFADE_DURATION = 0.35;
+var cachedCaps = null;
+function detectFfmpegFilters(ffmpegPath) {
+  if ((cachedCaps == null ? void 0 : cachedCaps.path) === ffmpegPath) return cachedCaps.caps;
+  const run = spawnSync2(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    ["-hide_banner", "-filters"],
+    {
+      encoding: "utf8",
+      maxBuffer: 2 * 1024 * 1024
+    }
+  );
+  const text = `${run.stdout || ""}${run.stderr || ""}`;
+  const caps = {
+    zoompan: /\bzoompan\b/i.test(text),
+    xfade: /\bxfade\b/i.test(text),
+    boxblur: /\bboxblur\b/i.test(text)
+  };
+  cachedCaps = { path: ffmpegPath, caps };
+  return caps;
+}
+function resetFfmpegFilterCache() {
+  cachedCaps = null;
+}
+async function coalesceIdenticalImageScenes(scenes) {
+  if (scenes.length < 2) return scenes;
+  const out = [];
+  let prevHash = null;
+  for (const scene of scenes) {
+    if (scene.type !== "image") {
+      out.push(scene);
+      prevHash = null;
+      continue;
+    }
+    const bytes = await readFile2(scene.filePath);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    const last = out[out.length - 1];
+    if (last && last.type === "image" && prevHash === hash) {
+      out[out.length - 1] = __spreadProps(__spreadValues({}, last), {
+        duration: Math.round((last.duration + scene.duration) * 100) / 100
+      });
+      continue;
+    }
+    out.push(scene);
+    prevHash = hash;
+  }
+  return out;
+}
+function stillPrep(inputLabel, scene, opts) {
+  const { width: W, height: H, fps, caps, trimGutters } = opts;
+  const frames = Math.max(1, Math.round(scene.duration * fps));
+  const dur = Math.max(0.1, scene.duration);
+  const keep = (1 - UI_GUTTER_FRACTION * 2).toFixed(2);
+  const gutter = UI_GUTTER_FRACTION.toFixed(2);
+  const contentCrop = trimGutters ? `crop=w='if(gt(a\\,1)\\,iw*${keep}\\,iw)':h=ih:x='if(gt(a\\,1)\\,iw*${gutter}\\,0)':y=0,` : "";
+  const overW = Math.round(W * UI_STILL_ZOOM_END);
+  const overH = Math.round(H * UI_STILL_ZOOM_END);
+  const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase`;
+  const pan = scene.cameraMotion === "pan-left";
+  const panStart = UI_PAN_START.toFixed(2);
+  const panTravel = UI_PAN_TRAVEL.toFixed(2);
+  const focalY = UI_FOCAL_Y.toFixed(2);
+  if (caps.zoompan) {
+    const z = `min(1+${(UI_STILL_ZOOM_END - 1).toFixed(2)}*on/${frames},${UI_STILL_ZOOM_END})`;
+    const x = pan ? `(iw-iw/zoom)*(${panStart}+${panTravel}*on/${frames})` : `(iw-iw/zoom)*0.5`;
+    const y = `(ih-ih/zoom)*${focalY}`;
+    return `${inputLabel}${contentCrop}${cover},zoompan=z='${z}':d=${frames}:x='${x}':y='${y}':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p`;
+  }
+  const xExpr = `(iw-ow)*(${panStart}+${panTravel}*t/${dur})`;
+  const yExpr = `(ih-oh)*${focalY}`;
+  return `${inputLabel}${contentCrop}${cover},crop=${W}:${H}:x='${xExpr}':y='${yExpr}',setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+}
+function buildScenePrepFilter(sceneIndex, scene, opts) {
+  const { width: W, height: H, fps, caps, isVertical } = opts;
+  const i = sceneIndex;
+  const preScale = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+  if (scene.type === "image") {
+    const body = stillPrep(`[${i}:v]`, scene, {
+      width: W,
+      height: H,
+      fps,
+      caps,
+      trimGutters: isVertical
+    });
+    return `${body}[v${i}]`;
+  }
+  if (scene.fit === "contain") {
+    const frames = Math.max(1, Math.round(scene.duration * fps));
+    const zoomEnd = UI_STILL_ZOOM_END;
+    const zoomDelta = (zoomEnd - 1).toFixed(2);
+    if (caps.zoompan) {
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,zoompan=z='min(1+${zoomDelta}*on/${frames},${zoomEnd})':d=${frames}:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
+    }
+    const overW = Math.round(W * zoomEnd);
+    const overH = Math.round(H * zoomEnd);
+    const dur = Math.max(0.1, scene.duration);
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${overW}:${overH}:force_original_aspect_ratio=decrease,pad=${overW}:${overH}:(ow-iw)/2:(oh-ih)/2,crop=${W}:${H}:x='(iw-ow)/2':y='(ih-oh)*(0.5-0.02*t/${dur})',setsar=1,format=yuv420p[v${i}]`;
+  }
+  if (isVertical) {
+    if (caps.boxblur) {
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},${preScale},split=2[bg${i}][fg${i}];[bg${i}]boxblur=10:3[bg_blur${i}];[fg${i}]scale=${W}:-2:force_original_aspect_ratio=decrease[fg_scaled${i}];[bg_blur${i}][fg_scaled${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v${i}]`;
+    }
+    return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
+  }
+  return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
+}
+function buildSceneFilterGraph(opts) {
+  const scenes = opts.scenes;
+  if (!scenes.length) throw new Error("buildSceneFilterGraph requires at least one scene");
+  const W = opts.width;
+  const H = opts.height;
+  const fps = W >= 1280 && H <= 720 ? 24 : 30;
+  const caps = opts.capabilities || { zoompan: false, xfade: false, boxblur: false };
+  const useXfade = Boolean(opts.preferXfade !== false && caps.xfade && scenes.length > 1);
+  const TRANS = COMPOSITOR_XFADE_DURATION;
+  const parts = [];
+  for (let i = 0; i < scenes.length; i++) {
+    parts.push(
+      buildScenePrepFilter(i, scenes[i], {
+        width: W,
+        height: H,
+        isVertical: opts.isVertical,
+        fps,
+        caps
+      })
+    );
+  }
+  const cues = opts.captionCues || [];
+  const finalVideoLabel = cues.length ? "vjoined" : "vout";
+  let joinedLabel = scenes.length === 1 ? finalVideoLabel : "v0";
+  let cumulative = scenes[0].duration;
+  if (scenes.length === 1) {
+    parts.push(`[v0]setsar=1[${finalVideoLabel}]`);
+    joinedLabel = finalVideoLabel;
+  } else if (useXfade) {
+    for (let i = 1; i < scenes.length; i++) {
+      const transition = scenes[i].transition === "concat" ? "fade" : scenes[i].transition === "fade" ? "fade" : scenes[i].transition;
+      const xfadeName = transition === "smoothleft" || transition === "wiperight" || transition === "slideup" || transition === "fade" ? transition : "fade";
+      const offset = Math.max(0, cumulative - TRANS);
+      const outLabel = i === scenes.length - 1 ? finalVideoLabel : `vx${i}`;
+      parts.push(
+        `[${joinedLabel}][v${i}]xfade=transition=${xfadeName}:duration=${TRANS}:offset=${offset.toFixed(2)}[${outLabel}]`
+      );
+      joinedLabel = outLabel;
+      cumulative += scenes[i].duration - TRANS;
+    }
+  } else {
+    const labels = scenes.map((_, i) => `[v${i}]`).join("");
+    parts.push(`${labels}concat=n=${scenes.length}:v=1:a=0[${finalVideoLabel}]`);
+    joinedLabel = finalVideoLabel;
+    cumulative = scenes.reduce((s, sc) => s + sc.duration, 0);
+  }
+  const totalSeconds = useXfade ? cumulative : scenes.reduce((s, sc) => s + sc.duration, 0);
+  const audioIdx = scenes.length;
+  if (cues.length) {
+    let prev = joinedLabel;
+    for (let i = 0; i < cues.length; i++) {
+      const inputIdx = audioIdx + 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === cues.length - 1 ? "vout" : `vo${i}`;
+      const start = Math.max(0, cues[i].startSec);
+      const end = Math.max(start + 0.05, cues[i].endSec);
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${prev}][${cueLabel}]overlay=0:0:enable='between(t,${start},${end})'[${outLabel}]`
+      );
+      prev = outLabel;
+    }
+  }
+  const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : totalSeconds;
+  let audio;
+  if (vo > 0 && vo < totalSeconds - 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS,apad=whole_dur=${totalSeconds}[aout]`;
+  } else if (vo > totalSeconds + 0.05) {
+    audio = `[${audioIdx}:a]aresample=44100,atrim=0:${totalSeconds},asetpts=PTS-STARTPTS[aout]`;
+  } else {
+    audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS[aout]`;
+  }
+  parts.push(audio);
+  return parts.join(";");
+}
+function cuesFromSceneCaptions(scenes) {
+  const cues = [];
+  let t = 0;
+  for (const scene of scenes) {
+    const text = (scene.captionText || "").replace(/\s+/g, " ").trim();
+    const start = Math.round(t * 100) / 100;
+    const end = Math.round((t + scene.duration) * 100) / 100;
+    if (text) cues.push({ text, startSec: start, endSec: end });
+    t = end;
+  }
+  return cues;
+}
+function beatSheetTotalSeconds(scenes, useXfade, xfadeDur = COMPOSITOR_XFADE_DURATION) {
+  if (!scenes.length) return 0;
+  if (!useXfade || scenes.length === 1) {
+    return Math.round(scenes.reduce((s, sc) => s + sc.duration, 0) * 10) / 10;
+  }
+  let total = scenes[0].duration;
+  for (let i = 1; i < scenes.length; i++) {
+    total += scenes[i].duration - xfadeDur;
+  }
+  return Math.round(Math.max(0, total) * 10) / 10;
+}
+function normalizeSceneDurationsToVoiceover(scenes, voiceoverSeconds, useXfade) {
+  if (!scenes.length) return scenes;
+  const vo = Number.isFinite(voiceoverSeconds) ? Math.max(0.5, voiceoverSeconds) : 0;
+  if (vo <= 0) return scenes;
+  const current = beatSheetTotalSeconds(scenes, useXfade);
+  if (current < 0.05) return scenes;
+  const scale = vo / current;
+  const scaled = scenes.map((s) => __spreadProps(__spreadValues({}, s), {
+    duration: Math.max(0.8, Math.round(s.duration * scale * 100) / 100)
+  }));
+  let joined = beatSheetTotalSeconds(scaled, useXfade);
+  const drift = Math.round((vo - joined) * 100) / 100;
+  if (Math.abs(drift) >= 0.05 && scaled.length) {
+    const last = scaled[scaled.length - 1];
+    scaled[scaled.length - 1] = __spreadProps(__spreadValues({}, last), {
+      duration: Math.max(0.8, Math.round((last.duration + drift) * 100) / 100)
+    });
+    joined = beatSheetTotalSeconds(scaled, useXfade);
+  }
+  void joined;
+  return scaled;
+}
+function padScenesToDuration(scenes, targetSeconds, useXfade) {
+  if (!scenes.length) return scenes;
+  const target = Number.isFinite(targetSeconds) ? Math.max(0.5, targetSeconds) : 0;
+  if (target <= 0) return scenes;
+  const current = beatSheetTotalSeconds(scenes, useXfade);
+  const deficit = Math.round((target - current) * 100) / 100;
+  if (deficit < 0.05) return scenes;
+  const out = scenes.map((s) => __spreadValues({}, s));
+  const last = out[out.length - 1];
+  out[out.length - 1] = __spreadProps(__spreadValues({}, last), {
+    duration: Math.max(0.8, Math.round((last.duration + deficit) * 100) / 100)
+  });
+  return out;
+}
+function appendEndCardScene(scenes, endSeconds, cardPath, minScene = 0.8) {
+  const end = Math.round(endSeconds * 100) / 100;
+  if (!(end > 0) || !scenes.length) return { scenes, endSeconds: 0 };
+  const room = scenes.reduce((a, s) => a + Math.max(0, s.duration - minScene), 0);
+  if (room + 1e-6 < end) return { scenes, endSeconds: 0 };
+  const out = scenes.map((s) => __spreadValues({}, s));
+  let left = end;
+  for (let i = out.length - 1; i >= 0 && left > 1e-6; i--) {
+    const take = Math.min(left, Math.max(0, out[i].duration - minScene));
+    out[i].duration = Math.round((out[i].duration - take) * 100) / 100;
+    left = Math.round((left - take) * 100) / 100;
+  }
+  const last = out[out.length - 1];
+  out.push(__spreadProps(__spreadValues({}, last), { filePath: cardPath, type: "image", duration: end, captionText: void 0 }));
+  return { scenes: out, endSeconds: end };
+}
+var COMPOSITOR_FFMPEG_THREADS = 1;
+var VIDEO_TIMEOUT_MESSAGE = "Generate video timed out. Try again, or use a shorter voiceover.";
+function runFfmpegOrThrow(ffmpegPath, args, label, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal == null ? void 0 : signal.aborted) {
+      reject(new Error(VIDEO_TIMEOUT_MESSAGE));
+      return;
+    }
+    const child = spawn(ffmpegPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    child.stderr.on("data", (chunk) => {
+      err = `${err}${chunk}`.slice(-800);
+    });
+    const onAbort = () => {
+      child.kill("SIGKILL");
+    };
+    signal == null ? void 0 : signal.addEventListener("abort", onAbort, { once: true });
+    child.on("error", (error) => {
+      signal == null ? void 0 : signal.removeEventListener("abort", onAbort);
+      reject(error);
+    });
+    child.on("close", (code) => {
+      signal == null ? void 0 : signal.removeEventListener("abort", onAbort);
+      if (signal == null ? void 0 : signal.aborted) {
+        reject(new Error(VIDEO_TIMEOUT_MESSAGE));
+        return;
+      }
+      if (code !== 0) {
+        reject(new Error(`FFmpeg ${label} failed (exit ${code}): ${err.trim() || "no output"}`));
+        return;
+      }
+      resolve();
+    });
+  });
+}
+function captionCuesForSceneWindow(cues, sceneStartSec, sceneDuration) {
+  const sceneEnd = sceneStartSec + sceneDuration;
+  const out = [];
+  for (const cue of cues) {
+    if (cue.endSec <= sceneStartSec || cue.startSec >= sceneEnd) continue;
+    const localStart = Math.max(0, cue.startSec - sceneStartSec);
+    const localEnd = Math.min(sceneDuration, cue.endSec - sceneStartSec);
+    if (localEnd - localStart < 0.05) continue;
+    out.push({ text: cue.text, localStart, localEnd });
+  }
+  return out;
+}
+async function encodeSceneClipSequential(opts) {
+  const { scene, width: W, height: H, fps, caps, ffmpegPath, outPath, crf } = opts;
+  const prep = buildScenePrepFilter(0, scene, {
+    width: W,
+    height: H,
+    isVertical: opts.isVertical,
+    fps,
+    caps
+  });
+  const parts = [prep];
+  let videoLabel = "v0";
+  if (opts.localCaptions.length) {
+    for (let i = 0; i < opts.localCaptions.length; i++) {
+      const cue = opts.localCaptions[i];
+      const inputIdx = 1 + i;
+      const cueLabel = `c${i}`;
+      const outLabel = i === opts.localCaptions.length - 1 ? "vout" : `vo${i}`;
+      parts.push(
+        `[${inputIdx}:v]format=rgba,setpts=PTS-STARTPTS[${cueLabel}]`,
+        `[${videoLabel}][${cueLabel}]overlay=0:0:enable='between(t\\,${cue.localStart.toFixed(2)}\\,${cue.localEnd.toFixed(2)})'[${outLabel}]`
+      );
+      videoLabel = outLabel;
+    }
+  } else {
+    parts.push(`[v0]setsar=1[vout]`);
+    videoLabel = "vout";
+  }
+  void videoLabel;
+  const args = ["-y", "-hide_banner", "-loglevel", "error"];
+  if (scene.type === "image") {
+    args.push("-loop", "1", "-t", String(scene.duration), "-i", scene.filePath);
+  } else {
+    args.push("-i", scene.filePath);
+  }
+  for (const cap of opts.localCaptions) {
+    args.push("-loop", "1", "-t", String(scene.duration), "-i", cap.pngPath);
+  }
+  args.push(
+    "-filter_complex",
+    parts.join(";"),
+    "-map",
+    "[vout]",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-threads",
+    String(COMPOSITOR_FFMPEG_THREADS),
+    "-preset",
+    "ultrafast",
+    "-x264-params",
+    "rc-lookahead=10:sync-lookahead=0",
+    "-crf",
+    crf,
+    "-pix_fmt",
+    "yuv420p",
+    "-r",
+    String(fps),
+    "-t",
+    String(scene.duration),
+    "-movflags",
+    "+faststart",
+    outPath
+  );
+  await runFfmpegOrThrow(ffmpegPath, args, `scene ${outPath}`, opts.signal);
+}
+async function assembleBeatSheetVideo(input) {
+  var _a, _b, _c, _d;
+  if (!((_a = input.scenes) == null ? void 0 : _a.length)) throw new Error("scenes are required");
+  if (!((_b = input.voiceoverMp3) == null ? void 0 : _b.length)) throw new Error("voiceoverMp3 is required");
+  const workDir = input.workDir || join3(tmpdir3(), `hskrg-beats-${randomUUID2().slice(0, 8)}`);
+  await mkdir2(workDir, { recursive: true });
+  const layout = resolveSocialVideoLayout(input.aspectRatio);
+  const isVertical = layout.id === "9:16";
+  const fps = layout.width >= 1280 && layout.height <= 720 ? 24 : 30;
+  const ffmpegPath = await ensureFfmpegPath();
+  const detected = input.capabilities || detectFfmpegFilters(ffmpegPath);
+  const caps = __spreadProps(__spreadValues({}, detected), {
+    // Sequential encode keeps peak RAM near one scene, so Ken Burns is safe on Render.
+    zoompan: input.preferZoompan === false ? false : detected.zoompan,
+    // Concat -c copy cannot apply xfade; force hard cuts.
+    xfade: false
+  });
+  const preferXfade = false;
+  const audioPath = join3(workDir, "voice.mp3");
+  const outPath = join3(workDir, "out.mp4");
+  await writeFile2(audioPath, input.voiceoverMp3);
+  const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
+  const policy = resolveSocialVideoTimeline({
+    aspectRatio: input.aspectRatio,
+    voiceoverSeconds: voSeconds,
+    padShortVoiceover: input.padShortVoiceover
+  });
+  let scenes = normalizeSceneDurationsToVoiceover([...input.scenes], voSeconds, preferXfade);
+  scenes = padScenesToDuration(scenes, policy.totalSeconds, preferXfade);
+  if (input.coalesceIdenticalStills !== false) {
+    scenes = await coalesceIdenticalImageScenes(scenes);
+  }
+  let ctaEndSeconds = 0;
+  const ctaText = (input.ctaOverlayText || "").trim();
+  const lastStill = scenes.length && scenes[scenes.length - 1].type === "image" ? await readFile2(scenes[scenes.length - 1].filePath).catch(() => null) : null;
+  const cardBase = (lastStill == null ? void 0 : lastStill.length) ? lastStill : input.ctaStill;
+  if (ctaText && (cardBase == null ? void 0 : cardBase.length)) {
+    const want = resolveCtaEndSeconds(beatSheetTotalSeconds(scenes, preferXfade));
+    if (want > 0) {
+      const card = await burnCtaBannerOnStill(cardBase, {
+        ctaText,
+        accentColor: input.accentColor || void 0,
+        width: layout.width,
+        height: layout.height
+      });
+      const cardPath = join3(workDir, "end-card.png");
+      await writeFile2(cardPath, card);
+      const carved = appendEndCardScene(scenes, want, cardPath);
+      scenes = carved.scenes;
+      ctaEndSeconds = carved.endSeconds;
+    }
+  }
+  const finalTotal = beatSheetTotalSeconds(scenes, preferXfade);
+  const captionCues = [];
+  const crf = layout.id === "16:9" ? "28" : "23";
+  const clipPaths = [];
+  let sceneStart = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const localCues = captionCuesForSceneWindow(captionCues, sceneStart, scene.duration);
+    const localCaptions = [];
+    for (let c = 0; c < localCues.length; c++) {
+      const png = await renderCaptionOverlayPng(localCues[c].text, layout.width, layout.height);
+      if (!png) continue;
+      const pngPath = join3(workDir, `caption-s${i}-${c}.png`);
+      await writeFile2(pngPath, png);
+      localCaptions.push(__spreadProps(__spreadValues({}, localCues[c]), { pngPath }));
+    }
+    const clipPath = join3(workDir, `scene-${String(i).padStart(2, "0")}.mp4`);
+    await encodeSceneClipSequential({
+      ffmpegPath,
+      scene,
+      outPath: clipPath,
+      width: layout.width,
+      height: layout.height,
+      isVertical,
+      fps,
+      caps,
+      crf,
+      localCaptions,
+      signal: input.signal
+    });
+    clipPaths.push(clipPath);
+    sceneStart += scene.duration;
+  }
+  const listPath = join3(workDir, "concat.txt");
+  const listBody = clipPaths.map((p) => `file '${p.replace(/'/g, `'\\''`)}'`).join("\n");
+  await writeFile2(listPath, `${listBody}
+`);
+  const silentPath = join3(workDir, "silent.mp4");
+  await runFfmpegOrThrow(
+    ffmpegPath,
+    [
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-f",
+      "concat",
+      "-safe",
+      "0",
+      "-i",
+      listPath,
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      silentPath
+    ],
+    "concat",
+    input.signal
+  );
+  const needAudioPad = finalTotal > voSeconds + 0.05;
+  const muxArgs = needAudioPad ? [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-i",
+    silentPath,
+    "-i",
+    audioPath,
+    "-filter_complex",
+    `[1:a]aresample=44100,apad=whole_dur=${finalTotal}[a]`,
+    "-map",
+    "0:v",
+    "-map",
+    "[a]",
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-ar",
+    "44100",
+    "-b:a",
+    layout.id === "16:9" ? "128k" : "192k",
+    "-t",
+    String(finalTotal),
+    "-movflags",
+    "+faststart",
+    outPath
+  ] : [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-i",
+    silentPath,
+    "-i",
+    audioPath,
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-ar",
+    "44100",
+    "-b:a",
+    layout.id === "16:9" ? "128k" : "192k",
+    "-shortest",
+    "-movflags",
+    "+faststart",
+    outPath
+  ];
+  await runFfmpegOrThrow(ffmpegPath, muxArgs, "mux-audio", input.signal);
+  const bytes = await readFile2(outPath);
+  if (!bytes.length) throw new Error("FFmpeg produced an empty mp4");
+  if (!input.keepWorkDir && !input.workDir) {
+    await rm2(workDir, { recursive: true, force: true }).catch(() => void 0);
+  }
+  const timeline = __spreadProps(__spreadValues({}, policy), {
+    totalSeconds: finalTotal,
+    hookSeconds: ((_c = scenes[0]) == null ? void 0 : _c.duration) || policy.hookSeconds,
+    bodySeconds: Math.max(0, finalTotal - (((_d = scenes[0]) == null ? void 0 : _d.duration) || 0) - ctaEndSeconds),
+    ctaEndSeconds,
+    width: layout.width,
+    height: layout.height
+  });
+  return {
+    bytes,
+    mimeType: "video/mp4",
+    width: layout.width,
+    height: layout.height,
+    durationMs: Math.round(finalTotal * 1e3),
+    path: outPath,
+    timeline,
+    usedXfade: false,
+    usedZoompan: caps.zoompan,
+    usedSequential: true
+  };
+}
+
+// src/video/retention.ts
+var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
+var APPROVED_VIDEO_PREFIX = "staff-video/approved/";
+var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+function videoObjectKey(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let path = raw;
+  try {
+    path = decodeURIComponent(new URL(raw).pathname);
+  } catch (e) {
+    try {
+      path = decodeURIComponent(raw);
+    } catch (e2) {
+      path = raw;
+    }
+  }
+  const at = path.indexOf("staff-video/");
+  if (at < 0) return null;
+  const key = path.slice(at).split("?")[0];
+  if (key.includes("..")) return null;
+  if (!/^staff-video\/(unapproved|approved)\/[a-zA-Z0-9._/-]+$/.test(key)) return null;
+  return key;
+}
+function approvedVideoKey(key) {
+  if (!key.startsWith(UNAPPROVED_VIDEO_PREFIX) || key.includes("..")) return null;
+  const rest = key.slice(UNAPPROVED_VIDEO_PREFIX.length);
+  if (!rest || rest.includes("..")) return null;
+  return `${APPROVED_VIDEO_PREFIX}${rest}`;
+}
+function rewriteVideoUrl(url, fromKey, toKey) {
+  const encodedFrom = fromKey.split("/").map(encodeURIComponent).join("/");
+  const encodedTo = toKey.split("/").map(encodeURIComponent).join("/");
+  const wholeFrom = encodeURIComponent(fromKey);
+  const wholeTo = encodeURIComponent(toKey);
+  if (wholeFrom !== fromKey && url.includes(wholeFrom)) return url.split(wholeFrom).join(wholeTo);
+  if (url.includes(encodedFrom)) return url.split(encodedFrom).join(encodedTo);
+  if (url.includes(fromKey)) return url.split(fromKey).join(toKey);
+  return url;
+}
+function unapprovedVideoKeysToDelete(records, now = /* @__PURE__ */ new Date()) {
+  const cutoff = now.getTime() - UNAPPROVED_VIDEO_RETENTION_MS;
+  const protectedKeys = /* @__PURE__ */ new Set();
+  for (const row of records) {
+    const key = String(row.key || "").trim();
+    if (!key) continue;
+    if (row.live || row.approvedAt || key.startsWith(APPROVED_VIDEO_PREFIX)) {
+      protectedKeys.add(key);
+    }
+  }
+  const keys = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const row of records) {
+    if (row.live || row.approvedAt) continue;
+    const key = String(row.key || "").trim();
+    if (!key || key.includes("..") || key.startsWith(APPROVED_VIDEO_PREFIX)) continue;
+    if (protectedKeys.has(key) || seen.has(key)) continue;
+    const written = Date.parse(row.lastModified);
+    if (!Number.isFinite(written) || written >= cutoff) continue;
+    const unapproved = key.startsWith(UNAPPROVED_VIDEO_PREFIX);
+    if (!unapproved && !row.urlOnly) continue;
+    seen.add(key);
+    keys.push(key);
+  }
+  return keys;
+}
+async function moveVideoToApprovedPrefix(store, url) {
+  const fromKey = videoObjectKey(url);
+  if (!fromKey) return null;
+  const toKey = approvedVideoKey(fromKey);
+  if (!toKey) return null;
+  await store.copy(fromKey, toKey);
+  await store.remove(fromKey);
+  return { url: rewriteVideoUrl(url, fromKey, toKey), fromKey, toKey };
+}
+
+// src/video/tts.ts
+import { access, mkdir as mkdir5, readFile as readFile4, unlink as unlink4, writeFile as writeFile4 } from "fs/promises";
+import { constants as fsConstants } from "fs";
+import { spawnSync as spawnSync4 } from "child_process";
+import { createHash as createHash3, randomUUID as randomUUID4 } from "crypto";
+import { dirname as dirname4, join as join6 } from "path";
+import { homedir, tmpdir as tmpdir5 } from "os";
+import { createRequire as createRequire3 } from "module";
+import { fileURLToPath } from "url";
+
+// src/video/edge-ssml.ts
+import { createHash as createHash2, randomBytes } from "crypto";
+import { createWriteStream } from "fs";
+import { mkdir as mkdir3, unlink as unlink2 } from "fs/promises";
+import { dirname as dirname2, join as join4 } from "path";
+import { createRequire as createRequire2 } from "module";
+import { finished } from "stream/promises";
+var EMPHASIS_PHRASES = [
+  "slowing down",
+  "waste your time and money",
+  "waste",
+  "integrated system",
+  "integrated platform",
+  "book a demo today",
+  "book your demo today",
+  "book your free demo today",
+  "book a demo",
+  "book your demo"
+];
+function escapeXmlText(value) {
+  return value.replace(/[<>&"']/g, (c) => {
+    switch (c) {
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case "&":
+        return "&amp;";
+      case '"':
+        return "&quot;";
+      case "'":
+        return "&apos;";
+      default:
+        return c;
+    }
+  });
+}
+function injectVoiceoverEmphasis(text) {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const phrases = [...EMPHASIS_PHRASES].sort((a, b) => b.length - a.length);
+  const lower = raw.toLowerCase();
+  const spans = [];
+  for (const phrase of phrases) {
+    const needle = phrase.toLowerCase();
+    let from = 0;
+    while (from < lower.length) {
+      const idx = lower.indexOf(needle, from);
+      if (idx < 0) break;
+      const end = idx + needle.length;
+      const overlaps = spans.some((s) => idx < s.end && end > s.start);
+      if (!overlaps) spans.push({ start: idx, end });
+      from = idx + needle.length;
+    }
+  }
+  spans.sort((a, b) => a.start - b.start);
+  let out = "";
+  if (!spans.length) {
+    out = escapeXmlText(raw);
+  } else {
+    let cursor = 0;
+    for (const span of spans) {
+      if (span.start > cursor) out += escapeXmlText(raw.slice(cursor, span.start));
+      out += `<emphasis level="strong">${escapeXmlText(raw.slice(span.start, span.end))}</emphasis>`;
+      cursor = span.end;
+    }
+    if (cursor < raw.length) out += escapeXmlText(raw.slice(cursor));
+  }
+  return injectSsmlBreaksEscaped(out);
+}
+function buildEdgeVoiceoverSsml(input) {
+  const voice = (input.voice || "en-US-AndrewNeural").trim() || "en-US-AndrewNeural";
+  const lang = (input.lang || voice.slice(0, 5) || "en-US").trim() || "en-US";
+  const rate = (input.rate || "+8%").trim() || "+8%";
+  const pitch = (input.pitch || "+2Hz").trim() || "+2Hz";
+  const volume = (input.volume || "default").trim() || "default";
+  const body = injectVoiceoverEmphasis(input.text);
+  return [
+    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${escapeXmlText(lang)}">`,
+    `  <voice name="${escapeXmlText(voice)}">`,
+    `    <prosody rate="${escapeXmlText(rate)}" pitch="${escapeXmlText(pitch)}" volume="${escapeXmlText(volume)}">`,
+    `      ${body}`,
+    `    </prosody>`,
+    `  </voice>`,
+    `</speak>`
+  ].join("\n");
+}
+function loadEdgeDeps() {
+  const req = createRequire2(
+    typeof __filename !== "undefined" ? __filename : join4(process.cwd(), "package.json")
+  );
+  let WebSocket;
+  let drm;
+  try {
+    WebSocket = req("ws");
+  } catch (e) {
+    throw new Error("ws is required for Edge SSML TTS (peer of node-edge-tts)");
+  }
+  try {
+    drm = req("node-edge-tts/dist/drm.js");
+  } catch (e) {
+    try {
+      drm = req("node-edge-tts/dist/drm.cjs");
+    } catch (e2) {
+      throw new Error("node-edge-tts DRM helpers are required for Edge SSML TTS");
+    }
+  }
+  return { WebSocket, drm };
+}
+async function synthesizeEdgeSsml(ssml, outPath, opts) {
+  var _a;
+  const doc = (ssml || "").trim();
+  if (!doc) throw new Error("SSML is required");
+  const { WebSocket, drm } = loadEdgeDeps();
+  const timeoutMs = (_a = opts == null ? void 0 : opts.timeoutMs) != null ? _a : 6e4;
+  const outputFormat = (opts == null ? void 0 : opts.outputFormat) || "audio-24khz-48kbitrate-mono-mp3";
+  const token = drm.generateSecMsGecToken_V2();
+  const chromiumMajor = String(drm.CHROMIUM_FULL_VERSION || "143.0.0.0").split(".")[0] || "143";
+  await mkdir3(dirname2(outPath), { recursive: true });
+  await unlink2(outPath).catch(() => void 0);
+  const chunks = [];
+  await new Promise((resolve, reject) => {
+    const started = Date.now();
+    const ws = new WebSocket(
+      `wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?Ocp-Apim-Subscription-Key=${drm.TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${token}&Sec-MS-GEC-Version=${drm.SEC_MS_GEC_VERSION_V2}`,
+      {
+        host: "speech.platform.bing.com",
+        origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
+        headers: {
+          Pragma: "no-cache",
+          "Cache-Control": "no-cache",
+          "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromiumMajor}.0.0.0 Safari/537.36 Edg/${chromiumMajor}.0.0.0`,
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9"
+        }
+      }
+    );
+    let settled = false;
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        ws.terminate();
+      } catch (e) {
+      }
+      if (err) reject(err);
+      else resolve();
+    };
+    const timer = setTimeout(
+      () => finish(new Error("Timed out waiting for Edge SSML TTS")),
+      Math.max(5e3, timeoutMs - (Date.now() - started))
+    );
+    ws.on("error", (err) => finish(err instanceof Error ? err : new Error(String(err))));
+    ws.on("close", (code) => {
+      if (!settled) finish(new Error(`WebSocket closed before turn.end (code ${code})`));
+    });
+    ws.on("open", () => {
+      ws.send(
+        `Content-Type:application/json; charset=utf-8\r
+Path:speech.config\r
+\r
+` + JSON.stringify({
+          context: {
+            synthesis: {
+              audio: {
+                metadataoptions: {
+                  sentenceBoundaryEnabled: "false",
+                  wordBoundaryEnabled: "false"
+                },
+                outputFormat
+              }
+            }
+          }
+        })
+      );
+      const requestId = randomBytes(16).toString("hex");
+      ws.send(
+        `X-RequestId:${requestId}\r
+Content-Type:application/ssml+xml\r
+Path:ssml\r
+\r
+` + doc
+      );
+    });
+    ws.on("message", (data, isBinary) => {
+      if (isBinary) {
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+        if (buf.length < 2) {
+          finish(new Error("Invalid audio frame header"));
+          return;
+        }
+        const payloadOffset = buf.readUInt16BE(0) + 2;
+        if (payloadOffset > buf.length) {
+          finish(new Error("Invalid audio frame header length"));
+          return;
+        }
+        const audioData = buf.subarray(payloadOffset);
+        if (audioData.length > 0) chunks.push(Buffer.from(audioData));
+        return;
+      }
+      const message = data.toString();
+      if (message.includes("Path:turn.end")) finish();
+    });
+  });
+  if (!chunks.length) throw new Error("Edge SSML TTS returned no audio");
+  const bytes = Buffer.concat(chunks);
+  const stream = createWriteStream(outPath);
+  stream.write(bytes);
+  stream.end();
+  await finished(stream);
+  return bytes;
+}
+
+// src/video/platform-tts.ts
+var ROB_HSKRG_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
+var HSKRG_PLATFORM_TTS_VOICE_ID = ROB_HSKRG_VOICE_ID;
+function storedPlatformVoiceId(header, allowedVoiceIds) {
+  const id = (header || "").trim();
+  if (!id || id === "platform:elevenlabs" || id === ROB_HSKRG_VOICE_ID) return ROB_HSKRG_VOICE_ID;
+  if (allowedVoiceIds == null ? void 0 : allowedVoiceIds.some((v) => v.trim() && v.trim() === id)) return id;
+  throw new Error(
+    "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+  );
+}
+function hskrgPlatformOrigin() {
+  var _a, _b, _c;
+  return (((_a = process.env.HSKRG_PLATFORM_ORIGIN) == null ? void 0 : _a.trim()) || ((_b = process.env.NEXT_PUBLIC_HSKRG_PLATFORM_ORIGIN) == null ? void 0 : _b.trim()) || ((_c = process.env.HSKRG_PLATFORM_URL) == null ? void 0 : _c.trim()) || "https://platform.hskrg.com").replace(/\/$/, "");
+}
+function hskrgPlatformConnectSecret() {
+  var _a, _b, _c, _d;
+  return ((_a = process.env.HSKRG_TTS_SECRET) == null ? void 0 : _a.trim()) || ((_b = process.env.HSKRG_GBP_CONNECT_SECRET) == null ? void 0 : _b.trim()) || ((_c = process.env.HSKRG_TTS_CONNECT_SECRET) == null ? void 0 : _c.trim()) || ((_d = process.env.CRON_SECRET) == null ? void 0 : _d.trim()) || "";
+}
+function hskrgPlatformTtsConfigured() {
+  return Boolean(hskrgPlatformConnectSecret());
+}
+async function synthesizeViaHskrgPlatform(input) {
+  var _a, _b, _c, _d, _e;
+  const secret = hskrgPlatformConnectSecret();
+  if (!secret) return null;
+  const text = (input.text || "").trim();
+  if (!text) throw new Error("voiceover text is required");
+  const origin = hskrgPlatformOrigin();
+  let res;
+  try {
+    res = await fetch(`${origin}/api/staff/social/tts`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+        Accept: "audio/mpeg"
+      },
+      body: JSON.stringify({
+        text,
+        voiceId: ((_a = input.voiceId) == null ? void 0 : _a.trim()) || void 0,
+        modelId: ((_b = input.modelId) == null ? void 0 : _b.trim()) || void 0,
+        product: ((_c = input.product) == null ? void 0 : _c.trim()) || void 0,
+        workspace: ((_d = input.workspace) == null ? void 0 : _d.trim()) || void 0,
+        postId: ((_e = input.postId) == null ? void 0 : _e.trim()) || void 0
+      }),
+      signal: AbortSignal.timeout(12e4)
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const timedOut = /timeout|aborted/i.test(message);
+    console.error("[hskrg/social] platform TTS response", {
+      product: input.product || "",
+      workspace: input.workspace || "",
+      postId: input.postId || "",
+      status: timedOut ? 504 : 0,
+      body: message.slice(0, 500)
+    });
+    throw new Error(
+      timedOut ? "HSKRG platform TTS timed out after 120s." : `HSKRG platform TTS failed: ${message}`
+    );
+  }
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 400);
+    let message = detail;
+    try {
+      const json = JSON.parse(detail);
+      if (json.error) message = json.error;
+    } catch (e) {
+    }
+    console.error("[hskrg/social] platform TTS response", {
+      product: input.product || "",
+      workspace: input.workspace || "",
+      postId: input.postId || "",
+      status: res.status,
+      body: message.slice(0, 500)
+    });
+    if (res.status === 429) {
+      throw new Error(message || "This workspace is over its monthly voice cap.");
+    }
+    throw new Error(`HSKRG platform TTS ${res.status}: ${message || res.statusText}`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes.length) throw new Error("HSKRG platform TTS returned empty audio");
+  return {
+    bytes,
+    voiceId: storedPlatformVoiceId(res.headers.get("x-hskrg-tts-voice"), input.allowedVoiceIds),
+    modelId: res.headers.get("x-hskrg-tts-model") || "elevenlabs"
+  };
+}
+
+// src/video/voiceover-polish.ts
+import { spawnSync as spawnSync3 } from "child_process";
+import { mkdir as mkdir4, readFile as readFile3, unlink as unlink3, writeFile as writeFile3 } from "fs/promises";
+import { dirname as dirname3, join as join5 } from "path";
+import { tmpdir as tmpdir4 } from "os";
+import { randomUUID as randomUUID3 } from "crypto";
+var VOICEOVER_PLAYBACK_RATE = 1;
+var VOICEOVER_MAX_SILENCE_SECONDS = 0.25;
+var VOICEOVER_PRESENCE_HZ = 4e3;
+var VOICEOVER_PRESENCE_GAIN_DB = 0;
+var VOICEOVER_LOUDNORM_I = -16;
+var VOICEOVER_FADE_IN_SECONDS = 0.03;
+var VOICEOVER_START_PAD_MS = 0;
+function buildVoiceoverPolishFilter(_rate = VOICEOVER_PLAYBACK_RATE) {
+  void _rate;
+  return `afade=t=in:st=0:d=${VOICEOVER_FADE_IN_SECONDS},aresample=44100,loudnorm=I=${VOICEOVER_LOUDNORM_I}:TP=-1.5:LRA=11`;
+}
+function polishEnabled(explicit) {
+  if (explicit === false) return false;
+  if (explicit === true) return true;
+  const env = (process.env.SOCIAL_TTS_POLISH || "").trim().toLowerCase();
+  if (env === "0" || env === "false" || env === "off" || env === "no") return false;
+  return true;
+}
+function inputExtForMime(mime) {
+  if (mime == null ? void 0 : mime.includes("wav")) return ".wav";
+  return ".mp3";
+}
+async function unlinkQuiet(path) {
+  await unlink3(path).catch(() => void 0);
+}
+async function polishVoiceoverAudio(input) {
+  var _a, _b, _c;
+  const filter = buildVoiceoverPolishFilter(input.rate);
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || join5(tmpdir4(), `hskrg-social-vo-polish-${randomUUID3()}.mp3`);
+  if (!polishEnabled(input.enabled)) {
+    if ((_b = input.outPath) == null ? void 0 : _b.trim()) {
+      await mkdir4(dirname3(outPath), { recursive: true });
+      await unlinkQuiet(outPath);
+      await writeFile3(outPath, input.bytes);
+    }
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  if (!((_c = input.bytes) == null ? void 0 : _c.length)) {
+    throw new Error("polishVoiceoverAudio: empty input bytes");
+  }
+  const ffmpegPath = await ensureFfmpegPath();
+  const ext = inputExtForMime(input.mimeType);
+  const inPath = join5(tmpdir4(), `hskrg-social-vo-raw-${randomUUID3()}${ext}`);
+  await writeFile3(inPath, input.bytes);
+  await mkdir4(dirname3(outPath), { recursive: true });
+  await unlinkQuiet(outPath);
+  const args = [
+    "-y",
+    "-i",
+    inPath,
+    "-af",
+    filter,
+    "-ar",
+    "44100",
+    "-codec:a",
+    "libmp3lame",
+    "-b:a",
+    "192k",
+    outPath
+  ];
+  const run = spawnSync3(
+    /*turbopackIgnore: true*/
+    ffmpegPath,
+    args,
+    { encoding: "utf8" }
+  );
+  await unlinkQuiet(inPath);
+  if (run.status !== 0) {
+    console.warn(
+      "[hskrg/social] voiceover polish failed; using raw TTS:",
+      (run.stderr || run.stdout || "").slice(-400)
+    );
+    await writeFile3(outPath, input.bytes);
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  const bytes = await readFile3(outPath);
+  if (!bytes.length) {
+    await writeFile3(outPath, input.bytes);
+    return {
+      bytes: input.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      polished: false,
+      filter
+    };
+  }
+  return { bytes, path: outPath, mimeType: "audio/mpeg", polished: true, filter };
+}
+
+// src/video/tts.ts
+var import_meta = {};
+var DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
+var DEFAULT_SOCIAL_VOICE_RATE = "+8%";
+var DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
+var ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
+var ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
+var ROB_LOCAL_VOICE_ID = "local:rob_clone";
+function resolveEdgeVoice(input) {
+  const fromEnv = (process.env.SOCIAL_TTS_VOICE || "").trim();
+  return (input || fromEnv || DEFAULT_SOCIAL_VOICE).trim() || DEFAULT_SOCIAL_VOICE;
+}
+function mimeForPath(path) {
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".m4a") || lower.endsWith(".mp4")) return "audio/mp4";
+  if (lower.endsWith(".wav")) return "audio/wav";
+  return "audio/mpeg";
+}
+function packageRootCandidates() {
+  const out = [];
+  try {
+    const here = dirname4(fileURLToPath(import_meta.url));
+    out.push(join6(here, ".."), join6(here, "../.."));
+  } catch (e) {
+  }
+  try {
+    const cjsDir = typeof __dirname !== "undefined" ? __dirname : "";
+    if (cjsDir) out.push(join6(cjsDir, ".."), join6(cjsDir, "../.."));
+  } catch (e) {
+  }
+  try {
+    const req = createRequire3(
+      typeof __filename !== "undefined" ? __filename : join6(process.cwd(), "package.json")
+    );
+    out.push(dirname4(req.resolve("@hskrg/social/package.json")));
+  } catch (e) {
+  }
+  return [...new Set(out)];
+}
+function resolveArchiveVoiceoverCandidates(explicit) {
+  const home = homedir();
+  const cwd = process.cwd();
+  const envFile = (process.env.SOCIAL_VOICEOVER_FILE || "").trim();
+  const useBundled = (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim() === "1" || (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim().toLowerCase() === "true";
+  const names = [ROB_ARCHIVE_VOICE_FILENAME, "voice_preview_bobby_g_cwn_clone.mp3"];
+  const dirs = useBundled ? [
+    ...packageRootCandidates().map((root) => join6(root, "assets", "voices")),
+    join6(cwd, "vendor", "@hskrg", "social", "assets", "voices"),
+    join6(cwd, "assets", "voices"),
+    join6(home, "hskrg-voice-archive", "previews"),
+    join6(home, "pavilion", "promo-videos", "voices", "elevenlabs-archive", "previews")
+  ] : [];
+  const fromDirs = dirs.flatMap((dir) => names.map((n) => join6(dir, n)));
+  return [...new Set([explicit == null ? void 0 : explicit.trim(), envFile, ...fromDirs].filter(Boolean))];
+}
+async function firstReadable(paths) {
+  for (const p of paths) {
+    try {
+      await access(p, fsConstants.R_OK);
+      return p;
+    } catch (e) {
+    }
+  }
+  return null;
+}
+async function resolveArchiveVoiceoverPath(explicit) {
+  return firstReadable(resolveArchiveVoiceoverCandidates(explicit));
+}
+function uniqueVoiceoverOutPath(text) {
+  const hash = createHash3("sha1").update(text || "").update(randomUUID4()).digest("hex").slice(0, 12);
+  return join6(tmpdir5(), `hskrg-social-vo-${hash}.mp3`);
+}
+async function loadArchiveVoiceover(outPath, explicit) {
+  const src = await resolveArchiveVoiceoverPath(explicit);
+  if (!src) return null;
+  const bytes = await readFile4(src);
+  if (!bytes.length) return null;
+  await mkdir5(dirname4(outPath), { recursive: true });
+  await writeFile4(outPath, bytes);
+  return {
+    bytes,
+    path: outPath,
+    mimeType: mimeForPath(src),
+    voice: ROB_ARCHIVE_VOICE_ID,
+    rate: "0%",
+    pitch: "+0Hz",
+    provider: "archive"
+  };
+}
+async function synthesizeEdge(text, voice, rate, pitch, volume, outPath) {
+  var _a;
+  await mkdir5(dirname4(outPath), { recursive: true });
+  await unlink4(outPath).catch(() => void 0);
+  try {
+    const ssml = buildEdgeVoiceoverSsml({ text, voice, rate, pitch, volume });
+    return await synthesizeEdgeSsml(ssml, outPath);
+  } catch (ssmlErr) {
+    console.warn(
+      "[hskrg/social] Edge SSML speaker failed; falling back to node-edge-tts:",
+      ssmlErr instanceof Error ? ssmlErr.message : ssmlErr
+    );
+  }
+  let EdgeTTS;
+  try {
+    const mod = await import("node-edge-tts");
+    EdgeTTS = mod.EdgeTTS || ((_a = mod.default) == null ? void 0 : _a.EdgeTTS);
+    if (!EdgeTTS) throw new Error("EdgeTTS export missing");
+  } catch (err) {
+    throw new Error(
+      `node-edge-tts is required for voiceover. Install it as a peer of @hskrg/social. ${err instanceof Error ? err.message : ""}`.trim()
+    );
+  }
+  await unlink4(outPath).catch(() => void 0);
+  const tts = new EdgeTTS({
+    voice,
+    lang: voice.slice(0, 5) || "en-US",
+    rate,
+    pitch,
+    volume
+  });
+  await tts.ttsPromise(text, outPath);
+  const bytes = await readFile4(outPath);
+  if (!bytes.length) {
+    throw new Error("edge-tts returned an empty audio file");
+  }
+  return bytes;
+}
+function wantsArchive(input) {
+  var _a;
+  if (input.forceEdge || input.skipLocalClone || input.skipPlatform) return false;
+  if ((process.env.SOCIAL_TTS_FORCE_EDGE || "").trim() === "1") return false;
+  if ((process.env.SOCIAL_TTS_FORCE_EDGE || "").trim().toLowerCase() === "true") return false;
+  if ((_a = input.voiceoverFile) == null ? void 0 : _a.trim()) return true;
+  if ((process.env.SOCIAL_VOICEOVER_FILE || "").trim()) return true;
+  const use = (process.env.SOCIAL_TTS_USE_ARCHIVE || "").trim();
+  return use === "1" || use.toLowerCase() === "true";
+}
+function localTtsBaseUrl() {
+  return (process.env.SOCIAL_LOCAL_TTS_URL || process.env.ROB_TTS_URL || "").trim().replace(/\/$/, "");
+}
+async function fetchLocalCloneBytes(text) {
+  const base = localTtsBaseUrl();
+  if (!base) return null;
+  const token = (process.env.SOCIAL_LOCAL_TTS_TOKEN || process.env.ROB_TTS_TOKEN || "").trim();
+  const headers = { "Content-Type": "application/json", Accept: "audio/mpeg" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res;
+  try {
+    res = await fetch(`${base}/v1/tts`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(18e4)
+    });
+  } catch (err) {
+    console.warn(
+      "[hskrg/social] local Rob TTS unreachable; falling back:",
+      err instanceof Error ? err.message : err
+    );
+    return null;
+  }
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 200);
+    console.warn(`[hskrg/social] local Rob TTS ${res.status}: ${detail || res.statusText}`);
+    return null;
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes.length) {
+    console.warn("[hskrg/social] local Rob TTS returned empty audio");
+    return null;
+  }
+  return bytes;
+}
+async function concatPhrasesWithSilence(parts, outPath) {
+  if (!parts.length) return null;
+  if (parts.length === 1 && parts[0].pauseAfterMs <= 0) return parts[0].bytes;
+  const ffmpegPath = await ensureFfmpegPath();
+  const work = join6(tmpdir5(), `hskrg-vo-pause-${randomUUID4()}`);
+  await mkdir5(work, { recursive: true });
+  const listPath = join6(work, "list.txt");
+  const lines = [];
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      const phrasePath = join6(work, `p${i}.mp3`);
+      await writeFile4(phrasePath, parts[i].bytes);
+      lines.push(`file '${phrasePath.replace(/'/g, "'\\''")}'`);
+      const pauseMs = parts[i].pauseAfterMs;
+      if (pauseMs > 0 && i < parts.length - 1) {
+        const silencePath = join6(work, `s${i}.mp3`);
+        const dur = (pauseMs / 1e3).toFixed(3);
+        const silence = spawnSync4(
+          /*turbopackIgnore: true*/
+          ffmpegPath,
+          [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            `anullsrc=r=44100:cl=mono`,
+            "-t",
+            dur,
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            silencePath
+          ],
+          { encoding: "utf8" }
+        );
+        if (silence.status !== 0) {
+          console.warn("[hskrg/social] pause silence gen failed:", (silence.stderr || "").slice(-200));
+          continue;
+        }
+        lines.push(`file '${silencePath.replace(/'/g, "'\\''")}'`);
+      }
+    }
+    await writeFile4(listPath, `${lines.join("\n")}
+`);
+    await unlink4(outPath).catch(() => void 0);
+    const concat = spawnSync4(
+      /*turbopackIgnore: true*/
+      ffmpegPath,
+      ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", outPath],
+      { encoding: "utf8" }
+    );
+    if (concat.status !== 0) {
+      console.warn("[hskrg/social] pause concat failed:", (concat.stderr || "").slice(-300));
+      return null;
+    }
+    return await readFile4(outPath);
+  } finally {
+    for (const name of ["list.txt", ...parts.map((_, i) => `p${i}.mp3`), ...parts.map((_, i) => `s${i}.mp3`)]) {
+      await unlink4(join6(work, name)).catch(() => void 0);
+    }
+  }
+}
+async function synthesizePlatform(text, outPath, opts) {
+  if (!hskrgPlatformTtsConfigured()) return null;
+  const { assertProviderSpend, elevenLabsEstimateUsd } = await import("./spend-cap-F3R6R5ZW.js");
+  await assertProviderSpend("elevenlabs", elevenLabsEstimateUsd(text.length));
+  try {
+    const result = await synthesizeViaHskrgPlatform({
+      text,
+      voiceId: opts == null ? void 0 : opts.voiceId,
+      product: opts == null ? void 0 : opts.product,
+      workspace: opts == null ? void 0 : opts.workspace,
+      postId: opts == null ? void 0 : opts.postId,
+      allowedVoiceIds: opts == null ? void 0 : opts.allowedVoiceIds
+    });
+    if (!(result == null ? void 0 : result.bytes.length)) throw new Error("HSKRG platform TTS returned empty audio");
+    await mkdir5(dirname4(outPath), { recursive: true });
+    await unlink4(outPath).catch(() => void 0);
+    await writeFile4(outPath, result.bytes);
+    return {
+      bytes: result.bytes,
+      path: outPath,
+      mimeType: "audio/mpeg",
+      voice: storedPlatformVoiceId(result.voiceId || HSKRG_PLATFORM_TTS_VOICE_ID, opts == null ? void 0 : opts.allowedVoiceIds),
+      rate: "0%",
+      pitch: "+0Hz",
+      provider: "platform"
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[hskrg/social] platform TTS", {
+      product: (opts == null ? void 0 : opts.product) || "",
+      workspace: (opts == null ? void 0 : opts.workspace) || "",
+      postId: (opts == null ? void 0 : opts.postId) || "",
+      error: message.slice(0, 500)
+    });
+    throw err instanceof Error ? err : new Error(message);
+  }
+}
+async function synthesizeLocalClone(text, outPath) {
+  if (!localTtsBaseUrl()) return null;
+  const phrases = splitVoiceoverPhrases(text);
+  const usePhrases = phrases.length > 1;
+  let bytes = null;
+  if (usePhrases) {
+    const parts = [];
+    for (const phrase of phrases) {
+      const chunk = await fetchLocalCloneBytes(phrase.text);
+      if (!(chunk == null ? void 0 : chunk.length)) {
+        parts.length = 0;
+        break;
+      }
+      parts.push({ bytes: chunk, pauseAfterMs: phrase.pauseAfterMs });
+    }
+    if (parts.length === phrases.length) {
+      bytes = await concatPhrasesWithSilence(parts, outPath);
+    }
+  }
+  if (!(bytes == null ? void 0 : bytes.length)) {
+    bytes = await fetchLocalCloneBytes(text);
+    if (!(bytes == null ? void 0 : bytes.length)) return null;
+    await mkdir5(dirname4(outPath), { recursive: true });
+    await unlink4(outPath).catch(() => void 0);
+    await writeFile4(outPath, bytes);
+  }
+  return {
+    bytes,
+    path: outPath,
+    mimeType: "audio/mpeg",
+    voice: ROB_LOCAL_VOICE_ID,
+    rate: "0%",
+    pitch: "+0Hz",
+    provider: "local"
+  };
+}
+async function synthesizeVoiceover(input) {
+  var _a, _b;
+  const text = (input.text || "").trim();
+  const rate = (input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE).trim() || DEFAULT_SOCIAL_VOICE_RATE;
+  const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
+  const volume = (input.volume || "default").trim() || "default";
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || uniqueVoiceoverOutPath(text);
+  if (wantsArchive(input)) {
+    const archived = await loadArchiveVoiceover(outPath, input.voiceoverFile);
+    if (archived) return archived;
+    if (!text) {
+      throw new Error(
+        `Archive voiceover file not found (SOCIAL_VOICEOVER_FILE / voiceoverFile / SOCIAL_TTS_USE_ARCHIVE).`
+      );
+    }
+  }
+  if (!text) throw new Error("voiceover text is required");
+  const forceEdge = Boolean(input.forceEdge) || (process.env.SOCIAL_TTS_FORCE_EDGE || "").trim() === "1" || (process.env.SOCIAL_TTS_FORCE_EDGE || "").trim().toLowerCase() === "true";
+  let raw = null;
+  if (!forceEdge && !input.skipPlatform) {
+    raw = await synthesizePlatform(text, outPath, {
+      voiceId: input.elevenLabsVoiceId,
+      product: input.product,
+      workspace: input.workspace,
+      postId: input.postId,
+      allowedVoiceIds: input.allowedVoiceIds
+    });
+  }
+  if (!raw && !forceEdge && !input.skipLocalClone && !input.skipPlatform) {
+    raw = await synthesizeLocalClone(text, outPath);
+  }
+  if (!raw) {
+    const allowEdge = (process.env.SOCIAL_TTS_ALLOW_EDGE || "").trim() === "1" || (process.env.SOCIAL_TTS_ALLOW_EDGE || "").trim().toLowerCase() === "true" || Boolean(input.forceEdge);
+    if (!allowEdge && !input.skipPlatform) {
+      throw new Error(
+        "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+      );
+    }
+    const voice2 = resolveEdgeVoice(input.voice);
+    const bytes = await synthesizeEdge(text, voice2, rate, pitch, volume, outPath);
+    raw = { bytes, path: outPath, mimeType: "audio/mpeg", voice: voice2, rate, pitch, provider: "edge" };
+  }
+  const polished = await polishVoiceoverAudio({
+    bytes: raw.bytes,
+    outPath,
+    mimeType: raw.mimeType === "audio/wav" ? "audio/wav" : "audio/mpeg"
+  });
+  const brandPath = !forceEdge && !input.skipPlatform;
+  if (brandPath && raw.provider !== "platform" && raw.provider !== "archive") {
+    throw new Error(
+      "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+    );
+  }
+  const allowed = /* @__PURE__ */ new Set([ROB_HSKRG_VOICE_ID, ...((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean)]);
+  const voice = raw.provider === "platform" ? storedPlatformVoiceId(raw.voice, input.allowedVoiceIds) : raw.voice;
+  if (!voice.trim() || brandPath && raw.provider === "platform" && !allowed.has(voice)) {
+    throw new Error(
+      "Only the Rob-HSKRG voice is allowed. Andrew, platform:elevenlabs, and an empty voice id are not stored."
+    );
+  }
+  return __spreadProps(__spreadValues({}, raw), {
+    bytes: polished.bytes,
+    path: polished.path,
+    mimeType: polished.mimeType,
+    voice,
+    rate: raw.provider === "edge" ? rate : "+8%",
+    polished: polished.polished
+  });
+}
+
+// src/video/render.ts
+import { mkdir as mkdir6, writeFile as writeFile6 } from "fs/promises";
+import { tmpdir as tmpdir7 } from "os";
+import { join as join8 } from "path";
+import { createHash as createHash5, randomUUID as randomUUID5 } from "crypto";
+
+// src/video/cover-frame.ts
+import { spawnSync as spawnSync5 } from "child_process";
+import { mkdtemp, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
+import { tmpdir as tmpdir6 } from "os";
+import { join as join7 } from "path";
+var COVER_SIZES = {
+  "youtube-long": { width: 1920, height: 1080 },
+  "youtube-short": { width: 1080, height: 1920 },
+  "instagram-reel": { width: 1080, height: 1920 }
+};
+function coverTargetFor(channel, format) {
+  if (channel === "youtube") return format === "short" ? "youtube-short" : "youtube-long";
+  if (channel === "instagram" && format === "reel") return "instagram-reel";
+  return null;
+}
+function coverFrameArgs(input, out, target, atSeconds) {
+  const { width, height } = COVER_SIZES[target];
+  return [
+    "-y",
+    "-ss",
+    String(Math.max(0, atSeconds)),
+    "-i",
+    input,
+    "-frames:v",
+    "1",
+    "-vf",
+    scaleCropFilter(width, height),
+    "-q:v",
+    "3",
+    out
+  ];
+}
+async function extractCoverFrame(video, target, atSeconds = 1) {
+  const ffmpeg = await ensureFfmpegPath();
+  const dir = await mkdtemp(join7(tmpdir6(), "cover-"));
+  try {
+    const src = join7(dir, "in.mp4");
+    const out = join7(dir, "cover.jpg");
+    await writeFile5(src, video);
+    const run = spawnSync5(
+      /*turbopackIgnore: true*/
+      ffmpeg,
+      coverFrameArgs(src, out, target, atSeconds),
+      { encoding: "utf8" }
+    );
+    if (run.status !== 0) throw new Error(`Cover frame extraction failed: ${(run.stderr || "").slice(-200)}`);
+    return __spreadValues({ bytes: await readFile5(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+  } finally {
+    await rm3(dir, { recursive: true, force: true });
+  }
+}
+
+// src/video/title-card.ts
+var TITLE_CARD_CANONICAL = { width: 1080, height: 1920 };
+var AVG_CHAR = 0.62;
+var LINE_HEIGHT = 1.2;
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "to",
+  "of",
+  "for",
+  "your",
+  "you",
+  "in",
+  "on",
+  "with",
+  "this",
+  "that",
+  "is",
+  "are",
+  "be"
+]);
+function titleCardSafeZone(width, height) {
+  const sx = width / TITLE_CARD_CANONICAL.width;
+  const sy = height / TITLE_CARD_CANONICAL.height;
+  const left = Math.round(90 * sx);
+  const right = Math.round(180 * sx);
+  const top = Math.round(220 * sy);
+  const bottom = Math.round(420 * sy);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(1, width - left - right),
+    height: Math.max(1, height - top - bottom)
+  };
+}
+function measureTitleLine(text, fontSize) {
+  return Math.ceil(String(text || "").length * fontSize * AVG_CHAR);
+}
+function wrapWords(text, maxWidth, fontSize) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const trial = `${line} ${words[i]}`;
+    if (measureTitleLine(trial, fontSize) <= maxWidth) {
+      line = trial;
+    } else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+function significantWords(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+function normalize(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function headlineIsGroundedInPost(headline, corpus) {
+  const words = significantWords(headline);
+  if (!words.length) return false;
+  const hay = new Set(normalize(corpus).split(/[^a-z0-9]+/).filter(Boolean));
+  const hits = words.filter((w) => hay.has(w) || hay.has(`${w}s`) || hay.has(w.replace(/s$/, "")));
+  return hits.length >= Math.max(1, Math.ceil(words.length * 0.5));
+}
+function firstClause(text) {
+  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  const clause = cleaned.split(/[.?!\n]/)[0] || cleaned;
+  const words = clause.split(" ").filter(Boolean);
+  if (words.length <= 10) return words.join(" ");
+  const cut = words.slice(0, 8);
+  const filler = /* @__PURE__ */ new Set(["in", "on", "at", "to", "of", "for", "with", "and", "or", "the", "a", "an", "your", "our", "by", "from", "that", "not", "should", "can", "is", "are", "be"]);
+  while (cut.length > 3 && filler.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
+  return cut.join(" ").replace(/[,;:]+$/, "");
+}
+function toTitleCaseHeadline(text) {
+  const small = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "to", "of", "for", "in", "on", "with"]);
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  return words.map((word, i) => {
+    const lower = word.toLowerCase();
+    if (i > 0 && i < words.length - 1 && small.has(lower)) return lower;
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join(" ");
+}
+function headlineFromPost(input) {
+  const overlay = String(input.overlayText || "").replace(/\s+/g, " ").trim();
+  const hook = String(input.hook || "").replace(/\s+/g, " ").trim();
+  const caption = String(input.caption || "").replace(/\s+/g, " ").trim();
+  const title = String(input.title || "").replace(/\s+/g, " ").trim();
+  const body = String(input.body || "").replace(/\s+/g, " ").trim();
+  const corpus = (hook || title ? [hook, title] : [caption, body]).filter(Boolean).join(" ");
+  if (overlay && headlineIsGroundedInPost(overlay, corpus)) {
+    return toTitleCaseHeadline(overlay);
+  }
+  if (hook) return toTitleCaseHeadline(firstClause(hook));
+  if (title) return toTitleCaseHeadline(firstClause(title));
+  if (caption) return toTitleCaseHeadline(firstClause(caption));
+  if (body) return toTitleCaseHeadline(firstClause(body));
+  return "";
+}
+function layoutTitleCard(headline, width, height) {
+  const safe = titleCardSafeZone(width, height);
+  const text = String(headline || "").replace(/\s+/g, " ").trim();
+  const start = Math.round(96 * (width / TITLE_CARD_CANONICAL.width));
+  const minFont = Math.max(22, Math.round(36 * (width / TITLE_CARD_CANONICAL.width)));
+  let fontSize = Math.min(start, Math.max(minFont, Math.round(safe.height / 3.5)));
+  let lines = [];
+  let blockWidth = 0;
+  let blockHeight = 0;
+  let overflow = true;
+  if (!text) {
+    return {
+      headline: "",
+      width,
+      height,
+      fontSize: minFont,
+      lines: [],
+      blockWidth: 0,
+      blockHeight: 0,
+      safe,
+      overflow: true
+    };
+  }
+  while (fontSize >= minFont) {
+    lines = wrapWords(text, safe.width, fontSize);
+    blockWidth = Math.max(0, ...lines.map((line) => measureTitleLine(line, fontSize)));
+    blockHeight = Math.ceil(lines.length * fontSize * LINE_HEIGHT);
+    const tooManyLines = lines.length > 5;
+    if (!tooManyLines && blockWidth <= safe.width && blockHeight <= safe.height) {
+      overflow = false;
+      break;
+    }
+    if (fontSize === minFont) break;
+    fontSize = Math.max(minFont, fontSize - 2);
+  }
+  return { headline: text, width, height, fontSize, lines, blockWidth, blockHeight, safe, overflow };
+}
+function titleCardOverflows(layout) {
+  if (!layout.headline || !layout.lines.length) return true;
+  return layout.overflow;
+}
+function escapeXml(text) {
+  return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function titleCardSvg(layout, opts) {
+  const bg = (opts == null ? void 0 : opts.background) || "#0b1f33";
+  const color = (opts == null ? void 0 : opts.color) || "#ffffff";
+  const { width, height, fontSize, lines, safe, blockHeight } = layout;
+  const id = String((opts == null ? void 0 : opts.postId) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12);
+  const marker = id ? `<text x="8" y="${height - 8}" font-family="DejaVu Sans, sans-serif" font-size="8" fill="${color}" fill-opacity="0.04">${id}</text>` : "";
+  const startY = safe.y + Math.max(0, (safe.height - blockHeight) / 2) + fontSize;
+  const texts = lines.map((line, i) => {
+    const y = startY + i * fontSize * LINE_HEIGHT;
+    return `<text x="${safe.x + safe.width / 2}" y="${y}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="${fontSize}" fill="${color}">${escapeXml(line)}</text>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${bg}"/>${texts}${marker}</svg>`;
+}
+var interFontPath = null;
+async function interFontFile() {
+  if (!interFontPath) {
+    interFontPath = (async () => {
+      const { loadInter } = await import("./caption-still-WIZ3OEQI.js");
+      const buf = await loadInter();
+      if (!buf) return null;
+      const { writeFile: writeFile7 } = await import("fs/promises");
+      const { join: join9 } = await import("path");
+      const { tmpdir: tmpdir8 } = await import("os");
+      const path = join9(tmpdir8(), "hskrg-inter-700.ttf");
+      await writeFile7(path, Buffer.from(buf));
+      return path;
+    })().catch(() => null);
+  }
+  return interFontPath;
+}
+async function renderTitleCardPng(layout, opts) {
+  const { renderTextCardPng } = await import("./caption-still-WIZ3OEQI.js");
+  const viaSatori = await renderTextCardPng({
+    width: layout.width,
+    height: layout.height,
+    lines: layout.lines,
+    fontSize: layout.fontSize,
+    lineHeight: LINE_HEIGHT,
+    safe: layout.safe,
+    background: (opts == null ? void 0 : opts.background) || "#0b1f33",
+    color: (opts == null ? void 0 : opts.color) || "#ffffff"
+  }).catch(() => null);
+  if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
+  const { Resvg } = await import("@resvg/resvg-js");
+  const svg = titleCardSvg(layout, opts);
+  const fontFile = await interFontFile();
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: layout.width },
+    font: fontFile ? { fontFiles: [fontFile], defaultFontFamily: "Inter", sansSerifFamily: "Inter", loadSystemFonts: false } : void 0
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+
+// src/video/pre-render-validate.ts
+var ALWAYS_BANNED_EVEN_ON_DEMO = /stone\s*hill|\bshms\b|shmspto|spring\s*hill|\bpanthers\b|bank of america|fairhaven|the\s+perch|cove digital card|\bthe cove\b/i;
+var BR_BANNED_SOURCE = /staff-br-|demo-br-staff|sanitized brand staff|transform your website today|fake customers only/i;
+var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff(\/|\b)|staff home/i;
+function sourceHaystack(source) {
+  return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
+}
+function isDemoOnlySource(source) {
+  const hay = sourceHaystack(source);
+  return isPavilionDemoTenantHost(source.url || "") || /demo\.onpavilion\.com/i.test(hay);
+}
+function validateShortsPreRender(input) {
+  const width = input.width || TITLE_CARD_CANONICAL.width;
+  const height = input.height || TITLE_CARD_CANONICAL.height;
+  const headline = headlineFromPost(input.headlineSource);
+  const layout = layoutTitleCard(headline, width, height);
+  const issues = [];
+  if (!headline) {
+    issues.push({
+      code: "empty_headline",
+      message: "This post is missing a headline for the title card."
+    });
+  } else if (titleCardOverflows(layout)) {
+    issues.push({
+      code: "title_overflow",
+      message: `The title card does not fit the ${width}x${height} safe zone: "${headline}".`
+    });
+  }
+  const blobs = [
+    ...input.textBlobs || [],
+    input.headlineSource.overlayText || "",
+    input.headlineSource.hook || "",
+    input.headlineSource.caption || "",
+    input.headlineSource.title || "",
+    input.headlineSource.body || "",
+    ...(input.sources || []).map(sourceHaystack)
+  ];
+  const brand = String(input.brand || "").toLowerCase();
+  const bannedHits = [];
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const blob of blobs) {
+      for (const hit of findBannedPavilionMarketingTerms(blob)) {
+        const demoOk = Boolean(input.demoTenant) && /riverside/i.test(hit.term) && !ALWAYS_BANNED_EVEN_ON_DEMO.test(hit.term);
+        if (demoOk) continue;
+        if (bannedHits.some((existing) => existing.term === hit.term)) continue;
+        bannedHits.push(hit);
+        issues.push({
+          code: "banned_term",
+          term: hit.term,
+          excerpt: hit.excerpt,
+          message: `Banned name "${hit.term}" appears in a source capture or on-screen text.`
+        });
+      }
+    }
+    if (!input.demoTenant) {
+      for (const source of input.sources || []) {
+        if (isDemoOnlySource(source) || /\/gallery\/riverside-/i.test(sourceHaystack(source))) {
+          const already = issues.some((issue) => issue.code === "banned_term" && /riverside|demo/i.test(issue.term || issue.message));
+          if (!already) {
+            issues.push({
+              code: "banned_term",
+              term: "Riverside",
+              message: "Demo-tenant or Riverside captures cannot be used in Pavilion marketing posts."
+            });
+          }
+        }
+      }
+    }
+  }
+  if (brand === "businessrocket" || brand === "br") {
+    for (const blob of blobs) {
+      const m = BR_BANNED_SOURCE.exec(blob);
+      if (m && !bannedHits.some((h) => h.term === m[0].toLowerCase())) {
+        bannedHits.push({ term: m[0].toLowerCase(), excerpt: blob.slice(Math.max(0, m.index - 20), m.index + 60) });
+        issues.push({
+          code: "banned_term",
+          term: m[0],
+          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in Business Rocket marketing renders.`
+        });
+      }
+    }
+  }
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const source of input.sources || []) {
+      const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+      if (m && !issues.some((i) => i.term === "Staff UI")) {
+        issues.push({
+          code: "banned_term",
+          term: "Staff UI",
+          message: `Staff screens cannot be used in Pavilion marketing renders (${m[0]}).`
+        });
+      }
+    }
+  }
+  return { ok: issues.length === 0, headline, layout, issues, bannedHits };
+}
+function assertShortsPreRender(input) {
+  const result = validateShortsPreRender(input);
+  if (!result.ok) {
+    const details = result.issues.map((issue) => issue.message).join(" ");
+    throw new Error(`Pre-render validation failed. ${details}`);
+  }
+  return result;
+}
+
+// src/video/poster-frame.ts
+import { createHash as createHash4 } from "crypto";
+function posterFrameHash(postId, bytes, source) {
+  return createHash4("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
+}
+function uniquePosterFrame(input) {
+  var _a, _b;
+  const postId = String(input.postId || "").trim();
+  if (!postId) throw new Error("A post id is required for a unique poster frame.");
+  if ((_a = input.titleCard) == null ? void 0 : _a.length) {
+    const bytes2 = Buffer.from(input.titleCard);
+    return { bytes: bytes2, hash: posterFrameHash(postId, bytes2, "title_card"), source: "title_card" };
+  }
+  if (!((_b = input.fallback) == null ? void 0 : _b.length)) {
+    throw new Error("A title card or fallback still is required for the poster frame.");
+  }
+  const bytes = Buffer.from(input.fallback);
+  return {
+    bytes,
+    hash: posterFrameHash(postId, bytes, "post_unique_fallback"),
+    source: "post_unique_fallback"
+  };
+}
+function postersAreUnique(a, b) {
+  return a.hash !== b.hash;
+}
+
+// src/video/render.ts
+function stampRender(renderHash, body) {
+  if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
+  return __spreadProps(__spreadValues({}, body), {
+    aiMeta: {
+      renderHash,
+      videoEndCard: body.endCard,
+      videoCaptionsBurned: body.captions.length > 0,
+      videoWidth: body.width,
+      videoHeight: body.height
+    }
+  });
+}
+function houseVoiceProblem(input) {
+  var _a, _b;
+  if (input.skipPlatform || input.skipLocalClone) return null;
+  const requested = (_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim();
+  const approved = ((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean);
+  if (requested && requested !== ROB_HSKRG_VOICE_ID && !approved.includes(requested)) {
+    return `Render blocked: wrong voice ${requested}. House voice is ${ROB_HSKRG_VOICE_ID}.`;
+  }
+  return null;
+}
+function socialVideoRenderHash(input) {
+  var _a, _b, _c;
+  const d = input.draft;
+  const payload = JSON.stringify({
+    id: input.postId || null,
+    aspect: ((_a = d == null ? void 0 : d.visual) == null ? void 0 : _a.aspectRatio) || "9:16",
+    hook: (d == null ? void 0 : d.hook) || "",
+    body: (d == null ? void 0 : d.body) || "",
+    overlay: ((_b = d == null ? void 0 : d.visual) == null ? void 0 : _b.overlayText) || "",
+    storyboard: ((_c = d == null ? void 0 : d.visual) == null ? void 0 : _c.storyboard) || null,
+    voice: input.voice || "",
+    voiceId: input.elevenLabsVoiceId || "",
+    brand: input.brandName || "",
+    beats: (input.beatScenes || []).map((s) => s.filePath)
+  });
+  return createHash5("sha256").update(payload).digest("hex").slice(0, 16);
+}
+async function renderSocialVideoOnce(input, log = console.log) {
+  const renderHash = socialVideoRenderHash(input);
+  if (input.existingRenderHash && input.existingRenderHash === renderHash) {
+    log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
+    return { skipped: true, reason: "skipped, already rendered", renderHash };
+  }
+  return { skipped: false, renderHash, result: await renderSocialVideo(input) };
+}
+async function renderSocialVideo(input) {
+  var _a;
+  const result = await renderSocialVideoCore(input);
+  const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
+  if (!target) return result;
+  return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
+}
+async function renderSocialVideoCore(input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const draft = input.draft;
+  if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
+  if (draft.visual.type !== "video") {
+    throw new Error(`draft.visual.type must be video (got ${draft.visual.type})`);
+  }
+  const sb = draft.visual.storyboard;
+  if (!sb) throw new Error("draft.visual.storyboard is required");
+  const voiceoverRaw = (sb.voiceover || "").trim();
+  if (!voiceoverRaw) throw new Error("storyboard.voiceover is required");
+  const aspectRatio = draft.visual.aspectRatio || "9:16";
+  const layout = resolveSocialVideoLayout(aspectRatio);
+  const ctaSpoken = videoCtaOverlayText(draft, input.brandName);
+  const ctaEndCard = videoCtaPillText(draft, input.brandName, input.offerUrl);
+  const renderHash = socialVideoRenderHash(input);
+  const voiceProblem = houseVoiceProblem(input);
+  if (voiceProblem) throw new Error(voiceProblem);
+  if (!ctaEndCard.trim() || !ctaSpoken.trim()) {
+    throw new Error("Render blocked: the post has no end card CTA text.");
+  }
+  const sourceRefs = [
+    ...input.sourceRefs || [],
+    ...(input.beatScenes || []).map((scene) => ({ filePath: scene.filePath, filename: scene.sourceLabel }))
+  ];
+  const pre = assertShortsPreRender({
+    headlineSource: {
+      overlayText: draft.visual.overlayText,
+      hook: draft.hook,
+      caption: [draft.body, sb.captions, sb.voiceover].filter(Boolean).join("\n"),
+      body: draft.body
+    },
+    width: layout.id === "9:16" ? 1080 : layout.width,
+    height: layout.id === "9:16" ? 1920 : layout.height,
+    brand: input.product,
+    demoTenant: input.demoTenant,
+    sources: sourceRefs
+  });
+  let titleCard = null;
+  let poster;
+  let beatScenes = input.beatScenes;
+  if (layout.id === "9:16") {
+    const cardLayout = layoutTitleCard(pre.headline, layout.width, layout.height);
+    if (cardLayout.overflow) {
+      throw new Error(`Pre-render validation failed. The title card does not fit the ${layout.width}x${layout.height} safe zone: "${pre.headline}".`);
+    }
+    titleCard = await renderTitleCardPng(cardLayout, { postId: input.postId || pre.headline });
+    poster = uniquePosterFrame({
+      postId: input.postId || pre.headline || "draft",
+      titleCard
+    });
+    if (beatScenes == null ? void 0 : beatScenes.length) {
+      const dir = input.workDir || join8(tmpdir7(), `title-${randomUUID5().slice(0, 8)}`);
+      await mkdir6(dir, { recursive: true });
+      const titlePath = join8(dir, "title-card.png");
+      await writeFile6(titlePath, titleCard);
+      beatScenes = [
+        {
+          filePath: titlePath,
+          type: "image",
+          duration: Math.max(2, Math.min(3, layout.hookShare ? 2.5 : 2.5)),
+          transition: "fade",
+          cameraMotion: "zoom-in",
+          fit: "contain"
+        },
+        ...beatScenes
+      ];
+    }
+  }
+  let voiceover = ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
+  let words = voiceover.split(/\s+/).filter(Boolean).length;
+  const keepVo = Boolean(input.preserveVoiceover);
+  if (!keepVo && layout.id === "16:9" && words < 120) {
+    if (!((_a = input.openaiKey) == null ? void 0 : _a.trim())) {
+      throw new Error(
+        `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    const expanded = await expandLongFormVoiceover(
+      { openaiKey: input.openaiKey.trim() },
+      {
+        voiceover,
+        captions: sb.captions,
+        brandName: input.brandName || "Brand",
+        topic: input.topic,
+        offerHint: input.offerUrl || void 0,
+        ctaOverlay: ctaSpoken
+      }
+    );
+    if (!expanded.ok) {
+      throw new Error(
+        `${expanded.error} Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    voiceover = expanded.voiceover;
+    words = voiceover.split(/\s+/).filter(Boolean).length;
+    if (draft.visual.storyboard) {
+      draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), {
+        voiceover,
+        captions: expanded.captions || draft.visual.storyboard.captions
+      });
+    }
+  }
+  if (!keepVo && layout.id === "9:16" && words > 50) {
+    throw new Error(
+      `Short voiceover is too long (${words} words). Need 35 to 42 words for a ~15s Short. Re-run Fill or Regenerate the storyboard, then Generate video again.`
+    );
+  }
+  const captions = "";
+  await ensureFfmpegPath();
+  if ((_b = input.signal) == null ? void 0 : _b.aborted) {
+    throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
+  }
+  const voice = input.voice || DEFAULT_SOCIAL_VOICE;
+  const useBeats = Boolean(beatScenes == null ? void 0 : beatScenes.length);
+  const ttsInput = {
+    text: voiceover,
+    voice,
+    voiceoverFile: input.voiceoverFile,
+    product: input.product,
+    workspace: input.workspace,
+    postId: input.postId,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_c = input.elevenLabsVoiceId) == null ? void 0 : _c.trim()) || ROB_HSKRG_VOICE_ID,
+    skipPlatform: input.skipPlatform,
+    allowedVoiceIds: input.allowedVoiceIds,
+    skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
+    forceEdge: Boolean(input.skipPlatform || input.skipLocalClone),
+    outPath: uniqueVoiceoverOutPath(voiceover)
+  };
+  if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
+    const audio2 = await synthesizeVoiceover(ttsInput);
+    const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
+    const assembled2 = await assembleBeatSheetVideo({
+      scenes: beatScenes,
+      voiceoverMp3: audio2.bytes,
+      captions: "",
+      ctaOverlayText: ctaEndCard,
+      accentColor: input.accentColor,
+      aspectRatio,
+      ctaStill: ((_d = input.stills) == null ? void 0 : _d.bodyStill) || ((_e = input.stills) == null ? void 0 : _e.hookStill) || null,
+      padShortVoiceover: useArchivePad2,
+      workDir: input.workDir,
+      keepWorkDir: input.keepWorkDir,
+      preferXfade: input.preferXfade,
+      preferZoompan: input.preferZoompan,
+      coalesceIdenticalStills: input.coalesceIdenticalStills,
+      signal: input.signal
+    });
+    assertRenderedDurationBand(layout.id, assembled2.durationMs);
+    return stampRender(renderHash, {
+      bytes: assembled2.bytes,
+      mimeType: assembled2.mimeType,
+      width: assembled2.width || layout.width || SOCIAL_VIDEO_WIDTH,
+      height: assembled2.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+      durationMs: assembled2.durationMs,
+      voice: audio2.voice,
+      captions,
+      aspectRatio: layout.id,
+      timeline: assembled2.timeline,
+      endCard: assembled2.timeline.ctaEndSeconds > 0,
+      posterBytes: poster == null ? void 0 : poster.bytes,
+      posterHash: poster == null ? void 0 : poster.hash,
+      headline: pre.headline
+    });
+  }
+  const audioPromise = synthesizeVoiceover(ttsInput);
+  const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
+  const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
+  const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
+  if (!((_f = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _f.length) || !((_g = stills.bodyStill) == null ? void 0 : _g.length)) {
+    throw new Error("hookStill and bodyStill buffers are required");
+  }
+  const assembled = await assembleVerticalVideo({
+    hookStill: titleCard || stills.hookStill,
+    bodyStill: stills.bodyStill,
+    voiceoverMp3: audio.bytes,
+    captions: "",
+    ctaOverlayText: ctaEndCard,
+    accentColor: input.accentColor,
+    offerUrl: input.offerUrl,
+    aspectRatio,
+    padShortVoiceover: useArchivePad,
+    hookSeconds: input.hookSeconds,
+    bodySeconds: input.bodySeconds,
+    workDir: input.workDir,
+    keepWorkDir: input.keepWorkDir,
+    signal: input.signal
+  });
+  assertRenderedDurationBand(layout.id, assembled.durationMs);
+  return stampRender(renderHash, {
+    bytes: assembled.bytes,
+    mimeType: assembled.mimeType,
+    width: assembled.width || layout.width || SOCIAL_VIDEO_WIDTH,
+    height: assembled.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+    durationMs: assembled.durationMs,
+    voice: audio.voice,
+    captions,
+    aspectRatio: layout.id,
+    timeline: assembled.timeline,
+    endCard: assembled.timeline.ctaEndSeconds > 0,
+    posterBytes: poster == null ? void 0 : poster.bytes,
+    posterHash: poster == null ? void 0 : poster.hash,
+    headline: pre.headline
+  });
+}
+
+// src/video/video-scene-registry.ts
+var AURAFLUX_VIDEO_SCENE_REGISTRY = [
+  {
+    id: "job_wizard",
+    label: "Job Wizard",
+    keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="job-wizard"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
+    ]
+  },
+  {
+    id: "plan_tiers",
+    label: "Plan tiers",
+    keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="plan-tiers"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="plan-tiers"]' },
+      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
+    ]
+  },
+  {
+    id: "defined_portals",
+    label: "Defined portals",
+    keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="portal-select"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="portal-select"]' },
+      { action: "highlight", selector: '[data-video-target="portal-select"]' }
+    ]
+  },
+  {
+    id: "live_streams",
+    label: "Live streams and moments",
+    keywords: /live\s*streams?|\bmoments\b|vods?|stream\s*clips?/i,
+    route: "/library",
+    targetSelector: '[data-video-target="stream-clips"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "highlight", selector: '[data-video-target="stream-clips"]' }
+    ]
+  }
+];
+
+// src/video/conform-video.ts
+async function conformVideo(bytes, action, t, ffmpegPath) {
+  const { mkdtemp: mkdtemp2, readFile: readFile6, rm: rm4, writeFile: writeFile7 } = await import("fs/promises");
+  const { tmpdir: tmpdir8 } = await import("os");
+  const { join: join9 } = await import("path");
+  const { spawn: spawn2 } = await import("child_process");
+  const bin = ffmpegPath || await ensureFfmpegPath();
+  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
+  try {
+    const input = join9(dir, "in.mp4");
+    const output = join9(dir, "out.mp4");
+    await writeFile7(input, bytes);
+    await new Promise((resolve, reject) => {
+      const p = spawn2(
+        /*turbopackIgnore: true*/
+        bin,
+        ffmpegConformArgs(input, output, action, t),
+        { stdio: ["ignore", "ignore", "pipe"] }
+      );
+      let err = "";
+      p.stderr.on("data", (d) => err += String(d));
+      const timer = setTimeout(() => p.kill("SIGKILL"), 24e4);
+      p.on("error", reject);
+      p.on("close", (code) => {
+        clearTimeout(timer);
+        if (code === 0) resolve();
+        else reject(new Error(`ffmpeg exited ${code}: ${err.slice(-300)}`));
+      });
+    });
+    return await readFile6(output);
+  } finally {
+    await rm4(dir, { recursive: true, force: true });
+  }
+}
+export {
+  APPROVED_VIDEO_PREFIX,
+  AURAFLUX_VIDEO_SCENE_REGISTRY,
+  COMPOSITOR_FFMPEG_THREADS,
+  COMPOSITOR_XFADE_DURATION,
+  COVER_SIZES,
+  DEFAULT_SOCIAL_VOICE,
+  DEFAULT_SOCIAL_VOICE_PITCH,
+  DEFAULT_SOCIAL_VOICE_RATE,
+  HSKRG_PLATFORM_TTS_VOICE_ID,
+  OVERNIGHT_VIDEO_MAX_FAILURES,
+  ROB_ARCHIVE_VOICE_FILENAME,
+  ROB_ARCHIVE_VOICE_ID,
+  ROB_HSKRG_VOICE_ID,
+  ROB_LOCAL_VOICE_ID,
+  SOCIAL_BODY_SECONDS,
+  SOCIAL_CTA_END_SECONDS,
+  SOCIAL_HOOK_SECONDS,
+  SOCIAL_VIDEO_END_BUFFER_SECONDS,
+  SOCIAL_VIDEO_GENERATING_STALE_MS,
+  SOCIAL_VIDEO_HEIGHT,
+  SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_WIDTH,
+  TITLE_CARD_CANONICAL,
+  UI_FOCAL_Y,
+  UI_GUTTER_FRACTION,
+  UI_PAN_START,
+  UI_PAN_TRAVEL,
+  UI_STILL_CAPTURE_VIEWPORT,
+  UI_STILL_ZOOM_END,
+  UNAPPROVED_VIDEO_PREFIX,
+  UNAPPROVED_VIDEO_RETENTION_MS,
+  VERTICAL_UI_VIEWPORT,
+  VOICEOVER_FADE_IN_SECONDS,
+  VOICEOVER_LOUDNORM_I,
+  VOICEOVER_MAX_SILENCE_SECONDS,
+  VOICEOVER_PAUSE_COMMA_MS,
+  VOICEOVER_PAUSE_SENTENCE_MS,
+  VOICEOVER_PLAYBACK_RATE,
+  VOICEOVER_PRESENCE_GAIN_DB,
+  VOICEOVER_PRESENCE_HZ,
+  VOICEOVER_START_PAD_MS,
+  approvedVideoKey,
+  assembleBeatSheetVideo,
+  assembleVerticalVideo,
+  assertRenderedDurationBand,
+  assertShortsPreRender,
+  assignBeatTimestamps,
+  atempoChain,
+  beatSheetTotalSeconds,
+  buildEdgeVoiceoverSsml,
+  buildSceneFilterGraph,
+  buildScenePrepFilter,
+  buildVerticalFilterGraph,
+  buildVoiceoverPolishFilter,
+  burnCaptionOnStill,
+  burnCtaBannerOnStill,
+  captionCuesForSceneWindow,
+  captionCuesFromVoiceover,
+  captionFromLine,
+  captionSafeBottomPx,
+  captionsFromSpokenVoiceover,
+  chunkCaptionLine,
+  clearOvernightGenerateFailures,
+  coalesceIdenticalImageScenes,
+  conformVideo,
+  coverFrameArgs,
+  coverTargetFor,
+  cuesFromSceneCaptions,
+  detectFfmpegFilters,
+  ensureFfmpegPath,
+  ensureVoiceoverEndsWithCta,
+  escapeDrawtext,
+  escapeXmlText,
+  extractCoverFrame,
+  ffmpegAvailable,
+  focusTransformForBox,
+  headlineFromPost,
+  headlineIsGroundedInPost,
+  houseVoiceProblem,
+  hskrgPlatformConnectSecret,
+  hskrgPlatformOrigin,
+  hskrgPlatformTtsConfigured,
+  injectSsmlBreaksEscaped,
+  injectVoiceoverEmphasis,
+  isResumableVideoTimeout,
+  isSocialVideoGeneratingBusy,
+  layoutTitleCard,
+  logVideoBeatManifest,
+  markSocialVideoGenerating,
+  moveVideoToApprovedPrefix,
+  normalizeSceneDurationsToVoiceover,
+  overnightGenerateExhausted,
+  overnightGenerateFailureCount,
+  padScenesToDuration,
+  planVideoBeats,
+  polishVoiceoverAudio,
+  postNeedsVideoGenerate,
+  posterFrameHash,
+  postersAreUnique,
+  postsNeedingOvernightVideoGenerate,
+  postsNeedingVideoGenerate,
+  probeMediaDurationSeconds,
+  recordOvernightGenerateFailure,
+  renderCaptionOverlayPng,
+  renderSocialVideo,
+  renderSocialVideoOnce,
+  renderTitleCardPng,
+  resetFfmpegFilterCache,
+  resolveArchiveVoiceoverCandidates,
+  resolveArchiveVoiceoverPath,
+  resolveCtaEndSeconds,
+  resolveFfmpegPath,
+  resolveSocialVideoLayout,
+  resolveSocialVideoTimeline,
+  rewriteVideoUrl,
+  scaleCropFilter,
+  shortOfferLabel,
+  shouldOvernightFillVideoSlots,
+  socialVideoDurationIssue,
+  socialVideoRenderHash,
+  splitCopyLines,
+  splitVoiceoverPhrases,
+  spokenClauseForBeat,
+  stampRender,
+  storedPlatformVoiceId,
+  synthesizeEdgeSsml,
+  synthesizeViaHskrgPlatform,
+  synthesizeVoiceover,
+  titleCardOverflows,
+  titleCardSafeZone,
+  titleCardSvg,
+  toTitleCaseHeadline,
+  uiStillPanOffsets,
+  unapprovedVideoKeysToDelete,
+  uniquePosterFrame,
+  uniqueVoiceoverOutPath,
+  validateShortsPreRender,
+  verbatimClause,
+  videoCtaOverlayText,
+  videoCtaPillText,
+  videoObjectKey,
+  voiceoverFromBeats,
+  wrapCtaOverlayLines
+};

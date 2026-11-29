@@ -1,0 +1,2630 @@
+import { a as SocialErrorCode, b as SocialProvider, c as SocialCredentials, R as ResolvedSocialContext, d as SocialContext, e as SocialChannel, f as SocialFormat, g as SocialPost, h as SocialAdapter } from './types-Btq5LZTC.js';
+export { G as GoogleBusinessCredentials, L as LinkedInCredentials, M as MetaCredentials, i as SOCIAL_CHANNELS, j as SOCIAL_CONTRACT_VERSION, k as SOCIAL_FORMATS, S as SocialFetch, l as SocialPublishResult, m as SocialVisibility, T as TikTokCredentials, Y as YouTubeCredentials } from './types-Btq5LZTC.js';
+export { A as ApplyGeoHashtagOpts, G as GeoHashtagMode, a as GeoHashtagPolicy, b as applyGeoHashtagPolicy, c as applyGeoHashtagsToCaption, d as brandNameForGeoPolicy, g as geoHashtagPolicyForBrand, e as isGbpChannel, i as isLocationHashtag, s as stripGbpHashtags } from './geo-hashtags-Bas-xyWn.js';
+import { D as DeskLogInput } from './verify-run-Cj8TGaW0.js';
+export { A as AVERAGE_HASH_MAX_DISTANCE, C as CAPTION_MATCH_MIN, a as ConnectionDirectory, b as ConnectionDirectoryRow, c as ConnectionInvalidationEvent, d as ConnectionSourceStatus, e as DEFAULT_SOCIAL_ADAPTERS, f as DESK_LOG_ACTIONS, g as DESK_LOG_DESKS, h as DESK_LOG_OUTCOMES, i as DESK_LOG_PROBLEM_OUTCOMES, j as DESK_STEPS, k as DeskDailyCount, l as DeskDiscrepancy, m as DeskLogAction, n as DeskLogDesk, o as DeskLogEvent, p as DeskLogFilter, q as DeskLogOutcome, r as DeskLogWriter, s as DeskStep, t as DeskStepInput, u as DeskWrite, v as DueSocialPost, P as PUBLISH_LOG_MAX, w as PUBLISH_REASON_MIN, x as PlatformObservation, y as PublishLogEntry, z as PublishNowCheck, B as PublishNowKind, R as RepublishWhy, E as RollbackPlan, S as SOCIAL_RUN_BUDGET_MS, F as SocialAdapterMap, G as SocialFailure, H as SocialRunOptions, I as SocialRunSummary, J as SocialSchedulerStore, V as VERIFY_BACKFILL_DAYS, K as VERIFY_DEFAULT_WINDOW_HOURS, L as VERIFY_GRACE_MINUTES, M as VERIFY_ON_OPEN_MIN_INTERVAL_MS, N as VERIFY_ON_OPEN_WAIT_MS, O as VERIFY_ROLLBACK_CAP, Q as VerifiablePost, T as VerifierStore, U as VerifierSummary, W as VerifyLookupCreds, X as VerifyMedia, Y as VerifyOnOpenResult, Z as VerifyResult, _ as VerifyState, $ as appClientKeyName, a0 as applyRollback, a1 as assessPublishedPost, a2 as averageHash, a3 as averageHashDistance, a4 as brandPublishNowCheck, a5 as buildConnectionDirectory, a6 as buildDeskEvent, a7 as captionOverlap, a8 as connectionDirectoryRow, a9 as connectionExpiry, aa as connectionInvalidated, ab as connectionInvalidationEvents, ac as deskDailyCounts, ad as deskEventLabel, ae as deskLogSchemaSql, af as deskStep, ag as duplicateHashtags, ah as filterDeskEvents, ai as isFalsePublished, aj as isOverduePost, ak as lateBy, al as loggedSchedulerStore, am as lookupBufferPost, an as lookupFacebookPost, ao as lookupInstagramMedia, ap as lookupYouTubeVideo, aq as mediaProblems, ar as normalizeCaption, as as observePublishedPost, at as openDeskDiscrepancies, au as parseConnectionDirectoryRows, av as planFalsePublishedRollback, aw as publishSocialPost, ax as readPublishLog, ay as redactDeskMeta, az as redactDeskSecrets, aA as removeSocialPost, aB as republishEligibility, aC as resetVerifyOnDeskOpen, aD as runDueSocialPosts, aE as runPublishVerifier, aF as safeConnectionIdentity, aG as socialVideoQuietHours, aH as verifyOnDeskOpen, aI as verifyTarget, aJ as withPublishLog, aK as withoutBufferOwnedConnections } from './verify-run-Cj8TGaW0.js';
+import { q as BufferSurfaceState } from './index.d-q3_5nEhN.js';
+export { B as BannedTermHit, C as CONFORM_PRESET_IDS, a as CREATIVE_OUTPUT_SAR, b as CREATIVE_PRESETS, c as ConformMode, d as ConformPlan, e as ConformTarget, f as ConformTargetResult, g as ConformedImage, h as CreativeAspect, i as CreativeCheck, j as CreativeIssue, k as CreativeMedia, l as CreativeOverlay, m as CreativePreset, F as FEED_SAFE_ZONE, G as GBP_SQUARE_SAFE_ZONE, M as MeasuredMedia, P as PAVILION_APPROVED_SHMS_CAPTURE_RE, n as PAVILION_DEMO_CAPTURE_RE, o as PAVILION_INTERNAL_CAPTURE_RE, p as PAVILION_MARKETING_BANNED_RE, q as PAVILION_MARKETING_BANNED_TERMS, r as ProbedMedia, R as Rect, S as SHORT_FORM_SAFE_ZONE, s as SafeZone, t as SharpLike, u as StaffMediaSpec, v as approveCreativeProblems, w as bufferCreativeProblem, x as conformImageBytes, y as conformImageForChannel, z as conformPlan, A as conformTargetFor, D as creativeCheckMessage, E as creativePresetFor, H as describeMeasured, I as ffmpegConformArgs, J as ffmpegConformFilter, K as findBannedPavilionMarketingTerms, L as gbp4x3Enabled, N as imageSizeFromBytes, O as isBannedPavilionMarketingSource, Q as isPavilionDemoTenantHost, T as logoBox, U as probeRemoteMedia, V as publishCreativeProblems, W as safeBox, X as socialChannelOf, Y as staffMediaSpecs, Z as staffNetworks, _ as strictSizeProblem, $ as validateCreative } from './pavilion-marketing-ban-Bi9ECG85.js';
+
+type SocialStaffAlert = {
+    org: string;
+    workspaceId: string;
+    staffUrl: string;
+    title: string;
+    body: string;
+    fingerprint: string;
+};
+/** Drop bearer tokens and query secrets before a board body is stored. */
+declare function safeSocialAlertText(text: string): string;
+/** One board alert for generate, publish, and voice-cap failures. Never logs the board key. */
+declare function reportSocialStaffAlert(input: SocialStaffAlert): void;
+/** Collapse slug variants (cash-for-junk-cars-calgary vs cashforjunkcarscalgary) to one stable marker. */
+declare function normalizeAlertFingerprint(fp: string): string;
+
+type VideoStatNetwork = 'youtube' | 'instagram' | 'tiktok';
+type VideoStatRequest = {
+    network: VideoStatNetwork;
+    externalId: string;
+    /** Omitted when the channel is not connected. Never logged. */
+    accessToken?: string | null;
+    label?: string;
+};
+type VideoStatRow = {
+    network: string;
+    externalId: string;
+    name: string;
+    views: number;
+    likes: number;
+    comments: number;
+    shares: number;
+    error?: string;
+};
+/**
+ * Seed rows and staff-surface names that are not brand content.
+ * Page and route names (Pavilion `pv-client-staff` "School Client Staff",
+ * AuraFlux `af-home` "Customer video home") were used as Fill topics and then
+ * as the video title. Those rows are not published videos to report.
+ */
+declare function isHiddenAnalyticsPost(text: string | null | undefined): boolean;
+/** True when Meta/TikTok say the object is gone or unreadable. */
+declare function isGonePostError(message: string | null | undefined): boolean;
+/**
+ * Per-video stats from YouTube statistics, Instagram insights, and TikTok video query.
+ * Missing tokens return zeros and a plain error. Demo sessions do not call the networks.
+ */
+declare function readPerVideoStats(input: {
+    workspaceId?: string | null;
+    demo?: boolean;
+    videos: VideoStatRequest[];
+    fetchImpl?: typeof fetch;
+}): Promise<{
+    videos: VideoStatRow[];
+    error?: string;
+}>;
+
+/** Staff OAuth state lives for 15 minutes. */
+declare const OAUTH_STATE_TTL_MS: number;
+/**
+ * Same-origin Staff path only.
+ * Rejects absolute URLs, protocol-relative paths, and backslashes.
+ */
+declare function safeReturnPath(raw: string | null | undefined, fallback?: string): string;
+declare function signState(payload: Record<string, unknown>, secret: string, now?: number, ttlMs?: number): string;
+declare function verifyState<T extends Record<string, unknown>>(token: string | null | undefined, secret: string, now?: number): (T & {
+    exp: number;
+}) | null;
+
+declare class SocialPublishError extends Error {
+    readonly code: SocialErrorCode;
+    readonly retryable: boolean;
+    readonly status?: number;
+    /** Set when the video is already on YouTube and a later step failed. */
+    readonly externalId?: string;
+    /** PLAT-529: Meta Graph error code when Meta answered with one (190, 2207027, ...). */
+    metaCode?: number;
+    constructor(code: SocialErrorCode, message: string, status?: number, externalId?: string);
+}
+declare function codeForStatus(status: number): SocialErrorCode;
+declare function normalizeSocialError(err: unknown): SocialPublishError;
+declare function resolveSocialContext(ctx?: SocialContext): ResolvedSocialContext;
+declare function expectProvider<P extends SocialProvider>(creds: SocialCredentials, provider: P): Extract<SocialCredentials, {
+    provider: P;
+}>;
+declare function errorText(body: unknown): string;
+type ErrorClassifier = (status: number, body: unknown) => {
+    code: SocialErrorCode;
+    message: string;
+    metaCode?: number;
+} | null;
+declare function requestJson<T>(ctx: ResolvedSocialContext, label: string, url: string, init?: RequestInit, classify?: ErrorClassifier): Promise<{
+    data: T;
+    headers: Headers;
+    status: number;
+}>;
+declare function fetchMediaBytes(ctx: ResolvedSocialContext, label: string, url: string): Promise<ArrayBuffer>;
+declare function bearer(token: string, extra?: Record<string, string>): Record<string, string>;
+
+type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
+type SocialChannelRule = {
+    label: string;
+    provider: SocialProvider;
+    formats: readonly SocialFormat[];
+    captionMax: number;
+    titleMax?: number;
+    maxImages: number;
+    media: SocialMediaNeed;
+    /** Channel can publish a post only the account owner sees (used for connection tests). */
+    supportsPrivate: boolean;
+    /** Adapter can delete a published post through the API. */
+    canDelete: boolean;
+    /** API access is approved and an adapter ships. */
+    available: boolean;
+};
+declare const SOCIAL_CHANNEL_RULES: Record<SocialChannel, SocialChannelRule>;
+/** True when this brand's config marks the channel as by-hand. The brand passes its own list. */
+declare function isForcedHandPostChannel(handPost: readonly string[], channel: string): boolean;
+/** Keyword-led YouTube titles stay at or under this. YouTube itself allows 100. */
+declare const YOUTUBE_TITLE_MAX = 70;
+/** Science & Technology. Used when a draft does not name another category id. */
+declare const YOUTUBE_CATEGORY_SCIENCE_TECH = "28";
+declare function youtubeTitle(post: Pick<SocialPost, 'title'>): string;
+/**
+ * Tags for a YouTube upload. Same limits as the video pipeline: plain text, no #,
+ * emails dropped, cumulative length under 500 characters. Caption hashtags fill gaps.
+ */
+declare function youtubeTags(tags: readonly string[] | undefined, caption?: string): string[];
+declare function youtubeCategoryId(categoryId?: string): string;
+/** Page and route names that must never ship as a YouTube title or description. */
+declare const YOUTUBE_INTERNAL_PAGE_NAMES: readonly ["school client staff", "client staff home", "client staff", "family member hub", "member hub", "customer video home", "create video job", "peaks discovery", "staff workspace", "client member portal", "customer marketing website", "pto membership roster", "day to day", "staff home", "programs & events", "comms & marketing", "the store"];
+/**
+ * Staff home nav section names. Short labels alone are common English, so they
+ * only flag when several appear together (a menu dump in copy).
+ */
+declare const YOUTUBE_STAFF_NAV_SECTION_LABELS: readonly ["day to day", "families", "programs", "programs & events", "money", "the store", "comms & marketing", "website", "site", "help", "staff home"];
+/** First matched internal page/nav phrase, or null. */
+declare function findYoutubeInternalPageName(text: string): string | null;
+type YoutubeTitleContext = {
+    topic?: string;
+    brief?: string;
+    queuedTitles?: readonly string[];
+};
+/** Why a YouTube title cannot publish, or null when it is a real viewer title. */
+declare function youtubeTitleBlocked(title: string, context?: YoutubeTitleContext): string | null;
+/** Chapter lines for a non-Short of at least 60 seconds. Null when the video is not eligible. */
+declare function youtubeChapterLines(script: string, durationSeconds: number): string[] | null;
+type YoutubeSeoDraftInput = {
+    title?: string;
+    caption?: string;
+    topic?: string;
+    brief?: string;
+    hashtags?: readonly string[];
+    format?: string;
+    durationSeconds?: number;
+    brandUrl: string;
+    voiceover?: string;
+    categoryId?: string;
+    /** Titles already used in this workspace queue. The draft picks another. */
+    avoidTitles?: readonly string[];
+};
+/** Swap the opening lines. Chapter lines, the brand URL, hashtags, and the CTA stay. */
+declare function replaceYoutubeDescriptionHook(description: string, hook1: string, hook2: string): string;
+/**
+ * SEO for a Staff YouTube draft: a viewer title, Science & Technology unless set,
+ * and a description whose hook matches that title. Chapters stay when the video already has them.
+ */
+declare function draftYoutubeSeo(input: YoutubeSeoDraftInput): {
+    title: string;
+    description: string;
+    categoryId: string;
+};
+/** Tags, category, and thumbnail stored on a Staff draft (aiMeta.post / coverUrl). */
+declare function youtubeSeoFromAiMeta(aiMeta: Record<string, unknown> | null | undefined): {
+    tags?: string[];
+    categoryId?: string;
+    thumbnailUrl?: string;
+};
+/** Problems that block publishing. Empty means the post is valid for its channel. */
+declare function validateSocialPost(post: SocialPost): string[];
+/** Demo and fixture workspaces never publish and never spend paid APIs. */
+declare const DEMO_SOCIAL_WORKSPACES: readonly ["fieldlane", "cedar-grove", "riverside", "northline"];
+/**
+ * Workspaces the scheduled publisher skips by default (createSocialStore demoWorkspaces).
+ * Riverside and northline are banned demo brands and never publish. Fieldlane and Cedar Grove
+ * are tenant demos: they publish due posts through their own connected profiles (PLAT-490).
+ * DEMO_SOCIAL_WORKSPACES above is still the Staff demo list; it is not the publisher's list.
+ */
+declare const UNPUBLISHED_SOCIAL_WORKSPACES: readonly string[];
+declare function isDemoSocialWorkspace(workspaceId: string | null | undefined): boolean;
+declare const SOCIAL_MAX_ATTEMPTS = 3;
+/** Minutes until the next attempt, or null when the post should stay failed. `attempts` counts this one. */
+declare function socialRetryDelayMinutes(attempts: number, retryable: boolean): number | null;
+/** Deep link with UTM tags so social clicks land on a specific offer and attribute to the channel. */
+declare function withSocialUtm(url: string, opts: {
+    channel: SocialChannel;
+    campaign: string;
+    content?: string;
+}): string;
+
+/** Recorded approver for Social, Video, SEO, and Outbound reviews. */
+declare const GROK_APPROVER = "grok-bot";
+declare const GROK_BRANDS: readonly ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
+type GrokBrand = (typeof GROK_BRANDS)[number];
+/** Shared weekly cap. Image and video posts count together. */
+declare const GROK_WEEKLY_CAP: Record<SocialChannel, number>;
+declare const YOUTUBE_SHORT_CAP = 3;
+declare const YOUTUBE_LONG_CAP = 1;
+type GrokQueuedPost = {
+    id: string;
+    channel: SocialChannel;
+    status: string;
+    scheduledAt: string;
+    format: SocialFormat | string;
+    imageHash?: string;
+    videoKey?: string;
+};
+type GrokCandidate = GrokQueuedPost & {
+    brand: GrokBrand;
+};
+type GrokReview = {
+    ok: boolean;
+    approver: typeof GROK_APPROVER;
+    reviewedAt: string;
+    note: string;
+    /** 'by_hand' is never returned anymore; kept in the type so older callers compile. */
+    next: 'schedule' | 'by_hand' | 'block';
+    block?: string;
+    remaining: {
+        week: number;
+        dayFree: boolean;
+    };
+};
+/** ISO week for a timestamp, using the America/New_York civil date. */
+declare function grokIsoWeek(iso: string): string;
+declare function grokDayKey(iso: string): string;
+/** 8x8 difference hash. `gray` is row-major, one byte per pixel. */
+declare function differenceHash(gray: Uint8Array, width: number, height: number): string;
+declare function grokBrandForWorkspace(workspaceId: string): GrokBrand;
+/**
+ * Nothing is by hand anymore. A channel publishes through Buffer or natively, is Off, or is not
+ * managed by us (FCW GBP). Off and not managed block approval with a reason. `byHand` stays in the
+ * return type, always false, so older callers compile.
+ */
+declare function grokByHand(brand: GrokBrand, channel: SocialChannel): {
+    byHand: false;
+    error?: string;
+};
+declare function reviewGrokApproval(candidate: GrokCandidate, queue: readonly GrokQueuedPost[], reviewedAt?: string): GrokReview;
+type GrokPublishPlan = {
+    dryRun: true;
+    action: 'queued_by_hand' | 'would_publish' | 'blocked';
+    published: false;
+    reason: string;
+};
+/** Plans the publish step. dryRun is required and this function never calls a network. */
+declare function planGrokPublish(review: GrokReview, opts: {
+    dryRun: true;
+    connected: boolean;
+}): GrokPublishPlan;
+declare function fleetReportLines(counts: {
+    duplicatesBlocked: number;
+    grokApprovals: number;
+    autoPublished: number;
+    buffer?: {
+        pendingHandoff: number;
+        queued: number;
+        published: number;
+        failed: number;
+    };
+}): string[];
+declare function planSeoApply(input: {
+    surface: 'mainwp' | 'next';
+    host?: string;
+    postType?: string;
+    before: string;
+    after: string;
+}): {
+    ok: boolean;
+    error?: string;
+    apply?: 'mainwp' | 'pull_request';
+    revert?: {
+        restore: string;
+    };
+};
+declare function defaultOutboundAuto(): {
+    enabled: false;
+};
+declare function outboundAutoMayEnable(stats: {
+    bounceRate: number;
+    complaintRate: number;
+    windowDays: number;
+}): {
+    ok: boolean;
+    reason: string;
+};
+declare function reviewOutboundStep(input: {
+    reviewedBy: string | null;
+    autoEnabled: boolean;
+    bounceRate: number;
+    complaintRate: number;
+    windowDays: number;
+    replied: boolean;
+    deducedAddress: boolean;
+    subject: string;
+    body: string;
+    brand: GrokBrand;
+    usesBrandPostalAddress: boolean;
+}): {
+    maySend: boolean;
+    approver: typeof GROK_APPROVER | null;
+    note: string;
+};
+
+/**
+ * Staff self-edit for a queued YouTube post.
+ * Live field messages live in @hskrg/social-staff (youtube-rules.ts). Keep the two in step.
+ */
+
+type YoutubeChapter = {
+    at: string;
+    label: string;
+};
+type YoutubeStaffFields = {
+    title: string;
+    hook: string;
+    body: string;
+    cta: string;
+    chapters: YoutubeChapter[];
+    tags: string[];
+    categoryId: string;
+    visibility: 'public' | 'private';
+    format: 'short' | 'video';
+    thumbnailUrl: string;
+    thumbnailBytes?: number;
+    thumbnailWidth?: number;
+    thumbnailHeight?: number;
+    scheduledAt: string | null;
+    /** False when staff did not move the time picker. */
+    scheduleChanged?: boolean;
+    /** Seconds known from the video file. Used for chapter rules. */
+    durationSeconds?: number;
+};
+type YoutubeFieldProblem = {
+    field: string;
+    message: string;
+};
+type YoutubeEditLogEntry = {
+    at: string;
+    by: string;
+    field: string;
+    old: string;
+    next: string;
+};
+/** Split a stored description into the fields staff edit. Structural lines stay out of the hook. */
+declare function parseYoutubeDescription(text: string): {
+    hook: string;
+    body: string;
+    cta: string;
+    chapters: YoutubeChapter[];
+};
+declare function composeYoutubeDescription(parts: {
+    hook: string;
+    body: string;
+    cta: string;
+    chapters: YoutubeChapter[];
+}): string;
+declare function stampToSeconds(at: string): number | null;
+/** Plain-English problems for the fields staff are editing. Empty means the edit can save. */
+declare function youtubeStaffProblems(fields: YoutubeStaffFields, context: YoutubeTitleContext & {
+    durationSeconds?: number;
+    workspaceId?: string | null;
+}): YoutubeFieldProblem[];
+declare function youtubeVoiceoverFromMeta(meta: Record<string, unknown> | null | undefined): string;
+declare function youtubeContextFromMeta(meta: Record<string, unknown> | null | undefined): {
+    topic: string;
+    brief: string;
+    durationSeconds: number;
+};
+declare function regenerateYoutubeField(field: 'title' | 'hook' | 'chapters' | 'tags', input: {
+    voiceover: string;
+    format: string;
+    brandUrl: string;
+    topic?: string;
+    brief?: string;
+    avoidTitles?: string[];
+    durationSeconds?: number;
+}): {
+    title?: string;
+    hook?: string;
+    chapters?: YoutubeChapter[];
+    tags?: string[];
+    error?: string;
+};
+/** Fields currently stored on the post, preferring the structured edit over a fresh parse. */
+declare function readYoutubeStaffState(input: {
+    title?: string;
+    caption?: string;
+    format?: string;
+    visibility?: string;
+    scheduledAt?: string | null;
+    aiMeta?: Record<string, unknown> | null;
+}): YoutubeStaffFields;
+type YoutubeStaffWrite = {
+    problems: YoutubeFieldProblem[];
+    caption: string;
+    title: string;
+    format: 'short' | 'video';
+    visibility: 'public' | 'private';
+    scheduledAt: string | null;
+    status: 'keep' | 'draft' | 'scheduled';
+    aiMeta: Record<string, unknown>;
+};
+/** Apply a staff edit. Schedule stays unless scheduleChanged is set. Does not publish. */
+declare function applyYoutubeStaffEdit(current: {
+    title?: string;
+    caption?: string;
+    format?: string;
+    visibility?: string;
+    scheduledAt?: string | null;
+    aiMeta?: Record<string, unknown> | null;
+}, fields: YoutubeStaffFields, actor: string, now?: string, queuedTitles?: string[]): YoutubeStaffWrite;
+declare function pauseYoutubeStaff(meta: Record<string, unknown> | null | undefined, paused: boolean, actor: string, now?: string): Record<string, unknown>;
+/** Undo the latest log row. Returns an error when the log is empty. */
+declare function revertYoutubeStaff(current: {
+    title?: string;
+    caption?: string;
+    format?: string;
+    visibility?: string;
+    scheduledAt?: string | null;
+    status?: string;
+    aiMeta?: Record<string, unknown> | null;
+}, actor: string, now?: string): YoutubeStaffWrite | {
+    error: string;
+};
+
+/**
+ * Per-client social network policy (workspace channel matrix).
+ * The caller passes the brand's channel list. Tenants:
+ * - CFJC = google_business only
+ * - FCW = facebook + instagram. Google Business is not applicable (client-managed).
+ * - other tenants = facebook, instagram, linkedin, google_business
+ */
+
+declare function isCfjcWorkspace(workspaceId: string): boolean;
+declare function isFcwWorkspace(workspaceId: string): boolean;
+/** Networks AI / Fill may draft for this workspace. Null = use brand defaults. */
+declare function draftNetworksForWorkspace(workspaceId: string): SocialChannel[] | null;
+/**
+ * Channels for a workspace: the brand's own list when the caller passes one,
+ * else tenant matrix (CFJC / FCW / default tenant).
+ */
+declare function workspaceSocialChannels(workspaceId: string, channels?: readonly SocialChannel[]): readonly SocialChannel[];
+/** Rewrite drafts onto the forced allowlist when the workspace has one. */
+declare function coerceNetworksForWorkspace(workspaceId: string, networks: string[] | null | undefined, channels?: readonly SocialChannel[]): SocialChannel[];
+
+/**
+ * PLAT-527 item 9: v21.0 is retired by Meta on Jan 21, 2027. v24.0 (released Oct 8, 2025) is
+ * inside Meta's two-year support window well past that date. Every Graph call in @hskrg/social
+ * (publish, verify, video stats, token probe, OAuth dialog) and the brands read this one constant.
+ */
+declare const META_GRAPH_VERSION = "v24.0";
+/** Facebook rejects the whole login if one scope is not on the app. These are approved on the brand Meta apps. */
+declare const META_PUBLISH_SCOPES: readonly ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "read_insights", "instagram_basic", "instagram_content_publish", "instagram_manage_insights"];
+/** Not requested on Connect until the Meta app has these permissions and webhooks. */
+declare const META_MESSENGER_SCOPES: readonly ["pages_messaging", "pages_manage_metadata"];
+declare const META_INSTAGRAM_DM_SCOPES: readonly ["instagram_manage_messages"];
+declare const META_MESSENGER_WEBHOOK_FIELDS: readonly ["messages", "messaging_postbacks"];
+declare const META_INSTAGRAM_WEBHOOK_FIELDS: readonly ["messages", "messaging_postbacks", "messaging_seen"];
+type MetaApp = {
+    appId: string;
+    appSecret: string;
+};
+type MetaPageChoice = {
+    id: string;
+    name: string;
+    accessToken: string;
+    igUserId: string;
+    igUsername: string;
+};
+declare function metaOAuthUrl(app: Pick<MetaApp, 'appId'>, opts: {
+    redirectUri: string;
+    state: string;
+    scopes?: readonly string[];
+    configId?: string;
+}): string;
+/** Code to long-lived user token. Page tokens derived from it do not expire. */
+declare function exchangeMetaCode(app: MetaApp, opts: {
+    code: string;
+    redirectUri: string;
+}, context?: SocialContext): Promise<string>;
+/**
+ * Pages for a Staff reconnect.
+ * /me/accounts is the personal-role list. A Page owned by the business portfolio
+ * is often missing there, or present with no access_token, after Facebook Login for Business.
+ * Those Pages come from assigned Pages, the portfolio's owned and client Pages, or the
+ * Page ids on the token.
+ */
+declare function listMetaPages(userAccessToken: string, context?: SocialContext): Promise<MetaPageChoice[]>;
+/** Business-settings path: a System User token lists its Pages; a Page token's /me is the Page itself. */
+declare function metaPagesFromToken(token: string, context?: SocialContext): Promise<MetaPageChoice[]>;
+declare const facebookAdapter: SocialAdapter;
+declare const instagramAdapter: SocialAdapter;
+
+type GoogleApp = {
+    clientId: string;
+    clientSecret: string;
+};
+type GoogleTokens = {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    scope?: string;
+};
+/**
+ * Always requested with YouTube / GBP so Staff can label the connection from Google's
+ * returned identity (not the Staff session that started OAuth).
+ */
+declare const GOOGLE_IDENTITY_SCOPES: readonly ["openid", "https://www.googleapis.com/auth/userinfo.email"];
+/** Google returns `invalid_grant` when a refresh token is revoked or expired: reconnect, do not retry. */
+declare const googleTokenClassify: ErrorClassifier;
+/**
+ * PLAT-546 #3 / PLAT-527: Google keeps at most 100 live refresh tokens per account per client and
+ * silently kills the oldest, and `prompt=consent` mints a new one on every connect. Connect paths
+ * pass `consent: false` (prompt=select_account) when this deploy already holds a refresh token
+ * for the client, reuse that stored token when Google returns none for the same account
+ * (reuseGoogleRefreshToken), and retry with consent only when nothing can be reused.
+ */
+declare function googlePrompt(consent: boolean): string;
+/** True when the connect must ask for consent: forced, or no stored refresh token for the client. */
+declare function googleConsentNeeded(input: {
+    forceConsent?: boolean;
+    storedRefreshToken?: string | null | boolean;
+}): boolean;
+/**
+ * The refresh token to save after a connect: Google's new one, else a stored one for the SAME
+ * Google account on this client (a select_account connect of an existing grant returns none, and
+ * the stored token is still that grant's). Null means retry the connect with consent.
+ */
+declare function reuseGoogleRefreshToken(input: {
+    returned?: string | null;
+    googleAccount?: string | null;
+    stored: ReadonlyArray<{
+        googleAccount?: string | null;
+        refreshToken?: string | null;
+    }>;
+}): string | null;
+/** Thrown by a connect callback when Google returned no refresh token and none can be reused. */
+declare class GoogleConsentRequiredError extends Error {
+    readonly consentRequired = true;
+    constructor(message?: string);
+}
+declare function isGoogleConsentRequired(err: unknown): boolean;
+declare function googleOAuthUrl(app: Pick<GoogleApp, 'clientId'>, opts: {
+    redirectUri: string;
+    state: string;
+    scopes: readonly string[];
+    /** Default true (old callers). Pass googleConsentNeeded(...) to stop minting a token per connect. */
+    consent?: boolean;
+}): string;
+/** Email for the Google account that consented. Empty when the token lacks userinfo. */
+declare function fetchGoogleUserEmail(accessToken: string): Promise<string>;
+declare function exchangeGoogleCode(app: GoogleApp, opts: {
+    code: string;
+    redirectUri: string;
+}, context?: SocialContext): Promise<GoogleTokens>;
+declare function refreshGoogleAccessToken(app: GoogleApp, refreshToken: string, context?: SocialContext): Promise<GoogleTokens>;
+
+/**
+ * The scopes declared on the shared "AuraFlux Web" OAuth consent screen (Cloud project
+ * aurafluxprod). Every YouTube connect path requests exactly this list, so Google sees one
+ * consistent request while the app goes through verification. Requesting anything else (for
+ * example yt-analytics.readonly) keeps the unverified-app screen and the 100-user cap in place.
+ */
+declare const YOUTUBE_SCOPES: readonly ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly", "openid", "https://www.googleapis.com/auth/userinfo.email", "https://www.googleapis.com/auth/userinfo.profile"];
+/** Not declared on the consent screen yet. Requested only when YOUTUBE_REQUEST_ANALYTICS_SCOPE is on. */
+declare const YOUTUBE_ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly";
+/** True only when YOUTUBE_REQUEST_ANALYTICS_SCOPE is 1, true, yes, or on. Default off. */
+declare function youtubeAnalyticsScopeRequested(env?: Record<string, string | undefined>): boolean;
+/** The scopes a YouTube connect URL should request right now. Analytics stays off unless flagged on. */
+declare function youtubeConnectScopes(env?: Record<string, string | undefined>): string[];
+/** True when a stored token's scope string includes YouTube Analytics. Reports degrade cleanly without it. */
+declare function hasYouTubeAnalyticsScope(scope: string | null | undefined): boolean;
+/**
+ * Revoke a Google OAuth token (refresh or access) at Google. Revoking either one ends the grant.
+ * Returns ok when Google accepts it, or when the token is already invalid (HTTP 400 invalid_token),
+ * so disconnect can still delete our stored copy. Never logs the token.
+ */
+declare function revokeGoogleToken(token: string | null | undefined, fetchImpl?: typeof fetch): Promise<{
+    ok: boolean;
+    status: number;
+    alreadyInvalid: boolean;
+    /** PLAT-527: Google's error, error_description and error_subtype on a refusal. Never a token. */
+    error?: string;
+    errorDescription?: string;
+    errorSubtype?: string;
+}>;
+type YouTubeChannel = {
+    id: string;
+    title: string;
+    handle: string;
+};
+declare function listYouTubeChannels(accessToken: string, context?: SocialContext): Promise<YouTubeChannel[]>;
+declare const youtubeAdapter: SocialAdapter;
+
+/** Scopes the shared app passed audit with (2026-09-28). */
+declare const TIKTOK_SCOPES: readonly ["video.upload", "video.publish"];
+type TikTokApp = {
+    clientKey: string;
+    clientSecret: string;
+};
+type TikTokTokens = {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    refreshExpiresIn?: number;
+    openId?: string;
+    scope?: string;
+};
+declare function tiktokOAuthUrl(app: Pick<TikTokApp, 'clientKey'>, opts: {
+    redirectUri: string;
+    state: string;
+    codeChallenge: string;
+}): string;
+declare function exchangeTikTokCode(app: TikTokApp, opts: {
+    code: string;
+    redirectUri: string;
+    codeVerifier: string;
+}, context?: SocialContext): Promise<TikTokTokens>;
+declare function refreshTikTokAccessToken(app: TikTokApp, refreshToken: string, context?: SocialContext): Promise<TikTokTokens>;
+type CreatorInfo = {
+    creator_username?: string;
+    privacy_level_options?: string[];
+    comment_disabled?: boolean;
+    duet_disabled?: boolean;
+    stitch_disabled?: boolean;
+};
+declare function tiktokCreatorInfo(accessToken: string, context?: SocialContext): Promise<CreatorInfo>;
+declare const TIKTOK_CHUNK_BYTES: number;
+/** TikTok chunk rules: one chunk up to 64 MB; otherwise floor(size / chunk) chunks and the last one takes the remainder. */
+declare function tiktokChunkPlan(size: number): {
+    chunkSize: number;
+    ranges: Array<[number, number]>;
+};
+declare const tiktokAdapter: SocialAdapter;
+
+declare const GOOGLE_BUSINESS_SCOPES: readonly ["https://www.googleapis.com/auth/business.manage"];
+/** Google returns 429 / RESOURCE_EXHAUSTED with quota 0 when Basic API Access is not approved. */
+declare const GBP_API_ACCESS_MESSAGE = "Google Business Profile API access is not approved on this Cloud project yet (quota 0). Sign in and submit Application for Basic API Access at https://support.google.com/business/workflow/16726127 (include Cloud project number). Wait until Account Management quota shows about 300 QPM, then Connect once. Do not retry Connect until then.";
+declare function isGbpApiAccessDenied(message: string): boolean;
+type GoogleBusinessLocation = {
+    accountId: string;
+    locationId: string;
+    title: string;
+};
+type GoogleBusinessBroadcastResult = {
+    ok: Array<{
+        locationId: string;
+        title: string;
+        externalId: string;
+        url?: string;
+    }>;
+    failed: Array<{
+        locationId: string;
+        title: string;
+        error: string;
+    }>;
+};
+/** Every location the signed-in Google account manages. Ids are the bare numbers after `accounts/` and `locations/`. */
+declare function listGoogleBusinessLocations(accessToken: string, context?: SocialContext): Promise<GoogleBusinessLocation[]>;
+/**
+ * Sequential localPosts across every location. One at a time; a failure at one storefront
+ * does not stop the rest.
+ */
+declare function broadcastGoogleBusinessPost(opts: {
+    accessToken: string;
+    locations: GoogleBusinessLocation[];
+    caption: string;
+    linkUrl?: string;
+    imageUrl?: string;
+}, context?: SocialContext): Promise<GoogleBusinessBroadcastResult>;
+declare const googleBusinessAdapter: SocialAdapter;
+
+/** Marketing API version in YYYYMM. Latest documented gateway is 202610. */
+declare const LINKEDIN_API_VERSION = "202610";
+/**
+ * @deprecated PLAT-546: never use on the shared hskrgco app; use {@link LINKEDIN_HSKRGCO_SCOPES}.
+ * Sign In + Share on LinkedIn (personal).
+ * Do not mix these with {@link LINKEDIN_ORG_SCOPES}. LinkedIn often rejects a single
+ * authorize request that combines OpenID/Share with Community Management scopes, even
+ * when both product scope lists appear on the Auth tab.
+ */
+declare const LINKEDIN_SCOPES: readonly ["openid", "profile", "email", "w_member_social"];
+/**
+ * @deprecated PLAT-546: never use on the shared hskrgco app; use {@link LINKEDIN_HSKRGCO_SCOPES}.
+ * Personal profile Share on LinkedIn, without Sign In with LinkedIn (OpenID).
+ * Use this when the LinkedIn app grants r_basicprofile and w_member_social but not
+ * openid/profile/email. Member id comes from GET https://api.linkedin.com/v2/me.
+ * Do not mix with {@link LINKEDIN_ORG_SCOPES} (Company Page).
+ */
+declare const LINKEDIN_PERSONAL_SCOPES: readonly ["r_basicprofile", "w_member_social"];
+/**
+ * @deprecated PLAT-546: never use on the shared hskrgco app; use {@link LINKEDIN_HSKRGCO_SCOPES}.
+ * Company Page list + post (Community Management API only).
+ * Use a LinkedIn app that has Community Management approved. Prefer that product alone
+ * on the app; Share on LinkedIn / Sign In OpenID on the same app commonly break org OAuth.
+ */
+declare const LINKEDIN_ORG_SCOPES: readonly ["r_basicprofile", "rw_organization_admin", "w_organization_social", "r_organization_social"];
+/**
+ * PLAT-546: the ONE permission set for every connect on the shared hskrgco LinkedIn app
+ * (Business Rocket, Pavilion, AuraFlux Staff and Rob Referrals all use it with Rob's one login).
+ * LinkedIn kills every older token for that member on that app when a connect asks for a
+ * different set of permissions, so brands asking for Company Page scopes and Rob Referrals asking
+ * for personal ones logged each other out. Every connect now asks for exactly this list. Rob
+ * Referrals still posts as the person and the brands as their Page; only the request is shared.
+ */
+declare const LINKEDIN_HSKRGCO_SCOPES: readonly ["r_basicprofile", "w_member_social", "rw_organization_admin", "w_organization_social", "r_organization_social"];
+/** The `scope` query value every hskrgco authorize URL carries (space-separated, fixed order). */
+declare const LINKEDIN_HSKRGCO_SCOPE_PARAM: string;
+/**
+ * Compare the `scope` LinkedIn returned on the token response with the shared set, so a connect
+ * log line shows a future mismatch (LinkedIn returns comma- or space-separated lists).
+ */
+declare function linkedinScopeDrift(granted: string | readonly string[] | null | undefined): {
+    granted: string[];
+    missing: string[];
+    extra: string[];
+    matches: boolean;
+};
+/** One short phrase for a connect log line: "scope ok" or "scope differs: missing x; extra y". */
+declare function linkedinScopeLogText(granted: string | readonly string[] | null | undefined): string;
+type LinkedInApp = {
+    clientId: string;
+    clientSecret: string;
+};
+type LinkedInTokens = {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    /** PLAT-527: refresh_token_expires_in (seconds), sent only to apps with programmatic refresh. */
+    refreshTokenExpiresIn?: number;
+    scope?: string;
+};
+type LinkedInOrganization = {
+    organizationUrn: string;
+    name: string;
+};
+declare function linkedinOAuthUrl(app: Pick<LinkedInApp, 'clientId'>, opts: {
+    redirectUri: string;
+    state: string;
+    scopes?: readonly string[];
+}): string;
+declare function exchangeLinkedInCode(app: LinkedInApp, opts: {
+    code: string;
+    redirectUri: string;
+}, context?: SocialContext): Promise<LinkedInTokens>;
+/** Programmatic refresh is only returned for apps LinkedIn has enabled. Otherwise the member reconnects. */
+declare function refreshLinkedInAccessToken(app: LinkedInApp, refreshToken: string, context?: SocialContext): Promise<LinkedInTokens>;
+/** Company Pages this member can post to. Names come from Organization Lookup. */
+declare function listLinkedInOrganizations(accessToken: string, context?: SocialContext): Promise<LinkedInOrganization[]>;
+/** Member id from r_basicprofile (GET /v2/me). Posts use urn:li:person:{id}. */
+declare function linkedinMember(accessToken: string, context?: SocialContext): Promise<LinkedInOrganization>;
+/** Company Page choices for Brand Staff. Never includes the personal profile. */
+declare function linkedinBrandPageOptions(accessToken: string, context?: SocialContext): Promise<Array<{
+    id: string;
+    label: string;
+}>>;
+declare const linkedinAdapter: SocialAdapter;
+
+/**
+ * Social OAuth app registry and token health.
+ * Rows store app_key labels only; secrets stay in env on each deploy.
+ */
+type SocialAppKey = 'meta_pavilion_staff' | 'meta_br_smm' | 'meta_auraflux' | 'tiktok_main' | 'google_youtube' | 'google_business' | 'linkedin_main';
+type SocialAppScope = 'internal_brand' | 'customer_saas';
+/**
+ * `degraded` (PLAT-529): the last check could not reach the provider (5xx, 429, timeout,
+ * network) or got an answer that is not a definitive auth failure. The row stays connected and
+ * is re-checked next run. Only a definitive auth failure sets `revoked`.
+ */
+type TokenHealth = 'ok' | 'expiring' | 'expired' | 'revoked' | 'error' | 'degraded';
+type SocialAppEnvMap = {
+    id?: string;
+    secret?: string;
+    /** TikTok uses client key/secret names. */
+    key?: string;
+    keySecret?: string;
+};
+/** Maps each app_key to the env var names that hold its client credentials. */
+declare const SOCIAL_APP_REGISTRY: Record<SocialAppKey, SocialAppEnvMap>;
+type BrandSocialProduct = 'pavilion' | 'businessrocket' | 'auraflux';
+/** Default app_key for a channel on a brand deploy (backfill + new connects). */
+declare function defaultAppKeyForChannel(product: BrandSocialProduct, channel: string): SocialAppKey;
+declare function defaultAppScopeForWorkspace(workspaceId: string, product: BrandSocialProduct): SocialAppScope;
+/** Read client id/secret for an app_key from process.env. Never logs values. */
+declare function resolveAppCredentials(appKey: SocialAppKey, env?: NodeJS.ProcessEnv): {
+    clientId: string;
+    clientSecret: string;
+} | null;
+/**
+ * PLAT-546 #4: a token that cannot be refreshed (LinkedIn without a refresh token, a Meta token
+ * with an expiry date) is "expiring" 14 days ahead, not 24 hours, so Staff warns in time.
+ */
+declare const NON_REFRESHABLE_EXPIRING_MS: number;
+/** The "expiring" window for a row: 14 days when it cannot be refreshed, else 24 hours. */
+declare function expiringWindowMs(input: {
+    network: string;
+    hasRefreshToken?: boolean;
+}): number;
+/** Derive health from an expiry instant. Does not mark revoked (that is auth-driven). */
+declare function healthFromExpiresAt(expiresAt: Date | string | number | null | undefined, now?: number, opts?: {
+    windowMs?: number;
+}): Exclude<TokenHealth, 'revoked' | 'error' | 'degraded'>;
+/** Human badge for Staff Accounts. Never includes app ids or env names. */
+declare function tokenHealthBadge(health: TokenHealth | string | null | undefined, expiresAt?: Date | string | number | null, now?: number, opts?: {
+    refreshable?: boolean;
+}): {
+    label: string;
+    tone: 'ok' | 'warn' | 'bad';
+};
+declare function accountNeedsReconnect(health: TokenHealth | string | null | undefined): boolean;
+/**
+ * Meta Graph error codes that mean the page/user token is dead (PLAT-529: 190, 102 and 10 only).
+ * Not the 200-299 permission family, and never a text match on the message: 2207027 (media not
+ * ready), 100 (bad parameter) and 368 (blocked action) are not auth.
+ */
+declare const META_AUTH_ERROR_CODES: ReadonlySet<number>;
+/** Meta subcodes that come with code 190 and name why the token died. Informational only. */
+declare const META_AUTH_SUBCODES: Readonly<Record<number, string>>;
+declare function isMetaAuthErrorCode(code: unknown): boolean;
+/**
+ * True only when a publish failure means the token is dead and the account must reconnect.
+ * - A Meta error code, when present, decides on its own: 190/102/10 are auth, anything else is not.
+ * - HTTP 401 is auth (LinkedIn, Google, TikTok, Meta).
+ * - HTTP 403 alone is not auth (LinkedIn permission or missing scope, Meta 200-family): the
+ *   token still works, so the row must not flip to Connect.
+ * - A SocialPublishError code 'auth' with no HTTP status (Google invalid_grant, TikTok
+ *   access_token_invalid) is auth.
+ * - Never a text match on the message.
+ */
+declare function isPublishAuthFailure(opts: {
+    code?: string | null;
+    httpStatus?: number | null;
+    metaCode?: unknown;
+    /** Kept for old callers; ignored (no text matching). */
+    message?: string | null;
+}): boolean;
+/** Meta error code from a SocialPublishError or a Graph error body (structured fields only). */
+declare function metaErrorCodeOf(err: unknown): number | null;
+/**
+ * Which account rows an auth failure on `network` may mark. Instagram maps to the instagram row
+ * only and never flips the Facebook (meta) row: the IG token can fail while the Page token is
+ * fine. Facebook maps to its own row (`meta` or `facebook`, whichever the brand stores).
+ */
+declare function authFailureAccountPlatforms(network: string): string[];
+/** True when an auth failure on `failedNetwork` may mark the row stored as `accountPlatform`. */
+declare function authFailureMarksAccount(failedNetwork: string, accountPlatform: string): boolean;
+type TokenHealthCheckResult = {
+    health: TokenHealth;
+    expiresAt: string | null;
+    lastError: string;
+};
+/** Alter statements per accounts table. Labels only; never secrets. */
+declare function tokenHealthAlterSql(table: 'pavilion_social_accounts' | 'af_social_accounts' | 'social_integrations'): string;
+/**
+ * Backfill empty app_key from the brand's current deploy apps.
+ * `channelColumn` is `channel` (Pavilion/AF) or `platform` (Business Rocket).
+ */
+declare function backfillAppKeySql(table: string, product: BrandSocialProduct, channelColumn?: 'channel' | 'platform'): string;
+
+/**
+ * PLAT-529 (PLAT-527 items 2-3, PLAT-528 item 3): real token-health probes, one small API call
+ * per provider, so Staff "OK" means the provider answered, not that a stored date is in the future.
+ *
+ * - LinkedIn: GET /v2/userinfo (member tokens) or /v2/organizationAcls (org posting tokens).
+ * - Meta: debug_token with the app token of the row's app_key.
+ * - Google (YouTube, GBP): refresh with the stored refresh token (that is the probe), or
+ *   tokeninfo when there is no refresh token.
+ * - TikTok: creator_info.
+ *
+ * Outcomes: `ok`, `auth` (definitive: the token is dead, reconnect), `transient` (5xx, 429,
+ * timeout, network: retry next run), `unknown` (an answer that is not a definitive auth failure,
+ * for example a LinkedIn 403 scope problem) and `config` (this deploy's app credentials are
+ * missing or rejected). Only `auth` may set status='error'. `fetch` is injectable; tests use
+ * fakes only. Tokens never appear in a result, message or log line.
+ */
+
+type TokenProbeOutcome = 'ok' | 'auth' | 'transient' | 'unknown' | 'config';
+type TokenProbeResult = {
+    network: string;
+    outcome: TokenProbeOutcome;
+    httpStatus: number | null;
+    /** Provider error code (Meta 190, LinkedIn REVOKED_ACCESS_TOKEN, Google invalid_grant). */
+    providerCode: string | null;
+    /** Google error_subtype when Google sends one (invalid_rapt, ...). */
+    providerSubcode?: string | null;
+    /** First 300 chars of the provider answer, redacted. */
+    providerBody: string;
+    /** Plain-language reason (redacted). Empty on ok. */
+    message: string;
+    /** Hard expiry when the provider reports one (Meta expires_at, Google expires_in). */
+    expiresAt: string | null;
+    /** Granted scopes when the provider lists them (Meta debug_token, Google tokeninfo). */
+    scopes?: string[];
+    /** LinkedIn organizationAcls probe: org urns this token can post as. */
+    orgUrns?: string[];
+    /** Google refresh probe: the new tokens. The caller must save them; never log them. */
+    tokens?: {
+        accessToken: string;
+        refreshToken?: string;
+        expiresIn?: number;
+    };
+};
+type FetchLike = typeof fetch;
+type ProbeCommon = {
+    fetch?: FetchLike;
+    /** Default 15 s. */
+    timeoutMs?: number;
+    now?: number;
+};
+/** HTTP status alone: 401 auth, 429 / 5xx transient, anything else not definitive. */
+declare function probeOutcomeForStatus(status: number): TokenProbeOutcome;
+/**
+ * LinkedIn probe. `kind: 'org'` (company Page posting tokens) calls organizationAcls and returns
+ * the org urns the token can post as; `member` calls /v2/userinfo. A 403 is a scope or role
+ * problem, not a dead token, so it is `unknown`, never `auth`.
+ */
+declare function probeLinkedInToken(opts: ProbeCommon & {
+    accessToken: string;
+    kind?: 'member' | 'org';
+}): Promise<TokenProbeResult>;
+/**
+ * Meta probe with debug_token. The Page/user token is judged by `data` (is_valid, data.error).
+ * A top-level `error` is about the request or the app token, never proof the Page token is dead,
+ * so it is `transient` or `config`, not `auth`.
+ */
+declare function probeMetaToken(opts: ProbeCommon & {
+    accessToken: string;
+    appKey?: SocialAppKey;
+    /** Explicit app (wins over appKey). */
+    app?: {
+        appId: string;
+        appSecret: string;
+    };
+    env?: NodeJS.ProcessEnv;
+    /** facebook or instagram (label only). Default facebook. */
+    network?: string;
+    graphVersion?: string;
+}): Promise<TokenProbeResult>;
+/**
+ * Old Meta check shape (Pavilion, AF, BR token-health code). Now built on probeMetaToken: a
+ * transient Meta error is `degraded` (stays connected), never `error`.
+ */
+declare function checkMetaPageToken(opts: {
+    appKey: SocialAppKey;
+    accessToken: string;
+    fetch?: typeof fetch;
+    env?: NodeJS.ProcessEnv;
+    now?: number;
+}): Promise<TokenHealthCheckResult>;
+/**
+ * Google probe (YouTube, GBP). With a refresh token and app, a refresh is the probe and the new
+ * tokens come back in `tokens` (save them). invalid_grant is `auth` and keeps Google's
+ * error_description and error_subtype (redacted). invalid_client / unauthorized_client are this
+ * deploy's app problem (`config`). Without a refresh token, tokeninfo checks the access token.
+ */
+declare function probeGoogleToken(opts: ProbeCommon & {
+    network?: 'youtube' | 'google_business';
+    refreshToken?: string;
+    accessToken?: string;
+    app?: {
+        clientId: string;
+        clientSecret: string;
+    };
+}): Promise<TokenProbeResult>;
+declare function probeTikTokToken(opts: ProbeCommon & {
+    accessToken: string;
+}): Promise<TokenProbeResult>;
+type SocialProbeInput = ProbeCommon & {
+    network: string;
+    accessToken?: string;
+    refreshToken?: string;
+    appKey?: SocialAppKey;
+    env?: NodeJS.ProcessEnv;
+    /** Google OAuth client (YouTube / GBP refresh). */
+    googleApp?: {
+        clientId: string;
+        clientSecret: string;
+    };
+    /** Meta app (wins over appKey). */
+    metaApp?: {
+        appId: string;
+        appSecret: string;
+    };
+    /** LinkedIn token type. Default 'org' when the row posts as a company Page. */
+    linkedinKind?: 'member' | 'org';
+};
+/** Probe one account by network. Unknown networks are `unknown` (never auth). */
+declare function probeSocialToken(input: SocialProbeInput): Promise<TokenProbeResult>;
+/** Health for a probe result. Google access tokens are 1 hour by design, so an ok Google probe is ok. */
+declare function probeHealth(probe: TokenProbeResult, now?: number): TokenHealth;
+type AccountHealthState = {
+    status?: string | null;
+    health?: string | null;
+};
+/** Update for the account row after a probe. Maps onto last_error / last_error_at / last_ok_at / last_error_http. */
+type AccountHealthPatch = {
+    /** 'connected' or 'error'. A transient result never changes the status. */
+    status: string;
+    health: TokenHealth;
+    /** Set on a failure. On ok, null means leave last_error as it was (history). */
+    lastError: string | null;
+    lastErrorAt: string | null;
+    lastErrorHttp: number | null;
+    /** Set on ok. */
+    lastOkAt: string | null;
+    /** True when an ok probe brought back a row that was marked error/revoked/degraded. */
+    recovered: boolean;
+    /** True when this probe newly marked the row revoked. */
+    newlyRevoked: boolean;
+    outcome: TokenProbeOutcome;
+};
+/**
+ * Apply a probe result to the stored row (pure).
+ * - ok: status connected (restores a row wrongly marked error), last_ok_at now.
+ * - auth: status error, health revoked, last_error + time + http.
+ * - transient / unknown / config: status unchanged, health degraded (a row already in error keeps
+ *   its health), last_error + time + http. Re-checked next run.
+ */
+declare function applyProbeResult(prev: AccountHealthState, probe: TokenProbeResult, now?: number): AccountHealthPatch;
+
+/**
+ * PLAT-529 (PLAT-528 item 1): one structured JSON log line for every social connect,
+ * token-health check and publish attempt, so a failure can be rebuilt from Vercel logs.
+ *
+ * Never logs a token or secret. Provider bodies are cut to 300 characters and scrubbed of
+ * anything token-like (access/refresh tokens, Bearer values, appsecret_proof, OAuth codes,
+ * client secrets, Meta/Google/LinkedIn token shapes, JWTs). Emails are kept: they tell Staff
+ * which login connected and are not credentials. Failures go to console.error, everything else
+ * to console.info.
+ */
+type SocialLogEvent = 'connect' | 'token_health' | 'publish';
+type SocialLogOutcome = 'ok' | 'failed' | 'auth' | 'transient' | 'degraded' | 'revoked' | 'recovered' | 'skipped';
+type SocialLogEntry = {
+    event: SocialLogEvent;
+    /** Brand or product id: businessrocket, pavilion, auraflux, hskrg (Rob Referrals). */
+    brand: string;
+    /** facebook, instagram, linkedin, youtube, google_business, tiktok. */
+    network: string;
+    workspace?: string;
+    accountLabel?: string;
+    /** LinkedIn org/member urn. */
+    accountUrn?: string;
+    /** Meta Page id, IG user id, YouTube channel id. */
+    pageId?: string;
+    httpStatus?: number | null;
+    /** Provider error code (Meta 190, LinkedIn serviceErrorCode, Google invalid_grant, TikTok code). */
+    providerCode?: string | number | null;
+    /** Raw provider answer. Redacted and cut to 300 characters before it is logged. */
+    providerBody?: unknown;
+    postId?: string;
+    attempt?: number;
+    outcome: SocialLogOutcome;
+    /** Short plain-language note (redacted like providerBody). */
+    message?: string;
+};
+/** The exact JSON object written to the log. Every string field is redacted. */
+type SocialLogLine = Omit<SocialLogEntry, 'providerBody' | 'providerCode'> & {
+    tag: 'social.event';
+    at: string;
+    providerCode?: string | null;
+    providerBody?: string;
+};
+declare const SOCIAL_LOG_BODY_MAX = 300;
+/** True for outcomes that log at error level. */
+declare function isSocialLogFailure(outcome: SocialLogOutcome): boolean;
+/**
+ * Remove anything token-like from free text. Exact `secrets` (the tokens the caller holds) are
+ * replaced first, so even an unusual token shape never reaches the log.
+ */
+declare function redactSecrets(text: string, secrets?: readonly (string | null | undefined)[]): string;
+/** Provider body as text: JSON-stringified when it is an object, then redacted and cut to 300 chars. */
+declare function redactProviderBody(body: unknown, secrets?: readonly (string | null | undefined)[], max?: number): string;
+/** Build the log object (pure). `secrets` are scrubbed from every string field. */
+declare function socialLogLine(entry: SocialLogEntry, opts?: {
+    secrets?: readonly (string | null | undefined)[];
+    now?: number;
+}): SocialLogLine;
+type SocialLogSink = {
+    info: (line: string) => void;
+    error: (line: string) => void;
+};
+/**
+ * Write one JSON line: console.error for failures, console.info otherwise. Never throws.
+ * Returns the object that was logged (for tests and for storing next to the row).
+ */
+declare function logSocialEvent(entry: SocialLogEntry, opts?: {
+    secrets?: readonly (string | null | undefined)[];
+    sink?: SocialLogSink;
+    now?: number;
+}): SocialLogLine;
+
+/** The four PLAT-529 columns on every social account table, in camelCase. */
+type SocialAccountHealthColumns = {
+    /** Last failure text (redacted, no tokens). */
+    lastError: string | null;
+    /** ISO time of the last failure. */
+    lastErrorAt: string | null;
+    /** ISO time of the last passing probe, refresh, connect or publish. */
+    lastOkAt: string | null;
+    /** HTTP status of the last failure, when there was one. */
+    lastErrorHttp: number | null;
+};
+/**
+ * Migration template for the four columns plus the alert dedupe table. Brands copy the output
+ * into a migration file and Rob applies it. Idempotent. Never run from an agent session.
+ * `table` is the brand's account table (social_integrations, pavilion_social_accounts,
+ * af_social_accounts, staff_social_accounts, ...).
+ */
+declare function socialAccountHealthMigrationSql(table: string, opts?: {
+    alertsTable?: string;
+}): string;
+/** `expiring` (PLAT-527): a reconnect reminder record, never a failure. */
+type SocialFailureClass = 'auth' | 'transient' | 'publish' | 'wrong_page' | 'not_pinned' | 'expiring';
+/** `skipped`: out of scope for this workspace (Rob Referrals LinkedIn is Rob's personal profile, not an org). */
+type SocialAllowlistState = 'ok' | 'mismatch' | 'not_set' | 'not_connected' | 'skipped';
+/** One brand + network connection, as a brand reports it (Fleet slice `socialConnections`). */
+type SocialConnectionStatus = {
+    /** Brand label, e.g. "Business Rocket". */
+    brand: string;
+    /** Brand/org id, e.g. businessrocket, fcw. */
+    brandId?: string;
+    network: string;
+    workspaceId?: string;
+    accountLabel?: string;
+    /** Meta Page id or LinkedIn org urn the row publishes to. */
+    accountRef?: string;
+    connected: boolean;
+    status?: string | null;
+    health?: string | null;
+    /** Open failure class, when one is open. */
+    failingClass?: SocialFailureClass | null;
+    /** first_failed_at of the open alert. */
+    failingSince?: string | null;
+    lastError?: string | null;
+    lastErrorAt?: string | null;
+    lastOkAt?: string | null;
+    lastErrorHttp?: number | null;
+    allowlist?: {
+        state: SocialAllowlistState;
+        expected?: string[];
+        actual?: string;
+    } | null;
+    /** PLAT-527 / PLAT-546 #4: open reconnect reminder deadline (ISO), LinkedIn / TikTok / Meta. */
+    reconnectBy?: string | null;
+    /** One-click Reconnect link for the reminder. */
+    reconnectUrl?: string | null;
+};
+/** True when this connection should alert / show as failing. Degraded (transient) is not failing. */
+declare function socialConnectionFailing(c: SocialConnectionStatus): boolean;
+/** Tolerant parse of a slice's `socialConnections` array. Drops anything malformed. */
+declare function parseSocialConnections(raw: unknown): SocialConnectionStatus[];
+/** Dedupe key: brand:network:class, normalized (lowercase, no spaces). */
+declare function socialAlertKey(brand: string, network: string, cls: SocialFailureClass): string;
+type SocialAlertRecord = {
+    key: string;
+    brand: string;
+    network: string;
+    class: SocialFailureClass;
+    workspaceId?: string;
+    accountLabel?: string;
+    firstFailedAt: string;
+    lastFailedAt: string;
+    lastError: string;
+    failures: number;
+};
+/** Where a brand keeps open alerts (a table from socialAccountHealthMigrationSql, or memory in tests). */
+type SocialAlertStore = {
+    get: (key: string) => Promise<SocialAlertRecord | null>;
+    put: (rec: SocialAlertRecord) => Promise<void>;
+    remove: (key: string) => Promise<void>;
+    list?: () => Promise<SocialAlertRecord[]>;
+};
+declare function memorySocialAlertStore(seed?: SocialAlertRecord[]): SocialAlertStore & {
+    rows: Map<string, SocialAlertRecord>;
+};
+type SqlQuery$2 = (text: string, params?: unknown[]) => Promise<{
+    rows: Array<Record<string, unknown>>;
+}>;
+/** SocialAlertStore on the brand's own Postgres (table from socialAccountHealthMigrationSql). */
+declare function sqlSocialAlertStore(query: SqlQuery$2, table?: string): SocialAlertStore;
+type SocialAlertSend = (alert: {
+    key: string;
+    title: string;
+    body: string;
+    record: SocialAlertRecord;
+}) => void | Promise<void>;
+declare function socialNetworkLabel(network: string): string;
+/**
+ * Record a failure. The first failure for brand:network:class sends one alert; repeats only
+ * bump the stored record (no re-alert) until resolveSocialAlert clears it. Returns whether an
+ * alert was sent. Transient failures are stored but never alert (they retry next run).
+ */
+declare function raiseSocialAlert(input: {
+    store: SocialAlertStore;
+    send: SocialAlertSend;
+    brand: string;
+    network: string;
+    class: SocialFailureClass;
+    message: string;
+    workspaceId?: string;
+    accountLabel?: string;
+    now?: number;
+}): Promise<{
+    alerted: boolean;
+    record: SocialAlertRecord;
+}>;
+/** Clear open alerts for brand:network (all classes, or one) after a passing check. Returns cleared keys. */
+declare function resolveSocialAlert(input: {
+    store: SocialAlertStore;
+    brand: string;
+    network: string;
+    classes?: SocialFailureClass[];
+}): Promise<string[]>;
+/** Structural copy of @hskrg/staff-app StaffNotification (no package dependency). */
+type SocialStaffNotification = {
+    id: string;
+    source: 'social' | 'fleet';
+    brand: string;
+    severity: 'warning' | 'error';
+    title: string;
+    href: string;
+    firstSeen: string | null;
+    resolved: false;
+};
+/**
+ * One Staff notification per failing connection. The id is stable (socialconn:<key>), and the
+ * title holds no timestamps, so a PLAT-492 mute sticks until the error class changes. Feed the
+ * SAME list to the banner, /staff/notifications and the mute API.
+ */
+declare function socialConnectionNotifications(opts: {
+    href: string;
+    connections: readonly SocialConnectionStatus[];
+}): SocialStaffNotification[];
+/**
+ * PLAT-527 / PLAT-546 #4: a Staff notification for a connection with an open reconnect reminder
+ * (`reconnectBy` set by the brand from its reminder records). The id carries the day bucket
+ * (socialconn:<brand>:<network>:expiring:<n>d), so a Mute on the 14-day one does not hide the
+ * 7-day one. The link is the one-click Reconnect URL. Null when nothing is due.
+ */
+declare function reconnectDueNotification(c: SocialConnectionStatus, href: string, now?: number): SocialStaffNotification | null;
+/** Desk banner text for failing connections, e.g. "LinkedIn needs reconnect. Last error Nov 28 3:16 PM ET: ...". */
+declare function socialConnectionsBannerText(connections: readonly SocialConnectionStatus[]): string | null;
+/** "Last error <time ET>: <text>" for Staff Accounts. Null when there is no stored error. */
+declare function lastErrorLine(c: Pick<SocialAccountHealthColumns, 'lastError' | 'lastErrorAt'> & {
+    lastErrorHttp?: number | null;
+}): string | null;
+/** "Last OK <time ET>" for Staff Accounts, or "Last OK: never verified". */
+declare function lastOkLine(c: Pick<SocialAccountHealthColumns, 'lastOkAt'>): string;
+/**
+ * Fleet setup rows (needsSetup on the social / blog blocks) as Staff notifications. Moved here
+ * from Business Rocket so the banner, the page and the mute API share one id scheme
+ * (fleet:<orgId>:<platform>:<permission>).
+ */
+declare function fleetSetupNotifications(orgs: readonly {
+    orgId: string;
+    label: string;
+    social?: {
+        needsSetup?: readonly {
+            platform: string;
+            permission: string;
+            how: string;
+        }[];
+    } | null;
+    blog?: {
+        needsSetup?: readonly {
+            platform: string;
+            permission: string;
+            how: string;
+        }[];
+    } | null;
+}[], href?: string): SocialStaffNotification[];
+/**
+ * A cache that never throws away a slow load. The banner waits at most `timeoutMs`; if the
+ * load is slower, the banner uses the last good value, and the load keeps going and fills the
+ * cache for the next request. (BR's old banner cache dropped the slow result, so the banner and
+ * the mute API never saw Fleet rows that /staff/notifications listed.)
+ */
+declare function createTimedCache<T>(opts: {
+    load: () => Promise<T>;
+    ttlMs: number;
+    timeoutMs: number;
+}): {
+    /** Fresh value, or the last good value when the load is slower than timeoutMs. */
+    get(now?: number): Promise<T | undefined>;
+    /** Wait for the full load (no timeout). For the notifications page and the mute API. */
+    full(now?: number): Promise<T | undefined>;
+    /** Seed from a full build (the notifications page) so the banner matches it. */
+    set(v: T, now?: number): void;
+};
+/**
+ * Find the alert a mute request names. Looks in the fast list first (what the banner used),
+ * then in the full list (what /staff/notifications shows), so Mute works on every listed row.
+ */
+declare function findNotificationForMute<N extends {
+    id: string;
+}>(opts: {
+    id: string;
+    fast: () => Promise<readonly N[]>;
+    full: () => Promise<readonly N[]>;
+}): Promise<N | null>;
+/** "Nov 28 3:16 PM ET". */
+declare function formatEt(iso: string | null | undefined): string;
+/** "## Social connections" section for the Fleet morning report: one line per brand + network. */
+declare function formatSocialConnectionsSection(connections: readonly SocialConnectionStatus[], opts?: {
+    missing?: string[];
+}): string;
+/**
+ * The daily digest for Rob: only when something is failing (auth, publish, wrong Page). Null on
+ * a clean day, so nothing is sent. Transient-only (degraded) days are not failing.
+ */
+declare function socialConnectionsDigest(connections: readonly SocialConnectionStatus[]): {
+    subject: string;
+    text: string;
+} | null;
+/** Business Rocket Facebook Page (Graph id). */
+declare const BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
+/** Flooring Clearance Warehouse Facebook Page (from BR meta-page-guard / FCW kit). */
+declare const FCW_FACEBOOK_PAGE_ID = "111096942077668";
+/**
+ * Rob supplied these ids on 11/28 (PLAT-529). Never change them by calling a live API from an
+ * agent; confirm with Rob first.
+ */
+declare const PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
+declare const AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
+declare const ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+declare const PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
+declare const AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
+/** Business Rocket LinkedIn org (Rob, 11/28). BR may still pass its PLAT-526 constant as an override. */
+declare const BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
+/**
+ * Workspaces whose LinkedIn is a personal (member) profile, not a company Page, so there is no
+ * org allowlist: the check reports `skipped`, never `mismatch` or `not_set`. Rob Referrals
+ * posts as Rob's own profile (vanity gregoryrobertc).
+ */
+declare const PERSONAL_LINKEDIN_WORKSPACES: ReadonlySet<string>;
+type SocialAllowlist = Record<string, Partial<Record<'facebook' | 'instagram' | 'linkedin' | 'youtube', string[]>>>;
+/** Allowlist by brand workspace id. Empty arrays mean "not set". Brands may pass overrides. */
+declare function defaultSocialAllowlist(overrides?: SocialAllowlist): SocialAllowlist;
+/**
+ * Compare a connected row's Page id / org urn to the allowlist. `not_set` (allowlist empty, for
+ * example the BR LinkedIn urn before PLAT-526 pins it) is a warning, never a mismatch.
+ */
+declare function checkSocialAllowlist(input: {
+    workspaceId: string;
+    network: string;
+    /** Page id or org urn the row publishes to. Empty when not connected. */
+    accountRef?: string | null;
+    allowlist?: SocialAllowlist;
+}): {
+    state: SocialAllowlistState;
+    expected: string[];
+    actual: string;
+};
+/**
+ * Daily allowlist pass over a brand's connected rows. A mismatch raises a `wrong_page` alert
+ * (first time only, same dedupe); a match clears it. Run from an existing daily job.
+ */
+declare function runSocialAllowlistCheck(input: {
+    brand: string;
+    rows: readonly {
+        workspaceId: string;
+        network: string;
+        accountRef?: string | null;
+        accountLabel?: string;
+    }[];
+    allowlist?: SocialAllowlist;
+    store?: SocialAlertStore;
+    send?: SocialAlertSend;
+    now?: number;
+}): Promise<Array<{
+    workspaceId: string;
+    network: string;
+    state: SocialAllowlistState;
+    expected: string[];
+    actual: string;
+    alerted: boolean;
+}>>;
+/**
+ * Everything a brand publish queue needs from one failed network publish: whether it is a
+ * definitive auth failure (PLAT-529 classifier), whether to retry, the http status and provider
+ * code for the log line, and which account rows an auth failure may mark (Instagram never marks
+ * the Facebook row).
+ */
+declare function publishFailureInfo(input: {
+    network: string;
+    error: unknown;
+}): {
+    auth: boolean;
+    transient: boolean;
+    httpStatus: number | null;
+    providerCode: string | null;
+    message: string;
+    markPlatforms: string[];
+};
+
+/**
+ * PLAT-527 item 7: reconnect reminders before a connection dies on a known date.
+ *
+ * - LinkedIn without a refresh token (our app has no programmatic refresh): the 60-day access
+ *   token is the hard limit. Remind 14, 7 and 2 days before it expires.
+ * - LinkedIn with a refresh token: remind 30 and 7 days before the refresh token expires.
+ * - TikTok: the refresh token lasts 180 days (Nov 5, 2026 rules). Remind 14 and 3 days before.
+ *
+ * Reminders run inside the existing token-health jobs (no new cron). Each offset is sent once per
+ * deadline through the PLAT-529 alert store (dedupe on the key), to the brand's Admin desk
+ * Connections log, and shows as a Staff notification with a one-click Reconnect link until the
+ * account is reconnected (a new deadline clears the old reminders). Pure helpers plus the alert
+ * store interface; no tokens anywhere.
+ */
+
+/** Days before the deadline at which a reminder goes out. */
+declare const RECONNECT_REMINDER_OFFSETS: {
+    readonly linkedin: {
+        readonly access: readonly [14, 7, 2];
+        readonly refresh: readonly [30, 7];
+    };
+    readonly tiktok: {
+        readonly refresh: readonly [14, 3];
+    };
+    /** PLAT-546 #4: a Meta token with an expiry date (0 / none = never, no reminder). */
+    readonly meta: {
+        readonly access: readonly [14, 7, 2];
+    };
+};
+type ReconnectBasis = 'access' | 'refresh';
+type ReconnectDeadline = {
+    network: string;
+    /** ISO time the connection stops working unless someone reconnects. */
+    by: string;
+    basis: ReconnectBasis;
+    /** Offsets (days) that apply to this deadline. */
+    offsets: readonly number[];
+};
+/**
+ * The date a LinkedIn or TikTok connection must be reconnected by, or null when there is no
+ * hard date (Google, Meta, or an unknown expiry).
+ */
+declare function reconnectDeadline(input: {
+    network: string;
+    /** Access token expiry (ISO or epoch ms). */
+    accessExpiresAt?: unknown;
+    /** Refresh token expiry (ISO or epoch ms). */
+    refreshExpiresAt?: unknown;
+    hasRefreshToken?: boolean;
+}): ReconnectDeadline | null;
+/** Whole days left before the deadline (rounded up), or a negative number once it has passed. */
+declare function daysLeft(by: string, now?: number): number;
+/**
+ * The reminder offset due now: the smallest offset the deadline is inside of. 20 days left with
+ * offsets [30, 7] is 30; 6 days left is 7. Null when no offset is reached yet, or the deadline
+ * has passed (then the probe and the auth alert take over).
+ */
+declare function reconnectReminderDue(deadline: ReconnectDeadline, now?: number): number | null;
+/** "Jan 19, 2027" in ET. */
+declare function formatDateEt(v: string): string;
+/** "Reconnect by Jan 19, 2027" for Staff Accounts. */
+declare function reconnectByLine(deadline: Pick<ReconnectDeadline, 'by'> | null | undefined): string | null;
+/** The alert-store network for reminder records (kept apart from real failure alerts). */
+declare function reminderNetwork(network: string): string;
+/** Dedupe key: one per brand + network + deadline day + offset. */
+declare function reconnectReminderKey(brand: string, network: string, deadline: Pick<ReconnectDeadline, 'by'>, offsetDays: number): string;
+/** Parse a reminder key back (null for any other alert key). */
+declare function parseReconnectReminderKey(key: string): {
+    base: string;
+    day: string;
+    offsetDays: number;
+} | null;
+declare function reconnectReminderText(input: {
+    brand: string;
+    network: string;
+    deadline: ReconnectDeadline;
+    accountLabel?: string;
+    now?: number;
+}): string;
+type ReconnectReminderSend = (reminder: {
+    key: string;
+    title: string;
+    body: string;
+    reconnectUrl: string;
+    offsetDays: number;
+    deadline: ReconnectDeadline;
+    record: SocialAlertRecord;
+}) => void | Promise<void>;
+/**
+ * Run the reminder for one account: clears this network's reminders for an older deadline (a
+ * reconnect moved it), then sends the due offset once. Returns whether a reminder was sent.
+ */
+declare function syncReconnectReminder(input: {
+    store: SocialAlertStore;
+    send: ReconnectReminderSend;
+    brand: string;
+    network: string;
+    deadline: ReconnectDeadline | null;
+    reconnectUrl: string;
+    workspaceId?: string;
+    accountLabel?: string;
+    now?: number;
+}): Promise<{
+    sent: boolean;
+    offsetDays: number | null;
+    key: string | null;
+    cleared: string[];
+}>;
+/**
+ * Remove this brand + network's reminder records (all, or all but the ones for `keepDay`).
+ * Call it on a successful connect too, so the Staff notification goes away at once.
+ */
+declare function clearReconnectReminders(input: {
+    store: SocialAlertStore;
+    brand: string;
+    network: string;
+    keepDay?: string;
+}): Promise<string[]>;
+/**
+ * Staff notifications for open reminders (from the alert store's list), one per brand + network
+ * (the newest offset), with a stable id per offset so a Mute on the 14-day reminder does not hide
+ * the 7-day one. `href` gives the one-click Reconnect link. Past deadlines are dropped.
+ */
+declare function reconnectReminderNotifications(opts: {
+    records: readonly SocialAlertRecord[];
+    href: (r: {
+        brand: string;
+        network: string;
+        workspaceId?: string;
+    }) => string;
+    now?: number;
+}): SocialStaffNotification[];
+/** The Admin desk Connections log entry for a sent reminder (desk 'connections'). */
+declare function reconnectReminderDeskEvent(input: {
+    brand: string;
+    network: string;
+    workspaceId: string;
+    deadline: ReconnectDeadline;
+    offsetDays: number;
+    reconnectUrl: string;
+    accountLabel?: string;
+    now?: number;
+}): DeskLogInput;
+/**
+ * The open reminder's deadline for brand + network (ISO, noon UTC of the deadline day), from the
+ * alert store's records. Brands put it on SocialConnectionStatus.reconnectBy for the Fleet report.
+ */
+declare function reconnectByFromRecords(records: readonly SocialAlertRecord[], brand: string, network: string): string | null;
+
+/**
+ * Shared token-health pass for brand crons (every 6 hours).
+ * Brands supply list/update/refresh hooks; this module never reads brand DBs directly.
+ *
+ * PLAT-529: every row gets a real probe (token-probe.ts) when the brand passes the token, a
+ * transient failure never marks a row error (health 'degraded', retried next run), a definitive
+ * auth failure marks it revoked, and a passing probe restores a row that was marked error.
+ * Brands should list `error` rows too (not only `connected`), so a stale failure can recover.
+ * Every check writes one structured log line (social-log.ts) with no token in it.
+ */
+
+type TokenHealthRefreshResult = {
+    expiresAt: string | null;
+    error?: string;
+    /** HTTP status of the failed refresh, when known. */
+    httpStatus?: number | null;
+    /** SocialPublishError code of the failed refresh ('auth', 'transient', ...). */
+    code?: string | null;
+    /** True when a refresh really happened (the provider answered with a new token). */
+    refreshed?: boolean;
+    /** The new access token, so the follow-up probe tests the fresh token. Never logged. */
+    accessToken?: string;
+    /** PLAT-527: the rotated refresh token, so it is scrubbed from the log line too. Never logged. */
+    refreshToken?: string;
+    /** PLAT-527: refresh-token expiry after the refresh (TikTok / LinkedIn), for reminders. */
+    refreshExpiresAt?: string | null;
+};
+type TokenHealthAccountRow = {
+    id: string;
+    workspaceId: string;
+    channel: string;
+    appKey: string;
+    /** Decrypted page/user access token (probe input). Never logged. */
+    accessToken?: string;
+    /** Decrypted refresh token (Google probe). Never logged. */
+    refreshToken?: string;
+    /** Current expires_at ISO, if known. */
+    expiresAt?: string | null;
+    /** PLAT-527: refresh-token expiry ISO (TikTok refresh_expires_in, LinkedIn refresh_token_expires_in). */
+    refreshExpiresAt?: string | null;
+    /** Stored status ('connected' | 'error'). Lets a passing probe report a recovery. */
+    status?: string | null;
+    /** Stored health. */
+    health?: string | null;
+    /** For log lines and alerts. */
+    accountLabel?: string;
+    /** LinkedIn urn or Meta Page id (log lines and allowlist check). */
+    accountRef?: string;
+    /** LinkedIn token type. Default 'org'. */
+    linkedinKind?: 'member' | 'org';
+    /** Refresh callback for Google / TikTok / LinkedIn. Returns new expiry ISO or null. */
+    refreshIfNeeded?: () => Promise<TokenHealthRefreshResult>;
+    /** Custom probe (wins over the built-in one). */
+    probe?: () => Promise<TokenProbeResult>;
+};
+type TokenHealthUpdate = {
+    id: string;
+    health: TokenHealth;
+    expiresAt: string | null;
+    /** '' on ok (old callers clear or keep meta.lastError on ''). */
+    lastError: string;
+    /** PLAT-529 columns. A transient result keeps the stored status. */
+    status?: string;
+    lastErrorAt?: string | null;
+    lastErrorHttp?: number | null;
+    lastOkAt?: string | null;
+    outcome?: TokenProbeOutcome;
+    recovered?: boolean;
+};
+type TokenHealthCronDeps = {
+    product: BrandSocialProduct;
+    listAccounts: () => Promise<TokenHealthAccountRow[]>;
+    updateHealth: (input: TokenHealthUpdate) => Promise<void>;
+    /** Called after each row is updated (alerts, Fleet). Errors are swallowed. */
+    onResult?: (row: TokenHealthAccountRow, patch: AccountHealthPatch, probe: TokenProbeResult) => void | Promise<void>;
+    fetch?: typeof fetch;
+    now?: () => number;
+    /** Only refresh tokens that expire within this window (default 24h). */
+    refreshWithinMs?: number;
+    env?: NodeJS.ProcessEnv;
+    /** Log sink (tests). Default console. */
+    logSink?: SocialLogSink;
+    /** PLAT-527 item 5: rows checked at once (default 3) with a random 0..jitterMs start delay (default 400). */
+    concurrency?: number;
+    jitterMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    random?: () => number;
+    /**
+     * PLAT-527 item 7: reconnect reminders (LinkedIn 14/7/2 days before access expiry with no
+     * refresh token, or 30/7 before refresh expiry; TikTok 14/3 before refresh expiry), run in the
+     * same job. Deduped per offset in the PLAT-529 alert store.
+     */
+    reminders?: {
+        store: SocialAlertStore | null;
+        send: ReconnectReminderSend;
+        /** Brand label for the alert key and text (e.g. "Business Rocket"). */
+        brand: (row: TokenHealthAccountRow) => string;
+        /** One-click Reconnect link for the row. */
+        reconnectUrl: (row: TokenHealthAccountRow) => string;
+    };
+};
+type TokenHealthCronSummary = {
+    checked: number;
+    refreshed: number;
+    revoked: number;
+    /** Rows that could not be verified this run (degraded). Kept for old callers. */
+    errors: number;
+    degraded: number;
+    recovered: number;
+    ok: number;
+    /** Reconnect reminders sent this run. */
+    reminders: number;
+};
+/** A failed refresh hook as a probe result. invalid_grant (Google's documented code) is auth. */
+declare function refreshFailureProbe(network: string, r: TokenHealthRefreshResult): TokenProbeResult;
+/** Run one token-health pass. Safe to call from Vercel / Render cron handlers. */
+declare function runTokenHealthCron(deps: TokenHealthCronDeps): Promise<TokenHealthCronSummary>;
+
+/**
+ * Buffer account model. Caps below are from Buffer's pricing page, API limits
+ * guide, and channel-connection article, read 2026-11-22. Cutover defaults off.
+ */
+declare const BUFFER_FREE_CHANNEL_CAP = 3;
+declare const BUFFER_FREE_QUEUE_CAP = 10;
+declare const BUFFER_FREE_USER_CAP = 1;
+declare const BUFFER_FREE_LIFETIME_PER_NETWORK = 8;
+/** Limits guide: 600 requests per day on Free. Pricing page also says 1,000 per channel up to 3,000. The poll uses the tighter daily number. */
+declare const BUFFER_FREE_DAILY_REQUESTS = 600;
+declare const BUFFER_FREE_15_MIN_REQUESTS = 150;
+declare const BUFFER_POLL_INTERVAL_MS: number;
+declare const BUFFER_POLL_STATUSES: readonly ["scheduled", "sent", "error"];
+declare const BUFFER_MAX_SEND_ATTEMPTS = 4;
+declare const BUFFER_RETRY_BASE_MS: number;
+type BufferOwner = 'businessrocket' | 'pavilion' | 'auraflux';
+type BufferChannelKind = 'tiktok' | 'google_business';
+type BufferHandoffState = 'pending_handoff' | 'queued' | 'published' | 'failed';
+type BufferChannelSlot = {
+    workspaceId: string;
+    channel: BufferChannelKind;
+    label: string;
+};
+type BufferAccountPlan = {
+    owner: BufferOwner;
+    login: string;
+    channels: BufferChannelSlot[];
+};
+/** Three Free logins. Business Rocket is at the 3-channel ceiling. */
+declare const BUFFER_ACCOUNTS: BufferAccountPlan[];
+declare function bufferAccount(owner: BufferOwner): BufferAccountPlan;
+/** Staff workspace ids and the short names already used in brand code. */
+declare function normalizeBufferWorkspace(workspaceId: string): string;
+declare function bufferCutoverKey(workspaceId: string, channel: string): string;
+declare function bufferSlot(workspaceId: string, channel: string): BufferChannelSlot | null;
+declare function bufferOwnerForWorkspace(workspaceId: string, channel: string): BufferOwner | null;
+/** Brand Staff that owns the login. CFJC and Rob Referrals never manage the login. */
+declare function canManageBufferConnection(viewerWorkspace: string, owner: BufferOwner): boolean;
+/**
+ * CFJC / Rob Referrals see only their own mapped channel.
+ * The owning brand sees every channel on its login.
+ */
+declare function visibleBufferChannels(owner: BufferOwner, viewerWorkspace: string): BufferChannelSlot[];
+declare function assertBufferAccountsFitFree(): void;
+type BufferCutoverFlags = Record<string, boolean>;
+/** Missing flags are off. Native adapters and by-hand posting stay until a key is set true. */
+declare function bufferCutoverOn(flags: BufferCutoverFlags | undefined, workspaceId: string, channel: string): boolean;
+declare function bufferPollRequestsPerDay(logins?: number): number;
+declare function bufferHandoffLabel(state: BufferHandoffState | undefined): string | null;
+declare function bufferFleetCounts(states: Array<BufferHandoffState | undefined>): {
+    pendingHandoff: number;
+    queued: number;
+    published: number;
+    failed: number;
+};
+declare function bufferFleetReportLines(counts: {
+    pendingHandoff: number;
+    queued: number;
+    published: number;
+    failed: number;
+}): string[];
+declare function bufferRollback(): {
+    steps: string[];
+    cutover: BufferCutoverFlags;
+};
+declare function bufferConnectionSteps(): string[];
+/**
+ * PLAT-546 item 7: true when Buffer owns this workspace's channel (it is in a Buffer slot), so a
+ * leftover direct TikTok or Google Business Profile row publishes nothing. Staff Accounts shows
+ * only the Buffer connection for it, and the token-health cron skips the direct row (no probe, no
+ * reconnect alert). `alwaysBuffer` lists channels a brand sends only through Buffer for every
+ * workspace (Business Rocket BUFFER_ONLY_NETWORKS). Pure: no Buffer API call.
+ */
+declare function bufferOwnsChannel(workspaceId: string, channel: string, opts?: {
+    alwaysBuffer?: Iterable<string>;
+}): boolean;
+/** Rows whose direct connection Buffer owns are dropped (token-health lists, Fleet, banners). */
+declare function withoutBufferOwnedRows<T>(rows: readonly T[], keyOf: (row: T) => {
+    workspaceId: string;
+    channel: string;
+}, opts?: {
+    alwaysBuffer?: Iterable<string>;
+}): T[];
+
+type BufferChannelMapping = {
+    workspaceId: string;
+    channel: BufferChannelKind;
+    bufferChannelId: string;
+};
+type BufferKeySource = 'db' | 'env';
+/** Env names on the project that runs the login. Never log the values. */
+declare const BUFFER_ENV_KEYS: Record<BufferOwner, string>;
+type BufferConnectionPublic = {
+    owner: BufferOwner;
+    organizationId: string;
+    connected: boolean;
+    /** Where the usable key comes from. Absent when no key is available. */
+    keySource?: BufferKeySource;
+    /** ISO time of the last successful read-only Buffer call (health check), if any. */
+    lastOkAt?: string;
+    channels: Array<BufferChannelMapping & {
+        label: string;
+        cutover: boolean;
+        switchedBy?: string;
+        switchedAt?: string;
+    }>;
+};
+type BufferSecretVault = {
+    put(owner: BufferOwner, secretEnc: string): Promise<void>;
+    get(owner: BufferOwner): Promise<string | null>;
+};
+/** Install once per brand DB. secret_enc is never listed in public selects. */
+declare const BUFFER_CONNECTIONS_SCHEMA_SQL = "\ncreate table if not exists buffer_connections (\n  owner text primary key,\n  organization_id text not null default '',\n  secret_enc text not null default '',\n  channels jsonb not null default '[]'::jsonb,\n  updated_at timestamptz not null default now()\n);\n";
+/** Public read never selects the secret column. Upsert binds it as $3. */
+declare const BUFFER_CONNECTION_ADD_LAST_OK_SQL = "alter table buffer_connections add column if not exists last_ok_at timestamptz";
+declare const BUFFER_CONNECTION_PUBLIC_SQL = "select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '') as connected from buffer_connections";
+declare const BUFFER_CONNECTION_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, secret_enc, channels, updated_at) values ($1, $2, $3, $4::jsonb, now()) on conflict (owner) do update set organization_id = excluded.organization_id, secret_enc = excluded.secret_enc, channels = excluded.channels, updated_at = now()";
+declare const BUFFER_CONNECTION_SECRET_SQL = "select secret_enc from buffer_connections where owner = $1 limit 1";
+type SqlQuery$1 = (text: string, params?: unknown[]) => Promise<{
+    rows: Array<Record<string, unknown>>;
+}>;
+declare function parseBufferConnectionPublic(row: Record<string, unknown> | null | undefined): BufferConnectionPublic | null;
+/** Ensures the vault table exists, then returns the public row (no secret). */
+declare function ensureBufferConnectionsTable(query: SqlQuery$1): Promise<void>;
+/** Records a successful read-only Buffer call. Touches nothing else. */
+declare function markBufferLastOk(query: SqlQuery$1, owner: BufferOwner, nowIso: string): Promise<void>;
+/**
+ * Plain-language problems for one login. Used by Staff Accounts and the health check.
+ * A flag that is ON with no stored key is the headline warning: posts would fail or skip.
+ */
+declare function bufferWarnings(view: BufferConnectionPublic | null, owner: BufferOwner): string[];
+/**
+ * Reads the env key for a login. Logs which variable is missing (name only, never a value)
+ * and returns null. Pass `strict` to throw instead so a deploy fails loudly.
+ */
+declare function readBufferEnvKey(owner: BufferOwner, envKeyName: string, env?: Record<string, string | undefined>, opts?: {
+    strict?: boolean;
+    log?: (msg: string) => void;
+}): string | null;
+/** Returns the env key when set. Never logs a value. Missing is silent. */
+declare function peekBufferEnvKey(owner: BufferOwner, env?: Record<string, string | undefined>): string | null;
+/**
+ * DB row wins. If no stored key, fall back to BUFFER_API_KEY_<OWNER> on this process.
+ * A Staff save still overrides the env key. Never log the value.
+ */
+declare function applyBufferEnvKeyFallback(view: BufferConnectionPublic | null, owner: BufferOwner, env?: Record<string, string | undefined>): BufferConnectionPublic | null;
+declare function loadBufferConnectionPublicWithEnv(query: SqlQuery$1, owner: BufferOwner, env?: Record<string, string | undefined>): Promise<BufferConnectionPublic | null>;
+/**
+ * Resolve the API key for one login: decrypt the DB row when present, otherwise
+ * use the env var. Saving in Staff writes the DB row, so that key wins.
+ * Never log the returned value.
+ */
+declare function resolveBufferApiKey(input: {
+    query: SqlQuery$1;
+    owner: BufferOwner;
+    decrypt: (secretEnc: string) => string;
+    env?: Record<string, string | undefined>;
+}): Promise<{
+    apiKey: string;
+    source: BufferKeySource;
+} | {
+    apiKey: null;
+    source: null;
+}>;
+declare function loadBufferConnectionPublic(query: SqlQuery$1, owner: BufferOwner): Promise<BufferConnectionPublic | null>;
+/**
+ * Cutover flags that survive a re-save. A channel keeps its flag only when the same Buffer channel
+ * id is mapped again; a new or changed mapping starts off. Re-saving a login (for example to add
+ * the Rob Referrals TikTok slot) used to reset every flag on that login to off.
+ */
+declare function preservedBufferCutover(query: SqlQuery$1, owner: BufferOwner): Promise<(workspaceId: string, channel: string, bufferChannelId: string) => boolean>;
+/**
+ * Encrypts the Buffer API key into secret_enc and stores channel maps. Flags on an unchanged
+ * mapping are kept; new or changed mappings start with cutover off.
+ * Never returns the plaintext key or secret_enc.
+ */
+declare function saveBufferConnectionVault(input: {
+    query: SqlQuery$1;
+    encrypt: (plain: string) => string;
+    viewerWorkspace: string;
+    owner: BufferOwner;
+    organizationId: string;
+    apiKey: string;
+    channels: BufferChannelMapping[];
+}): Promise<{
+    ok: true;
+    publicView: BufferConnectionPublic;
+    note: string;
+} | {
+    ok: false;
+    error: string;
+}>;
+/**
+ * Server sync only. Stores the env key and the discovered channel ids.
+ * Flags on unchanged channel ids are kept; new ids start off. The plaintext key is not returned.
+ */
+declare function storeBufferMapFromEnv(input: {
+    query: SqlQuery$1;
+    encrypt: (plain: string) => string;
+    owner: BufferOwner;
+    organizationId: string;
+    apiKey: string;
+    channels: BufferChannelMapping[];
+}): Promise<{
+    ok: true;
+} | {
+    ok: false;
+    error: string;
+}>;
+/** Server-only. Decrypts secret_enc for Buffer API calls. Never log the result. */
+declare function loadBufferSecretEnc(query: SqlQuery$1, owner: BufferOwner): Promise<string | null>;
+declare function planBufferConnectionSave(input: {
+    viewerWorkspace: string;
+    owner: BufferOwner;
+    organizationId: string;
+    apiKey: string;
+    channels: BufferChannelMapping[];
+    cutover?: Record<string, boolean>;
+}): {
+    ok: true;
+    publicView: BufferConnectionPublic;
+    secret: string;
+} | {
+    ok: false;
+    error: string;
+};
+declare function bufferConnectionForViewer(view: BufferConnectionPublic, viewerWorkspace: string): BufferConnectionPublic;
+declare function publicViewHasSecret(view: unknown, secret: string): boolean;
+/**
+ * Turn cutover on or off for mapped channels on one login.
+ * Does not touch secret_enc. Unknown keys are ignored.
+ */
+declare function setBufferCutoverFlags(input: {
+    query: SqlQuery$1;
+    owner: BufferOwner;
+    cutover: Record<string, boolean>;
+    /** Who switched it. Recorded with the time on each channel that changes. */
+    actor?: string;
+    nowIso?: string;
+}): Promise<{
+    ok: true;
+    publicView: BufferConnectionPublic;
+} | {
+    ok: false;
+    error: string;
+}>;
+
+type BufferQueuePost = {
+    id: string;
+    workspaceId: string;
+    channel: BufferChannelKind;
+    scheduledAt: string;
+    approvedBy: string;
+    qaPassed: boolean;
+    handoff: BufferHandoffState;
+    bufferPostId?: string;
+    mediaUrl: string;
+    mediaKind: 'image' | 'video';
+    text: string;
+    attempts: number;
+    lastAttemptAt?: string;
+    retryable: boolean;
+    inFlight: boolean;
+};
+declare function bufferMediaProblem(post: Pick<BufferQueuePost, 'channel' | 'mediaUrl' | 'mediaKind'>): string | null;
+declare function bufferRetryDelayMs(attempts: number): number;
+/**
+ * Approved posts only, soonest first, at most 10 waiting (queued) per channel.
+ * A post that already has a Buffer id is never selected again.
+ */
+declare function selectBufferSends(posts: BufferQueuePost[], flags: BufferCutoverFlags, nowIso: string): BufferQueuePost[];
+declare function claimBufferSend(post: BufferQueuePost): {
+    ok: true;
+    post: BufferQueuePost;
+} | {
+    ok: false;
+    reason: 'duplicate' | 'in_flight';
+};
+declare function applyBufferCreateResult(post: BufferQueuePost, result: {
+    ok: true;
+    id: string;
+} | {
+    ok: false;
+    error: string;
+    retryable: boolean;
+}, nowIso: string): BufferQueuePost;
+/** Notify Me is a failed handoff. Buffer did not take the post for automatic publish. */
+declare function classifyBufferRemote(remote: {
+    status?: string;
+    schedulingType?: string;
+    error?: string;
+}): {
+    handoff: BufferHandoffState;
+    error: string;
+    notifyMe: boolean;
+};
+declare function applyBufferPollStatus(post: BufferQueuePost, remoteStatus: string): BufferQueuePost;
+declare function applyBufferPollNodes(posts: BufferQueuePost[], nodes: Array<{
+    id: string;
+    status?: string;
+}>): BufferQueuePost[];
+type BufferCreateInput = {
+    text: string;
+    channelId: string;
+    dueAt: string;
+    asset: {
+        image?: {
+            url: string;
+        };
+        video?: {
+            url: string;
+        };
+    };
+    /** Buffer PostTypeGoogleBusiness: event | offer | whats_new */
+    metadata?: {
+        google: {
+            type: 'whats_new';
+        };
+    };
+};
+declare function buildBufferCreateInput(post: BufferQueuePost, channelId: string, nowIso?: string): {
+    ok: true;
+    input: BufferCreateInput;
+} | {
+    ok: false;
+    error: string;
+};
+/** What the BR pilot would send if those two flags were on. Does not call Buffer. */
+declare function bufferPilotPreview(posts: BufferQueuePost[], nowIso: string): {
+    tiktok: BufferQueuePost[];
+    google_business: BufferQueuePost[];
+    pastDueHeld: BufferQueuePost[];
+};
+declare function bufferQueueRoom(posts: BufferQueuePost[], workspaceId: string, channel: BufferChannelKind): number;
+declare function bufferWorkspaceChannel(workspaceId: string, channel: string): string;
+
+declare const BUFFER_API_URL = "https://api.buffer.com";
+type BufferFetch = (url: string, init: {
+    method: string;
+    headers: Record<string, string>;
+    body: string;
+}) => Promise<{
+    status: number;
+    headers?: {
+        get(name: string): string | null;
+    };
+    json(): Promise<unknown>;
+    text(): Promise<string>;
+}>;
+declare function redactBufferSecret(text: string, secret: string): string;
+declare function bufferListOrganizations(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+}): Promise<{
+    ok: true;
+    organizations: Array<{
+        id: string;
+        name: string;
+    }>;
+} | {
+    ok: false;
+    error: string;
+}>;
+declare function bufferListChannels(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    organizationId: string;
+}): Promise<{
+    ok: true;
+    channels: Array<{
+        id: string;
+        name: string;
+        displayName: string;
+        service: string;
+    }>;
+} | {
+    ok: false;
+    error: string;
+}>;
+type BufferRemotePost = {
+    id: string;
+    status: string;
+    schedulingType: string;
+    error: string;
+};
+declare function bufferReadPost(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    organizationId: string;
+    id: string;
+}): Promise<{
+    ok: true;
+    post: BufferRemotePost;
+} | {
+    ok: false;
+    error: string;
+    retryable: boolean;
+}>;
+declare function bufferCreatePost(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    input: BufferCreateInput;
+}): Promise<{
+    ok: true;
+    id: string;
+} | {
+    ok: false;
+    error: string;
+    retryable: boolean;
+    retryAfterMs?: number;
+}>;
+declare function bufferPollVariables(organizationId: string, channelIds: string[], status: (typeof BUFFER_POLL_STATUSES)[number]): {
+    first: number;
+    input: {
+        organizationId: string;
+        filter: {
+            status: ("error" | "scheduled" | "sent")[];
+            channelIds: string[];
+        };
+    };
+};
+declare function bufferPollPlan(connections: Array<{
+    owner: BufferOwner;
+    organizationId: string;
+    channelIds: string[];
+}>): {
+    owner: BufferOwner;
+    query: string;
+    variables: ReturnType<typeof bufferPollVariables>;
+}[];
+declare function bufferPollNodes(payload: unknown): Array<{
+    id: string;
+    status?: string;
+}>;
+declare function bufferRequestHasSecret(body: string, secret: string): boolean;
+
+/**
+ * AF TikTok drafts held while the unaudited native app was the only path.
+ * Empty once AuraFlux TikTok is mapped on Buffer and cutover is on.
+ * spo_ZWkiIw3hwNum is re-queued via Buffer after that cutover.
+ */
+declare const AF_TIKTOK_SKIP_IDS: readonly [];
+type PastDueCatchUpPost = {
+    id: string;
+    workspaceId: string;
+    channel: 'tiktok' | 'google_business';
+    scheduledAt: string;
+    text: string;
+    mediaUrl: string;
+    mediaKind: 'image' | 'video';
+    bufferPostId?: string;
+    approvedBy?: string;
+    qaPassed?: boolean;
+};
+type PastDueCatchUpDecision = 
+/** Overdue post moved to the channel's next open slot, then handed to Buffer for that time. */
+{
+    id: string;
+    action: 'reschedule_buffer';
+    post: PastDueCatchUpPost;
+    newScheduledAt: string;
+}
+/** Channel switch is off or no open slot yet. Post stays Scheduled; never Failed for being late. */
+ | {
+    id: string;
+    action: 'hold';
+    reason: string;
+}
+/** Real content problem. Staff sees the reason; the post is not silently failed. */
+ | {
+    id: string;
+    action: 'needs_fix';
+    reason: string;
+} | {
+    id: string;
+    action: 'cancel';
+    reason: 'duplicate';
+} | {
+    id: string;
+    action: 'skip';
+    reason: string;
+};
+/**
+ * Keep the earliest scheduled GBP post per brand + identical caption.
+ * Later duplicates are cancelled with reason "duplicate".
+ */
+declare function dedupeGbpIdenticalText(posts: PastDueCatchUpPost[]): {
+    keep: PastDueCatchUpPost[];
+    cancel: Array<{
+        id: string;
+        reason: 'duplicate';
+    }>;
+};
+/** When scheduled time is past, Buffer needs a dueAt slightly ahead of now (rejects equal-to-now). */
+declare function bufferDueAtForSend(scheduledAt: string, nowIso: string): string;
+/**
+ * Decide what to do with overdue Scheduled TikTok / GBP rows.
+ * Buffer is the only publish path. Overdue posts are never sent as a burst (no now+90s send)
+ * and never marked Failed for being late: they take the channel's next open slots in order.
+ * Does not call Buffer.
+ */
+declare function planPastDueCatchUp(opts: {
+    posts: PastDueCatchUpPost[];
+    nowIso: string;
+    flags: BufferCutoverFlags;
+    /** Future open slot times (ISO) per `bufferCutoverKey(workspace, channel)`. */
+    openSlots: Record<string, string[]>;
+    skipIds?: readonly string[];
+}): PastDueCatchUpDecision[];
+/**
+ * Next open daily slots for one channel: one per day at `timeUtc` (HH:MM), skipping days that
+ * already hold a scheduled post on the channel. Only future times are returned.
+ */
+declare function nextOpenDailySlots(opts: {
+    nowIso: string;
+    takenIso: string[];
+    count: number;
+    timeUtc?: string;
+}): string[];
+/**
+ * Dry run for the Staff switch: what turning `channelKey` on would hand to Buffer, and when.
+ * Future posts keep their time; overdue ones take the next open slots. Does not call Buffer.
+ */
+declare function planBufferSwitchDryRun(opts: {
+    posts: PastDueCatchUpPost[];
+    nowIso: string;
+    channelKey: string;
+    openSlots: Record<string, string[]>;
+}): Array<{
+    id: string;
+    from: string;
+    to: string;
+    overdue: boolean;
+}>;
+declare function toCatchUpQueuePost(post: PastDueCatchUpPost): BufferQueuePost;
+
+type BufferDiscoveredChannel = {
+    id: string;
+    name: string;
+    displayName: string;
+    service: string;
+    organizationId: string;
+};
+type BufferMatchResult = {
+    organizationId: string;
+    channels: BufferChannelMapping[];
+    blockers: string[];
+};
+/**
+ * Match a login's live channels onto the planned slots.
+ * Business Rocket's two Google profiles are split by name.
+ * Pavilion's two TikToks are split by handle (pavilion55 vs robertcgregory).
+ * Anything else is a blocker, not a guess.
+ */
+declare function matchDiscoveredChannels(owner: BufferOwner, found: BufferDiscoveredChannel[]): BufferMatchResult;
+/** Read-only. Lists organizations and channels for one login. Does not create a post. */
+declare function pullBufferLogin(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    owner: BufferOwner;
+}): Promise<BufferMatchResult>;
+
+type BufferHandoffPost = {
+    id: string;
+    workspaceId: string;
+    channel: string;
+    scheduledAt: string;
+    text: string;
+    mediaUrl: string;
+    mediaKind: 'image' | 'video';
+    bufferPostId?: string;
+};
+type BufferHandoffResult = {
+    sent: false;
+    reason: string;
+} | {
+    sent: true;
+    bufferPostId: string;
+    status: 'queued';
+};
+/**
+ * Shared approve handoff. Returns before any Buffer call when the channel flag is off
+ * or the post already has a Buffer id. Create uses automatic + customScheduled.
+ */
+declare function handoffApprovedBufferPost(args: {
+    fetchImpl: BufferFetch;
+    /** Media probe for the creative validator (HEAD / ranged GET). Defaults to global fetch. */
+    probeFetch?: typeof fetch;
+    post: BufferHandoffPost;
+    connection: BufferConnectionPublic | null;
+    waitingOnChannel: number;
+    apiKey: string;
+    saveMeta: (patch: {
+        bufferPostId?: string;
+        bufferChannelId?: string;
+        bufferStatus: string;
+        bufferError: string;
+    }) => Promise<void>;
+    onNotifyMe?: (message: string) => void;
+}): Promise<BufferHandoffResult>;
+type BufferPollUpdate = {
+    id: string;
+    handoff: 'published' | 'failed' | 'queued';
+    error: string;
+    notifyMe: boolean;
+};
+/** Classify one stored Buffer post. Does not create a post. */
+declare function pollBufferPost(args: {
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    id: string;
+}): Promise<{
+    ok: true;
+    update: BufferPollUpdate;
+} | {
+    ok: false;
+    error: string;
+}>;
+
+type SqlQuery = (text: string, params?: unknown[]) => Promise<{
+    rows: Array<Record<string, unknown>>;
+}>;
+/** Live Buffer state per `workspaceId:channel` for one login. Empty when the vault is unreachable. */
+declare function loadBufferSurfaceStates(query: SqlQuery, owner: BufferOwner): Promise<Record<string, BufferSurfaceState>>;
+type BufferDeskRow = {
+    desk: string;
+    connection: string;
+    lastSync: string;
+    error?: string;
+};
+/**
+ * Fleet desk-health row for GBP or TikTok. The connection string carries the live flag so the
+ * holdco report can show it: "Buffer on", "Buffer off", "Buffer off (not mapped)",
+ * "Off (awaiting Google verification)", or "Not managed". Never "By hand".
+ */
+declare function bufferDeskRow(workspaceId: string, channel: 'google_business' | 'tiktok', state: BufferSurfaceState | undefined, lastSync?: string): BufferDeskRow;
+
+declare const UNSPLASH_NOT_CONFIGURED = "Unsplash is not configured in this environment.";
+type UnsplashOrientation = 'squarish' | 'portrait' | 'landscape';
+type UnsplashImageSpec = {
+    role: 'media' | 'cover';
+    width: number;
+    height: number;
+    orientation: UnsplashOrientation;
+    label: string;
+};
+/** Orientation Unsplash should favour for a target size. */
+declare function unsplashOrientation(width: number, height: number): UnsplashOrientation;
+type UnsplashSpecResult = {
+    ok: true;
+    spec: UnsplashImageSpec;
+} | {
+    ok: false;
+    error: string;
+};
+/**
+ * Picked-image size for a brand Staff post: the exact registry image size for the channel (for a
+ * joined channel, the size every network accepts). Image posts only; brand video posts get their
+ * frames from Make video.
+ */
+declare function unsplashImageSpec(input: {
+    channel: string;
+    format: string;
+    linkUrl?: string | null;
+}): UnsplashSpecResult;
+/** Unsplash asks apps to put utm_source=<app name>&utm_medium=referral on photographer and photo links. */
+declare function unsplashUtm(url: string, utmSource: string): string;
+declare function unsplashSearchUrl(query: string, orientation: UnsplashOrientation, page?: number): string;
+/** The photo at exactly the spec size, attention-weighted crop, as JPG. No text is added. */
+declare function unsplashCropUrl(rawUrl: string, spec: Pick<UnsplashImageSpec, 'width' | 'height'>): string;
+/** What the client sees for one result. No key, no API URL that needs the key. */
+type UnsplashResult = {
+    id: string;
+    thumb: string;
+    width: number;
+    height: number;
+    alt: string;
+    photographer: string;
+    profileUrl: string;
+    photoUrl: string;
+};
+declare function mapUnsplashResults(json: unknown, utmSource: string): UnsplashResult[];
+/** One photo by id, for the pick step (raw URL and download_location stay on the server). */
+declare function unsplashPhotoUrl(id: string): string | null;
+declare function pickedUnsplashPhoto(json: unknown, utmSource: string): {
+    raw: string;
+    downloadLocation: string;
+    result: UnsplashResult;
+} | null;
+/** Plain message for an Unsplash HTTP status. Never includes the key or the request URL. */
+declare function unsplashErrorMessage(status: number): string;
+/** Saved with the post (PLAT-475): who took the photo and where it came from. */
+type ImageCredit = {
+    source: 'unsplash';
+    photoId: string;
+    photographer: string;
+    profileUrl: string;
+    photoUrl: string;
+};
+declare function readImageCredit(value: unknown): ImageCredit | null;
+/** The caption only changes when the operator ticks Add photo credit. */
+declare function withPhotoCredit(caption: string, credit: ImageCredit | null, add: boolean): string;
+type Fetch = typeof fetch;
+type UnsplashCallError = {
+    ok: false;
+    status: number;
+    error: string;
+};
+/** Search (server only). The key goes in the Authorization header and nowhere else. */
+declare function unsplashSearch(input: {
+    key: string;
+    query: string;
+    spec: UnsplashImageSpec;
+    page?: number;
+    utmSource: string;
+    fetchImpl?: Fetch;
+}): Promise<{
+    ok: true;
+    results: UnsplashResult[];
+} | UnsplashCallError>;
+/**
+ * Pick (server only): read the photo, hit its download_location once (Unsplash download tracking;
+ * a failure there warns but does not block), and download it cropped to the spec. The caller
+ * stores the bytes with its own media store after its strict conform.
+ */
+declare function unsplashPick(input: {
+    key: string;
+    photoId: string;
+    spec: UnsplashImageSpec;
+    utmSource: string;
+    fetchImpl?: Fetch;
+    /** Called once per pick with whether tracking succeeded. Never given the key or a URL. */
+    onTracked?: (info: {
+        photoId: string;
+        ok: boolean;
+    }) => void;
+}): Promise<{
+    ok: true;
+    bytes: Buffer;
+    credit: ImageCredit;
+    warning?: string;
+} | UnsplashCallError>;
+
+/**
+ * Shared board alert filer for cron and staff reporters (PLAT-319, PLAT-321).
+ * One open card per fingerprint: comment when it exists, create only when none does.
+ * Mirrored in @hskrg/newsletter (no cross-package import). Keep the two in step.
+ */
+type BoardAlertInput = {
+    org: string;
+    workspaceId: string;
+    title: string;
+    description: string;
+    fingerprint: string;
+    labels: string[];
+    logTag: string;
+};
+/** Lowercase and strip non-alphanumerics so `a-b-c` and `abc` collapse to one key. */
+declare function normalizeAlertSlug(value: string): string;
+/** Test and QA tenants never file board cards. */
+declare function isTestAlertWorkspace(workspaceId: string): boolean;
+/** Stable fingerprint: lowercase, and the workspace slug segment normalized when it appears. */
+declare function stableAlertFingerprint(fingerprint: string, workspaceId: string): string;
+declare const BOARD_ALERT_SOURCE_LABEL = "source:cron";
+/** Fire-and-forget. Never throws. A failed lookup logs and skips so a bad day cannot flood the board. */
+declare function fileBoardAlert(input: BoardAlertInput, fetchImpl?: typeof fetch): Promise<'created' | 'commented' | 'skipped'>;
+
+/**
+ * How long before access-token expiry a refresh is due, per network.
+ * - TikTok access tokens last 2 hours: refresh 15 minutes before the window ends.
+ * - Google access tokens last 1 hour: 5 minutes.
+ * - LinkedIn (programmatic refresh, partner apps only): 10 minutes.
+ */
+declare const REFRESH_MARGIN_MS: Readonly<Record<string, number>>;
+declare function refreshMarginMs(network: string): number;
+/** True while the access token is still outside its refresh window. Unknown expiry is not fresh. */
+declare function accessTokenFresh(network: string, expiresAt: unknown, now?: number): boolean;
+/** ISO instant `seconds` from now, or null. */
+declare function expiryIsoFromSeconds(seconds: unknown, now?: number): string | null;
+/** Epoch ms `seconds` from now, or undefined. */
+declare function expiryMsFromSeconds(seconds: unknown, now?: number): number | undefined;
+/** What a provider token endpoint hands back (Google, LinkedIn, TikTok adapters). */
+type ProviderTokenGrant = {
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    /** TikTok refresh_expires_in (seconds). */
+    refreshExpiresIn?: number;
+    /** LinkedIn refresh_token_expires_in (seconds). */
+    refreshTokenExpiresIn?: number;
+    scope?: string;
+    openId?: string;
+};
+/** The token fields every brand stores in its encrypted credentials blob (epoch ms expiries). */
+type StoredTokenFields = {
+    accessToken: string;
+    refreshToken?: string;
+    /** Access token expiry, epoch ms. */
+    expiresAt?: number;
+    /** Refresh token expiry, epoch ms (TikTok 180 days, LinkedIn 365 days for partner apps). */
+    refreshExpiresAt?: number;
+    scope?: string;
+    openId?: string;
+};
+/** Token fields for a brand-new connect (first grant). Keeps every field the provider sent. */
+declare function tokenBlobFromGrant(grant: ProviderTokenGrant, now?: number): StoredTokenFields;
+/**
+ * The full blob after a refresh: every stored field is kept (provider, channel ids, kind, ...),
+ * the access token and its expiry are replaced, and the refresh token is the rotated one when the
+ * provider sent one (TikTok always does), else the old one. A refresh expiry the provider did not
+ * resend is kept.
+ */
+declare function mergeRefreshedCreds<B extends Record<string, unknown>>(prev: B, grant: ProviderTokenGrant, now?: number): B & StoredTokenFields;
+/** ISO of a blob's epoch-ms field, or null. */
+declare function blobExpiryIso(v: unknown): string | null;
+/** A cross-instance lease (one row per account in the brand's DB). */
+type RefreshLease = {
+    /** True when this caller now holds the lease for `ttlMs`. Must be atomic. */
+    acquire: (key: string, ttlMs: number) => Promise<boolean>;
+    release: (key: string) => Promise<void>;
+};
+/** In-memory lease (tests, and brands with a single long-running process). */
+declare function memoryRefreshLease(now?: () => number): RefreshLease & {
+    held: Map<string, number>;
+};
+type RefreshLockedResult<B> = {
+    /** The credentials to use (fresh from this refresh, or the ones another caller saved). */
+    blob: B | null;
+    /** True when THIS call made the token request. */
+    refreshed: boolean;
+    /** True when another caller's refresh (or an already fresh blob) was used. */
+    reused: boolean;
+};
+type RefreshLockedOptions<B> = {
+    /** Account key (row id). */
+    key: string;
+    /** Re-read the stored credentials (decrypted). Null when the account is gone. */
+    read: () => Promise<B | null>;
+    /** True when the stored blob needs no refresh (another caller already refreshed it). */
+    isFresh: (blob: B) => boolean;
+    /** Call the provider and return the FULL next blob (see mergeRefreshedCreds). */
+    refresh: (blob: B) => Promise<B>;
+    /** Save the full next blob in one write. */
+    save: (next: B, prev: B) => Promise<void>;
+    lease?: RefreshLease;
+    /** Lease time-to-live (default 60 s, longer than any token call). */
+    leaseTtlMs?: number;
+    /** How long a caller without the lease waits for the other refresh (default 20 s). */
+    waitMs?: number;
+    pollMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    now?: () => number;
+};
+/** Test hook: how many refreshes are running in this process. */
+declare function refreshLocksInFlight(): number;
+/**
+ * Refresh one account's credentials under the per-account lock (see the file header). Concurrent
+ * calls for the same key in this process share one refresh: the later callers get the same blob
+ * with `reused: true` and make no token request.
+ */
+declare function refreshAccountLocked<B>(opts: RefreshLockedOptions<B>): Promise<RefreshLockedResult<B>>;
+/**
+ * Run `fn` over `items` with at most `concurrency` at once (default 3) and a random delay of
+ * 0..jitterMs before each item, so a job does not hit one provider with every row at once.
+ */
+declare function runWithConcurrency<T, R>(items: readonly T[], fn: (item: T, index: number) => Promise<R>, opts?: {
+    concurrency?: number;
+    jitterMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    random?: () => number;
+}): Promise<R[]>;
+
+/** The Cloud project of the shared "AuraFlux Web" YouTube client. */
+declare const HSKRG_YOUTUBE_GOOGLE_PROJECT = "aurafluxprod";
+/** Every HSKRG deploy that holds YouTube grants on the shared YouTube client (one project). */
+declare const HSKRG_YOUTUBE_CLIENT_DEPLOYS: readonly ["businessrocket", "pavilion", "auraflux", "hskrg"];
+/** The other deploys that share the YouTube client's project with `self`. */
+declare function otherYouTubeClientDeploys(self: string): string[];
+type GoogleOAuthError = {
+    error: string;
+    errorDescription: string;
+    errorSubtype: string;
+};
+/** Google's { error, error_description, error_subtype } from a token / revoke answer, or null. */
+declare function parseGoogleOAuthError(body: unknown): GoogleOAuthError | null;
+/**
+ * One line for last_error: "invalid_grant: Token has been expired or revoked. (subtype invalid_rapt)".
+ * Redacted with `secrets` and the shape rules, so no token can end up stored or alerted.
+ */
+declare function googleOAuthErrorText(e: GoogleOAuthError, secrets?: readonly (string | null | undefined)[]): string;
+/** One stored Google grant (a YouTube, GBP or SEO connection). No token here. */
+type GoogleGrantRef = {
+    id: string;
+    /** Brand / deploy (businessrocket, pavilion, auraflux, hskrg). */
+    brand?: string;
+    /** youtube, google_business, seo, member_youtube, ... */
+    surface?: string;
+    workspaceId?: string;
+    /** The Google account (email) that consented. Unknown when the connect did not record it. */
+    googleAccount?: string | null;
+    /** Cloud project of the OAuth client the grant was minted with. Unknown = assume shared. */
+    project?: string | null;
+};
+type GoogleRevokeReason = 'no_other_grant' | 'shared_account' | 'unknown_account' | 'unseen_deploys';
+type GoogleRevokePlan = {
+    revoke: boolean;
+    reason: GoogleRevokeReason;
+    /** The connections that share (or may share) the grant. */
+    sharedWith: GoogleGrantRef[];
+    /** Plain text for the log line and the Staff message. */
+    message: string;
+};
+/**
+ * Decide whether Disconnect may call Google revoke for `target` (pure).
+ * - Another connection on the same project with the same Google account: skip (shared_account).
+ * - The target's account is unknown and any other connection is on the same project: skip.
+ * - Other deploys share the project and their rows were not checked (`unseenDeploys`): skip.
+ * - Otherwise revoke (no_other_grant).
+ */
+declare function planGoogleRevoke(input: {
+    target: GoogleGrantRef;
+    others: readonly GoogleGrantRef[];
+    /** Deploys on the same project whose connections this deploy cannot read. */
+    unseenDeploys?: readonly string[];
+}): GoogleRevokePlan;
+type ScopedRevokeResult = {
+    plan: GoogleRevokePlan;
+    /** True when Google confirmed the revoke (or the token was already invalid). */
+    revoked: boolean;
+    /** True when the plan skipped the revoke call. */
+    skipped: boolean;
+    /** HTTP status of the revoke call (0 when skipped). */
+    status: number;
+    /** Google's error (no tokens) when the revoke call failed, for last_error. */
+    lastError: string | null;
+};
+/**
+ * Plan, then (only when allowed) call Google revoke for the target's token. Never throws for a
+ * Google answer; never logs or returns a token.
+ */
+declare function revokeGoogleGrantScoped(input: {
+    target: GoogleGrantRef;
+    /** Refresh token (preferred) or access token of the target. */
+    token: string | null | undefined;
+    others: readonly GoogleGrantRef[];
+    unseenDeploys?: readonly string[];
+    fetch?: typeof fetch;
+}): Promise<ScopedRevokeResult>;
+
+export { AF_TIKTOK_SKIP_IDS, AURAFLUX_FACEBOOK_PAGE_ID, AURAFLUX_LINKEDIN_ORG_URN, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_ACCOUNTS, BUFFER_API_URL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_FREE_15_MIN_REQUESTS, BUFFER_FREE_CHANNEL_CAP, BUFFER_FREE_DAILY_REQUESTS, BUFFER_FREE_LIFETIME_PER_NETWORK, BUFFER_FREE_QUEUE_CAP, BUFFER_FREE_USER_CAP, BUFFER_MAX_SEND_ATTEMPTS, BUFFER_POLL_INTERVAL_MS, BUFFER_POLL_STATUSES, BUFFER_RETRY_BASE_MS, BUSINESS_ROCKET_FACEBOOK_PAGE_ID, BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT, type BoardAlertInput, type BrandSocialProduct, type BufferAccountPlan, type BufferChannelKind, type BufferChannelMapping, type BufferChannelSlot, type BufferConnectionPublic, type BufferCreateInput, type BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, type BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferHandoffState, type BufferKeySource, type BufferMatchResult, type BufferOwner, type BufferPollUpdate, type BufferQueuePost, type BufferRemotePost, type BufferSecretVault, DEMO_SOCIAL_WORKSPACES, DeskLogInput, type ErrorClassifier, FCW_FACEBOOK_PAGE_ID, GBP_API_ACCESS_MESSAGE, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, type ImageCredit, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, type LinkedInApp, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, PAVILION_FACEBOOK_PAGE_ID, PAVILION_LINKEDIN_ORG_URN, PERSONAL_LINKEDIN_WORKSPACES, type PastDueCatchUpDecision, type PastDueCatchUpPost, type ProbeCommon, type ProviderTokenGrant, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, ROB_REFERRALS_FACEBOOK_PAGE_ID, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, ResolvedSocialContext, SOCIAL_APP_REGISTRY, SOCIAL_CHANNEL_RULES, SOCIAL_LOG_BODY_MAX, SOCIAL_MAX_ATTEMPTS, type ScopedRevokeResult, type SocialAccountHealthColumns, SocialAdapter, type SocialAlertRecord, type SocialAlertSend, type SocialAlertStore, type SocialAllowlist, type SocialAllowlistState, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, type SocialChannelRule, type SocialConnectionStatus, SocialContext, SocialCredentials, SocialErrorCode, type SocialFailureClass, SocialFormat, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, type SocialMediaNeed, SocialPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, type SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, UNPUBLISHED_SOCIAL_WORKSPACES, UNSPLASH_NOT_CONFIGURED, type UnsplashCallError, type UnsplashImageSpec, type UnsplashOrientation, type UnsplashResult, type UnsplashSpecResult, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_CATEGORY_SCIENCE_TECH, YOUTUBE_INTERNAL_PAGE_NAMES, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, YOUTUBE_STAFF_NAV_SECTION_LABELS, YOUTUBE_TITLE_MAX, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubeSeoDraftInput, type YoutubeStaffFields, type YoutubeStaffWrite, type YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, applyBufferCreateResult, applyBufferEnvKeyFallback, applyBufferPollNodes, applyBufferPollStatus, applyProbeResult, applyYoutubeStaffEdit, assertBufferAccountsFitFree, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, broadcastGoogleBusinessPost, bufferAccount, bufferConnectionForViewer, bufferConnectionSteps, bufferCreatePost, bufferCutoverKey, bufferCutoverOn, bufferDeskRow, bufferDueAtForSend, bufferFleetCounts, bufferFleetReportLines, bufferHandoffLabel, bufferListChannels, bufferListOrganizations, bufferMediaProblem, bufferOwnerForWorkspace, bufferOwnsChannel, bufferPilotPreview, bufferPollNodes, bufferPollPlan, bufferPollRequestsPerDay, bufferPollVariables, bufferQueueRoom, bufferReadPost, bufferRequestHasSecret, bufferRetryDelayMs, bufferRollback, bufferSlot, bufferWarnings, bufferWorkspaceChannel, buildBufferCreateInput, canManageBufferConnection, checkMetaPageToken, checkSocialAllowlist, claimBufferSend, classifyBufferRemote, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, createTimedCache, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, defaultSocialAllowlist, differenceHash, draftNetworksForWorkspace, draftYoutubeSeo, ensureBufferConnectionsTable, errorText, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, findNotificationForMute, findYoutubeInternalPageName, fleetReportLines, fleetSetupNotifications, formatDateEt, formatEt, formatSocialConnectionsSection, googleBusinessAdapter, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, instagramAdapter, isCfjcWorkspace, isDemoSocialWorkspace, isFcwWorkspace, isForcedHandPostChannel, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, lastErrorLine, lastOkLine, linkedinAdapter, linkedinBrandPageOptions, linkedinMember, linkedinOAuthUrl, linkedinScopeDrift, linkedinScopeLogText, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, mapUnsplashResults, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memorySocialAlertStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeBufferWorkspace, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseSocialConnections, parseYoutubeDescription, pauseYoutubeStaff, peekBufferEnvKey, pickedUnsplashPhoto, planBufferConnectionSave, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, preservedBufferCutover, probeGoogleToken, probeHealth, probeLinkedInToken, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, publishFailureInfo, pullBufferLogin, raiseSocialAlert, readBufferEnvKey, readImageCredit, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectDueNotification, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, redactBufferSecret, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, replaceYoutubeDescriptionHook, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialAlert, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runSocialAllowlistCheck, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, selectBufferSends, setBufferCutoverFlags, signState, socialAccountHealthMigrationSql, socialAlertKey, socialConnectionFailing, socialConnectionNotifications, socialConnectionsBannerText, socialConnectionsDigest, socialLogLine, socialNetworkLabel, socialRetryDelayMinutes, sqlSocialAlertStore, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unsplashCropUrl, unsplashErrorMessage, unsplashImageSpec, unsplashOrientation, unsplashPhotoUrl, unsplashPick, unsplashSearch, unsplashSearchUrl, unsplashUtm, validateSocialPost, verifyState, visibleBufferChannels, withPhotoCredit, withSocialUtm, withoutBufferOwnedRows, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeCategoryId, youtubeChapterLines, youtubeConnectScopes, youtubeContextFromMeta, youtubeSeoFromAiMeta, youtubeStaffProblems, youtubeTags, youtubeTitle, youtubeTitleBlocked, youtubeVoiceoverFromMeta };

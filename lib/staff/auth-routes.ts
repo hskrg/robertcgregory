@@ -1,0 +1,65 @@
+/**
+ * Route handlers for RCG Staff sign-in (PLAT-577 P2), kept here so tests can call them with an
+ * injected env and fetch. app/api/staff/auth/* only wires them up.
+ */
+import { NextResponse, type NextRequest } from 'next/server'
+import { safeReturnTo } from '@hskrg/contracts'
+import {
+  CALLBACK_PATH,
+  googleApp,
+  googleAuthUrl,
+  googleEmailFromCode,
+  newOAuthState,
+  readOAuthState,
+  STATE_COOKIE,
+  STATE_SECONDS,
+  type FetchLike,
+} from './google'
+import { isStaffOwner } from './owners'
+import { SESSION_COOKIE, sessionCookieOptions, sessionSecret, signSession } from './session'
+import { SIGN_IN_PATH } from './access'
+
+type Env = Record<string, string | undefined>
+
+const back = (req: NextRequest, error: string, returnTo = '/staff') =>
+  NextResponse.redirect(new URL(`${SIGN_IN_PATH}?error=${error}&returnTo=${encodeURIComponent(returnTo)}`, req.nextUrl.origin), 303)
+
+export function googleStart(req: NextRequest, env: Env = process.env): NextResponse {
+  const returnTo = safeReturnTo(req.nextUrl.searchParams.get('returnTo'), '/staff')
+  const app = googleApp(env)
+  if (!app || !sessionSecret(env)) return back(req, 'setup', returnTo)
+  const { state, cookie } = newOAuthState(returnTo)
+  const res = NextResponse.redirect(googleAuthUrl(app, `${req.nextUrl.origin}${CALLBACK_PATH}`, state), 303)
+  res.cookies.set(STATE_COOKIE, cookie, { ...sessionCookieOptions(env), maxAge: STATE_SECONDS, path: CALLBACK_PATH })
+  return res
+}
+
+export async function googleCallback(req: NextRequest, env: Env = process.env, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<NextResponse> {
+  const app = googleApp(env)
+  if (!app || !sessionSecret(env)) return back(req, 'setup')
+  const st = readOAuthState(req.cookies.get(STATE_COOKIE)?.value, req.nextUrl.searchParams.get('state'))
+  const code = req.nextUrl.searchParams.get('code') || ''
+  if (!st || !code) return back(req, 'state')
+  const email = await googleEmailFromCode({ code, redirectUri: `${req.nextUrl.origin}${CALLBACK_PATH}`, app, fetchImpl })
+  if (!email) return back(req, 'failed', st.returnTo)
+  if (!isStaffOwner(email, env)) {
+    const res = back(req, 'owner', st.returnTo)
+    res.cookies.delete({ name: STATE_COOKIE, path: CALLBACK_PATH })
+    return res
+  }
+  const res = NextResponse.redirect(new URL(st.returnTo, req.nextUrl.origin), 303)
+  res.cookies.set(SESSION_COOKIE, signSession(email, Date.now(), env), sessionCookieOptions(env))
+  res.cookies.delete({ name: STATE_COOKIE, path: CALLBACK_PATH })
+  return res
+}
+
+export function signOut(req: NextRequest): NextResponse {
+  const res = NextResponse.redirect(new URL(SIGN_IN_PATH, req.nextUrl.origin), 303)
+  res.cookies.delete({ name: SESSION_COOKIE, path: '/' })
+  return res
+}
+
+/** The shared sign-in screen always shows a password form; RCG Staff is Google only. */
+export function passwordSignIn(req: NextRequest): NextResponse {
+  return back(req, 'password')
+}

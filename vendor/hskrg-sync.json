@@ -1,0 +1,41 @@
+{
+  "brand": "RCG",
+  "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+  "packages": {
+    "@hskrg/contracts": {
+      "version": "1.2.0",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "b7f00904e0af15d76dedbecad2eec10677e670c85e7a58d4f8eb640f68e43259"
+    },
+    "@hskrg/sign-in": {
+      "version": "1.0.0",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "4f9f3f24fb8055938e472165e14204fa080275e459f2b8ee026f125d127eab3a"
+    },
+    "@hskrg/staff-app": {
+      "version": "1.1.0",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "d37b10513e420ff644b56c1bf53dcdef1b4b96a4c62a6d1566ec5548600e89cf"
+    },
+    "@hskrg/rcg": {
+      "version": "0.1.0",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "c0ec98600eac8339c02d97d5f6bf3360225f91bae6ae1bff1b29b51cccdfb979"
+    },
+    "@hskrg/social": {
+      "version": "1.4.4",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "21f3ce31ffd7f9cab636b9088da83dd9c4011dd148d3c8a6d0ede253ae421a50"
+    },
+    "@hskrg/blog-staff": {
+      "version": "1.1.7",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "0bf6ab8db59dc9d432274da517e615299614bba2ee707cf5929cb75a748a2e50"
+    },
+    "@hskrg/outbound": {
+      "version": "1.2.3",
+      "sourceCommit": "84b5350761bdd2032ab76c6831ede205e57c8d66",
+      "hash": "06ec3738cc130311c062f2702fe2133aafef237c78aa4dc1b04acd9de29d1b2b"
+    }
+  }
+}

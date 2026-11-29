@@ -1,0 +1,385 @@
+import {
+  EXPERT_PROGRAM,
+  ROB_REFERRALS_MAILBOX,
+  ROB_REFERRALS_OWNER,
+  ROB_REFERRALS_WARMUP_DAILY_CAP,
+  ROB_REFERRALS_WARMUP_DAYS,
+  ROB_REFERRALS_WORKSPACE,
+  coldEmailDecision,
+  normalizeEmail,
+  referralCopyProblems,
+  robReferralsWarmupDay,
+  subjectIsAllowed,
+  withReferralDisclosure
+} from "./chunk-Q53QISO7.js";
+
+// src/pool-upsert.ts
+import { randomUUID } from "crypto";
+var POOL_UPSERT_SQL = `insert into staff_referral_prospects
+       (id, workspace_id, pool_type, program, skill_cluster, payout_tier, company_name, company_status,
+        estimated_headcount, location, country, sole_trader, contact_name, contact_title, email,
+        email_verification_status, email_source_url, source, source_url, source_tag, source_tags, outreach_angle,
+        conspicuous_publication_source)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$20,$21,$22)
+     on conflict (workspace_id, pool_type, lower(company_name), lower(source_url)) do update set
+       source_tag = case when staff_referral_prospects.source_tag = '' then excluded.source_tag else staff_referral_prospects.source_tag end,
+       source_tags = case
+         when position(',' || excluded.source_tag || ',' in ',' || staff_referral_prospects.source_tags || ',') > 0
+           or excluded.source_tag = '' then staff_referral_prospects.source_tags
+         when staff_referral_prospects.source_tags = '' then excluded.source_tag
+         else staff_referral_prospects.source_tags || ',' || excluded.source_tag end,
+       updated_at = now()`;
+function poolUpsertParams(input, id = `rp_${randomUUID()}`) {
+  const tag = (input.sourceTag || "").trim().toLowerCase();
+  return [
+    id,
+    ROB_REFERRALS_WORKSPACE,
+    input.poolType,
+    input.program || "",
+    input.skillCluster || "",
+    input.payoutTier || "25_100",
+    input.companyName,
+    input.companyStatus || "unknown",
+    input.estimatedHeadcount || "",
+    input.location || "",
+    input.country || "",
+    Boolean(input.soleTrader),
+    input.contactName || "",
+    input.contactTitle || "",
+    normalizeEmail(input.email),
+    input.emailVerificationStatus || "none",
+    input.emailSourceUrl || "",
+    input.source || "",
+    input.sourceUrl || "",
+    tag,
+    input.outreachAngle || "",
+    input.conspicuousPublicationSource || ""
+  ];
+}
+var text = (v) => typeof v === "string" ? v.trim() : "";
+function expertToPoolInput(r) {
+  return {
+    poolType: "expert",
+    program: EXPERT_PROGRAM,
+    skillCluster: r.skillCluster,
+    payoutTier: r.payoutTier,
+    companyName: r.companyName.trim(),
+    contactTitle: [text(r.role), text(r.organization)].filter(Boolean).join(", "),
+    source: r.sourceTag,
+    sourceUrl: r.sourceUrl,
+    sourceTag: r.sourceTag,
+    outreachAngle: r.outreachAngle || ""
+  };
+}
+
+// src/email-mx.ts
+import { resolveMx } from "dns/promises";
+function mxChecker(resolve = resolveMx, timeoutMs = 5e3) {
+  const cache = /* @__PURE__ */ new Map();
+  return (email) => {
+    const domain = String(email || "").trim().toLowerCase().split("@")[1] || "";
+    if (!domain) return Promise.resolve(false);
+    if (!cache.has(domain)) {
+      const timeout = new Promise((r) => setTimeout(() => r(false), timeoutMs).unref?.());
+      const lookup = resolve(domain).then((rows) => rows.some((r) => r.exchange && r.exchange !== ".")).catch(() => false);
+      cache.set(domain, Promise.race([lookup, timeout]));
+    }
+    return cache.get(domain);
+  };
+}
+
+// src/rob-outbound.ts
+import { randomBytes } from "crypto";
+import {
+  DEFAULT_SEND_WINDOW,
+  OUTBOUND_RAMP,
+  clampMailboxDailyCap,
+  complianceFooter,
+  inSendWindow
+} from "@hskrg/contracts";
+import {
+  outboundListUnsubscribeHeaders,
+  requireOutboundUnsubscribeSecret,
+  signOutboundUnsubscribeToken,
+  verifyOutboundUnsubscribeToken
+} from "@hskrg/outbound";
+var ROB_OUTBOUND_WINDOW = DEFAULT_SEND_WINDOW;
+var ROB_OUTBOUND_DEFAULT_DAILY_CAP = 20;
+var ROB_OUTBOUND_MIN_GAP_MS = 4 * 6e4;
+var ROB_OUTBOUND_MAX_SENDS_PER_TICK = 1;
+var ROB_OUTBOUND_MAX_ATTEMPTS = 3;
+var ROB_OUTBOUND_UNSUBSCRIBE_PATH = "/api/rob-referrals/unsubscribe";
+var ROB_OUTBOUND_DEFAULT_ORIGIN = "https://platform.hskrg.com";
+var ROB_OUTBOUND_SMTP = { host: "smtp.gmail.com", port: 465 };
+var ROB_OUTBOUND_IMAP = { host: "imap.gmail.com", port: 993 };
+function unsubscribeSecret(env) {
+  const own = env.ROB_REFERRALS_UNSUBSCRIBE_SECRET?.trim();
+  if (own) return own;
+  try {
+    return requireOutboundUnsubscribeSecret(env);
+  } catch {
+    return "";
+  }
+}
+function robUnsubscribeSecrets(env = process.env) {
+  const secret = unsubscribeSecret(env);
+  return secret ? [secret] : [];
+}
+function readRobUnsubscribeToken(token, env = process.env) {
+  const parsed = verifyOutboundUnsubscribeToken(token, robUnsubscribeSecrets(env));
+  if (!parsed || parsed.workspaceId !== ROB_REFERRALS_WORKSPACE) return null;
+  return { email: parsed.email };
+}
+function robOutboundReadiness(now, env = process.env) {
+  const missing = [];
+  const authorized = env.ROB_REFERRALS_SENDS_AUTHORIZED === "yes";
+  if (!authorized) missing.push("ROB_REFERRALS_SENDS_AUTHORIZED=yes is not set, so sends are off.");
+  const rawStart = String(env.ROB_REFERRALS_WARMUP_START || "").trim();
+  const warmupDay = robReferralsWarmupDay(now, env);
+  if (!rawStart) missing.push("ROB_REFERRALS_WARMUP_START (YYYY-MM-DD) is not set, so warmup has not started.");
+  else if (warmupDay == null) missing.push("ROB_REFERRALS_WARMUP_START must be a date like 2026-12-01.");
+  else if (warmupDay < 0) missing.push(`Warmup starts ${rawStart}. No sends before then.`);
+  const smtpUser = String(env.ROB_REFERRALS_SMTP_USER || "").trim().toLowerCase();
+  const smtpPassword = String(env.ROB_REFERRALS_SMTP_APP_PASSWORD || "").trim();
+  if (!smtpUser || !smtpPassword) {
+    missing.push("ROB_REFERRALS_SMTP_USER and ROB_REFERRALS_SMTP_APP_PASSWORD (Google app password) are not both set.");
+  } else if (smtpUser !== ROB_REFERRALS_MAILBOX) {
+    missing.push(`ROB_REFERRALS_SMTP_USER must be ${ROB_REFERRALS_MAILBOX}.`);
+  }
+  const postalAddress = String(env.ROB_REFERRALS_POSTAL_ADDRESS || "").trim();
+  if (!postalAddress) missing.push("ROB_REFERRALS_POSTAL_ADDRESS is not set. Every email needs a postal address.");
+  const secret = unsubscribeSecret(env);
+  if (!secret) missing.push("ROB_REFERRALS_UNSUBSCRIBE_SECRET (or OUTBOUND_UNSUBSCRIBE_SECRET) is not set.");
+  if (missing.length || warmupDay == null || warmupDay < 0) {
+    return { ready: false, reason: missing[0] || "Outbound is not ready.", missing, warmupDay };
+  }
+  const capRaw = Number(env.ROB_REFERRALS_DAILY_CAP);
+  const maxDailyCap = clampMailboxDailyCap(
+    ROB_REFERRALS_MAILBOX,
+    Number.isFinite(capRaw) && capRaw > 0 ? capRaw : ROB_OUTBOUND_DEFAULT_DAILY_CAP
+  );
+  return {
+    ready: true,
+    warmupDay,
+    config: {
+      smtpUser,
+      smtpPassword,
+      fromEmail: ROB_REFERRALS_MAILBOX,
+      fromName: String(env.ROB_REFERRALS_FROM_NAME || "").trim() || ROB_REFERRALS_OWNER.name,
+      senderName: String(env.ROB_REFERRALS_SENDER_NAME || "").trim() || ROB_REFERRALS_OWNER.name,
+      postalAddress,
+      publicOrigin: (String(env.ROB_REFERRALS_PUBLIC_ORIGIN || "").trim() || ROB_OUTBOUND_DEFAULT_ORIGIN).replace(/\/$/, ""),
+      unsubscribeSecret: secret,
+      maxDailyCap
+    }
+  };
+}
+function robOutboundDailyCap(warmupDay, maxDailyCap) {
+  if (warmupDay == null || warmupDay < 0) return 0;
+  const cap = clampMailboxDailyCap(ROB_REFERRALS_MAILBOX, maxDailyCap);
+  if (warmupDay < ROB_REFERRALS_WARMUP_DAYS) return Math.min(ROB_REFERRALS_WARMUP_DAILY_CAP, cap);
+  const days = warmupDay - ROB_REFERRALS_WARMUP_DAYS;
+  return Math.min(cap, OUTBOUND_RAMP.startPerDay + OUTBOUND_RAMP.stepPerDay * days);
+}
+function robUnsubscribeUrl(config, email) {
+  const token = signOutboundUnsubscribeToken(ROB_REFERRALS_WORKSPACE, email, config.unsubscribeSecret);
+  return `${config.publicOrigin}${ROB_OUTBOUND_UNSUBSCRIBE_PATH}?t=${encodeURIComponent(token)}`;
+}
+function robMessageId(fromEmail = ROB_REFERRALS_MAILBOX) {
+  const domain = fromEmail.split("@")[1] || "robertcgregory.com";
+  return `<${Date.now().toString(36)}.${randomBytes(8).toString("hex")}@${domain}>`;
+}
+function buildRobOutboundEmail(input) {
+  const own = input.subject.trim();
+  const thread = String(input.threadSubject || "").trim();
+  const subject = own || (input.stepIndex > 0 && thread ? `Re: ${thread.replace(/^re:\s*/i, "")}` : "");
+  const text2 = withReferralDisclosure(input.body) + "\n" + complianceFooter({ senderCompany: input.senderName, postalAddress: input.postalAddress, unsubscribeUrl: input.unsubscribeUrl });
+  return { subject, text: text2, headers: outboundListUnsubscribeHeaders(input.unsubscribeUrl) };
+}
+function robDraftProblems(draft) {
+  const problems = [];
+  if (!draft.body.trim()) problems.push("Write the email body.");
+  if (draft.stepIndex === 0 || draft.subject.trim()) {
+    if (!subjectIsAllowed(draft.subject)) problems.push("Subject is required and cannot be all lowercase.");
+  }
+  problems.push(...referralCopyProblems(`${draft.subject}
+${withReferralDisclosure(draft.body)}`));
+  return problems;
+}
+function emptyResult(reason, extra = {}) {
+  return {
+    ran: false,
+    reason,
+    missing: [],
+    warmupDay: null,
+    dailyCap: 0,
+    sendsToday: null,
+    sent: 0,
+    skipped: 0,
+    deferred: 0,
+    failed: 0,
+    replies: null,
+    errors: [],
+    ...extra
+  };
+}
+function isWaitReason(reason) {
+  return /warmup cap|warmup has not started/i.test(reason);
+}
+async function runRobOutboundTick(deps) {
+  const now = deps.now ?? /* @__PURE__ */ new Date();
+  const readiness = robOutboundReadiness(now, deps.env ?? process.env);
+  if (!readiness.ready) {
+    return emptyResult(readiness.reason, { missing: readiness.missing, warmupDay: readiness.warmupDay });
+  }
+  const { config, warmupDay } = readiness;
+  const dailyCap = robOutboundDailyCap(warmupDay, config.maxDailyCap);
+  const base = { warmupDay, dailyCap };
+  if (!inSendWindow(now, ROB_OUTBOUND_WINDOW)) {
+    return emptyResult("Outside the send window (Monday to Friday, 9 AM to 5 PM Eastern).", base);
+  }
+  const result = emptyResult("", { ...base, ran: true });
+  let repliesKnown = true;
+  if (deps.syncReplies) {
+    try {
+      result.replies = await deps.syncReplies(config);
+    } catch (err) {
+      repliesKnown = false;
+      result.errors.push(`Reply check failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  const sentToday = await deps.sendsToday();
+  result.sendsToday = sentToday;
+  if (sentToday >= dailyCap) {
+    result.reason = `Daily cap reached (${sentToday} of ${dailyCap} today).`;
+    return result;
+  }
+  const last = await deps.lastSentAt();
+  if (last != null && now.getTime() - last < ROB_OUTBOUND_MIN_GAP_MS) {
+    result.reason = "Waiting for the gap between sends.";
+    return result;
+  }
+  const due = await deps.nextDue(5);
+  if (!due.length) {
+    result.reason = "No approved email is due.";
+    return result;
+  }
+  for (const row of due) {
+    if (result.sent >= ROB_OUTBOUND_MAX_SENDS_PER_TICK) break;
+    if (row.status !== "approved" || !row.approvedBy) {
+      result.deferred++;
+      continue;
+    }
+    if (row.stepIndex > 0 && !repliesKnown) {
+      result.deferred++;
+      continue;
+    }
+    if (await deps.isSuppressed(row.toEmail)) {
+      await deps.markSkipped(row.id, "Address is suppressed (opt-out, reply, or bounce).");
+      result.skipped++;
+      continue;
+    }
+    const prospect = await deps.prospectFor(row.toEmail);
+    if (!prospect) {
+      await deps.markSkipped(row.id, "Address is not in the Rob Referrals pool.");
+      result.skipped++;
+      continue;
+    }
+    const thread = row.stepIndex > 0 ? await deps.threadFor(row) : null;
+    if (row.stepIndex > 0 && !thread) {
+      await deps.markSkipped(row.id, "The previous email to this address was never sent.");
+      result.skipped++;
+      continue;
+    }
+    const unsub = robUnsubscribeUrl(config, row.toEmail);
+    const email = buildRobOutboundEmail({
+      subject: row.subject,
+      body: row.body,
+      stepIndex: row.stepIndex,
+      threadSubject: thread?.subject,
+      unsubscribeUrl: unsub,
+      postalAddress: config.postalAddress,
+      senderName: config.senderName
+    });
+    const decision = coldEmailDecision({
+      country: prospect.country,
+      soleTrader: prospect.soleTrader,
+      // Rob Referrals mail is about work (paid expert and data programs) and goes to businesses.
+      b2bWorkRelated: true,
+      bulk: false,
+      subject: email.subject,
+      body: email.text,
+      conspicuousPublicationSource: prospect.conspicuousPublicationSource,
+      emailVerificationStatus: prospect.emailVerificationStatus,
+      suppressed: prospect.status === "suppressed",
+      warmupDay,
+      sendsToday: sentToday + result.sent,
+      authorized: true,
+      postalAddress: config.postalAddress
+    });
+    if (!decision.ok) {
+      if (isWaitReason(decision.reason)) {
+        result.deferred++;
+        result.reason = decision.reason;
+        break;
+      }
+      await deps.markSkipped(row.id, decision.reason);
+      result.skipped++;
+      continue;
+    }
+    if (!await deps.claim(row.id)) {
+      result.deferred++;
+      continue;
+    }
+    const messageId = robMessageId(config.fromEmail);
+    const sent = await deps.send({
+      config,
+      to: row.toEmail,
+      subject: email.subject,
+      text: email.text,
+      headers: email.headers,
+      messageId,
+      inReplyTo: thread?.messageId || null
+    });
+    if (!sent.ok) {
+      result.failed++;
+      result.errors.push(`${row.toEmail}: ${sent.error}`);
+      if (sent.permanent) {
+        await deps.release(row.id, sent.error, true);
+        await deps.suppress(row.toEmail, "bounce");
+        continue;
+      }
+      await deps.release(row.id, sent.error, row.attempts + 1 >= ROB_OUTBOUND_MAX_ATTEMPTS);
+      break;
+    }
+    await deps.markSent({ row, messageId: sent.messageId, subject: email.subject, text: email.text });
+    result.sent++;
+  }
+  if (!result.reason) result.reason = result.sent ? "Sent." : "Nothing sendable this tick.";
+  return result;
+}
+export {
+  EXPERT_PROGRAM,
+  POOL_UPSERT_SQL,
+  ROB_OUTBOUND_DEFAULT_DAILY_CAP,
+  ROB_OUTBOUND_DEFAULT_ORIGIN,
+  ROB_OUTBOUND_IMAP,
+  ROB_OUTBOUND_MAX_ATTEMPTS,
+  ROB_OUTBOUND_MAX_SENDS_PER_TICK,
+  ROB_OUTBOUND_MIN_GAP_MS,
+  ROB_OUTBOUND_SMTP,
+  ROB_OUTBOUND_UNSUBSCRIBE_PATH,
+  ROB_OUTBOUND_WINDOW,
+  buildRobOutboundEmail,
+  expertToPoolInput,
+  mxChecker,
+  poolUpsertParams,
+  readRobUnsubscribeToken,
+  robDraftProblems,
+  robMessageId,
+  robOutboundDailyCap,
+  robOutboundReadiness,
+  robUnsubscribeSecrets,
+  robUnsubscribeUrl,
+  runRobOutboundTick
+};

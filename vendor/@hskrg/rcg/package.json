@@ -1,0 +1,39 @@
+{
+  "name": "@hskrg/rcg",
+  "version": "0.1.0",
+  "description": "RCG desk logic (programs, copy and send rules, pool, email checks, importers, outbound decisions, desk log events). Framework-neutral; DB code takes an injected query function. Node-only helpers in ./server.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js",
+      "require": "./dist/server.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "node --import tsx --test src/*.test.ts src/importers/*.test.ts",
+    "pack:check": "npm pack --dry-run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@hskrg/contracts": "file:../contracts",
+    "@hskrg/outbound": "file:../outbound",
+    "@hskrg/social": "file:../social"
+  }
+}
