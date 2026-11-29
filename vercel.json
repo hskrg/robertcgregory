@@ -1,0 +1,10 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "agent/**": false,
+      "backup/**": false,
+      "dependabot/**": false,
+      "main": true
+    }
+  }
+}
