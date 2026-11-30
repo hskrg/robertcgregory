@@ -13,7 +13,7 @@ import {
   staffMediaSpecs,
   staffNetworks,
   strictSizeProblem
-} from "./chunk-B2IRFJMP.js";
+} from "./chunk-QE6I75ZB.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -317,10 +317,38 @@ function stableAlertFingerprint(fingerprint, workspaceId) {
   return fp;
 }
 var BOARD_ALERT_SOURCE_LABEL = "source:cron";
+var boardAlertSink = null;
+function setBoardAlertSink(sink) {
+  boardAlertSink = sink;
+}
+function staffLinkOf(description) {
+  var _a;
+  return ((_a = String(description || "").match(/Staff:\s*(https?:\/\/\S+)/)) == null ? void 0 : _a[1]) || "";
+}
+function boardAlertSinkInput(input, source = "social") {
+  return {
+    brand: normalizeAlertSlug(input.workspaceId) || normalizeAlertSlug(input.org),
+    brandLabel: input.org,
+    id: stableAlertFingerprint(input.fingerprint, input.workspaceId),
+    source,
+    severity: "error",
+    title: input.title.replace(/^\[agent-blocker\]\s*/i, "").slice(0, 180),
+    href: staffLinkOf(input.description)
+  };
+}
 async function fileBoardAlert(input, fetchImpl = fetch) {
   var _a;
   const key = ((_a = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a.trim()) || "";
   if (isTestAlertWorkspace(input.workspaceId)) return "skipped";
+  if (boardAlertSink) {
+    try {
+      await boardAlertSink(boardAlertSinkInput(input));
+    } catch (err) {
+      console.error(input.logTag, "board sink failed", err instanceof Error ? err.message : "failed");
+      return "skipped";
+    }
+    return "commented";
+  }
   if (!key) {
     console.error(input.logTag, input.org, input.workspaceId, input.title);
     return "skipped";
@@ -4199,6 +4227,7 @@ export {
   backfillAppKeySql,
   bearer,
   blobExpiryIso,
+  boardAlertSinkInput,
   brandNameForGeoPolicy,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
@@ -4474,6 +4503,7 @@ export {
   safeSocialAlertText,
   saveBufferConnectionVault,
   selectBufferSends,
+  setBoardAlertSink,
   setBufferCutoverFlags,
   signState,
   socialAccountHealthMigrationSql,

@@ -686,4 +686,77 @@ declare function blogDirectionBlock(input: GenerationInput): string;
  */
 declare function approvedKitVoiceIds(input: GenerationInput, approved: readonly string[] | string | null | undefined): string[];
 
-export { BRAND_IMAGE_SOURCES, BRAND_PALETTES, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, LOGO_IMAGE_MODELS, type LogoConceptInput, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, applySiteTokens, approveBrandKit, approvedKitVoiceIds, blogDirectionBlock, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, kitCtaUrls, kitLockedColors, kitProblems, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, presetsForDesk, profilePromptLines, readGenerationAudit, renderMarkdown, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialLinksFromHtml, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, topicWithDirection, upsertPreset, withLogoConcepts };
+/**
+ * PLAT-555: the one Brand kit, saved to one target workspace.
+ *
+ * Every new Business Rocket client and every new Pavilion tenant gets its kit from the same
+ * generator the brands use. A client kit is saved to that client's own workspace only, never to
+ * class-brands (the student desk) or to a brand's own workspace. Pure and framework-neutral.
+ */
+
+/** Workspaces a client kit may never be saved to: the class desk and the brands themselves. */
+declare const RESERVED_KIT_WORKSPACES: readonly ["class-brands", "br", "businessrocket", "business-rocket", "pavilion", "op", "auraflux", "af", "hskrg", "rcg"];
+type KitWorkspaceTarget = {
+    id: string;
+    label: string;
+};
+/** True when `workspaceId` is a reserved (class or brand) workspace. */
+declare function isReservedKitWorkspace(workspaceId: string, extraReserved?: readonly string[]): boolean;
+/**
+ * Throws unless `workspaceId` is a real client workspace. `allow` lets a caller that owns a
+ * reserved workspace (the class desk, a brand's own kit screen) name it explicitly.
+ */
+declare function assertClientKitWorkspace(workspaceId: string, opts?: {
+    allow?: readonly string[];
+    extraReserved?: readonly string[];
+}): string;
+/** The picker list: drops reserved workspaces and duplicates, keeps order. */
+declare function clientKitTargets(targets: readonly KitWorkspaceTarget[], opts?: {
+    extraReserved?: readonly string[];
+}): KitWorkspaceTarget[];
+/** A saved kit belongs to the workspace it was requested for (guards a mixed-up response). */
+declare function kitBelongsTo(kit: Pick<BrandKit, 'workspaceId'> | null | undefined, workspaceId: string): boolean;
+
+/** Same shape as BrandKitStaffApi in ./staff (kept structural so this file stays React-free). */
+type WorkspaceBrandKitApi = {
+    list(): Promise<BrandKit[]>;
+    step(req: {
+        phase: 'followups' | 'strategy';
+        kitId?: string;
+        inputs: BrandKitInputs;
+        followups?: unknown[];
+    }): Promise<{
+        kit: BrandKit;
+        warning?: string;
+    }>;
+    approve(kitId: string): Promise<BrandKit>;
+    exportUrl(kitId: string): string;
+    /** Present only when the app's export route serves format=docx (opts.docx). */
+    exportDocxUrl?(kitId: string): string;
+    generateLogos(kitId: string): Promise<{
+        concepts: BrandLogoConcept[];
+        kit: BrandKit;
+    }>;
+    canvaBrief(kitId: string): Promise<{
+        brief: string;
+        createUrl: string;
+    }>;
+    create(inputs: BrandKitInputs): Promise<BrandKit>;
+    clone(kitId: string, opts?: {
+        title?: string;
+    }): Promise<BrandKit>;
+    saveFields(kitId: string, fields: BrandKitFieldPatch): Promise<BrandKit>;
+    savePresets(kitId: string, presets: GenerationDirectionPreset[]): Promise<BrandKit>;
+};
+type WorkspaceBrandKitApiOptions = {
+    /** Route prefix. Default '/api/staff/brand'. */
+    base?: string;
+    fetchImpl?: typeof fetch;
+    /** Reserved workspaces this caller owns and may save to (the class desk passes ['class-brands']). */
+    allow?: readonly string[];
+    /** The app's export route serves ?format=docx (the platform's does). Adds Download Word file. */
+    docx?: boolean;
+};
+declare function workspaceBrandKitApi(workspaceId: string, opts?: WorkspaceBrandKitApiOptions): WorkspaceBrandKitApi;
+
+export { BRAND_IMAGE_SOURCES, BRAND_PALETTES, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, type KitWorkspaceTarget, LOGO_IMAGE_MODELS, type LogoConceptInput, RESERVED_KIT_WORKSPACES, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, type WorkspaceBrandKitApi, type WorkspaceBrandKitApiOptions, applySiteTokens, approveBrandKit, approvedKitVoiceIds, assertClientKitWorkspace, blogDirectionBlock, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, clientKitTargets, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, isReservedKitWorkspace, kitBelongsTo, kitCtaUrls, kitLockedColors, kitProblems, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, presetsForDesk, profilePromptLines, readGenerationAudit, renderMarkdown, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialLinksFromHtml, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, topicWithDirection, upsertPreset, withLogoConcepts, workspaceBrandKitApi };

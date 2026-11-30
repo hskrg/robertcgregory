@@ -186,6 +186,7 @@ __export(src_exports, {
   backfillAppKeySql: () => backfillAppKeySql,
   bearer: () => bearer,
   blobExpiryIso: () => blobExpiryIso,
+  boardAlertSinkInput: () => boardAlertSinkInput,
   brandNameForGeoPolicy: () => brandNameForGeoPolicy,
   brandPublishNowCheck: () => brandPublishNowCheck,
   broadcastGoogleBusinessPost: () => broadcastGoogleBusinessPost,
@@ -461,6 +462,7 @@ __export(src_exports, {
   safeSocialAlertText: () => safeSocialAlertText,
   saveBufferConnectionVault: () => saveBufferConnectionVault,
   selectBufferSends: () => selectBufferSends,
+  setBoardAlertSink: () => setBoardAlertSink,
   setBufferCutoverFlags: () => setBufferCutoverFlags,
   signState: () => signState,
   socialAccountHealthMigrationSql: () => socialAccountHealthMigrationSql,
@@ -561,10 +563,38 @@ function stableAlertFingerprint(fingerprint, workspaceId) {
   return fp;
 }
 var BOARD_ALERT_SOURCE_LABEL = "source:cron";
+var boardAlertSink = null;
+function setBoardAlertSink(sink) {
+  boardAlertSink = sink;
+}
+function staffLinkOf(description) {
+  var _a2;
+  return ((_a2 = String(description || "").match(/Staff:\s*(https?:\/\/\S+)/)) == null ? void 0 : _a2[1]) || "";
+}
+function boardAlertSinkInput(input, source = "social") {
+  return {
+    brand: normalizeAlertSlug(input.workspaceId) || normalizeAlertSlug(input.org),
+    brandLabel: input.org,
+    id: stableAlertFingerprint(input.fingerprint, input.workspaceId),
+    source,
+    severity: "error",
+    title: input.title.replace(/^\[agent-blocker\]\s*/i, "").slice(0, 180),
+    href: staffLinkOf(input.description)
+  };
+}
 async function fileBoardAlert(input, fetchImpl = fetch) {
   var _a2;
   const key = ((_a2 = process.env.HSKRG_AGENT_API_KEY) == null ? void 0 : _a2.trim()) || "";
   if (isTestAlertWorkspace(input.workspaceId)) return "skipped";
+  if (boardAlertSink) {
+    try {
+      await boardAlertSink(boardAlertSinkInput(input));
+    } catch (err) {
+      console.error(input.logTag, "board sink failed", err instanceof Error ? err.message : "failed");
+      return "skipped";
+    }
+    return "commented";
+  }
   if (!key) {
     console.error(input.logTag, input.org, input.workspaceId, input.title);
     return "skipped";
@@ -2623,7 +2653,7 @@ var PROGRAM_MODULE_CONTRACTS = {
     capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
   }
 };
-var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MODULE_GROUPS = [
   "website",
   "portal",
@@ -2688,6 +2718,11 @@ var PRODUCT_MODULE_IDS = [
   "connect.twilio",
   "platform.trial",
   "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
   "br.scheduling",
   "br.invoices",
   "br.crm_pipeline",
@@ -2708,11 +2743,12 @@ var PRODUCT_MODULE_IDS = [
   "af.generate",
   "af.canva"
 ];
-var ALL = MODULE_PRODUCTS;
+var ALL = ["pavilion", "businessrocket", "auraflux"];
 var PAVILION2 = ["pavilion"];
 var PAVILION_BR = ["pavilion", "businessrocket"];
 var BR = ["businessrocket"];
 var AF = ["auraflux"];
+var RCG = ["rcg"];
 var MODULE_DEFINITIONS = [
   ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
   ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
@@ -2785,7 +2821,13 @@ var MODULE_DEFINITIONS = [
   ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
   ["af.review", "Review queue", "staff", AF, "Review queue"],
   ["af.generate", "Generate video", "staff", AF, "Video generation"],
-  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG, "Referral social caps and Fill kits", ["staff"]]
 ];
 function defaultSurfaces(group) {
   if (group === "website") return ["website"];
@@ -3224,11 +3266,12 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
   businessrocket: "Business Rocket",
-  auraflux: "AuraFlux"
+  auraflux: "AuraFlux",
+  rcg: "RCG"
 };
 function scorecardClients(clients) {
   return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
@@ -3718,6 +3761,12 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     domains: ["auraflux.co", "hskrg.com"],
     envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
     stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
 var BUFFER_LABEL = "Buffer";
@@ -3730,6 +3779,7 @@ function staffSurfaceOrg(workspaceId, clients) {
   const client = findClientOrg(id, clients);
   if (client) return client.id;
   if (id === "auraflux" || id === "af") return "auraflux";
+  if (id === "rcg" || id === "robertcgregory") return "rcg";
   if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
   if (id === "pavilion" || id === "op") return "pavilion";
   return "pavilion";
@@ -3737,7 +3787,9 @@ function staffSurfaceOrg(workspaceId, clients) {
 var BUFFER_CUTOVER_DEFAULTS = {
   businessrocket: { tiktok: true, google_business: true },
   pavilion: { tiktok: true },
-  auraflux: { tiktok: true, google_business: true }
+  auraflux: { tiktok: true, google_business: true },
+  // PLAT-577: RCG TikTok goes through Buffer (PLAT-241 default carried over).
+  rcg: { tiktok: true }
 };
 function bufferReady(state) {
   return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
@@ -3754,7 +3806,7 @@ function surface(mode, label, canConnect = false) {
     canConnect
   };
 }
-var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af"]);
+var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af", "rcg", "robertcgregory"]);
 function cleanWorkspace(workspaceId) {
   return String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
 }
@@ -10398,6 +10450,7 @@ async function revokeGoogleGrantScoped(input) {
   backfillAppKeySql,
   bearer,
   blobExpiryIso,
+  boardAlertSinkInput,
   brandNameForGeoPolicy,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
@@ -10673,6 +10726,7 @@ async function revokeGoogleGrantScoped(input) {
   safeSocialAlertText,
   saveBufferConnectionVault,
   selectBufferSends,
+  setBoardAlertSink,
   setBufferCutoverFlags,
   signState,
   socialAccountHealthMigrationSql,

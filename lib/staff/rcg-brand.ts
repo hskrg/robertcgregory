@@ -3,19 +3,18 @@
  * RCG is the 4th holdco brand. Internal name only (PLAT-561); public pages stay
  * Rob Gregory / robertcgregory.com.
  *
- * LOCAL UNTIL C1 AND H1 LAND. Moves to the packages then:
- * - RCG_MODULE_IDS (rcg.* ids) -> @hskrg/contracts module catalog with product 'rcg' (C1, Theme 5).
+ * LOCAL UNTIL H1 LANDS. Moves to the packages then:
+ * - RCG_MODULE_IDS now come from @hskrg/contracts (C1 landed in contracts 1.3.3).
  * - rcgStaffBrand / RCG_STAFF -> @hskrg/staff-app STAFF_SHELL_BRANDS.rcg, and 'rcg' in ProductId (H1, Theme 4).
  * - The holdco brand switcher list -> one shared list in @hskrg/staff-app (H1).
  * What stays here: RCG_STAFF_MODULES (Rob's on/off list), RCG_SIGN_IN_FACE and the desk adapters.
  */
-import type { SignInBrandId } from '@hskrg/contracts'
+import { modulesForProduct, type SignInBrandId } from '@hskrg/contracts'
 import type { SignInBrandFace } from '@hskrg/sign-in'
 import type { StaffShellBrand, StaffShellBrandDesk } from '@hskrg/staff-app'
 
-/** RCG-only module ids (to be registered in contracts with product 'rcg' by C1). */
-export const RCG_MODULE_IDS = ['rcg.pool', 'rcg.email_outbound', 'rcg.roles', 'rcg.community', 'rcg.social_extras'] as const
-export type RcgModuleId = (typeof RCG_MODULE_IDS)[number]
+/** RCG-only module ids, from the @hskrg/contracts catalog (product 'rcg', since contracts 1.3.3 / C1). */
+export const RCG_MODULE_IDS: readonly string[] = modulesForProduct('rcg').map((m) => m.id).filter((id) => id.startsWith('rcg.'))
 
 /**
  * Every module RCG Staff can turn on, mapped to the desk it opens. Shared desks use the staff-app
