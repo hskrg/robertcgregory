@@ -3,10 +3,10 @@
  * answers 503 "Connecting soon" without a database and real RCG rows (read-only) with one.
  * Writes are not offered yet: only the required methods exist, and they reject with the server's
  * message. Each desk's writes arrive with its move step. No method returns sample rows.
+ * Brand kit's live adapter (PLAT-554) is in ./brand-adapter.
  */
 import type { SocialStaffApi } from '@hskrg/social-staff'
 import type { BrandKitStaffApi } from '@hskrg/brand-kit/staff'
-import type { BrandKit } from '@hskrg/brand-kit'
 import { ConnectingSoonError } from './connecting'
 
 const reject = (deskLabel: string) => () => Promise.reject(new ConnectingSoonError(deskLabel))
@@ -32,13 +32,6 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     load: () => getJson(fetcher, '/api/staff/social'),
     saveDraft: () => postFail(fetcher, '/api/staff/social/draft'),
     approve: () => postFail(fetcher, '/api/staff/social/approve'),
-  }
-}
-
-export function rcgBrandKitApi(fetcher: Fetcher = (i, init) => fetch(i, init)): BrandKitStaffApi {
-  return {
-    list: async () => (await getJson<{ kits: BrandKit[] }>(fetcher, '/api/staff/brand')).kits,
-    step: () => postFail(fetcher, '/api/staff/brand/step'),
   }
 }
 

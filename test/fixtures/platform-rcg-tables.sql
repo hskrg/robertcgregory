@@ -1,6 +1,7 @@
 -- Platform table DDL used by RCG Staff, copied verbatim from hskrg/platform main aeec3e8:
 --   frontend/lib/social-schedule/schema.ts (SOCIAL_SCHEDULE_SCHEMA_SQL, desk log from @hskrg/social deskLogSchemaSql)
 --   frontend/lib/staff/seo-brand-schema.ts (pavilion_brand_kits)
+--   frontend/lib/staff/seo-brand-schema.ts (pavilion_brand_kit_versions, PLAT-554, from main 7c61d34e)
 -- TEST FIXTURE ONLY. The platform owns these tables and runs this DDL; RCG never does.
 create table if not exists staff_social_accounts (
   owner_scope text not null,
@@ -260,3 +261,22 @@ create table if not exists pavilion_brand_kits (
 
 create index if not exists pavilion_brand_kits_workspace_idx
   on pavilion_brand_kits (workspace_id, updated_at desc);
+
+create table if not exists pavilion_brand_kit_versions (
+  id text primary key,
+  kit_id text not null,
+  workspace_id text not null,
+  status text not null,
+  inputs jsonb not null default '{}'::jsonb,
+  followups jsonb not null default '[]'::jsonb,
+  output_md text,
+  output_json jsonb,
+  yaml_tokens text,
+  model text,
+  created_by text,
+  created_at timestamptz not null default now(),
+  note text
+);
+
+create index if not exists pavilion_brand_kit_versions_kit_idx
+  on pavilion_brand_kit_versions (kit_id, created_at desc);

@@ -24,6 +24,8 @@ import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
 import { referralEmailGet, referralEmailPost } from '../referral-email-api'
 import { socialGet, socialMedia, socialPost } from '../social-api'
+import { RCG_BRAND_NO_AI, brandAsset, brandGet, brandPost } from '../brand-api'
+import { RCG_BRAND_VERSIONS_MISSING, activeBrandKit } from './brand-kits'
 import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, robOutboundDailyCap } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
 // @ts-expect-error plain ESM script without types
@@ -43,6 +45,7 @@ const DB = 'rcg_role_it'
 const root = join(__dirname, '..', '..', '..')
 const ROLE_SQL = readFileSync(join(root, 'db', 'rcg_staff_role.sql'), 'utf8')
 const BUFFER_VIEW_SQL = readFileSync(join(root, 'db', 'rcg_buffer_view.sql'), 'utf8')
+const BRAND_VERSIONS_SQL = readFileSync(join(root, 'db', 'rcg_brand_kit_versions_view.sql'), 'utf8')
 const TABLES_SQL = readFileSync(join(root, 'test', 'fixtures', 'platform-rcg-tables.sql'), 'utf8')
 
 const withDb = (u: string, db: string, user?: string) => {
@@ -536,4 +539,120 @@ test('Social: Queue quick edit, cancel, Fill (PLAT-601: LinkedIn image only), ac
   const statuses = (await owner.query(`select distinct status from staff_social_posts where owner_scope = 'rob-referrals'`)).rows.map((r) => r.status).sort()
   assert.ok(statuses.every((s) => ['cancelled', 'held', 'scheduled'].includes(s)), `nothing publishes: ${statuses}`)
   assert.equal(await code(q(`delete from rcg.social_posts`)), '42501')
+})
+
+// ---- PLAT-554: the Brand kit desk on the rcg_staff role (hand entry, upload, approve) ----
+
+const brandReq = (method: string, body?: unknown, path = '/api/staff/brand') => socialReq(method, body, path)
+const brand = async (body: Record<string, unknown>) => {
+  const r = await brandPost(brandReq('POST', body), socialEnv, q)
+  return { status: r.status, body: (await r.json()) as Record<string, unknown> & { kit?: { id: string; status: string; workspaceId: string; inputs: Record<string, unknown>; outputJson: Record<string, unknown> | null } } }
+}
+
+test('PLAT-554 SQL: the versions view file dry-runs (rolled back) and lists one new grant', { skip }, async () => {
+  assert.deepEqual(
+    (parseGrants(BRAND_VERSIONS_SQL) as { object: string; rights: string; rows: string }[]).map((g) => `${g.object}: ${g.rights}: ${g.rows}`),
+    ["rcg.brand_kit_versions: select, insert: workspace_id = 'rob-referrals' (view over pavilion_brand_kit_versions)"],
+  )
+  // rcg_staff already exists here, so the versions file is dry-run on top of it, then rolled back.
+  const client = new pg.Client({ connectionString: withDb(admin, DB) })
+  await client.connect()
+  try {
+    await client.query('begin')
+    await client.query(BRAND_VERSIONS_SQL.replace(/^\s*begin;\s*$/gm, '').replace(/^\s*commit;\s*$/gm, ''))
+    assert.equal((await client.query(`select has_table_privilege('rcg_staff', 'rcg.brand_kit_versions', 'insert') as ok`)).rows[0].ok, true)
+    assert.equal((await client.query(`select has_table_privilege('rcg_staff', 'rcg.brand_kit_versions', 'update') as ok`)).rows[0].ok, false)
+    await client.query('rollback')
+  } finally {
+    await client.end()
+  }
+  assert.equal((await owner.query(`select count(*)::int as n from pg_views where schemaname = 'rcg' and viewname = 'brand_kit_versions'`)).rows[0].n, 0)
+})
+
+test('PLAT-554: Brand kit hand entry, Fields, approve as rcg_staff; rob-referrals only; no AI', { skip }, async () => {
+  const list = (await (await brandGet(brandReq('GET'), socialEnv, q)).json()) as { kits: { id: string }[] }
+  assert.deepEqual(list.kits.map((k) => k.id), ['bk_rcg'])
+  assert.equal((await brandGet(brandReq('GET', undefined, '/api/staff/brand?workspaceId=br'), socialEnv, q)).status, 400)
+
+  // Another workspace in the body is refused and nothing is written there.
+  const brBefore = (await owner.query(`select count(*)::int as n from pavilion_brand_kits where workspace_id <> 'rob-referrals'`)).rows[0].n
+  const wrong = await brand({ action: 'create', workspaceId: 'br', inputs: { brandName: 'Not RCG', pitch: '', competitors: [] } })
+  assert.equal(wrong.status, 400)
+  assert.equal(await code(q(`update rcg.brand_kits set title = 'x' where id = 'bk_br'`)), 'ok')
+  assert.equal((await owner.query(`select title from pavilion_brand_kits where id = 'bk_br'`)).rows[0].title, 'BR kit', 'the BR row is invisible to the role')
+
+  const step = await brand({ action: 'step', inputs: { brandName: 'RCG', pitch: 'x', competitors: [] } })
+  assert.deepEqual([step.status, step.body.error], [501, RCG_BRAND_NO_AI])
+
+  const created = await brand({ action: 'create', inputs: { brandName: 'Robert C. Gregory', websiteUrl: 'https://robertcgregory.com', pitch: 'Referrals for AI data work.', competitors: [] } })
+  assert.equal(created.status, 200, String(created.body.error))
+  const kit = created.body.kit!
+  assert.deepEqual([kit.workspaceId, kit.status], ['rob-referrals', 'draft'])
+  assert.equal((await brand({ action: 'approve', kitId: kit.id })).status, 409, 'nothing to approve before Fields')
+
+  const fields = await brand({
+    action: 'fields',
+    kitId: kit.id,
+    fields: {
+      positioning: { statement: 'Rob connects teams with paid AI data projects.', uvp: 'Real roles, disclosed referrals.' },
+      voice: { dos: ['Plain words'], donts: ['Hype'], examples: ['Project roles are open this week.'] },
+      generation: { audience: 'People looking for AI data work', proof: ['Referral partner since 2024'], bannedTerms: ['guaranteed income'] },
+    },
+  })
+  assert.equal(fields.status, 200, String(fields.body.error))
+  assert.equal(fields.body.warning, RCG_BRAND_VERSIONS_MISSING, 'versions view not applied yet: saved, with a plain note')
+  assert.equal(fields.body.kit!.status, 'refining')
+
+  // Apply the versions view (as Rob would), twice to prove it is idempotent. Snapshots then land.
+  await owner.query(BRAND_VERSIONS_SQL)
+  await owner.query(BRAND_VERSIONS_SQL)
+  const approved = await brand({ action: 'approve', kitId: kit.id })
+  assert.equal(approved.status, 200, String(approved.body.error))
+  assert.equal(approved.body.warning, undefined)
+  assert.equal(approved.body.kit!.status, 'approved')
+  assert.equal((await activeBrandKit(q))?.id, kit.id)
+  const row = (await owner.query(`select workspace_id, status, approved_at is not null as approved, output_json->'generation'->>'audience' as audience from pavilion_brand_kits where id = $1`, [kit.id])).rows[0]
+  assert.deepEqual(row, { workspace_id: 'rob-referrals', status: 'approved', approved: true, audience: 'People looking for AI data work' })
+  const versions = (await owner.query(`select workspace_id, note, created_by from pavilion_brand_kit_versions where kit_id = $1`, [kit.id])).rows
+  assert.deepEqual(versions, [{ workspace_id: 'rob-referrals', note: 'approved', created_by: 'rob@example.com' }])
+
+  // Edits keep the kit approved (same rule as every brand).
+  const edit = await brand({ action: 'fields', kitId: kit.id, fields: { toneKeywords: ['plain', 'direct'] } })
+  assert.equal(edit.body.kit!.status, 'approved')
+
+  // The versions view: rob-referrals only, select and insert only.
+  assert.equal(await code(q(`select * from public.pavilion_brand_kit_versions`)), '42501')
+  assert.equal(await code(q(`insert into rcg.brand_kit_versions (id, kit_id, workspace_id, status) values ('v_bad', 'bk_br', 'br', 'approved')`)), '44000')
+  assert.equal(await code(q(`update rcg.brand_kit_versions set note = 'x'`)), '42501')
+  assert.equal(await code(q(`delete from rcg.brand_kit_versions`)), '42501')
+  assert.equal(await code(q(`delete from rcg.brand_kits`)), '42501')
+  assert.equal((await owner.query(`select count(*)::int as n from pavilion_brand_kits where workspace_id <> 'rob-referrals'`)).rows[0].n, brBefore)
+})
+
+test('PLAT-554: logo upload goes to R2 (rob-referrals-media/), sets the kit logo, and can be taken off the list', { skip }, async () => {
+  const kitId = (await owner.query(`select id from pavilion_brand_kits where workspace_id = 'rob-referrals' and status = 'approved' limit 1`)).rows[0].id
+  const sharp = (await import('sharp')).default
+  const png = await sharp({ create: { width: 600, height: 300, channels: 4, background: '#1a2744' } }).png().toBuffer()
+  const uploadId = 'c'.repeat(32)
+  const part = await brandAsset(brandReq('POST', new Uint8Array(png), `/api/staff/brand/asset?uploadId=${uploadId}&part=0`), socialEnv, q, r2.cfg as never)
+  assert.equal(part.status, 200)
+  const wrong = await brandAsset(brandReq('POST', { workspaceId: 'br', kitId, uploadId, parts: 1 }, '/api/staff/brand/asset'), socialEnv, q, r2.cfg as never)
+  assert.equal(wrong.status, 400)
+  const none = await brandAsset(brandReq('POST', { kitId: 'bk_br', uploadId, parts: 1 }, '/api/staff/brand/asset'), socialEnv, q, r2.cfg as never)
+  assert.equal(none.status, 404, 'a BR kit id is not found for RCG')
+  const done = await brandAsset(brandReq('POST', { kitId, uploadId, parts: 1, label: 'Primary logo', useAsLogo: true }, '/api/staff/brand/asset'), socialEnv, q, r2.cfg as never)
+  const body = (await done.json()) as { asset: { url: string; label: string; kind: string }; kit: { status: string; inputs: { assets: { url: string }[] }; outputJson: { generation: { logoUrl: string; audience: string } } } }
+  assert.equal(done.status, 200, JSON.stringify(body))
+  assert.match(body.asset.url, /^https:\/\/platform\.hskrg\.com\/api\/rob-media\/[a-f0-9]{32}-600x300/)
+  assert.deepEqual([body.asset.label, body.asset.kind], ['Primary logo', 'image'])
+  assert.equal(body.kit.outputJson.generation.logoUrl, body.asset.url)
+  assert.equal(body.kit.outputJson.generation.audience, 'People looking for AI data work', 'other generation fields are kept')
+  assert.equal(body.kit.status, 'approved')
+  assert.deepEqual(body.kit.inputs.assets.map((a) => a.url), [body.asset.url])
+  assert.ok([...r2.objects.keys()].some((k) => k.startsWith('rob-referrals-media/') && body.asset.url.endsWith(k.slice('rob-referrals-media/'.length))))
+  assert.ok(![...r2.objects.keys()].some((k) => k.includes('/tmp/')), 'upload parts are removed')
+
+  const removed = await brand({ action: 'asset-remove', kitId, url: body.asset.url })
+  assert.equal(removed.status, 200)
+  assert.deepEqual(removed.body.kit!.inputs.assets, [])
 })
