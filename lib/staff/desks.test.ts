@@ -19,19 +19,19 @@ const req = (path: string, cookies: Record<string, string> = {}, host = 'robertc
     headers: { host, cookie: Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ') },
   })
 
-test('desk APIs before R2: 401 signed out, 403 non-owner, 503 Connecting soon for a desk, 404 otherwise; never rows', async () => {
-  assert.equal(stubDeskApi(req('/api/staff/outbound'), ['outbound'], env).status, 401)
+test('desk APIs without a database: 401 signed out, 403 non-owner, 503 Connecting soon for a desk, 404 otherwise; never rows', async () => {
+  assert.equal((await stubDeskApi(req('/api/staff/outbound'), ['outbound'], env)).status, 401)
   const other = signSession('someone@example.com', Date.now(), env)
-  assert.equal(stubDeskApi(req('/api/staff/blog', { [SESSION_COOKIE]: other }), ['blog'], env).status, 403)
+  assert.equal((await stubDeskApi(req('/api/staff/blog', { [SESSION_COOKIE]: other }), ['blog'], env)).status, 403)
   const owner = signSession('rob@example.com', Date.now(), env)
   for (const desk of ['outbound', 'blog', 'analytics', 'social', 'brand', 'pool', 'roles', 'community', 'referral-email']) {
-    const r = stubDeskApi(req(`/api/staff/${desk}`, { [SESSION_COOKIE]: owner }), [desk, 'query'], env)
+    const r = await stubDeskApi(req(`/api/staff/${desk}`, { [SESSION_COOKIE]: owner }), [desk, 'query'], env)
     assert.equal(r.status, 503, desk)
     const body = (await r.json()) as Record<string, unknown>
     assert.deepEqual(Object.keys(body).sort(), ['connected', 'error'])
     assert.match(String(body.error), /not connected to RCG data yet/)
   }
-  assert.equal(stubDeskApi(req('/api/staff/nope', { [SESSION_COOKIE]: owner }), ['nope'], env).status, 404)
+  assert.equal((await stubDeskApi(req('/api/staff/nope', { [SESSION_COOKIE]: owner }), ['nope'], env)).status, 404)
 })
 
 test('disconnected adapters reject with Connecting soon and expose no optional features', async () => {

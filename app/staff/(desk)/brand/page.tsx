@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function BrandKitPage() {
   return (
-    <DeskFrame deskId="brand" label="Brand kit">
+    <DeskFrame deskId="brand" label="Brand kit" api="brand">
       <RcgBrandDesk />
     </DeskFrame>
   );

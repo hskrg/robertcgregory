@@ -1,25 +1,37 @@
 /**
- * "Connecting soon" state for RCG Staff desks (PLAT-577 R1). The shared desk packages are mounted
- * for real, but RCG Staff has no database access until R2 (the rcg_staff role). Until then every
- * desk API answers 503 with this message, adapters reject with it, and nothing shows made-up data.
+ * Desk connection states for RCG Staff (PLAT-577).
+ * - No RCG_DATABASE_URL: every desk is "Connecting soon" (R1 behavior).
+ * - With it (R2): Social, Brand kit, Pool and Referral email read real RCG rows, read-only. Their
+ *   writes move here with each desk (R3 to R7). Desks with no RCG data yet stay "Connecting soon".
+ * Nothing ever shows made-up rows.
  */
 export const CONNECTING_SOON_TITLE = 'Connecting soon'
+export const READ_ONLY_TITLE = 'Read-only for now'
 
 export function connectingSoonMessage(deskLabel: string): string {
   return `${deskLabel} is not connected to RCG data yet. It connects in the next step; until then this desk stays on the hskrg.com Referrals desk.`
 }
 
-/** Desk API paths under /api/staff that answer 503 until R2. Everything else under the stub is 404. */
-export const STUB_DESK_APIS: Readonly<Record<string, string>> = {
-  outbound: 'Outbound sequences',
-  blog: 'Blog',
-  analytics: 'Analytics',
-  social: 'Social',
-  brand: 'Brand kit',
-  pool: 'Pool',
-  community: 'By hand',
-  roles: 'Roles',
-  'referral-email': 'Referral email',
+/** Desk API ids with the step that brings each one's writes (and screen, where it is still a placeholder). */
+export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; reads: boolean }>> = {
+  social: { label: 'Social', step: 'R5', reads: true },
+  brand: { label: 'Brand kit', step: 'R7', reads: true },
+  pool: { label: 'Pool', step: 'R3', reads: true },
+  'referral-email': { label: 'Referral email', step: 'R4', reads: true },
+  outbound: { label: 'Outbound sequences', step: 'R4', reads: false },
+  blog: { label: 'Blog', step: 'R8', reads: false },
+  analytics: { label: 'Analytics', step: 'H2', reads: false },
+  community: { label: 'By hand', step: 'R10', reads: false },
+  roles: { label: 'Roles', step: 'R11', reads: false },
+}
+
+/** Kept for R1 callers: desk ids that have a stub API. */
+export const STUB_DESK_APIS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(DESK_STEPS).map(([k, v]) => [k, v.label]),
+)
+
+export function readOnlyMessage(deskLabel: string, step: string): string {
+  return `${deskLabel} shows live RCG data, read-only. Changes move here in PLAT-577 ${step}; until then make them on the hskrg.com Referrals desk.`
 }
 
 export class ConnectingSoonError extends Error {

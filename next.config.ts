@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   },
   trailingSlash: false,
   outputFileTracingRoot: path.join(__dirname),
-  serverExternalPackages: ["@resvg/resvg-js"],
+  serverExternalPackages: ["@resvg/resvg-js", "pg"],
   async headers() {
     return [
       {
