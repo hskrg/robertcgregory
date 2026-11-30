@@ -3176,6 +3176,7 @@ function createDeskLogStore(opts) {
 // src/buffer/model.ts
 var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
 var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
+var RCG_META_MAPPED_ONLY = "Mapped on the RCG Buffer login. Still publishes natively through Meta, not Buffer.";
 var BUFFER_ACCOUNTS = [
   {
     owner: "businessrocket",
@@ -3191,9 +3192,7 @@ var BUFFER_ACCOUNTS = [
     login: "Pavilion Buffer",
     channels: [
       { workspaceId: "pavilion", channel: "tiktok", label: "Pavilion TikTok" },
-      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" },
-      // Rob's personal TikTok on the Pavilion Free login (3-channel ceiling).
-      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" }
+      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" }
     ]
   },
   {
@@ -3202,6 +3201,19 @@ var BUFFER_ACCOUNTS = [
     channels: [
       { workspaceId: "auraflux", channel: "google_business", label: "AuraFlux GBP" },
       { workspaceId: "auraflux", channel: "tiktok", label: "AuraFlux TikTok" }
+    ]
+  },
+  {
+    owner: "rcg",
+    login: "RCG Buffer",
+    // RCG Buffer org (Free, 3 channels): TikTok @robertcgregory, Facebook "Rob Gregory", Instagram
+    // @robertcgregory10. No LinkedIn on Buffer: RCG LinkedIn stays on its direct LinkedIn path.
+    // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
+    // Rob switches them (Decision needed on PLAT-612).
+    channels: [
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" },
+      { workspaceId: "rob-referrals", channel: "facebook", label: "Rob Referrals Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "Rob Referrals Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
     ]
   }
 ];
@@ -3212,7 +3224,7 @@ function normalizeBufferWorkspace(workspaceId) {
   if (id === "af" || id === "auraflux") return "auraflux";
   if (id === "cfjc" || id === "cashforjunkcarscalgary" || id === "cash-for-junk-cars-calgary") return "cfjc";
   if (id === "fcw" || id === "flooringclearance" || id === "flooring-clearance") return "fcw";
-  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
+  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals" || id === "rcg") return "rob-referrals";
   return id;
 }
 function bufferSlot(workspaceId, channel) {

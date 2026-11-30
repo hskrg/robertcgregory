@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/rcg",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "RCG desk logic (programs, copy and send rules, pool, email checks, importers, outbound decisions, desk log events). Framework-neutral; DB code takes an injected query function. Node-only helpers in ./server.",
   "license": "UNLICENSED",
   "type": "module",
@@ -32,8 +32,8 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@hskrg/contracts": "file:../contracts",
-    "@hskrg/outbound": "file:../outbound",
-    "@hskrg/social": "file:../social"
+    "@hskrg/contracts": "^1.2.0",
+    "@hskrg/outbound": "^1.2.3",
+    "@hskrg/social": "^1.4.4"
   }
 }

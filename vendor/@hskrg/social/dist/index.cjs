@@ -69,6 +69,7 @@ __export(src_exports, {
   BUFFER_FREE_QUEUE_CAP: () => BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP: () => BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS: () => BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE: () => BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS: () => BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES: () => BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS: () => BUFFER_RETRY_BASE_MS,
@@ -202,6 +203,7 @@ __export(src_exports, {
   bufferFleetCounts: () => bufferFleetCounts,
   bufferFleetReportLines: () => bufferFleetReportLines,
   bufferHandoffLabel: () => bufferHandoffLabel,
+  bufferKeyMissingMessage: () => bufferKeyMissingMessage,
   bufferListChannels: () => bufferListChannels,
   bufferListOrganizations: () => bufferListOrganizations,
   bufferMediaProblem: () => bufferMediaProblem,
@@ -307,6 +309,8 @@ __export(src_exports, {
   imageSizeFromBytes: () => imageSizeFromBytes,
   instagramAdapter: () => instagramAdapter,
   isBannedPavilionMarketingSource: () => isBannedPavilionMarketingSource,
+  isBufferChannelKind: () => isBufferChannelKind,
+  isBufferOwner: () => isBufferOwner,
   isCfjcWorkspace: () => isCfjcWorkspace,
   isDemoSocialWorkspace: () => isDemoSocialWorkspace,
   isFalsePublished: () => isFalsePublished,
@@ -7638,6 +7642,7 @@ var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
 var BUFFER_POLL_STATUSES = ["scheduled", "sent", "error"];
 var BUFFER_MAX_SEND_ATTEMPTS = 4;
 var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
+var RCG_META_MAPPED_ONLY = "Mapped on the RCG Buffer login. Still publishes natively through Meta, not Buffer.";
 var BUFFER_ACCOUNTS = [
   {
     owner: "businessrocket",
@@ -7653,9 +7658,7 @@ var BUFFER_ACCOUNTS = [
     login: "Pavilion Buffer",
     channels: [
       { workspaceId: "pavilion", channel: "tiktok", label: "Pavilion TikTok" },
-      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" },
-      // Rob's personal TikTok on the Pavilion Free login (3-channel ceiling).
-      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" }
+      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" }
     ]
   },
   {
@@ -7665,8 +7668,33 @@ var BUFFER_ACCOUNTS = [
       { workspaceId: "auraflux", channel: "google_business", label: "AuraFlux GBP" },
       { workspaceId: "auraflux", channel: "tiktok", label: "AuraFlux TikTok" }
     ]
+  },
+  {
+    owner: "rcg",
+    login: "RCG Buffer",
+    // RCG Buffer org (Free, 3 channels): TikTok @robertcgregory, Facebook "Rob Gregory", Instagram
+    // @robertcgregory10. No LinkedIn on Buffer: RCG LinkedIn stays on its direct LinkedIn path.
+    // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
+    // Rob switches them (Decision needed on PLAT-612).
+    channels: [
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" },
+      { workspaceId: "rob-referrals", channel: "facebook", label: "Rob Referrals Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "Rob Referrals Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+    ]
   }
 ];
+var BUFFER_OWNER_WORKSPACE = {
+  businessrocket: "businessrocket",
+  pavilion: "pavilion",
+  auraflux: "auraflux",
+  rcg: "rob-referrals"
+};
+function isBufferChannelKind(value) {
+  return value === "tiktok" || value === "google_business" || value === "facebook" || value === "instagram";
+}
+function isBufferOwner(value) {
+  return typeof value === "string" && BUFFER_ACCOUNTS.some((a) => a.owner === value);
+}
 function bufferAccount(owner) {
   const found = BUFFER_ACCOUNTS.find((a) => a.owner === owner);
   if (!found) throw new Error(`Unknown Buffer owner ${owner}`);
@@ -7679,7 +7707,7 @@ function normalizeBufferWorkspace(workspaceId) {
   if (id === "af" || id === "auraflux") return "auraflux";
   if (id === "cfjc" || id === "cashforjunkcarscalgary" || id === "cash-for-junk-cars-calgary") return "cfjc";
   if (id === "fcw" || id === "flooringclearance" || id === "flooring-clearance") return "fcw";
-  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
+  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals" || id === "rcg") return "rob-referrals";
   return id;
 }
 function bufferCutoverKey(workspaceId, channel) {
@@ -7701,7 +7729,8 @@ function bufferOwnerForWorkspace(workspaceId, channel) {
   return null;
 }
 function canManageBufferConnection(viewerWorkspace, owner) {
-  return normalizeBufferWorkspace(viewerWorkspace) === owner;
+  const home = BUFFER_OWNER_WORKSPACE[owner];
+  return Boolean(home) && normalizeBufferWorkspace(viewerWorkspace) === home;
 }
 function visibleBufferChannels(owner, viewerWorkspace) {
   const account = bufferAccount(owner);
@@ -7709,9 +7738,6 @@ function visibleBufferChannels(owner, viewerWorkspace) {
   if (canManageBufferConnection(viewer, owner)) return account.channels;
   if (owner === "businessrocket" && viewer === "cfjc") {
     return account.channels.filter((c) => c.workspaceId === "cfjc");
-  }
-  if (owner === "pavilion" && viewer === "rob-referrals") {
-    return account.channels.filter((c) => c.workspaceId === "rob-referrals");
   }
   return [];
 }
@@ -7726,7 +7752,8 @@ function assertBufferAccountsFitFree() {
   }
 }
 function bufferCutoverOn(flags, workspaceId, channel) {
-  if (!bufferSlot(workspaceId, channel)) return false;
+  const slot = bufferSlot(workspaceId, channel);
+  if (!slot || slot.mappedOnly) return false;
   return (flags == null ? void 0 : flags[bufferCutoverKey(workspaceId, channel)]) === true;
 }
 function bufferPollRequestsPerDay(logins = BUFFER_ACCOUNTS.length) {
@@ -7775,9 +7802,10 @@ function bufferRollback() {
 }
 function bufferConnectionSteps() {
   return [
-    "Create three Free Buffer logins: Business Rocket, Pavilion, and AuraFlux. Do not buy a plan.",
+    "Create four Free Buffer logins: Business Rocket, Pavilion, AuraFlux, and RCG. Do not buy a plan.",
     "On Business Rocket connect only BR TikTok, BR Google Business, and CFJC Google Business. The Google user must be a Manager of the CFJC profile. Do not invite CFJC as a Buffer user.",
-    "On Pavilion connect Pavilion TikTok, Pavilion Google Business, and Rob Referrals TikTok (@robertcgregory). Free is at the 3-channel ceiling.",
+    "On Pavilion connect Pavilion TikTok and Pavilion Google Business.",
+    "On RCG connect Rob Referrals TikTok (@robertcgregory). Its key is BUFFER_API_KEY_RCG. Remove @robertcgregory from the Pavilion login.",
     "On AuraFlux connect AuraFlux Google Business and AuraFlux TikTok (@auafluxco). Move TikTok off the unaudited native app.",
     "Do not connect Flooring Clearance Google Business.",
     "A TikTok Business account is not required. Turn off Enable Notifications by default on each TikTok channel so Buffer does not store a Notify Me reminder.",
@@ -7957,8 +7985,13 @@ function buildConnectionDirectory(rows, opts = {}) {
 var BUFFER_ENV_KEYS = {
   businessrocket: "BUFFER_API_KEY_BR",
   pavilion: "BUFFER_API_KEY_PAVILION",
-  auraflux: "BUFFER_API_KEY_AURAFLUX"
+  auraflux: "BUFFER_API_KEY_AURAFLUX",
+  rcg: "BUFFER_API_KEY_RCG"
 };
+function bufferKeyMissingMessage(owner) {
+  if (owner === "rcg") return `RCG Buffer key not stored. Set ${BUFFER_ENV_KEYS.rcg} or save the key in Staff.`;
+  return `No Buffer key is stored for ${owner}.`;
+}
 var BUFFER_CONNECTIONS_SCHEMA_SQL = `
 create table if not exists buffer_connections (
   owner text primary key,
@@ -7981,9 +8014,10 @@ function parseBufferConnectionPublic(row2) {
   for (const raw of channelsRaw) {
     if (!raw || typeof raw !== "object") continue;
     const item = raw;
-    const channel = item.channel === "tiktok" || item.channel === "google_business" ? item.channel : null;
+    const channel = isBufferChannelKind(item.channel) ? item.channel : null;
     if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
     const slot = bufferSlot(item.workspaceId, channel);
+    if (!slot || bufferOwnerForWorkspace(slot.workspaceId, slot.channel) !== owner) continue;
     channels.push(__spreadValues(__spreadValues({
       workspaceId: normalizeBufferWorkspace(item.workspaceId),
       channel,
@@ -7991,7 +8025,8 @@ function parseBufferConnectionPublic(row2) {
       label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
       // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
       // with a stored key is sending; the stored flag is kept in the row but no longer read.
-      cutover: Boolean(item.bufferChannelId)
+      // PLAT-612: a mapped-only slot (RCG Facebook / Instagram) is never sending.
+      cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
     }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
   return __spreadProps(__spreadValues({
@@ -8017,7 +8052,7 @@ function bufferWarnings(view, owner) {
     for (const c of ((view == null ? void 0 : view.channels) || []).filter((row2) => row2.cutover)) {
       out.push(`${c.label} is linked but no Buffer key is stored. Posts will not go out.`);
     }
-    out.push(`No Buffer key is stored for ${owner}.`);
+    out.push(bufferKeyMissingMessage(owner));
     return out;
   }
   for (const slot of planned) {
@@ -8804,6 +8839,8 @@ function serviceKind(service) {
   const value = service.trim().toLowerCase().replace(/[\s_-]/g, "");
   if (value === "tiktok") return "tiktok";
   if (value === "googlebusiness" || value === "googlebusinessprofile") return "google_business";
+  if (value === "facebook") return "facebook";
+  if (value === "instagram") return "instagram";
   return null;
 }
 function looksLikeCfjc(channel) {
@@ -8836,8 +8873,8 @@ function matchDiscoveredChannels(owner, found) {
       pick2 = candidates.find(looksLikeCfjc);
       if (!pick2) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
     } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
-      pick2 = candidates.find(looksLikeRobReferralsTikTok);
-      if (!pick2) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the Pavilion login.");
+      pick2 = candidates.find(looksLikeRobReferralsTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
+      if (!pick2) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the RCG login.");
     } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
       pick2 = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
       if (!pick2) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
@@ -8892,16 +8929,22 @@ async function pullBufferLogin(args) {
 async function handoffApprovedBufferPost(args) {
   var _a2, _b, _c, _d, _e;
   const post = args.post;
-  const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
-  if (!kind || !bufferSlot(post.workspaceId, kind)) {
+  const kind = isBufferChannelKind(post.channel) ? post.channel : null;
+  const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
+  if (!kind || !slot) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
   }
+  if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
+  if (kind !== "tiktok" && kind !== "google_business") return { sent: false, reason: "This channel does not send through Buffer." };
   const workspace = normalizeBufferWorkspace(post.workspaceId);
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
   }
   const mapped = (_a2 = args.connection) == null ? void 0 : _a2.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
-  if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
+  if (!((_b = args.connection) == null ? void 0 : _b.connected)) {
+    const owner = bufferOwnerForWorkspace(workspace, kind);
+    return { sent: false, reason: owner === "rcg" ? bufferKeyMissingMessage(owner) : "No Buffer key is stored for this login." };
+  }
   if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
   if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
   if (args.waitingOnChannel >= BUFFER_FREE_QUEUE_CAP) {
@@ -8924,7 +8967,7 @@ async function handoffApprovedBufferPost(args) {
   };
   const built = buildBufferCreateInput(queuePost, mapped.bufferChannelId);
   if (!built.ok) return { sent: false, reason: built.error };
-  const creative = await bufferCreativeProblem(queuePost, (_c = args.probeFetch) != null ? _c : fetch);
+  const creative = await bufferCreativeProblem(__spreadProps(__spreadValues({}, queuePost), { channel: kind }), (_c = args.probeFetch) != null ? _c : fetch);
   if (creative) return { sent: false, reason: creative };
   if (!args.apiKey.trim()) return { sent: false, reason: "Buffer key is not stored." };
   const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input });
@@ -10344,6 +10387,7 @@ async function revokeGoogleGrantScoped(input) {
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS,
@@ -10477,6 +10521,7 @@ async function revokeGoogleGrantScoped(input) {
   bufferFleetCounts,
   bufferFleetReportLines,
   bufferHandoffLabel,
+  bufferKeyMissingMessage,
   bufferListChannels,
   bufferListOrganizations,
   bufferMediaProblem,
@@ -10582,6 +10627,8 @@ async function revokeGoogleGrantScoped(input) {
   imageSizeFromBytes,
   instagramAdapter,
   isBannedPavilionMarketingSource,
+  isBufferChannelKind,
+  isBufferOwner,
   isCfjcWorkspace,
   isDemoSocialWorkspace,
   isFalsePublished,

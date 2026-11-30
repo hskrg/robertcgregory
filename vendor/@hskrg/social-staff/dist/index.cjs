@@ -5201,8 +5201,7 @@ var BUFFER_LOGIN_PLANS = [
     label: "Pavilion Buffer",
     channels: [
       { label: "Pavilion TikTok", workspaceId: "pavilion", channel: "tiktok" },
-      { label: "Pavilion GBP", workspaceId: "pavilion", channel: "google_business" },
-      { label: "Rob Referrals TikTok", workspaceId: "rob-referrals", channel: "tiktok" }
+      { label: "Pavilion GBP", workspaceId: "pavilion", channel: "google_business" }
     ]
   },
   {
@@ -5212,8 +5211,22 @@ var BUFFER_LOGIN_PLANS = [
       { label: "AuraFlux GBP", workspaceId: "auraflux", channel: "google_business" },
       { label: "AuraFlux TikTok", workspaceId: "auraflux", channel: "tiktok" }
     ]
+  },
+  {
+    // PLAT-612: RCG has its own Buffer login (BUFFER_API_KEY_RCG); it no longer rides Pavilion's.
+    owner: "rcg",
+    label: "RCG Buffer",
+    channels: [
+      { label: "Rob Referrals TikTok", workspaceId: "rob-referrals", channel: "tiktok" },
+      { label: "Rob Referrals Facebook", workspaceId: "rob-referrals", channel: "facebook" },
+      { label: "Rob Referrals Instagram", workspaceId: "rob-referrals", channel: "instagram" }
+    ]
   }
 ];
+function bufferLoginLabel(owner) {
+  var _a;
+  return ((_a = BUFFER_LOGIN_PLANS.find((plan) => plan.owner === owner)) == null ? void 0 : _a.label) || owner;
+}
 function isBufferManagedChannel(channel) {
   return channel === "tiktok" || channel === "google_business";
 }
@@ -5273,6 +5286,7 @@ function normalizeStaffWorkspace(workspaceId) {
   if (id === "br" || id === "businessrocket" || id === "business-rocket") return "businessrocket";
   if (id === "op" || id === "onpavilion") return "pavilion";
   if (id === "af") return "auraflux";
+  if (id === "rcg" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
   return id;
 }
 function bufferAccountRowStatus(map, workspaceId, channel) {
@@ -5349,6 +5363,7 @@ function BufferConnectionPanel({
     });
   }, [map, owner, logins]);
   if (!api.saveBufferConnection && !api.bufferMap) return null;
+  const canSave = Boolean(api.saveBufferConnection);
   async function save() {
     if (!api.saveBufferConnection) {
       setIsError(true);
@@ -5386,52 +5401,54 @@ function BufferConnectionPanel({
   }
   return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: ui.card, id: "buffer-connection", children: [
     /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "text-sm font-semibold", children: "Buffer connection" }),
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
-The key stays on the server. This screen does not show it again. CFJC uses the Business Rocket login and cannot save the key.` }),
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: canSave ? `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
+The key stays on the server. This screen does not show it again. CFJC uses the Business Rocket login and cannot save the key.` : "Status only. The key stays on the server and is never shown here." }),
     /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "mt-3 max-w-xl space-y-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "block text-xs font-semibold", children: [
-        "Login",
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("option", { value: row.owner, children: [
-          row.label,
-          ": ",
-          row.channels.map((c) => c.label).join(", ")
-        ] }, row.owner)) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-        "input",
-        {
-          className: ui.input,
-          value: organizationId,
-          onChange: (e) => setOrganizationId(e.target.value),
-          placeholder: "Buffer organization id",
-          "aria-label": "Buffer organization id",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-        "input",
-        {
-          className: ui.input,
-          value: channelIds,
-          onChange: (e) => setChannelIds(e.target.value),
-          placeholder: "Channel ids in the order shown, or paste Buffer API output",
-          "aria-label": "Buffer channel ids",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-        "input",
-        {
-          className: ui.input,
-          type: "password",
-          value: apiKey,
-          onChange: (e) => setApiKey(e.target.value),
-          placeholder: "API key",
-          "aria-label": "Buffer API key",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" }),
+      canSave ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "block text-xs font-semibold", children: [
+          "Login",
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("option", { value: row.owner, children: [
+            row.label,
+            ": ",
+            row.channels.map((c) => c.label).join(", ")
+          ] }, row.owner)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          "input",
+          {
+            className: ui.input,
+            value: organizationId,
+            onChange: (e) => setOrganizationId(e.target.value),
+            placeholder: "Buffer organization id",
+            "aria-label": "Buffer organization id",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          "input",
+          {
+            className: ui.input,
+            value: channelIds,
+            onChange: (e) => setChannelIds(e.target.value),
+            placeholder: "Channel ids in the order shown, or paste Buffer API output",
+            "aria-label": "Buffer channel ids",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          "input",
+          {
+            className: ui.input,
+            type: "password",
+            value: apiKey,
+            onChange: (e) => setApiKey(e.target.value),
+            placeholder: "API key",
+            "aria-label": "Buffer API key",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" })
+      ] }) : null,
       api.syncBufferMap ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
         "button",
         {
@@ -5455,10 +5472,10 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
       map ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("ul", { className: "space-y-1 text-xs", children: [
         map.logins.flatMap((login) => [
           /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("li", { className: "font-medium", children: [
-            `${login.owner}: key ${bufferLoginKeyPhrase(login)}. Last good Buffer call: ${login.lastOkAt || "never"}.`,
+            `${bufferLoginLabel(login.owner)}: key ${bufferLoginKeyPhrase(login)}. Last good Buffer call: ${login.lastOkAt || "never"}.`,
             (login.warnings || []).map((w) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "block text-red-700", children: w }, w))
           ] }, `${login.owner}:status`),
-          ...login.channels.map((row) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), sending` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
+          ...login.channels.map((row) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), ${row.cutover ? "sending" : "not sending through Buffer"}` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
         ]),
         map.logins.flatMap((login) => login.blockers.map((line) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("li", { children: line }, `${login.owner}:${line}`)))
       ] }) : null,

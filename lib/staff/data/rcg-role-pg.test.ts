@@ -18,6 +18,7 @@ import { listBrandKits } from './brand-kits'
 import { listPool } from './pool'
 import { listReferralEmail } from './referral-email'
 import { loadSocial } from './social'
+import { RCG_BUFFER_VIEW_MISSING, rcgBufferMap } from './buffer'
 import type { Query } from './query'
 import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
@@ -41,6 +42,7 @@ const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refus
 const DB = 'rcg_role_it'
 const root = join(__dirname, '..', '..', '..')
 const ROLE_SQL = readFileSync(join(root, 'db', 'rcg_staff_role.sql'), 'utf8')
+const BUFFER_VIEW_SQL = readFileSync(join(root, 'db', 'rcg_buffer_view.sql'), 'utf8')
 const TABLES_SQL = readFileSync(join(root, 'test', 'fixtures', 'platform-rcg-tables.sql'), 'utf8')
 
 const withDb = (u: string, db: string, user?: string) => {
@@ -80,9 +82,12 @@ test.before(async () => {
   await owner.query(TABLES_SQL)
   // Non-RCG tables the role must never reach.
   await owner.query(`create table organizations (id text primary key, name text, custom_domain text)`)
-  await owner.query(`create table buffer_connections (owner text primary key, api_key_enc text)`)
+  // Same shape as @hskrg/social BUFFER_CONNECTIONS_SCHEMA_SQL plus last_ok_at (PLAT-612 reads it).
+  await owner.query(`create table buffer_connections (owner text primary key, organization_id text not null default '', secret_enc text not null default '', channels jsonb not null default '[]'::jsonb, updated_at timestamptz not null default now(), last_ok_at timestamptz)`)
   await owner.query(`insert into organizations values ('org_1', 'Some Client', 'client.test')`)
-  await owner.query(`insert into buffer_connections values ('pavilion', 'secret-ciphertext')`)
+  await owner.query(`insert into buffer_connections (owner, organization_id, secret_enc, channels) values
+    ('pavilion', 'org-op', 'secret-ciphertext', '[{"workspaceId":"pavilion","channel":"tiktok","bufferChannelId":"op-tt"}]'),
+    ('rcg', 'org-rcg', 'RCG-SECRET-CIPHERTEXT', '[{"workspaceId":"rob-referrals","channel":"tiktok","bufferChannelId":"rob-tt"},{"workspaceId":"rob-referrals","channel":"facebook","bufferChannelId":"rob-fb"}]')`)
   // Rows in RCG's workspace and in other workspaces of the same shared tables.
   await owner.query(`
     insert into staff_social_posts (id, owner_scope, account_key, network, format, caption, scheduled_at, status)
@@ -178,6 +183,31 @@ test('the role cannot read other workspaces, non-RCG tables, tokens or the mailb
   // Even through the views, other workspaces' rows are invisible.
   assert.equal((await q(`select count(*)::int as n from rcg.social_posts where owner_scope <> 'rob-referrals'`)).rows[0].n, 0)
   assert.equal((await q(`select count(*)::int as n from rcg.desk_events`)).rows[0].n, 0)
+})
+
+test('PLAT-612: RCG Buffer status reads only the rcg login, never a key', { skip }, async () => {
+  // Before db/rcg_buffer_view.sql: status from env presence only, with a plain warning.
+  const before = (await rcgBufferMap(q, { BUFFER_API_KEY_RCG: 'rcg-env-key-test-only' })).logins[0]!
+  assert.equal(before.keyStored, true)
+  assert.equal(before.keySource, 'env')
+  assert.ok(before.warnings?.includes(RCG_BUFFER_VIEW_MISSING))
+  await owner.query(BUFFER_VIEW_SQL)
+  await owner.query(BUFFER_VIEW_SQL) // idempotent
+  assert.equal(await code(q(`select * from public.buffer_connections`)), '42501')
+  assert.equal(await code(q(`select secret_enc from rcg.buffer_connection`)), '42703')
+  const rows = (await q(`select * from rcg.buffer_connection`)).rows
+  assert.deepEqual(rows.map((r) => [r.owner, r.connected]), [['rcg', true]])
+  assert.equal(JSON.stringify(rows).includes('CIPHERTEXT'), false)
+  const map = await rcgBufferMap(q, {})
+  const login = map.logins[0]!
+  assert.equal(login.owner, 'rcg')
+  assert.equal(login.keySource, 'db')
+  assert.equal(login.organizationId, 'org-rcg')
+  assert.deepEqual(
+    login.channels.map((c) => `${c.channel}:${c.bufferChannelId}:${c.cutover ? 'sending' : 'not sending'}`),
+    ['tiktok:rob-tt:sending', 'facebook:rob-fb:not sending', 'instagram::not sending'],
+  )
+  assert.equal(JSON.stringify(map).includes('CIPHERTEXT'), false)
 })
 
 test('the role has no DDL, DELETE or TRUNCATE, and cannot write outside rob-referrals', { skip }, async () => {

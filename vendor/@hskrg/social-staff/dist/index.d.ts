@@ -520,12 +520,12 @@ type SocialStaffApi = {
      * Never echo the key. Cutover stays off until a channel flag is turned on.
      */
     saveBufferConnection?(input: {
-        owner: 'businessrocket' | 'pavilion' | 'auraflux';
+        owner: 'businessrocket' | 'pavilion' | 'auraflux' | 'rcg';
         organizationId: string;
         apiKey: string;
         channels: Array<{
             workspaceId: string;
-            channel: 'tiktok' | 'google_business';
+            channel: 'tiktok' | 'google_business' | 'facebook' | 'instagram';
             bufferChannelId: string;
         }>;
     }): Promise<{

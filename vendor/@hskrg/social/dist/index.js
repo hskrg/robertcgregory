@@ -27,6 +27,7 @@ import {
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS,
@@ -134,6 +135,8 @@ import {
   formatSocialConnectionsSection,
   healthFromExpiresAt,
   instagramAdapter,
+  isBufferChannelKind,
+  isBufferOwner,
   isFalsePublished,
   isMetaAuthErrorCode,
   isOverduePost,
@@ -205,7 +208,7 @@ import {
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
   youtubeTitleCount
-} from "./chunk-IZIWCQEK.js";
+} from "./chunk-H5Q3GCYZ.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -3145,8 +3148,13 @@ async function runTokenHealthCron(deps) {
 var BUFFER_ENV_KEYS = {
   businessrocket: "BUFFER_API_KEY_BR",
   pavilion: "BUFFER_API_KEY_PAVILION",
-  auraflux: "BUFFER_API_KEY_AURAFLUX"
+  auraflux: "BUFFER_API_KEY_AURAFLUX",
+  rcg: "BUFFER_API_KEY_RCG"
 };
+function bufferKeyMissingMessage(owner) {
+  if (owner === "rcg") return `RCG Buffer key not stored. Set ${BUFFER_ENV_KEYS.rcg} or save the key in Staff.`;
+  return `No Buffer key is stored for ${owner}.`;
+}
 var BUFFER_CONNECTIONS_SCHEMA_SQL = `
 create table if not exists buffer_connections (
   owner text primary key,
@@ -3169,9 +3177,10 @@ function parseBufferConnectionPublic(row2) {
   for (const raw of channelsRaw) {
     if (!raw || typeof raw !== "object") continue;
     const item = raw;
-    const channel = item.channel === "tiktok" || item.channel === "google_business" ? item.channel : null;
+    const channel = isBufferChannelKind(item.channel) ? item.channel : null;
     if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
     const slot = bufferSlot(item.workspaceId, channel);
+    if (!slot || bufferOwnerForWorkspace(slot.workspaceId, slot.channel) !== owner) continue;
     channels.push(__spreadValues(__spreadValues({
       workspaceId: normalizeBufferWorkspace(item.workspaceId),
       channel,
@@ -3179,7 +3188,8 @@ function parseBufferConnectionPublic(row2) {
       label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
       // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
       // with a stored key is sending; the stored flag is kept in the row but no longer read.
-      cutover: Boolean(item.bufferChannelId)
+      // PLAT-612: a mapped-only slot (RCG Facebook / Instagram) is never sending.
+      cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
     }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
   return __spreadProps(__spreadValues({
@@ -3205,7 +3215,7 @@ function bufferWarnings(view, owner) {
     for (const c of ((view == null ? void 0 : view.channels) || []).filter((row2) => row2.cutover)) {
       out.push(`${c.label} is linked but no Buffer key is stored. Posts will not go out.`);
     }
-    out.push(`No Buffer key is stored for ${owner}.`);
+    out.push(bufferKeyMissingMessage(owner));
     return out;
   }
   for (const slot of planned) {
@@ -3651,6 +3661,8 @@ function serviceKind(service) {
   const value = service.trim().toLowerCase().replace(/[\s_-]/g, "");
   if (value === "tiktok") return "tiktok";
   if (value === "googlebusiness" || value === "googlebusinessprofile") return "google_business";
+  if (value === "facebook") return "facebook";
+  if (value === "instagram") return "instagram";
   return null;
 }
 function looksLikeCfjc(channel) {
@@ -3683,8 +3695,8 @@ function matchDiscoveredChannels(owner, found) {
       pick = candidates.find(looksLikeCfjc);
       if (!pick) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
     } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
-      pick = candidates.find(looksLikeRobReferralsTikTok);
-      if (!pick) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the Pavilion login.");
+      pick = candidates.find(looksLikeRobReferralsTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
+      if (!pick) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the RCG login.");
     } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
       pick = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
       if (!pick) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
@@ -3739,16 +3751,22 @@ async function pullBufferLogin(args) {
 async function handoffApprovedBufferPost(args) {
   var _a, _b, _c, _d, _e;
   const post = args.post;
-  const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
-  if (!kind || !bufferSlot(post.workspaceId, kind)) {
+  const kind = isBufferChannelKind(post.channel) ? post.channel : null;
+  const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
+  if (!kind || !slot) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
   }
+  if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
+  if (kind !== "tiktok" && kind !== "google_business") return { sent: false, reason: "This channel does not send through Buffer." };
   const workspace = normalizeBufferWorkspace(post.workspaceId);
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
   }
   const mapped = (_a = args.connection) == null ? void 0 : _a.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
-  if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
+  if (!((_b = args.connection) == null ? void 0 : _b.connected)) {
+    const owner = bufferOwnerForWorkspace(workspace, kind);
+    return { sent: false, reason: owner === "rcg" ? bufferKeyMissingMessage(owner) : "No Buffer key is stored for this login." };
+  }
   if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
   if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
   if (args.waitingOnChannel >= BUFFER_FREE_QUEUE_CAP) {
@@ -3771,7 +3789,7 @@ async function handoffApprovedBufferPost(args) {
   };
   const built = buildBufferCreateInput(queuePost, mapped.bufferChannelId);
   if (!built.ok) return { sent: false, reason: built.error };
-  const creative = await bufferCreativeProblem(queuePost, (_c = args.probeFetch) != null ? _c : fetch);
+  const creative = await bufferCreativeProblem(__spreadProps(__spreadValues({}, queuePost), { channel: kind }), (_c = args.probeFetch) != null ? _c : fetch);
   if (creative) return { sent: false, reason: creative };
   if (!args.apiKey.trim()) return { sent: false, reason: "Buffer key is not stored." };
   const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input });
@@ -4110,6 +4128,7 @@ export {
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS,
@@ -4243,6 +4262,7 @@ export {
   bufferFleetCounts,
   bufferFleetReportLines,
   bufferHandoffLabel,
+  bufferKeyMissingMessage,
   bufferListChannels,
   bufferListOrganizations,
   bufferMediaProblem,
@@ -4348,6 +4368,8 @@ export {
   imageSizeFromBytes,
   instagramAdapter,
   isBannedPavilionMarketingSource,
+  isBufferChannelKind,
+  isBufferOwner,
   isCfjcWorkspace,
   isDemoSocialWorkspace,
   isFalsePublished,

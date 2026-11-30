@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/social",
-  "version": "1.5.7",
+  "version": "1.5.11",
   "description": "Framework-neutral HSKRG social publishing contract, channel policy, scheduler, platform adapters, AI post writer, image renderer, and local FFmpeg video make path.",
   "license": "UNLICENSED",
   "type": "module",
@@ -63,7 +63,7 @@
     "node-edge-tts": "^1.2.12"
   },
   "peerDependencies": {
-    "@hskrg/blog-staff": "file:../blog-staff",
+    "@hskrg/blog-staff": "^1.1.5",
     "ffmpeg-static": "^5.2.0",
     "fluent-ffmpeg": "^2.1.3",
     "node-edge-tts": "^1.2.12"
