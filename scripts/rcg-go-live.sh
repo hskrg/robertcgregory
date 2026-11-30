@@ -17,10 +17,11 @@
 # - Never prints a secret value. Values move only through shell variables, stdin pipes and files in a
 #   private temp folder, which is deleted on exit (including the pulled hskrg env file).
 # - Idempotent: a variable that already exists on robertcgregory Production is skipped (unless --force).
-# - Writes only to robertcgregory Production, plus one variable on hskrg Production:
-#   BUFFER_API_KEY_RCG (hskrg.com still publishes the rob-referrals posts until the RCG move is done).
-# - STAFF_WARP_SECRET must equal hskrg's. If hskrg's copy is Sensitive and not in Doppler, it is read
-#   from the brand projects that accept hskrg's warp (BR, Pavilion, AF), only if they all agree.
+# - Writes only to robertcgregory Production, plus two variables on hskrg Production: RCG_WARP_SECRET
+#   and BUFFER_API_KEY_RCG (hskrg.com still publishes the rob-referrals posts until the RCG move is done).
+# - RCG_WARP_SECRET (the HSKRG -> RCG handoff secret) is generated here once and the SAME value is
+#   added to robertcgregory AND hskrg. Skipped when it is on both; refused when it is on only one
+#   (unless --force, which sets a new matching value on both).
 # - The only database change is db/rcg_staff_role.sql (Rob approved it 11/29), run once in one
 #   transaction; it is skipped when the rcg_staff role already exists.
 #
@@ -116,6 +117,7 @@ env_names() { # $1 project, $2 out file
 }
 
 has_name() { grep -q "^$1 " "$2" 2>/dev/null; }
+is_sensitive_on() { grep -q "^$1 sensitive\$" "$2" 2>/dev/null; }
 
 file_get() { # value of $2 from the pulled env file $1 ("" if absent or Sensitive)
   [ -f "$1" ] || return 0
@@ -131,28 +133,15 @@ file_get() { # value of $2 from the pulled env file $1 ("" if absent or Sensitiv
       } else if (v.length >= 2 && v[0] === "'\''" && v[v.length - 1] === "'\''") {
         v = v.slice(1, -1);
       }
-      process.stdout.write(v);
+      // Vercel hands back one shared placeholder for Sensitive vars on env pull (sha256 prefix
+      // 3930fb, the same check as platform scripts/secrets-drift.mjs). That is not a value.
+      const h = require("crypto").createHash("sha256").update(v).digest("hex");
+      if (!h.startsWith("3930fb")) process.stdout.write(v);
       break;
     }' "$1" "$2" </dev/null
 }
 pull_get() { file_get "$TMP/hskrg.env" "$1"; }
 
-# STAFF_WARP_SECRET only: when hskrg's copy is Sensitive, the brands that accept hskrg's warp
-# (BR, Pavilion, AF) hold the same value. Used only if every readable brand copy agrees.
-WARP_BRAND_PROJECTS="${WARP_BRAND_PROJECTS:-businessrocket pavilion-op auraflux-app}"
-warp_from_brands() { # sets VALUE and SRC, or leaves VALUE empty
-  local p v first="" from="" agree=1
-  for p in $WARP_BRAND_PROJECTS; do
-    vc env pull "$TMP/brand-$p.env" --environment production --project "$p" --yes >/dev/null 2>&1 || continue
-    v="$(file_get "$TMP/brand-$p.env" STAFF_WARP_SECRET)"
-    rm -f "$TMP/brand-$p.env"
-    [ -n "$v" ] || continue
-    if [ -z "$first" ]; then first="$v"; from="$p"; elif [ "$v" != "$first" ]; then agree=0; fi
-  done
-  if [ -n "$first" ] && [ "$agree" = 1 ]; then VALUE="$first"; SRC="$from Vercel (brands share hskrg's warp secret)"; fi
-  if [ "$agree" = 0 ]; then warn "STAFF_WARP_SECRET differs between brand projects; not guessing."; fi
-  first=""; v=""
-}
 
 doppler_get() {
   [ "$HAVE_DOPPLER" = 1 ] || return 0
@@ -184,7 +173,6 @@ fi
 #   db       RCG_DATABASE_URL, built in Part D below
 # ---------------------------------------------------------------------------------------------------
 PLAN='ACCOUNT_SESSION_SECRET|gen|yes
-STAFF_WARP_SECRET|copy|yes
 RCG_STAFF_OWNERS|fixed|no
 RCG_DATABASE_URL|db|yes
 ROB_REFERRALS_SENDS_AUTHORIZED|copyopt|no
@@ -235,6 +223,8 @@ resolve_copy() { # sets VALUE and SRC for $1; empty VALUE means not found (WHY s
   local name="$1" d v
   d="$(doppler_get "$name")"
   v="$(pull_get "$name")"
+  # A Sensitive var can't be read back; whatever env pull returned for it is not the value.
+  if is_sensitive_on "$name" "$HSKRG_NAMES"; then v=""; fi
   VALUE=""; SRC=""; WHY=""
   if [ -n "$d" ] && [ -n "$v" ] && [ "$d" != "$v" ]; then
     warn "$name differs between Doppler $DOPPLER_PROJECT/$DOPPLER_CONFIG and the $SOURCE_PROJECT Vercel project. Using the $SOURCE_PROJECT Vercel value (what hskrg.com runs on)."
@@ -243,10 +233,6 @@ resolve_copy() { # sets VALUE and SRC for $1; empty VALUE means not found (WHY s
     VALUE="$d"; SRC="Doppler $DOPPLER_PROJECT/$DOPPLER_CONFIG"
   elif [ -n "$v" ]; then
     VALUE="$v"; SRC="$SOURCE_PROJECT Vercel"
-  elif [ "$name" = STAFF_WARP_SECRET ] && has_name "$name" "$HSKRG_NAMES" && { warp_from_brands; [ -n "$VALUE" ]; }; then
-    :
-  elif [ "$name" = STAFF_WARP_SECRET ] && has_name "$name" "$HSKRG_NAMES"; then
-    WHY="Sensitive on $SOURCE_PROJECT and the brands, not in Doppler. Ask Claude for a new matching pair"
   elif has_name "$name" "$HSKRG_NAMES"; then
     WHY="set on $SOURCE_PROJECT but Sensitive (can't be read back) and not in Doppler"
   else
@@ -290,6 +276,33 @@ while IFS='|' read -r -u 3 NAME HOW SENS; do
 done 3<<EOF
 $PLAN
 EOF
+VALUE=""
+
+# ---------------------------------------------------------------------------------------------------
+# RCG_WARP_SECRET (PLAT-595): one new value, the same on robertcgregory and hskrg. HSKRG's
+# brand-handoff signs product=rcg with it; RCG Staff's holdco-accept verifies it.
+# ---------------------------------------------------------------------------------------------------
+ON_RCG=0; ON_HSKRG=0
+has_name RCG_WARP_SECRET "$RCG_NAMES" && ON_RCG=1
+has_name RCG_WARP_SECRET "$HSKRG_NAMES" && ON_HSKRG=1
+if [ "$FORCE" = 0 ] && [ "$ON_RCG" = 1 ] && [ "$ON_HSKRG" = 1 ]; then
+  say "  skip       RCG_WARP_SECRET  (already set on $TARGET_PROJECT and $SOURCE_PROJECT)"
+  SKIPPED+=("RCG_WARP_SECRET")
+elif [ "$FORCE" = 0 ] && [ "$ON_RCG" != "$ON_HSKRG" ]; then
+  only="$TARGET_PROJECT"; [ "$ON_HSKRG" = 1 ] && only="$SOURCE_PROJECT"
+  say "  MISSING    RCG_WARP_SECRET  (set on $only only, and a Sensitive value can't be read back."
+  say "             Re-run with --force to set one new matching value on both projects.)"
+  MISSING+=("RCG_WARP_SECRET")
+else
+  VALUE="$(openssl rand -base64 48 | tr -d '\n')"
+  n_failed_before=${#FAILED[@]}
+  add_var RCG_WARP_SECRET yes "new random value (openssl), same on both projects" "$TARGET_PROJECT"
+  add_var RCG_WARP_SECRET yes "the same new value" "$SOURCE_PROJECT"
+  case $(( ${#FAILED[@]} - n_failed_before )) in
+    1) warn "RCG_WARP_SECRET reached only one project, so the two no longer match. Re-run with --force." ;;
+    2) warn "RCG_WARP_SECRET reached neither project. Re-run the script." ;;
+  esac
+fi
 VALUE=""
 
 # ---------------------------------------------------------------------------------------------------
@@ -455,6 +468,7 @@ list ${MISSING[@]+"${MISSING[@]}"}
 if [ "${#FAILED[@]}" -gt 0 ]; then say "Failed to add:"; list "${FAILED[@]}"; fi
 if [ "${#UNSET_OK[@]}" -gt 0 ]; then say "Left unset on purpose (unset on $SOURCE_PROJECT too):"; list "${UNSET_OK[@]}"; fi
 say "Not needed: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (RCG Staff is entered from HSKRG Staff),"
+say "  STAFF_WARP_SECRET (fallback only; RCG_WARP_SECRET is used),"
 say "  ROB_MEDIA_PUBLIC_ORIGIN and HSKRG_ORIGIN (defaults are right)."
 say ""
 if [ "$DRY_RUN" = 1 ]; then
