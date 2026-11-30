@@ -21,6 +21,8 @@ import { loadSocial } from './social'
 import type { Query } from './query'
 import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
+import { referralEmailGet, referralEmailPost } from '../referral-email-api'
+import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, robOutboundDailyCap } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
 // @ts-expect-error plain ESM script without types
 import { dryRun, parseGrants } from '../../../scripts/rcg-staff-role-preview.mjs'
@@ -290,4 +292,85 @@ test('Pool: deletes are refused for rcg_staff, and the desk has no delete route'
   assert.equal(await code(q(`delete from staff_referral_prospects where company_name = 'Pool Co'`)), '42501')
   assert.equal(await code(q(`delete from rcg.desk_events`)), '42501')
   assert.equal((await owner.query(`select count(*)::int as n from staff_referral_prospects where company_name = 'Pool Co'`)).rows[0].n, 1)
+})
+
+// ---- PLAT-577 R4: the referral email desk on the rcg_staff role (no sends) ----
+
+const emailEnv = {
+  ...env,
+  ROB_REFERRALS_SENDS_AUTHORIZED: 'yes',
+  ROB_REFERRALS_WARMUP_START: '2026-11-01',
+  ROB_REFERRALS_POSTAL_ADDRESS: '1 Example Street, City, ST 00000',
+  ROB_REFERRALS_SENDER_NAME: 'Rob Gregory',
+}
+const emailReq = (method = 'GET', body?: unknown) =>
+  new NextRequest(new URL('/api/staff/referral-email', 'https://robertcgregory.com'), {
+    method,
+    headers: { cookie: `${SESSION_COOKIE}=${signSession('rob@example.com', Date.now(), env)}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+const postEmail = async (body: Record<string, unknown>) => {
+  const r = await referralEmailPost(emailReq('POST', body), emailEnv, q, new Date('2026-11-29T15:00:00Z'))
+  return { status: r.status, body: (await r.json()) as Record<string, unknown> }
+}
+const outboundCount = async () => (await owner.query(`select count(*)::int as n from staff_referral_outbound`)).rows[0].n as number
+
+test('Referral email: status, queue, sent and click views as rcg_staff', { skip }, async () => {
+  await owner.query(`
+    insert into staff_referral_prospects (id, workspace_id, pool_type, program, company_name, source_url, email, email_verification_status, status, country)
+    values ('rp_mail', 'rob-referrals', 'company', 'enterprise_data', 'Mail Co', 'https://mail.test', 'jo@mail.test', 'verified', 'verified', 'US'),
+           ('rp_rep', 'rob-referrals', 'company', 'enterprise_data', 'Replied Co', 'https://replied.test', 'pat@replied.test', 'verified', 'verified', 'US');
+    insert into staff_referral_outbound (id, workspace_id, kind, email, created_at)
+    values ('ro_1', 'rob-referrals', 'sent', 'old@mail.test', now()), ('ro_2', 'rob-referrals', 'reply', 'pat@replied.test', now() - interval '3 days'),
+           ('ro_3', 'rob-referrals', 'sent', 'older@mail.test', now() - interval '20 days');
+    insert into staff_referral_clicks (id, workspace_id, asset, channel, created_at)
+    values ('rc_1', 'rob-referrals', 'micro1-role', 'linkedin', now()), ('rc_2', 'rob-referrals', 'micro1-role', 'linkedin', now() - interval '10 days'),
+           ('rc_3', 'rob-referrals', 'mercor', 'youtube', now() - interval '2 days'), ('rc_4', 'rob-referrals', 'mercor', 'youtube', now() - interval '40 days');
+  `)
+  const r = await referralEmailGet(emailReq(), emailEnv, q, new Date('2026-11-29T15:00:00Z'))
+  assert.equal(r.status, 200)
+  const d = (await r.json()) as {
+    status: { authorized: boolean; warmupDay: number; dailyCap: number; sendsToday: number; missing: string[] }
+    queue: { id: string }[]
+    sent: { last7: Record<string, number>; last30: Record<string, number> }
+    clicks: { total30: number; rows: { asset: string; n7: number; n30: number }[] }
+  }
+  // Same cap the platform tick uses for warmup day 28 (brand ramp, clamped to the mailbox cap).
+  assert.deepEqual([d.status.authorized, d.status.warmupDay, d.status.dailyCap, d.status.missing], [true, 28, robOutboundDailyCap(28, ROB_OUTBOUND_DEFAULT_DAILY_CAP), []])
+  assert.equal(d.status.dailyCap, 20)
+  assert.equal(d.status.sendsToday, 1)
+  assert.deepEqual(d.queue.map((x) => x.id), ['req_1'])
+  assert.deepEqual([d.sent.last7.sent, d.sent.last7.reply, d.sent.last30.sent], [1, 1, 2])
+  assert.equal(d.clicks.total30, 3)
+  assert.deepEqual(d.clicks.rows.map((x) => [x.asset, x.n7, x.n30]), [['micro1-role', 1, 2], ['mercor', 1, 1]])
+})
+
+test('Referral email: drafts, follow-ups, approve with a note, cancel; pool and suppression rules; never sends', { skip }, async () => {
+  const before = await outboundCount()
+  assert.equal((await postEmail({ action: 'save-email-draft', toEmail: 'nobody@nowhere.test', subject: 'Hello', emailBody: 'Hi' })).status, 400)
+  const sup = await postEmail({ action: 'save-email-draft', toEmail: 'pat@replied.test', subject: 'Hello', emailBody: 'Hi' })
+  assert.match(String(sup.body.error), /suppressed/)
+  const first = await postEmail({ action: 'save-email-draft', toEmail: 'Jo@Mail.test', subject: 'A data project that may fit Mail Co', emailBody: 'Hi Jo, I wanted to share a data project that fits your work.', delayDays: 3 })
+  assert.equal(first.status, 200)
+  const second = await postEmail({ action: 'save-email-draft', toEmail: 'jo@mail.test', subject: '', emailBody: 'Following up on my note.', delayDays: 4 })
+  const steps = (await owner.query(`select id, step_index, status, created_by from staff_referral_email_queue where to_email = 'jo@mail.test' order by step_index`)).rows
+  assert.deepEqual(steps.map((x) => [x.step_index, x.status, x.created_by]), [[0, 'draft', 'rob@example.com'], [1, 'draft', 'rob@example.com']])
+  assert.equal(second.status, 200)
+  assert.match(String((await postEmail({ action: 'approve-email', draftId: steps[0].id, note: '' })).body.error), /review note/)
+  assert.equal((await postEmail({ action: 'approve-email', draftId: steps[0].id, note: 'Checked the pool row.' })).status, 200)
+  const approved = (await owner.query(`select status, approved_by, review_note from staff_referral_email_queue where id = $1`, [steps[0].id])).rows[0]
+  assert.deepEqual(approved, { status: 'approved', approved_by: 'rob@example.com', review_note: 'Checked the pool row.' })
+  assert.match(String((await postEmail({ action: 'approve-email', draftId: steps[0].id, note: 'again' })).body.error), /Only a draft/)
+  const cancel = await postEmail({ action: 'cancel-email', draftId: steps[0].id })
+  assert.equal(cancel.body.cancelled, 2)
+  const check = await postEmail({ action: 'check-email', country: 'US', subject: 'A data project', emailBody: 'Hi Jo, a project that fits your work.', emailVerificationStatus: 'verified' })
+  assert.deepEqual(check.body, { ok: true })
+  assert.equal(await outboundCount(), before, 'the desk never writes the outbound log (only the sending job does)')
+})
+
+test('Referral email: rcg_staff cannot delete queue rows, fake a send, or edit suppressions', { skip }, async () => {
+  assert.equal(await code(q(`delete from staff_referral_email_queue`)), '42501')
+  assert.equal(await code(q(`insert into staff_referral_outbound (id, workspace_id, kind, email) values ('ro_fake', 'rob-referrals', 'sent', 'x@y.test')`)), '42501')
+  assert.equal(await code(q(`update staff_referral_suppressions set reason = 'x'`)), '42501')
+  assert.equal(await code(q(`update staff_referral_outbound set kind = 'sent'`)), '42501')
 })

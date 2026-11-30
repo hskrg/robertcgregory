@@ -10,7 +10,6 @@ import { staffApiGate } from './access'
 import { connectingSoonMessage, DESK_STEPS, readOnlyMessage } from './connecting'
 import { listBrandKits } from './data/brand-kits'
 import { listPool } from './data/pool'
-import { listReferralEmail } from './data/referral-email'
 import { loadSocial } from './data/social'
 import type { Query } from './data/query'
 
@@ -22,7 +21,6 @@ const READS: Readonly<Record<string, (q: Query) => Promise<unknown>>> = {
   social: loadSocial,
   brand: async (q) => ({ kits: await listBrandKits(q) }),
   pool: listPool,
-  'referral-email': async (q) => ({ queue: await listReferralEmail(q) }),
 }
 
 export async function stubDeskApi(
