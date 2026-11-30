@@ -1,5 +1,5 @@
-import { b as SocialVideoMotion } from './compositor-CXEMl15C.js';
-import { w as SocialChannel, s as SocialProvider, x as SocialFormat, H as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-DxJiau3Y.js';
+import { b as SocialVideoMotion } from './compositor-w-ckWdiG.cjs';
+import { w as SocialChannel, s as SocialProvider, x as SocialFormat, H as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-DxJiau3Y.cjs';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
 type SocialChannelRule = {

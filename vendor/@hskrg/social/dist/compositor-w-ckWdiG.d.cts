@@ -146,6 +146,157 @@ declare function resolveSocialVideoTimeline(input: {
 declare function scaleCropFilter(width: number, height: number, zoom?: number): string;
 
 /**
+ * PLAT-617: legibility guard for app screenshots in 9:16 video (TikTok, Shorts, Reels).
+ *
+ * A landscape desktop screenshot shown whole in a 1080x1920 frame puts 14px UI text at about 8px,
+ * which nobody can read on a phone. Before a vertical render, every source still or clip is
+ * measured: how tall would its body text land at 1080x1920 with the placement the compositor
+ * would use? At or above MIN_TEXT_PX_AT_1080 it stays as it is. Below that it is cropped to a
+ * readable 9:16 panel (about 2x UI text) when the source has the pixels for it, or dropped and its
+ * time given to a neighbouring scene when it does not.
+ *
+ * The model is deliberately simple: app UI body text is UI_BODY_TEXT_CSS_PX CSS pixels, and the
+ * capture's device pixel ratio is given by the caller (uiPixelRatio) or inferred from its size.
+ */
+/** Smallest body-text height (px) we accept in a 1080x1920 frame. */
+declare const MIN_TEXT_PX_AT_1080 = 24;
+/** What a cropped panel aims for: about 2x 14px UI text. */
+declare const PANEL_TARGET_TEXT_PX_AT_1080 = 28;
+/** App UI body text in CSS px (Staff and portal cards, table rows). */
+declare const UI_BODY_TEXT_CSS_PX = 14;
+/** A panel may enlarge source pixels at most this much before it turns soft; beyond it the still is dropped. */
+declare const MAX_PANEL_UPSCALE = 2.6;
+/** Reference frame the guard measures in (encode may be 720x1280; text scales with it). */
+declare const LEGIBILITY_FRAME: {
+    readonly width: 1080;
+    readonly height: 1920;
+};
+type SourceKind = 'ui' | 'photo';
+type LegibilityPlacement = 'cover' | 'contain';
+type PanelCrop = {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+};
+type LegibilityPlan = {
+    action: 'keep';
+    textPx: number;
+    pixelRatio: number;
+} | {
+    action: 'panel';
+    textPx: number;
+    before: number;
+    crop: PanelCrop;
+    pixelRatio: number;
+} | {
+    action: 'drop';
+    textPx: number;
+    reason: string;
+    pixelRatio: number;
+};
+/**
+ * Device pixel ratio of a UI capture, from its pixel size when the caller does not know it.
+ * Landscape: 1920-wide desktop captures are 1x; 2560+ are retina (2x).
+ * Portrait: <= 600 wide is a 1x phone or narrow capture; up to 1000 is a 2x phone (390/430 CSS);
+ * up to 1279 is a 3x phone; 1280 and wider is a full-page desktop capture (1x, 2x from 2560).
+ */
+declare function inferUiPixelRatio(width: number, height: number): number;
+/** Scale from source pixels to the 1080x1920 reference frame for a placement. */
+declare function placementScale(width: number, height: number, placement: LegibilityPlacement, frame?: {
+    width: number;
+    height: number;
+}): number;
+/** Body-text height (px at 1080x1920) for a source placed whole (cover or contain). */
+declare function textPxAt1080(input: {
+    width: number;
+    height: number;
+    placement: LegibilityPlacement;
+    pixelRatio?: number;
+    /** Landscape stills lose their page gutters first (the compositor keeps the inner column). */
+    gutterFraction?: number;
+}): number;
+/**
+ * Decide how a source is shown in a vertical frame.
+ * `focus` is the centre of the region worth reading, as fractions of the source (default: the
+ * middle of the content column, upper third, where page titles and first cards sit).
+ */
+declare function planVerticalSource(input: {
+    width: number;
+    height: number;
+    kind?: SourceKind;
+    placement: LegibilityPlacement;
+    pixelRatio?: number;
+    gutterFraction?: number;
+    focus?: {
+        x: number;
+        y: number;
+    };
+}): LegibilityPlan;
+/** Width and height of a PNG, JPEG, or WebP from its header bytes; null when unknown. */
+declare function imageSizeFromBytes(buf: Uint8Array): {
+    width: number;
+    height: number;
+} | null;
+/** Width and height of the first video stream, read from `ffmpeg -i` (no ffprobe needed). */
+declare function parseFfmpegVideoSize(stderr: string): {
+    width: number;
+    height: number;
+} | null;
+/**
+ * PLAT-617 sub-check: text clipped at the frame edge.
+ * A grayscale frame of the source; the guard reads one with ffmpeg only for panel crops.
+ */
+type GrayFrame = {
+    width: number;
+    height: number;
+    data: Uint8Array;
+};
+/** Horizontal luminance step that counts as a glyph or UI edge (0..255). */
+declare const EDGE_STEP = 40;
+/** More edge rows than this at a cut means a text line is cut through mid-word. */
+declare const EDGE_CLIP_MAX_ROWS = 6;
+/**
+ * Edge map of a gray frame with two prefix sums: down each column (for vertical cuts) and along
+ * each row (for horizontal cuts), so any band count is O(1).
+ */
+type EdgeIndex = {
+    width: number;
+    height: number;
+    colPrefix: Int32Array;
+    rowPrefix: Int32Array;
+};
+declare function buildEdgeIndex(frame: GrayFrame): EdgeIndex;
+/** Rows (inside y0..y1) with an edge in any of the columns around a vertical cut at `cut`. */
+declare function edgeRowsAtCut(index: EdgeIndex, cut: number, y0: number, y1: number): number;
+type EdgeClip = {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    clipped: boolean;
+};
+/** Does this crop cut through text at any edge? Page edges never count. */
+declare function textClippedAtEdges(index: EdgeIndex, crop: PanelCrop): EdgeClip;
+/**
+ * Choose the readable region for a panel so no edge cuts a text line. Width sets the text size
+ * (between the 24px floor and the enlargement limit); height is free between PANEL_MIN_FILL and
+ * PANEL_MAX_FILL of the frame, so the top and bottom can sit in blank stripes (below a full-width
+ * trial banner or nav row, under a paragraph). Returns the best region and the sub-check result.
+ */
+declare function snapPanelToTextGaps(frame: GrayFrame | EdgeIndex, plan: {
+    crop: PanelCrop;
+    pixelRatio: number;
+}, opts?: {
+    searchFraction?: number;
+}): {
+    crop: PanelCrop;
+    textPx: number;
+    clip: EdgeClip;
+    moved: boolean;
+};
+
+/**
  * Multi-scene FFmpeg compositor for beat-sheet video.
  * Builds filter graphs programmatically (no per-video ad-hoc shell).
  * Ken Burns via scale+crop (or zoompan when available); xfade when available.
@@ -178,6 +329,20 @@ type CompositorSceneInput = {
      * cover: fill the frame (default).
      */
     fit?: 'cover' | 'contain';
+    /**
+     * PLAT-617: 'ui' for app screenshots and portal captures, 'photo' for photos and AI stills.
+     * Unset is measured like 'ui' (a photo passes anyway unless it is tiny).
+     */
+    sourceKind?: SourceKind;
+    /** Device pixel ratio of a UI capture when the caller knows it (else inferred from its size). */
+    uiPixelRatio?: number;
+    /** Centre of the region worth reading, as fractions of the source (panel crops aim here). */
+    focus?: {
+        x: number;
+        y: number;
+    };
+    /** Source-pixel crop applied before any fit or motion. Set by the legibility guard. */
+    crop?: PanelCrop;
 };
 /**
  * Merge consecutive image scenes that share the same file bytes.
@@ -249,6 +414,45 @@ declare function normalizeSceneDurationsToVoiceover<T extends {
 declare function padScenesToDuration<T extends {
     duration: number;
 }>(scenes: T[], targetSeconds: number, useXfade: boolean): T[];
+type LegibilityMode = 'replace' | 'refuse' | 'off';
+type SceneLegibilityRow = {
+    index: number;
+    source: string;
+    width: number | null;
+    height: number | null;
+    plan: LegibilityPlan['action'] | 'unknown';
+    textPx: number | null;
+    reason?: string;
+    /** Panel crops: edge rows at the left/right cut after snapping, and whether text is still cut. */
+    edgeClip?: EdgeClip;
+    /** True when the panel was moved or resized to stop cutting text at its edges. */
+    snapped?: boolean;
+};
+/** First frame of a scene source as 8-bit gray (for the text-clip sub-check). Null on failure. */
+declare function readGrayFrame(ffmpegPath: string, scene: CompositorSceneInput, size: {
+    width: number;
+    height: number;
+}): Promise<GrayFrame | null>;
+/** Pixel size of a scene source: header bytes for stills, `ffmpeg -i` for clips. */
+declare function probeSceneSize(ffmpegPath: string, scene: CompositorSceneInput): Promise<{
+    width: number;
+    height: number;
+} | null>;
+/**
+ * PLAT-617 legibility guard for 9:16. Each scene keeps its placement when its UI text lands at
+ * MIN_TEXT_PX_AT_1080 or more; otherwise it gets a readable 9:16 panel crop, or (no pixels for
+ * one) it is dropped and its time goes to the previous kept scene (the next one for the first).
+ * mode 'refuse' throws instead of dropping. Throws when nothing legible is left.
+ */
+declare function applyVerticalLegibility(scenes: CompositorSceneInput[], opts: {
+    ffmpegPath: string;
+    mode?: LegibilityMode;
+    probe?: typeof probeSceneSize;
+    readFrame?: typeof readGrayFrame;
+}): Promise<{
+    scenes: CompositorSceneInput[];
+    report: SceneLegibilityRow[];
+}>;
 /** Encode thread cap per scene clip (sequential path holds one scene in RAM). */
 declare const COMPOSITOR_FFMPEG_THREADS = 1;
 type AssembleBeatSheetVideoInput = {
@@ -283,6 +487,11 @@ type AssembleBeatSheetVideoInput = {
     coalesceIdenticalStills?: boolean;
     /** PLAT-618: still motion (preflight shake ladder). Default Ken Burns. */
     motion?: SocialVideoMotion;
+    /**
+     * PLAT-617: 9:16 legibility guard. 'replace' (default) crops unreadable UI sources to a readable
+     * panel or drops them; 'refuse' throws instead of dropping; 'off' skips the check.
+     */
+    legibility?: LegibilityMode;
 };
 type AssembleBeatSheetVideoResult = {
     bytes: Buffer;
@@ -296,6 +505,8 @@ type AssembleBeatSheetVideoResult = {
     usedZoompan: boolean;
     /** True when scenes were encoded one-at-a-time then concat -c copy. */
     usedSequential: boolean;
+    /** PLAT-617: what the 9:16 legibility guard did per source scene (empty for 16:9). */
+    legibility: SceneLegibilityRow[];
 };
 /** Map global caption cues into a scene's local timeline. */
 declare function captionCuesForSceneWindow(cues: CaptionCue[], sceneStartSec: number, sceneDuration: number): Array<{
@@ -312,4 +523,4 @@ declare function captionCuesForSceneWindow(cues: CaptionCue[], sceneStartSec: nu
  */
 declare function assembleBeatSheetVideo(input: AssembleBeatSheetVideoInput): Promise<AssembleBeatSheetVideoResult>;
 
-export { type AssembleBeatSheetVideoInput as A, type BuildSceneFilterGraphOpts as B, type CaptionCue as C, captionCuesFromVoiceover as D, captionsFromSpokenVoiceover as E, type FfmpegFilterCapabilities as F, chunkCaptionLine as G, coalesceIdenticalImageScenes as H, cuesFromSceneCaptions as I, detectFfmpegFilters as J, injectSsmlBreaksEscaped as K, motionSupersample as L, normalizeSceneDurationsToVoiceover as M, padScenesToDuration as N, resetFfmpegFilterCache as O, resolveCtaEndSeconds as P, resolveSocialVideoLayout as Q, resolveSocialVideoTimeline as R, type StoredVideoShake as S, scaleCropFilter as T, splitVoiceoverPhrases as U, VIDEO_SHAKE_MAX_PX as V, videoShakeMessage as a, type SocialVideoMotion as b, type SocialVideoTimeline as c, type CompositorSceneInput as d, type AssembleBeatSheetVideoResult as e, COMPOSITOR_FFMPEG_THREADS as f, COMPOSITOR_XFADE_DURATION as g, SOCIAL_BODY_SECONDS as h, SOCIAL_CTA_END_SECONDS as i, SOCIAL_HOOK_SECONDS as j, SOCIAL_VIDEO_END_BUFFER_SECONDS as k, SOCIAL_VIDEO_HEIGHT as l, SOCIAL_VIDEO_LAYOUTS as m, SOCIAL_VIDEO_SUPERSAMPLE_MAX as n, SOCIAL_VIDEO_WIDTH as o, type SocialVideoLayout as p, type SocialVideoLayoutId as q, VOICEOVER_PAUSE_COMMA_MS as r, VOICEOVER_PAUSE_SENTENCE_MS as s, type VoiceoverPhrase as t, assembleBeatSheetVideo as u, videoShakeFor as v, beatSheetTotalSeconds as w, buildSceneFilterGraph as x, buildScenePrepFilter as y, captionCuesForSceneWindow as z };
+export { cuesFromSceneCaptions as $, type AssembleBeatSheetVideoInput as A, type BuildSceneFilterGraphOpts as B, type CaptionCue as C, type SourceKind as D, EDGE_CLIP_MAX_ROWS as E, type FfmpegFilterCapabilities as F, type GrayFrame as G, VOICEOVER_PAUSE_COMMA_MS as H, VOICEOVER_PAUSE_SENTENCE_MS as I, type VoiceoverPhrase as J, applyVerticalLegibility as K, LEGIBILITY_FRAME as L, MAX_PANEL_UPSCALE as M, assembleBeatSheetVideo as N, beatSheetTotalSeconds as O, PANEL_TARGET_TEXT_PX_AT_1080 as P, buildEdgeIndex as Q, buildSceneFilterGraph as R, type StoredVideoShake as S, buildScenePrepFilter as T, UI_BODY_TEXT_CSS_PX as U, VIDEO_SHAKE_MAX_PX as V, captionCuesForSceneWindow as W, captionCuesFromVoiceover as X, captionsFromSpokenVoiceover as Y, chunkCaptionLine as Z, coalesceIdenticalImageScenes as _, videoShakeMessage as a, detectFfmpegFilters as a0, edgeRowsAtCut as a1, imageSizeFromBytes as a2, inferUiPixelRatio as a3, injectSsmlBreaksEscaped as a4, motionSupersample as a5, normalizeSceneDurationsToVoiceover as a6, padScenesToDuration as a7, parseFfmpegVideoSize as a8, placementScale as a9, planVerticalSource as aa, probeSceneSize as ab, readGrayFrame as ac, resetFfmpegFilterCache as ad, resolveCtaEndSeconds as ae, resolveSocialVideoLayout as af, resolveSocialVideoTimeline as ag, scaleCropFilter as ah, snapPanelToTextGaps as ai, splitVoiceoverPhrases as aj, textClippedAtEdges as ak, textPxAt1080 as al, type SocialVideoMotion as b, type SocialVideoTimeline as c, type CompositorSceneInput as d, type AssembleBeatSheetVideoResult as e, COMPOSITOR_FFMPEG_THREADS as f, COMPOSITOR_XFADE_DURATION as g, EDGE_STEP as h, type EdgeClip as i, type EdgeIndex as j, type LegibilityMode as k, type LegibilityPlan as l, MIN_TEXT_PX_AT_1080 as m, type PanelCrop as n, SOCIAL_BODY_SECONDS as o, SOCIAL_CTA_END_SECONDS as p, SOCIAL_HOOK_SECONDS as q, SOCIAL_VIDEO_END_BUFFER_SECONDS as r, SOCIAL_VIDEO_HEIGHT as s, SOCIAL_VIDEO_LAYOUTS as t, SOCIAL_VIDEO_SUPERSAMPLE_MAX as u, videoShakeFor as v, SOCIAL_VIDEO_WIDTH as w, type SceneLegibilityRow as x, type SocialVideoLayout as y, type SocialVideoLayoutId as z };

@@ -3364,8 +3364,10 @@ create table if not exists buffer_connections (
 );
 `;
 var BUFFER_CONNECTION_ADD_LAST_OK_SQL = "alter table buffer_connections add column if not exists last_ok_at timestamptz";
-var BUFFER_CONNECTION_PUBLIC_SQL = "select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '') as connected from buffer_connections";
-var BUFFER_CONNECTION_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, secret_enc, channels, updated_at) values ($1, $2, $3, $4::jsonb, now()) on conflict (owner) do update set organization_id = excluded.organization_id, secret_enc = excluded.secret_enc, channels = excluded.channels, updated_at = now()";
+var BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL = "alter table buffer_connections add column if not exists key_source text not null default ''";
+var BUFFER_CONNECTION_PUBLIC_SQL = "select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '' or key_source = 'env') as connected, case when secret_enc <> '' then 'db' when key_source = 'env' then 'env' else '' end as key_source from buffer_connections";
+var BUFFER_CONNECTION_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, secret_enc, channels, updated_at, key_source) values ($1, $2, $3, $4::jsonb, now(), 'db') on conflict (owner) do update set organization_id = excluded.organization_id, secret_enc = excluded.secret_enc, channels = excluded.channels, updated_at = now(), key_source = 'db'";
+var BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL = "insert into buffer_connections (owner, organization_id, channels, updated_at, key_source) values ($1, $2, $3::jsonb, now(), 'env') on conflict (owner) do update set organization_id = excluded.organization_id, channels = excluded.channels, updated_at = now(), key_source = 'env'";
 var BUFFER_CONNECTION_SECRET_SQL = "select secret_enc from buffer_connections where owner = $1 limit 1";
 function parseBufferConnectionPublic(row2) {
   if (!row2 || typeof row2.owner !== "string") return null;
@@ -3391,17 +3393,18 @@ function parseBufferConnectionPublic(row2) {
       cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
     }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
-  return __spreadProps(__spreadValues({
+  return __spreadProps(__spreadValues(__spreadValues({
     owner,
     organizationId: typeof row2.organization_id === "string" ? row2.organization_id : "",
-    connected: row2.connected === true || row2.connected === "t"
-  }, row2.last_ok_at ? { lastOkAt: new Date(row2.last_ok_at).toISOString() } : {}), {
+    connected: row2.connected === true || row2.connected === "t" || row2.key_source === "env"
+  }, row2.key_source === "db" || row2.key_source === "env" ? { keySource: row2.key_source } : {}), row2.last_ok_at ? { lastOkAt: new Date(row2.last_ok_at).toISOString() } : {}), {
     channels
   });
 }
 async function ensureBufferConnectionsTable(query) {
   await query(BUFFER_CONNECTIONS_SCHEMA_SQL);
   await query(BUFFER_CONNECTION_ADD_LAST_OK_SQL);
+  await query(BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL);
 }
 async function markBufferLastOk(query, owner, nowIso) {
   await ensureBufferConnectionsTable(query);
@@ -3436,7 +3439,7 @@ function peekBufferEnvKey(owner, env = process.env) {
   return value || null;
 }
 function applyBufferEnvKeyFallback(view, owner, env = process.env) {
-  if (view == null ? void 0 : view.connected) return __spreadProps(__spreadValues({}, view), { keySource: "db" });
+  if (view == null ? void 0 : view.connected) return __spreadProps(__spreadValues({}, view), { keySource: view.keySource || "db" });
   if (!peekBufferEnvKey(owner, env)) return view;
   if (view) return __spreadProps(__spreadValues({}, view), { connected: true, keySource: "env" });
   return { owner, organizationId: "", connected: true, keySource: "env", channels: [] };
@@ -3517,19 +3520,30 @@ async function saveBufferConnectionVault(input) {
 async function storeBufferMapFromEnv(input) {
   const planned = matchDiscoveredSave(input);
   if (!planned.ok) return planned;
-  const secretEnc = input.encrypt(planned.secret);
-  if (!secretEnc || secretEnc === planned.secret) return { ok: false, error: "Could not encrypt the Buffer key." };
+  let secretEnc = "";
+  if (input.encrypt) {
+    try {
+      secretEnc = input.encrypt(planned.secret);
+    } catch (e) {
+      secretEnc = "";
+    }
+    if (secretEnc && secretEnc === planned.secret) return { ok: false, error: "Could not encrypt the Buffer key." };
+  }
   await ensureBufferConnectionsTable(input.query);
   const keep = await preservedBufferCutover(input.query, input.owner);
   const channels = planned.channels.map((row2) => __spreadProps(__spreadValues({}, row2), {
     cutover: keep(row2.workspaceId, row2.channel, row2.bufferChannelId)
   }));
-  await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
-    input.owner,
-    planned.organizationId,
-    secretEnc,
-    JSON.stringify(channels)
-  ]);
+  if (secretEnc) {
+    await input.query(BUFFER_CONNECTION_UPSERT_SQL, [
+      input.owner,
+      planned.organizationId,
+      secretEnc,
+      JSON.stringify(channels)
+    ]);
+  } else {
+    await input.query(BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, [input.owner, planned.organizationId, JSON.stringify(channels)]);
+  }
   const stored = await loadBufferConnectionPublic(input.query, input.owner);
   if (!(stored == null ? void 0 : stored.connected)) return { ok: false, error: "Buffer map was not stored." };
   return { ok: true };
@@ -4315,7 +4329,9 @@ export {
   BUFFER_ACCOUNTS,
   BUFFER_API_URL,
   BUFFER_CONNECTIONS_SCHEMA_SQL,
+  BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL,
   BUFFER_CONNECTION_ADD_LAST_OK_SQL,
+  BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL,
   BUFFER_CONNECTION_PUBLIC_SQL,
   BUFFER_CONNECTION_SECRET_SQL,
   BUFFER_CONNECTION_UPSERT_SQL,
