@@ -2407,6 +2407,24 @@ var YOUTUBE_CATEGORIES = [
   { id: "2", label: "Autos and Vehicles" },
   { id: "1", label: "Film and Animation" }
 ];
+function youtubePausedNotice(ai, scheduledAt, now = Date.now()) {
+  const m = ai || {};
+  if (m.youtubePaused !== true && m.youtubePaused !== "true") return { paused: false, overdue: false, message: "" };
+  const log = Array.isArray(m.youtubeLog) ? m.youtubeLog : [];
+  const entry = [...log].reverse().find((e) => e && e.field === "paused" && e.next === "true");
+  const by = typeof (entry == null ? void 0 : entry.by) === "string" ? entry.by : "";
+  const at = typeof (entry == null ? void 0 : entry.at) === "string" ? entry.at : "";
+  const day = (iso) => {
+    const t = Date.parse(iso);
+    return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }) : "";
+  };
+  const due = scheduledAt ? Date.parse(scheduledAt) : NaN;
+  const overdue = Number.isFinite(due) && due <= now;
+  const who = by ? ` by ${by}` : "";
+  const when3 = at ? ` on ${day(at)}` : "";
+  const message = overdue ? `Paused${who}${when3}. It was due ${day(String(scheduledAt))} and has not published. It will not publish until someone clicks Resume.` : `Paused${who}${when3}. It will not publish${Number.isFinite(due) ? ` on ${day(String(scheduledAt))}` : ""} until someone clicks Resume.`;
+  return { paused: true, overdue, message };
+}
 
 // src/pre-publish-hold.ts
 var FIELD_LABEL = {
@@ -2685,7 +2703,7 @@ function YoutubeEditor({
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(VoiceBadge, { post }),
       paused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Paused" }) : null
     ] }),
-    paused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "text-xs text-amber-900", children: "This post stays on its day. It will not publish until you resume it." }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: `text-xs ${ui.muted}`, children: "Saving keeps the schedule. Change the time below if you want a new day." }),
+    paused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: `text-xs ${youtubePausedNotice(post.ai, post.scheduledAt).overdue ? "font-semibold text-red-700" : "text-amber-900"}`, children: youtubePausedNotice(post.ai, post.scheduledAt).message }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: `text-xs ${ui.muted}`, children: "Saving keeps the schedule. Change the time below if you want a new day." }),
     /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "grid gap-3 lg:grid-cols-[1fr_16rem]", children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "space-y-3", children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: ui.label, children: [
@@ -3653,7 +3671,7 @@ Check each draft and image on the Queue, then Approve.`;
     }
   }
   function renderPostCard(p) {
-    var _a2, _b2, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2;
+    var _a2, _b2, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2;
     const channel = channelOf(p.channel);
     const pending = p.status === "draft" || p.status === "failed";
     const showByHand = Boolean(p.byHandPending) || p.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !p.postedByHand;
@@ -3672,7 +3690,14 @@ Check each draft and image on the Queue, then Approve.`;
           const hold = prePublishHoldOf(p);
           return hold ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900", title: hold.reason, children: prePublishHoldBadge(hold) }) : null;
         })(),
-        ((_c2 = p.ai) == null ? void 0 : _c2.youtubePaused) === true ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900", children: "Paused" }) : null,
+        ((_c2 = p.ai) == null ? void 0 : _c2.youtubePaused) === true ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          "span",
+          {
+            className: `rounded-full px-2 py-0.5 font-semibold ${youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "bg-red-50 text-red-800" : "bg-amber-100 text-amber-900"}`,
+            title: youtubePausedNotice(p.ai, p.scheduledAt).message,
+            children: youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "Paused, not publishing" : "Paused"
+          }
+        ) : null,
         ((_d2 = p.ai) == null ? void 0 : _d2.needsImage) || ((_e2 = p.ai) == null ? void 0 : _e2.imageError) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900", children: "Image failed, try New image" }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(VoiceBadge, { post: p }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MediaSourceBadge, { post: p }),
@@ -3681,6 +3706,7 @@ Check each draft and image on the Queue, then Approve.`;
         !useDateRows ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `font-semibold ${ui.ink}`, children: formatWhen(p.publishedAt || p.scheduledAt) }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: ui.muted, children: formatWhen(p.scheduledAt).replace(/^.*,\s*/, "") || "" })
       ] }),
       p.title ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "font-medium", children: p.title }) : null,
+      ((_f2 = p.ai) == null ? void 0 : _f2.youtubePaused) === true ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `text-xs font-medium ${youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "text-red-700" : "text-amber-900"}`, children: youtubePausedNotice(p.ai, p.scheduledAt).message }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `whitespace-pre-wrap ${ui.ink}`, children: p.caption }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         PostVisual,
@@ -3757,7 +3783,7 @@ Check each draft and image on the Queue, then Approve.`;
           }
         )
       ] }) : null,
-      pending && needsGalleryPick(p) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "rounded-lg border border-amber-300 bg-amber-50/70 px-2 py-1.5 text-xs text-amber-950", children: Boolean((_f2 = p.ai) == null ? void 0 : _f2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0 ? "Tap Confirm this image, or pick from Gallery, before Approve." : "Pick an image from Gallery before Approve." }) : null,
+      pending && needsGalleryPick(p) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "rounded-lg border border-amber-300 bg-amber-50/70 px-2 py-1.5 text-xs text-amber-950", children: Boolean((_g2 = p.ai) == null ? void 0 : _g2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0 ? "Tap Confirm this image, or pick from Gallery, before Approve." : "Pick an image from Gallery before Approve." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "flex flex-wrap gap-2 pt-1", children: [
         pending ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           "button",
@@ -3772,15 +3798,15 @@ Check each draft and image on the Queue, then Approve.`;
         ) : null,
         pending || p.status === "scheduled" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => startEdit(p), children: p.status === "scheduled" ? (channel == null ? void 0 : channel.byHand) ? "Edit or change post day" : "Edit or reschedule" : "Edit" }) : null,
         pending && onEditAll ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => onEditAll(p), children: "All fields" }) : null,
-        api.newImage && ((_g2 = p.ai) == null ? void 0 : _g2.post) && !isVideoPost(p) && (pending || p.status === "scheduled") ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
-          pending && needsGalleryPick(p) && (Boolean((_h2 = p.ai) == null ? void 0 : _h2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        api.newImage && ((_h2 = p.ai) == null ? void 0 : _h2.post) && !isVideoPost(p) && (pending || p.status === "scheduled") ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+          pending && needsGalleryPick(p) && (Boolean((_i2 = p.ai) == null ? void 0 : _i2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
             "button",
             {
               type: "button",
               className: ui.primary,
               disabled: redrawing !== null,
               onClick: () => void newImage(p, "confirm"),
-              children: redrawing === `${p.id}:confirm` ? "Confirming\u2026" : ((_i2 = p.ai) == null ? void 0 : _i2.imageSourceUrl) ? "Confirm suggested image" : "Confirm this image"
+              children: redrawing === `${p.id}:confirm` ? "Confirming\u2026" : ((_j2 = p.ai) == null ? void 0 : _j2.imageSourceUrl) ? "Confirm suggested image" : "Confirm this image"
             }
           ) : null,
           pending && api.listGallery ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
@@ -3828,7 +3854,7 @@ Check each draft and image on the Queue, then Approve.`;
             onError: (m) => setMsg(m, "warn")
           }
         ) : null,
-        pending && api.generateVideo && ((_l2 = (_k2 = (_j2 = p.ai) == null ? void 0 : _j2.post) == null ? void 0 : _k2.visual) == null ? void 0 : _l2.type) === "video" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-1", children: [
+        pending && api.generateVideo && ((_m2 = (_l2 = (_k2 = p.ai) == null ? void 0 : _k2.post) == null ? void 0 : _l2.visual) == null ? void 0 : _m2.type) === "video" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-1", children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void generateVideo(p), children: redrawing === `${p.id}:video` || isVideoGeneratingBusy(p) ? "Making your video. It will show in Library in about a minute." : p.videoUrl ? "Make video again" : "Make video" }),
           displayVideoError(p) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `text-xs ${ui.error}`, children: displayVideoError(p) }) : null
         ] }) : null,
@@ -3958,10 +3984,21 @@ Check each draft and image on the Queue, then Approve.`;
       ] }) : null
     ] }, p.id);
   }
+  const pausedOverdue = allPosts.filter(
+    (p) => p.status === "scheduled" && youtubePausedNotice(p.ai, p.scheduledAt).overdue
+  );
   return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-4", children: [
     loadError ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: `${ui.card} max-w-xl space-y-2 p-4`, role: "alert", children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `text-sm font-semibold ${ui.ink}`, children: "Could not load the queue" }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `text-sm ${ui.muted}`, children: loadError })
+    ] }) : null,
+    pausedOverdue.length ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: `${ui.card} max-w-2xl space-y-1 border-red-200 p-4`, role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-sm font-semibold text-red-800", children: pausedOverdue.length === 1 ? "1 paused post missed its day" : `${pausedOverdue.length} paused posts missed their day` }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("ul", { className: "space-y-1 text-xs text-red-800", children: pausedOverdue.map((p) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { children: [
+        label(p.channel),
+        ": ",
+        youtubePausedNotice(p.ai, p.scheduledAt).message
+      ] }, p.id)) })
     ] }) : null,
     api.fillCalendar ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "text-sm font-semibold", children: [

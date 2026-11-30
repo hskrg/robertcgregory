@@ -10,7 +10,7 @@ import {
   planFalsePublishedRollback,
   prePublishCheck,
   withPublishLog
-} from "./chunk-IZIWCQEK.js";
+} from "./chunk-FQNTNUJ5.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -1118,6 +1118,21 @@ function createSocialStore(opts) {
         [id]
       );
       return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    },
+    /**
+     * PLAT-592: paused posts past their day (read only). The claim skips them, so without this they
+     * sit as Overdue with no error; brands pass these rows to alertPausedOverduePosts.
+     */
+    async listPausedOverdueSocialPosts(limit = 50) {
+      const res = await q(
+        `select ${postCols} from ${posts}
+         where status = 'scheduled' and scheduled_at <= now()
+           and coalesce(ai_meta->>'youtubePaused', '') = 'true'
+           and workspace_id <> all($2::text[])
+         order by scheduled_at limit $1`,
+        [limit, demos]
+      );
+      return res.rows.map(toPost);
     },
     async listDueGoogleBusinessPosts(limit) {
       const res = await q(
