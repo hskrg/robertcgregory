@@ -23,10 +23,21 @@ export function holdcoBrandSwitcherItems(env: Env = process.env): HoldcoBrandIte
 
 export type StaffWarpPayload = { v: 1; email: string; organizationId: string; host: string; exp: number }
 
-/** STAFF_WARP_SECRET only (RCG has no provision key). Same HMAC token shape as BR, Pavilion and AF. */
+/**
+ * The secret for HSKRG -> RCG handoffs (PLAT-595): RCG_WARP_SECRET, which only the RCG handoff uses
+ * (HSKRG's brand-handoff signs product=rcg with it). STAFF_WARP_SECRET is the fallback only when
+ * RCG_WARP_SECRET is unset. RCG has no provision key.
+ */
+export function rcgWarpSecret(env: Env = process.env): string | null {
+  const own = env.RCG_WARP_SECRET?.trim()
+  const s = own || env.STAFF_WARP_SECRET?.trim() || ''
+  return s.length >= 16 ? s : null
+}
+
+/** Same HMAC token shape as BR, Pavilion and AF, signed with rcgWarpSecret(). */
 export function verifyStaffWarpToken(raw: string, env: Env = process.env, now = Date.now()): StaffWarpPayload | null {
-  const secret = env.STAFF_WARP_SECRET?.trim()
-  if (!secret || secret.length < 16) return null
+  const secret = rcgWarpSecret(env)
+  if (!secret) return null
   const dot = raw.lastIndexOf('.')
   if (dot <= 0) return null
   const body = raw.slice(0, dot)
