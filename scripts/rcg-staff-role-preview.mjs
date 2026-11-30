@@ -6,6 +6,9 @@
  *     Static preview: every grant in the file, as a table (object, rights, rows).
  *
  *   node scripts/rcg-staff-role-preview.mjs --dry-run postgres://...local...
+ *
+ *   Either form takes a later grant file as the last argument (PLAT-554:
+ *   db/rcg_brand_kit_versions_view.sql); it is listed or dry-run after the role file.
  *     Runs the whole file inside one transaction, lists what rcg_staff could then do on every
  *     table and view in schemas public and rcg, and ROLLS BACK. Local servers only.
  */
@@ -55,8 +58,9 @@ export async function dryRun(url, sql = readFileSync(ROLE_SQL_PATH, 'utf8')) {
   try {
     await client.query('begin')
     const body = sql
-      .replace(/^\s*begin;\s*$/m, '')
-      .replace(/^\s*commit;\s*$/m, '')
+      // Every begin/commit (the role file plus any later grant file): one transaction, rolled back.
+      .replace(/^\s*begin;\s*$/gm, '')
+      .replace(/^\s*commit;\s*$/gm, '')
       .replace(":'rcg_staff_password'", "'dry-run-only'")
     await client.query(body)
     const r = await client.query(`
@@ -85,12 +89,17 @@ async function main() {
   const sql = readFileSync(ROLE_SQL_PATH, 'utf8')
   const i = process.argv.indexOf('--dry-run')
   if (i < 0) {
-    console.log('rcg_staff grants in db/rcg_staff_role.sql (nothing runs):\n')
-    console.log(table(parseGrants(sql)))
+    // Optional: a later grant file to list after the role file (e.g. db/rcg_brand_kit_versions_view.sql).
+    const extraPath = process.argv[2]
+    const extra = extraPath ? readFileSync(extraPath, 'utf8') : ''
+    console.log(`rcg_staff grants in db/rcg_staff_role.sql${extraPath ? ` and ${extraPath}` : ''} (nothing runs):\n`)
+    console.log(table(parseGrants(extra ? `${sql}\n${extra}` : sql)))
     console.log('\nEverything not listed: no rights. No DDL, no DELETE, no TRUNCATE, no secrets.')
     return
   }
-  const res = await dryRun(process.argv[i + 1], sql)
+  // Optional: a later grant file (PLAT-554 db/rcg_brand_kit_versions_view.sql), dry-run after the role file.
+  const extra = process.argv[i + 2] ? readFileSync(process.argv[i + 2], 'utf8') : ''
+  const res = await dryRun(process.argv[i + 1], extra ? `${sql}\n${extra}` : sql)
   const granted = res.objects.filter((o) => o.rights)
   console.log('Dry run (rolled back). rcg_staff rights after the script:\n')
   console.log(table(granted.map((o) => ({ object: o.object, rights: o.rights, rows: o.relkind === 'v' ? 'view' : 'table' }))))
