@@ -200,6 +200,32 @@ declare function createStaffNotificationMute(opts: {
 }): StaffNotificationMute;
 
 /**
+ * PLAT-577 H1: the one holdco brand switcher list (HSKRG, Pavilion, Business Rocket, AuraFlux,
+ * RCG). Every brand Staff shows the same list in the same order; only `current` changes.
+ * Server-safe and pure: the caller passes HSKRG's origin (NEXT_PUBLIC_HSKRG_ORIGIN / HSKRG_ORIGIN).
+ *
+ * Shape matches the brands' local copies (business-rocket lib/staff/holdco-switcher.ts,
+ * robertcgregory lib/staff/holdco.ts): { id, label, href, current }.
+ *   - HSKRG opens hskrg.com/staff.
+ *   - Every other brand opens through HSKRG's brand handoff (?product=…&view=home), which signs the
+ *     warp into that brand's Staff. RCG's handoff (product=rcg) is PLAT-577 H2.
+ *   - The current brand links to its own /staff.
+ */
+declare const HOLDCO_BRAND_IDS: readonly ["hskrg", "pavilion", "businessrocket", "auraflux", "rcg"];
+type HoldcoBrandId = (typeof HOLDCO_BRAND_IDS)[number];
+declare const HOLDCO_BRAND_LABELS: Readonly<Record<HoldcoBrandId, string>>;
+type HoldcoBrandItem = {
+    id: HoldcoBrandId;
+    label: string;
+    href: string;
+    current: boolean;
+};
+declare const DEFAULT_HSKRG_ORIGIN = "https://hskrg.com";
+declare function holdcoBrandSwitcherItems(current: HoldcoBrandId, opts?: {
+    origin?: string | null;
+}): HoldcoBrandItem[];
+
+/**
  * Shell styles (PLAT-566). Plain CSS under .hsk-staff, driven by the --hsk-staff-* theme vars,
  * so every brand gets the same layout without scanning this package for Tailwind classes.
  * Server-safe string; the shell components render it once in a React 19 hoisted <style>.
@@ -229,7 +255,8 @@ declare const APPS: readonly [{
     readonly label: "Customer portal";
 }];
 type AppId = (typeof APPS)[number]['id'];
-type ProductId = 'hskrg' | 'pavilion' | 'businessrocket' | 'auraflux';
+/** PLAT-577 H1: RCG (robertcgregory.com) is the 4th holdco brand: its own Staff, no customers or portal. */
+type ProductId = 'hskrg' | 'pavilion' | 'businessrocket' | 'auraflux' | 'rcg';
 type StaffDesk = {
     id: string;
     label: string;
@@ -415,10 +442,23 @@ declare function staffShellThemeVars(theme: StaffShellTheme): Record<string, str
 declare const BUSINESS_ROCKET_STAFF: StaffShellBrand;
 declare const PAVILION_STAFF: StaffShellBrand;
 declare const AURAFLUX_STAFF: StaffShellBrand;
+/**
+ * PLAT-577 H1: RCG (robertcgregory.com), the 4th holdco brand. Owners only (every RCG Staff user is
+ * an owner). Rob turns desks on and off with module ids; the shell hides a desk whose module is off.
+ * Moved here from robertcgregory lib/staff/rcg-brand.ts (same shape). RCG keeps its own on/off list,
+ * sign-in face and desk adapters; the rcg.* module ids are registered in contracts by C1.
+ */
+declare const RCG_MODULE_DESK: Readonly<Record<string, string>>;
+/** RCG's accepted defaults (PLAT-577, 11/29). RCG Staff passes its own list to rcgStaffBrand. */
+declare const RCG_DEFAULT_MODULES: readonly string[];
+/** The RCG profile for a module list. Desks whose module is off leave the bar, Home and More. */
+declare function rcgStaffBrand(modules?: readonly string[]): StaffShellBrand;
+declare const RCG_STAFF: StaffShellBrand;
 declare const STAFF_SHELL_BRANDS: {
     readonly businessrocket: StaffShellBrand;
     readonly pavilion: StaffShellBrand;
     readonly auraflux: StaffShellBrand;
+    readonly rcg: StaffShellBrand;
 };
 
-export { ANALYTICS_DESK, APPS, AURAFLUX_JOBS_DESK, AURAFLUX_STAFF, type AppId, BLOG_DESK, BUSINESS_ROCKET_STAFF, MUTE_NOTE_MAX, MUTE_NOTE_MIN, type MutedStaffNotification, PAVILION_STAFF, type ProductId, STAFF_ANALYTICS_HREF, STAFF_BAR, STAFF_BAR_DESKS, STAFF_COMMS_LABELS, STAFF_COMMS_PATHS, STAFF_HOME, STAFF_HOME_HREF, STAFF_SHELL_BRANDS, STAFF_SHELL_CSS, STAFF_SHELL_STYLE_ID, type StaffCommsLabelKey, type StaffDesk, type StaffHomeDesk, type StaffHomeGroup, type StaffNotification, type StaffNotificationMute, type StaffNotificationSource, type StaffShellBrand, type StaffShellBrandDesk, type StaffShellDesk, type StaffShellGroup, type StaffShellModel, type StaffShellPage, type StaffShellTheme, type StaffViewer, activeMuteFor, activeStaffDeskId, applyStaffNotificationMutes, buildStaffShell, createStaffNotificationMute, cronFailureNotifications, deskDiscrepancyNotifications, deskMorningReportLines, galleryLowNotifications, isExternalHref, locateStaffDesk, marketingDeskLinks, marketingSiteApplies, muteIsCurrent, normalizeAlertText, portalApplies, seoAlertNotifications, shouldPingStaffNotification, socialGuardrailNotifications, sortStaffNotifications, staffAlertBannerText, staffAlertBannerWithMutes, staffHome, staffNotificationFingerprint, staffShellThemeVars, validateMuteInput, visibleStaffBar };
+export { ANALYTICS_DESK, APPS, AURAFLUX_JOBS_DESK, AURAFLUX_STAFF, type AppId, BLOG_DESK, BUSINESS_ROCKET_STAFF, DEFAULT_HSKRG_ORIGIN, HOLDCO_BRAND_IDS, HOLDCO_BRAND_LABELS, type HoldcoBrandId, type HoldcoBrandItem, MUTE_NOTE_MAX, MUTE_NOTE_MIN, type MutedStaffNotification, PAVILION_STAFF, type ProductId, RCG_DEFAULT_MODULES, RCG_MODULE_DESK, RCG_STAFF, STAFF_ANALYTICS_HREF, STAFF_BAR, STAFF_BAR_DESKS, STAFF_COMMS_LABELS, STAFF_COMMS_PATHS, STAFF_HOME, STAFF_HOME_HREF, STAFF_SHELL_BRANDS, STAFF_SHELL_CSS, STAFF_SHELL_STYLE_ID, type StaffCommsLabelKey, type StaffDesk, type StaffHomeDesk, type StaffHomeGroup, type StaffNotification, type StaffNotificationMute, type StaffNotificationSource, type StaffShellBrand, type StaffShellBrandDesk, type StaffShellDesk, type StaffShellGroup, type StaffShellModel, type StaffShellPage, type StaffShellTheme, type StaffViewer, activeMuteFor, activeStaffDeskId, applyStaffNotificationMutes, buildStaffShell, createStaffNotificationMute, cronFailureNotifications, deskDiscrepancyNotifications, deskMorningReportLines, galleryLowNotifications, holdcoBrandSwitcherItems, isExternalHref, locateStaffDesk, marketingDeskLinks, marketingSiteApplies, muteIsCurrent, normalizeAlertText, portalApplies, rcgStaffBrand, seoAlertNotifications, shouldPingStaffNotification, socialGuardrailNotifications, sortStaffNotifications, staffAlertBannerText, staffAlertBannerWithMutes, staffHome, staffNotificationFingerprint, staffShellThemeVars, validateMuteInput, visibleStaffBar };

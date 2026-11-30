@@ -13,7 +13,7 @@ import {
   isGbpChannel,
   validateSocialPost,
   youtubeTitleBlocked
-} from "./chunk-LCZ43IXV.js";
+} from "./chunk-EJO4GWXS.js";
 import {
   __objRest,
   __spreadProps,
@@ -1179,6 +1179,7 @@ var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
 var BUFFER_POLL_STATUSES = ["scheduled", "sent", "error"];
 var BUFFER_MAX_SEND_ATTEMPTS = 4;
 var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
+var RCG_META_MAPPED_ONLY = "Mapped on the RCG Buffer login. Still publishes natively through Meta, not Buffer.";
 var BUFFER_ACCOUNTS = [
   {
     owner: "businessrocket",
@@ -1194,9 +1195,7 @@ var BUFFER_ACCOUNTS = [
     login: "Pavilion Buffer",
     channels: [
       { workspaceId: "pavilion", channel: "tiktok", label: "Pavilion TikTok" },
-      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" },
-      // Rob's personal TikTok on the Pavilion Free login (3-channel ceiling).
-      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" }
+      { workspaceId: "pavilion", channel: "google_business", label: "Pavilion GBP" }
     ]
   },
   {
@@ -1206,8 +1205,33 @@ var BUFFER_ACCOUNTS = [
       { workspaceId: "auraflux", channel: "google_business", label: "AuraFlux GBP" },
       { workspaceId: "auraflux", channel: "tiktok", label: "AuraFlux TikTok" }
     ]
+  },
+  {
+    owner: "rcg",
+    login: "RCG Buffer",
+    // RCG Buffer org (Free, 3 channels): TikTok @robertcgregory, Facebook "Rob Gregory", Instagram
+    // @robertcgregory10. No LinkedIn on Buffer: RCG LinkedIn stays on its direct LinkedIn path.
+    // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
+    // Rob switches them (Decision needed on PLAT-612).
+    channels: [
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" },
+      { workspaceId: "rob-referrals", channel: "facebook", label: "Rob Referrals Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "Rob Referrals Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+    ]
   }
 ];
+var BUFFER_OWNER_WORKSPACE = {
+  businessrocket: "businessrocket",
+  pavilion: "pavilion",
+  auraflux: "auraflux",
+  rcg: "rob-referrals"
+};
+function isBufferChannelKind(value) {
+  return value === "tiktok" || value === "google_business" || value === "facebook" || value === "instagram";
+}
+function isBufferOwner(value) {
+  return typeof value === "string" && BUFFER_ACCOUNTS.some((a) => a.owner === value);
+}
 function bufferAccount(owner) {
   const found = BUFFER_ACCOUNTS.find((a) => a.owner === owner);
   if (!found) throw new Error(`Unknown Buffer owner ${owner}`);
@@ -1220,7 +1244,7 @@ function normalizeBufferWorkspace(workspaceId) {
   if (id === "af" || id === "auraflux") return "auraflux";
   if (id === "cfjc" || id === "cashforjunkcarscalgary" || id === "cash-for-junk-cars-calgary") return "cfjc";
   if (id === "fcw" || id === "flooringclearance" || id === "flooring-clearance") return "fcw";
-  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
+  if (id === "rob-referrals" || id === "robreferrals" || id === "rob_referrals" || id === "rcg") return "rob-referrals";
   return id;
 }
 function bufferCutoverKey(workspaceId, channel) {
@@ -1242,7 +1266,8 @@ function bufferOwnerForWorkspace(workspaceId, channel) {
   return null;
 }
 function canManageBufferConnection(viewerWorkspace, owner) {
-  return normalizeBufferWorkspace(viewerWorkspace) === owner;
+  const home = BUFFER_OWNER_WORKSPACE[owner];
+  return Boolean(home) && normalizeBufferWorkspace(viewerWorkspace) === home;
 }
 function visibleBufferChannels(owner, viewerWorkspace) {
   const account = bufferAccount(owner);
@@ -1250,9 +1275,6 @@ function visibleBufferChannels(owner, viewerWorkspace) {
   if (canManageBufferConnection(viewer, owner)) return account.channels;
   if (owner === "businessrocket" && viewer === "cfjc") {
     return account.channels.filter((c) => c.workspaceId === "cfjc");
-  }
-  if (owner === "pavilion" && viewer === "rob-referrals") {
-    return account.channels.filter((c) => c.workspaceId === "rob-referrals");
   }
   return [];
 }
@@ -1267,7 +1289,8 @@ function assertBufferAccountsFitFree() {
   }
 }
 function bufferCutoverOn(flags, workspaceId, channel) {
-  if (!bufferSlot(workspaceId, channel)) return false;
+  const slot = bufferSlot(workspaceId, channel);
+  if (!slot || slot.mappedOnly) return false;
   return (flags == null ? void 0 : flags[bufferCutoverKey(workspaceId, channel)]) === true;
 }
 function bufferPollRequestsPerDay(logins = BUFFER_ACCOUNTS.length) {
@@ -1316,9 +1339,10 @@ function bufferRollback() {
 }
 function bufferConnectionSteps() {
   return [
-    "Create three Free Buffer logins: Business Rocket, Pavilion, and AuraFlux. Do not buy a plan.",
+    "Create four Free Buffer logins: Business Rocket, Pavilion, AuraFlux, and RCG. Do not buy a plan.",
     "On Business Rocket connect only BR TikTok, BR Google Business, and CFJC Google Business. The Google user must be a Manager of the CFJC profile. Do not invite CFJC as a Buffer user.",
-    "On Pavilion connect Pavilion TikTok, Pavilion Google Business, and Rob Referrals TikTok (@robertcgregory). Free is at the 3-channel ceiling.",
+    "On Pavilion connect Pavilion TikTok and Pavilion Google Business.",
+    "On RCG connect Rob Referrals TikTok (@robertcgregory). Its key is BUFFER_API_KEY_RCG. Remove @robertcgregory from the Pavilion login.",
     "On AuraFlux connect AuraFlux Google Business and AuraFlux TikTok (@auafluxco). Move TikTok off the unaudited native app.",
     "Do not connect Flooring Clearance Google Business.",
     "A TikTok Business account is not required. Turn off Enable Notifications by default on each TikTok channel so Buffer does not store a Notify Me reminder.",
@@ -2736,6 +2760,9 @@ export {
   BUFFER_MAX_SEND_ATTEMPTS,
   BUFFER_RETRY_BASE_MS,
   BUFFER_ACCOUNTS,
+  BUFFER_OWNER_WORKSPACE,
+  isBufferChannelKind,
+  isBufferOwner,
   bufferAccount,
   normalizeBufferWorkspace,
   bufferCutoverKey,

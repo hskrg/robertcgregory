@@ -173,8 +173,17 @@ var QUEUE_VIEWS = [
   ["scheduled", "Scheduled"],
   ["overdue", "Overdue"],
   ["failed", "Failed"],
-  ["published", "Published"]
+  ["published", "Published"],
+  // PLAT-597: only shown when the desk wires api.restoreDraft (see queueViewsFor).
+  ["cancelled", "Cancelled"]
 ];
+function queueViewsFor(api) {
+  return QUEUE_VIEWS.filter(([id]) => id !== "cancelled" || typeof api.restoreDraft === "function");
+}
+function videoRenderOutdated(post) {
+  var _a;
+  return Boolean(post.videoUrl) && ((_a = post.ai) == null ? void 0 : _a.videoRenderOutdated) === true;
+}
 function isOverdue(post, now = /* @__PURE__ */ new Date()) {
   if (post.status !== "scheduled" || !post.scheduledAt) return false;
   const t = Date.parse(post.scheduledAt);
@@ -371,7 +380,8 @@ var EMPTY_VIEW = {
   scheduled: "Nothing scheduled.\nWrite a post, or approve a draft.",
   overdue: "Nothing overdue. Every scheduled post whose time has passed has published.",
   failed: "No failed posts.",
-  published: "Nothing published yet."
+  published: "Nothing published yet.",
+  cancelled: "No cancelled posts. Cancelled posts stay here until you restore or delete them."
 };
 var FORMAT_LABEL = {
   feed: "Feed post",
@@ -3284,11 +3294,12 @@ function SocialQueue({
   const dateGroups = useDateRows ? groupPostsByDate(posts, view) : null;
   const scheduledSummary = view === "scheduled" ? summarizeByChannel(posts, label) : null;
   const inspectPost = inspectId ? (_d = allPosts.find((p) => p.id === inspectId)) != null ? _d : null : null;
+  const views = queueViewsFor(api);
   const loadedCounts = Object.fromEntries(
-    QUEUE_VIEWS.map(([id]) => [id, kindPosts.filter((p) => inView(p, id)).length])
+    views.map(([id]) => [id, kindPosts.filter((p) => inView(p, id)).length])
   );
   const counts = Object.fromEntries(
-    QUEUE_VIEWS.map(([id]) => {
+    views.map(([id]) => {
       var _a2;
       const loaded = loadedCounts[id] || 0;
       const trueCount = id === "overdue" ? void 0 : (_a2 = data.statusCounts) == null ? void 0 : _a2[id];
@@ -3542,6 +3553,14 @@ Check each draft and image on the Queue, then Approve.`;
           const hold = prePublishHoldOf(p);
           return hold ? /* @__PURE__ */ jsx15("span", { className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900", title: hold.reason, children: prePublishHoldBadge(hold) }) : null;
         })(),
+        videoRenderOutdated(p) ? /* @__PURE__ */ jsx15(
+          "span",
+          {
+            className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900",
+            title: "This video was made before the latest render fix. Make video again, then approve, before it publishes.",
+            children: "Old render: make video again"
+          }
+        ) : null,
         ((_c2 = p.ai) == null ? void 0 : _c2.youtubePaused) === true ? /* @__PURE__ */ jsx15(
           "span",
           {
@@ -3711,6 +3730,72 @@ Check each draft and image on the Queue, then Approve.`;
           displayVideoError(p) ? /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.error}`, children: displayVideoError(p) }) : null
         ] }) : null,
         api.publishNow && !(channel == null ? void 0 : channel.byHand) ? /* @__PURE__ */ jsx15(PublishNowControl, { post: p, state, channelLabel: label(p.channel) }) : null,
+        p.status === "scheduled" && api.remakeVideo && isVideoPost(p) ? /* @__PURE__ */ jsx15(
+          "button",
+          {
+            type: "button",
+            className: videoRenderOutdated(p) ? ui.primary : ui.secondary,
+            disabled: busy || isVideoGeneratingBusy(p),
+            title: "Moves this post back to Drafts and makes a new video. Approve it again when the video looks right.",
+            onClick: () => {
+              if (!window.confirm("Make this video again?\nThe post goes back to Drafts and will not publish until you approve the new video.")) return;
+              void run(async () => {
+                await api.remakeVideo(p.id);
+                return "Back in Drafts. Making a new video now; approve it when it looks right.";
+              });
+            },
+            children: "Make video again"
+          }
+        ) : null,
+        p.status === "scheduled" && api.backToDraft ? /* @__PURE__ */ jsx15(
+          "button",
+          {
+            type: "button",
+            className: ui.secondary,
+            disabled: busy,
+            title: "Moves this post back to Drafts. It will not publish until you approve it again.",
+            onClick: () => {
+              if (!window.confirm("Move this post back to Drafts?\nIt will not publish until you approve it again.")) return;
+              void run(async () => {
+                await api.backToDraft(p.id);
+                return "Back in Drafts. Approve it again to schedule it.";
+              });
+            },
+            children: "Back to draft"
+          }
+        ) : null,
+        p.status === "cancelled" && api.restoreDraft ? /* @__PURE__ */ jsx15(
+          "button",
+          {
+            type: "button",
+            className: ui.primary,
+            disabled: busy,
+            title: "Moves this cancelled post back to Drafts so it can be fixed and approved again.",
+            onClick: () => {
+              void run(async () => {
+                await api.restoreDraft(p.id);
+                return "Restored to Drafts. Fix it, then approve it into an open slot.";
+              });
+            },
+            children: "Restore to draft"
+          }
+        ) : null,
+        p.status === "cancelled" && api.restoreDraft && api.discard ? /* @__PURE__ */ jsx15(
+          "button",
+          {
+            type: "button",
+            className: ui.danger,
+            disabled: busy,
+            onClick: () => {
+              if (!window.confirm("Delete this cancelled post permanently?\nThis cannot be undone.")) return;
+              void run(async () => {
+                await api.discard(p.id);
+                return "Deleted.";
+              });
+            },
+            children: "Delete"
+          }
+        ) : null,
         p.status === "scheduled" && api.cancel ? /* @__PURE__ */ jsx15(
           "button",
           {
@@ -4000,7 +4085,7 @@ Check each draft and image on the Queue, then Approve.`;
         ] }, c.id)) })
       ] }) : /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.muted}`, children: mediaKind === "video" ? "No video-capable accounts connected yet. Connect YouTube, TikTok, or Instagram, or switch to Image + text." : "No fillable channels yet." })
     ] }) : null,
-    /* @__PURE__ */ jsx15("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Queue view", children: QUEUE_VIEWS.map(([id, text]) => /* @__PURE__ */ jsxs14(
+    /* @__PURE__ */ jsx15("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Queue view", children: views.map(([id, text]) => /* @__PURE__ */ jsxs14(
       "button",
       {
         type: "button",
@@ -5090,8 +5175,7 @@ var BUFFER_LOGIN_PLANS = [
     label: "Pavilion Buffer",
     channels: [
       { label: "Pavilion TikTok", workspaceId: "pavilion", channel: "tiktok" },
-      { label: "Pavilion GBP", workspaceId: "pavilion", channel: "google_business" },
-      { label: "Rob Referrals TikTok", workspaceId: "rob-referrals", channel: "tiktok" }
+      { label: "Pavilion GBP", workspaceId: "pavilion", channel: "google_business" }
     ]
   },
   {
@@ -5101,8 +5185,22 @@ var BUFFER_LOGIN_PLANS = [
       { label: "AuraFlux GBP", workspaceId: "auraflux", channel: "google_business" },
       { label: "AuraFlux TikTok", workspaceId: "auraflux", channel: "tiktok" }
     ]
+  },
+  {
+    // PLAT-612: RCG has its own Buffer login (BUFFER_API_KEY_RCG); it no longer rides Pavilion's.
+    owner: "rcg",
+    label: "RCG Buffer",
+    channels: [
+      { label: "Rob Referrals TikTok", workspaceId: "rob-referrals", channel: "tiktok" },
+      { label: "Rob Referrals Facebook", workspaceId: "rob-referrals", channel: "facebook" },
+      { label: "Rob Referrals Instagram", workspaceId: "rob-referrals", channel: "instagram" }
+    ]
   }
 ];
+function bufferLoginLabel(owner) {
+  var _a;
+  return ((_a = BUFFER_LOGIN_PLANS.find((plan) => plan.owner === owner)) == null ? void 0 : _a.label) || owner;
+}
 function isBufferManagedChannel(channel) {
   return channel === "tiktok" || channel === "google_business";
 }
@@ -5162,6 +5260,7 @@ function normalizeStaffWorkspace(workspaceId) {
   if (id === "br" || id === "businessrocket" || id === "business-rocket") return "businessrocket";
   if (id === "op" || id === "onpavilion") return "pavilion";
   if (id === "af") return "auraflux";
+  if (id === "rcg" || id === "robreferrals" || id === "rob_referrals") return "rob-referrals";
   return id;
 }
 function bufferAccountRowStatus(map, workspaceId, channel) {
@@ -5203,7 +5302,7 @@ function bufferLoginKeyPhrase(login) {
 }
 
 // src/buffer-panel.tsx
-import { jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
 function BufferConnectionPanel({
   api,
   busy,
@@ -5238,6 +5337,7 @@ function BufferConnectionPanel({
     });
   }, [map, owner, logins]);
   if (!api.saveBufferConnection && !api.bufferMap) return null;
+  const canSave = Boolean(api.saveBufferConnection);
   async function save() {
     if (!api.saveBufferConnection) {
       setIsError(true);
@@ -5275,52 +5375,54 @@ function BufferConnectionPanel({
   }
   return /* @__PURE__ */ jsxs17("div", { className: ui.card, id: "buffer-connection", children: [
     /* @__PURE__ */ jsx18("p", { className: "text-sm font-semibold", children: "Buffer connection" }),
-    /* @__PURE__ */ jsx18("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
-The key stays on the server. This screen does not show it again. CFJC uses the Business Rocket login and cannot save the key.` }),
+    /* @__PURE__ */ jsx18("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: canSave ? `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
+The key stays on the server. This screen does not show it again. CFJC uses the Business Rocket login and cannot save the key.` : "Status only. The key stays on the server and is never shown here." }),
     /* @__PURE__ */ jsxs17("div", { className: "mt-3 max-w-xl space-y-2", children: [
-      /* @__PURE__ */ jsxs17("label", { className: "block text-xs font-semibold", children: [
-        "Login",
-        /* @__PURE__ */ jsx18("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ jsxs17("option", { value: row.owner, children: [
-          row.label,
-          ": ",
-          row.channels.map((c) => c.label).join(", ")
-        ] }, row.owner)) })
-      ] }),
-      /* @__PURE__ */ jsx18(
-        "input",
-        {
-          className: ui.input,
-          value: organizationId,
-          onChange: (e) => setOrganizationId(e.target.value),
-          placeholder: "Buffer organization id",
-          "aria-label": "Buffer organization id",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ jsx18(
-        "input",
-        {
-          className: ui.input,
-          value: channelIds,
-          onChange: (e) => setChannelIds(e.target.value),
-          placeholder: "Channel ids in the order shown, or paste Buffer API output",
-          "aria-label": "Buffer channel ids",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ jsx18(
-        "input",
-        {
-          className: ui.input,
-          type: "password",
-          value: apiKey,
-          onChange: (e) => setApiKey(e.target.value),
-          placeholder: "API key",
-          "aria-label": "Buffer API key",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ jsx18("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" }),
+      canSave ? /* @__PURE__ */ jsxs17(Fragment5, { children: [
+        /* @__PURE__ */ jsxs17("label", { className: "block text-xs font-semibold", children: [
+          "Login",
+          /* @__PURE__ */ jsx18("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ jsxs17("option", { value: row.owner, children: [
+            row.label,
+            ": ",
+            row.channels.map((c) => c.label).join(", ")
+          ] }, row.owner)) })
+        ] }),
+        /* @__PURE__ */ jsx18(
+          "input",
+          {
+            className: ui.input,
+            value: organizationId,
+            onChange: (e) => setOrganizationId(e.target.value),
+            placeholder: "Buffer organization id",
+            "aria-label": "Buffer organization id",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ jsx18(
+          "input",
+          {
+            className: ui.input,
+            value: channelIds,
+            onChange: (e) => setChannelIds(e.target.value),
+            placeholder: "Channel ids in the order shown, or paste Buffer API output",
+            "aria-label": "Buffer channel ids",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ jsx18(
+          "input",
+          {
+            className: ui.input,
+            type: "password",
+            value: apiKey,
+            onChange: (e) => setApiKey(e.target.value),
+            placeholder: "API key",
+            "aria-label": "Buffer API key",
+            autoComplete: "off"
+          }
+        ),
+        /* @__PURE__ */ jsx18("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" })
+      ] }) : null,
       api.syncBufferMap ? /* @__PURE__ */ jsx18(
         "button",
         {
@@ -5344,10 +5446,10 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
       map ? /* @__PURE__ */ jsxs17("ul", { className: "space-y-1 text-xs", children: [
         map.logins.flatMap((login) => [
           /* @__PURE__ */ jsxs17("li", { className: "font-medium", children: [
-            `${login.owner}: key ${bufferLoginKeyPhrase(login)}. Last good Buffer call: ${login.lastOkAt || "never"}.`,
+            `${bufferLoginLabel(login.owner)}: key ${bufferLoginKeyPhrase(login)}. Last good Buffer call: ${login.lastOkAt || "never"}.`,
             (login.warnings || []).map((w) => /* @__PURE__ */ jsx18("span", { className: "block text-red-700", children: w }, w))
           ] }, `${login.owner}:status`),
-          ...login.channels.map((row) => /* @__PURE__ */ jsx18("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), sending` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
+          ...login.channels.map((row) => /* @__PURE__ */ jsx18("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), ${row.cutover ? "sending" : "not sending through Buffer"}` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
         ]),
         map.logins.flatMap((login) => login.blockers.map((line) => /* @__PURE__ */ jsx18("li", { children: line }, `${login.owner}:${line}`)))
       ] }) : null,
@@ -5357,7 +5459,7 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
 }
 
 // src/accounts.tsx
-import { Fragment as Fragment5, jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
+import { Fragment as Fragment6, jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
 function rowNote(row) {
   if (row.applicable === false) return row.note || "Not applicable.";
   if (row.byHand) return row.note || "Buffer.";
@@ -5553,7 +5655,7 @@ function SocialAccounts({ state, admin = false }) {
           row.account ? (() => {
             const err = accountLastErrorText(row.account);
             const current = accountErrorIsCurrent(row.account);
-            return /* @__PURE__ */ jsx19(Fragment5, { children: err ? /* @__PURE__ */ jsx19("p", { className: current ? "text-xs text-red-700" : `text-xs ${ui.muted}`, children: err }) : null });
+            return /* @__PURE__ */ jsx19(Fragment6, { children: err ? /* @__PURE__ */ jsx19("p", { className: current ? "text-xs text-red-700" : `text-xs ${ui.muted}`, children: err }) : null });
           })() : null,
           ((_b = row.account) == null ? void 0 : _b.status) === "error" && row.account.lastError && !row.account.lastErrorAt ? /* @__PURE__ */ jsx19("p", { className: "text-xs text-red-700", children: row.account.lastError }) : null
         ] }),
@@ -5637,7 +5739,7 @@ function SocialAccounts({ state, admin = false }) {
 
 // src/inbox.tsx
 import { useCallback as useCallback3, useEffect as useEffect9, useState as useState17 } from "react";
-import { Fragment as Fragment6, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
 function SocialInbox({ state }) {
   const { api, busy, run } = state;
   const [data, setData] = useState17(null);
@@ -5706,7 +5808,7 @@ function SocialInbox({ state }) {
     ] }),
     api.replyInbox ? /* @__PURE__ */ jsxs19("div", { className: `${ui.card} space-y-3`, children: [
       /* @__PURE__ */ jsx20("h2", { className: "text-base font-bold", children: "Reply" }),
-      !selected ? /* @__PURE__ */ jsx20("p", { className: `text-sm ${ui.muted}`, children: "Select a thread." }) : /* @__PURE__ */ jsxs19(Fragment6, { children: [
+      !selected ? /* @__PURE__ */ jsx20("p", { className: `text-sm ${ui.muted}`, children: "Select a thread." }) : /* @__PURE__ */ jsxs19(Fragment7, { children: [
         /* @__PURE__ */ jsx20(
           "textarea",
           {
@@ -5900,17 +6002,17 @@ function SocialLibrary({ state, header }) {
 }
 
 // src/notice.tsx
-import { Fragment as Fragment7, jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
+import { Fragment as Fragment8, jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
 function SocialNotice({ state }) {
   var _a;
-  return /* @__PURE__ */ jsxs21(Fragment7, { children: [
+  return /* @__PURE__ */ jsxs21(Fragment8, { children: [
     ((_a = state.data) == null ? void 0 : _a.notice) ? /* @__PURE__ */ jsx22("p", { className: ui.error, children: state.data.notice }) : null,
     state.msg ? /* @__PURE__ */ jsx22("p", { className: state.msgTone === "warn" ? ui.warning : ui.notice, children: state.msg }) : null
   ] });
 }
 
 // src/desk.tsx
-import { Fragment as Fragment8, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
 var SOCIAL_DESK_SUBTITLE = "Write, approve, and schedule posts. Nothing posts until you approve it.";
 var LABELS = {
   queue: "Queue",
@@ -6008,7 +6110,7 @@ function SocialDesk({
     ] }) : null,
     needsReconnect ? /* @__PURE__ */ jsxs22("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
       "One or more social accounts need reconnect.",
-      accountsHref ? /* @__PURE__ */ jsxs22(Fragment8, { children: [
+      accountsHref ? /* @__PURE__ */ jsxs22(Fragment9, { children: [
         " ",
         /* @__PURE__ */ jsx23(
           "a",
@@ -6023,7 +6125,7 @@ function SocialDesk({
             children: "Open Accounts"
           }
         )
-      ] }) : /* @__PURE__ */ jsxs22(Fragment8, { children: [
+      ] }) : /* @__PURE__ */ jsxs22(Fragment9, { children: [
         " ",
         /* @__PURE__ */ jsx23("button", { type: "button", className: "font-semibold underline", onClick: () => go("accounts"), children: "Open Accounts" })
       ] })
@@ -6104,7 +6206,7 @@ function SocialStaff(props) {
 }
 
 // src/banner.tsx
-import { Fragment as Fragment9, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
 function behindMessage(behind) {
   const n = Math.max(1, Math.ceil(behind));
   return `You're ${n} post${n === 1 ? "" : "s"} behind this week's goal. Fill open slots.`;
@@ -6121,7 +6223,7 @@ function SocialReconnectBanner({
   if (!needsReconnect) return null;
   return /* @__PURE__ */ jsxs23("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
     "One or more social accounts need reconnect.",
-    accountsHref ? /* @__PURE__ */ jsxs23(Fragment9, { children: [
+    accountsHref ? /* @__PURE__ */ jsxs23(Fragment10, { children: [
       " ",
       /* @__PURE__ */ jsx25("a", { href: accountsHref, className: "font-semibold underline", children: "Open Accounts" })
     ] }) : " Open the Accounts tab to reconnect.",
@@ -6567,6 +6669,7 @@ export {
   prePublishHoldOf,
   publishHistory,
   publishNowLabel,
+  queueViewsFor,
   safeLinkOut,
   snapToCadenceSlot,
   socialDeskTabs,
@@ -6579,5 +6682,6 @@ export {
   toLocalInput,
   ui,
   useSocialStaff,
-  videoReadyStaffMessage
+  videoReadyStaffMessage,
+  videoRenderOutdated
 };

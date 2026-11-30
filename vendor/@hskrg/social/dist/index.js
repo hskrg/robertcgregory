@@ -13,7 +13,7 @@ import {
   staffMediaSpecs,
   staffNetworks,
   strictSizeProblem
-} from "./chunk-N72XXR7R.js";
+} from "./chunk-ODO3CWJC.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -27,6 +27,7 @@ import {
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS,
@@ -134,6 +135,8 @@ import {
   formatSocialConnectionsSection,
   healthFromExpiresAt,
   instagramAdapter,
+  isBufferChannelKind,
+  isBufferOwner,
   isFalsePublished,
   isMetaAuthErrorCode,
   isOverduePost,
@@ -205,7 +208,7 @@ import {
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
   youtubeTitleCount
-} from "./chunk-FQNTNUJ5.js";
+} from "./chunk-EGJK4CW3.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -277,7 +280,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-LCZ43IXV.js";
+} from "./chunk-EJO4GWXS.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1732,6 +1735,61 @@ var tiktokAdapter = {
   }
 };
 
+// src/youtube-thumbnail.ts
+var YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+var BOXES = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 }
+];
+var QUALITIES = [88, 80, 72, 64, 56, 48];
+function mb(n) {
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+function thumbnailContentType(bytes, url = "") {
+  var _a;
+  const sniffed = (_a = imageSizeFromBytes(bytes)) == null ? void 0 : _a.mime;
+  if (sniffed === "image/png") return "image/png";
+  if (sniffed === "image/jpeg") return "image/jpeg";
+  return /\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg";
+}
+async function loadSharp() {
+  var _a;
+  try {
+    const mod = await import("sharp");
+    return ((_a = mod.default) != null ? _a : mod) || null;
+  } catch (e) {
+    return null;
+  }
+}
+async function fitYouTubeThumbnail(input, opts = {}) {
+  var _a;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const maxBytes = (_a = opts.maxBytes) != null ? _a : YOUTUBE_THUMBNAIL_MAX_BYTES;
+  if (bytes.byteLength <= maxBytes) {
+    return { bytes, contentType: thumbnailContentType(bytes, opts.url), note: "" };
+  }
+  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
+  if (!sharp) {
+    throw new Error(`YouTube thumbnail is ${mb(bytes.byteLength)}. The limit is ${mb(maxBytes)}, and no image encoder is available to shrink it.`);
+  }
+  const source = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let smallest = bytes.byteLength;
+  for (const box of BOXES) {
+    for (const quality of QUALITIES) {
+      const out = await sharp(source, { failOn: "none" }).rotate().resize({ width: box.width, height: box.height, fit: "inside", withoutEnlargement: true }).jpeg({ quality, mozjpeg: true }).toBuffer();
+      smallest = Math.min(smallest, out.byteLength);
+      if (out.byteLength <= maxBytes) {
+        return {
+          bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength),
+          contentType: "image/jpeg",
+          note: `Thumbnail was ${mb(bytes.byteLength)}; sent as a ${mb(out.byteLength)} JPEG (quality ${quality}, within ${box.width}x${box.height}).`
+        };
+      }
+    }
+  }
+  throw new Error(`YouTube thumbnail is ${mb(bytes.byteLength)} and could not be brought under ${mb(maxBytes)} (best ${mb(smallest)}).`);
+}
+
 // src/adapters/youtube.ts
 var API2 = "https://www.googleapis.com/youtube/v3";
 var UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos";
@@ -1795,18 +1853,25 @@ function youtubeDescription(post) {
 #Shorts` : caption;
   return withTag.slice(0, 5e3);
 }
-async function setYouTubeThumbnail(ctx, accessToken, videoId, imageUrl) {
+async function prepareYouTubeThumbnail(ctx, imageUrl) {
   const resolved = resolveSocialContext(ctx);
   const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
-  const contentType = /\.png(\?|$)/i.test(imageUrl) ? "image/png" : "image/jpeg";
+  try {
+    return await fitYouTubeThumbnail(image, { url: imageUrl });
+  } catch (err) {
+    throw new SocialPublishError("validation", err instanceof Error ? err.message : "YouTube thumbnail is over 2 MB.");
+  }
+}
+async function setYouTubeThumbnail(ctx, accessToken, videoId, thumb) {
+  const resolved = resolveSocialContext(ctx);
   await requestJson(
     resolved,
     "YouTube thumbnail",
     `${UPLOAD.replace("/videos", "/thumbnails/set")}?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
     {
       method: "POST",
-      headers: bearer(accessToken, { "Content-Type": contentType }),
-      body: image
+      headers: bearer(accessToken, { "Content-Type": thumb.contentType }),
+      body: thumb.bytes
     }
   );
 }
@@ -1829,6 +1894,8 @@ var youtubeAdapter = {
     const c = expectProvider(creds, "youtube");
     await assertTokenChannel(ctx, c.accessToken, c.channelId);
     const visibility = post.visibility === "private" ? "private" : "public";
+    const still = (post.thumbnailUrl || "").trim();
+    const thumb = still ? await prepareYouTubeThumbnail(ctx, still) : null;
     const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
     const tags = youtubeTags(post.tags, post.caption);
     const metadata = {
@@ -1868,10 +1935,9 @@ var youtubeAdapter = {
       throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
     }
     if (!(data == null ? void 0 : data.id)) throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
-    const still = (post.thumbnailUrl || "").trim();
-    if (still) {
+    if (thumb) {
       try {
-        await setYouTubeThumbnail(ctx, c.accessToken, data.id, still);
+        await setYouTubeThumbnail(ctx, c.accessToken, data.id, thumb);
       } catch (err) {
         const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
         throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
@@ -3275,8 +3341,13 @@ async function runTokenHealthCron(deps) {
 var BUFFER_ENV_KEYS = {
   businessrocket: "BUFFER_API_KEY_BR",
   pavilion: "BUFFER_API_KEY_PAVILION",
-  auraflux: "BUFFER_API_KEY_AURAFLUX"
+  auraflux: "BUFFER_API_KEY_AURAFLUX",
+  rcg: "BUFFER_API_KEY_RCG"
 };
+function bufferKeyMissingMessage(owner) {
+  if (owner === "rcg") return `RCG Buffer key not stored. Set ${BUFFER_ENV_KEYS.rcg} or save the key in Staff.`;
+  return `No Buffer key is stored for ${owner}.`;
+}
 var BUFFER_CONNECTIONS_SCHEMA_SQL = `
 create table if not exists buffer_connections (
   owner text primary key,
@@ -3299,9 +3370,10 @@ function parseBufferConnectionPublic(row2) {
   for (const raw of channelsRaw) {
     if (!raw || typeof raw !== "object") continue;
     const item = raw;
-    const channel = item.channel === "tiktok" || item.channel === "google_business" ? item.channel : null;
+    const channel = isBufferChannelKind(item.channel) ? item.channel : null;
     if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
     const slot = bufferSlot(item.workspaceId, channel);
+    if (!slot || bufferOwnerForWorkspace(slot.workspaceId, slot.channel) !== owner) continue;
     channels.push(__spreadValues(__spreadValues({
       workspaceId: normalizeBufferWorkspace(item.workspaceId),
       channel,
@@ -3309,7 +3381,8 @@ function parseBufferConnectionPublic(row2) {
       label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
       // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
       // with a stored key is sending; the stored flag is kept in the row but no longer read.
-      cutover: Boolean(item.bufferChannelId)
+      // PLAT-612: a mapped-only slot (RCG Facebook / Instagram) is never sending.
+      cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
     }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
   return __spreadProps(__spreadValues({
@@ -3335,7 +3408,7 @@ function bufferWarnings(view, owner) {
     for (const c of ((view == null ? void 0 : view.channels) || []).filter((row2) => row2.cutover)) {
       out.push(`${c.label} is linked but no Buffer key is stored. Posts will not go out.`);
     }
-    out.push(`No Buffer key is stored for ${owner}.`);
+    out.push(bufferKeyMissingMessage(owner));
     return out;
   }
   for (const slot of planned) {
@@ -3781,6 +3854,8 @@ function serviceKind(service) {
   const value = service.trim().toLowerCase().replace(/[\s_-]/g, "");
   if (value === "tiktok") return "tiktok";
   if (value === "googlebusiness" || value === "googlebusinessprofile") return "google_business";
+  if (value === "facebook") return "facebook";
+  if (value === "instagram") return "instagram";
   return null;
 }
 function looksLikeCfjc(channel) {
@@ -3813,8 +3888,8 @@ function matchDiscoveredChannels(owner, found) {
       pick = candidates.find(looksLikeCfjc);
       if (!pick) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
     } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
-      pick = candidates.find(looksLikeRobReferralsTikTok);
-      if (!pick) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the Pavilion login.");
+      pick = candidates.find(looksLikeRobReferralsTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
+      if (!pick) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the RCG login.");
     } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
       pick = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
       if (!pick) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
@@ -3869,16 +3944,22 @@ async function pullBufferLogin(args) {
 async function handoffApprovedBufferPost(args) {
   var _a, _b, _c, _d, _e;
   const post = args.post;
-  const kind = post.channel === "tiktok" || post.channel === "google_business" ? post.channel : null;
-  if (!kind || !bufferSlot(post.workspaceId, kind)) {
+  const kind = isBufferChannelKind(post.channel) ? post.channel : null;
+  const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
+  if (!kind || !slot) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
   }
+  if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
+  if (kind !== "tiktok" && kind !== "google_business") return { sent: false, reason: "This channel does not send through Buffer." };
   const workspace = normalizeBufferWorkspace(post.workspaceId);
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };
   }
   const mapped = (_a = args.connection) == null ? void 0 : _a.channels.find((row2) => row2.workspaceId === workspace && row2.channel === kind);
-  if (!((_b = args.connection) == null ? void 0 : _b.connected)) return { sent: false, reason: "No Buffer key is stored for this login." };
+  if (!((_b = args.connection) == null ? void 0 : _b.connected)) {
+    const owner = bufferOwnerForWorkspace(workspace, kind);
+    return { sent: false, reason: owner === "rcg" ? bufferKeyMissingMessage(owner) : "No Buffer key is stored for this login." };
+  }
   if (!(mapped == null ? void 0 : mapped.bufferChannelId)) return { sent: false, reason: "This channel is not linked on Buffer." };
   if (post.bufferPostId) return { sent: false, reason: "Buffer already has this post." };
   if (args.waitingOnChannel >= BUFFER_FREE_QUEUE_CAP) {
@@ -3901,7 +3982,7 @@ async function handoffApprovedBufferPost(args) {
   };
   const built = buildBufferCreateInput(queuePost, mapped.bufferChannelId);
   if (!built.ok) return { sent: false, reason: built.error };
-  const creative = await bufferCreativeProblem(queuePost, (_c = args.probeFetch) != null ? _c : fetch);
+  const creative = await bufferCreativeProblem(__spreadProps(__spreadValues({}, queuePost), { channel: kind }), (_c = args.probeFetch) != null ? _c : fetch);
   if (creative) return { sent: false, reason: creative };
   if (!args.apiKey.trim()) return { sent: false, reason: "Buffer key is not stored." };
   const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input });
@@ -4240,6 +4321,7 @@ export {
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
   BUFFER_MAX_SEND_ATTEMPTS,
+  BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
   BUFFER_RETRY_BASE_MS,
@@ -4333,6 +4415,7 @@ export {
   YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_THUMBNAIL_MAX_BYTES,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
@@ -4374,6 +4457,7 @@ export {
   bufferFleetCounts,
   bufferFleetReportLines,
   bufferHandoffLabel,
+  bufferKeyMissingMessage,
   bufferListChannels,
   bufferListOrganizations,
   bufferMediaProblem,
@@ -4452,6 +4536,7 @@ export {
   findBannedPavilionMarketingTerms,
   findNotificationForMute,
   findYoutubeInternalPageName,
+  fitYouTubeThumbnail,
   fleetReportLines,
   fleetSetupNotifications,
   formatDateEt,
@@ -4479,6 +4564,8 @@ export {
   imageSizeFromBytes,
   instagramAdapter,
   isBannedPavilionMarketingSource,
+  isBufferChannelKind,
+  isBufferOwner,
   isCfjcWorkspace,
   isDemoSocialWorkspace,
   isFalsePublished,
@@ -4665,6 +4752,7 @@ export {
   strictSizeProblem,
   stripGbpHashtags,
   syncReconnectReminder,
+  thumbnailContentType,
   tiktokAdapter,
   tiktokChunkPlan,
   tiktokCreatorInfo,

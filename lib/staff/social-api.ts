@@ -12,6 +12,7 @@ import { staffApiGate } from './access'
 import { connectingSoonMessage } from './connecting'
 import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } from './data/media-store'
 import type { Query } from './data/query'
+import { rcgBufferMap } from './data/buffer'
 import { accountRows, getRobPost, loadSocial } from './data/social'
 import { SocialActionError, approvePost, cancelPost, fillDrafts, writeDraft, type WriteInput } from './data/social-actions'
 
@@ -47,7 +48,7 @@ export async function accountsData(q: Query): Promise<SocialAccountsData> {
     accounts: ROB_REFERRAL_CHANNELS.map((c) => {
       const a = find(c.key)
       if (c.key === 'tiktok') {
-        return { channel: c.key, label: `${c.label} (sending through Buffer)`, available: true, canConnect: false }
+        return { channel: c.key, label: `${c.label} (sending through the RCG Buffer login)`, available: true, canConnect: false }
       }
       return {
         channel: c.key,
@@ -58,7 +59,7 @@ export async function accountsData(q: Query): Promise<SocialAccountsData> {
       }
     }),
     pending: [],
-    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here. TikTok sends through the Pavilion Buffer login, set up on hskrg.com.',
+    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here. TikTok sends through RCG\'s own Buffer login (status below; the key is never shown). LinkedIn stays on its direct connection.',
   }
 }
 
@@ -73,6 +74,8 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
   if ('response' in g) return g.response
   try {
     if (req.nextUrl.searchParams.get('view') === 'accounts') return NextResponse.json(await accountsData(g.q), { headers: NO_STORE })
+    // PLAT-612: RCG Buffer login status (owner rcg). Never the key.
+    if (req.nextUrl.searchParams.get('view') === 'buffer') return NextResponse.json(await rcgBufferMap(g.q, env), { headers: NO_STORE })
     const id = req.nextUrl.searchParams.get('post')
     if (id) {
       const post = await getRobPost(g.q, id)

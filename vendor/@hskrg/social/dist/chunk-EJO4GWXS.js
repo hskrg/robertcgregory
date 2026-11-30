@@ -1190,7 +1190,12 @@ function validateCreative(input) {
   } else unchecked.push("mime");
   if (typeof media.bytes === "number") {
     if (cap.maxBytes && media.bytes > cap.maxBytes) {
-      errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
+      const shrinkable = preset.id === "youtube-thumbnail" && (!media.mime || ["image/jpeg", "image/png"].includes(media.mime.toLowerCase().split(";")[0].trim()));
+      if (shrinkable) {
+        warnings.push({ field: "bytes", code: "recompress_on_upload", message: `${preset.label} is ${mb(media.bytes)}. It is recompressed under ${mb(cap.maxBytes)} at upload.` });
+      } else {
+        errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
+      }
     }
     if (cap.minBytes && media.bytes < cap.minBytes) {
       errors.push({ field: "bytes", code: "too_small", message: `${preset.label} is ${mb(media.bytes)}. The minimum is ${mb(cap.minBytes)}.` });

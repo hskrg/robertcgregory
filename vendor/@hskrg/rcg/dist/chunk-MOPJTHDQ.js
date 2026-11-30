@@ -102,6 +102,7 @@ var ROB_REFERRAL_CHANNELS = [
   { key: "tiktok", label: "TikTok", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
   { key: "youtube", label: "YouTube (Rob Gregory)", weeklyCap: 4, shortsCap: 3, longCap: 1, onAccounts: true }
 ];
+var ROB_BUFFER_OWNER = "rcg";
 var ROB_REFERRAL_CONNECT = {
   tiktok: { via: "buffer", handle: "@robertcgregory" },
   youtube: { via: "native", handle: "Rob Gregory" },
@@ -122,7 +123,7 @@ function robReferralAccountRows(connect) {
     const via = live.via || base.via;
     const connected = Boolean(live.connected);
     const flagOn = Boolean(live.flagOn);
-    const fallbackNote = via === "buffer" ? connected ? "Sending through the Pavilion Buffer login." : "Not linked on the Pavilion Buffer login yet. Pavilion Staff saves that key." : live.note || (connected ? "Approved posts publish here at their scheduled time." : "Not connected. Posts stay drafts.");
+    const fallbackNote = via === "buffer" ? connected ? "Sending through the RCG Buffer login." : "Not linked on the RCG Buffer login yet. RCG Buffer key not stored, or the @robertcgregory channel is not mapped." : live.note || (connected ? "Approved posts publish here at their scheduled time." : "Not connected. Posts stay drafts.");
     const pending = Array.isArray(live.pending) ? live.pending : void 0;
     return {
       key,
@@ -1274,6 +1275,7 @@ export {
   ROB_REFERRAL_ASSETS,
   isRobUgcAsset,
   ROB_REFERRAL_CHANNELS,
+  ROB_BUFFER_OWNER,
   ROB_REFERRAL_CONNECT,
   ROB_META_ACCOUNT,
   ROB_REFERRAL_ACCOUNT_ORDER,
