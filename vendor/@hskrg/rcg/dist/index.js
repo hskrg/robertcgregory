@@ -1,4 +1,5 @@
 import {
+  COMPANY_POSTS_MARKDOWN,
   COMPANY_PROGRAMS,
   COMPANY_STATUSES,
   CONTACT_CSV_HEADER,
@@ -12,9 +13,11 @@ import {
   POOL_TYPES,
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
+  ROB_KIT_FILE,
   ROB_META_ACCOUNT,
   ROB_REFERRALS_APPROVER,
   ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_KIT_MARKDOWN,
   ROB_REFERRALS_LABEL,
   ROB_REFERRALS_MAILBOX,
   ROB_REFERRALS_OWNER,
@@ -30,6 +33,8 @@ import {
   ROB_REFERRAL_ASSETS,
   ROB_REFERRAL_CHANNELS,
   ROB_REFERRAL_CONNECT,
+  ROB_REFERRAL_FORMATS,
+  ROB_UGC_KIT_MARKDOWN,
   ROB_VERIFY_POLICY,
   SPECIALIST_CLUSTERS,
   VOLUME_CLUSTERS,
@@ -53,12 +58,14 @@ import {
   isRobUgcAsset,
   isSuppressed,
   isTitleCase,
+  kitSections,
   mapDecisionMaker,
   mergeSourceTags,
   missingEnvReason,
   normalizeEmail,
   parseContactsCsv,
   parseCsv,
+  parseRobKit,
   partnerDisclosed,
   payoutLeaks,
   persistVerifyResults,
@@ -76,6 +83,8 @@ import {
   referralLink,
   referralVideoQuietHours,
   resolveSourceTag,
+  robFormatProblem,
+  robFormatsFor,
   robReferralAccountRows,
   robReferralSendsAuthorized,
   robReferralsWarmupDay,
@@ -87,7 +96,7 @@ import {
   weeklyCapBlock,
   withReferralDisclosure,
   writeContact
-} from "./chunk-Q53QISO7.js";
+} from "./chunk-W26ZV73G.js";
 
 // src/rob-schedule.ts
 var ET = "America/New_York";
@@ -1275,9 +1284,426 @@ function errorCode(err) {
   if (typeof code === "string" && code) return code;
   return err instanceof Error ? err.name : "unknown";
 }
+
+// src/company-posts.ts
+var HOOK_MAX = 120;
+var CAPTION_MAX = 3e3;
+var SPACING_DAYS = 3;
+function parseCompanyPosts(markdown) {
+  const out = [];
+  for (const part of markdown.split(/^## Post /m).slice(1)) {
+    const head = part.match(/^(\d+):\s*(.+)$/m);
+    const overlay = part.match(/\*\*Overlay headline:\*\*\s*(.+)$/m)?.[1]?.trim() || "";
+    const caption = part.match(/```[^\n]*\n([\s\S]*?)\n```/)?.[1]?.trim() || "";
+    if (!head || !caption) continue;
+    out.push({ n: Number(head[1]), title: head[2].trim(), overlay, caption, hook: caption.split("\n")[0].trim() });
+  }
+  return out;
+}
+function companyPostProblems(post) {
+  const problems = referralCopyProblems(post.caption);
+  if (post.hook.length > HOOK_MAX) problems.push(`Hook is over ${HOOK_MAX} characters.`);
+  if (post.caption.length > CAPTION_MAX) problems.push(`Caption is over ${CAPTION_MAX} characters.`);
+  if (post.overlay && !isTitleCase(post.overlay)) problems.push("Overlay headline needs Title Case.");
+  return problems.map((p) => `Post ${post.n}: ${p}`);
+}
+function companyPostSchedule(index, from = /* @__PURE__ */ new Date()) {
+  const d = new Date(from);
+  d.setUTCDate(d.getUTCDate() + 1 + index * SPACING_DAYS);
+  d.setUTCHours(14, 0, 0, 0);
+  return d.toISOString();
+}
+
+// src/rob-fill.ts
+import { youtubeCaptionTitleProblem } from "@hskrg/social";
+var ROB_FILL_MAX_WEEKS = 4;
+var ROB_FILL_DEFAULT_WEEKS = 2;
+var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
+var ROB_FILL_LANES = [
+  { network: "linkedin", format: "image", weekdays: [1, 3, 5], time: "09:30" },
+  { network: "facebook", format: "image", weekdays: [2, 4, 6], time: "10:00" },
+  { network: "instagram", format: "image", weekdays: [2, 4, 6], time: "12:00" },
+  { network: "tiktok", format: "short", weekdays: [2, 4, 6], time: "18:00" },
+  { network: "youtube", format: "short", weekdays: [1, 3, 5], time: "12:00" },
+  { network: "youtube", format: "long", weekdays: [6], time: "11:00" }
+];
+var CLOSED = /* @__PURE__ */ new Set(["cancelled", "canceled"]);
+var PENDING = /* @__PURE__ */ new Set(["held", "scheduled", "publishing", "failed"]);
+function ymdAdd(ymd, days) {
+  const d = /* @__PURE__ */ new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function sameLane(a, b) {
+  if (a.network !== b.network) return false;
+  if (a.network !== "youtube") return true;
+  return a.format === "long" === (b.format === "long");
+}
+function weekLoad(posts, lane, weekOf, laneOnly) {
+  const range = etWeekRange(weekOf);
+  const inWeek = (iso) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return t >= Date.parse(range.start) && t < Date.parse(range.end);
+  };
+  return posts.filter((p) => {
+    if (p.network !== lane.network) return false;
+    if (laneOnly && !sameLane(p, lane)) return false;
+    if (p.status === "published") return inWeek(p.publishedAt);
+    return PENDING.has(p.status) && inWeek(p.scheduledAt);
+  }).length;
+}
+function laneCaps(lane) {
+  const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === lane.network);
+  const total = rule?.weeklyCap ?? 0;
+  if (lane.network !== "youtube") return { total, lane: total };
+  return { total, lane: (lane.format === "long" ? rule?.longCap : rule?.shortsCap) ?? total };
+}
+function planRobFillSlots(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(ROB_FILL_MAX_WEEKS, Math.floor(opts.weeks ?? ROB_FILL_DEFAULT_WEEKS)));
+  const live = opts.posts.filter((p) => !CLOSED.has(p.status));
+  const occupied = new Set(
+    live.map((p) => `${p.network}|${p.network === "youtube" && p.format === "long" ? "long" : "main"}|${etParts(new Date(p.status === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt)).date}`)
+  );
+  const mondayStart = etWeekRange(now.toISOString()).start;
+  const monday0 = etParts(new Date(mondayStart)).date;
+  const planned = [];
+  for (let w = 0; w < weeks; w++) {
+    const monday = ymdAdd(monday0, w * 7);
+    for (const lane of ROB_FILL_LANES) {
+      if (!opts.networks.includes(lane.network)) continue;
+      const caps = laneCaps(lane);
+      const weekOf = etToIso(monday, "12:00");
+      const already = [...live, ...planned.map((s) => ({ ...s, status: "held", publishedAt: null }))];
+      let roomTotal = caps.total - weekLoad(already, lane, weekOf, false);
+      let roomLane = caps.lane - weekLoad(already, lane, weekOf, true);
+      for (const weekday of lane.weekdays) {
+        if (roomTotal <= 0 || roomLane <= 0) break;
+        const date = ymdAdd(monday, weekday - 1);
+        const key = `${lane.network}|${lane.network === "youtube" && lane.format === "long" ? "long" : "main"}|${date}`;
+        if (occupied.has(key)) continue;
+        const check = checkRobSchedule({ date, time: lane.time, format: lane.format, now });
+        if (!check.ok) continue;
+        planned.push({ network: lane.network, format: lane.format, scheduledAt: check.scheduledAt, date });
+        occupied.add(key);
+        roomTotal--;
+        roomLane--;
+      }
+    }
+  }
+  return planned.sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.network.localeCompare(b.network));
+}
+function assignFillSources(count, mode, ugcPercent = ROB_FILL_DEFAULT_UGC_PERCENT) {
+  if (mode !== "mix") return Array.from({ length: count }, () => mode);
+  const share = Math.max(0, Math.min(100, Number.isFinite(ugcPercent) ? ugcPercent : ROB_FILL_DEFAULT_UGC_PERCENT)) / 100;
+  const out = [];
+  let ugc = 0;
+  for (let i = 0; i < count; i++) {
+    const target = Math.floor((i + 1) * share + 1e-9);
+    if (ugc < target) {
+      out.push("ugc");
+      ugc++;
+    } else out.push("referral");
+  }
+  return out;
+}
+var ABOUT_ROB = "I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.";
+var ROB_REFERRAL_TOPICS = [
+  {
+    key: "video-data",
+    title: "The Work You Already Do",
+    hook: 0,
+    body: "Companies with 3 or more employees can record approved footage of normal work, in English, through micro1, and are paid per approved hour. It is the everyday work your team already does.",
+    asset: "micro1-company",
+    hashtags: "#SmallBusiness #ArtificialIntelligence #FutureOfWork",
+    cta: 0,
+    companyPost: 1
+  },
+  {
+    key: "defunct-data",
+    title: "The Files Left Behind",
+    hook: 1,
+    body: "micro1 works with owners and brokers on data agreements for companies with 30 or more employees that have closed or are winding down. Those records can help train AI, if the owner decides it is appropriate.",
+    asset: "micro1-company",
+    hashtags: "#SuccessionPlanning #BusinessExit #ArtificialIntelligence",
+    cta: 0,
+    companyPost: 2
+  },
+  {
+    key: "enterprise-data",
+    title: "The Records You Already Hold",
+    hook: 0,
+    body: "micro1 partners with companies of 30 or more employees in the US and Western markets on operational data agreements that help train AI. It is a conversation about data the company already holds.",
+    asset: "micro1-company",
+    hashtags: "#DataStrategy #ArtificialIntelligence #Operations",
+    cta: 0,
+    companyPost: 3
+  },
+  {
+    key: "expert-roles",
+    title: "Short Term AI Training Work",
+    hook: 2,
+    body: "micro1 lists short-term, usually remote project work training and evaluating AI systems. Some projects start with an AI interview. Some pay per task instead of hourly. Check the live listing for the details.",
+    asset: "micro1-jobs",
+    hashtags: "#RemoteWork #FreelanceWork #ArtificialIntelligence",
+    cta: 1
+  },
+  {
+    key: "mercor-experts",
+    title: "Expert Projects on Mercor",
+    hook: 3,
+    body: "Mercor lists short-term, usually remote expert projects. Check the live listing for the steps and the terms. I do not work for Mercor and cannot influence their decisions.",
+    asset: "mercor",
+    hashtags: "#RemoteWork #FreelanceWork #ExpertNetwork",
+    cta: 1
+  }
+];
+var ROB_UGC_TOPICS = [
+  {
+    key: "how-the-apps-work",
+    title: "How Paid UGC Apps Work",
+    hook: 0,
+    body: "Brands post paid campaigns on a board and creators apply. Joining can be free. Each campaign has its own contract, and free accounts may have a daily application cap. Pay structures I have seen: a flat fee for a set number of videos, a base fee plus a view bonus, or per-post pay after a view minimum.",
+    asset: "sideshift-creator",
+    hashtags: "#UGC #UGCCreator #SideHustle"
+  },
+  {
+    key: "read-the-brief",
+    title: "How to Read a UGC Brief",
+    hook: 1,
+    body: "Check whether it is a flat fee or pay that starts only after views. Check the real monthly video volume, who owns the posting accounts, any warm-up period, and any non-compete. I skip crypto and betting campaigns.",
+    asset: null,
+    hashtags: "#UGC #UGCCreator #CreatorTips"
+  },
+  {
+    key: "screen-record-ai-tools",
+    title: "Screen Recording AI Tool Deals",
+    hook: 2,
+    body: "Some briefs want a product demo, not a studio ad. Pay often starts only after a view threshold, views often count in a short window, and each video generally pays once, from its best-performing platform. If the video stays under the threshold there is usually no base pay.",
+    asset: "launchpoint-creator-ios",
+    hashtags: "#UGC #AITools #ScreenRecording"
+  },
+  {
+    key: "portfolio-clip",
+    title: "Portfolio Clip My Setup",
+    hook: 0,
+    body: "A process clip from my setup: phone on a tripod, shooting UHD at 60 frames per second, on camera or as a screen recording. I just started applying and I am documenting the attempt. No results yet.",
+    asset: null,
+    hashtags: "#UGC #UGCPortfolio #CreatorJourney"
+  }
+];
+function mediaSpec(network, format) {
+  const main = robConformTarget(network, format, "media");
+  const cover = robConformTarget(network, format, "cover");
+  const parts = [main ? `${main.label} ${main.width}x${main.height}` : ""];
+  if (main?.kind === "video" && format === "short") parts.push("MP4, square pixels, under 60 seconds");
+  if (cover) parts.push(`cover ${cover.width}x${cover.height}`);
+  return parts.filter(Boolean).join(", ");
+}
+var FEED = /* @__PURE__ */ new Set(["linkedin", "facebook", "instagram"]);
+function robFillCaption(opts) {
+  const { source, network, topic, kit, link } = opts;
+  const hook = kit.hooks[topic.hook % kit.hooks.length];
+  const cta = kit.ctas[(topic.cta ?? opts.ctaIndex) % kit.ctas.length];
+  const feed = FEED.has(network);
+  const disclosure = link ? source === "ugc" && !feed ? kit.disclosureShort : kit.disclosure : "";
+  const lines = [];
+  if (network === "youtube") lines.push(topic.title);
+  lines.push(hook, topic.body);
+  if (feed && source === "referral") lines.push(ABOUT_ROB);
+  if (source === "ugc" && link) lines.push("I do not work for SideShift or Launchpoint, and I cannot influence whether a brand accepts you.");
+  lines.push(cta);
+  if (link && (!feed || source === "ugc")) lines.push(link);
+  if (feed) {
+    lines.push(topic.hashtags);
+    if (disclosure) lines.push(disclosure);
+  } else {
+    if (disclosure) lines.push(disclosure);
+    lines.push(topic.hashtags);
+  }
+  return lines.join("\n\n");
+}
+function robFill(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const slots = planRobFillSlots({ networks: opts.networks, posts: opts.posts, weeks: opts.weeks, now });
+  const sources = assignFillSources(slots.length, opts.mode, opts.ugcPercent);
+  const live = opts.posts.filter((p) => !CLOSED.has(p.status));
+  const usedCompany = new Set(
+    live.map((p) => /^company-post-(\d+)$/.exec(p.sourceRef || "")?.[1]).filter(Boolean).map(Number)
+  );
+  const liveCaptions = new Set(live.map((p) => (p.caption || "").trim()).filter(Boolean));
+  const turn = /* @__PURE__ */ new Map();
+  for (const p of live) {
+    const k = `${robPostSource(p)}|${p.network}`;
+    turn.set(k, (turn.get(k) ?? 0) + 1);
+  }
+  const capPosts = [...opts.posts];
+  const drafts = [];
+  const skipped = [];
+  slots.forEach((slot, i) => {
+    const source = sources[i];
+    const formatProblem = robFormatProblem(slot.network, slot.format);
+    if (formatProblem) {
+      skipped.push({ slot, reason: formatProblem });
+      return;
+    }
+    const kit = opts.kits[source];
+    if (!kit) {
+      skipped.push({ slot, reason: `The ${ROB_SOURCE_LABEL[source]} kit is not loaded.` });
+      return;
+    }
+    const topics = source === "referral" ? ROB_REFERRAL_TOPICS : ROB_UGC_TOPICS;
+    const k = `${source}|${slot.network}`;
+    const n = turn.get(k) ?? 0;
+    turn.set(k, n + 1);
+    const topic = topics[n % topics.length];
+    const link = topic.asset ? referralLink({ asset: topic.asset, channel: slot.network }) : "";
+    let caption = robFillCaption({ source, network: slot.network, format: slot.format, topic, kit, link, ctaIndex: n });
+    let note = "";
+    const pack = source === "referral" && slot.network === "linkedin" && topic.companyPost ? opts.companyPosts?.find((c) => c.n === topic.companyPost && !usedCompany.has(c.n) && !liveCaptions.has(c.caption.trim())) : void 0;
+    if (pack && !companyPostProblems(pack).length) {
+      caption = pack.caption;
+      usedCompany.add(pack.n);
+      note = ` Long-form caption from company post ${pack.n}. Overlay headline: ${pack.overlay}.`;
+    } else if (slot.network === "linkedin") {
+      note = " Expand to the 350 to 500 word LinkedIn narrative before Approve.";
+    }
+    const problems = robSourceCopyProblems(caption, { source, linkUrl: link });
+    if (problems.length) {
+      skipped.push({ slot, reason: problems[0] });
+      return;
+    }
+    if (!isTitleCase(topic.title)) {
+      skipped.push({ slot, reason: `Title needs Title Case: ${topic.title}` });
+      return;
+    }
+    if (slot.network === "youtube") {
+      const titleProblem = youtubeCaptionTitleProblem(caption);
+      if (titleProblem) {
+        skipped.push({ slot, reason: titleProblem });
+        return;
+      }
+    }
+    const capWarning = robCapWarning(robCapState({ network: slot.network, format: slot.format, at: slot.scheduledAt, posts: capPosts }));
+    const spec = mediaSpec(slot.network, slot.format);
+    drafts.push({
+      ...slot,
+      source,
+      topic: topic.key,
+      title: topic.title,
+      caption,
+      linkUrl: link,
+      asset: topic.asset || "",
+      sourceRef: `fill-${source}-${slot.network}-${slot.format}-${slot.date}`,
+      holdReason: `Fill draft (${ROB_SOURCE_LABEL[source]}, ${kit.file}). Held until approved. Add media before Approve: ${spec}. Title: ${topic.title}. Narration voice ${ROB_REFERRALS_VOICE_NAME}.${note}`,
+      capWarning
+    });
+    capPosts.push({ network: slot.network, format: slot.format, status: "held", scheduledAt: slot.scheduledAt, publishedAt: null });
+  });
+  return { drafts, skipped };
+}
+
+// src/rob-native-publish.ts
+import {
+  captionTitleLine,
+  prePublishCheck
+} from "@hskrg/social";
+var ROB_NATIVE_NETWORKS = ["linkedin", "youtube", "facebook", "instagram"];
+function isRobNativeNetwork(network) {
+  return ROB_NATIVE_NETWORKS.includes(network);
+}
+async function observe(deps, outcome) {
+  if (!deps.onOutcome) return;
+  try {
+    await deps.onOutcome(outcome);
+  } catch {
+  }
+}
+function packageFormat(format, network) {
+  if (format === "image") return "feed";
+  if (format === "long") return "video";
+  if (format === "short" && network === "instagram") return "reel";
+  return format;
+}
+function linkedInImagePost(row) {
+  if (!robMediaNameFromUrl(row.mediaUrls[0] || "")) return false;
+  const invite = Object.entries(ROB_REFERRAL_ASSETS).some(([id, a]) => isRobUgcAsset(id) && a.url === row.linkUrl);
+  return invite || /https?:\/\//i.test(row.caption);
+}
+function robNativePost(row) {
+  const network = row.network;
+  const first = captionTitleLine(row.caption);
+  if (network === "facebook" || network === "instagram") {
+    const video = row.format === "short";
+    return {
+      channel: network,
+      format: packageFormat(row.format, network),
+      caption: row.caption,
+      // Instagram captions do not link; the link is already in the caption copy. Facebook gets it
+      // appended by the adapter when the caption lacks it.
+      linkUrl: network === "facebook" ? row.linkUrl || void 0 : void 0,
+      imageUrls: video ? [] : row.mediaUrls,
+      ...video ? { videoUrl: row.mediaUrls[0], ...row.coverUrl ? { thumbnailUrl: row.coverUrl } : {} } : {}
+    };
+  }
+  return {
+    channel: network,
+    format: packageFormat(row.format),
+    caption: row.caption,
+    linkUrl: network === "linkedin" && linkedInImagePost(row) ? void 0 : row.linkUrl || void 0,
+    imageUrls: network === "linkedin" ? row.mediaUrls : [],
+    ...network === "youtube" ? { videoUrl: row.mediaUrls[0], title: first, syntheticMedia: true, thumbnailUrl: row.coverUrl || void 0 } : {}
+  };
+}
+async function publishApprovedRobPost(row, deps) {
+  if (!isRobNativeNetwork(row.network)) return { handled: false };
+  const problems = robSourceCopyProblems(row.caption, { source: robPostSource(row), linkUrl: row.linkUrl });
+  if (problems.length) return { handled: true, published: false, reason: problems[0] };
+  if (row.status !== "scheduled" || !row.approvedBy) {
+    return { handled: true, published: false, reason: "Only an approved draft publishes." };
+  }
+  if (Date.parse(row.scheduledAt) > Date.now()) {
+    return { handled: true, published: false, reason: "It publishes at its scheduled time." };
+  }
+  const formatProblem = robFormatProblem(row.network, row.format);
+  if (formatProblem) {
+    const reason = `Held: ${formatProblem} Use Edit to change it, then approve again.`;
+    if (deps.hold) await deps.hold(row, reason);
+    return { handled: true, published: false, reason };
+  }
+  const check = prePublishCheck(robNativePost(row), { stage: "publish" });
+  if (!check.ok) {
+    if (deps.hold) await deps.hold(row, check.reason);
+    return { handled: true, published: false, reason: check.reason };
+  }
+  const creds = await deps.loadCreds(row.network);
+  if (!creds) {
+    const label = { linkedin: "LinkedIn", youtube: "YouTube", facebook: "Facebook", instagram: "Instagram" }[row.network];
+    return { handled: true, published: false, reason: `${label} is not connected. The post stays approved and waiting.` };
+  }
+  if (!await deps.claim(row.id)) return { handled: true, published: false, reason: "Another run already has this post." };
+  try {
+    const result = await deps.publish(robNativePost(row), creds);
+    await deps.markPublished(row.id, result.externalId, result.url);
+    await observe(deps, { ok: true, row, creds, externalId: result.externalId });
+    return { handled: true, published: true, externalId: result.externalId };
+  } catch (e) {
+    const uploaded = e.externalId;
+    if (uploaded && e instanceof Error && e.message.startsWith("YouTube thumbnail failed")) {
+      await deps.markPublished(row.id, uploaded);
+      await observe(deps, { ok: true, row, creds, externalId: uploaded });
+      return { handled: true, published: true, externalId: uploaded };
+    }
+    const message = (e instanceof Error ? e.message : "Publish failed.").slice(0, 500);
+    await deps.markFailed(row.id, message);
+    await observe(deps, { ok: false, row, creds, error: e, message });
+    return { handled: true, published: false, reason: message };
+  }
+}
 export {
   BLOCKED_COUNTRIES,
   BLOCKED_DIRECTORIES,
+  COMPANY_POSTS_MARKDOWN,
   COMPANY_PROGRAMS,
   COMPANY_SOURCES,
   COMPANY_STATUSES,
@@ -1301,15 +1727,22 @@ export {
   PROSPECT_STATUSES,
   ROB_CONTENT_SOURCES,
   ROB_DESK_RETURN,
+  ROB_FILL_DEFAULT_UGC_PERCENT,
+  ROB_FILL_DEFAULT_WEEKS,
+  ROB_FILL_LANES,
+  ROB_FILL_MAX_WEEKS,
+  ROB_KIT_FILE,
   ROB_MEDIA_MAX_COVER_BYTES,
   ROB_MEDIA_MAX_IMAGE_BYTES,
   ROB_MEDIA_MAX_VIDEO_BYTES,
   ROB_MEDIA_PART_BYTES,
   ROB_MEDIA_PATH,
   ROB_META_ACCOUNT,
+  ROB_NATIVE_NETWORKS,
   ROB_OVERRIDE_NOTE_MIN,
   ROB_REFERRALS_APPROVER,
   ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_KIT_MARKDOWN,
   ROB_REFERRALS_LABEL,
   ROB_REFERRALS_MAILBOX,
   ROB_REFERRALS_OWNER,
@@ -1325,9 +1758,13 @@ export {
   ROB_REFERRAL_ASSETS,
   ROB_REFERRAL_CHANNELS,
   ROB_REFERRAL_CONNECT,
+  ROB_REFERRAL_FORMATS,
+  ROB_REFERRAL_TOPICS,
   ROB_SHORT_MAX_SECONDS,
   ROB_SOURCE_LABEL,
   ROB_STATE_SECRET_ENV_NAMES,
+  ROB_UGC_KIT_MARKDOWN,
+  ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY,
   SAM_KEY_ENVS,
   SAM_QUERIES,
@@ -1342,6 +1779,7 @@ export {
   admitExperts,
   angleFor,
   angleIsSafe,
+  assignFillSources,
   checkRobConnectState,
   checkRobSchedule,
   classifyContact,
@@ -1350,6 +1788,8 @@ export {
   clusterTier,
   clustersForBand,
   coldEmailDecision,
+  companyPostProblems,
+  companyPostSchedule,
   countsAsPublished,
   courtListenerRecap,
   csvCell,
@@ -1369,11 +1809,13 @@ export {
   inspectRobMedia,
   isPublicSourceUrl,
   isReady,
+  isRobNativeNetwork,
   isRobReferralChannel,
   isRobUgcAsset,
   isRobUgcInviteUrl,
   isSuppressed,
   isTitleCase,
+  kitSections,
   mapDecisionMaker,
   mapUnsplashResults,
   mergeSourceTags,
@@ -1383,19 +1825,23 @@ export {
   openCorporates,
   openalex,
   orcid,
+  parseCompanyPosts,
   parseContactsCsv,
   parseCsv,
+  parseRobKit,
   parseRobMediaName,
   partnerDisclosed,
   payoutLeaks,
   persistVerifyResults,
   pickedPhoto,
+  planRobFillSlots,
   planSources,
   poolCounts,
   poolCsvFiles,
   prospectCsvRow,
   prospectStatusFor,
   publicDirectories,
+  publishApprovedRobPost,
   rankExperts,
   readContentSource,
   readEnvAny,
@@ -1419,9 +1865,13 @@ export {
   robCoverProblem,
   robDeskUrl,
   robEnvState,
+  robFill,
   robFillBlockedInput,
+  robFillCaption,
   robFillDeskInputs,
   robFillObjectId,
+  robFormatProblem,
+  robFormatsFor,
   robImageSpec,
   robLateBy,
   robLinkedInScopes,
@@ -1429,6 +1879,7 @@ export {
   robMediaName,
   robMediaNameFromUrl,
   robMediaProblem,
+  robNativePost,
   robPoolContactsDeskInput,
   robPostSource,
   robPublishNowCheck,

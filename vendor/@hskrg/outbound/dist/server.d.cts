@@ -80,9 +80,19 @@ type OutboundMailboxSecret = OutboundMailbox & {
     imapLastUid: number;
     imapSentLastUid: number;
 };
+/**
+ * PLAT-592: a pause is never silent. "Paused by <who> at <time>: <reason>" for a manual pause
+ * (Staff Pause, a bot or a script). Null when nobody is named, so an old caller keeps last_error.
+ */
+declare function outboundPauseNote(input: {
+    actor?: string | null;
+    reason?: string | null;
+    at?: string | null;
+}): string | null;
 /** Campaign settings stored as jsonb. copyApproved is Staff-only and lives on the row. */
 type CampaignSettings = OutboundCampaignSettings & {
-    copyApproved?: boolean;
+    copyApproved?: boolean; /** PLAT-592: who paused it and why. */
+    pausedNote?: string;
 };
 type OutboundCampaign = {
     id: string;
@@ -203,6 +213,10 @@ declare function createOutboundStore(opts: OutboundStoreOptions): {
         status?: "active" | "paused";
         signature?: string;
         fromName?: string;
+        /** PLAT-592: who paused it (Staff email or a bot id) and why. Stored in last_error; Resume clears it. */
+        actor?: string;
+        reason?: string;
+        at?: string;
     }) => Promise<void>;
     deleteMailbox: (workspaceId: string, id: string) => Promise<void>;
     setMailboxError: (id: string, error: string | null) => Promise<void>;
@@ -269,7 +283,11 @@ declare function createOutboundStore(opts: OutboundStoreOptions): {
         steps: OutboundStep[];
         settings: CampaignSettings;
     }) => Promise<void>;
-    setCampaignStatus: (workspaceId: string, id: string, status: OutboundCampaign["status"]) => Promise<void>;
+    setCampaignStatus: (workspaceId: string, id: string, status: OutboundCampaign["status"], by?: {
+        actor?: string;
+        reason?: string;
+        at?: string;
+    }) => Promise<void>;
     deleteCampaign: (workspaceId: string, id: string) => Promise<void>;
     enrollList: (workspaceId: string, campaignId: string, listName: string) => Promise<number>;
     countWorkspaceProspects: (workspaceId: string) => Promise<number>;
@@ -514,4 +532,4 @@ declare function createOutboundStore(opts: OutboundStoreOptions): {
 };
 type OutboundStore = ReturnType<typeof createOutboundStore>;
 
-export { type CampaignSettings, type DueEnrollment, type InboxMessage, type MailReviewItem, OUTBOUND_TABLE_KEYS, type OutboundCampaign, type OutboundCampaignStats, type OutboundDeskEvent, type OutboundDripTables, type OutboundMailbox, type OutboundMailboxSecret, type OutboundQuery, type OutboundSettings, type OutboundStore, type OutboundStoreOptions, type OutboundTables, assertOutboundDesk, columnsInCreateTable, createOutboundStore, ident, outboundDeskObjectId };
+export { type CampaignSettings, type DueEnrollment, type InboxMessage, type MailReviewItem, OUTBOUND_TABLE_KEYS, type OutboundCampaign, type OutboundCampaignStats, type OutboundDeskEvent, type OutboundDripTables, type OutboundMailbox, type OutboundMailboxSecret, type OutboundQuery, type OutboundSettings, type OutboundStore, type OutboundStoreOptions, type OutboundTables, assertOutboundDesk, columnsInCreateTable, createOutboundStore, ident, outboundDeskObjectId, outboundPauseNote };

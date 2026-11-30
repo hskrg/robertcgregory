@@ -687,7 +687,18 @@ var EXTRA_METRICS = {
   "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
   "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
   "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
-  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
 var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
 var METRIC_IDS = Object.keys(METRICS);
@@ -3546,9 +3557,14 @@ function MailboxesTab({
                   size: "sm",
                   variant: "outline",
                   disabled: busy,
-                  onClick: () => void run(async () => {
-                    await post(api, "", { action: "updateMailbox", mailboxId: m.id, status: m.status === "paused" ? "active" : "paused" });
-                  }),
+                  onClick: () => {
+                    const pausing = m.status !== "paused";
+                    const reason = pausing && typeof window !== "undefined" ? window.prompt("Why pause this mailbox? (optional, shown on Staff)", "") : "";
+                    if (pausing && reason === null) return;
+                    void run(async () => {
+                      await post(api, "", { action: "updateMailbox", mailboxId: m.id, status: pausing ? "paused" : "active", reason: reason || "" });
+                    });
+                  },
                   children: m.status === "paused" ? "Resume" : m.status === "error" ? "Retry" : "Pause"
                 }
               ),
@@ -4180,6 +4196,7 @@ function CampaignsTab({ api, data, busy, run, mailboxHint }) {
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "text-sm font-semibold", children: c.name }),
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `text-xs font-semibold uppercase ${c.status === "active" ? "text-emerald-700" : "text-[#5A6070]"}`, children: c.status })
               ] }),
+              c.status === "paused" && c.settings.pausedNote ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "text-xs text-amber-800 mt-1", children: c.settings.pausedNote }) : null,
               /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: "text-xs text-[#5A6070] mt-1", children: [
                 s.enrolled,
                 " enrolled. ",
@@ -4287,10 +4304,14 @@ function CampaignEditor({
         "Name",
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
       ] }),
-      campaign.status === "active" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
-        await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused" });
-        return "Campaign paused.";
-      }), children: "Pause" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      campaign.status === "active" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => {
+        const reason = typeof window !== "undefined" ? window.prompt("Why pause this campaign? (optional, shown on Staff)", "") : "";
+        if (reason === null) return;
+        void run(async () => {
+          await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused", reason: reason || "" });
+          return "Campaign paused.";
+        });
+      }, children: "Pause" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
         Button,
         {
           type: "button",

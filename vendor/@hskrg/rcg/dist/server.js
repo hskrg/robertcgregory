@@ -1,17 +1,22 @@
 import {
+  COMPANY_POSTS_MARKDOWN,
   EXPERT_PROGRAM,
+  ROB_KIT_FILE,
+  ROB_REFERRALS_KIT_MARKDOWN,
   ROB_REFERRALS_MAILBOX,
   ROB_REFERRALS_OWNER,
   ROB_REFERRALS_WARMUP_DAILY_CAP,
   ROB_REFERRALS_WARMUP_DAYS,
   ROB_REFERRALS_WORKSPACE,
+  ROB_UGC_KIT_MARKDOWN,
   coldEmailDecision,
   normalizeEmail,
+  parseRobKit,
   referralCopyProblems,
   robReferralsWarmupDay,
   subjectIsAllowed,
   withReferralDisclosure
-} from "./chunk-Q53QISO7.js";
+} from "./chunk-W26ZV73G.js";
 
 // src/pool-upsert.ts
 import { randomUUID } from "crypto";
@@ -358,6 +363,43 @@ async function runRobOutboundTick(deps) {
   if (!result.reason) result.reason = result.sent ? "Sent." : "Nothing sendable this tick.";
   return result;
 }
+
+// src/rob-kits-loader.ts
+import { readFile } from "fs/promises";
+import path from "path";
+async function loadRobKit(source, opts = {}) {
+  const bundled = source === "referral" ? ROB_REFERRALS_KIT_MARKDOWN : ROB_UGC_KIT_MARKDOWN;
+  const dir = (opts.dir ?? process.env.ROB_REFERRALS_KITS_DIR ?? "").trim();
+  if (dir) {
+    const read = opts.read ?? ((file) => readFile(
+      /*turbopackIgnore: true*/
+      file,
+      "utf8"
+    ));
+    try {
+      return parseRobKit(source, await read(path.join(dir, ROB_KIT_FILE[source])), "disk");
+    } catch {
+    }
+  }
+  return parseRobKit(source, bundled, "bundled");
+}
+
+// src/company-posts-loader.ts
+import { readFile as readFile2 } from "fs/promises";
+async function readCompanyPostsMarkdown() {
+  const override = process.env.ROB_REFERRALS_COMPANY_POSTS_PATH?.trim() || "";
+  if (override) {
+    try {
+      return await readFile2(
+        /*turbopackIgnore: true*/
+        override,
+        "utf8"
+      );
+    } catch {
+    }
+  }
+  return COMPANY_POSTS_MARKDOWN;
+}
 export {
   EXPERT_PROGRAM,
   POOL_UPSERT_SQL,
@@ -372,8 +414,10 @@ export {
   ROB_OUTBOUND_WINDOW,
   buildRobOutboundEmail,
   expertToPoolInput,
+  loadRobKit,
   mxChecker,
   poolUpsertParams,
+  readCompanyPostsMarkdown,
   readRobUnsubscribeToken,
   robDraftProblems,
   robMessageId,

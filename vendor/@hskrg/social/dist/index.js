@@ -13,7 +13,7 @@ import {
   staffMediaSpecs,
   staffNetworks,
   strictSizeProblem
-} from "./chunk-QE6I75ZB.js";
+} from "./chunk-N72XXR7R.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -205,7 +205,7 @@ import {
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
   youtubeTitleCount
-} from "./chunk-IZIWCQEK.js";
+} from "./chunk-FQNTNUJ5.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -1232,6 +1232,27 @@ function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date(
   }
   return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
 }
+function shortDay(iso2) {
+  const t = Date.parse(iso2);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
+}
+function youtubePauseNotice(meta, scheduledAt, now = Date.now()) {
+  const m = meta || {};
+  if (m.youtubePaused !== true && m.youtubePaused !== "true") {
+    return { paused: false, overdue: false, pausedBy: "", pausedAt: "", message: "" };
+  }
+  const entry = [...readLog(m)].reverse().find((e) => e.field === "paused" && e.next === "true");
+  const pausedBy = (entry == null ? void 0 : entry.by) || "";
+  const pausedAt = (entry == null ? void 0 : entry.at) || "";
+  const due = scheduledAt ? Date.parse(scheduledAt) : NaN;
+  const overdue = Number.isFinite(due) && due <= now;
+  const who = pausedBy ? ` by ${pausedBy}` : "";
+  const when = pausedAt ? ` on ${shortDay(pausedAt)}` : "";
+  const day = scheduledAt && Number.isFinite(due) ? shortDay(scheduledAt) : "";
+  const message = overdue ? `Paused${who}${when}. It was due ${day} and has not published. It will not publish until someone clicks Resume.` : `Paused${who}${when}. It will not publish${day ? ` on ${day}` : ""} until someone clicks Resume.`;
+  return { paused: true, overdue, pausedBy, pausedAt, message };
+}
 function fieldsFromLogValue(fields, field, value) {
   const next = __spreadProps(__spreadValues({}, fields), { chapters: fields.chapters.map((chapter) => __spreadValues({}, chapter)), tags: [...fields.tags] });
   if (field === "title") next.title = value;
@@ -1304,6 +1325,38 @@ function revertYoutubeStaff(current, actor, now = (/* @__PURE__ */ new Date()).t
     status,
     aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, next.scheduledAt)), { youtubeLog: [...log, reverted].slice(-40) })
   };
+}
+
+// src/paused-alerts.ts
+function pausedOverdueLines(rows, now = Date.now()) {
+  const out = [];
+  for (const r of rows) {
+    const n = youtubePauseNotice(r.aiMeta, r.scheduledAt, now);
+    if (n.paused && n.overdue) out.push({ id: r.id, workspaceId: r.workspaceId, message: n.message });
+  }
+  return out;
+}
+async function alertPausedOverduePosts(input) {
+  var _a, _b;
+  const now = (_a = input.now) != null ? _a : Date.now();
+  const overdue = pausedOverdueLines(input.rows, now);
+  if (!input.store) return { overdue, alerted: false, cleared: false };
+  if (!overdue.length) {
+    const cleared = await resolveSocialAlert({ store: input.store, brand: input.brand, network: "youtube", classes: ["paused"] });
+    return { overdue, alerted: false, cleared: cleared.length > 0 };
+  }
+  const message = overdue.map((o) => `${o.id}: ${o.message}`).join(" ").slice(0, 500);
+  const r = await raiseSocialAlert({
+    store: input.store,
+    send: input.send,
+    brand: input.brand,
+    network: "youtube",
+    class: "paused",
+    message,
+    workspaceId: (_b = input.workspaceId) != null ? _b : overdue[0].workspaceId,
+    now
+  });
+  return { overdue, alerted: r.alerted, cleared: false };
 }
 
 // src/client-networks.ts
@@ -1984,8 +2037,28 @@ function articleTitle(post) {
     return line.slice(0, 200) || "Update";
   }
 }
+function linkedinErrorClassifier(owner) {
+  return (status, body) => {
+    if (status >= 200 && status < 300) return null;
+    const b = body && typeof body === "object" ? body : {};
+    const code = typeof b.code === "string" && b.code ? b.code : b.serviceErrorCode != null ? String(b.serviceErrorCode) : "";
+    const text = errorText(body) || `HTTP ${status}`;
+    let hint = "";
+    if (status === 401) hint = " LinkedIn rejected the connected token (revoked, expired or replaced). Reconnect LinkedIn for this brand.";
+    else if (status === 403) hint = ` The connected login cannot post as ${owner || "this account"} (needs w_organization_social or w_member_social and a Page admin role). Reconnect LinkedIn as a Page admin.`;
+    return { code: codeForStatus(status), message: `${status}${code ? ` ${code}` : ""}: ${text}.${hint}`.replace(/\.\./g, ".") };
+  };
+}
+function linkedinOwnerUrn(author) {
+  const owner = String(author || "").trim();
+  if (!/^urn:li:(person|organization):[A-Za-z0-9_-]+$/.test(owner)) {
+    throw new SocialPublishError("config", "LinkedIn is connected without a member or Page urn. Reconnect LinkedIn.");
+  }
+  return owner;
+}
 async function uploadImage(token, owner, url, ctx) {
   var _a, _b;
+  const classify = linkedinErrorClassifier(owner);
   const { data } = await requestJson(
     ctx,
     "LinkedIn image",
@@ -1994,7 +2067,8 @@ async function uploadImage(token, owner, url, ctx) {
       method: "POST",
       headers: liHeaders(token, { "Content-Type": "application/json" }),
       body: JSON.stringify({ initializeUploadRequest: { owner } })
-    }
+    },
+    classify
   );
   const uploadUrl = (_a = data.value) == null ? void 0 : _a.uploadUrl;
   const image = (_b = data.value) == null ? void 0 : _b.image;
@@ -2004,7 +2078,7 @@ async function uploadImage(token, owner, url, ctx) {
     method: "PUT",
     headers: liHeaders(token, { "Content-Type": "application/octet-stream" }),
     body: bytes
-  });
+  }, classify);
   return image;
 }
 var linkedinAdapter = {
@@ -2016,7 +2090,7 @@ var linkedinAdapter = {
       throw new SocialPublishError("config", "LinkedIn is connected without a member.");
     }
     const image = post.imageUrls[0];
-    const imageUrn = image ? await uploadImage(c.accessToken, author, image, ctx) : "";
+    const imageUrn = image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
     const body = {
       author,
       commentary: post.caption,
@@ -2040,7 +2114,7 @@ var linkedinAdapter = {
       method: "POST",
       headers: liHeaders(c.accessToken, { "Content-Type": "application/json" }),
       body: JSON.stringify(body)
-    });
+    }, linkedinErrorClassifier(author));
     const externalId = headers.get("x-restli-id") || "";
     if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
     return {
@@ -2446,26 +2520,71 @@ function failure(network, outcome, raw, code, detail, secrets, extra = {}) {
     message: `${labelFor(network)} ${raw.status}${code ? ` ${code}` : ""}: ${reason}.${tail}`.replace(/\.\./g, ".")
   }, extra));
 }
+var LINKEDIN_AUTH_CODES = /^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN|AUTHENTICATION_FAILED|65600|65601|65602)$/;
+function linkedinBody(raw) {
+  return raw.body && typeof raw.body === "object" ? raw.body : {};
+}
+function linkedinCode(b) {
+  return b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+}
 async function probeLinkedInToken(opts) {
   const network = "linkedin";
   const secrets = [opts.accessToken];
   if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
   const org = opts.kind === "org";
-  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/userinfo";
+  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/me?projection=(id)";
   const raw = await call(network, url, {
     method: "GET",
     headers: { Authorization: `Bearer ${opts.accessToken}`, "X-Restli-Protocol-Version": "2.0.0" }
   }, opts, secrets);
   if (isResult(raw)) return raw;
-  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const b = linkedinBody(raw);
   if (raw.status >= 200 && raw.status < 300) {
     const orgUrns = org ? [...new Set((b.elements || []).filter((e) => e.organization && (!e.state || e.state === "APPROVED")).map((e) => String(e.organization)))] : void 0;
+    const owner = String(opts.ownerUrn || "").trim();
+    if (owner.startsWith("urn:li:organization:") || owner.startsWith("urn:li:person:")) {
+      const image = await probeLinkedInImageUpload(__spreadProps(__spreadValues({}, opts), { ownerUrn: owner }));
+      if (image.outcome !== "ok") return orgUrns ? __spreadProps(__spreadValues({}, image), { orgUrns }) : image;
+    }
     return result(network, "ok", __spreadValues({ httpStatus: raw.status }, orgUrns ? { orgUrns } : {}));
   }
-  const code = b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+  const code = linkedinCode(b);
   let outcome = probeOutcomeForStatus(raw.status);
-  if (/^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN)$/.test(code || "")) outcome = "auth";
+  if (LINKEDIN_AUTH_CODES.test(code || "")) outcome = "auth";
   return failure(network, outcome, raw, code, b.message || "", secrets);
+}
+async function probeLinkedInImageUpload(opts) {
+  var _a, _b, _c;
+  const network = "linkedin";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
+  const raw = await call(network, "https://api.linkedin.com/rest/images?action=initializeUpload", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${opts.accessToken}`,
+      "X-Restli-Protocol-Version": "2.0.0",
+      "LinkedIn-Version": LINKEDIN_API_VERSION,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ initializeUploadRequest: { owner: opts.ownerUrn } })
+  }, opts, secrets);
+  if (isResult(raw)) return __spreadProps(__spreadValues({}, raw), { message: raw.message.replace(/^LinkedIn check/, "LinkedIn image upload check") });
+  const b = linkedinBody(raw);
+  if (raw.status >= 200 && raw.status < 300) {
+    if (((_a = b.value) == null ? void 0 : _a.uploadUrl) && ((_b = b.value) == null ? void 0 : _b.image)) return result(network, "ok", { httpStatus: raw.status });
+    return result(network, "unknown", {
+      httpStatus: raw.status,
+      providerBody: redactProviderBody((_c = raw.body) != null ? _c : raw.text, secrets),
+      message: "LinkedIn image upload check: LinkedIn answered without an upload url."
+    });
+  }
+  const code = linkedinCode(b);
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (raw.status === 403 || LINKEDIN_AUTH_CODES.test(code || "")) outcome = "auth";
+  const detail = b.message || "";
+  const hint = raw.status === 403 ? ` The token cannot upload images as ${opts.ownerUrn} (needs w_organization_social or w_member_social and a Page admin role)` : raw.status === 401 ? " LinkedIn rejected the stored token for the image step" : "";
+  const r = failure(network, outcome, raw, code, `${detail || `HTTP ${raw.status}`}.${hint}`, secrets);
+  return __spreadProps(__spreadValues({}, r), { message: `LinkedIn image upload check: ${r.message}` });
 }
 async function probeMetaToken(opts) {
   const network = opts.network || "facebook";
@@ -2580,7 +2699,9 @@ async function probeSocialToken(input) {
   if (n === "facebook" || n === "instagram" || n === "meta") {
     return probeMetaToken(__spreadProps(__spreadValues({}, common), { network: n === "meta" ? "facebook" : n, accessToken: input.accessToken || "", appKey: input.appKey, app: input.metaApp, env: input.env }));
   }
-  if (n === "linkedin") return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind }));
+  if (n === "linkedin") {
+    return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind, ownerUrn: input.linkedinOwnerUrn }));
+  }
   if (n === "youtube" || n === "google_business" || n === "gbp") {
     const app = input.googleApp || (input.appKey ? (() => {
       const c = resolveAppCredentials(input.appKey, input.env);
@@ -2995,6 +3116,15 @@ function logOutcome(patch) {
 }
 var isMeta = (c) => c === "facebook" || c === "instagram" || c === "meta";
 var isGoogle = (c) => c === "youtube" || c === "google_business";
+function linkedinImageCheckOwner(row2, deps) {
+  var _a, _b;
+  if (row2.channel !== "linkedin") return void 0;
+  if (deps.linkedinImageCheck === false) return void 0;
+  const env = (_a = deps.env) != null ? _a : typeof process !== "undefined" ? process.env : {};
+  if (String((_b = env.SOCIAL_LINKEDIN_IMAGE_CHECK) != null ? _b : "").trim() === "0") return void 0;
+  const ref = String(row2.accountRef || "").trim();
+  return ref.startsWith("urn:li:organization:") || ref.startsWith("urn:li:person:") ? ref : void 0;
+}
 async function probeRow(row2, deps, appKey, now) {
   var _a, _b, _c, _d, _e, _f, _g;
   const channel = row2.channel;
@@ -3013,7 +3143,7 @@ async function probeRow(row2, deps, appKey, now) {
     refreshed = (_c = r.refreshed) != null ? _c : r.expiresAt != null && r.expiresAt !== ((_b = row2.expiresAt) != null ? _b : null);
     if (refreshed) {
       if (r.accessToken && !isGoogle(channel)) {
-        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org" }));
+        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org", linkedinOwnerUrn: linkedinImageCheckOwner(row2, deps) }));
         return { probe: p, refreshed, fresh: r };
       }
       return { probe: bare(channel, "ok", "", { expiresAt: (_e = r.expiresAt) != null ? _e : null }), refreshed, fresh: r };
@@ -3024,7 +3154,7 @@ async function probeRow(row2, deps, appKey, now) {
     return { probe: p, refreshed: p.outcome === "ok" };
   }
   if (row2.accessToken) {
-    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org" }));
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org", linkedinOwnerUrn: linkedinImageCheckOwner(row2, deps) }));
     return { probe: p, refreshed };
   }
   const health = healthFromExpiresAt(row2.expiresAt, now);
@@ -4206,6 +4336,7 @@ export {
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  alertPausedOverduePosts,
   allowlistAlertBrand,
   appClientKeyName,
   applyBufferCreateResult,
@@ -4372,6 +4503,8 @@ export {
   lateBy,
   linkedinAdapter,
   linkedinBrandPageOptions,
+  linkedinErrorClassifier,
+  linkedinImageCheckOwner,
   linkedinMember,
   linkedinOAuthUrl,
   linkedinScopeDrift,
@@ -4418,6 +4551,7 @@ export {
   parseSocialConnections,
   parseYoutubeDescription,
   pauseYoutubeStaff,
+  pausedOverdueLines,
   peekBufferEnvKey,
   pickedUnsplashPhoto,
   planBufferConnectionSave,
@@ -4433,6 +4567,7 @@ export {
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
+  probeLinkedInImageUpload,
   probeLinkedInToken,
   probeMetaToken,
   probeOutcomeForStatus,
@@ -4570,6 +4705,7 @@ export {
   youtubeChapterLines,
   youtubeConnectScopes,
   youtubeContextFromMeta,
+  youtubePauseNotice,
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,

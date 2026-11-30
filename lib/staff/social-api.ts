@@ -1,0 +1,169 @@
+/**
+ * RCG social desk API (PLAT-577 R5). GET /api/staff/social loads the desk; POST takes
+ * { action: write | approve | cancel | edit | fill | accounts }. Owners only (401/403 first).
+ * No database: 503 "Connecting soon". Media parts and completion: /api/staff/social/media.
+ * Nothing here publishes: the hskrg.com cron sends approved posts when they are due.
+ */
+import { NextResponse, type NextRequest } from 'next/server'
+import { ROB_REFERRAL_CHANNELS, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem } from '@hskrg/rcg'
+import type { R2Config } from '@hskrg/social/ai'
+import type { SocialAccountsData } from '@hskrg/social-staff'
+import { staffApiGate } from './access'
+import { connectingSoonMessage } from './connecting'
+import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } from './data/media-store'
+import type { Query } from './data/query'
+import { accountRows, getRobPost, loadSocial } from './data/social'
+import { SocialActionError, approvePost, cancelPost, fillDrafts, writeDraft, type WriteInput } from './data/social-actions'
+
+type Env = Record<string, string | undefined>
+const NO_STORE = { 'Cache-Control': 'no-store' }
+
+/** Where Connect and Reconnect run until robertcgregory.com has its own OAuth redirect URIs. */
+export const RCG_CONNECT_ORIGIN = 'https://platform.hskrg.com'
+
+function guard(req: NextRequest, env: Env, q: Query | null): { email: string; q: Query } | { response: NextResponse } {
+  const g = staffApiGate(req, env)
+  if ('response' in g) return g
+  if (!q) return { response: NextResponse.json({ error: connectingSoonMessage('Social'), connected: false }, { status: 503, headers: NO_STORE }) }
+  return { email: g.email, q }
+}
+
+const errorOut = (err: unknown) => {
+  if (err instanceof SocialActionError) return NextResponse.json({ error: err.message }, { status: err.status, headers: NO_STORE })
+  const code = (err as { code?: string }).code
+  return NextResponse.json({ error: `Could not update the social desk${code ? ` (${code})` : ''}.` }, { status: 500, headers: NO_STORE })
+}
+
+export function connectUrlFor(channel: string): string {
+  if (channel === 'facebook' || channel === 'instagram') return `${RCG_CONNECT_ORIGIN}/api/staff/social-schedule/meta/connect?account=rob-referrals`
+  return `${RCG_CONNECT_ORIGIN}/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`
+}
+
+export async function accountsData(q: Query): Promise<SocialAccountsData> {
+  const rows = await accountRows(q)
+  const find = (channel: string) =>
+    rows.find((r) => r.provider === channel || (r.provider === 'meta' && (channel === 'facebook' || channel === 'instagram')))
+  return {
+    accounts: ROB_REFERRAL_CHANNELS.map((c) => {
+      const a = find(c.key)
+      if (c.key === 'tiktok') {
+        return { channel: c.key, label: `${c.label} (sending through Buffer)`, available: true, canConnect: false }
+      }
+      return {
+        channel: c.key,
+        label: c.label,
+        available: true,
+        canConnect: true,
+        ...(a ? { account: { label: a.label, status: 'connected' as const, connectedBy: a.connectedBy || undefined, ...(a.expiresAt ? { expiresAt: a.expiresAt } : {}) } } : {}),
+      }
+    }),
+    pending: [],
+    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here. TikTok sends through the Pavilion Buffer login, set up on hskrg.com.',
+  }
+}
+
+/** ISO time to the ET date and time fields the schedule check takes. */
+function etFields(iso: string | null | undefined): { date: string; time: string } {
+  if (!iso) return { date: '', time: '' }
+  return etParts(new Date(iso))
+}
+
+export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  try {
+    if (req.nextUrl.searchParams.get('view') === 'accounts') return NextResponse.json(await accountsData(g.q), { headers: NO_STORE })
+    const id = req.nextUrl.searchParams.get('post')
+    if (id) {
+      const post = await getRobPost(g.q, id)
+      if (!post) return NextResponse.json({ error: 'That post is not in the RCG queue.' }, { status: 404, headers: NO_STORE })
+      return NextResponse.json({ post, ...etFields(post.scheduledAt) }, { headers: NO_STORE })
+    }
+    return NextResponse.json(await loadSocial(g.q), { headers: NO_STORE })
+  } catch (err) {
+    return errorOut(err)
+  }
+}
+
+type Body = WriteInput & { action?: string; id?: string; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string }
+
+export async function socialPost(req: NextRequest, env: Env, q: Query | null, media: R2Config | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  const body = (await req.json().catch(() => ({}))) as Body
+  const exists = (name: string) => robMediaExists(name, media)
+  try {
+    switch (body.action) {
+      case 'write':
+        return NextResponse.json({ ok: true, ...(await writeDraft(g.q, g.email, body, exists)) }, { headers: NO_STORE })
+      case 'edit': {
+        // The shared Queue's quick edit: new text and time on the same row, link and media kept.
+        const post = body.id ? await getRobPost(g.q, String(body.id)) : null
+        if (!post) return NextResponse.json({ error: 'That post is not in the RCG queue.' }, { status: 404, headers: NO_STORE })
+        const lines = String(body.caption ?? post.caption)
+        const youtube = post.network === 'youtube'
+        const [first, ...rest] = lines.split('\n')
+        const r = await writeDraft(
+          g.q,
+          g.email,
+          {
+            postId: post.id,
+            format: post.format,
+            ...(youtube ? { title: String(body.title || first || ''), caption: rest.join('\n') } : { caption: lines }),
+            // The disclosure is added when missing (never twice), same as Write.
+            keepCaption: false,
+            ...etFields(body.scheduledAt || post.scheduledAt),
+            mediaUrl: post.mediaUrls[0] || '',
+            coverUrl: post.coverUrl || '',
+          },
+          exists,
+        )
+        return NextResponse.json({ ok: true, ...r }, { headers: NO_STORE })
+      }
+      case 'approve':
+        return NextResponse.json({ ok: true, ...(await approvePost(g.q, g.email, String(body.id || ''), String(body.note || ''))) }, { headers: NO_STORE })
+      case 'cancel':
+        await cancelPost(g.q, g.email, String(body.id || ''), String(body.note || ''))
+        return NextResponse.json({ ok: true }, { headers: NO_STORE })
+      case 'fill':
+        return NextResponse.json({ ok: true, ...(await fillDrafts(g.q, g.email, body)) }, { headers: NO_STORE })
+      default:
+        return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: NO_STORE })
+    }
+  } catch (err) {
+    return errorOut(err)
+  }
+}
+
+/** Upload parts (?uploadId=&part= with raw bytes), then JSON { uploadId, parts, network, format, role, conform? }. */
+export async function socialMedia(req: NextRequest, env: Env, q: Query | null, media: R2Config | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  try {
+    const uploadId = req.nextUrl.searchParams.get('uploadId')
+    if (uploadId) {
+      await putRobMediaPart(uploadId, Number(req.nextUrl.searchParams.get('part')), Buffer.from(await req.arrayBuffer()), media)
+      return NextResponse.json({ ok: true }, { headers: NO_STORE })
+    }
+    const b = (await req.json().catch(() => ({}))) as { uploadId?: string; parts?: number; network?: string; format?: string; role?: string; conform?: string }
+    const cover = b.role === 'cover'
+    const network = String(b.network || '')
+    const format = String(b.format || '')
+    const target = robConformTarget(network, format, cover ? 'cover' : 'media')
+    const mode = b.conform === 'crop' || b.conform === 'pad' ? b.conform : 'auto'
+    const result = await completeRobMedia(
+      String(b.uploadId || ''),
+      Number(b.parts),
+      (info) => (cover ? robCoverProblem(format, info) : robMediaProblem(network, format, info)),
+      media,
+      target ? { target, mode } : undefined,
+    )
+    if (!result.ok) return NextResponse.json({ error: result.error, ...(result.canCropOrPad ? { canCropOrPad: true } : {}) }, { status: 400, headers: NO_STORE })
+    return NextResponse.json(
+      { ok: true, url: robMediaPublicUrl(result.name, env), detail: describeRobMedia(result.info), ...(result.conformed ? { conformed: result.conformed } : {}) },
+      { headers: NO_STORE },
+    )
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Upload failed.' }, { status: 500, headers: NO_STORE })
+  }
+}

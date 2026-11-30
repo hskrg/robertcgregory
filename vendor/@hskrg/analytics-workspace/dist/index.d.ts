@@ -16,10 +16,28 @@ import * as nuqs from 'nuqs';
 type Grain = 'day' | 'month';
 type GroupBy = 'total' | 'brand' | 'client';
 type ScopeLevel = 'holding' | 'brand' | 'client';
+/**
+ * PLAT-571: breakdown dimensions (same list and metric table as @hskrg/analytics DIMENSIONS /
+ * DIMENSIONED_METRICS; parity is tested). The workspace never imports analytics runtime code.
+ */
+declare const DIMENSIONS: readonly ["platform", "campaign", "channel"];
+type Dimension = (typeof DIMENSIONS)[number];
+declare const DIMENSION_LABELS: Readonly<Record<Dimension, string>>;
+declare const DIMENSIONED_METRICS: Readonly<Partial<Record<MetricId, readonly Dimension[]>>>;
+/** The breakdown's dimension: the tenant drill level, or a PLAT-571 dimension. */
+type BreakdownDim = 'brand' | 'client' | Dimension;
+declare function isDimension(v: unknown): v is Dimension;
+/** Dimensions a metric can be broken down by. Rates follow their components. */
+declare function metricDimensions(id: string): readonly Dimension[];
+/** Dimensions offered in the picker for the selected metrics (any metric that takes one). */
+declare function dimensionChoices(metrics: readonly string[]): Dimension[];
 /** One row of /api/analytics/query (RollupResultRow from @hskrg/analytics, as JSON). */
 type ApiRow = {
     brandId: string;
     clientId: string;
+    /** PLAT-571: set on dimension answers (dimension=platform...). */
+    dimensionValue?: string;
+    dimensionLabel?: string | null;
     period: string;
     metricId: string;
     value: number | null;
@@ -43,7 +61,10 @@ type QueryJson = {
         to: string;
         grain: Grain;
         groupBy: GroupBy;
+        dimension?: Dimension;
     };
+    /** PLAT-571: false when a dimension was asked before the dimensions migration was applied. */
+    dimensionsReady?: boolean;
     rows?: ApiRow[];
     priorRange?: {
         from: string;
@@ -63,6 +84,7 @@ type QueryOutcome = {
     };
 } | {
     kind: 'not-ready';
+    dimensions?: true;
 } | {
     kind: 'forbidden';
     message: string;
@@ -89,6 +111,8 @@ type WorkspaceState = {
     compare: 'prior' | 'none';
     /** PLAT-567: section tab (?section). Optional so older callers keep compiling. */
     section?: string | null;
+    /** PLAT-571: breakdown dimension (?by=platform|campaign|channel). Absent = brand / client. */
+    by?: Dimension | null;
 };
 declare const DEFAULT_RANGE_DAYS = 28;
 declare const MAX_SELECTED_METRICS = 12;
@@ -123,6 +147,8 @@ type Resolved = {
     focus: MetricId;
     grain: Grain;
     compare: boolean;
+    /** PLAT-571: a dimension the selected metrics take, else null (tenant breakdown). */
+    by: Dimension | null;
 };
 declare function resolveState(s: WorkspaceState, defaults: {
     metrics: MetricId[];
@@ -132,16 +158,18 @@ declare function resolveState(s: WorkspaceState, defaults: {
  * Breakdown dimension (drill level). Holding view with no brand picked: one bar per brand.
  * Otherwise one bar per client of the brand in view (brand staff always see their clients).
  */
-declare function breakdownDim(r: Pick<Resolved, 'brandId'>, grantedLevel: ScopeLevel | null): 'brand' | 'client';
+declare function breakdownDim(r: Pick<Resolved, 'brandId'> & {
+    by?: Dimension | null;
+}, grantedLevel: ScopeLevel | null): BreakdownDim;
 /** KPI cards + trend: totals for the selected scope (brand and client both applied). */
 declare function kpiQuery(r: Resolved): string;
 /**
  * Breakdown (bars + table): siblings at the drill level. The client filter is NOT sent here, so
  * the picked client stays highlighted among its siblings (cross-filter highlight, Tableau style).
  */
-declare function breakdownQuery(r: Resolved, dim: 'brand' | 'client'): string;
+declare function breakdownQuery(r: Resolved, dim: BreakdownDim): string;
 /** CSV export of exactly what is in view (brand and client filters applied). */
-declare function exportQuery(r: Resolved, dim: 'brand' | 'client'): string;
+declare function exportQuery(r: Resolved, dim: BreakdownDim): string;
 type TimeAgg = 'sum' | 'avg' | 'last';
 /**
  * PLAT-567: rates derived from their component sums (same table as @hskrg/analytics
@@ -168,9 +196,9 @@ declare function combineOverTime(points: Array<{
 declare function metricDef(id: string): MetricDef | null;
 declare function metricLabel(id: string): string;
 /** Entity key for a row at a drill level. */
-declare function entityKey(row: Pick<ApiRow, 'brandId' | 'clientId'>, dim: GroupBy): string;
+declare function entityKey(row: Pick<ApiRow, 'brandId' | 'clientId' | 'dimensionValue'>, dim: GroupBy | Dimension): string;
 /** entity -> metric -> value over the range. */
-declare function totalsBy(rows: ApiRow[], dim: GroupBy): Map<string, Map<string, number | null>>;
+declare function totalsBy(rows: ApiRow[], dim: GroupBy | Dimension): Map<string, Map<string, number | null>>;
 /** Periods in [from, to] at a grain (days, or month starts). Used to align series with gaps. */
 declare function periodsBetween(from: string, to: string, grain: Grain): string[];
 declare function seriesFor(rows: ApiRow[], metricId: string, periods: string[]): Array<number | null>;
@@ -211,7 +239,7 @@ type Labeler = {
 declare function labelMetric(labels: Pick<Labeler, 'metric'> | undefined, id: string): string;
 /** Server labels from one or more answers, merged ("brand/client" -> label). */
 declare function serverLabels(...answers: Array<Pick<QueryJson, 'labels'> | null | undefined>): Record<string, string>;
-declare function buildBreakdown(json: Pick<QueryJson, 'rows' | 'prior'>, dim: 'brand' | 'client', metrics: string[], labels: Labeler): BreakdownRow[];
+declare function buildBreakdown(json: Pick<QueryJson, 'rows' | 'prior'>, dim: BreakdownDim, metrics: string[], labels: Labeler): BreakdownRow[];
 /** Bars for one metric, largest first; unmeasured rows last (they render as n/a, never 0). */
 declare function sortForBars(rows: BreakdownRow[], metricId: string): BreakdownRow[];
 /** Latest as-of across rows (data freshness line). */
@@ -221,6 +249,15 @@ declare function formatChange(change: number | null): string;
 declare function rangeLabel(from: string, to: string): string;
 /** CSV filename the server suggests (Content-Disposition), else a safe fallback. */
 declare function filenameFromDisposition(header: string | null, fallback: string): string;
+/** The display name of a dimension value ("Unattributed" for the remainder the writer adds). */
+declare function dimensionValueLabel(value: string, label?: string | null): string;
+/**
+ * PLAT-571: one row per dimension value of what is in view. Rows are not drill targets. The
+ * 'unattributed' row is the part of a total no brand broke down, so the rows add up to the KPI.
+ */
+declare function buildDimensionBreakdown(json: Pick<QueryJson, 'rows' | 'prior'>, dim: Dimension, metrics: string[]): BreakdownRow[];
+/** Header / caption word for a breakdown dimension. */
+declare function breakdownNoun(dim: BreakdownDim, ownAccount?: boolean): string;
 
 declare const workspaceParsers: {
     brandId: nuqs.SingleParserBuilder<string>;
@@ -239,6 +276,8 @@ declare const workspaceParsers: {
     };
     /** PLAT-567: section tab. Validated by resolveSection, so an unknown value opens the default. */
     section: nuqs.SingleParserBuilder<string>;
+    /** PLAT-571: breakdown dimension. Validated by resolveState against the selected metrics. */
+    by: nuqs.SingleParserBuilder<"platform" | "campaign" | "channel">;
 };
 type WorkspacePatch = Partial<WorkspaceState>;
 type SetWorkspace = (patch: WorkspacePatch, opts?: {
@@ -427,7 +466,7 @@ type WorkspaceViewProps = {
     title: string;
     subtitle?: string;
     r: Resolved;
-    dim: 'brand' | 'client';
+    dim: BreakdownDim;
     /** null while loading. */
     kpi: QueryOutcome | null;
     breakdown: QueryOutcome | null;
@@ -486,7 +525,7 @@ type BreakdownBarsProps = {
     selectedKey: string | null;
     compare: boolean;
     /** 'brand' bars drill into that brand's clients; 'client' bars filter to that client. */
-    dim: 'brand' | 'client';
+    dim: BreakdownDim;
     onSelect(row: BreakdownRow): void;
     title: string;
     /** Hint under the title; null hides it (a client's own view has nothing to pick). */
@@ -504,7 +543,7 @@ type BreakdownTableProps = {
     metrics: string[];
     compare: boolean;
     selectedKey: string | null;
-    dim: 'brand' | 'client';
+    dim: BreakdownDim;
     onSelect(row: BreakdownRow): void;
     caption: string;
     /** Metric display names (defaults to the registry labels). */
@@ -556,4 +595,4 @@ declare function workspaceHref(base: string, preset: Pick<DeskPreset, 'defaultMe
     section?: string | null;
 }): string;
 
-export { ANALYTICS_SECTIONS, AnalyticsWorkspace, type AnalyticsWorkspaceProps, type ApiRow, type ApiScope, BreakdownBars, type BreakdownBarsProps, type BreakdownRow, BreakdownTable, type BreakdownTableProps, CLIENT_METRIC_LABELS, DEFAULT_RANGE_DAYS, DESK_PRESETS, type DeskPreset, type DetailColumn, type DetailContext, type DetailFormat, type DetailRow, DetailTable, type DetailTableProps, EmptyState, FAMILY_LABELS, type Fetcher, FilterBar, type FilterBarProps, type Grain, type GroupBy, HOLDCO_PRESET, type Kpi, KpiCards, type Labeler, MAX_SELECTED_METRICS, NEWSLETTER_DESK_PRESET, NOT_READY_MESSAGE, type Option, type QueryJson, type QueryOutcome, RANGE_PRESETS, RATE_FORMULAS, type RangePreset, type RateFormula, type Resolved, SECTION_IDS, SOCIAL_DESK_PRESET, type ScopeLevel, type SectionId, type SetWorkspace, type TimeAgg, type WorkspacePatch, type WorkspacePreset, type WorkspaceSection, type WorkspaceState, WorkspaceView, type WorkspaceViewProps, addDays, availableSections, breakdownDim, breakdownQuery, buildBreakdown, buildKpis, changeFraction, changeTone, classifyResponse, cleanTenantId, combineOverTime, defaultRange, deriveRate, entityKey, exportQuery, filenameFromDisposition, formatChange, formatDetail, formatValue, isSectionId, isYmd, kpiQuery, labelMetric, latestAsOf, metricDef, metricLabel, periodsBetween, presetRange, rangeLabel, rateFormula, resolveSection, resolveState, sectionById, sectionDefaults, sectionFamilies, sectionMetrics, seriesFor, serverLabels, sortDetailRows, sortForBars, timeAggFor, totalsBy, useWorkspaceState, withRateComponents, workspaceHref, workspaceParsers, ymd };
+export { ANALYTICS_SECTIONS, AnalyticsWorkspace, type AnalyticsWorkspaceProps, type ApiRow, type ApiScope, BreakdownBars, type BreakdownBarsProps, type BreakdownDim, type BreakdownRow, BreakdownTable, type BreakdownTableProps, CLIENT_METRIC_LABELS, DEFAULT_RANGE_DAYS, DESK_PRESETS, DIMENSIONED_METRICS, DIMENSIONS, DIMENSION_LABELS, type DeskPreset, type DetailColumn, type DetailContext, type DetailFormat, type DetailRow, DetailTable, type DetailTableProps, type Dimension, EmptyState, FAMILY_LABELS, type Fetcher, FilterBar, type FilterBarProps, type Grain, type GroupBy, HOLDCO_PRESET, type Kpi, KpiCards, type Labeler, MAX_SELECTED_METRICS, NEWSLETTER_DESK_PRESET, NOT_READY_MESSAGE, type Option, type QueryJson, type QueryOutcome, RANGE_PRESETS, RATE_FORMULAS, type RangePreset, type RateFormula, type Resolved, SECTION_IDS, SOCIAL_DESK_PRESET, type ScopeLevel, type SectionId, type SetWorkspace, type TimeAgg, type WorkspacePatch, type WorkspacePreset, type WorkspaceSection, type WorkspaceState, WorkspaceView, type WorkspaceViewProps, addDays, availableSections, breakdownDim, breakdownNoun, breakdownQuery, buildBreakdown, buildDimensionBreakdown, buildKpis, changeFraction, changeTone, classifyResponse, cleanTenantId, combineOverTime, defaultRange, deriveRate, dimensionChoices, dimensionValueLabel, entityKey, exportQuery, filenameFromDisposition, formatChange, formatDetail, formatValue, isDimension, isSectionId, isYmd, kpiQuery, labelMetric, latestAsOf, metricDef, metricDimensions, metricLabel, periodsBetween, presetRange, rangeLabel, rateFormula, resolveSection, resolveState, sectionById, sectionDefaults, sectionFamilies, sectionMetrics, seriesFor, serverLabels, sortDetailRows, sortForBars, timeAggFor, totalsBy, useWorkspaceState, withRateComponents, workspaceHref, workspaceParsers, ymd };
