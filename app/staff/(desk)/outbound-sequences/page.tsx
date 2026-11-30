@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function OutboundSequencesPage() {
   return (
-    <DeskFrame deskId="outbound" label="Outbound sequences">
+    <DeskFrame deskId="outbound" label="Outbound sequences" api="outbound">
       <RcgOutboundDesk />
     </DeskFrame>
   );

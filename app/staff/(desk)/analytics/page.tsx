@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function AnalyticsPage() {
   return (
-    <DeskFrame deskId="analytics" label="Analytics">
+    <DeskFrame deskId="analytics" label="Analytics" api="analytics">
       <RcgAnalyticsDesk />
     </DeskFrame>
   );

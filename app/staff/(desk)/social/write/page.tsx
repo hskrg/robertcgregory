@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function SocialWritePage() {
   return (
-    <DeskFrame deskId="social" label="Social">
+    <DeskFrame deskId="social" label="Social" api="social">
       <RcgSocialDesk page="write" />
     </DeskFrame>
   );

@@ -1,0 +1,226 @@
+/**
+ * PLAT-577 R2, real Postgres: db/rcg_staff_role.sql applied to the platform's real table DDL
+ * (test/fixtures/platform-rcg-tables.sql, from platform main aeec3e8), then RCG Staff's data layer
+ * run as rcg_staff. Proves the role reads and writes only RCG rows, cannot read other workspaces'
+ * rows, non-RCG tables or token columns, and has no DDL, DELETE or TRUNCATE.
+ *
+ * Runs only when RCG_TEST_DATABASE_URL is a local superuser URL (throwaway initdb cluster).
+ * Creates database rcg_role_it and role rcg_staff, and drops both at the end.
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import test from 'node:test'
+import { NextRequest } from 'next/server'
+import pg from 'pg'
+import { classifyContact, validateContact, writeContact } from '@hskrg/rcg'
+import { listBrandKits } from './brand-kits'
+import { listPool } from './pool'
+import { listReferralEmail } from './referral-email'
+import { loadSocial } from './social'
+import type { Query } from './query'
+import { stubDeskApi } from '../stub-api'
+import { SESSION_COOKIE, signSession } from '../session'
+// @ts-expect-error plain ESM script without types
+import { dryRun, parseGrants } from '../../../scripts/rcg-staff-role-preview.mjs'
+
+const admin = process.env.RCG_TEST_DATABASE_URL || ''
+const isLocal = (u: string) => {
+  try {
+    return ['127.0.0.1', 'localhost'].includes(new URL(u).hostname)
+  } catch {
+    return false
+  }
+}
+const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refusing non-local database' : false
+
+const DB = 'rcg_role_it'
+const root = join(__dirname, '..', '..', '..')
+const ROLE_SQL = readFileSync(join(root, 'db', 'rcg_staff_role.sql'), 'utf8')
+const TABLES_SQL = readFileSync(join(root, 'test', 'fixtures', 'platform-rcg-tables.sql'), 'utf8')
+
+const withDb = (u: string, db: string, user?: string) => {
+  const x = new URL(u)
+  x.pathname = `/${db}`
+  if (user) {
+    x.username = user
+    x.password = 'role-test-password'
+  }
+  return x.toString()
+}
+
+let owner: pg.Client
+let staff: pg.Pool
+let q: Query
+const env = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: 'rob@example.com' }
+
+async function code(p: Promise<unknown>): Promise<string> {
+  try {
+    await p
+    return 'ok'
+  } catch (e) {
+    return String((e as { code?: string }).code || (e as Error).message)
+  }
+}
+
+test.before(async () => {
+  if (skip) return
+  const boot = new pg.Client({ connectionString: admin })
+  await boot.connect()
+  await boot.query(`drop database if exists ${DB}`)
+  await boot.query(`drop role if exists rcg_staff`)
+  await boot.query(`create database ${DB}`)
+  await boot.end()
+  owner = new pg.Client({ connectionString: withDb(admin, DB) })
+  await owner.connect()
+  await owner.query(TABLES_SQL)
+  // Non-RCG tables the role must never reach.
+  await owner.query(`create table organizations (id text primary key, name text, custom_domain text)`)
+  await owner.query(`create table buffer_connections (owner text primary key, api_key_enc text)`)
+  await owner.query(`insert into organizations values ('org_1', 'Some Client', 'client.test')`)
+  await owner.query(`insert into buffer_connections values ('pavilion', 'secret-ciphertext')`)
+  // Rows in RCG's workspace and in other workspaces of the same shared tables.
+  await owner.query(`
+    insert into staff_social_posts (id, owner_scope, account_key, network, format, caption, scheduled_at, status)
+    values ('sp_rcg', 'rob-referrals', 'rob', 'linkedin', 'feed', 'RCG post', now(), 'held'),
+           ('sp_hskrg', 'hskrg', 'pavilion', 'facebook', 'feed', 'Other brand post', now(), 'scheduled');
+    insert into staff_social_accounts (owner_scope, account_key, provider, ciphertext)
+    values ('rob-referrals', 'rob', 'linkedin', 'TOKEN-CIPHERTEXT'), ('hskrg', 'pavilion', 'meta', 'OTHER-TOKEN');
+    insert into pavilion_brand_kits (id, workspace_id, title) values ('bk_rcg', 'rob-referrals', 'RCG kit'), ('bk_br', 'br', 'BR kit');
+    insert into staff_desk_events (id, workspace_id, desk, action, outcome, object_id) values ('de_other', 'br', 'social', 'note', 'info', 'x');
+    insert into staff_referral_prospects (id, workspace_id, pool_type, program, company_name, source_url)
+    values ('rp_1', 'rob-referrals', 'company', 'enterprise_data', 'Acme Data', 'https://acme.test');
+    insert into staff_referral_email_queue (id, workspace_id, to_email, subject) values ('req_1', 'rob-referrals', 'a@acme.test', 'Hello');
+  `)
+})
+
+test.after(async () => {
+  if (skip) return
+  await staff?.end().catch(() => {})
+  await owner?.end().catch(() => {})
+  const boot = new pg.Client({ connectionString: admin })
+  await boot.connect()
+  await boot.query(`drop database if exists ${DB}`)
+  await boot.query(`drop role if exists rcg_staff`)
+  await boot.end()
+})
+
+test('preview lists every grant, and the dry run rolls back (no role left behind)', { skip }, async () => {
+  const grants = parseGrants(ROLE_SQL) as { object: string; rights: string }[]
+  assert.deepEqual(
+    grants.map((g) => `${g.object}: ${g.rights}`),
+    [
+      'staff_referral_prospects: select, insert, update',
+      'staff_referral_suppressions: select',
+      'staff_referral_email_queue: select, insert, update',
+      'staff_referral_outbound: select',
+      'staff_referral_clicks: select',
+      'rcg.social_posts: select, insert, update',
+      'rcg.social_post_events: select, insert',
+      'rcg.social_accounts: select',
+      'rcg.desk_events: select, insert',
+      'rcg.brand_kits: select, insert, update',
+      'schema rcg: usage',
+      'schema public: usage',
+    ],
+  )
+  const res = await dryRun(withDb(admin, DB), ROLE_SQL)
+  const granted = (res.objects as { object: string; rights: string }[]).filter((o) => o.rights).map((o) => o.object).sort()
+  assert.deepEqual(granted, [
+    'public.staff_referral_clicks',
+    'public.staff_referral_email_queue',
+    'public.staff_referral_outbound',
+    'public.staff_referral_prospects',
+    'public.staff_referral_suppressions',
+    'rcg.brand_kits',
+    'rcg.desk_events',
+    'rcg.social_accounts',
+    'rcg.social_post_events',
+    'rcg.social_posts',
+  ])
+  assert.ok((res.schemas as { create: boolean }[]).every((s) => s.create === false))
+  assert.equal((await owner.query(`select count(*)::int as n from pg_roles where rolname = 'rcg_staff'`)).rows[0].n, 0)
+})
+
+test('apply the role (as Rob would, with psql variables) and connect as rcg_staff', { skip }, async () => {
+  await owner.query(ROLE_SQL.replace(":'rcg_staff_password'", "'role-test-password'"))
+  staff = new pg.Pool({ connectionString: withDb(admin, DB, 'rcg_staff'), max: 2 })
+  q = (text, params = []) => staff.query(text, params) as unknown as Promise<{ rows: Record<string, unknown>[] }>
+  const who = await q(`select current_user as u, current_setting('search_path') as sp`)
+  assert.deepEqual(who.rows[0], { u: 'rcg_staff', sp: 'rcg, public' })
+})
+
+test('RCG Staff reads only RCG rows through the data layer', { skip }, async () => {
+  const social = await loadSocial(q)
+  assert.deepEqual(social.posts.map((p) => [p.id, p.status]), [['sp_rcg', 'draft']])
+  assert.equal(social.channels.find((c) => c.id === 'linkedin')?.connected, true)
+  assert.deepEqual((await listBrandKits(q)).map((k) => k.id), ['bk_rcg'])
+  const pool = await listPool(q)
+  assert.deepEqual(pool.prospects.map((p) => p.id), ['rp_1'])
+  assert.equal(pool.counts.total, 1)
+  assert.deepEqual((await listReferralEmail(q)).map((r) => r.id), ['req_1'])
+})
+
+test('the role cannot read other workspaces, non-RCG tables, tokens or the mailbox state', { skip }, async () => {
+  assert.equal(await code(q(`select * from public.staff_social_posts`)), '42501')
+  assert.equal(await code(q(`select * from public.staff_social_accounts`)), '42501')
+  assert.equal(await code(q(`select ciphertext from rcg.social_accounts`)), '42703')
+  assert.equal(await code(q(`select * from public.pavilion_brand_kits`)), '42501')
+  assert.equal(await code(q(`select * from public.staff_desk_events`)), '42501')
+  assert.equal(await code(q(`select * from organizations`)), '42501')
+  assert.equal(await code(q(`select * from buffer_connections`)), '42501')
+  assert.equal(await code(q(`select * from staff_referral_mailbox_state`)), '42501')
+  assert.equal(await code(q(`select * from staff_google_business_connections`)), '42501')
+  // Even through the views, other workspaces' rows are invisible.
+  assert.equal((await q(`select count(*)::int as n from rcg.social_posts where owner_scope <> 'rob-referrals'`)).rows[0].n, 0)
+  assert.equal((await q(`select count(*)::int as n from rcg.desk_events`)).rows[0].n, 0)
+})
+
+test('the role has no DDL, DELETE or TRUNCATE, and cannot write outside rob-referrals', { skip }, async () => {
+  assert.equal(await code(q(`create table rcg.x (id int)`)), '42501')
+  assert.equal(await code(q(`create table public.x (id int)`)), '42501')
+  assert.equal(await code(q(`alter table staff_referral_prospects add column x text`)), '42501')
+  assert.equal(await code(q(`drop view rcg.social_posts`)), '42501')
+  assert.equal(await code(q(`delete from staff_referral_prospects`)), '42501')
+  assert.equal(await code(q(`truncate staff_referral_email_queue`)), '42501')
+  assert.equal(await code(q(`delete from rcg.social_posts`)), '42501')
+  assert.equal(await code(q(`insert into staff_referral_suppressions (workspace_id, email) values ('rob-referrals', 'x@y.test')`)), '42501')
+  assert.equal(
+    await code(q(`insert into rcg.social_posts (id, owner_scope, account_key, network, scheduled_at) values ('sp_bad', 'hskrg', 'k', 'linkedin', now())`)),
+    '44000',
+  )
+  assert.equal(await code(q(`update rcg.social_posts set owner_scope = 'hskrg' where id = 'sp_rcg'`)), '44000')
+  assert.equal(await code(q(`insert into rcg.brand_kits (id, workspace_id, title) values ('bk_bad', 'br', 'x')`)), '44000')
+  assert.equal((await owner.query(`select count(*)::int as n from staff_social_posts where id = 'sp_bad'`)).rows[0].n, 0)
+})
+
+test('allowed writes work: a pool contact through @hskrg/rcg, a social draft with base defaults, a desk log line', { skip }, async () => {
+  const v = validateContact({ poolType: 'company', program: 'video_data', companyName: 'Film Co', email: 'hello@example.com', emailSourceUrl: 'https://example.com/c', country: 'US' })
+  assert.ok(v.ok)
+  const status = await classifyContact(v.entry, async () => true)
+  const w = await writeContact(q, v.entry, status, 'rp_new')
+  assert.deepEqual([w.action, w.status], ['inserted', 'verified'])
+  await q(`insert into rcg.social_posts (id, owner_scope, account_key, network, scheduled_at) values ('sp_new', 'rob-referrals', 'rob', 'youtube', now())`)
+  const row = (await owner.query(`select status, format, caption, attempts from staff_social_posts where id = 'sp_new'`)).rows[0]
+  assert.deepEqual(row, { status: 'scheduled', format: 'feed', caption: '', attempts: 0 })
+  await q(`insert into rcg.desk_events (id, workspace_id, desk, action, outcome, object_id) values ('de_rcg', 'rob-referrals', 'referrals', 'note', 'info', 'rcg-pool:add')`)
+  assert.equal((await owner.query(`select count(*)::int as n from staff_desk_events where workspace_id = 'rob-referrals'`)).rows[0].n, 1)
+})
+
+test('desk API with the role: GET returns RCG rows, writes are read-only, no query means Connecting soon', { skip }, async () => {
+  const cookie = signSession('rob@example.com', Date.now(), env)
+  const req = (path: string, method = 'GET') =>
+    new NextRequest(new URL(path, 'https://robertcgregory.com'), { method, headers: { cookie: `${SESSION_COOKIE}=${cookie}` } })
+  const pool = await stubDeskApi(req('/api/staff/pool'), ['pool'], env, q)
+  assert.equal(pool.status, 200)
+  const body = (await pool.json()) as { readOnly: boolean; prospects: { id: string }[] }
+  assert.equal(body.readOnly, true)
+  assert.deepEqual(body.prospects.map((p) => p.id).sort(), ['rp_1', 'rp_new'])
+  const social = (await (await stubDeskApi(req('/api/staff/social'), ['social'], env, q)).json()) as { posts: { id: string }[] }
+  assert.deepEqual(social.posts.map((p) => p.id).sort(), ['sp_new', 'sp_rcg'])
+  const write = await stubDeskApi(req('/api/staff/social/draft', 'POST'), ['social', 'draft'], env, q)
+  assert.equal(write.status, 503)
+  assert.match(String(((await write.json()) as { error: string }).error), /read-only.*R5/)
+  assert.equal((await stubDeskApi(req('/api/staff/blog'), ['blog'], env, q)).status, 503)
+  assert.equal((await stubDeskApi(req('/api/staff/pool'), ['pool'], env, null)).status, 503)
+})

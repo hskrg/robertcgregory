@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function BlogPage() {
   return (
-    <DeskFrame deskId="blog" label="Blog">
+    <DeskFrame deskId="blog" label="Blog" api="blog">
       <RcgBlogDesk />
     </DeskFrame>
   );
