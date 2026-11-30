@@ -471,6 +471,13 @@ type SocialStaffApi = {
     publishNow?(id: string, opts?: {
         reason: string;
     }): Promise<PublishNowResult>;
+    /**
+     * PLAT-618: an owner passes a Needs review post with a written reason (audited: who, when, why).
+     * Wire only for owners; the server checks the role again. No dialog: Staff shows a reason field.
+     */
+    overridePreflight?(id: string, reason: string): Promise<void>;
+    /** PLAT-618: run preflight again on a post (with the desk's retries). */
+    runPreflight?(id: string): Promise<void>;
     removePublished?(id: string): Promise<void>;
     markPostedByHand?(id: string): Promise<void>;
     newImage?(id: string, source: 'ai' | 'site' | 'gallery' | 'confirm', galleryUrl?: string): Promise<void>;
@@ -677,7 +684,7 @@ type SocialStaffApi = {
         }>;
     };
 };
-type QueueView = 'draft' | 'scheduled' | 'overdue' | 'failed' | 'published' | 'cancelled';
+type QueueView = 'draft' | 'needs_review' | 'scheduled' | 'overdue' | 'failed' | 'published' | 'cancelled';
 
 /** Image feed cadence: Mon / Wed / Fri (ISO 1/3/5). GBP is Tue / Thu (2/week) via brandCadencePlan. */
 declare const SOCIAL_POSTING_WEEKDAYS: readonly [1, 3, 5];
@@ -1547,4 +1554,142 @@ declare function RefitControls(props: {
     onError: (message: string) => void;
 }): react_jsx_runtime.JSX.Element | null;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, PostHistory, PostInspectDrawer, PostVisual, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffImageCredit, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, behindMessage, byHandHint, cadencePolicyForFormat, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, publishHistory, publishNowLabel, queueViewsFor, safeLinkOut, snapToCadenceSlot, socialDeskTabs, sortForView, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+/**
+ * PLAT-618: the Needs review panel on a Queue card. For each failing check: why it failed, why it
+ * can't pass automatically (every retry, what it changed, why it still failed, the blocker) and
+ * what it takes to pass. Every attempt is listed. Owners can pass it with a written reason.
+ */
+declare function PreflightReviewPanel(props: {
+    post: StaffPost;
+    busy?: boolean;
+    /** Wired only for owners (the server checks the role again). */
+    onOverride?: (reason: string) => Promise<void>;
+    onRunAgain?: () => Promise<void>;
+}): react_jsx_runtime.JSX.Element | null;
+
+/**
+ * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
+ *
+ * A check is a pass test plus a plain-language "how to pass" and a three-step remediation ladder.
+ * The runner runs checks; the retry engine applies ladder step N to each failing check on retry N,
+ * asks the caller to regenerate with those directives, and checks again. After 3 failed retries the
+ * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
+ * and what it takes to pass.
+ */
+/** What was produced. P1 covers social (post-text, image, video); blog and email come in P2/P3. */
+type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
+/**
+ * Why an item cannot pass on its own (Rob, 11/30). Every failing check and every ladder step that
+ * did not fix it names one of these.
+ */
+type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
+/**
+ * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post).
+ */
+type PreflightDirective = {
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail';
+    set: Record<string, string | number | boolean>;
+};
+/** What the item is and where it goes. */
+type PreflightTarget = {
+    kind: PreflightKind;
+    channel?: string;
+};
+/** One failing check in one attempt. */
+type PreflightFailure = {
+    checkId: string;
+    version: number;
+    title: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+};
+/** The ladder step one retry applied for one check. */
+type PreflightStepApplied = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+};
+/** What the generator reports back for one directive it could not apply. */
+type PreflightUnsupported = {
+    directive: PreflightDirective;
+    reason: string;
+    blocker?: PreflightBlocker;
+};
+type PreflightAttempt = {
+    /** 0 = the first check, 1..3 = retries. */
+    n: number;
+    at: string;
+    directives: PreflightDirective[];
+    steps: PreflightStepApplied[];
+    failures: PreflightFailure[];
+    /** Directives the generator could not apply, with why. */
+    unsupported?: PreflightUnsupported[];
+    /** The raw error when regenerate threw (secrets stripped). */
+    error?: string;
+};
+/** Rob's three parts, per failing check. */
+type PreflightReviewItem = {
+    checkId: string;
+    version: number;
+    title: string;
+    /** 1. Why it failed: measured vs limit, in plain words. */
+    whyFailed: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    /** 2. Why it cannot pass automatically: each retry, what it changed, why it still failed. */
+    whyNotAutomatic: {
+        blocker: PreflightBlocker;
+        summary: string;
+        retries: Array<{
+            n: number;
+            changed: string;
+            stillFailed: string;
+            blocker: PreflightBlocker;
+        }>;
+    };
+    /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
+    whatItTakes: {
+        criteria: string;
+        manualFix: string;
+    };
+};
+type PreflightOverride = {
+    by: string;
+    at: string;
+    reason: string;
+    fingerprint: string;
+};
+type PreflightStatus = 'passed' | 'needs_review';
+/** Stored on the item (social: ai_meta.preflight). */
+type PreflightRecord = {
+    schema: 1;
+    status: PreflightStatus;
+    target: PreflightTarget;
+    /** Content fingerprint the record was made for. A changed item needs a new preflight. */
+    fingerprint: string;
+    /** id@version of every check that ran. */
+    checks: string[];
+    attempts: PreflightAttempt[];
+    /** Per failing check (needs_review only). */
+    review: PreflightReviewItem[];
+    /** Plain "how to pass" lines for the failing checks (needs_review only). */
+    howToPass: string[];
+    at: string;
+    /** An owner passed it from review with a written reason (audited). */
+    override?: PreflightOverride;
+};
+
+/** PLAT-618: the post's stored preflight record (ai.preflight), or null. */
+declare function preflightRecordOf(post: Pick<StaffPost, 'ai'>): PreflightRecord | null;
+/** A draft or failed post whose preflight ended needs_review with no owner override yet. */
+declare function needsPreflightReview(post: Pick<StaffPost, 'ai' | 'status'>): boolean;
+declare function blockerLabel(b: string): string;
+/** "video: supersample=8" style text for one attempt's directives. */
+declare function directivesText(directives: PreflightRecord['attempts'][number]['directives']): string;
+/** The written reason an override needs (same floor as @hskrg/preflight). */
+declare const OVERRIDE_REASON_MIN = 10;
+
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffImageCredit, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, safeLinkOut, snapToCadenceSlot, socialDeskTabs, sortForView, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

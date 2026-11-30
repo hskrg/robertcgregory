@@ -1,4 +1,6 @@
 import {
+  PREFLIGHT_OVERRIDE_REASON_MIN,
+  announcePreflightOverride,
   applyRollback,
   buildConnectionDirectory,
   buildDeskEvent,
@@ -7,10 +9,15 @@ import {
   isPublishAuthFailure,
   nextOpenDailySlots,
   openDeskDiscrepancies,
+  overridePreflight,
   planFalsePublishedRollback,
   prePublishCheck,
+  preflightSocialPost,
+  socialPreflightFingerprint,
+  socialPreflightGate,
+  socialPreflightRecordOf,
   withPublishLog
-} from "./chunk-EGJK4CW3.js";
+} from "./chunk-AL4GCR5R.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -22,6 +29,7 @@ import {
   readStillFit,
   stillFramingProblem
 } from "./chunk-OOHGDEQB.js";
+import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
 } from "./chunk-4YJTYG4G.js";
@@ -32,7 +40,8 @@ import {
   brandNameForGeoPolicy,
   stripGbpHashtags,
   youtubeSeoFromAiMeta
-} from "./chunk-EJO4GWXS.js";
+} from "./chunk-QVIPWDTG.js";
+import "./chunk-WPTYTXJM.js";
 import {
   __spreadProps,
   __spreadValues
@@ -259,6 +268,242 @@ function businessRocketQueueSql() {
     ) i) as connections`;
 }
 
+// ../board-notify/dist/index.js
+import { createHash } from "crypto";
+var PREFLIGHT_CARDS_PER_BRAND_PER_DAY = 20;
+var TEST_BRAND = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
+function slug(v) {
+  return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function oneLine(v, max) {
+  return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
+}
+function preflightItemMarker(brand, desk, itemId) {
+  return `<!-- preflight-item:${alertKey(`${slug(brand)}:${slug(desk)}:${itemId}`)} -->`;
+}
+function preflightDayMarker(brand, day) {
+  return `<!-- preflight-day:${slug(brand)}:${day} -->`;
+}
+function preflightOverflowMarker(brand, day) {
+  return `<!-- preflight-overflow:${slug(brand)}:${day} -->`;
+}
+function preflightCardTitle(e) {
+  const item = oneLine(e.itemTitle || e.itemId, 80);
+  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk}: ${item} failed ${e.checkIds.join(", ")}`, 180);
+}
+function preflightCardLabels(e) {
+  return ["preflight", `brand:${slug(e.brand)}`, `desk:${slug(e.desk)}`, "owner:claude"];
+}
+function redact(text, apiKey) {
+  const out = String(text || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|token)=([^&\s]+)/gi, "$1=[redacted]");
+  return apiKey ? out.split(apiKey).join("[redacted]") : out;
+}
+function preflightBoardClient(cfg) {
+  const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  const call = async (method, path, body) => {
+    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
+    if (!res.ok) throw new Error(`board ${method} ${path.split("?")[0]} -> ${res.status}`);
+    return res.json().catch(() => ({}));
+  };
+  return {
+    async search(text, opts) {
+      const q = encodeURIComponent(text.replace(/<!-- | -->/g, ""));
+      const data = await call("GET", `/api/issues?includeDone=${(opts == null ? void 0 : opts.includeDone) ? "true" : "false"}&q=${q}`);
+      const issues = Array.isArray(data == null ? void 0 : data.issues) ? data.issues : [];
+      const out = [];
+      for (const i of issues) {
+        if (String(i.description || "").includes(text)) {
+          out.push(i);
+          continue;
+        }
+        const full = await call("GET", `/api/issues/${encodeURIComponent(i.id)}`);
+        if ((full == null ? void 0 : full.issue) && String(full.issue.description || "").includes(text)) out.push(full.issue);
+      }
+      return out;
+    },
+    async create(card) {
+      var _a;
+      const made = await call("POST", "/api/issues", __spreadProps(__spreadValues({}, card), { status: "new" }));
+      if (!((_a = made == null ? void 0 : made.issue) == null ? void 0 : _a.id)) throw new Error("board create returned no id");
+      return { id: made.issue.id };
+    },
+    async comment(id, body) {
+      await call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body });
+    }
+  };
+}
+async function filePreflightCard(e, opts = {}) {
+  var _a, _b, _c, _d;
+  const config = opts.config || {};
+  const apiKey = ((_b = (_a = config.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
+  if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
+  if (!opts.client && !apiKey) return { status: "skipped", reason: "no-key" };
+  const client = opts.client || preflightBoardClient({
+    apiKey,
+    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
+    org: config.org || "hskrg",
+    fetchImpl: config.fetchImpl || fetch
+  });
+  const now = (_c = opts.now) != null ? _c : /* @__PURE__ */ new Date();
+  const day = now.toISOString().slice(0, 10);
+  const stamp = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const body = redact(e.body, apiKey).slice(0, 12e3);
+  try {
+    const marker = preflightItemMarker(e.brand, e.desk, e.itemId);
+    const open = (await client.search(marker)).filter((c) => c.status !== "done");
+    const card = open[0];
+    if (card) {
+      if (e.event === "failed") {
+        await client.comment(card.id, `Failed preflight again (${stamp}): ${e.checkIds.join(", ")}.
+
+${body}`);
+      } else {
+        const who = oneLine(e.by || "unknown", 120);
+        const why = oneLine(redact(e.reason || "", apiKey), 1e3);
+        await client.comment(
+          card.id,
+          e.event === "overridden" ? `Overridden by ${who} (${stamp}). Reason: ${why || "(none given)"}` : `Passed preflight (${stamp})${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`
+        );
+      }
+      return { status: "commented", cardId: card.id };
+    }
+    if (e.event !== "failed") return { status: "skipped", reason: "no-card" };
+    const dayMarker = preflightDayMarker(e.brand, day);
+    const today = await client.search(dayMarker, { includeDone: true });
+    const cap = (_d = opts.dailyCap) != null ? _d : PREFLIGHT_CARDS_PER_BRAND_PER_DAY;
+    if (today.length >= cap) {
+      const overflowMarker = preflightOverflowMarker(e.brand, day);
+      let overflow = (await client.search(overflowMarker)).find((c) => c.status !== "done");
+      if (!overflow) {
+        overflow = await client.create({
+          title: `[Preflight] overflow ${e.brandLabel || e.brand} ${day}`,
+          description: `More than ${cap} items failed preflight for ${e.brandLabel || e.brand} on ${day} (UTC). Each one after the first ${cap} is a comment below.
+
+${overflowMarker}`,
+          labels: ["preflight", `brand:${slug(e.brand)}`, "owner:claude"]
+        });
+      }
+      await client.comment(overflow.id, `${preflightCardTitle(e)}
+
+${body}`);
+      return { status: "overflow", cardId: overflow.id };
+    }
+    const made = await client.create({
+      title: preflightCardTitle(e),
+      description: `${body}
+
+Staff: ${e.itemUrl}
+
+${marker}
+${dayMarker}`,
+      labels: preflightCardLabels(e)
+    });
+    return { status: "created", cardId: made.id };
+  } catch (err) {
+    return { status: "failed", error: redact(err instanceof Error ? err.message : "board call failed", apiKey).slice(0, 200) };
+  }
+}
+function createPreflightCardFiler(config = {}) {
+  return (e) => filePreflightCard(e, { config });
+}
+var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
+function alertKey(id) {
+  const raw = String(id || "").trim().toLowerCase();
+  const plain = raw.replace(/[^a-z0-9:._-]/g, "-").replace(/-{2,}/g, "-");
+  if (plain && plain.length <= 80 && plain === raw) return plain;
+  return `h:${createHash("sha256").update(raw).digest("hex").slice(0, 20)}`;
+}
+
+// src/preflight/facts.ts
+async function head(url, fetchImpl, bytes = 65535) {
+  var _a;
+  try {
+    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, signal: AbortSignal.timeout(12e3) });
+    const total = (_a = res.headers.get("content-range")) == null ? void 0 : _a.split("/")[1];
+    const length = Number(total || res.headers.get("content-length"));
+    const body = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null };
+  } catch (e) {
+    return { status: 0, body: null, length: null };
+  }
+}
+async function measureShake(url, probes) {
+  try {
+    if (probes.measureVideoShake) {
+      const m2 = await probes.measureVideoShake(url);
+      return m2 ? { score: m2.score } : null;
+    }
+    const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
+    const { measureVideoShake } = await import("./shake-IUWKWHMF.js");
+    let ffmpegPath = "";
+    try {
+      ffmpegPath = resolveFfmpegPath();
+    } catch (e) {
+      return null;
+    }
+    const m = await measureVideoShake(url, { ffmpegPath, signal: AbortSignal.timeout(6e4), maxSeconds: 95 });
+    return m ? { score: m.score } : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
+  var _a, _b;
+  const facts = {};
+  const fetchImpl = probes.fetchImpl || fetch;
+  const network = probes.network !== false;
+  const video = String(post.videoUrl || "").trim();
+  const image = String(((_a = post.imageUrls) == null ? void 0 : _a[0]) || "").trim();
+  const meta = post.aiMeta || {};
+  if (video) {
+    const stored = videoShakeFor(meta, video);
+    if (stored) facts.videoShake = { score: stored.score };
+    else if (network && /^https:\/\//i.test(video)) facts.videoShake = await measureShake(video, probes);
+  }
+  if (brand.requireImageCaption && isTextImagePost(post) && image) {
+    const known = imageOverlayFromMeta(meta, image);
+    if (known !== null) facts.imageOverlay = known;
+    else if (probes.probeImageOverlay) facts.imageOverlay = await probes.probeImageOverlay(image);
+    else if (network && /^https:\/\//i.test(image)) {
+      const h = await head(image, fetchImpl);
+      facts.imageOverlay = h.body ? h.body[0] === 137 && h.body[1] === 80 ? Boolean(readPngText(h.body, OVERLAY_PNG_KEY)) : false : null;
+    }
+  }
+  if (brand.requireFramedStills && isTextImagePost(post) && image) {
+    let mark = null;
+    if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
+    else if (network && /^https:\/\//i.test(image)) {
+      const h = await head(image, fetchImpl);
+      mark = h.body ? readStillFit(h.body) : null;
+    }
+    facts.stillProblem = stillFramingProblem({ aiMeta: meta, imageUrl: image, mark }) || "";
+  }
+  const thumb = typeof meta.thumbnailUrl === "string" ? meta.thumbnailUrl : "";
+  if (network && (video || ((_b = post.imageUrls) == null ? void 0 : _b.length))) {
+    try {
+      const creative = await approveCreativeProblems(
+        { channel: post.channel, format: post.format, imageUrls: post.imageUrls, videoUrl: video || null, linkUrl: post.linkUrl || null, thumbnailUrl: thumb || null, aiMeta: meta },
+        fetchImpl,
+        { strict: probes.strictMedia !== false }
+      );
+      facts.creativeErrors = creative.errors.filter((e) => !/thumbnail/i.test(e.message)).map((e) => ({ message: e.message }));
+    } catch (e) {
+      facts.creativeErrors = null;
+    }
+    const status = {};
+    for (const url of [video, ...post.imageUrls || []].filter((u) => /^https:\/\//i.test(String(u)))) {
+      const h = await head(url, fetchImpl, 1);
+      if (h.status) status[url] = h.status;
+    }
+    facts.mediaStatus = status;
+  }
+  if (network && thumb && /^https:\/\//i.test(thumb)) {
+    const h = await head(thumb, fetchImpl, 1);
+    facts.thumbnailBytes = h.length;
+  }
+  return facts;
+}
+
 // src/server/store.ts
 var LEDGER_STATUSES = ["draft", "scheduled", "publishing", "published"];
 var EDITABLE = ["draft", "failed"];
@@ -419,9 +664,9 @@ function createSocialStore(opts) {
       if (opts.probeImageOverlay) return await opts.probeImageOverlay(url);
       const res = await fetch(url, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
       if (!res.ok) return null;
-      const head = new Uint8Array(await res.arrayBuffer());
-      const isPng = head[0] === 137 && head[1] === 80;
-      return isPng ? Boolean(readPngText(head, OVERLAY_PNG_KEY)) : false;
+      const head2 = new Uint8Array(await res.arrayBuffer());
+      const isPng = head2[0] === 137 && head2[1] === 80;
+      return isPng ? Boolean(readPngText(head2, OVERLAY_PNG_KEY)) : false;
     } catch (e) {
       return null;
     }
@@ -490,10 +735,140 @@ function createSocialStore(opts) {
     }
     return true;
   }
+  const pf = opts.preflight === false ? null : opts.preflight || {};
+  const cardSink = pf ? pf.cardSink === void 0 ? createPreflightCardFiler() : pf.cardSink : null;
+  const brandRules = (workspaceId) => !(pf == null ? void 0 : pf.brand) ? {} : typeof pf.brand === "function" ? pf.brand(workspaceId) : pf.brand;
+  const notifyFor = (workspaceId, postId) => pf ? __spreadProps(__spreadValues({ brand: workspaceId, desk: "Social" }, pf.notify ? pf.notify(workspaceId, postId) : {}), { sink: cardSink }) : void 0;
+  function preflightPostOf(p) {
+    return {
+      id: p.id,
+      workspaceId: p.workspaceId,
+      channel: p.channel,
+      format: p.format,
+      caption: p.caption,
+      title: p.title,
+      linkUrl: p.linkUrl,
+      imageUrls: p.imageUrls,
+      videoUrl: p.videoUrl,
+      scheduledAt: p.scheduledAt || null,
+      status: p.status,
+      aiMeta: p.aiMeta
+    };
+  }
+  async function preflightSiblings(p) {
+    const at = p.scheduledAt && Number.isFinite(Date.parse(p.scheduledAt)) ? p.scheduledAt : null;
+    const res = await q(
+      `select id, channel, status, scheduled_at, video_url from ${posts}
+       where workspace_id = $1 and id <> $2 and status <> 'cancelled'
+         and ((coalesce($3::text, '') <> '' and video_url = $3)
+           or ($4::timestamptz is not null and scheduled_at between $4::timestamptz - interval '2 days' and $4::timestamptz + interval '2 days'))
+       limit 200`,
+      [p.workspaceId, p.id, p.videoUrl || "", at]
+    );
+    return res.rows.map((r) => ({
+      id: String(r.id),
+      channel: String(r.channel),
+      status: String(r.status),
+      scheduledAt: iso(r.scheduled_at),
+      videoUrl: String(r.video_url || "")
+    }));
+  }
+  const factProbes = () => ({
+    network: opts.creativeCheck !== false,
+    strictMedia: opts.strictMedia !== false,
+    measureVideoShake: opts.measureVideoShake,
+    probeImageOverlay: opts.probeImageOverlay,
+    probeStillFit: opts.probeStillFit
+  });
+  async function savePreflight(workspaceId, id, record, extraMeta) {
+    await q(
+      `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now()
+       where workspace_id = $1 and id = $2`,
+      [workspaceId, id, JSON.stringify(__spreadValues({ preflight: record }, extraMeta || {}))]
+    );
+  }
+  async function runPreflightFor(workspaceId, id, o = {}) {
+    const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+    const row = res.rows[0];
+    if (!row) return null;
+    const p = toPost(row);
+    const brand = brandRules(workspaceId);
+    const post = preflightPostOf(p);
+    const probes = factProbes();
+    const out = await preflightSocialPost({
+      post,
+      stage: o.stage || "approve",
+      brand,
+      siblings: await preflightSiblings(p),
+      facts: o.stage === "draft" ? {} : await gatherSocialPreflightFacts(post, brand, probes),
+      gatherFacts: o.stage === "draft" ? void 0 : (next) => gatherSocialPreflightFacts(next, brand, probes),
+      hooks: o.hooks,
+      retry: o.retry,
+      notify: notifyFor(workspaceId, id)
+    });
+    if (out.changed && EDITABLE.includes(p.status)) {
+      const n = out.post;
+      await q(
+        `update ${posts} set caption = $3, title = $4, link_url = $5, image_urls = $6::jsonb, video_url = $7,
+           scheduled_at = $8, format = $9, updated_at = now()
+         where workspace_id = $1 and id = $2 and status = any($10::text[])`,
+        [workspaceId, id, n.caption, n.title || "", n.linkUrl || "", JSON.stringify(n.imageUrls || []), n.videoUrl || "", n.scheduledAt || null, n.format, EDITABLE]
+      );
+    }
+    const meta = out.post.aiMeta && out.post.aiMeta !== p.aiMeta ? out.post.aiMeta : null;
+    await savePreflight(workspaceId, id, out.record, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : void 0);
+    return { record: out.record, changed: out.changed };
+  }
+  async function preflightForApprove(p) {
+    if (!pf) return;
+    const gate2 = socialPreflightGate(preflightPostOf(p));
+    if (gate2.ok) return;
+    if ("stale" in gate2 && gate2.stale) {
+      const out = await runPreflightFor(p.workspaceId, p.id, { stage: "approve", retry: false });
+      if ((out == null ? void 0 : out.record.status) === "passed") return;
+      const again = socialPreflightGate(preflightPostOf(__spreadProps(__spreadValues({}, p), { aiMeta: __spreadProps(__spreadValues({}, p.aiMeta || {}), { preflight: out == null ? void 0 : out.record }) })));
+      if (again.ok) return;
+      throw new Error(`Cannot approve: ${"reason" in again ? again.reason : "preflight failed."}`);
+    }
+    throw new Error(`Cannot approve: ${"reason" in gate2 ? gate2.reason : "preflight failed."}`);
+  }
   return {
     toPost,
     toAccount,
     dueFromRecord,
+    /** PLAT-618: run preflight (with retries unless retry: false) and store ai_meta.preflight. */
+    runSocialPreflight: runPreflightFor,
+    /** PLAT-618: the post's stored record and whether it may be approved / published now. */
+    async socialPreflightStatus(workspaceId, id) {
+      const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const row = res.rows[0];
+      if (!row) return null;
+      const p = toPost(row);
+      return { record: socialPreflightRecordOf(p.aiMeta), gate: socialPreflightGate(preflightPostOf(p)) };
+    },
+    /**
+     * PLAT-618: an owner passes a needs-review post with a written reason. The caller must have
+     * checked the owner role. Audited on the record (who, when, why) and in ai_meta.publishLog,
+     * and commented on the item's board card.
+     */
+    async overrideSocialPreflight(workspaceId, id, input) {
+      var _a2;
+      const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const row = res.rows[0];
+      if (!row) throw new Error("Post not found.");
+      const p = toPost(row);
+      const post = preflightPostOf(p);
+      const record = socialPreflightRecordOf(p.aiMeta);
+      if (!record) throw new Error("This post has no preflight record to override. Run preflight first.");
+      const fingerprint = socialPreflightFingerprint(post, "approve");
+      if (record.fingerprint && record.fingerprint !== fingerprint) throw new Error("The post changed after its preflight ran. Run preflight again before overriding.");
+      const next = overridePreflight(record, { by: input.by, reason: input.reason, fingerprint });
+      const log = withPublishLog(p.aiMeta, { actor: input.by, action: "preflight_override", reason: (_a2 = next.override) == null ? void 0 : _a2.reason, result: "ok", detail: record.review.map((r) => r.checkId).join(", ") });
+      await savePreflight(workspaceId, id, next, { publishLog: log.publishLog });
+      const notify = notifyFor(workspaceId, id);
+      if (notify) await announcePreflightOverride(next, post, notify);
+      return next;
+    },
     async loadSocialDesk(workspaceId, limit = 100) {
       const res = await opts.query(deskSnapshotSql(opts.tables, opts.columns), [workspaceId, limit, ttl]);
       const row = res.rows[0] || {};
@@ -700,6 +1075,11 @@ function createSocialStore(opts) {
               scheduled_at, status, created_by, ai_meta)
            values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,'draft',$12,$13::jsonb)`,
           [...base, createdBy, input.aiMeta ? JSON.stringify(input.aiMeta) : null]
+        );
+      }
+      if (pf) {
+        await runPreflightFor(workspaceId, id, { stage: "draft" }).catch(
+          (err) => console.error("[preflight] draft check failed", err instanceof Error ? err.message.slice(0, 200) : "failed")
         );
       }
       return id;
@@ -1001,7 +1381,7 @@ function createSocialStore(opts) {
       }));
     },
     async approveSocialPost(workspaceId, id, email) {
-      var _a2, _b, _c, _d;
+      var _a2, _b, _c, _d, _e;
       const existing = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
       const row = existing.rows[0];
       if (row) {
@@ -1038,6 +1418,7 @@ function createSocialStore(opts) {
           throw new Error(`Cannot approve: ${creative.errors.map((e) => e.message).join(" ")}`);
         }
       }
+      if (row) await preflightForApprove(toPost(row));
       if (row) {
         const meta = row.ai_meta && typeof row.ai_meta === "object" ? __spreadValues({}, row.ai_meta) : {};
         const postObj = meta.post && typeof meta.post === "object" ? __spreadValues({}, meta.post) : {};
@@ -1054,6 +1435,15 @@ function createSocialStore(opts) {
         postObj.hashtags = hashtags;
         meta.post = postObj;
         delete meta.prePublishHold;
+        if (pf) {
+          const cur = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+          const curMeta = (_d = cur.rows[0]) == null ? void 0 : _d.ai_meta;
+          const rec = socialPreflightRecordOf(curMeta);
+          if (rec) {
+            const fp = socialPreflightFingerprint(preflightPostOf(__spreadProps(__spreadValues({}, toPost(row)), { caption: text })), "approve");
+            meta.preflight = __spreadValues(__spreadProps(__spreadValues({}, rec), { fingerprint: fp }), rec.override ? { override: __spreadProps(__spreadValues({}, rec.override), { fingerprint: fp }) } : {});
+          }
+        }
         await q(
           `update ${posts} set caption = $3, ai_meta = $4::jsonb, updated_at = now()
            where workspace_id = $1 and id = $2 and status = any($5::text[])`,
@@ -1066,7 +1456,7 @@ function createSocialStore(opts) {
          where workspace_id = $1 and id = $2 and status = any($4::text[])`,
         [workspaceId, id, email, EDITABLE]
       );
-      return ((_d = res.rowCount) != null ? _d : 0) > 0;
+      return ((_e = res.rowCount) != null ? _e : 0) > 0;
     },
     async cancelSocialPost(workspaceId, id) {
       var _a2;
@@ -1732,6 +2122,32 @@ async function adminDeskAction(opts) {
   }
   return { ok: false, status: 400, message: "Unknown action." };
 }
+
+// src/server/preflight-notify.ts
+function socialPreflightNotify(input, config = {}) {
+  return __spreadProps(__spreadValues({ desk: "Social" }, input), { sink: createPreflightCardFiler(config) });
+}
+
+// src/server/preflight-actions.ts
+async function socialPreflightAction(store, input) {
+  if (input.action !== "runPreflight" && input.action !== "overridePreflight") return null;
+  if (!input.id) return { ok: false, status: 400, error: "Post id required." };
+  try {
+    if (input.action === "runPreflight") {
+      const out = await store.runSocialPreflight(input.workspaceId, input.id, { stage: "approve", hooks: input.hooks });
+      if (!out) return { ok: false, status: 404, error: "That post is gone." };
+      return { ok: true, record: out.record };
+    }
+    if (!input.isOwner) return { ok: false, status: 403, error: "Only an owner can pass a post from review." };
+    const reason = String(input.reason || "").trim();
+    if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) {
+      return { ok: false, status: 400, error: `Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).` };
+    }
+    return { ok: true, record: await store.overrideSocialPreflight(input.workspaceId, input.id, { by: input.email, reason }) };
+  } catch (err) {
+    return { ok: false, status: 400, error: err instanceof Error ? err.message : "Preflight failed." };
+  }
+}
 export {
   DESK_FIELDS,
   adminDeskAction,
@@ -1754,6 +2170,9 @@ export {
   deskPostToVerifiable,
   deskSelectList,
   deskSnapshotSql,
+  gatherSocialPreflightFacts,
   sameNameDeskColumns,
-  socialClaimLockKey
+  socialClaimLockKey,
+  socialPreflightAction,
+  socialPreflightNotify
 };

@@ -1,4 +1,4 @@
-import { e as SocialChannel, f as SocialFormat } from './types-DBtTp6rW.js';
+import { w as SocialChannel, x as SocialFormat } from './types-DxJiau3Y.cjs';
 
 /**
  * Per-platform creative presets, safe zones, and the pre-publish creative validator.
@@ -203,7 +203,7 @@ declare function publishCreativeProblems(post: {
  * platform min/max). Returns a readable reason or null. Preset mismatches never block Buffer.
  */
 declare function bufferCreativeProblem(post: {
-    channel: 'tiktok' | 'google_business';
+    channel: 'tiktok' | 'google_business' | 'facebook' | 'instagram';
     mediaUrl: string;
     mediaKind: 'image' | 'video';
 }, fetchImpl?: typeof fetch): Promise<string | null>;

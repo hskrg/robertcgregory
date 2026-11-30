@@ -88,7 +88,7 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
   }
 }
 
-type Body = WriteInput & { action?: string; id?: string; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string }
+type Body = WriteInput & { action?: string; id?: string; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string; preflightOverride?: string }
 
 export async function socialPost(req: NextRequest, env: Env, q: Query | null, media: R2Config | null) {
   const g = guard(req, env, q)
@@ -124,7 +124,16 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
         return NextResponse.json({ ok: true, ...r }, { headers: NO_STORE })
       }
       case 'approve':
-        return NextResponse.json({ ok: true, ...(await approvePost(g.q, g.email, String(body.id || ''), String(body.note || ''))) }, { headers: NO_STORE })
+        return NextResponse.json(
+          {
+            ok: true,
+            ...(await approvePost(g.q, g.email, String(body.id || ''), String(body.note || ''), {
+              // PLAT-618: an owner passing a Needs review post (RCG Staff is owners only).
+              preflightOverride: typeof body.preflightOverride === 'string' ? body.preflightOverride.slice(0, 1000) : '',
+            })),
+          },
+          { headers: NO_STORE },
+        )
       case 'cancel':
         await cancelPost(g.q, g.email, String(body.id || ''), String(body.note || ''))
         return NextResponse.json({ ok: true }, { headers: NO_STORE })

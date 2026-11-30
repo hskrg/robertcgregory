@@ -1,19 +1,7 @@
 import {
-  CONFORM_PRESET_IDS,
   channelSurface,
-  conformImageBytes,
-  conformImageForChannel,
-  conformPlan,
-  conformTargetFor,
-  describeMeasured,
-  ffmpegConformArgs,
-  ffmpegConformFilter,
-  pageRouteCapabilityTitles,
-  socialChannelOf,
-  staffMediaSpecs,
-  staffNetworks,
-  strictSizeProblem
-} from "./chunk-ODO3CWJC.js";
+  pageRouteCapabilityTitles
+} from "./chunk-EH4KMHUS.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -52,10 +40,14 @@ import {
   PAVILION_FACEBOOK_PAGE_ID,
   PAVILION_LINKEDIN_ORG_URN,
   PERSONAL_LINKEDIN_WORKSPACES,
+  PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_MAX_RETRIES,
+  PREFLIGHT_OVERRIDE_REASON_MIN,
   PUBLISH_LOG_MAX,
   PUBLISH_REASON_MIN,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   SOCIAL_APP_REGISTRY,
+  SOCIAL_PREFLIGHT_CHECKS,
   SocialPublishError,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -64,14 +56,19 @@ import {
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
   YOUTUBE_PLATFORM_TITLE_MAX,
+  YOUTUBE_THUMBNAIL_MAX_BYTES,
   accountNeedsReconnect,
   allowlistAlertBrand,
+  announceNeedsReview,
+  announcePreflightOverride,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferPollNodes,
   applyBufferPollStatus,
   applyRollback,
+  applySocialDirectives,
   assertBufferAccountsFitFree,
+  assertPreflightCheck,
   assessPublishedPost,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
@@ -101,9 +98,14 @@ import {
   buildBufferCreateInput,
   buildConnectionDirectory,
   buildDeskEvent,
+  buildPreflightRecord,
   canManageBufferConnection,
   captionOverlap,
+  captionRequiredCheck,
   captionTitleLine,
+  channelAllowedCheck,
+  channelAspectCheck,
+  channelPolicyCheck,
   checkSocialAllowlist,
   claimBufferSend,
   classifyBufferRemote,
@@ -112,6 +114,7 @@ import {
   connectionExpiry,
   connectionInvalidated,
   connectionInvalidationEvents,
+  createPreflightRegistry,
   createTimedCache,
   dedupeGbpIdenticalText,
   defaultAppKeyForChannel,
@@ -121,6 +124,8 @@ import {
   deskEventLabel,
   deskLogSchemaSql,
   deskStep,
+  directivesKey,
+  dropBannedSentences,
   duplicateHashtags,
   errorText,
   exchangeMetaCode,
@@ -130,9 +135,12 @@ import {
   fetchMediaBytes,
   filterDeskEvents,
   findNotificationForMute,
+  fitYouTubeThumbnail,
   fleetSetupNotifications,
   formatEt,
   formatSocialConnectionsSection,
+  framedStillCheck,
+  gbpHashtagReason,
   healthFromExpiresAt,
   instagramAdapter,
   isBufferChannelKind,
@@ -144,46 +152,67 @@ import {
   lastErrorLine,
   lastOkLine,
   lateBy,
+  linkUtmCheck,
   listMetaPages,
   loggedSchedulerStore,
   lookupBufferPost,
   lookupFacebookPost,
   lookupInstagramMedia,
   lookupYouTubeVideo,
+  marketingBanCheck,
   mediaProblems,
   memorySocialAlertStore,
   metaErrorCodeOf,
   metaOAuthUrl,
   metaPagesFromToken,
+  nextDirectives,
+  nextFreeDay,
   nextOpenDailySlots,
   normalizeBufferWorkspace,
   normalizeCaption,
   normalizeSocialError,
   observePublishedPost,
+  onePerDayCheck,
   openDeskDiscrepancies,
+  overridePreflight,
   parseConnectionDirectoryRows,
   parseSocialConnections,
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
   planPastDueCatchUp,
   prePublishCheck,
+  preflightCardSink,
+  preflightGate,
+  preflightHash,
+  preflightSocialPost,
+  publicPathCheck,
   publishFailureInfo,
   raiseSocialAlert,
+  readPreflightRecord,
   readPublishLog,
   readSocialPrePublishHold,
   reconnectDueNotification,
   redactDeskMeta,
   redactDeskSecrets,
+  renderPreflightMarkdown,
+  renderVersionCheck,
   republishEligibility,
   requestJson,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
   resolveSocialAlert,
   resolveSocialContext,
+  reviewItemLines,
+  runPreflight,
+  runPreflightWithRetries,
   runPublishVerifier,
   runSocialAllowlistCheck,
   safeConnectionIdentity,
+  safePreflightText,
   selectBufferSends,
+  setPreflightCardSink,
+  shakeCheck,
+  sharedVideoCheck,
   socialAccountHealthMigrationSql,
   socialAlertKey,
   socialConnectionFailing,
@@ -194,21 +223,33 @@ import {
   socialHoldReason,
   socialNetworkLabel,
   socialPrePublishHold,
+  socialPreflightFingerprint,
+  socialPreflightGate,
+  socialPreflightKind,
+  socialPreflightRecordOf,
+  socialPreflightRegistry,
   socialVideoQuietHours,
   sqlSocialAlertStore,
+  stripHashtags,
+  thumbnailContentType,
+  thumbnailSizeCheck,
   toCatchUpQueuePost,
   tokenHealthAlterSql,
   tokenHealthBadge,
+  truncateAtWord,
   verifyOnDeskOpen,
   verifyTarget,
   visibleBufferChannels,
+  whyFailedText,
   withCaptionTitleLine,
+  withPreflightRecord,
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
+  youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-EGJK4CW3.js";
+} from "./chunk-AL4GCR5R.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -227,11 +268,20 @@ import {
   withPngText
 } from "./chunk-OOHGDEQB.js";
 import {
+  SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
+  SOCIAL_VIDEO_RENDER_VERSION,
+  currentSocialRenderVersion,
+  renderedByDesk,
+  socialRenderVersionOf,
+  socialVideoRenderOutdated
+} from "./chunk-X3AH7HJ6.js";
+import {
   VIDEO_SHAKE_MAX_PX,
   videoShakeFor,
   videoShakeMessage
 } from "./chunk-4YJTYG4G.js";
 import {
+  CONFORM_PRESET_IDS,
   CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS,
   DEMO_SOCIAL_WORKSPACES,
@@ -250,9 +300,16 @@ import {
   approveCreativeProblems,
   brandNameForGeoPolicy,
   bufferCreativeProblem,
+  conformImageBytes,
+  conformImageForChannel,
+  conformPlan,
+  conformTargetFor,
   creativeCheckMessage,
   creativePresetFor,
+  describeMeasured,
   draftYoutubeSeo,
+  ffmpegConformArgs,
+  ffmpegConformFilter,
   findYoutubeInternalPageName,
   gbp4x3Enabled,
   gbpHashtagMessage,
@@ -269,7 +326,11 @@ import {
   publishCreativeProblems,
   replaceYoutubeDescriptionHook,
   safeBox,
+  socialChannelOf,
   socialRetryDelayMinutes,
+  staffMediaSpecs,
+  staffNetworks,
+  strictSizeProblem,
   stripGbpHashtags,
   validateCreative,
   validateSocialPost,
@@ -280,7 +341,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-EJO4GWXS.js";
+} from "./chunk-QVIPWDTG.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1734,61 +1795,6 @@ var tiktokAdapter = {
     throw new SocialPublishError("platform", "TikTok is still processing the upload. Check the TikTok app before retrying.");
   }
 };
-
-// src/youtube-thumbnail.ts
-var YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
-var BOXES = [
-  { width: 1920, height: 1080 },
-  { width: 1280, height: 720 }
-];
-var QUALITIES = [88, 80, 72, 64, 56, 48];
-function mb(n) {
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-}
-function thumbnailContentType(bytes, url = "") {
-  var _a;
-  const sniffed = (_a = imageSizeFromBytes(bytes)) == null ? void 0 : _a.mime;
-  if (sniffed === "image/png") return "image/png";
-  if (sniffed === "image/jpeg") return "image/jpeg";
-  return /\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg";
-}
-async function loadSharp() {
-  var _a;
-  try {
-    const mod = await import("sharp");
-    return ((_a = mod.default) != null ? _a : mod) || null;
-  } catch (e) {
-    return null;
-  }
-}
-async function fitYouTubeThumbnail(input, opts = {}) {
-  var _a;
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-  const maxBytes = (_a = opts.maxBytes) != null ? _a : YOUTUBE_THUMBNAIL_MAX_BYTES;
-  if (bytes.byteLength <= maxBytes) {
-    return { bytes, contentType: thumbnailContentType(bytes, opts.url), note: "" };
-  }
-  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
-  if (!sharp) {
-    throw new Error(`YouTube thumbnail is ${mb(bytes.byteLength)}. The limit is ${mb(maxBytes)}, and no image encoder is available to shrink it.`);
-  }
-  const source = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let smallest = bytes.byteLength;
-  for (const box of BOXES) {
-    for (const quality of QUALITIES) {
-      const out = await sharp(source, { failOn: "none" }).rotate().resize({ width: box.width, height: box.height, fit: "inside", withoutEnlargement: true }).jpeg({ quality, mozjpeg: true }).toBuffer();
-      smallest = Math.min(smallest, out.byteLength);
-      if (out.byteLength <= maxBytes) {
-        return {
-          bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength),
-          contentType: "image/jpeg",
-          note: `Thumbnail was ${mb(bytes.byteLength)}; sent as a ${mb(out.byteLength)} JPEG (quality ${quality}, within ${box.width}x${box.height}).`
-        };
-      }
-    }
-  }
-  throw new Error(`YouTube thumbnail is ${mb(bytes.byteLength)} and could not be brought under ${mb(maxBytes)} (best ${mb(smallest)}).`);
-}
 
 // src/adapters/youtube.ts
 var API2 = "https://www.googleapis.com/youtube/v3";
@@ -4379,6 +4385,9 @@ export {
   PAVILION_MARKETING_BANNED_RE,
   PAVILION_MARKETING_BANNED_TERMS,
   PERSONAL_LINKEDIN_WORKSPACES,
+  PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_MAX_RETRIES,
+  PREFLIGHT_OVERRIDE_REASON_MIN,
   PUBLISH_LOG_MAX,
   PUBLISH_REASON_MIN,
   RECONNECT_REMINDER_OFFSETS,
@@ -4392,7 +4401,10 @@ export {
   SOCIAL_FORMATS,
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
+  SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
+  SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   SocialPublishError,
@@ -4421,6 +4433,8 @@ export {
   accountNeedsReconnect,
   alertPausedOverduePosts,
   allowlistAlertBrand,
+  announceNeedsReview,
+  announcePreflightOverride,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferEnvKeyFallback,
@@ -4430,9 +4444,11 @@ export {
   applyGeoHashtagsToCaption,
   applyProbeResult,
   applyRollback,
+  applySocialDirectives,
   applyYoutubeStaffEdit,
   approveCreativeProblems,
   assertBufferAccountsFitFree,
+  assertPreflightCheck,
   assessPublishedPost,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
@@ -4479,9 +4495,14 @@ export {
   buildBufferCreateInput,
   buildConnectionDirectory,
   buildDeskEvent,
+  buildPreflightRecord,
   canManageBufferConnection,
   captionOverlap,
+  captionRequiredCheck,
   captionTitleLine,
+  channelAllowedCheck,
+  channelAspectCheck,
+  channelPolicyCheck,
   checkMetaPageToken,
   checkSocialAllowlist,
   claimBufferSend,
@@ -4498,9 +4519,11 @@ export {
   connectionExpiry,
   connectionInvalidated,
   connectionInvalidationEvents,
+  createPreflightRegistry,
   createTimedCache,
   creativeCheckMessage,
   creativePresetFor,
+  currentSocialRenderVersion,
   daysLeft,
   dedupeGbpIdenticalText,
   defaultAppKeyForChannel,
@@ -4513,8 +4536,10 @@ export {
   deskLogSchemaSql,
   deskStep,
   differenceHash,
+  directivesKey,
   draftNetworksForWorkspace,
   draftYoutubeSeo,
+  dropBannedSentences,
   duplicateHashtags,
   ensureBufferConnectionsTable,
   errorText,
@@ -4542,8 +4567,10 @@ export {
   formatDateEt,
   formatEt,
   formatSocialConnectionsSection,
+  framedStillCheck,
   gbp4x3Enabled,
   gbpHashtagMessage,
+  gbpHashtagReason,
   gbpHashtagsLeft,
   gbpSendText,
   geoHashtagPolicyForBrand,
@@ -4588,6 +4615,7 @@ export {
   lastErrorLine,
   lastOkLine,
   lateBy,
+  linkUtmCheck,
   linkedinAdapter,
   linkedinBrandPageOptions,
   linkedinErrorClassifier,
@@ -4613,6 +4641,7 @@ export {
   lookupYouTubeVideo,
   mapUnsplashResults,
   markBufferLastOk,
+  marketingBanCheck,
   matchDiscoveredChannels,
   mediaProblems,
   memoryRefreshLease,
@@ -4621,6 +4650,8 @@ export {
   metaErrorCodeOf,
   metaOAuthUrl,
   metaPagesFromToken,
+  nextDirectives,
+  nextFreeDay,
   nextOpenDailySlots,
   normalizeAlertFingerprint,
   normalizeAlertSlug,
@@ -4628,9 +4659,11 @@ export {
   normalizeCaption,
   normalizeSocialError,
   observePublishedPost,
+  onePerDayCheck,
   openDeskDiscrepancies,
   otherYouTubeClientDeploys,
   outboundAutoMayEnable,
+  overridePreflight,
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
@@ -4651,6 +4684,10 @@ export {
   pollBufferPost,
   postOverlayText,
   prePublishCheck,
+  preflightCardSink,
+  preflightGate,
+  preflightHash,
+  preflightSocialPost,
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
@@ -4661,6 +4698,7 @@ export {
   probeRemoteMedia,
   probeSocialToken,
   probeTikTokToken,
+  publicPathCheck,
   publicViewHasSecret,
   publishCreativeProblems,
   publishFailureInfo,
@@ -4671,6 +4709,7 @@ export {
   readImageCredit,
   readPerVideoStats,
   readPngText,
+  readPreflightRecord,
   readPublishLog,
   readSocialPrePublishHold,
   readStillFit,
@@ -4699,6 +4738,9 @@ export {
   regenerateYoutubeField,
   reminderNetwork,
   removeSocialPost,
+  renderPreflightMarkdown,
+  renderVersionCheck,
+  renderedByDesk,
   replaceYoutubeDescriptionHook,
   reportSocialStaffAlert,
   republishEligibility,
@@ -4711,22 +4753,29 @@ export {
   reuseGoogleRefreshToken,
   revertYoutubeStaff,
   reviewGrokApproval,
+  reviewItemLines,
   reviewOutboundStep,
   revokeGoogleGrantScoped,
   revokeGoogleToken,
   runDueSocialPosts,
+  runPreflight,
+  runPreflightWithRetries,
   runPublishVerifier,
   runSocialAllowlistCheck,
   runTokenHealthCron,
   runWithConcurrency,
   safeBox,
   safeConnectionIdentity,
+  safePreflightText,
   safeReturnPath,
   safeSocialAlertText,
   saveBufferConnectionVault,
   selectBufferSends,
   setBoardAlertSink,
   setBufferCutoverFlags,
+  setPreflightCardSink,
+  shakeCheck,
+  sharedVideoCheck,
   signState,
   socialAccountHealthMigrationSql,
   socialAlertKey,
@@ -4740,8 +4789,15 @@ export {
   socialLogLine,
   socialNetworkLabel,
   socialPrePublishHold,
+  socialPreflightFingerprint,
+  socialPreflightGate,
+  socialPreflightKind,
+  socialPreflightRecordOf,
+  socialPreflightRegistry,
+  socialRenderVersionOf,
   socialRetryDelayMinutes,
   socialVideoQuietHours,
+  socialVideoRenderOutdated,
   sqlSocialAlertStore,
   stableAlertFingerprint,
   staffMediaSpecs,
@@ -4751,8 +4807,10 @@ export {
   storeBufferMapFromEnv,
   strictSizeProblem,
   stripGbpHashtags,
+  stripHashtags,
   syncReconnectReminder,
   thumbnailContentType,
+  thumbnailSizeCheck,
   tiktokAdapter,
   tiktokChunkPlan,
   tiktokCreatorInfo,
@@ -4761,6 +4819,7 @@ export {
   tokenBlobFromGrant,
   tokenHealthAlterSql,
   tokenHealthBadge,
+  truncateAtWord,
   unsplashCropUrl,
   unsplashErrorMessage,
   unsplashImageSpec,
@@ -4778,9 +4837,11 @@ export {
   videoShakeFor,
   videoShakeMessage,
   visibleBufferChannels,
+  whyFailedText,
   withCaptionTitleLine,
   withPhotoCredit,
   withPngText,
+  withPreflightRecord,
   withPublishLog,
   withSocialUtm,
   withoutBufferOwnedConnections,
@@ -4799,6 +4860,7 @@ export {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked,
+  youtubeTitleCheck,
   youtubeTitleCount,
   youtubeVoiceoverFromMeta
 };

@@ -1,7 +1,47 @@
-import { r as SocialVideoTransition, s as SocialVideoCameraMotion, S as SocialPostDraft } from './index.d-ByMELNgG.cjs';
-import { B as BannedTermHit, e as ConformTarget } from './pavilion-marketing-ban-CFzFgwjj.cjs';
-export { V as VIDEO_SHAKE_MAX_PX, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.cjs';
-import './types-DBtTp6rW.cjs';
+import { c as SocialVideoTimeline, C as CaptionCue, d as CompositorSceneInput, b as SocialVideoMotion } from './compositor-DugCLqo7.cjs';
+export { A as AssembleBeatSheetVideoInput, e as AssembleBeatSheetVideoResult, B as BuildSceneFilterGraphOpts, f as COMPOSITOR_FFMPEG_THREADS, g as COMPOSITOR_XFADE_DURATION, F as FfmpegFilterCapabilities, h as SOCIAL_BODY_SECONDS, i as SOCIAL_CTA_END_SECONDS, j as SOCIAL_HOOK_SECONDS, k as SOCIAL_VIDEO_END_BUFFER_SECONDS, l as SOCIAL_VIDEO_HEIGHT, m as SOCIAL_VIDEO_LAYOUTS, n as SOCIAL_VIDEO_SUPERSAMPLE_MAX, o as SOCIAL_VIDEO_WIDTH, p as SocialVideoLayout, q as SocialVideoLayoutId, V as VIDEO_SHAKE_MAX_PX, r as VOICEOVER_PAUSE_COMMA_MS, s as VOICEOVER_PAUSE_SENTENCE_MS, t as VoiceoverPhrase, u as assembleBeatSheetVideo, w as beatSheetTotalSeconds, x as buildSceneFilterGraph, y as buildScenePrepFilter, z as captionCuesForSceneWindow, D as captionCuesFromVoiceover, E as captionsFromSpokenVoiceover, G as chunkCaptionLine, H as coalesceIdenticalImageScenes, I as cuesFromSceneCaptions, J as detectFfmpegFilters, K as injectSsmlBreaksEscaped, L as motionSupersample, M as normalizeSceneDurationsToVoiceover, N as padScenesToDuration, O as resetFfmpegFilterCache, P as resolveCtaEndSeconds, Q as resolveSocialVideoLayout, R as resolveSocialVideoTimeline, T as scaleCropFilter, U as splitVoiceoverPhrases, a as videoShakeMessage } from './compositor-DugCLqo7.cjs';
+import { a as SocialPostDraft } from './types-DxJiau3Y.cjs';
+import { B as BannedTermHit, e as ConformTarget } from './pavilion-marketing-ban-v1547qbL.cjs';
+
+/**
+ * 9:16 UI stills: capture size and Ken Burns bounds.
+ * Desktop screenshots are wider than the frame. Pan stays inside the inner
+ * content column (outer gutters are not traversable) and every still moves.
+ */
+/** Mobile/tablet viewport so Staff cards stack and fill a 9:16 frame. */
+declare const UI_STILL_CAPTURE_VIEWPORT: {
+    readonly width: 720;
+    readonly height: 1280;
+};
+/** End zoom for stills. Start is 1.0. Subtle enough that titles stay readable. */
+declare const UI_STILL_ZOOM_END = 1.06;
+/**
+ * Share of horizontal overflow the camera travels.
+ * Inside the 10% to 18% band, centered, so the move does not run into the margins.
+ */
+declare const UI_PAN_TRAVEL = 0.14;
+/** Left edge of that travel, as a fraction of overflow. 0.43 to 0.57. */
+declare const UI_PAN_START: number;
+/**
+ * Each side of a landscape screenshot that is outer page gutter, not content.
+ * Dropped before the pan so the window never starts in the empty margin.
+ */
+declare const UI_GUTTER_FRACTION = 0.18;
+/** Vertical crop sits in the upper part of the scaled still so the subject stays above the caption. */
+declare const UI_FOCAL_Y = 0.35;
+declare function uiStillPanOffsets(overflow: number): {
+    start: number;
+    end: number;
+};
+/**
+ * PLAT-545: Ken Burns supersampling. zoompan and crop place the window on whole input pixels, so
+ * a slow zoom or pan over an input only ~6% bigger than the 720x1280 canvas hops 1 to 2 px back
+ * and forth every few frames (the shaky AF TikToks). Scaling the input this many times larger
+ * first makes each hop 1/4 px, which reads as smooth. Measured with shake.ts on the same still at
+ * 720 wide: K=1 0.78 px RMS jitter, K=4 0.13 px. zoompan still writes straight to the canvas size,
+ * so the extra cost is the bigger input scale only (about +0.4 s per 3.5 s scene).
+ */
+declare const KEN_BURNS_SUPERSAMPLE = 4;
 
 /**
  * Staff Generate video sets aiMeta.videoGenerating while after()/setImmediate runs.
@@ -79,313 +119,6 @@ declare function postsNeedingVideoGenerate<T extends PendingVideoGeneratePost>(p
 declare function postsNeedingOvernightVideoGenerate<T extends PendingVideoGeneratePost>(posts: T[]): T[];
 /** Fill open slots only when nothing is waiting on Generate video. */
 declare function shouldOvernightFillVideoSlots(pendingGenerateCount: number): boolean;
-
-/**
- * Punctuation micro-pauses for Shorts VO.
- * Edge: SSML <break>. Local clone: segment synth + silence concat.
- */
-declare const VOICEOVER_PAUSE_SENTENCE_MS = 300;
-declare const VOICEOVER_PAUSE_COMMA_MS = 150;
-/** Extra video after spoken VO so the last word is not clipped by the cut. */
-declare const SOCIAL_VIDEO_END_BUFFER_SECONDS = 0.5;
-type VoiceoverPhrase = {
-    text: string;
-    /** Silence to append after this phrase (ms). */
-    pauseAfterMs: number;
-};
-/**
- * Split spoken copy on punctuation so TTS can breathe between clauses.
- * Keeps the punctuation on the phrase that owns it.
- */
-declare function splitVoiceoverPhrases(text: string): VoiceoverPhrase[];
-/**
- * Insert SSML breaks after sentence/comma punctuation (plain text in, SSML fragments out).
- * Caller must escape non-break text separately when wrapping emphasis.
- */
-declare function injectSsmlBreaksEscaped(escapedPlain: string): string;
-/**
- * On-screen caption that mirrors the spoken VO (first sentences that fit).
- * Prefer captionCuesFromVoiceover for timed lower-thirds on Generate video.
- */
-declare function captionsFromSpokenVoiceover(voiceover: string, maxChars?: number): string;
-type CaptionCue = {
-    text: string;
-    startSec: number;
-    endSec: number;
-};
-/** Soft wrap a sentence into readable caption chunks (word boundaries). */
-declare function chunkCaptionLine(text: string, maxChars?: number): string[];
-/**
- * Timed lower-third cues that track the full spoken VO line by line.
- * Timing is proportional to chunk length across the speakable window
- * (totalSeconds minus optional CTA mute tail).
- */
-declare function captionCuesFromVoiceover(voiceover: string, totalSeconds: number, opts?: {
-    maxChars?: number;
-    muteLastSeconds?: number;
-    maxCues?: number;
-}): CaptionCue[];
-
-/**
- * Aspect ratio + duration policy for Staff Generate video.
- *
- * 9:16 Shorts/Reels/TikTok: follow spoken VO + end buffer, hard max 60s.
- * 16:9 brand pitch: default 60s, floor 60s, hard max 90s (serverless VO budget).
- * Encode Shorts at 720x1280 and long-form at 1280x720 so Staff Generate video
- * fits serverless / 512Mi to 2Gi hosts (1080x1920 OOMs ffmpeg on small boxes).
- * Timeline length follows VO, then clamped to that policy.
- */
-type SocialVideoLayoutId = '9:16' | '16:9';
-type SocialVideoLayout = {
-    id: SocialVideoLayoutId;
-    width: number;
-    height: number;
-    /** Used when VO duration is unknown / zero. */
-    defaultSeconds: number;
-    /** Pad short VO up to this floor (reach / format norms). */
-    minSeconds: number;
-    /** Hard cap; null = follow full VO. */
-    maxSeconds: number | null;
-    /** Share of total duration for the hook still (rest is body). */
-    hookShare: number;
-    /** Optimal reach band (docs / Staff copy only). */
-    targetSeconds: {
-        min: number;
-        max: number;
-    };
-};
-declare const SOCIAL_VIDEO_LAYOUTS: Record<SocialVideoLayoutId, SocialVideoLayout>;
-/** 9:16 aliases kept for existing imports. */
-declare const SOCIAL_VIDEO_WIDTH: number;
-declare const SOCIAL_VIDEO_HEIGHT: number;
-declare const SOCIAL_HOOK_SECONDS = 3;
-declare const SOCIAL_BODY_SECONDS = 12;
-/** Final on-screen CTA card length for Shorts (seconds). */
-declare const SOCIAL_CTA_END_SECONDS = 3;
-/** Reserve the last N seconds for the CTA card when the cut is long enough. */
-declare function resolveCtaEndSeconds(totalSeconds: number): number;
-declare function resolveSocialVideoLayout(aspectRatio?: string | null): SocialVideoLayout;
-type SocialVideoTimeline = {
-    layout: SocialVideoLayout;
-    width: number;
-    height: number;
-    totalSeconds: number;
-    hookSeconds: number;
-    bodySeconds: number;
-    /** Final CTA card length (0 when the cut is too short). */
-    ctaEndSeconds: number;
-    voiceoverSeconds: number;
-    /** True when timeline is longer than natural VO (floor stretch). */
-    padded: boolean;
-    /** Always false. Short VO is silence-padded; we never slow speech with atempo. */
-    stretched: boolean;
-    /** True when we truncated VO to the hard max. */
-    trimmed: boolean;
-};
-/**
- * Pick output duration from VO length + layout policy.
- * Matches VO when it sits inside the layout floor/cap; otherwise pads or trims.
- */
-declare function resolveSocialVideoTimeline(input: {
-    aspectRatio?: string | null;
-    voiceoverSeconds: number;
-    /** Explicit total from the caller (overrides VO, still clamped). */
-    totalSeconds?: number;
-    /**
-     * Legacy flag. Short VO is always silence-padded now (never slowed with atempo).
-     */
-    padShortVoiceover?: boolean;
-}): SocialVideoTimeline;
-/** FFmpeg scale+crop chain for a layout (force cover, then crop to exact frame). */
-declare function scaleCropFilter(width: number, height: number, zoom?: number): string;
-
-/**
- * 9:16 UI stills: capture size and Ken Burns bounds.
- * Desktop screenshots are wider than the frame. Pan stays inside the inner
- * content column (outer gutters are not traversable) and every still moves.
- */
-/** Mobile/tablet viewport so Staff cards stack and fill a 9:16 frame. */
-declare const UI_STILL_CAPTURE_VIEWPORT: {
-    readonly width: 720;
-    readonly height: 1280;
-};
-/** End zoom for stills. Start is 1.0. Subtle enough that titles stay readable. */
-declare const UI_STILL_ZOOM_END = 1.06;
-/**
- * Share of horizontal overflow the camera travels.
- * Inside the 10% to 18% band, centered, so the move does not run into the margins.
- */
-declare const UI_PAN_TRAVEL = 0.14;
-/** Left edge of that travel, as a fraction of overflow. 0.43 to 0.57. */
-declare const UI_PAN_START: number;
-/**
- * Each side of a landscape screenshot that is outer page gutter, not content.
- * Dropped before the pan so the window never starts in the empty margin.
- */
-declare const UI_GUTTER_FRACTION = 0.18;
-/** Vertical crop sits in the upper part of the scaled still so the subject stays above the caption. */
-declare const UI_FOCAL_Y = 0.35;
-declare function uiStillPanOffsets(overflow: number): {
-    start: number;
-    end: number;
-};
-/**
- * PLAT-545: Ken Burns supersampling. zoompan and crop place the window on whole input pixels, so
- * a slow zoom or pan over an input only ~6% bigger than the 720x1280 canvas hops 1 to 2 px back
- * and forth every few frames (the shaky AF TikToks). Scaling the input this many times larger
- * first makes each hop 1/4 px, which reads as smooth. Measured with shake.ts on the same still at
- * 720 wide: K=1 0.78 px RMS jitter, K=4 0.13 px. zoompan still writes straight to the canvas size,
- * so the extra cost is the bigger input scale only (about +0.4 s per 3.5 s scene).
- */
-declare const KEN_BURNS_SUPERSAMPLE = 4;
-
-/**
- * Multi-scene FFmpeg compositor for beat-sheet video.
- * Builds filter graphs programmatically (no per-video ad-hoc shell).
- * Ken Burns via scale+crop (or zoompan when available); xfade when available.
- */
-
-declare const COMPOSITOR_XFADE_DURATION = 0.35;
-
-type FfmpegFilterCapabilities = {
-    zoompan: boolean;
-    xfade: boolean;
-    boxblur: boolean;
-};
-/** Probe ffmpeg -filters once per binary path. */
-declare function detectFfmpegFilters(ffmpegPath: string): FfmpegFilterCapabilities;
-/** Reset capability cache (tests). */
-declare function resetFfmpegFilterCache(): void;
-type CompositorSceneInput = {
-    /** Absolute path to image or video file. */
-    filePath: string;
-    /** Original asset filename/url/alt, so the pre-render guard can see where the scene came from. */
-    sourceLabel?: string;
-    type: 'image' | 'video';
-    duration: number;
-    transition: SocialVideoTransition;
-    cameraMotion: SocialVideoCameraMotion;
-    /** On-screen hook for this beat. When set, it replaces proportional VO caption chunks. */
-    captionText?: string;
-    /**
-     * contain: scale down and pad. Use for UI captures so labels are not cropped off the sides.
-     * cover: fill the frame (default).
-     */
-    fit?: 'cover' | 'contain';
-};
-/**
- * Merge consecutive image scenes that share the same file bytes.
- * Prevents Ken Burns hard-resets when a brand resolver reused one still across beats.
- */
-declare function coalesceIdenticalImageScenes(scenes: CompositorSceneInput[]): Promise<CompositorSceneInput[]>;
-type BuildSceneFilterGraphOpts = {
-    scenes: CompositorSceneInput[];
-    width: number;
-    height: number;
-    /** true = 9:16 Shorts */
-    isVertical: boolean;
-    voiceoverSeconds?: number;
-    captionCues?: CaptionCue[];
-    /** Override detection (tests). */
-    capabilities?: FfmpegFilterCapabilities;
-    /** Use xfade when capability is present. Default true. */
-    preferXfade?: boolean;
-};
-/**
- * Per-scene video prep: Ken Burns on stills; blur-pillarbox for 16:9 video in 9:16.
- */
-declare function buildScenePrepFilter(sceneIndex: number, scene: CompositorSceneInput, opts: {
-    width: number;
-    height: number;
-    isVertical: boolean;
-    fps: number;
-    caps: FfmpegFilterCapabilities;
-}): string;
-/**
- * Build a multi-scene filter_complex string. Labels [vout] and [aout].
- * Scene inputs are 0..n-1; audio is n; caption PNGs follow when cues are set.
- */
-declare function buildSceneFilterGraph(opts: BuildSceneFilterGraphOpts): string;
-/** One caption window per beat that supplied captionText. Times follow the scene cuts. */
-declare function cuesFromSceneCaptions(scenes: Array<{
-    duration: number;
-    captionText?: string;
-}>): CaptionCue[];
-/** Sum scene durations with xfade overlap when using xfade. */
-declare function beatSheetTotalSeconds(scenes: {
-    duration: number;
-}[], useXfade: boolean, xfadeDur?: number): number;
-/**
- * Proportionally scale scene durations so joined length (with xfade overlaps)
- * equals the exact voiceover duration. Zero dead air / no early VO cutoff.
- */
-declare function normalizeSceneDurationsToVoiceover<T extends {
-    duration: number;
-}>(scenes: T[], voiceoverSeconds: number, useXfade: boolean): T[];
-/** Extend the last scene so joined duration reaches the layout floor (16:9 min 60s). */
-declare function padScenesToDuration<T extends {
-    duration: number;
-}>(scenes: T[], targetSeconds: number, useXfade: boolean): T[];
-/** Encode thread cap per scene clip (sequential path holds one scene in RAM). */
-declare const COMPOSITOR_FFMPEG_THREADS = 1;
-type AssembleBeatSheetVideoInput = {
-    scenes: CompositorSceneInput[];
-    voiceoverMp3: Buffer;
-    captions: string;
-    ctaOverlayText?: string | null;
-    accentColor?: string | null;
-    aspectRatio?: string | null;
-    /** Optional CTA still (image buffer) for final scene override. */
-    ctaStill?: Buffer | null;
-    padShortVoiceover?: boolean;
-    workDir?: string;
-    keepWorkDir?: boolean;
-    capabilities?: FfmpegFilterCapabilities;
-    /**
-     * Use xfade when the binary supports it. Ignored by the sequential encoder
-     * (concat -c copy has hard cuts). Kept for API compatibility / tests.
-     */
-    preferXfade?: boolean;
-    /**
-     * Prefer zoompan Ken Burns when available. Default true off Render;
-     * scale+crop on low-RAM hosts.
-     */
-    preferZoompan?: boolean;
-    /** Aborts the ffmpeg child so a route timeout actually stops the encode. */
-    signal?: AbortSignal;
-    /**
-     * When false, identical stills stay separate cuts so each beat keeps its caption window.
-     * Default true (legacy Ken Burns continuity).
-     */
-    coalesceIdenticalStills?: boolean;
-};
-type AssembleBeatSheetVideoResult = {
-    bytes: Buffer;
-    mimeType: 'video/mp4';
-    width: number;
-    height: number;
-    durationMs: number;
-    path: string;
-    timeline: SocialVideoTimeline;
-    usedXfade: boolean;
-    usedZoompan: boolean;
-    /** True when scenes were encoded one-at-a-time then concat -c copy. */
-    usedSequential: boolean;
-};
-/** Map global caption cues into a scene's local timeline. */
-declare function captionCuesForSceneWindow(cues: CaptionCue[], sceneStartSec: number, sceneDuration: number): Array<{
-    text: string;
-    localStart: number;
-    localEnd: number;
-}>;
-/**
- * Assemble a multi-scene beat-sheet mp4.
- *
- * Two-stage (default): encode each scene to a tiny intermediate mp4 one at a
- * time, then `ffmpeg -f concat -c copy` + mux VO. Peak RAM stays near one
- * scene (~40MB) instead of 8–12 simultaneous streams (OOM on Render standard).
- */
-declare function assembleBeatSheetVideo(input: AssembleBeatSheetVideoInput): Promise<AssembleBeatSheetVideoResult>;
 
 /**
  * Short host/path label (no scheme). Kept for callers that still want a compact
@@ -781,6 +514,11 @@ type RenderSocialVideoInput = {
     beatScenes?: CompositorSceneInput[];
     /** Keep repeated stills as separate cuts so each beat caption stays on its line. */
     coalesceIdenticalStills?: boolean;
+    /**
+     * PLAT-618: still motion for the preflight shake ladder: { supersample: 8 } (step 1),
+     * { mode: 'gentle' } no zoom or pan with cuts (step 2), { mode: 'static' } framed stills (step 3).
+     */
+    motion?: SocialVideoMotion;
     workDir?: string;
     keepWorkDir?: boolean;
     /** Low-RAM: disable xfade (default follows SOCIAL_VIDEO_LOW_RAM / RENDER). */
@@ -843,6 +581,8 @@ type RenderAiMeta = {
     videoCaptionsBurned: boolean;
     videoWidth: number;
     videoHeight: number;
+    /** PLAT-618: SOCIAL_VIDEO_RENDER_VERSION at render time. */
+    videoRenderVersion: number;
     /** PLAT-545: frame jitter measured on the rendered file (no videoUrl yet: add it when stored). */
     videoShake?: VideoShake;
 };
@@ -1225,4 +965,4 @@ declare function postersAreUnique(a: PosterFrameResult, b: PosterFrameResult): b
 
 declare function conformVideo(bytes: Buffer, action: 'scale' | 'crop' | 'pad', t: Pick<ConformTarget, 'width' | 'height'>, ffmpegPath?: string): Promise<Buffer>;
 
-export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleBeatSheetVideoInput, type AssembleBeatSheetVideoResult, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, type BuildSceneFilterGraphOpts, COMPOSITOR_FFMPEG_THREADS, COMPOSITOR_XFADE_DURATION, COVER_SIZES, type CaptionCue, type CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FfmpegFilterCapabilities, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_BODY_SECONDS, SOCIAL_CTA_END_SECONDS, SOCIAL_HOOK_SECONDS, SOCIAL_VIDEO_END_BUFFER_SECONDS, SOCIAL_VIDEO_GENERATING_STALE_MS, SOCIAL_VIDEO_HEIGHT, SOCIAL_VIDEO_LAYOUTS, SOCIAL_VIDEO_WIDTH, type SocialVideoDurationIssueInput, type SocialVideoLayout, type SocialVideoLayoutId, type SocialVideoStillPair, type SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PAUSE_COMMA_MS, VOICEOVER_PAUSE_SENTENCE_MS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, type VoiceoverPhrase, approvedVideoKey, assembleBeatSheetVideo, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, beatSheetTotalSeconds, buildEdgeVoiceoverSsml, buildSceneFilterGraph, buildScenePrepFilter, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionCuesForSceneWindow, captionCuesFromVoiceover, captionFromLine, captionSafeBottomPx, captionsFromSpokenVoiceover, chunkCaptionLine, clearOvernightGenerateFailures, coalesceIdenticalImageScenes, conformVideo, coverFrameArgs, coverTargetFor, cuesFromSceneCaptions, detectFfmpegFilters, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectSsmlBreaksEscaped, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, normalizeSceneDurationsToVoiceover, overnightGenerateExhausted, overnightGenerateFailureCount, padScenesToDuration, parseVideoSize, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resetFfmpegFilterCache, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveCtaEndSeconds, resolveFfmpegPath, resolveSocialVideoLayout, resolveSocialVideoTimeline, rewriteVideoUrl, scaleCropFilter, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, splitVoiceoverPhrases, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };
+export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, COVER_SIZES, CaptionCue, CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_VIDEO_GENERATING_STALE_MS, type SocialVideoDurationIssueInput, SocialVideoMotion, type SocialVideoStillPair, SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, approvedVideoKey, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, buildEdgeVoiceoverSsml, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionFromLine, captionSafeBottomPx, clearOvernightGenerateFailures, conformVideo, coverFrameArgs, coverTargetFor, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, overnightGenerateExhausted, overnightGenerateFailureCount, parseVideoSize, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveFfmpegPath, rewriteVideoUrl, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };

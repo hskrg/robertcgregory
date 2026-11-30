@@ -34,6 +34,10 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
       if (edits) await post({ action: 'edit', id, caption: edits.caption, scheduledAt: edits.scheduledAt })
       await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE })
     },
+    // PLAT-618: RCG Staff is owners only. Passing review approves with the written reason (logged).
+    overridePreflight: async (id, reason) => {
+      await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE, preflightOverride: reason })
+    },
     cancel: async (id) => {
       await post({ action: 'cancel', id })
     },

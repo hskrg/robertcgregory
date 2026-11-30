@@ -19,6 +19,54 @@ var __spreadValues = (a, b) => {
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
+// ../preflight/dist/index.js
+var PREFLIGHT_BLOCKER_LABEL = {
+  "source-material": "source material",
+  "missing-asset": "missing asset",
+  "channel-or-brand-rule": "a channel or brand rule",
+  "account-or-connection": "an account or connection problem",
+  "missing-generator-option": "a missing generator option",
+  unknown: "an unknown cause"
+};
+function readPreflightRecord(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw;
+  if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
+  const arr = (v) => Array.isArray(v) ? v : [];
+  const o = r.override && typeof r.override === "object" ? r.override : null;
+  return __spreadValues({
+    schema: 1,
+    status: r.status,
+    target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
+    fingerprint: String(r.fingerprint || ""),
+    checks: arr(r.checks).map(String),
+    attempts: arr(r.attempts),
+    review: arr(r.review),
+    howToPass: arr(r.howToPass).map(String),
+    at: String(r.at || "")
+  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+}
+
+// src/preflight-review.ts
+function preflightRecordOf(post) {
+  const ai = post.ai && typeof post.ai === "object" ? post.ai : null;
+  return readPreflightRecord(ai == null ? void 0 : ai.preflight);
+}
+function needsPreflightReview(post) {
+  if (post.status !== "draft" && post.status !== "failed") return false;
+  const r = preflightRecordOf(post);
+  return Boolean(r && r.status === "needs_review" && !r.override);
+}
+function blockerLabel(b) {
+  var _a;
+  return (_a = PREFLIGHT_BLOCKER_LABEL[b]) != null ? _a : b;
+}
+function directivesText(directives) {
+  if (!directives.length) return "first check (nothing changed)";
+  return directives.map((d) => `${d.kind}: ${Object.entries(d.set).map(([k, v]) => `${k}=${String(v)}`).join(", ")}`).join("; ");
+}
+var OVERRIDE_REASON_MIN = 10;
+
 // src/util.ts
 var SOCIAL_POSTING_WEEKDAYS = [1, 3, 5];
 var SOCIAL_POSTING_HOUR = 9;
@@ -170,6 +218,8 @@ function formatWhen(iso) {
 }
 var QUEUE_VIEWS = [
   ["draft", "Drafts"],
+  // PLAT-618: preflight failed after 3 retries; Approve and Publish are blocked until fixed or passed.
+  ["needs_review", "Needs review"],
   ["scheduled", "Scheduled"],
   ["overdue", "Overdue"],
   ["failed", "Failed"],
@@ -197,6 +247,7 @@ function lateBy(scheduledAt, now = /* @__PURE__ */ new Date()) {
   return `${Math.floor(h / 24)}d late`;
 }
 function inView(post, view, now = /* @__PURE__ */ new Date()) {
+  if (view === "needs_review") return needsPreflightReview(post);
   if (view === "scheduled") return post.status === "scheduled" || post.status === "publishing";
   if (view === "overdue") return isOverdue(post, now);
   return post.status === view;
@@ -377,6 +428,7 @@ function defaultView(posts) {
 }
 var EMPTY_VIEW = {
   draft: "No drafts waiting for approval.",
+  needs_review: "Nothing needs review. Every draft passed preflight, or was passed by an owner with a reason.",
   scheduled: "Nothing scheduled.\nWrite a post, or approve a draft.",
   overdue: "Nothing overdue. Every scheduled post whose time has passed has published.",
   failed: "No failed posts.",
@@ -1381,7 +1433,7 @@ Then post in Google Business that day and mark it posted here.` }),
 }
 
 // src/queue.tsx
-import { useEffect as useEffect5, useMemo as useMemo4, useRef as useRef5, useState as useState12 } from "react";
+import { useEffect as useEffect5, useMemo as useMemo4, useRef as useRef5, useState as useState13 } from "react";
 
 // src/post-inspect.tsx
 import { useEffect as useEffect3, useState as useState7 } from "react";
@@ -2838,8 +2890,157 @@ function YoutubeEditor({
   ] });
 }
 
-// src/add-caption.tsx
+// src/preflight-review-panel.tsx
 import { useState as useState9 } from "react";
+import { jsx as jsx12, jsxs as jsxs11 } from "react/jsx-runtime";
+function PreflightReviewPanel(props) {
+  const record = preflightRecordOf(props.post);
+  const [open, setOpen] = useState9(false);
+  const [reason, setReason] = useState9("");
+  const [err, setErr] = useState9("");
+  const [saving, setSaving] = useState9(false);
+  if (!record || record.status !== "needs_review") return null;
+  const short = reason.trim().length < OVERRIDE_REASON_MIN;
+  async function submit() {
+    if (!props.onOverride || short) return;
+    setSaving(true);
+    setErr("");
+    try {
+      await props.onOverride(reason.trim());
+      setOpen(false);
+      setReason("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Override failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return /* @__PURE__ */ jsxs11("div", { className: "space-y-2 rounded-lg border border-red-300 bg-red-50/60 p-2 text-xs text-red-950", "data-preflight": "needs-review", children: [
+    /* @__PURE__ */ jsxs11("p", { className: "font-semibold", children: [
+      record.override ? "Passed review by an owner" : "Needs review",
+      ": preflight failed after ",
+      Math.max(0, record.attempts.length - 1),
+      " automatic",
+      " ",
+      record.attempts.length - 1 === 1 ? "retry" : "retries",
+      ". Approve and Publish are blocked."
+    ] }),
+    record.review.map((item) => /* @__PURE__ */ jsxs11("div", { className: "space-y-1 rounded-md border border-red-200 bg-white p-2", children: [
+      /* @__PURE__ */ jsxs11("p", { className: `font-semibold ${ui.ink}`, children: [
+        item.title,
+        " ",
+        /* @__PURE__ */ jsxs11("span", { className: ui.muted, children: [
+          "(",
+          item.checkId,
+          " v",
+          item.version,
+          ")"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs11("p", { children: [
+        /* @__PURE__ */ jsx12("span", { className: "font-semibold", children: "Why it failed:" }),
+        " ",
+        item.whyFailed
+      ] }),
+      /* @__PURE__ */ jsxs11("div", { children: [
+        /* @__PURE__ */ jsxs11("p", { children: [
+          /* @__PURE__ */ jsx12("span", { className: "font-semibold", children: "Why it can't pass automatically:" }),
+          " ",
+          item.whyNotAutomatic.summary
+        ] }),
+        item.whyNotAutomatic.retries.length ? /* @__PURE__ */ jsx12("ol", { className: "ml-4 list-decimal space-y-0.5", children: item.whyNotAutomatic.retries.map((r) => /* @__PURE__ */ jsxs11("li", { children: [
+          "Retry ",
+          r.n,
+          ": ",
+          r.changed,
+          ". Still failed: ",
+          r.stillFailed,
+          " ",
+          /* @__PURE__ */ jsxs11("span", { className: ui.muted, children: [
+            "(blocker: ",
+            blockerLabel(r.blocker),
+            ")"
+          ] })
+        ] }, r.n)) }) : null
+      ] }),
+      /* @__PURE__ */ jsxs11("p", { children: [
+        /* @__PURE__ */ jsx12("span", { className: "font-semibold", children: "What it takes to pass:" }),
+        " ",
+        item.whatItTakes.criteria
+      ] }),
+      item.whatItTakes.manualFix ? /* @__PURE__ */ jsxs11("p", { children: [
+        /* @__PURE__ */ jsx12("span", { className: "font-semibold", children: "Suggested fix:" }),
+        " ",
+        item.whatItTakes.manualFix
+      ] }) : null
+    ] }, item.checkId)),
+    /* @__PURE__ */ jsxs11("details", { children: [
+      /* @__PURE__ */ jsxs11("summary", { className: "cursor-pointer font-semibold", children: [
+        "Every attempt (",
+        record.attempts.length,
+        ")"
+      ] }),
+      /* @__PURE__ */ jsx12("ul", { className: "mt-1 space-y-1", children: record.attempts.map((a) => {
+        var _a;
+        return /* @__PURE__ */ jsxs11("li", { className: "rounded border border-red-100 bg-white p-1.5", children: [
+          /* @__PURE__ */ jsxs11("p", { className: "font-semibold", children: [
+            a.n === 0 ? "Check" : `Retry ${a.n}`,
+            ": ",
+            directivesText(a.directives)
+          ] }),
+          a.failures.length ? /* @__PURE__ */ jsx12("ul", { className: "ml-4 list-disc", children: a.failures.map((f) => /* @__PURE__ */ jsxs11("li", { children: [
+            f.checkId,
+            ": ",
+            f.reason,
+            f.measured !== null && f.measured !== void 0 ? ` (measured ${String(f.measured)}${f.limit !== null && f.limit !== void 0 ? `, limit ${String(f.limit)}` : ""})` : ""
+          ] }, f.checkId)) }) : /* @__PURE__ */ jsx12("p", { children: "All checks passed." }),
+          ((_a = a.unsupported) == null ? void 0 : _a.length) ? /* @__PURE__ */ jsxs11("p", { className: ui.muted, children: [
+            "Could not apply: ",
+            a.unsupported.map((u) => u.reason).join(" ")
+          ] }) : null,
+          a.error ? /* @__PURE__ */ jsxs11("p", { className: ui.muted, children: [
+            "Error: ",
+            a.error
+          ] }) : null
+        ] }, a.n);
+      }) })
+    ] }),
+    record.override ? /* @__PURE__ */ jsxs11("p", { children: [
+      "Passed by ",
+      record.override.by,
+      " on ",
+      record.override.at.slice(0, 16).replace("T", " "),
+      ": ",
+      record.override.reason
+    ] }) : null,
+    /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-2", children: [
+      props.onRunAgain ? /* @__PURE__ */ jsx12("button", { type: "button", className: ui.secondary, disabled: props.busy || saving, onClick: () => {
+        var _a;
+        return void ((_a = props.onRunAgain) == null ? void 0 : _a.call(props));
+      }, children: "Run preflight again" }) : null,
+      props.onOverride && !record.override && !open ? /* @__PURE__ */ jsx12("button", { type: "button", className: ui.danger, disabled: props.busy || saving, onClick: () => setOpen(true), children: "Pass review (owner)" }) : null
+    ] }),
+    open ? /* @__PURE__ */ jsxs11("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsxs11("label", { className: ui.label, children: [
+        "Why this can pass review (required, saved with your name)",
+        /* @__PURE__ */ jsx12("textarea", { className: ui.input, rows: 3, value: reason, onChange: (e) => setReason(e.target.value) })
+      ] }),
+      short ? /* @__PURE__ */ jsxs11("p", { className: ui.muted, children: [
+        "At least ",
+        OVERRIDE_REASON_MIN,
+        " characters."
+      ] }) : null,
+      err ? /* @__PURE__ */ jsx12("p", { className: "text-red-800", children: err }) : null,
+      /* @__PURE__ */ jsxs11("div", { className: "flex gap-2", children: [
+        /* @__PURE__ */ jsx12("button", { type: "button", className: ui.primary, disabled: short || saving, onClick: () => void submit(), children: saving ? "Saving..." : "Pass review" }),
+        /* @__PURE__ */ jsx12("button", { type: "button", className: ui.secondary, disabled: saving, onClick: () => setOpen(false), children: "Cancel" })
+      ] })
+    ] }) : null
+  ] });
+}
+
+// src/add-caption.tsx
+import { useState as useState10 } from "react";
 
 // src/caption-text.ts
 var STAFF_CAPTION_MAX = 48;
@@ -2882,13 +3083,13 @@ function captionLikelyMissing(post) {
 }
 
 // src/add-caption.tsx
-import { jsx as jsx12, jsxs as jsxs11 } from "react/jsx-runtime";
+import { jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
 function AddCaption(props) {
-  const [open, setOpen] = useState9(false);
-  const [text, setText] = useState9(props.suggested.slice(0, STAFF_CAPTION_MAX));
-  const [preview, setPreview] = useState9(null);
-  const [busy, setBusy] = useState9(null);
-  const [error, setError] = useState9("");
+  const [open, setOpen] = useState10(false);
+  const [text, setText] = useState10(props.suggested.slice(0, STAFF_CAPTION_MAX));
+  const [preview, setPreview] = useState10(null);
+  const [busy, setBusy] = useState10(null);
+  const [error, setError] = useState10("");
   async function call(previewOnly) {
     var _a;
     setBusy(previewOnly ? "preview" : "save");
@@ -2917,13 +3118,13 @@ function AddCaption(props) {
     }
   }
   if (!open) {
-    return /* @__PURE__ */ jsx12("button", { type: "button", className: ui.secondary, disabled: props.disabled || !props.imageUrl, onClick: () => setOpen(true), children: "Add caption" });
+    return /* @__PURE__ */ jsx13("button", { type: "button", className: ui.secondary, disabled: props.disabled || !props.imageUrl, onClick: () => setOpen(true), children: "Add caption" });
   }
   const left = STAFF_CAPTION_MAX - text.length;
-  return /* @__PURE__ */ jsxs11("div", { className: "w-full space-y-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-2 text-xs", children: [
-    /* @__PURE__ */ jsxs11("label", { className: ui.label, children: [
+  return /* @__PURE__ */ jsxs12("div", { className: "w-full space-y-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-2 text-xs", children: [
+    /* @__PURE__ */ jsxs12("label", { className: ui.label, children: [
       "On-screen caption",
-      /* @__PURE__ */ jsx12(
+      /* @__PURE__ */ jsx13(
         "input",
         {
           className: ui.input,
@@ -2936,26 +3137,26 @@ function AddCaption(props) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs11("p", { className: ui.muted, children: [
+    /* @__PURE__ */ jsxs12("p", { className: ui.muted, children: [
       text.length,
       " / ",
       STAFF_CAPTION_MAX,
       ". Set in the brand band above the image. The original image is kept.",
       left < 0 ? " Too long." : ""
     ] }),
-    preview ? /* @__PURE__ */ jsx12("img", { src: preview, alt: "Caption preview", className: "max-h-80 rounded border" }) : null,
-    error ? /* @__PURE__ */ jsx12("p", { className: ui.error, children: error }) : null,
-    /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-2", children: [
-      /* @__PURE__ */ jsx12("button", { type: "button", className: ui.secondary, disabled: busy !== null || !text.trim(), onClick: () => void call(true), children: busy === "preview" ? "Drawing\u2026" : "Preview" }),
-      /* @__PURE__ */ jsx12("button", { type: "button", className: ui.primary, disabled: busy !== null || !text.trim(), onClick: () => void call(false), children: busy === "save" ? "Saving\u2026" : "Save caption" }),
-      /* @__PURE__ */ jsx12("button", { type: "button", className: ui.secondary, disabled: busy !== null, onClick: () => setOpen(false), children: "Cancel" })
+    preview ? /* @__PURE__ */ jsx13("img", { src: preview, alt: "Caption preview", className: "max-h-80 rounded border" }) : null,
+    error ? /* @__PURE__ */ jsx13("p", { className: ui.error, children: error }) : null,
+    /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap gap-2", children: [
+      /* @__PURE__ */ jsx13("button", { type: "button", className: ui.secondary, disabled: busy !== null || !text.trim(), onClick: () => void call(true), children: busy === "preview" ? "Drawing\u2026" : "Preview" }),
+      /* @__PURE__ */ jsx13("button", { type: "button", className: ui.primary, disabled: busy !== null || !text.trim(), onClick: () => void call(false), children: busy === "save" ? "Saving\u2026" : "Save caption" }),
+      /* @__PURE__ */ jsx13("button", { type: "button", className: ui.secondary, disabled: busy !== null, onClick: () => setOpen(false), children: "Cancel" })
     ] })
   ] });
 }
 
 // src/refit-controls.tsx
-import { useRef as useRef4, useState as useState10 } from "react";
-import { Fragment as Fragment3, jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
+import { useRef as useRef4, useState as useState11 } from "react";
+import { Fragment as Fragment3, jsx as jsx14, jsxs as jsxs13 } from "react/jsx-runtime";
 function canRefitStill(p) {
   var _a;
   if (!["draft", "failed", "scheduled"].includes(p.status)) return false;
@@ -2963,7 +3164,7 @@ function canRefitStill(p) {
   return Boolean((_a = p.imageUrls) == null ? void 0 : _a[0]);
 }
 function RefitControls(props) {
-  const [busy, setBusy] = useState10(null);
+  const [busy, setBusy] = useState11(null);
   const fileRef = useRef4(null);
   if (!canRefitStill(props.post) || !props.refitImage && !props.replaceImage) return null;
   async function go(kind, file) {
@@ -2977,8 +3178,8 @@ function RefitControls(props) {
       setBusy(null);
     }
   }
-  return /* @__PURE__ */ jsxs12(Fragment3, { children: [
-    props.refitImage ? /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsxs13(Fragment3, { children: [
+    props.refitImage ? /* @__PURE__ */ jsx14(
       "button",
       {
         type: "button",
@@ -2989,8 +3190,8 @@ function RefitControls(props) {
         children: busy === "refit" ? "Refitting\u2026" : "Refit to platform canvas"
       }
     ) : null,
-    props.replaceImage ? /* @__PURE__ */ jsxs12(Fragment3, { children: [
-      /* @__PURE__ */ jsx13(
+    props.replaceImage ? /* @__PURE__ */ jsxs13(Fragment3, { children: [
+      /* @__PURE__ */ jsx14(
         "input",
         {
           ref: fileRef,
@@ -3005,7 +3206,7 @@ function RefitControls(props) {
           }
         }
       ),
-      /* @__PURE__ */ jsx13(
+      /* @__PURE__ */ jsx14(
         "button",
         {
           type: "button",
@@ -3024,8 +3225,8 @@ function RefitControls(props) {
 }
 
 // src/gallery-picker.tsx
-import { useEffect as useEffect4, useMemo as useMemo3, useState as useState11 } from "react";
-import { jsx as jsx14, jsxs as jsxs13 } from "react/jsx-runtime";
+import { useEffect as useEffect4, useMemo as useMemo3, useState as useState12 } from "react";
+import { jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
 var GROUP_ORDER = [
   "brand_staff",
   "client_staff",
@@ -3044,7 +3245,7 @@ var GROUP_LABEL = {
 };
 function GalleryPicker(props) {
   const { open, items, currentUrl, busy, loading, onClose, onPick, ui: ui2 } = props;
-  const [group, setGroup] = useState11("all");
+  const [group, setGroup] = useState12("all");
   const groups = useMemo3(() => {
     const present = new Set(items.map((i) => i.group));
     return GROUP_ORDER.filter((g) => present.has(g));
@@ -3062,7 +3263,7 @@ function GalleryPicker(props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return /* @__PURE__ */ jsx14(
+  return /* @__PURE__ */ jsx15(
     "div",
     {
       className: "fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-3 sm:items-center",
@@ -3070,21 +3271,21 @@ function GalleryPicker(props) {
       "aria-modal": "true",
       "aria-label": "Choose gallery image",
       onClick: onClose,
-      children: /* @__PURE__ */ jsxs13(
+      children: /* @__PURE__ */ jsxs14(
         "div",
         {
           className: `max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-xl ${ui2.card}`,
           onClick: (e) => e.stopPropagation(),
           children: [
-            /* @__PURE__ */ jsxs13("div", { className: "flex items-center justify-between gap-3 border-b border-[#e5e7eb] px-4 py-3", children: [
-              /* @__PURE__ */ jsxs13("div", { children: [
-                /* @__PURE__ */ jsx14("p", { className: "text-sm font-semibold text-[#111827]", children: "Gallery" }),
-                /* @__PURE__ */ jsx14("p", { className: `text-xs ${ui2.muted}`, children: "Pick a public-safe screenshot for this post." })
+            /* @__PURE__ */ jsxs14("div", { className: "flex items-center justify-between gap-3 border-b border-[#e5e7eb] px-4 py-3", children: [
+              /* @__PURE__ */ jsxs14("div", { children: [
+                /* @__PURE__ */ jsx15("p", { className: "text-sm font-semibold text-[#111827]", children: "Gallery" }),
+                /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui2.muted}`, children: "Pick a public-safe screenshot for this post." })
               ] }),
-              /* @__PURE__ */ jsx14("button", { type: "button", className: ui2.secondary, onClick: onClose, disabled: busy, children: "Close" })
+              /* @__PURE__ */ jsx15("button", { type: "button", className: ui2.secondary, onClick: onClose, disabled: busy, children: "Close" })
             ] }),
-            /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap gap-2 border-b border-[#e5e7eb] px-4 py-2", children: [
-              /* @__PURE__ */ jsxs13(
+            /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-2 border-b border-[#e5e7eb] px-4 py-2", children: [
+              /* @__PURE__ */ jsxs14(
                 "button",
                 {
                   type: "button",
@@ -3097,7 +3298,7 @@ function GalleryPicker(props) {
                   ]
                 }
               ),
-              groups.map((g) => /* @__PURE__ */ jsxs13(
+              groups.map((g) => /* @__PURE__ */ jsxs14(
                 "button",
                 {
                   type: "button",
@@ -3113,9 +3314,9 @@ function GalleryPicker(props) {
                 g
               ))
             ] }),
-            /* @__PURE__ */ jsx14("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ jsx14("p", { className: `text-sm ${ui2.muted}`, children: "Loading gallery\u2026" }) : visible.length === 0 ? /* @__PURE__ */ jsx14("p", { className: `text-sm ${ui2.muted}`, children: "No gallery images for this workspace yet." }) : /* @__PURE__ */ jsx14("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
+            /* @__PURE__ */ jsx15("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui2.muted}`, children: "Loading gallery\u2026" }) : visible.length === 0 ? /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui2.muted}`, children: "No gallery images for this workspace yet." }) : /* @__PURE__ */ jsx15("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
               const selected = Boolean(currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]);
-              return /* @__PURE__ */ jsx14("li", { children: /* @__PURE__ */ jsxs13(
+              return /* @__PURE__ */ jsx15("li", { children: /* @__PURE__ */ jsxs14(
                 "button",
                 {
                   type: "button",
@@ -3123,8 +3324,8 @@ function GalleryPicker(props) {
                   onClick: () => onPick(item),
                   className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
                   children: [
-                    /* @__PURE__ */ jsx14("img", { src: item.url, alt: item.alt, className: "aspect-[4/3] w-full object-cover object-top bg-[#f3f4f6]" }),
-                    /* @__PURE__ */ jsx14("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.alt })
+                    /* @__PURE__ */ jsx15("img", { src: item.url, alt: item.alt, className: "aspect-[4/3] w-full object-cover object-top bg-[#f3f4f6]" }),
+                    /* @__PURE__ */ jsx15("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.alt })
                   ]
                 }
               ) }, item.id);
@@ -3137,7 +3338,7 @@ function GalleryPicker(props) {
 }
 
 // src/queue.tsx
-import { Fragment as Fragment4, jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx16, jsxs as jsxs15 } from "react/jsx-runtime";
 function isVideoPost(p) {
   var _a, _b, _c;
   return ((_c = (_b = (_a = p.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) === "video" || Boolean(p.videoUrl);
@@ -3173,17 +3374,17 @@ function SocialQueue({
 }) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
   const { api, data, busy, run, setMsg, reload, loadError, loading } = state;
-  const [view, setView] = useState12(null);
-  const [galleryOpenFor, setGalleryOpenFor] = useState12(null);
-  const [galleryItems, setGalleryItems] = useState12([]);
-  const [galleryLoading, setGalleryLoading] = useState12(false);
-  const [editing, setEditing] = useState12(null);
-  const [redrawing, setRedrawing] = useState12(null);
-  const [copyNote, setCopyNote] = useState12("");
-  const [mediaKind, setMediaKind] = useState12("image");
-  const [inspectId, setInspectId] = useState12(null);
-  const [batchVideo, setBatchVideo] = useState12(false);
-  const [youtubeId, setYoutubeId] = useState12(null);
+  const [view, setView] = useState13(null);
+  const [galleryOpenFor, setGalleryOpenFor] = useState13(null);
+  const [galleryItems, setGalleryItems] = useState13([]);
+  const [galleryLoading, setGalleryLoading] = useState13(false);
+  const [editing, setEditing] = useState13(null);
+  const [redrawing, setRedrawing] = useState13(null);
+  const [copyNote, setCopyNote] = useState13("");
+  const [mediaKind, setMediaKind] = useState13("image");
+  const [inspectId, setInspectId] = useState13(null);
+  const [batchVideo, setBatchVideo] = useState13(false);
+  const [youtubeId, setYoutubeId] = useState13(null);
   const openedFromUrl = useRef5(false);
   useEffect5(() => {
     var _a2;
@@ -3238,10 +3439,10 @@ function SocialQueue({
     [fillChannels, mediaKind]
   );
   if (loadError && !data) {
-    return /* @__PURE__ */ jsxs14("div", { className: `${ui.card} max-w-xl space-y-3 p-5`, role: "alert", children: [
-      /* @__PURE__ */ jsx15("p", { className: `text-sm font-semibold ${ui.ink}`, children: "Could not load the queue" }),
-      /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui.muted}`, children: loadError }),
-      /* @__PURE__ */ jsx15(
+    return /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-xl space-y-3 p-5`, role: "alert", children: [
+      /* @__PURE__ */ jsx16("p", { className: `text-sm font-semibold ${ui.ink}`, children: "Could not load the queue" }),
+      /* @__PURE__ */ jsx16("p", { className: `text-sm ${ui.muted}`, children: loadError }),
+      /* @__PURE__ */ jsx16(
         "button",
         {
           type: "button",
@@ -3254,21 +3455,21 @@ function SocialQueue({
     ] });
   }
   if (!data || !view) {
-    return /* @__PURE__ */ jsxs14("div", { className: "space-y-4", "aria-busy": "true", "aria-label": "Loading queue", children: [
-      /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui.muted}`, children: "Loading the queue\u2026" }),
-      /* @__PURE__ */ jsxs14("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
-        /* @__PURE__ */ jsx15("div", { className: "h-4 w-40 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
-        /* @__PURE__ */ jsx15("div", { className: "h-3 w-full animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
-        /* @__PURE__ */ jsxs14("div", { className: "flex gap-2", children: [
-          /* @__PURE__ */ jsx15("div", { className: "h-9 w-28 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" }),
-          /* @__PURE__ */ jsx15("div", { className: "h-9 w-36 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" })
+    return /* @__PURE__ */ jsxs15("div", { className: "space-y-4", "aria-busy": "true", "aria-label": "Loading queue", children: [
+      /* @__PURE__ */ jsx16("p", { className: `text-sm ${ui.muted}`, children: "Loading the queue\u2026" }),
+      /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
+        /* @__PURE__ */ jsx16("div", { className: "h-4 w-40 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
+        /* @__PURE__ */ jsx16("div", { className: "h-3 w-full animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
+        /* @__PURE__ */ jsxs15("div", { className: "flex gap-2", children: [
+          /* @__PURE__ */ jsx16("div", { className: "h-9 w-28 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" }),
+          /* @__PURE__ */ jsx16("div", { className: "h-9 w-36 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" })
         ] })
       ] }),
-      /* @__PURE__ */ jsx15("div", { className: "flex flex-wrap gap-2", children: [1, 2, 3, 4].map((i) => /* @__PURE__ */ jsx15("div", { className: "h-8 w-24 animate-pulse rounded-full bg-[var(--social-line,#e5e7eb)]" }, i)) }),
-      /* @__PURE__ */ jsx15("div", { className: "grid gap-3 sm:grid-cols-2", children: [1, 2].map((i) => /* @__PURE__ */ jsxs14("div", { className: `${ui.card} min-h-40 animate-pulse space-y-2`, children: [
-        /* @__PURE__ */ jsx15("div", { className: "h-3 w-24 rounded bg-[var(--social-line,#e5e7eb)]" }),
-        /* @__PURE__ */ jsx15("div", { className: "h-20 rounded bg-[var(--social-soft,#f1f5f9)]" }),
-        /* @__PURE__ */ jsx15("div", { className: "h-3 w-48 rounded bg-[var(--social-line,#e5e7eb)]" })
+      /* @__PURE__ */ jsx16("div", { className: "flex flex-wrap gap-2", children: [1, 2, 3, 4].map((i) => /* @__PURE__ */ jsx16("div", { className: "h-8 w-24 animate-pulse rounded-full bg-[var(--social-line,#e5e7eb)]" }, i)) }),
+      /* @__PURE__ */ jsx16("div", { className: "grid gap-3 sm:grid-cols-2", children: [1, 2].map((i) => /* @__PURE__ */ jsxs15("div", { className: `${ui.card} min-h-40 animate-pulse space-y-2`, children: [
+        /* @__PURE__ */ jsx16("div", { className: "h-3 w-24 rounded bg-[var(--social-line,#e5e7eb)]" }),
+        /* @__PURE__ */ jsx16("div", { className: "h-20 rounded bg-[var(--social-soft,#f1f5f9)]" }),
+        /* @__PURE__ */ jsx16("div", { className: "h-3 w-48 rounded bg-[var(--social-line,#e5e7eb)]" })
       ] }, i)) })
     ] });
   }
@@ -3302,11 +3503,11 @@ function SocialQueue({
     views.map(([id]) => {
       var _a2;
       const loaded = loadedCounts[id] || 0;
-      const trueCount = id === "overdue" ? void 0 : (_a2 = data.statusCounts) == null ? void 0 : _a2[id];
+      const trueCount = id === "overdue" || id === "needs_review" ? void 0 : (_a2 = data.statusCounts) == null ? void 0 : _a2[id];
       return [id, typeof trueCount === "number" && trueCount > loaded ? trueCount : loaded];
     })
   );
-  const trueViewCount = view === "overdue" ? void 0 : (_e = data.statusCounts) == null ? void 0 : _e[view];
+  const trueViewCount = view === "overdue" || view === "needs_review" ? void 0 : (_e = data.statusCounts) == null ? void 0 : _e[view];
   const truncated = typeof trueViewCount === "number" && trueViewCount > (loadedCounts[view] || 0);
   function startEdit(p) {
     if (isYoutubeQueuePost(p) && (p.status === "draft" || p.status === "scheduled")) {
@@ -3540,20 +3741,21 @@ Check each draft and image on the Queue, then Approve.`;
     const showByHand = Boolean(p.byHandPending) || p.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !p.postedByHand;
     const hint = byHandHint(p.channel);
     const showMarkFailed = !showByHand && canMarkFailedPosted(p) && Boolean(api.markPostedByHand);
-    return /* @__PURE__ */ jsxs14("li", { id: `social-post-${p.id}`, className: `${ui.card} min-w-[16rem] flex-1 space-y-2 text-sm ${youtubeId === p.id ? "max-w-4xl" : "max-w-md"}`, children: [
-      /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-center gap-2 text-xs", children: [
-        /* @__PURE__ */ jsx15("span", { className: `font-semibold ${ui.ink}`, children: label(p.channel) }),
-        /* @__PURE__ */ jsx15("span", { className: ui.muted, children: (_a2 = FORMAT_LABEL[p.format]) != null ? _a2 : p.format }),
-        /* @__PURE__ */ jsx15("span", { className: `rounded-full px-2 py-0.5 font-semibold ${(_b2 = STATUS_STYLE[p.status]) != null ? _b2 : ""}`, children: p.status }),
-        isOverdue(p) && p.scheduledAt ? /* @__PURE__ */ jsxs14("span", { className: "rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-800", children: [
+    return /* @__PURE__ */ jsxs15("li", { id: `social-post-${p.id}`, className: `${ui.card} min-w-[16rem] flex-1 space-y-2 text-sm ${youtubeId === p.id ? "max-w-4xl" : "max-w-md"}`, children: [
+      /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap items-center gap-2 text-xs", children: [
+        /* @__PURE__ */ jsx16("span", { className: `font-semibold ${ui.ink}`, children: label(p.channel) }),
+        /* @__PURE__ */ jsx16("span", { className: ui.muted, children: (_a2 = FORMAT_LABEL[p.format]) != null ? _a2 : p.format }),
+        /* @__PURE__ */ jsx16("span", { className: `rounded-full px-2 py-0.5 font-semibold ${(_b2 = STATUS_STYLE[p.status]) != null ? _b2 : ""}`, children: p.status }),
+        isOverdue(p) && p.scheduledAt ? /* @__PURE__ */ jsxs15("span", { className: "rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-800", children: [
           "Overdue, ",
           lateBy(p.scheduledAt)
         ] }) : null,
         (() => {
           const hold = prePublishHoldOf(p);
-          return hold ? /* @__PURE__ */ jsx15("span", { className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900", title: hold.reason, children: prePublishHoldBadge(hold) }) : null;
+          return hold ? /* @__PURE__ */ jsx16("span", { className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900", title: hold.reason, children: prePublishHoldBadge(hold) }) : null;
         })(),
-        videoRenderOutdated(p) ? /* @__PURE__ */ jsx15(
+        needsPreflightReview(p) ? /* @__PURE__ */ jsx16("span", { className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900", title: "Preflight failed after 3 retries. See How to pass below.", children: "Needs review" }) : null,
+        videoRenderOutdated(p) ? /* @__PURE__ */ jsx16(
           "span",
           {
             className: "rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-900",
@@ -3561,7 +3763,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Old render: make video again"
           }
         ) : null,
-        ((_c2 = p.ai) == null ? void 0 : _c2.youtubePaused) === true ? /* @__PURE__ */ jsx15(
+        ((_c2 = p.ai) == null ? void 0 : _c2.youtubePaused) === true ? /* @__PURE__ */ jsx16(
           "span",
           {
             className: `rounded-full px-2 py-0.5 font-semibold ${youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "bg-red-50 text-red-800" : "bg-amber-100 text-amber-900"}`,
@@ -3569,17 +3771,17 @@ Check each draft and image on the Queue, then Approve.`;
             children: youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "Paused, not publishing" : "Paused"
           }
         ) : null,
-        ((_d2 = p.ai) == null ? void 0 : _d2.needsImage) || ((_e2 = p.ai) == null ? void 0 : _e2.imageError) ? /* @__PURE__ */ jsx15("span", { className: "rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900", children: "Image failed, try New image" }) : null,
-        /* @__PURE__ */ jsx15(VoiceBadge, { post: p }),
-        /* @__PURE__ */ jsx15(MediaSourceBadge, { post: p }),
-        (channel == null ? void 0 : channel.byHand) ? /* @__PURE__ */ jsx15("span", { className: ui.muted, children: "Buffer" }) : null,
-        p.postedByHand ? /* @__PURE__ */ jsx15("span", { className: ui.muted, children: "marked posted" }) : null,
-        !useDateRows ? /* @__PURE__ */ jsx15("span", { className: `font-semibold ${ui.ink}`, children: formatWhen(p.publishedAt || p.scheduledAt) }) : /* @__PURE__ */ jsx15("span", { className: ui.muted, children: formatWhen(p.scheduledAt).replace(/^.*,\s*/, "") || "" })
+        ((_d2 = p.ai) == null ? void 0 : _d2.needsImage) || ((_e2 = p.ai) == null ? void 0 : _e2.imageError) ? /* @__PURE__ */ jsx16("span", { className: "rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900", children: "Image failed, try New image" }) : null,
+        /* @__PURE__ */ jsx16(VoiceBadge, { post: p }),
+        /* @__PURE__ */ jsx16(MediaSourceBadge, { post: p }),
+        (channel == null ? void 0 : channel.byHand) ? /* @__PURE__ */ jsx16("span", { className: ui.muted, children: "Buffer" }) : null,
+        p.postedByHand ? /* @__PURE__ */ jsx16("span", { className: ui.muted, children: "marked posted" }) : null,
+        !useDateRows ? /* @__PURE__ */ jsx16("span", { className: `font-semibold ${ui.ink}`, children: formatWhen(p.publishedAt || p.scheduledAt) }) : /* @__PURE__ */ jsx16("span", { className: ui.muted, children: formatWhen(p.scheduledAt).replace(/^.*,\s*/, "") || "" })
       ] }),
-      p.title ? /* @__PURE__ */ jsx15("p", { className: "font-medium", children: p.title }) : null,
-      ((_f2 = p.ai) == null ? void 0 : _f2.youtubePaused) === true ? /* @__PURE__ */ jsx15("p", { className: `text-xs font-medium ${youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "text-red-700" : "text-amber-900"}`, children: youtubePausedNotice(p.ai, p.scheduledAt).message }) : null,
-      /* @__PURE__ */ jsx15("p", { className: `whitespace-pre-wrap ${ui.ink}`, children: p.caption }),
-      /* @__PURE__ */ jsx15(
+      p.title ? /* @__PURE__ */ jsx16("p", { className: "font-medium", children: p.title }) : null,
+      ((_f2 = p.ai) == null ? void 0 : _f2.youtubePaused) === true ? /* @__PURE__ */ jsx16("p", { className: `text-xs font-medium ${youtubePausedNotice(p.ai, p.scheduledAt).overdue ? "text-red-700" : "text-amber-900"}`, children: youtubePausedNotice(p.ai, p.scheduledAt).message }) : null,
+      /* @__PURE__ */ jsx16("p", { className: `whitespace-pre-wrap ${ui.ink}`, children: p.caption }),
+      /* @__PURE__ */ jsx16(
         PostVisual,
         {
           imageUrls: p.imageUrls,
@@ -3593,32 +3795,32 @@ Check each draft and image on the Queue, then Approve.`;
           }) : void 0
         }
       ),
-      p.lastError ? /* @__PURE__ */ jsx15("p", { className: "whitespace-pre-line text-xs text-red-700", children: p.lastError }) : null,
-      p.approvedBy ? /* @__PURE__ */ jsxs14("p", { className: `text-[11px] ${ui.muted}`, children: [
+      p.lastError ? /* @__PURE__ */ jsx16("p", { className: "whitespace-pre-line text-xs text-red-700", children: p.lastError }) : null,
+      p.approvedBy ? /* @__PURE__ */ jsxs15("p", { className: `text-[11px] ${ui.muted}`, children: [
         "Approved by ",
         p.approvedBy
       ] }) : null,
-      /* @__PURE__ */ jsx15(PostHistory, { post: p }),
+      /* @__PURE__ */ jsx16(PostHistory, { post: p }),
       (() => {
         const kind = p.format === "short" || p.format === "reel" || p.format === "video" ? "video" : "image";
         const spec = mediaSpecFor(data == null ? void 0 : data.mediaSpecs, p.channel, p.format, kind);
-        return spec ? /* @__PURE__ */ jsxs14("details", { className: "text-xs", children: [
-          /* @__PURE__ */ jsx15("summary", { className: `cursor-pointer font-semibold ${ui.muted}`, children: "Publish preview" }),
-          /* @__PURE__ */ jsx15(PublishPreview, { spec, imageUrl: p.imageUrls[0], videoUrl: p.videoUrl, caption: p.caption })
+        return spec ? /* @__PURE__ */ jsxs15("details", { className: "text-xs", children: [
+          /* @__PURE__ */ jsx16("summary", { className: `cursor-pointer font-semibold ${ui.muted}`, children: "Publish preview" }),
+          /* @__PURE__ */ jsx16(PublishPreview, { spec, imageUrl: p.imageUrls[0], videoUrl: p.videoUrl, caption: p.caption })
         ] }) : null;
       })(),
-      showByHand ? /* @__PURE__ */ jsxs14("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-2 text-xs", children: [
-        /* @__PURE__ */ jsx15("p", { className: "font-semibold", children: hint.title }),
-        /* @__PURE__ */ jsxs14("p", { className: ui.muted, children: [
+      showByHand ? /* @__PURE__ */ jsxs15("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-2 text-xs", children: [
+        /* @__PURE__ */ jsx16("p", { className: "font-semibold", children: hint.title }),
+        /* @__PURE__ */ jsxs15("p", { className: ui.muted, children: [
           "Copy the text",
           p.linkUrl ? " and link" : "",
           ", post in the app, then mark posted."
         ] }),
-        hint.href !== "#" ? /* @__PURE__ */ jsx15("a", { href: hint.href, target: "_blank", rel: "noreferrer", className: "font-semibold underline", children: hint.hrefLabel }) : null,
-        /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.primary, onClick: () => void copyText(p.caption.trim(), "Text"), children: "Copy text" }),
-          p.linkUrl ? /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, onClick: () => void copyText(p.linkUrl || "", "Link"), children: "Copy link" }) : null,
-          api.markPostedByHand ? /* @__PURE__ */ jsx15(
+        hint.href !== "#" ? /* @__PURE__ */ jsx16("a", { href: hint.href, target: "_blank", rel: "noreferrer", className: "font-semibold underline", children: hint.hrefLabel }) : null,
+        /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.primary, onClick: () => void copyText(p.caption.trim(), "Text"), children: "Copy text" }),
+          p.linkUrl ? /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, onClick: () => void copyText(p.linkUrl || "", "Link"), children: "Copy link" }) : null,
+          api.markPostedByHand ? /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -3633,14 +3835,14 @@ Check each draft and image on the Queue, then Approve.`;
           ) : null
         ] })
       ] }) : null,
-      showMarkFailed ? /* @__PURE__ */ jsxs14("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-2 text-xs", children: [
-        /* @__PURE__ */ jsxs14("p", { className: "font-semibold", children: [
+      showMarkFailed ? /* @__PURE__ */ jsxs15("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-2 text-xs", children: [
+        /* @__PURE__ */ jsxs15("p", { className: "font-semibold", children: [
           "Already live on ",
           label(p.channel),
           "?"
         ] }),
-        /* @__PURE__ */ jsx15("p", { className: ui.muted, children: "Only if it really published. This sets Published with who marked it and when." }),
-        /* @__PURE__ */ jsx15(
+        /* @__PURE__ */ jsx16("p", { className: ui.muted, children: "Only if it really published. This sets Published with who marked it and when." }),
+        /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3654,23 +3856,41 @@ Check each draft and image on the Queue, then Approve.`;
           }
         )
       ] }) : null,
-      pending && needsGalleryPick(p) ? /* @__PURE__ */ jsx15("p", { className: "rounded-lg border border-amber-300 bg-amber-50/70 px-2 py-1.5 text-xs text-amber-950", children: Boolean((_g2 = p.ai) == null ? void 0 : _g2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0 ? "Tap Confirm this image, or pick from Gallery, before Approve." : "Pick an image from Gallery before Approve." }) : null,
-      /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-2 pt-1", children: [
-        pending ? /* @__PURE__ */ jsx15(
+      pending ? /* @__PURE__ */ jsx16(
+        PreflightReviewPanel,
+        {
+          post: p,
+          busy,
+          onOverride: api.overridePreflight ? async (reason) => {
+            await api.overridePreflight(p.id, reason);
+            setMsg("Review passed with your reason. Approve it when ready.");
+            await reload();
+          } : void 0,
+          onRunAgain: api.runPreflight ? async () => {
+            await run(async () => {
+              await api.runPreflight(p.id);
+              return "Preflight ran again.";
+            });
+          } : void 0
+        }
+      ) : null,
+      pending && needsGalleryPick(p) ? /* @__PURE__ */ jsx16("p", { className: "rounded-lg border border-amber-300 bg-amber-50/70 px-2 py-1.5 text-xs text-amber-950", children: Boolean((_g2 = p.ai) == null ? void 0 : _g2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0 ? "Tap Confirm this image, or pick from Gallery, before Approve." : "Pick an image from Gallery before Approve." }) : null,
+      /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap gap-2 pt-1", children: [
+        pending ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
             className: ui.primary,
-            disabled: busy || needsGalleryPick(p),
+            disabled: busy || needsGalleryPick(p) || needsPreflightReview(p),
             onClick: () => approve(p),
-            title: needsGalleryPick(p) ? "Confirm or pick a gallery image first" : void 0,
+            title: needsPreflightReview(p) ? "Preflight needs review: fix it and run preflight again, or an owner passes review" : needsGalleryPick(p) ? "Confirm or pick a gallery image first" : void 0,
             children: (channel == null ? void 0 : channel.byHand) ? "Approve and schedule" : "Approve and schedule"
           }
         ) : null,
-        pending || p.status === "scheduled" ? /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => startEdit(p), children: p.status === "scheduled" ? (channel == null ? void 0 : channel.byHand) ? "Edit or change post day" : "Edit or reschedule" : "Edit" }) : null,
-        pending && onEditAll ? /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => onEditAll(p), children: "All fields" }) : null,
-        api.newImage && ((_h2 = p.ai) == null ? void 0 : _h2.post) && !isVideoPost(p) && (pending || p.status === "scheduled") ? /* @__PURE__ */ jsxs14(Fragment4, { children: [
-          pending && needsGalleryPick(p) && (Boolean((_i2 = p.ai) == null ? void 0 : _i2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0) ? /* @__PURE__ */ jsx15(
+        pending || p.status === "scheduled" ? /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => startEdit(p), children: p.status === "scheduled" ? (channel == null ? void 0 : channel.byHand) ? "Edit or change post day" : "Edit or reschedule" : "Edit" }) : null,
+        pending && onEditAll ? /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => onEditAll(p), children: "All fields" }) : null,
+        api.newImage && ((_h2 = p.ai) == null ? void 0 : _h2.post) && !isVideoPost(p) && (pending || p.status === "scheduled") ? /* @__PURE__ */ jsxs15(Fragment4, { children: [
+          pending && needsGalleryPick(p) && (Boolean((_i2 = p.ai) == null ? void 0 : _i2.imageSourceUrl) || p.imageUrls && p.imageUrls.length > 0) ? /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -3680,7 +3900,7 @@ Check each draft and image on the Queue, then Approve.`;
               children: redrawing === `${p.id}:confirm` ? "Confirming\u2026" : ((_j2 = p.ai) == null ? void 0 : _j2.imageSourceUrl) ? "Confirm suggested image" : "Confirm this image"
             }
           ) : null,
-          pending && api.listGallery ? /* @__PURE__ */ jsx15(
+          pending && api.listGallery ? /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -3690,10 +3910,10 @@ Check each draft and image on the Queue, then Approve.`;
               children: galleryOpenFor === p.id && galleryLoading ? "Loading gallery\u2026" : "Gallery"
             }
           ) : null,
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void newImage(p, "ai"), children: redrawing === `${p.id}:ai` ? "Making image\u2026" : "New image" }),
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void newImage(p, "site"), children: redrawing === `${p.id}:site` ? "Finding photo\u2026" : "Suggest from site" })
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void newImage(p, "ai"), children: redrawing === `${p.id}:ai` ? "Making image\u2026" : "New image" }),
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void newImage(p, "site"), children: redrawing === `${p.id}:site` ? "Finding photo\u2026" : "Suggest from site" })
         ] }) : null,
-        /* @__PURE__ */ jsx15(
+        /* @__PURE__ */ jsx16(
           RefitControls,
           {
             post: p,
@@ -3707,8 +3927,8 @@ Check each draft and image on the Queue, then Approve.`;
             onError: (m) => setMsg(m, "warn")
           }
         ),
-        !api.addCaption && (p.status === "draft" || p.status === "failed") && !isVideoPost(p) && captionLikelyMissing(p) ? /* @__PURE__ */ jsx15("p", { className: "w-full text-xs text-amber-800", children: STAFF_CAPTION_WARNING }) : null,
-        api.addCaption && (p.status === "draft" || p.status === "failed") && !isVideoPost(p) && p.imageUrls[0] && !hasCaptionStamp(p) ? /* @__PURE__ */ jsx15(
+        !api.addCaption && (p.status === "draft" || p.status === "failed") && !isVideoPost(p) && captionLikelyMissing(p) ? /* @__PURE__ */ jsx16("p", { className: "w-full text-xs text-amber-800", children: STAFF_CAPTION_WARNING }) : null,
+        api.addCaption && (p.status === "draft" || p.status === "failed") && !isVideoPost(p) && p.imageUrls[0] && !hasCaptionStamp(p) ? /* @__PURE__ */ jsx16(
           AddCaption,
           {
             addCaption: api.addCaption,
@@ -3725,12 +3945,12 @@ Check each draft and image on the Queue, then Approve.`;
             onError: (m) => setMsg(m, "warn")
           }
         ) : null,
-        pending && api.generateVideo && ((_m2 = (_l2 = (_k2 = p.ai) == null ? void 0 : _k2.post) == null ? void 0 : _l2.visual) == null ? void 0 : _m2.type) === "video" ? /* @__PURE__ */ jsxs14("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void generateVideo(p), children: redrawing === `${p.id}:video` || isVideoGeneratingBusy(p) ? "Making your video. It will show in Library in about a minute." : p.videoUrl ? "Make video again" : "Make video" }),
-          displayVideoError(p) ? /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.error}`, children: displayVideoError(p) }) : null
+        pending && api.generateVideo && ((_m2 = (_l2 = (_k2 = p.ai) == null ? void 0 : _k2.post) == null ? void 0 : _l2.visual) == null ? void 0 : _m2.type) === "video" ? /* @__PURE__ */ jsxs15("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, disabled: redrawing !== null, onClick: () => void generateVideo(p), children: redrawing === `${p.id}:video` || isVideoGeneratingBusy(p) ? "Making your video. It will show in Library in about a minute." : p.videoUrl ? "Make video again" : "Make video" }),
+          displayVideoError(p) ? /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.error}`, children: displayVideoError(p) }) : null
         ] }) : null,
-        api.publishNow && !(channel == null ? void 0 : channel.byHand) ? /* @__PURE__ */ jsx15(PublishNowControl, { post: p, state, channelLabel: label(p.channel) }) : null,
-        p.status === "scheduled" && api.remakeVideo && isVideoPost(p) ? /* @__PURE__ */ jsx15(
+        api.publishNow && !(channel == null ? void 0 : channel.byHand) ? /* @__PURE__ */ jsx16(PublishNowControl, { post: p, state, channelLabel: label(p.channel) }) : null,
+        p.status === "scheduled" && api.remakeVideo && isVideoPost(p) ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3747,7 +3967,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Make video again"
           }
         ) : null,
-        p.status === "scheduled" && api.backToDraft ? /* @__PURE__ */ jsx15(
+        p.status === "scheduled" && api.backToDraft ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3764,7 +3984,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Back to draft"
           }
         ) : null,
-        p.status === "cancelled" && api.restoreDraft ? /* @__PURE__ */ jsx15(
+        p.status === "cancelled" && api.restoreDraft ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3780,7 +4000,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Restore to draft"
           }
         ) : null,
-        p.status === "cancelled" && api.restoreDraft && api.discard ? /* @__PURE__ */ jsx15(
+        p.status === "cancelled" && api.restoreDraft && api.discard ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3796,7 +4016,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Delete"
           }
         ) : null,
-        p.status === "scheduled" && api.cancel ? /* @__PURE__ */ jsx15(
+        p.status === "scheduled" && api.cancel ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3817,7 +4037,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Cancel"
           }
         ) : null,
-        p.status === "scheduled" && api.discard ? /* @__PURE__ */ jsx15(
+        p.status === "scheduled" && api.discard ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3841,7 +4061,7 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Delete"
           }
         ) : null,
-        pending && api.discard ? /* @__PURE__ */ jsx15(
+        pending && api.discard ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3859,12 +4079,12 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Discard"
           }
         ) : null,
-        p.status === "published" && p.externalUrl ? /* @__PURE__ */ jsx15("a", { href: p.externalUrl, target: "_blank", rel: "noreferrer", className: ui.secondary, children: "View post" }) : null,
+        p.status === "published" && p.externalUrl ? /* @__PURE__ */ jsx16("a", { href: p.externalUrl, target: "_blank", rel: "noreferrer", className: ui.secondary, children: "View post" }) : null,
         p.status === "published" && !p.externalUrl && !p.postedByHand ? (
           // PLAT-502: no link is never success. The verifier checks it and the Admin desk lists it.
-          /* @__PURE__ */ jsx15("span", { className: "rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Not verified: no link yet" })
+          /* @__PURE__ */ jsx16("span", { className: "rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Not verified: no link yet" })
         ) : null,
-        p.status === "published" && (channel == null ? void 0 : channel.canDelete) && !p.postedByHand && api.removePublished ? /* @__PURE__ */ jsx15(
+        p.status === "published" && (channel == null ? void 0 : channel.canDelete) && !p.postedByHand && api.removePublished ? /* @__PURE__ */ jsx16(
           "button",
           {
             type: "button",
@@ -3881,10 +4101,10 @@ Check each draft and image on the Queue, then Approve.`;
           }
         ) : null
       ] }),
-      youtubeId === p.id && isYoutubeQueuePost(p) ? /* @__PURE__ */ jsx15(YoutubeEditor, { post: p, posts: allPosts, state, onClose: () => setYoutubeId(null) }) : null,
-      (editing == null ? void 0 : editing.id) === p.id ? /* @__PURE__ */ jsxs14("div", { className: "mt-3 space-y-2 rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[var(--social-soft,#f9fafb)] p-4", children: [
-        /* @__PURE__ */ jsx15("p", { className: "text-sm font-semibold whitespace-pre-line", children: p.status === "scheduled" ? (channel == null ? void 0 : channel.byHand) ? "Edit text or the post day" : "Edit post" : (channel == null ? void 0 : channel.byHand) ? "Check the text, then pick an open post day" : "Check the text, then pick an open cadence slot" }),
-        /* @__PURE__ */ jsx15(
+      youtubeId === p.id && isYoutubeQueuePost(p) ? /* @__PURE__ */ jsx16(YoutubeEditor, { post: p, posts: allPosts, state, onClose: () => setYoutubeId(null) }) : null,
+      (editing == null ? void 0 : editing.id) === p.id ? /* @__PURE__ */ jsxs15("div", { className: "mt-3 space-y-2 rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[var(--social-soft,#f9fafb)] p-4", children: [
+        /* @__PURE__ */ jsx16("p", { className: "text-sm font-semibold whitespace-pre-line", children: p.status === "scheduled" ? (channel == null ? void 0 : channel.byHand) ? "Edit text or the post day" : "Edit post" : (channel == null ? void 0 : channel.byHand) ? "Check the text, then pick an open post day" : "Check the text, then pick an open cadence slot" }),
+        /* @__PURE__ */ jsx16(
           "textarea",
           {
             className: `${ui.input} min-h-28`,
@@ -3893,7 +4113,7 @@ Check each draft and image on the Queue, then Approve.`;
             "aria-label": "Post text"
           }
         ),
-        /* @__PURE__ */ jsx15(
+        /* @__PURE__ */ jsx16(
           CadenceSlotPicker,
           {
             value: editing.when,
@@ -3905,8 +4125,8 @@ Check each draft and image on the Queue, then Approve.`;
             format: p.format
           }
         ),
-        /* @__PURE__ */ jsxs14("div", { className: "flex gap-2", children: [
-          /* @__PURE__ */ jsx15(
+        /* @__PURE__ */ jsxs15("div", { className: "flex gap-2", children: [
+          /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -3916,7 +4136,7 @@ Check each draft and image on the Queue, then Approve.`;
               children: p.status === "scheduled" ? "Save" : (channel == null ? void 0 : channel.byHand) ? "Approve and schedule" : "Approve and schedule"
             }
           ),
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.secondary, onClick: () => setEditing(null), children: "Cancel" })
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, onClick: () => setEditing(null), children: "Cancel" })
         ] })
       ] }) : null
     ] }, p.id);
@@ -3924,45 +4144,45 @@ Check each draft and image on the Queue, then Approve.`;
   const pausedOverdue = allPosts.filter(
     (p) => p.status === "scheduled" && youtubePausedNotice(p.ai, p.scheduledAt).overdue
   );
-  return /* @__PURE__ */ jsxs14("div", { className: "space-y-4", children: [
-    loadError ? /* @__PURE__ */ jsxs14("div", { className: `${ui.card} max-w-xl space-y-2 p-4`, role: "alert", children: [
-      /* @__PURE__ */ jsx15("p", { className: `text-sm font-semibold ${ui.ink}`, children: "Could not load the queue" }),
-      /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui.muted}`, children: loadError })
+  return /* @__PURE__ */ jsxs15("div", { className: "space-y-4", children: [
+    loadError ? /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-xl space-y-2 p-4`, role: "alert", children: [
+      /* @__PURE__ */ jsx16("p", { className: `text-sm font-semibold ${ui.ink}`, children: "Could not load the queue" }),
+      /* @__PURE__ */ jsx16("p", { className: `text-sm ${ui.muted}`, children: loadError })
     ] }) : null,
-    pausedOverdue.length ? /* @__PURE__ */ jsxs14("div", { className: `${ui.card} max-w-2xl space-y-1 border-red-200 p-4`, role: "alert", children: [
-      /* @__PURE__ */ jsx15("p", { className: "text-sm font-semibold text-red-800", children: pausedOverdue.length === 1 ? "1 paused post missed its day" : `${pausedOverdue.length} paused posts missed their day` }),
-      /* @__PURE__ */ jsx15("ul", { className: "space-y-1 text-xs text-red-800", children: pausedOverdue.map((p) => /* @__PURE__ */ jsxs14("li", { children: [
+    pausedOverdue.length ? /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-1 border-red-200 p-4`, role: "alert", children: [
+      /* @__PURE__ */ jsx16("p", { className: "text-sm font-semibold text-red-800", children: pausedOverdue.length === 1 ? "1 paused post missed its day" : `${pausedOverdue.length} paused posts missed their day` }),
+      /* @__PURE__ */ jsx16("ul", { className: "space-y-1 text-xs text-red-800", children: pausedOverdue.map((p) => /* @__PURE__ */ jsxs15("li", { children: [
         label(p.channel),
         ": ",
         youtubePausedNotice(p.ai, p.scheduledAt).message
       ] }, p.id)) })
     ] }) : null,
-    api.fillCalendar ? /* @__PURE__ */ jsxs14("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
-      /* @__PURE__ */ jsxs14("p", { className: "text-sm font-semibold", children: [
+    api.fillCalendar ? /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
+      /* @__PURE__ */ jsxs15("p", { className: "text-sm font-semibold", children: [
         "Fill open slots",
-        /* @__PURE__ */ jsx15(Hint, { text: cadenceHint, label: "Days and times" })
+        /* @__PURE__ */ jsx16(Hint, { text: cadenceHint, label: "Days and times" })
       ] }),
       directionSlot != null ? directionSlot : null,
-      mediaKind === "video" ? /* @__PURE__ */ jsx15("p", { className: `text-sm ${ui.ink}`, children: ((_g = (_f = data.cadence) == null ? void 0 : _f.monthly) == null ? void 0 : _g.length) ? "Plans each channel to its monthly target below, one post per channel per day. Nothing posts until you approve." : "Plans 3 short videos a week per channel and 1 long YouTube video on Fridays. Nothing posts until you approve." }) : null,
-      ((_i = (_h = data.cadence) == null ? void 0 : _h.rows) == null ? void 0 : _i.length) ? /* @__PURE__ */ jsxs14("div", { className: "space-y-1", children: [
-        /* @__PURE__ */ jsxs14("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
+      mediaKind === "video" ? /* @__PURE__ */ jsx16("p", { className: `text-sm ${ui.ink}`, children: ((_g = (_f = data.cadence) == null ? void 0 : _f.monthly) == null ? void 0 : _g.length) ? "Plans each channel to its monthly target below, one post per channel per day. Nothing posts until you approve." : "Plans 3 short videos a week per channel and 1 long YouTube video on Fridays. Nothing posts until you approve." }) : null,
+      ((_i = (_h = data.cadence) == null ? void 0 : _h.rows) == null ? void 0 : _i.length) ? /* @__PURE__ */ jsxs15("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsxs15("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
           "Slots (",
           data.cadence.windowWeeks,
           " week window)"
         ] }),
-        /* @__PURE__ */ jsx15("ul", { className: "grid gap-1 sm:grid-cols-2", children: data.cadence.rows.filter(
+        /* @__PURE__ */ jsx16("ul", { className: "grid gap-1 sm:grid-cols-2", children: data.cadence.rows.filter(
           (r) => mediaKind === "video" ? r.kind === "short" || r.kind === "video" : r.kind === "feed"
-        ).map((r) => /* @__PURE__ */ jsxs14(
+        ).map((r) => /* @__PURE__ */ jsxs15(
           "li",
           {
             className: `flex items-center justify-between rounded border border-[var(--social-line,#e5e7eb)] px-2 py-1 text-[11px] ${ui.ink}`,
             children: [
-              /* @__PURE__ */ jsxs14("span", { children: [
+              /* @__PURE__ */ jsxs15("span", { children: [
                 label(r.channel),
                 " \xB7 ",
                 r.kind === "video" ? "long" : r.kind
               ] }),
-              /* @__PURE__ */ jsxs14("span", { className: r.open > 0 ? "font-semibold" : ui.muted, children: [
+              /* @__PURE__ */ jsxs15("span", { className: r.open > 0 ? "font-semibold" : ui.muted, children: [
                 r.filled,
                 "/",
                 r.required,
@@ -3974,25 +4194,25 @@ Check each draft and image on the Queue, then Approve.`;
           `${r.channel}-${r.kind}`
         )) })
       ] }) : null,
-      ((_k = (_j = data.cadence) == null ? void 0 : _j.monthly) == null ? void 0 : _k.length) ? /* @__PURE__ */ jsxs14("div", { className: "space-y-1", children: [
-        /* @__PURE__ */ jsxs14("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
+      ((_k = (_j = data.cadence) == null ? void 0 : _j.monthly) == null ? void 0 : _k.length) ? /* @__PURE__ */ jsxs15("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsxs15("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
           "This month (",
           data.cadence.month,
           "): target versus booked"
         ] }),
-        /* @__PURE__ */ jsx15("ul", { className: "grid gap-1 sm:grid-cols-2", children: data.cadence.monthly.filter(
+        /* @__PURE__ */ jsx16("ul", { className: "grid gap-1 sm:grid-cols-2", children: data.cadence.monthly.filter(
           (r) => mediaKind === "video" ? r.kind === "short" || r.kind === "video" : r.kind === "feed"
-        ).map((r) => /* @__PURE__ */ jsxs14(
+        ).map((r) => /* @__PURE__ */ jsxs15(
           "li",
           {
             className: `flex items-center justify-between rounded border px-2 py-1 text-[11px] ${ui.ink} ${r.over > 0 ? "border-amber-400 bg-amber-50" : r.gap > 0 ? "border-[var(--social-line,#e5e7eb)]" : "border-emerald-300"}`,
             children: [
-              /* @__PURE__ */ jsxs14("span", { children: [
+              /* @__PURE__ */ jsxs15("span", { children: [
                 label(r.channel),
                 " \xB7 ",
                 r.kind === "video" ? "long" : r.kind === "feed" ? "image" : "short"
               ] }),
-              /* @__PURE__ */ jsxs14("span", { className: r.gap > 0 || r.over > 0 ? "font-semibold" : ui.muted, children: [
+              /* @__PURE__ */ jsxs15("span", { className: r.gap > 0 || r.over > 0 ? "font-semibold" : ui.muted, children: [
                 r.booked,
                 "/",
                 r.target,
@@ -4003,10 +4223,10 @@ Check each draft and image on the Queue, then Approve.`;
           `month-${r.channel}-${r.kind}`
         )) })
       ] }) : null,
-      /* @__PURE__ */ jsxs14("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx15("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Media kind" }),
-        /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-2", role: "group", "aria-label": "Media kind", children: [
-          /* @__PURE__ */ jsx15(
+      /* @__PURE__ */ jsxs15("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx16("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Media kind" }),
+        /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap gap-2", role: "group", "aria-label": "Media kind", children: [
+          /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -4016,7 +4236,7 @@ Check each draft and image on the Queue, then Approve.`;
               children: "Image + text"
             }
           ),
-          /* @__PURE__ */ jsx15(
+          /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -4028,11 +4248,11 @@ Check each draft and image on the Queue, then Approve.`;
           )
         ] })
       ] }),
-      /* @__PURE__ */ jsxs14("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx15("p", { className: `text-xs font-semibold ${ui.ink}`, children: "All fillable channels" }),
-        /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ jsx15("button", { type: "button", className: ui.primary, disabled: busy || batchVideo, onClick: () => fillOpenSlots(), children: "Fill open slots" }),
-          /* @__PURE__ */ jsxs14(
+      /* @__PURE__ */ jsxs15("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx16("p", { className: `text-xs font-semibold ${ui.ink}`, children: "All fillable channels" }),
+        /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.primary, disabled: busy || batchVideo, onClick: () => fillOpenSlots(), children: "Fill open slots" }),
+          /* @__PURE__ */ jsxs15(
             "button",
             {
               type: "button",
@@ -4041,7 +4261,7 @@ Check each draft and image on the Queue, then Approve.`;
               onClick: () => sprintThisMonth(),
               children: [
                 "Sprint this month",
-                /* @__PURE__ */ jsx15(
+                /* @__PURE__ */ jsx16(
                   Hint,
                   {
                     text: "Fills the month in small batches. Keep this tab open.",
@@ -4051,8 +4271,8 @@ Check each draft and image on the Queue, then Approve.`;
               ]
             }
           ),
-          mediaKind === "video" && api.generateVideo ? /* @__PURE__ */ jsxs14(Fragment4, { children: [
-            /* @__PURE__ */ jsx15(
+          mediaKind === "video" && api.generateVideo ? /* @__PURE__ */ jsxs15(Fragment4, { children: [
+            /* @__PURE__ */ jsx16(
               "button",
               {
                 type: "button",
@@ -4063,15 +4283,15 @@ Check each draft and image on the Queue, then Approve.`;
                 children: batchVideo ? "Making videos\u2026" : "Make videos"
               }
             ),
-            /* @__PURE__ */ jsx15(Hint, { text: VIDEO_LENGTH_HINT, label: "Video length" })
+            /* @__PURE__ */ jsx16(Hint, { text: VIDEO_LENGTH_HINT, label: "Video length" })
           ] }) : null
         ] })
       ] }),
-      fillChannelsForKind.length ? /* @__PURE__ */ jsxs14("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
-        /* @__PURE__ */ jsx15("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Per connected account" }),
-        /* @__PURE__ */ jsx15("ul", { className: "space-y-2", children: fillChannelsForKind.map((c) => /* @__PURE__ */ jsxs14("li", { className: "flex flex-wrap items-center gap-2", children: [
-          /* @__PURE__ */ jsx15("span", { className: `min-w-[7rem] text-xs font-semibold ${ui.ink}`, children: c.label }),
-          /* @__PURE__ */ jsx15(
+      fillChannelsForKind.length ? /* @__PURE__ */ jsxs15("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
+        /* @__PURE__ */ jsx16("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Per connected account" }),
+        /* @__PURE__ */ jsx16("ul", { className: "space-y-2", children: fillChannelsForKind.map((c) => /* @__PURE__ */ jsxs15("li", { className: "flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsx16("span", { className: `min-w-[7rem] text-xs font-semibold ${ui.ink}`, children: c.label }),
+          /* @__PURE__ */ jsx16(
             "button",
             {
               type: "button",
@@ -4081,11 +4301,11 @@ Check each draft and image on the Queue, then Approve.`;
               children: "Fill open"
             }
           ),
-          !c.connected && c.byHand ? /* @__PURE__ */ jsx15("span", { className: `text-[11px] ${ui.muted}`, children: "Buffer" }) : null
+          !c.connected && c.byHand ? /* @__PURE__ */ jsx16("span", { className: `text-[11px] ${ui.muted}`, children: "Buffer" }) : null
         ] }, c.id)) })
-      ] }) : /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.muted}`, children: mediaKind === "video" ? "No video-capable accounts connected yet. Connect YouTube, TikTok, or Instagram, or switch to Image + text." : "No fillable channels yet." })
+      ] }) : /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: mediaKind === "video" ? "No video-capable accounts connected yet. Connect YouTube, TikTok, or Instagram, or switch to Image + text." : "No fillable channels yet." })
     ] }) : null,
-    /* @__PURE__ */ jsx15("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Queue view", children: views.map(([id, text]) => /* @__PURE__ */ jsxs14(
+    /* @__PURE__ */ jsx16("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Queue view", children: views.map(([id, text]) => /* @__PURE__ */ jsxs15(
       "button",
       {
         type: "button",
@@ -4105,12 +4325,12 @@ Check each draft and image on the Queue, then Approve.`;
       },
       id
     )) }),
-    truncated ? /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.muted}`, children: `Showing ${loadedCounts[view] || 0} of ${trueViewCount} ${view === "draft" ? "drafts" : view}. Open a newer session or raise the per-status desk limit to load the rest.` }) : null,
-    copyNote ? /* @__PURE__ */ jsx15("p", { className: "text-xs text-green-800", children: copyNote }) : null,
-    ((_l = state.data) == null ? void 0 : _l.gbpLocationNote) && view === "scheduled" ? /* @__PURE__ */ jsx15("p", { className: `whitespace-pre-line text-xs font-semibold ${ui.ink}`, children: `Google Business location: ${state.data.gbpLocationNote}` }) : null,
-    /* @__PURE__ */ jsx15(MediaMixReadout, { posts: allPosts }),
-    !posts.length ? /* @__PURE__ */ jsx15("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: EMPTY_VIEW[view] }) : null,
-    view === "scheduled" && openYoutube ? /* @__PURE__ */ jsx15("div", { id: `social-post-${openYoutube.id}`, className: "max-w-4xl", children: /* @__PURE__ */ jsx15(
+    truncated ? /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: `Showing ${loadedCounts[view] || 0} of ${trueViewCount} ${view === "draft" ? "drafts" : view}. Open a newer session or raise the per-status desk limit to load the rest.` }) : null,
+    copyNote ? /* @__PURE__ */ jsx16("p", { className: "text-xs text-green-800", children: copyNote }) : null,
+    ((_l = state.data) == null ? void 0 : _l.gbpLocationNote) && view === "scheduled" ? /* @__PURE__ */ jsx16("p", { className: `whitespace-pre-line text-xs font-semibold ${ui.ink}`, children: `Google Business location: ${state.data.gbpLocationNote}` }) : null,
+    /* @__PURE__ */ jsx16(MediaMixReadout, { posts: allPosts }),
+    !posts.length ? /* @__PURE__ */ jsx16("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: EMPTY_VIEW[view] }) : null,
+    view === "scheduled" && openYoutube ? /* @__PURE__ */ jsx16("div", { id: `social-post-${openYoutube.id}`, className: "max-w-4xl", children: /* @__PURE__ */ jsx16(
       YoutubeEditor,
       {
         post: openYoutube,
@@ -4119,16 +4339,16 @@ Check each draft and image on the Queue, then Approve.`;
         onClose: () => setYoutubeId(null)
       }
     ) }) : null,
-    view === "scheduled" && scheduledSummary && posts.length ? /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsxs14("div", { className: `${ui.card} flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-sm`, children: [
-        /* @__PURE__ */ jsxs14("span", { className: `font-semibold ${ui.ink}`, children: [
+    view === "scheduled" && scheduledSummary && posts.length ? /* @__PURE__ */ jsxs15("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsxs15("div", { className: `${ui.card} flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-sm`, children: [
+        /* @__PURE__ */ jsxs15("span", { className: `font-semibold ${ui.ink}`, children: [
           scheduledSummary.total,
           " Scheduled Post",
           scheduledSummary.total === 1 ? "" : "s"
         ] }),
-        scheduledSummary.byChannel.length ? /* @__PURE__ */ jsx15("span", { className: ui.muted, children: scheduledSummary.byChannel.map((c) => `${c.count} ${c.label}`).join(", ") }) : null
+        scheduledSummary.byChannel.length ? /* @__PURE__ */ jsx16("span", { className: ui.muted, children: scheduledSummary.byChannel.map((c) => `${c.count} ${c.label}`).join(", ") }) : null
       ] }),
-      /* @__PURE__ */ jsx15("div", { className: "overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white", children: posts.map((p) => /* @__PURE__ */ jsx15(
+      /* @__PURE__ */ jsx16("div", { className: "overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white", children: posts.map((p) => /* @__PURE__ */ jsx16(
         ScheduledPostRow,
         {
           post: p,
@@ -4145,28 +4365,28 @@ Check each draft and image on the Queue, then Approve.`;
         },
         p.id
       )) }),
-      /* @__PURE__ */ jsx15("p", { className: `text-xs ${ui.muted}`, children: "Click a row to inspect, edit, reschedule, or cancel." })
+      /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: "Click a row to inspect, edit, reschedule, or cancel." })
     ] }) : null,
-    dateGroups ? /* @__PURE__ */ jsx15("div", { className: "space-y-6", children: dateGroups.map((g) => {
+    dateGroups ? /* @__PURE__ */ jsx16("div", { className: "space-y-6", children: dateGroups.map((g) => {
       const anyByHand = g.posts.some((p) => {
         const c = channelOf(p.channel);
         return p.byHandPending || p.status === "scheduled" && (c == null ? void 0 : c.byHand) && !p.postedByHand;
       });
-      return /* @__PURE__ */ jsxs14("section", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsxs14("div", { className: "flex flex-wrap items-baseline gap-2 border-b border-[var(--social-line,#e5e7eb)] pb-1", children: [
-          /* @__PURE__ */ jsx15("h3", { className: `text-sm font-semibold ${ui.ink}`, children: g.label }),
-          /* @__PURE__ */ jsxs14("span", { className: `text-xs ${ui.muted}`, children: [
+      return /* @__PURE__ */ jsxs15("section", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap items-baseline gap-2 border-b border-[var(--social-line,#e5e7eb)] pb-1", children: [
+          /* @__PURE__ */ jsx16("h3", { className: `text-sm font-semibold ${ui.ink}`, children: g.label }),
+          /* @__PURE__ */ jsxs15("span", { className: `text-xs ${ui.muted}`, children: [
             g.posts.length,
             " channel",
             g.posts.length === 1 ? "" : "s"
           ] }),
-          anyByHand ? /* @__PURE__ */ jsx15("span", { className: `text-xs ${ui.muted}`, children: "Includes Buffer channels" }) : null
+          anyByHand ? /* @__PURE__ */ jsx16("span", { className: `text-xs ${ui.muted}`, children: "Includes Buffer channels" }) : null
         ] }),
-        /* @__PURE__ */ jsx15("ul", { className: "flex flex-wrap gap-3", children: g.posts.map((p) => renderPostCard(p)) })
+        /* @__PURE__ */ jsx16("ul", { className: "flex flex-wrap gap-3", children: g.posts.map((p) => renderPostCard(p)) })
       ] }, g.key);
     }) }) : null,
-    view !== "scheduled" && !dateGroups ? /* @__PURE__ */ jsx15("ul", { className: "space-y-3", children: posts.map((p) => renderPostCard(p)) }) : null,
-    /* @__PURE__ */ jsx15(
+    view !== "scheduled" && !dateGroups ? /* @__PURE__ */ jsx16("ul", { className: "space-y-3", children: posts.map((p) => renderPostCard(p)) }) : null,
+    /* @__PURE__ */ jsx16(
       PostInspectDrawer,
       {
         post: inspectPost,
@@ -4176,7 +4396,7 @@ Check each draft and image on the Queue, then Approve.`;
         onEditAll
       }
     ),
-    /* @__PURE__ */ jsx15(
+    /* @__PURE__ */ jsx16(
       GalleryPicker,
       {
         open: Boolean(galleryOpenFor),
@@ -4199,8 +4419,8 @@ Check each draft and image on the Queue, then Approve.`;
 }
 
 // src/write.tsx
-import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef6, useState as useState13 } from "react";
-import { jsx as jsx16, jsxs as jsxs15 } from "react/jsx-runtime";
+import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef6, useState as useState14 } from "react";
+import { jsx as jsx17, jsxs as jsxs16 } from "react/jsx-runtime";
 var VIDEO_FORMATS = /* @__PURE__ */ new Set(["short", "reel", "video"]);
 var NETWORK_LABEL = {
   linkedin: "LinkedIn",
@@ -4300,20 +4520,20 @@ function SocialWrite({
       }
     ];
   }, [data == null ? void 0 : data.channels]);
-  const [draft, setDraft] = useState13(
+  const [draft, setDraft] = useState14(
     () => {
       var _a2;
       return post ? fromPost(post, (_a2 = data == null ? void 0 : data.posts) != null ? _a2 : []) : blank(usable[0]);
     }
   );
-  const [topic, setTopic] = useState13("");
-  const [writing, setWriting] = useState13(false);
-  const [writingSecs, setWritingSecs] = useState13(0);
-  const [uploading, setUploading] = useState13(false);
-  const [dragOver, setDragOver] = useState13(false);
-  const [showUrlField, setShowUrlField] = useState13(false);
-  const [mismatch, setMismatch] = useState13(null);
-  const [conforming, setConforming] = useState13(false);
+  const [topic, setTopic] = useState14("");
+  const [writing, setWriting] = useState14(false);
+  const [writingSecs, setWritingSecs] = useState14(0);
+  const [uploading, setUploading] = useState14(false);
+  const [dragOver, setDragOver] = useState14(false);
+  const [showUrlField, setShowUrlField] = useState14(false);
+  const [mismatch, setMismatch] = useState14(null);
+  const [conforming, setConforming] = useState14(false);
   const fileRef = useRef6(null);
   useEffect6(() => {
     if (!writing) {
@@ -4344,14 +4564,14 @@ function SocialWrite({
     }));
   }, [data, post, draft.when, draft.channel, usable]);
   if (!data) {
-    return /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-3`, "aria-busy": "true", "aria-label": "Loading composer", children: [
-      /* @__PURE__ */ jsx16("p", { className: `text-sm ${ui.muted}`, children: "Loading the composer\u2026" }),
-      /* @__PURE__ */ jsx16("div", { className: "h-4 w-32 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
-      /* @__PURE__ */ jsx16("div", { className: "h-24 animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
-      /* @__PURE__ */ jsx16("div", { className: "h-9 w-40 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" })
+    return /* @__PURE__ */ jsxs16("div", { className: `${ui.card} max-w-2xl space-y-3`, "aria-busy": "true", "aria-label": "Loading composer", children: [
+      /* @__PURE__ */ jsx17("p", { className: `text-sm ${ui.muted}`, children: "Loading the composer\u2026" }),
+      /* @__PURE__ */ jsx17("div", { className: "h-4 w-32 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
+      /* @__PURE__ */ jsx17("div", { className: "h-24 animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
+      /* @__PURE__ */ jsx17("div", { className: "h-9 w-40 animate-pulse rounded-lg bg-[var(--social-line,#e5e7eb)]" })
     ] });
   }
-  if (!usable.length) return /* @__PURE__ */ jsx16("div", { className: `${ui.card} text-sm ${ui.muted}`, children: "No channels are available yet." });
+  if (!usable.length) return /* @__PURE__ */ jsx17("div", { className: `${ui.card} text-sm ${ui.muted}`, children: "No channels are available yet." });
   const channel = (_a = usable.find((c) => c.id === draft.channel)) != null ? _a : usable[0];
   const set = (k, v) => setDraft((d) => __spreadProps(__spreadValues({}, d), { [k]: v }));
   const imageUrls = draft.images.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -4499,21 +4719,21 @@ function SocialWrite({
       setWriting(false);
     }
   }
-  return /* @__PURE__ */ jsxs15("div", { className: "space-y-4", children: [
-    data.brandKit ? /* @__PURE__ */ jsxs15("p", { className: `text-xs ${ui.muted}`, children: [
+  return /* @__PURE__ */ jsxs16("div", { className: "space-y-4", children: [
+    data.brandKit ? /* @__PURE__ */ jsxs16("p", { className: `text-xs ${ui.muted}`, children: [
       `Brand kit: ${data.brandKit.brandName}${data.brandKit.title ? ` (${data.brandKit.title})` : ""}.`,
-      /* @__PURE__ */ jsx16(Hint, { text: "Copy, colors, and calls to action come from this approved kit.", label: "Brand kit" })
-    ] }) : /* @__PURE__ */ jsxs15("p", { className: `text-xs ${ui.muted}`, children: [
+      /* @__PURE__ */ jsx17(Hint, { text: "Copy, colors, and calls to action come from this approved kit.", label: "Brand kit" })
+    ] }) : /* @__PURE__ */ jsxs16("p", { className: `text-xs ${ui.muted}`, children: [
       "No approved brand kit yet.",
       " ",
-      /* @__PURE__ */ jsx16("a", { href: "/staff/brand", className: "font-semibold underline", children: "Approve one in Brand kit" }),
+      /* @__PURE__ */ jsx17("a", { href: "/staff/brand", className: "font-semibold underline", children: "Approve one in Brand kit" }),
       " ",
       "before writing with AI."
     ] }),
-    api.aiWrite ? /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-2`, children: [
-      /* @__PURE__ */ jsxs15("p", { className: "text-sm font-semibold", children: [
+    api.aiWrite ? /* @__PURE__ */ jsxs16("div", { className: `${ui.card} max-w-2xl space-y-2`, children: [
+      /* @__PURE__ */ jsxs16("p", { className: "text-sm font-semibold", children: [
         "Write post and image",
-        /* @__PURE__ */ jsx16(
+        /* @__PURE__ */ jsx17(
           Hint,
           {
             text: "Writes the hook, body, call to action, image, and hashtags from the approved brand kit.\nThe link goes to the best matching page on the brand site.",
@@ -4521,7 +4741,7 @@ function SocialWrite({
           }
         )
       ] }),
-      /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsx17(
         "textarea",
         {
           className: `${ui.input} min-h-16`,
@@ -4532,15 +4752,15 @@ function SocialWrite({
         }
       ),
       directionSlot != null ? directionSlot : null,
-      /* @__PURE__ */ jsx16("button", { type: "button", className: ui.primary, disabled: writing || busy || !topic.trim(), onClick: () => void aiWrite(), children: writing ? `Writing post and image\u2026 ${writingSecs}s` : "Write post and image" }),
-      !writing && !topic.trim() ? /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: "Add a topic above, then write the post and its image from the brand kit." }) : null
+      /* @__PURE__ */ jsx17("button", { type: "button", className: ui.primary, disabled: writing || busy || !topic.trim(), onClick: () => void aiWrite(), children: writing ? `Writing post and image\u2026 ${writingSecs}s` : "Write post and image" }),
+      !writing && !topic.trim() ? /* @__PURE__ */ jsx17("p", { className: `text-xs ${ui.muted}`, children: "Add a topic above, then write the post and its image from the brand kit." }) : null
     ] }) : null,
-    /* @__PURE__ */ jsxs15("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
-      /* @__PURE__ */ jsx16("p", { className: "text-sm font-semibold", children: draft.id ? "Edit draft" : "New post" }),
-      /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-2 gap-2", children: [
-        /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx16("span", { children: "Channel" }),
-          /* @__PURE__ */ jsx16(
+    /* @__PURE__ */ jsxs16("div", { className: `${ui.card} max-w-2xl space-y-3`, children: [
+      /* @__PURE__ */ jsx17("p", { className: "text-sm font-semibold", children: draft.id ? "Edit draft" : "New post" }),
+      /* @__PURE__ */ jsxs16("div", { className: "grid grid-cols-2 gap-2", children: [
+        /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx17("span", { children: "Channel" }),
+          /* @__PURE__ */ jsx17(
             "select",
             {
               className: ui.input,
@@ -4560,41 +4780,41 @@ function SocialWrite({
                   })
                 }));
               },
-              children: usable.map((c) => /* @__PURE__ */ jsxs15("option", { value: c.id, children: [
+              children: usable.map((c) => /* @__PURE__ */ jsxs16("option", { value: c.id, children: [
                 c.label,
                 c.byHand ? " (Buffer)" : c.connected ? "" : " (not connected)"
               ] }, c.id))
             }
           )
         ] }),
-        /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx16("span", { children: "Format" }),
-          /* @__PURE__ */ jsx16("select", { className: ui.input, value: draft.format, onChange: (e) => set("format", e.target.value), children: channel.formats.map((f) => {
+        /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx17("span", { children: "Format" }),
+          /* @__PURE__ */ jsx17("select", { className: ui.input, value: draft.format, onChange: (e) => set("format", e.target.value), children: channel.formats.map((f) => {
             var _a2;
-            return /* @__PURE__ */ jsx16("option", { value: f, children: (_a2 = FORMAT_LABEL[f]) != null ? _a2 : f }, f);
+            return /* @__PURE__ */ jsx17("option", { value: f, children: (_a2 = FORMAT_LABEL[f]) != null ? _a2 : f }, f);
           }) })
         ] })
       ] }),
-      channel.needsTitle ? /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx16("span", { children: "Title" }),
-        /* @__PURE__ */ jsx16("input", { className: ui.input, maxLength: 100, value: draft.title, onChange: (e) => set("title", e.target.value) })
+      channel.needsTitle ? /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx17("span", { children: "Title" }),
+        /* @__PURE__ */ jsx17("input", { className: ui.input, maxLength: 100, value: draft.title, onChange: (e) => set("title", e.target.value) })
       ] }) : null,
-      /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx16("span", { children: "Post text" }),
-        /* @__PURE__ */ jsx16("textarea", { className: `${ui.input} min-h-40`, value: draft.caption, onChange: (e) => set("caption", e.target.value) }),
-        channel.captionMax ? /* @__PURE__ */ jsxs15("span", { className: `text-[11px] ${ui.muted}`, children: [
+      /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx17("span", { children: "Post text" }),
+        /* @__PURE__ */ jsx17("textarea", { className: `${ui.input} min-h-40`, value: draft.caption, onChange: (e) => set("caption", e.target.value) }),
+        channel.captionMax ? /* @__PURE__ */ jsxs16("span", { className: `text-[11px] ${ui.muted}`, children: [
           draft.caption.length,
           " of ",
           channel.captionMax,
           " characters"
         ] }) : null
       ] }),
-      networkIds.length ? /* @__PURE__ */ jsxs15("div", { className: "space-y-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-3", children: [
-        /* @__PURE__ */ jsx16("p", { className: "text-sm font-semibold", children: "Platform caption variants" }),
-        /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: "Optional. Leave blank to use the shared post text on that network." }),
-        networkIds.map((n) => /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx16("span", { children: networkLabel(n) }),
-          /* @__PURE__ */ jsx16(
+      networkIds.length ? /* @__PURE__ */ jsxs16("div", { className: "space-y-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-3", children: [
+        /* @__PURE__ */ jsx17("p", { className: "text-sm font-semibold", children: "Platform caption variants" }),
+        /* @__PURE__ */ jsx17("p", { className: `text-xs ${ui.muted}`, children: "Optional. Leave blank to use the shared post text on that network." }),
+        networkIds.map((n) => /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx17("span", { children: networkLabel(n) }),
+          /* @__PURE__ */ jsx17(
             "textarea",
             {
               className: `${ui.input} min-h-20`,
@@ -4605,13 +4825,13 @@ function SocialWrite({
           )
         ] }, n))
       ] }) : null,
-      usage && usage.cap > 0 ? /* @__PURE__ */ jsxs15("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
+      usage && usage.cap > 0 ? /* @__PURE__ */ jsxs16("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
         usage.used,
         " of ",
         usage.cap,
         " posts used this month"
       ] }) : null,
-      mediaSpec ? /* @__PURE__ */ jsx16(
+      mediaSpec ? /* @__PURE__ */ jsx17(
         PublishPreview,
         {
           spec: mediaSpec,
@@ -4622,9 +4842,9 @@ function SocialWrite({
           conformBusy: conforming
         }
       ) : null,
-      /* @__PURE__ */ jsxs15("div", { className: "grid gap-3 sm:grid-cols-2", children: [
-        previewKinds.includes("linkedin") ? /* @__PURE__ */ jsx16(NativePreview, { label: "LinkedIn desktop", body: variants.linkedin || draft.caption, aspect: "wide", image: imageUrls[0] }) : null,
-        previewKinds.includes("facebook") ? /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsxs16("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+        previewKinds.includes("linkedin") ? /* @__PURE__ */ jsx17(NativePreview, { label: "LinkedIn desktop", body: variants.linkedin || draft.caption, aspect: "wide", image: imageUrls[0] }) : null,
+        previewKinds.includes("facebook") ? /* @__PURE__ */ jsx17(
           NativePreview,
           {
             label: "Facebook mobile",
@@ -4633,7 +4853,7 @@ function SocialWrite({
             image: imageUrls[0]
           }
         ) : null,
-        previewKinds.includes("instagram") ? /* @__PURE__ */ jsx16(
+        previewKinds.includes("instagram") ? /* @__PURE__ */ jsx17(
           NativePreview,
           {
             label: "Instagram square",
@@ -4642,7 +4862,7 @@ function SocialWrite({
             image: imageUrls[0]
           }
         ) : null,
-        previewKinds.includes("youtube") ? /* @__PURE__ */ jsx16(
+        previewKinds.includes("youtube") ? /* @__PURE__ */ jsx17(
           NativePreview,
           {
             label: "YouTube Shorts",
@@ -4651,7 +4871,7 @@ function SocialWrite({
             image: imageUrls[0]
           }
         ) : null,
-        previewKinds.includes("generic") ? /* @__PURE__ */ jsx16(
+        previewKinds.includes("generic") ? /* @__PURE__ */ jsx17(
           NativePreview,
           {
             label: `${channel.label} preview`,
@@ -4661,8 +4881,8 @@ function SocialWrite({
           }
         ) : null
       ] }),
-      /* @__PURE__ */ jsxs15("label", { className: "flex items-center gap-2 text-sm", children: [
-        /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsxs16("label", { className: "flex items-center gap-2 text-sm", children: [
+        /* @__PURE__ */ jsx17(
           "input",
           {
             type: "checkbox",
@@ -4672,13 +4892,13 @@ function SocialWrite({
             }))
           }
         ),
-        /* @__PURE__ */ jsx16("span", { children: "Needs admin approval before scheduling" })
+        /* @__PURE__ */ jsx17("span", { children: "Needs admin approval before scheduling" })
       ] }),
-      /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx16("span", { children: "Link" }),
-        /* @__PURE__ */ jsxs15("div", { className: "flex gap-2", children: [
-          /* @__PURE__ */ jsx16("input", { className: ui.input, value: draft.linkUrl, onChange: (e) => set("linkUrl", e.target.value), placeholder: "https://" }),
-          api.withUtm ? /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx17("span", { children: "Link" }),
+        /* @__PURE__ */ jsxs16("div", { className: "flex gap-2", children: [
+          /* @__PURE__ */ jsx17("input", { className: ui.input, value: draft.linkUrl, onChange: (e) => set("linkUrl", e.target.value), placeholder: "https://" }),
+          api.withUtm ? /* @__PURE__ */ jsx17(
             "button",
             {
               type: "button",
@@ -4693,9 +4913,9 @@ function SocialWrite({
           ) : null
         ] })
       ] }),
-      /* @__PURE__ */ jsxs15("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx16("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Image" }),
-        canUpload ? /* @__PURE__ */ jsxs15(
+      /* @__PURE__ */ jsxs16("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx17("p", { className: `text-xs font-semibold ${ui.ink}`, children: "Image" }),
+        canUpload ? /* @__PURE__ */ jsxs16(
           "div",
           {
             className: `rounded-lg border border-dashed p-3 ${dragOver ? "border-[var(--social-accent)] bg-[var(--social-soft,#f8fafc)]" : "border-[var(--social-line,#e5e7eb)]"}`,
@@ -4711,7 +4931,7 @@ function SocialWrite({
               void attachFile((_a2 = e.dataTransfer.files) == null ? void 0 : _a2[0]);
             },
             children: [
-              /* @__PURE__ */ jsx16(
+              /* @__PURE__ */ jsx17(
                 "input",
                 {
                   ref: fileRef,
@@ -4725,8 +4945,8 @@ function SocialWrite({
                   }
                 }
               ),
-              /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap items-center gap-2", children: [
-                /* @__PURE__ */ jsx16(
+              /* @__PURE__ */ jsxs16("div", { className: "flex flex-wrap items-center gap-2", children: [
+                /* @__PURE__ */ jsx17(
                   "button",
                   {
                     type: "button",
@@ -4739,10 +4959,10 @@ function SocialWrite({
                     children: uploading ? "Uploading\u2026" : "Add image"
                   }
                 ),
-                /* @__PURE__ */ jsx16("span", { className: `text-[11px] ${ui.muted}`, children: "Or drop a PNG or JPEG here" })
+                /* @__PURE__ */ jsx17("span", { className: `text-[11px] ${ui.muted}`, children: "Or drop a PNG or JPEG here" })
               ] }),
-              imageUrls[0] ? /* @__PURE__ */ jsxs15("div", { className: "mt-3 flex flex-wrap items-start gap-3", children: [
-                /* @__PURE__ */ jsx16(
+              imageUrls[0] ? /* @__PURE__ */ jsxs16("div", { className: "mt-3 flex flex-wrap items-start gap-3", children: [
+                /* @__PURE__ */ jsx17(
                   "img",
                   {
                     src: imageUrls[0],
@@ -4750,7 +4970,7 @@ function SocialWrite({
                     className: "h-28 w-28 rounded-md border border-[var(--social-line,#e5e7eb)] object-cover"
                   }
                 ),
-                /* @__PURE__ */ jsx16(
+                /* @__PURE__ */ jsx17(
                   "button",
                   {
                     type: "button",
@@ -4772,10 +4992,10 @@ function SocialWrite({
               ] }) : null
             ]
           }
-        ) : /* @__PURE__ */ jsx16("p", { className: `text-xs ${ui.muted}`, children: "Image upload is not connected for this workspace yet. Paste Image URLs below." }),
-        mismatch ? /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900", children: [
-          /* @__PURE__ */ jsx16("span", { className: "basis-full", children: mismatch.message }),
-          ["crop", "pad"].map((mode) => /* @__PURE__ */ jsx16(
+        ) : /* @__PURE__ */ jsx17("p", { className: `text-xs ${ui.muted}`, children: "Image upload is not connected for this workspace yet. Paste Image URLs below." }),
+        mismatch ? /* @__PURE__ */ jsxs16("div", { className: "flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900", children: [
+          /* @__PURE__ */ jsx17("span", { className: "basis-full", children: mismatch.message }),
+          ["crop", "pad"].map((mode) => /* @__PURE__ */ jsx17(
             "button",
             {
               type: "button",
@@ -4786,9 +5006,9 @@ function SocialWrite({
             },
             mode
           )),
-          /* @__PURE__ */ jsx16("button", { type: "button", className: ui.secondary, onClick: () => setMismatch(null), children: "Dismiss" })
+          /* @__PURE__ */ jsx17("button", { type: "button", className: ui.secondary, onClick: () => setMismatch(null), children: "Dismiss" })
         ] }) : null,
-        api.findImage && mediaKind === "image" ? /* @__PURE__ */ jsx16(
+        api.findImage && mediaKind === "image" ? /* @__PURE__ */ jsx17(
           FindImage,
           {
             api: api.findImage,
@@ -4802,7 +5022,7 @@ function SocialWrite({
             }
           }
         ) : null,
-        api.addCaption && mediaKind === "image" && imageUrls[0] ? /* @__PURE__ */ jsx16(
+        api.addCaption && mediaKind === "image" && imageUrls[0] ? /* @__PURE__ */ jsx17(
           AddCaption,
           {
             addCaption: api.addCaption,
@@ -4825,19 +5045,19 @@ function SocialWrite({
             onError: (m) => state.setMsg(m, "warn")
           }
         ) : null,
-        credit ? /* @__PURE__ */ jsxs15("div", { className: `space-y-1 text-xs ${ui.muted}`, children: [
-          /* @__PURE__ */ jsxs15("p", { children: [
+        credit ? /* @__PURE__ */ jsxs16("div", { className: `space-y-1 text-xs ${ui.muted}`, children: [
+          /* @__PURE__ */ jsxs16("p", { children: [
             "Photo:",
             " ",
-            /* @__PURE__ */ jsx16("a", { className: "underline", href: credit.profileUrl || credit.photoUrl, target: "_blank", rel: "noreferrer", children: credit.photographer }),
+            /* @__PURE__ */ jsx17("a", { className: "underline", href: credit.profileUrl || credit.photoUrl, target: "_blank", rel: "noreferrer", children: credit.photographer }),
             " ",
             "on",
             " ",
-            /* @__PURE__ */ jsx16("a", { className: "underline", href: credit.photoUrl, target: "_blank", rel: "noreferrer", children: "Unsplash" }),
+            /* @__PURE__ */ jsx17("a", { className: "underline", href: credit.photoUrl, target: "_blank", rel: "noreferrer", children: "Unsplash" }),
             ". Saved with the post."
           ] }),
-          /* @__PURE__ */ jsxs15("label", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsx16(
+          /* @__PURE__ */ jsxs16("label", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsx17(
               "input",
               {
                 type: "checkbox",
@@ -4848,10 +5068,10 @@ function SocialWrite({
                 }))
               }
             ),
-            /* @__PURE__ */ jsx16("span", { children: "Add photo credit to the caption" })
+            /* @__PURE__ */ jsx17("span", { children: "Add photo credit to the caption" })
           ] })
         ] }) : null,
-        /* @__PURE__ */ jsx16(
+        /* @__PURE__ */ jsx17(
           "button",
           {
             type: "button",
@@ -4860,9 +5080,9 @@ function SocialWrite({
             children: showUrlField ? "Hide Image URLs" : "Image URLs (optional)"
           }
         ),
-        showUrlField || !canUpload ? /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx16("span", { children: "Image URLs, one per line" }),
-          /* @__PURE__ */ jsx16(
+        showUrlField || !canUpload ? /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx17("span", { children: "Image URLs, one per line" }),
+          /* @__PURE__ */ jsx17(
             "textarea",
             {
               className: `${ui.input} min-h-16`,
@@ -4872,13 +5092,13 @@ function SocialWrite({
           )
         ] }) : null
       ] }),
-      /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx16("span", { children: "Video URL" }),
-        /* @__PURE__ */ jsx16("input", { className: ui.input, value: draft.videoUrl, onChange: (e) => set("videoUrl", e.target.value), placeholder: "https://" }),
-        channel.id === "youtube" || channel.id.includes("youtube") ? /* @__PURE__ */ jsx16("span", { className: `text-[11px] ${ui.muted}`, children: "Paste a public video link, then approve to post to YouTube." }) : null
+      /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx17("span", { children: "Video URL" }),
+        /* @__PURE__ */ jsx17("input", { className: ui.input, value: draft.videoUrl, onChange: (e) => set("videoUrl", e.target.value), placeholder: "https://" }),
+        channel.id === "youtube" || channel.id.includes("youtube") ? /* @__PURE__ */ jsx17("span", { className: `text-[11px] ${ui.muted}`, children: "Paste a public video link, then approve to post to YouTube." }) : null
       ] }),
-      /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-2 gap-2", children: [
-        /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsxs16("div", { className: "grid grid-cols-2 gap-2", children: [
+        /* @__PURE__ */ jsx17(
           CadenceSlotPicker,
           {
             value: draft.when,
@@ -4889,10 +5109,10 @@ function SocialWrite({
             format: draft.format
           }
         ),
-        channel.supportsPrivate ? /* @__PURE__ */ jsxs15("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsxs15("span", { children: [
+        channel.supportsPrivate ? /* @__PURE__ */ jsxs16("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsxs16("span", { children: [
             "Visibility",
-            /* @__PURE__ */ jsx16(
+            /* @__PURE__ */ jsx17(
               Hint,
               {
                 text: "Private test posts only to people who can already see unpublished content on that network (for example LinkedIn test visibility).\\nUse Public for the normal customer audience.",
@@ -4900,24 +5120,24 @@ function SocialWrite({
               }
             )
           ] }),
-          /* @__PURE__ */ jsxs15(
+          /* @__PURE__ */ jsxs16(
             "select",
             {
               className: ui.input,
               value: draft.visibility,
               onChange: (e) => set("visibility", e.target.value === "private" ? "private" : "public"),
               children: [
-                /* @__PURE__ */ jsx16("option", { value: "public", children: "Public" }),
-                /* @__PURE__ */ jsx16("option", { value: "private", children: "Private test" })
+                /* @__PURE__ */ jsx17("option", { value: "public", children: "Public" }),
+                /* @__PURE__ */ jsx17("option", { value: "private", children: "Private test" })
               ]
             }
           )
         ] }) : null
       ] }),
-      /* @__PURE__ */ jsx16(PostVisual, { imageUrls, ai: draft.ai }),
-      /* @__PURE__ */ jsxs15("div", { className: "flex flex-wrap gap-2", children: [
-        /* @__PURE__ */ jsx16("button", { type: "button", className: ui.primary, disabled: busy || !ready, onClick: () => void save(), children: "Save draft" }),
-        draft.id || draft.caption ? /* @__PURE__ */ jsx16(
+      /* @__PURE__ */ jsx17(PostVisual, { imageUrls, ai: draft.ai }),
+      /* @__PURE__ */ jsxs16("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsx17("button", { type: "button", className: ui.primary, disabled: busy || !ready, onClick: () => void save(), children: "Save draft" }),
+        draft.id || draft.caption ? /* @__PURE__ */ jsx17(
           "button",
           {
             type: "button",
@@ -4946,21 +5166,21 @@ function NativePreview({
   image
 }) {
   const frame = aspect === "wide" ? "aspect-[16/9]" : aspect === "phone" ? "aspect-[9/16] max-w-[180px]" : aspect === "shorts" ? "aspect-[9/16] max-w-[160px]" : "aspect-square";
-  return /* @__PURE__ */ jsxs15("div", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] bg-[var(--social-soft,#f8fafc)] p-2", children: [
-    /* @__PURE__ */ jsx16("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${ui.muted}`, children: label }),
-    /* @__PURE__ */ jsxs15("div", { className: `${frame} overflow-hidden rounded-md bg-white`, children: [
+  return /* @__PURE__ */ jsxs16("div", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] bg-[var(--social-soft,#f8fafc)] p-2", children: [
+    /* @__PURE__ */ jsx17("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${ui.muted}`, children: label }),
+    /* @__PURE__ */ jsxs16("div", { className: `${frame} overflow-hidden rounded-md bg-white`, children: [
       image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        /* @__PURE__ */ jsx16("img", { src: image, alt: "", className: "h-1/2 w-full object-cover" })
-      ) : /* @__PURE__ */ jsx16("div", { className: "flex h-1/2 items-center justify-center bg-slate-100 text-[10px] text-slate-400", children: "Media" }),
-      /* @__PURE__ */ jsx16("p", { className: "line-clamp-4 p-2 text-[11px] text-[var(--social-ink,#0f172a)] whitespace-pre-wrap", children: body.trim() || "Post text preview" })
+        /* @__PURE__ */ jsx17("img", { src: image, alt: "", className: "h-1/2 w-full object-cover" })
+      ) : /* @__PURE__ */ jsx17("div", { className: "flex h-1/2 items-center justify-center bg-slate-100 text-[10px] text-slate-400", children: "Media" }),
+      /* @__PURE__ */ jsx17("p", { className: "line-clamp-4 p-2 text-[11px] text-[var(--social-ink,#0f172a)] whitespace-pre-wrap", children: body.trim() || "Post text preview" })
     ] })
   ] });
 }
 
 // src/calendar.tsx
-import { useMemo as useMemo6, useState as useState14 } from "react";
-import { jsx as jsx17, jsxs as jsxs16 } from "react/jsx-runtime";
+import { useMemo as useMemo6, useState as useState15 } from "react";
+import { jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
 var WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function addDays(d, n) {
   const out = new Date(d);
@@ -5004,9 +5224,9 @@ function SocialCalendar({
 }) {
   var _a, _b;
   const { data } = state;
-  const [mode, setMode] = useState14("month");
-  const [cursor, setCursor] = useState14(() => startOfLocalDay(/* @__PURE__ */ new Date()));
-  const [inspectId, setInspectId] = useState14(null);
+  const [mode, setMode] = useState15("month");
+  const [cursor, setCursor] = useState15(() => startOfLocalDay(/* @__PURE__ */ new Date()));
+  const [inspectId, setInspectId] = useState15(null);
   const calendarPosts = useMemo6(() => {
     if (!data) return [];
     return data.posts.filter((p) => {
@@ -5025,17 +5245,17 @@ function SocialCalendar({
       setCursor(addDays(cursor, dir * 7));
     }
   }
-  if (!data) return /* @__PURE__ */ jsx17("p", { className: `text-sm ${ui.muted}`, children: "Loading the calendar\u2026" });
-  return /* @__PURE__ */ jsxs16("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs16("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-      /* @__PURE__ */ jsxs16("div", { className: "flex flex-wrap items-center gap-2", children: [
-        /* @__PURE__ */ jsx17("button", { type: "button", className: ui.secondary, onClick: () => shift(-1), "aria-label": "Previous", children: "Prev" }),
-        /* @__PURE__ */ jsx17("button", { type: "button", className: ui.secondary, onClick: () => setCursor(startOfLocalDay(/* @__PURE__ */ new Date())), children: "Today" }),
-        /* @__PURE__ */ jsx17("button", { type: "button", className: ui.secondary, onClick: () => shift(1), "aria-label": "Next", children: "Next" }),
-        /* @__PURE__ */ jsx17("h2", { className: `text-sm font-semibold ${ui.ink}`, children: mode === "month" ? monthLabel(cursor) : weekLabel(startOfWeekMonday(cursor)) })
+  if (!data) return /* @__PURE__ */ jsx18("p", { className: `text-sm ${ui.muted}`, children: "Loading the calendar\u2026" });
+  return /* @__PURE__ */ jsxs17("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs17("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+      /* @__PURE__ */ jsxs17("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsx18("button", { type: "button", className: ui.secondary, onClick: () => shift(-1), "aria-label": "Previous", children: "Prev" }),
+        /* @__PURE__ */ jsx18("button", { type: "button", className: ui.secondary, onClick: () => setCursor(startOfLocalDay(/* @__PURE__ */ new Date())), children: "Today" }),
+        /* @__PURE__ */ jsx18("button", { type: "button", className: ui.secondary, onClick: () => shift(1), "aria-label": "Next", children: "Next" }),
+        /* @__PURE__ */ jsx18("h2", { className: `text-sm font-semibold ${ui.ink}`, children: mode === "month" ? monthLabel(cursor) : weekLabel(startOfWeekMonday(cursor)) })
       ] }),
-      /* @__PURE__ */ jsxs16("div", { className: "flex gap-1", role: "group", "aria-label": "Calendar range", children: [
-        /* @__PURE__ */ jsx17(
+      /* @__PURE__ */ jsxs17("div", { className: "flex gap-1", role: "group", "aria-label": "Calendar range", children: [
+        /* @__PURE__ */ jsx18(
           "button",
           {
             type: "button",
@@ -5045,7 +5265,7 @@ function SocialCalendar({
             children: "Month"
           }
         ),
-        /* @__PURE__ */ jsx17(
+        /* @__PURE__ */ jsx18(
           "button",
           {
             type: "button",
@@ -5057,9 +5277,9 @@ function SocialCalendar({
         )
       ] })
     ] }),
-    /* @__PURE__ */ jsxs16("p", { className: `text-xs ${ui.muted}`, children: [
+    /* @__PURE__ */ jsxs17("p", { className: `text-xs ${ui.muted}`, children: [
       "Click a post to inspect, edit, reschedule, or cancel.",
-      /* @__PURE__ */ jsx17(
+      /* @__PURE__ */ jsx18(
         Hint,
         {
           text: [
@@ -5073,12 +5293,12 @@ function SocialCalendar({
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs16(
+    /* @__PURE__ */ jsxs17(
       "div",
       {
         className: `grid gap-px overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[var(--social-line,#e5e7eb)] ${mode === "month" ? "grid-cols-7" : "grid-cols-7"}`,
         children: [
-          WEEKDAYS.map((d) => /* @__PURE__ */ jsx17(
+          WEEKDAYS.map((d) => /* @__PURE__ */ jsx18(
             "div",
             {
               className: "bg-[var(--social-soft,#f3f4f6)] px-2 py-1 text-center text-[11px] font-semibold text-[var(--social-muted,#5a6070)]",
@@ -5092,20 +5312,20 @@ function SocialCalendar({
             const muted = mode === "month" && !inMonth(day);
             const cadenceDay = SOCIAL_POSTING_WEEKDAYS.includes(isoWeekday(day));
             const openHint = cadenceDay && dayPosts.length === 0 && day.getTime() >= startOfLocalDay(/* @__PURE__ */ new Date()).getTime();
-            return /* @__PURE__ */ jsxs16(
+            return /* @__PURE__ */ jsxs17(
               "div",
               {
                 className: `min-h-[7rem] bg-white p-1.5 ${muted ? "opacity-45" : ""} ${key === todayKey ? "ring-1 ring-inset ring-[var(--social-accent,#0f172a)]" : ""} ${cadenceDay && !muted ? "bg-[var(--social-soft,#f8fafc)]" : ""}`,
                 children: [
-                  /* @__PURE__ */ jsxs16("p", { className: `mb-1 text-[11px] font-semibold ${ui.ink}`, children: [
+                  /* @__PURE__ */ jsxs17("p", { className: `mb-1 text-[11px] font-semibold ${ui.ink}`, children: [
                     day.getDate(),
-                    cadenceDay ? /* @__PURE__ */ jsx17("span", { className: `ml-1 font-normal ${ui.muted}`, children: "cadence" }) : null
+                    cadenceDay ? /* @__PURE__ */ jsx18("span", { className: `ml-1 font-normal ${ui.muted}`, children: "cadence" }) : null
                   ] }),
-                  /* @__PURE__ */ jsxs16("ul", { className: "space-y-1", children: [
+                  /* @__PURE__ */ jsxs17("ul", { className: "space-y-1", children: [
                     dayPosts.map((p) => {
                       var _a2;
                       const time = formatChipTime(postCalendarIso(p));
-                      return /* @__PURE__ */ jsx17("li", { children: /* @__PURE__ */ jsxs16(
+                      return /* @__PURE__ */ jsx18("li", { children: /* @__PURE__ */ jsxs17(
                         "button",
                         {
                           type: "button",
@@ -5113,9 +5333,9 @@ function SocialCalendar({
                           className: `flex w-full items-center gap-1 rounded border px-1 py-0.5 text-left text-[10px] font-semibold leading-tight ${channelChipClass(p.channel)}`,
                           title: `${channelAbbrev(p.channel)} ${time} \xB7 ${p.status}`,
                           children: [
-                            /* @__PURE__ */ jsx17("span", { className: "shrink-0", children: channelAbbrev(p.channel) }),
-                            time ? /* @__PURE__ */ jsx17("span", { className: "truncate opacity-90", children: time }) : null,
-                            /* @__PURE__ */ jsx17(
+                            /* @__PURE__ */ jsx18("span", { className: "shrink-0", children: channelAbbrev(p.channel) }),
+                            time ? /* @__PURE__ */ jsx18("span", { className: "truncate opacity-90", children: time }) : null,
+                            /* @__PURE__ */ jsx18(
                               "span",
                               {
                                 className: `ml-auto shrink-0 rounded px-1 text-[9px] font-semibold ${(_a2 = STATUS_STYLE[p.status]) != null ? _a2 : ""}`,
@@ -5126,7 +5346,7 @@ function SocialCalendar({
                         }
                       ) }, p.id);
                     }),
-                    openHint ? /* @__PURE__ */ jsx17("li", { className: `text-[10px] ${ui.muted}`, children: "open slot" }) : null
+                    openHint ? /* @__PURE__ */ jsx18("li", { className: `text-[10px] ${ui.muted}`, children: "open slot" }) : null
                   ] })
                 ]
               },
@@ -5136,8 +5356,8 @@ function SocialCalendar({
         ]
       }
     ),
-    !calendarPosts.length ? /* @__PURE__ */ jsx17("p", { className: `text-sm ${ui.muted}`, children: "Nothing on the calendar yet. Fill from the brand kit on Queue, or Write a post." }) : null,
-    /* @__PURE__ */ jsx17(
+    !calendarPosts.length ? /* @__PURE__ */ jsx18("p", { className: `text-sm ${ui.muted}`, children: "Nothing on the calendar yet. Fill from the brand kit on Queue, or Write a post." }) : null,
+    /* @__PURE__ */ jsx18(
       PostInspectDrawer,
       {
         post: inspect,
@@ -5151,13 +5371,13 @@ function SocialCalendar({
 }
 
 // src/desk.tsx
-import { useEffect as useEffect11, useState as useState19 } from "react";
+import { useEffect as useEffect11, useState as useState20 } from "react";
 
 // src/accounts.tsx
-import { useCallback as useCallback2, useEffect as useEffect8, useState as useState16 } from "react";
+import { useCallback as useCallback2, useEffect as useEffect8, useState as useState17 } from "react";
 
 // src/buffer-panel.tsx
-import { useEffect as useEffect7, useMemo as useMemo7, useState as useState15 } from "react";
+import { useEffect as useEffect7, useMemo as useMemo7, useState as useState16 } from "react";
 
 // src/buffer-logins.ts
 var BUFFER_LOGIN_PLANS = [
@@ -5302,19 +5522,19 @@ function bufferLoginKeyPhrase(login) {
 }
 
 // src/buffer-panel.tsx
-import { Fragment as Fragment5, jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
 function BufferConnectionPanel({
   api,
   busy,
   map,
   onMapChange
 }) {
-  const [owner, setOwner] = useState15("businessrocket");
-  const [organizationId, setOrganizationId] = useState15("");
-  const [channelIds, setChannelIds] = useState15("");
-  const [apiKey, setApiKey] = useState15("");
-  const [note, setNote] = useState15("");
-  const [isError, setIsError] = useState15(false);
+  const [owner, setOwner] = useState16("businessrocket");
+  const [organizationId, setOrganizationId] = useState16("");
+  const [channelIds, setChannelIds] = useState16("");
+  const [apiKey, setApiKey] = useState16("");
+  const [note, setNote] = useState16("");
+  const [isError, setIsError] = useState16(false);
   const setMap = onMapChange;
   const logins = useMemo7(
     () => visibleBufferLoginPlans(map == null ? void 0 : map.logins.map((row) => row.owner)),
@@ -5373,21 +5593,21 @@ function BufferConnectionPanel({
       );
     }
   }
-  return /* @__PURE__ */ jsxs17("div", { className: ui.card, id: "buffer-connection", children: [
-    /* @__PURE__ */ jsx18("p", { className: "text-sm font-semibold", children: "Buffer connection" }),
-    /* @__PURE__ */ jsx18("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: canSave ? `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
+  return /* @__PURE__ */ jsxs18("div", { className: ui.card, id: "buffer-connection", children: [
+    /* @__PURE__ */ jsx19("p", { className: "text-sm font-semibold", children: "Buffer connection" }),
+    /* @__PURE__ */ jsx19("p", { className: `mt-1 whitespace-pre-line text-xs ${ui.muted}`, children: canSave ? `Approved posts go to Buffer for every connected channel. Disconnect stops sending.
 The key stays on the server. This screen does not show it again. CFJC uses the Business Rocket login and cannot save the key.` : "Status only. The key stays on the server and is never shown here." }),
-    /* @__PURE__ */ jsxs17("div", { className: "mt-3 max-w-xl space-y-2", children: [
-      canSave ? /* @__PURE__ */ jsxs17(Fragment5, { children: [
-        /* @__PURE__ */ jsxs17("label", { className: "block text-xs font-semibold", children: [
+    /* @__PURE__ */ jsxs18("div", { className: "mt-3 max-w-xl space-y-2", children: [
+      canSave ? /* @__PURE__ */ jsxs18(Fragment5, { children: [
+        /* @__PURE__ */ jsxs18("label", { className: "block text-xs font-semibold", children: [
           "Login",
-          /* @__PURE__ */ jsx18("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ jsxs17("option", { value: row.owner, children: [
+          /* @__PURE__ */ jsx19("select", { className: `${ui.input} mt-1`, value: owner, onChange: (e) => setOwner(e.target.value), children: logins.map((row) => /* @__PURE__ */ jsxs18("option", { value: row.owner, children: [
             row.label,
             ": ",
             row.channels.map((c) => c.label).join(", ")
           ] }, row.owner)) })
         ] }),
-        /* @__PURE__ */ jsx18(
+        /* @__PURE__ */ jsx19(
           "input",
           {
             className: ui.input,
@@ -5398,7 +5618,7 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
             autoComplete: "off"
           }
         ),
-        /* @__PURE__ */ jsx18(
+        /* @__PURE__ */ jsx19(
           "input",
           {
             className: ui.input,
@@ -5409,7 +5629,7 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
             autoComplete: "off"
           }
         ),
-        /* @__PURE__ */ jsx18(
+        /* @__PURE__ */ jsx19(
           "input",
           {
             className: ui.input,
@@ -5421,9 +5641,9 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
             autoComplete: "off"
           }
         ),
-        /* @__PURE__ */ jsx18("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" })
+        /* @__PURE__ */ jsx19("button", { type: "button", className: ui.primary, disabled: busy || !apiKey.trim() || !organizationId.trim(), onClick: () => void save(), children: "Save on server" })
       ] }) : null,
-      api.syncBufferMap ? /* @__PURE__ */ jsx18(
+      api.syncBufferMap ? /* @__PURE__ */ jsx19(
         "button",
         {
           type: "button",
@@ -5443,23 +5663,23 @@ The key stays on the server. This screen does not show it again. CFJC uses the B
           children: "Refresh map from Buffer"
         }
       ) : null,
-      map ? /* @__PURE__ */ jsxs17("ul", { className: "space-y-1 text-xs", children: [
+      map ? /* @__PURE__ */ jsxs18("ul", { className: "space-y-1 text-xs", children: [
         map.logins.flatMap((login) => [
-          /* @__PURE__ */ jsxs17("li", { className: "font-medium", children: [
+          /* @__PURE__ */ jsxs18("li", { className: "font-medium", children: [
             `${bufferLoginLabel(login.owner)}: key ${bufferLoginKeyPhrase(login)}. Last good Buffer call: ${login.lastOkAt || "never"}.`,
-            (login.warnings || []).map((w) => /* @__PURE__ */ jsx18("span", { className: "block text-red-700", children: w }, w))
+            (login.warnings || []).map((w) => /* @__PURE__ */ jsx19("span", { className: "block text-red-700", children: w }, w))
           ] }, `${login.owner}:status`),
-          ...login.channels.map((row) => /* @__PURE__ */ jsx18("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), ${row.cutover ? "sending" : "not sending through Buffer"}` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
+          ...login.channels.map((row) => /* @__PURE__ */ jsx19("li", { children: `${row.label}: ${row.bufferChannelId ? `linked (${row.bufferChannelId}), ${row.cutover ? "sending" : "not sending through Buffer"}` : "not linked"}.` }, `${row.workspaceId}:${row.channel}`))
         ]),
-        map.logins.flatMap((login) => login.blockers.map((line) => /* @__PURE__ */ jsx18("li", { children: line }, `${login.owner}:${line}`)))
+        map.logins.flatMap((login) => login.blockers.map((line) => /* @__PURE__ */ jsx19("li", { children: line }, `${login.owner}:${line}`)))
       ] }) : null,
-      note ? /* @__PURE__ */ jsx18("p", { className: isError ? `${ui.error} mt-2` : "whitespace-pre-line text-xs", role: isError ? "alert" : void 0, children: note }) : null
+      note ? /* @__PURE__ */ jsx19("p", { className: isError ? `${ui.error} mt-2` : "whitespace-pre-line text-xs", role: isError ? "alert" : void 0, children: note }) : null
     ] })
   ] });
 }
 
 // src/accounts.tsx
-import { Fragment as Fragment6, jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
+import { Fragment as Fragment6, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
 function rowNote(row) {
   if (row.applicable === false) return row.note || "Not applicable.";
   if (row.byHand) return row.note || "Buffer.";
@@ -5532,11 +5752,11 @@ function scrollToBufferForm() {
 }
 function SocialAccounts({ state, admin = false }) {
   const { api, busy, run } = state;
-  const [data, setData] = useState16(null);
-  const [error, setError] = useState16("");
-  const [token, setToken] = useState16("");
-  const [bufferMap, setBufferMap] = useState16(null);
-  const [bufferMapReady, setBufferMapReady] = useState16(!api.bufferMap);
+  const [data, setData] = useState17(null);
+  const [error, setError] = useState17("");
+  const [token, setToken] = useState17("");
+  const [bufferMap, setBufferMap] = useState17(null);
+  const [bufferMapReady, setBufferMapReady] = useState17(!api.bufferMap);
   const load = useCallback2(async () => {
     if (!api.accounts) return;
     try {
@@ -5588,8 +5808,8 @@ function SocialAccounts({ state, admin = false }) {
       window.location.assign(url);
     });
   }
-  if (error) return /* @__PURE__ */ jsx19("p", { className: ui.error, children: error });
-  if (!data) return /* @__PURE__ */ jsx19("p", { className: `text-sm ${ui.muted}`, children: "Loading accounts\u2026" });
+  if (error) return /* @__PURE__ */ jsx20("p", { className: ui.error, children: error });
+  if (!data) return /* @__PURE__ */ jsx20("p", { className: `text-sm ${ui.muted}`, children: "Loading accounts\u2026" });
   const hasMeta = data.accounts.some((a) => a.meta);
   const needsReconnect = data.needsReconnect || data.accounts.some((a) => {
     var _a;
@@ -5597,26 +5817,26 @@ function SocialAccounts({ state, admin = false }) {
     const h = (_a = a.account) == null ? void 0 : _a.health;
     return h === "expired" || h === "revoked" || h === "error";
   });
-  return /* @__PURE__ */ jsxs18("div", { className: "space-y-4", children: [
-    needsReconnect ? /* @__PURE__ */ jsxs18("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
+  return /* @__PURE__ */ jsxs19("div", { className: "space-y-4", children: [
+    needsReconnect ? /* @__PURE__ */ jsxs19("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
       "One or more accounts need reconnect. Publishing will fail until you reconnect them below.",
-      data.bannerDetail ? /* @__PURE__ */ jsx19("span", { className: "mt-1 block text-xs", children: data.bannerDetail }) : null
+      data.bannerDetail ? /* @__PURE__ */ jsx20("span", { className: "mt-1 block text-xs", children: data.bannerDetail }) : null
     ] }) : null,
-    /* @__PURE__ */ jsxs18("p", { className: `text-sm font-semibold ${ui.ink}`, children: [
+    /* @__PURE__ */ jsxs19("p", { className: `text-sm font-semibold ${ui.ink}`, children: [
       "Connect your accounts below.",
-      admin ? /* @__PURE__ */ jsx19(Hint, { text: SOCIAL_ADMIN_SETUP_NOTES, label: "Setup notes" }) : null
+      admin ? /* @__PURE__ */ jsx20(Hint, { text: SOCIAL_ADMIN_SETUP_NOTES, label: "Setup notes" }) : null
     ] }),
-    api.pick ? data.pending.map((p) => /* @__PURE__ */ jsxs18("div", { className: `${ui.card} space-y-2 border-amber-300`, children: [
-      /* @__PURE__ */ jsx19("p", { className: "text-sm font-semibold", children: p.title }),
-      /* @__PURE__ */ jsx19("ul", { className: "space-y-1", children: p.options.map((o) => /* @__PURE__ */ jsxs18("li", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-        /* @__PURE__ */ jsxs18("span", { className: "text-sm", children: [
+    api.pick ? data.pending.map((p) => /* @__PURE__ */ jsxs19("div", { className: `${ui.card} space-y-2 border-amber-300`, children: [
+      /* @__PURE__ */ jsx20("p", { className: "text-sm font-semibold", children: p.title }),
+      /* @__PURE__ */ jsx20("ul", { className: "space-y-1", children: p.options.map((o) => /* @__PURE__ */ jsxs19("li", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxs19("span", { className: "text-sm", children: [
           o.label,
-          o.detail ? /* @__PURE__ */ jsxs18("span", { className: `text-xs ${ui.muted}`, children: [
+          o.detail ? /* @__PURE__ */ jsxs19("span", { className: `text-xs ${ui.muted}`, children: [
             " \xB7 ",
             o.detail
           ] }) : null
         ] }),
-        /* @__PURE__ */ jsx19(
+        /* @__PURE__ */ jsx20(
           "button",
           {
             type: "button",
@@ -5631,18 +5851,18 @@ function SocialAccounts({ state, admin = false }) {
         )
       ] }, o.id)) })
     ] }, p.id)) : null,
-    /* @__PURE__ */ jsx19("ul", { className: "divide-y divide-[var(--social-line)] rounded-xl border border-[var(--social-line)] bg-white", children: data.accounts.map((source) => {
+    /* @__PURE__ */ jsx20("ul", { className: "divide-y divide-[var(--social-line)] rounded-xl border border-[var(--social-line)] bg-white", children: data.accounts.map((source) => {
       var _a, _b;
       const row = source.bufferOwned ? __spreadProps(__spreadValues({}, source), { account: null }) : source;
       const badge = healthLabel(row);
       const tone = healthTone(row);
       const expires = row.account ? accountExpiryText(row.channel, row.account) : null;
       const bufferStatus = bufferAccountRowStatus(bufferMap, ((_a = state.data) == null ? void 0 : _a.workspaceId) || "", row.channel);
-      return /* @__PURE__ */ jsxs18("li", { className: "flex flex-wrap items-center justify-between gap-3 p-3", children: [
-        /* @__PURE__ */ jsxs18("div", { className: "min-w-0", children: [
-          /* @__PURE__ */ jsxs18("div", { className: "flex flex-wrap items-center gap-2", children: [
-            /* @__PURE__ */ jsx19("p", { className: "text-sm font-semibold", children: row.label }),
-            badge ? /* @__PURE__ */ jsx19(
+      return /* @__PURE__ */ jsxs19("li", { className: "flex flex-wrap items-center justify-between gap-3 p-3", children: [
+        /* @__PURE__ */ jsxs19("div", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsxs19("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ jsx20("p", { className: "text-sm font-semibold", children: row.label }),
+            badge ? /* @__PURE__ */ jsx20(
               "span",
               {
                 className: `rounded-full border px-2 py-0.5 text-[11px] font-semibold ${healthBadgeClass(tone)}`,
@@ -5650,28 +5870,28 @@ function SocialAccounts({ state, admin = false }) {
               }
             ) : null
           ] }),
-          /* @__PURE__ */ jsx19("p", { className: `text-xs ${ui.muted}`, children: rowNote(row) }),
-          row.account ? /* @__PURE__ */ jsx19("p", { className: `text-xs ${ui.muted}`, children: [row.account.expiryNote || expires, accountVerifiedText(row.account)].filter(Boolean).join(" \xB7 ") }) : null,
+          /* @__PURE__ */ jsx20("p", { className: `text-xs ${ui.muted}`, children: rowNote(row) }),
+          row.account ? /* @__PURE__ */ jsx20("p", { className: `text-xs ${ui.muted}`, children: [row.account.expiryNote || expires, accountVerifiedText(row.account)].filter(Boolean).join(" \xB7 ") }) : null,
           row.account ? (() => {
             const err = accountLastErrorText(row.account);
             const current = accountErrorIsCurrent(row.account);
-            return /* @__PURE__ */ jsx19(Fragment6, { children: err ? /* @__PURE__ */ jsx19("p", { className: current ? "text-xs text-red-700" : `text-xs ${ui.muted}`, children: err }) : null });
+            return /* @__PURE__ */ jsx20(Fragment6, { children: err ? /* @__PURE__ */ jsx20("p", { className: current ? "text-xs text-red-700" : `text-xs ${ui.muted}`, children: err }) : null });
           })() : null,
-          ((_b = row.account) == null ? void 0 : _b.status) === "error" && row.account.lastError && !row.account.lastErrorAt ? /* @__PURE__ */ jsx19("p", { className: "text-xs text-red-700", children: row.account.lastError }) : null
+          ((_b = row.account) == null ? void 0 : _b.status) === "error" && row.account.lastError && !row.account.lastErrorAt ? /* @__PURE__ */ jsx20("p", { className: "text-xs text-red-700", children: row.account.lastError }) : null
         ] }),
-        /* @__PURE__ */ jsxs18("div", { className: "flex flex-wrap gap-2", children: [
-          isBufferManagedChannel(row.channel) && (api.saveBufferConnection || api.bufferMap) && bufferMapReady ? bufferAccountRowLabel(bufferStatus) ? /* @__PURE__ */ jsxs18("span", { className: "inline-flex items-center gap-2", children: [
-            /* @__PURE__ */ jsxs18("span", { className: bufferStatus.connected ? "text-xs font-semibold text-emerald-800" : `text-xs ${ui.muted}`, children: [
+        /* @__PURE__ */ jsxs19("div", { className: "flex flex-wrap gap-2", children: [
+          isBufferManagedChannel(row.channel) && (api.saveBufferConnection || api.bufferMap) && bufferMapReady ? bufferAccountRowLabel(bufferStatus) ? /* @__PURE__ */ jsxs19("span", { className: "inline-flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxs19("span", { className: bufferStatus.connected ? "text-xs font-semibold text-emerald-800" : `text-xs ${ui.muted}`, children: [
               bufferAccountRowLabel(bufferStatus),
-              bufferStatus.connected ? /* @__PURE__ */ jsxs18("span", { className: `block font-normal ${ui.muted}`, children: [
+              bufferStatus.connected ? /* @__PURE__ */ jsxs19("span", { className: `block font-normal ${ui.muted}`, children: [
                 "Last good Buffer call: ",
                 bufferStatus.lastOkAt ? formatWhen2(bufferStatus.lastOkAt) || bufferStatus.lastOkAt : "never"
               ] }) : null
             ] }),
-            /* @__PURE__ */ jsx19("button", { type: "button", className: `${ui.secondary} px-2 py-1 text-[11px]`, onClick: scrollToBufferForm, children: "Manage" })
-          ] }) : /* @__PURE__ */ jsx19("button", { type: "button", className: ui.primary, disabled: busy, onClick: scrollToBufferForm, children: "Connect Buffer" }) : null,
-          api.connectUrl && canReconnect(row) && !row.bufferOwned ? /* @__PURE__ */ jsx19("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(row.channel), children: row.account ? "Reconnect" : "Connect" }) : null,
-          api.disconnect && row.account ? /* @__PURE__ */ jsx19(
+            /* @__PURE__ */ jsx20("button", { type: "button", className: `${ui.secondary} px-2 py-1 text-[11px]`, onClick: scrollToBufferForm, children: "Manage" })
+          ] }) : /* @__PURE__ */ jsx20("button", { type: "button", className: ui.primary, disabled: busy, onClick: scrollToBufferForm, children: "Connect Buffer" }) : null,
+          api.connectUrl && canReconnect(row) && !row.bufferOwned ? /* @__PURE__ */ jsx20("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(row.channel), children: row.account ? "Reconnect" : "Connect" }) : null,
+          api.disconnect && row.account ? /* @__PURE__ */ jsx20(
             "button",
             {
               type: "button",
@@ -5693,18 +5913,18 @@ function SocialAccounts({ state, admin = false }) {
         ] })
       ] }, row.channel);
     }) }),
-    admin && api.connectMetaToken && hasMeta ? /* @__PURE__ */ jsxs18("details", { className: ui.card, children: [
-      /* @__PURE__ */ jsxs18("summary", { className: "cursor-pointer text-sm font-semibold", children: [
+    admin && api.connectMetaToken && hasMeta ? /* @__PURE__ */ jsxs19("details", { className: ui.card, children: [
+      /* @__PURE__ */ jsxs19("summary", { className: "cursor-pointer text-sm font-semibold", children: [
         "Connect Meta with a business token",
-        /* @__PURE__ */ jsx19(
+        /* @__PURE__ */ jsx20(
           Hint,
           {
             text: "Use this if signing in with Facebook is not available.\nPaste a System User or Page token from Meta Business settings.\nIt is stored encrypted and never shown again."
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs18("div", { className: "mt-3 max-w-xl space-y-2", children: [
-        /* @__PURE__ */ jsx19(
+      /* @__PURE__ */ jsxs19("div", { className: "mt-3 max-w-xl space-y-2", children: [
+        /* @__PURE__ */ jsx20(
           "input",
           {
             className: ui.input,
@@ -5716,7 +5936,7 @@ function SocialAccounts({ state, admin = false }) {
             "aria-label": "Meta token"
           }
         ),
-        /* @__PURE__ */ jsx19(
+        /* @__PURE__ */ jsx20(
           "button",
           {
             type: "button",
@@ -5733,19 +5953,19 @@ function SocialAccounts({ state, admin = false }) {
         )
       ] })
     ] }) : null,
-    api.saveBufferConnection || api.bufferMap ? /* @__PURE__ */ jsx19(BufferConnectionPanel, { api, busy, map: bufferMap, onMapChange: setBufferMap }) : null
+    api.saveBufferConnection || api.bufferMap ? /* @__PURE__ */ jsx20(BufferConnectionPanel, { api, busy, map: bufferMap, onMapChange: setBufferMap }) : null
   ] });
 }
 
 // src/inbox.tsx
-import { useCallback as useCallback3, useEffect as useEffect9, useState as useState17 } from "react";
-import { Fragment as Fragment7, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
+import { useCallback as useCallback3, useEffect as useEffect9, useState as useState18 } from "react";
+import { Fragment as Fragment7, jsx as jsx21, jsxs as jsxs20 } from "react/jsx-runtime";
 function SocialInbox({ state }) {
   const { api, busy, run } = state;
-  const [data, setData] = useState17(null);
-  const [error, setError] = useState17("");
-  const [selected, setSelected] = useState17(null);
-  const [reply, setReply] = useState17("");
+  const [data, setData] = useState18(null);
+  const [error, setError] = useState18("");
+  const [selected, setSelected] = useState18(null);
+  const [reply, setReply] = useState18("");
   const load = useCallback3(async () => {
     if (!api.inbox) return;
     try {
@@ -5782,34 +6002,34 @@ function SocialInbox({ state }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [send]);
-  if (error) return /* @__PURE__ */ jsx20("p", { className: ui.error, children: error });
-  if (!data) return /* @__PURE__ */ jsx20("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" });
-  return /* @__PURE__ */ jsxs19("div", { className: "grid gap-6 lg:grid-cols-2", children: [
-    /* @__PURE__ */ jsxs19("div", { className: "space-y-3", children: [
-      api.syncInbox ? /* @__PURE__ */ jsx20("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void sync(), children: busy ? "Syncing\u2026" : "Sync inbox" }) : null,
-      data.note ? /* @__PURE__ */ jsx20("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: data.note }) : null,
-      /* @__PURE__ */ jsx20("ul", { className: "space-y-2", children: data.threads.length === 0 ? /* @__PURE__ */ jsx20("li", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: data.emptyNote || "No comments yet." }) : data.threads.map((t) => /* @__PURE__ */ jsx20("li", { children: /* @__PURE__ */ jsxs19(
+  if (error) return /* @__PURE__ */ jsx21("p", { className: ui.error, children: error });
+  if (!data) return /* @__PURE__ */ jsx21("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" });
+  return /* @__PURE__ */ jsxs20("div", { className: "grid gap-6 lg:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs20("div", { className: "space-y-3", children: [
+      api.syncInbox ? /* @__PURE__ */ jsx21("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void sync(), children: busy ? "Syncing\u2026" : "Sync inbox" }) : null,
+      data.note ? /* @__PURE__ */ jsx21("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: data.note }) : null,
+      /* @__PURE__ */ jsx21("ul", { className: "space-y-2", children: data.threads.length === 0 ? /* @__PURE__ */ jsx21("li", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: data.emptyNote || "No comments yet." }) : data.threads.map((t) => /* @__PURE__ */ jsx21("li", { children: /* @__PURE__ */ jsxs20(
         "button",
         {
           type: "button",
           onClick: () => setSelected(t.id),
           className: `w-full rounded-xl border px-3 py-2 text-left text-sm ${selected === t.id ? "border-[var(--social-accent)] bg-[var(--social-soft)]" : "border-[var(--social-line)] bg-white"}`,
           children: [
-            /* @__PURE__ */ jsxs19("span", { className: `block text-xs uppercase ${ui.muted}`, children: [
+            /* @__PURE__ */ jsxs20("span", { className: `block text-xs uppercase ${ui.muted}`, children: [
               t.channel,
               " \xB7 ",
               t.status
             ] }),
-            /* @__PURE__ */ jsx20("strong", { className: "block", children: t.subject }),
-            t.at ? /* @__PURE__ */ jsx20("span", { className: `block text-xs ${ui.muted}`, children: t.at }) : null
+            /* @__PURE__ */ jsx21("strong", { className: "block", children: t.subject }),
+            t.at ? /* @__PURE__ */ jsx21("span", { className: `block text-xs ${ui.muted}`, children: t.at }) : null
           ]
         }
       ) }, t.id)) })
     ] }),
-    api.replyInbox ? /* @__PURE__ */ jsxs19("div", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsx20("h2", { className: "text-base font-bold", children: "Reply" }),
-      !selected ? /* @__PURE__ */ jsx20("p", { className: `text-sm ${ui.muted}`, children: "Select a thread." }) : /* @__PURE__ */ jsxs19(Fragment7, { children: [
-        /* @__PURE__ */ jsx20(
+    api.replyInbox ? /* @__PURE__ */ jsxs20("div", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsx21("h2", { className: "text-base font-bold", children: "Reply" }),
+      !selected ? /* @__PURE__ */ jsx21("p", { className: `text-sm ${ui.muted}`, children: "Select a thread." }) : /* @__PURE__ */ jsxs20(Fragment7, { children: [
+        /* @__PURE__ */ jsx21(
           "textarea",
           {
             className: `${ui.input} min-h-28`,
@@ -5819,14 +6039,14 @@ function SocialInbox({ state }) {
             "aria-label": "Reply"
           }
         ),
-        /* @__PURE__ */ jsx20("button", { type: "button", className: ui.primary, disabled: busy || !reply.trim(), onClick: () => void send(), children: "Send reply" })
+        /* @__PURE__ */ jsx21("button", { type: "button", className: ui.primary, disabled: busy || !reply.trim(), onClick: () => void send(), children: "Send reply" })
       ] })
     ] }) : null
   ] });
 }
 
 // src/library.tsx
-import { useCallback as useCallback4, useEffect as useEffect10, useState as useState18 } from "react";
+import { useCallback as useCallback4, useEffect as useEffect10, useState as useState19 } from "react";
 
 // src/gallery-summary.ts
 var MIN_STILLS = 20;
@@ -5860,7 +6080,7 @@ function summarizeGallery(m, now, recentlyUsed = []) {
 }
 
 // src/library.tsx
-import { jsx as jsx21, jsxs as jsxs20 } from "react/jsx-runtime";
+import { jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
 function formatLibraryWhen(iso) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -5882,11 +6102,11 @@ function sortLibraryAssets(assets) {
 }
 function SocialLibrary({ state, header }) {
   const { api, busy, run } = state;
-  const [data, setData] = useState18(null);
-  const [error, setError] = useState18("");
-  const [name, setName] = useState18("");
-  const [url, setUrl] = useState18("");
-  const [gallery, setGallery] = useState18([]);
+  const [data, setData] = useState19(null);
+  const [error, setError] = useState19("");
+  const [name, setName] = useState19("");
+  const [url, setUrl] = useState19("");
+  const [gallery, setGallery] = useState19([]);
   const load = useCallback4(async () => {
     if (!api.listLibrary) return;
     try {
@@ -5912,13 +6132,13 @@ function SocialLibrary({ state, header }) {
       live = false;
     };
   }, [api]);
-  if (error) return /* @__PURE__ */ jsx21("p", { className: ui.error, children: error });
-  if (!data) return /* @__PURE__ */ jsx21("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" });
-  return /* @__PURE__ */ jsxs20("div", { className: "space-y-6", children: [
+  if (error) return /* @__PURE__ */ jsx22("p", { className: ui.error, children: error });
+  if (!data) return /* @__PURE__ */ jsx22("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" });
+  return /* @__PURE__ */ jsxs21("div", { className: "space-y-6", children: [
     header != null ? header : null,
-    gallery.length ? /* @__PURE__ */ jsx21("ul", { className: "space-y-2", "aria-label": "Gallery by brand", children: gallery.map((g) => /* @__PURE__ */ jsxs20("li", { className: "rounded-lg border border-[var(--social-line)] bg-white px-3 py-2 text-sm", children: [
-      /* @__PURE__ */ jsx21("strong", { children: g.brand }),
-      /* @__PURE__ */ jsxs20("span", { className: `block text-xs ${ui.muted}`, children: [
+    gallery.length ? /* @__PURE__ */ jsx22("ul", { className: "space-y-2", "aria-label": "Gallery by brand", children: gallery.map((g) => /* @__PURE__ */ jsxs21("li", { className: "rounded-lg border border-[var(--social-line)] bg-white px-3 py-2 text-sm", children: [
+      /* @__PURE__ */ jsx22("strong", { children: g.brand }),
+      /* @__PURE__ */ jsxs21("span", { className: `block text-xs ${ui.muted}`, children: [
         g.stills,
         " stills \xB7 ",
         g.videos,
@@ -5926,14 +6146,14 @@ function SocialLibrary({ state, header }) {
         g.source,
         g.newestAgeDays !== null ? ` \xB7 newest ${g.newestAgeDays}d, oldest ${g.oldestAgeDays}d old` : ""
       ] }),
-      g.low.length ? /* @__PURE__ */ jsxs20("span", { role: "alert", className: `block text-xs ${ui.error}`, children: [
+      g.low.length ? /* @__PURE__ */ jsxs21("span", { role: "alert", className: `block text-xs ${ui.error}`, children: [
         "Low gallery: ",
         g.low.join(", ")
       ] }) : null
     ] }, g.brand)) }) : null,
-    api.uploadLibraryFile && data.canUpload !== false ? /* @__PURE__ */ jsxs20("div", { className: `${ui.card} max-w-xl space-y-2`, children: [
-      /* @__PURE__ */ jsx21("h2", { className: "text-base font-bold", children: "Upload file" }),
-      /* @__PURE__ */ jsx21(
+    api.uploadLibraryFile && data.canUpload !== false ? /* @__PURE__ */ jsxs21("div", { className: `${ui.card} max-w-xl space-y-2`, children: [
+      /* @__PURE__ */ jsx22("h2", { className: "text-base font-bold", children: "Upload file" }),
+      /* @__PURE__ */ jsx22(
         "input",
         {
           type: "file",
@@ -5950,15 +6170,15 @@ function SocialLibrary({ state, header }) {
         }
       )
     ] }) : null,
-    api.addLibraryUrl ? /* @__PURE__ */ jsxs20("div", { className: "grid max-w-xl gap-3", children: [
-      /* @__PURE__ */ jsx21("h2", { className: "text-base font-bold", children: "Add a link" }),
-      /* @__PURE__ */ jsxs20("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx21("span", { children: "Name" }),
-        /* @__PURE__ */ jsx21("input", { className: ui.input, value: name, onChange: (e) => setName(e.target.value) })
+    api.addLibraryUrl ? /* @__PURE__ */ jsxs21("div", { className: "grid max-w-xl gap-3", children: [
+      /* @__PURE__ */ jsx22("h2", { className: "text-base font-bold", children: "Add a link" }),
+      /* @__PURE__ */ jsxs21("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx22("span", { children: "Name" }),
+        /* @__PURE__ */ jsx22("input", { className: ui.input, value: name, onChange: (e) => setName(e.target.value) })
       ] }),
-      /* @__PURE__ */ jsxs20("label", { className: ui.label, children: [
-        /* @__PURE__ */ jsx21("span", { children: "Link" }),
-        /* @__PURE__ */ jsx21(
+      /* @__PURE__ */ jsxs21("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsx22("span", { children: "Link" }),
+        /* @__PURE__ */ jsx22(
           "input",
           {
             className: ui.input,
@@ -5968,7 +6188,7 @@ function SocialLibrary({ state, header }) {
           }
         )
       ] }),
-      /* @__PURE__ */ jsx21("div", { children: /* @__PURE__ */ jsx21(
+      /* @__PURE__ */ jsx22("div", { children: /* @__PURE__ */ jsx22(
         "button",
         {
           type: "button",
@@ -5984,13 +6204,13 @@ function SocialLibrary({ state, header }) {
         }
       ) })
     ] }) : null,
-    /* @__PURE__ */ jsx21("ul", { className: "space-y-2", children: data.assets.length === 0 ? /* @__PURE__ */ jsx21("li", { className: `text-sm ${ui.muted}`, children: "Nothing in the library yet." }) : data.assets.map((a) => /* @__PURE__ */ jsx21(
+    /* @__PURE__ */ jsx22("ul", { className: "space-y-2", children: data.assets.length === 0 ? /* @__PURE__ */ jsx22("li", { className: `text-sm ${ui.muted}`, children: "Nothing in the library yet." }) : data.assets.map((a) => /* @__PURE__ */ jsx22(
       "li",
       {
         className: "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--social-line)] bg-white px-3 py-2 text-sm",
-        children: /* @__PURE__ */ jsxs20("span", { className: "min-w-0", children: [
-          /* @__PURE__ */ jsx21("strong", { className: "block", children: a.name }),
-          /* @__PURE__ */ jsxs20("span", { className: `block text-xs ${ui.muted}`, children: [
+        children: /* @__PURE__ */ jsxs21("span", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsx22("strong", { className: "block", children: a.name }),
+          /* @__PURE__ */ jsxs21("span", { className: `block text-xs ${ui.muted}`, children: [
             a.kind === "video" ? "Video" : "Image",
             a.createdAt ? ` \xB7 ${formatLibraryWhen(a.createdAt)}` : ""
           ] })
@@ -6002,17 +6222,17 @@ function SocialLibrary({ state, header }) {
 }
 
 // src/notice.tsx
-import { Fragment as Fragment8, jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
+import { Fragment as Fragment8, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
 function SocialNotice({ state }) {
   var _a;
-  return /* @__PURE__ */ jsxs21(Fragment8, { children: [
-    ((_a = state.data) == null ? void 0 : _a.notice) ? /* @__PURE__ */ jsx22("p", { className: ui.error, children: state.data.notice }) : null,
-    state.msg ? /* @__PURE__ */ jsx22("p", { className: state.msgTone === "warn" ? ui.warning : ui.notice, children: state.msg }) : null
+  return /* @__PURE__ */ jsxs22(Fragment8, { children: [
+    ((_a = state.data) == null ? void 0 : _a.notice) ? /* @__PURE__ */ jsx23("p", { className: ui.error, children: state.data.notice }) : null,
+    state.msg ? /* @__PURE__ */ jsx23("p", { className: state.msgTone === "warn" ? ui.warning : ui.notice, children: state.msg }) : null
   ] });
 }
 
 // src/desk.tsx
-import { Fragment as Fragment9, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx24, jsxs as jsxs23 } from "react/jsx-runtime";
 var SOCIAL_DESK_SUBTITLE = "Write, approve, and schedule posts. Nothing posts until you approve it.";
 var LABELS = {
   queue: "Queue",
@@ -6066,12 +6286,12 @@ function SocialDesk({
     ...extraTabs.map((t) => [t.id, t.label])
   ];
   const tabIds = tabs.map(([id]) => id);
-  const [localTab, setLocalTab] = useState19(() => {
+  const [localTab, setLocalTab] = useState20(() => {
     if (routeTab) return routeTab;
     if (initialTab && tabIds.includes(initialTab)) return initialTab;
     return tabFromUrl(tabIds) || "queue";
   });
-  const [editingPost, setEditingPost] = useState19(null);
+  const [editingPost, setEditingPost] = useState20(null);
   const { setMsg } = state;
   const tab = routeTab != null ? routeTab : localTab;
   useEffect11(() => {
@@ -6103,16 +6323,16 @@ function SocialDesk({
   const writePost = routeTab ? routedPost : editingPost;
   const needsReconnect = Boolean((_c = state.data) == null ? void 0 : _c.needsReconnect);
   const accountsHref = hrefFor ? hrefFor("accounts") : typeof window !== "undefined" ? `${window.location.pathname}?tab=accounts` : "/staff/social?tab=accounts";
-  return /* @__PURE__ */ jsxs22("div", { className: "space-y-4", children: [
-    header ? /* @__PURE__ */ jsxs22("div", { children: [
-      /* @__PURE__ */ jsx23("h1", { className: "text-2xl font-bold text-[var(--social-ink)]", children: "Social" }),
-      /* @__PURE__ */ jsx23("p", { className: `mt-1 text-sm ${ui.muted}`, children: SOCIAL_DESK_SUBTITLE })
+  return /* @__PURE__ */ jsxs23("div", { className: "space-y-4", children: [
+    header ? /* @__PURE__ */ jsxs23("div", { children: [
+      /* @__PURE__ */ jsx24("h1", { className: "text-2xl font-bold text-[var(--social-ink)]", children: "Social" }),
+      /* @__PURE__ */ jsx24("p", { className: `mt-1 text-sm ${ui.muted}`, children: SOCIAL_DESK_SUBTITLE })
     ] }) : null,
-    needsReconnect ? /* @__PURE__ */ jsxs22("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
+    needsReconnect ? /* @__PURE__ */ jsxs23("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
       "One or more social accounts need reconnect.",
-      accountsHref ? /* @__PURE__ */ jsxs22(Fragment9, { children: [
+      accountsHref ? /* @__PURE__ */ jsxs23(Fragment9, { children: [
         " ",
-        /* @__PURE__ */ jsx23(
+        /* @__PURE__ */ jsx24(
           "a",
           {
             href: accountsHref,
@@ -6125,15 +6345,15 @@ function SocialDesk({
             children: "Open Accounts"
           }
         )
-      ] }) : /* @__PURE__ */ jsxs22(Fragment9, { children: [
+      ] }) : /* @__PURE__ */ jsxs23(Fragment9, { children: [
         " ",
-        /* @__PURE__ */ jsx23("button", { type: "button", className: "font-semibold underline", onClick: () => go("accounts"), children: "Open Accounts" })
+        /* @__PURE__ */ jsx24("button", { type: "button", className: "font-semibold underline", onClick: () => go("accounts"), children: "Open Accounts" })
       ] })
     ] }) : null,
     typeof banner === "function" ? banner(state) : banner,
-    /* @__PURE__ */ jsxs22("div", { className: "flex flex-wrap gap-2 border-b border-[var(--social-line)] pb-2", role: "tablist", children: [
+    /* @__PURE__ */ jsxs23("div", { className: "flex flex-wrap gap-2 border-b border-[var(--social-line)] pb-2", role: "tablist", children: [
       tabs.map(
-        ([id, text]) => hrefFor && standard.includes(id) ? /* @__PURE__ */ jsx23(
+        ([id, text]) => hrefFor && standard.includes(id) ? /* @__PURE__ */ jsx24(
           "a",
           {
             role: "tab",
@@ -6148,7 +6368,7 @@ function SocialDesk({
             children: text
           },
           id
-        ) : /* @__PURE__ */ jsx23(
+        ) : /* @__PURE__ */ jsx24(
           "button",
           {
             type: "button",
@@ -6165,7 +6385,7 @@ function SocialDesk({
           id
         )
       ),
-      safeLinkOut(analyticsHref) ? /* @__PURE__ */ jsx23(
+      safeLinkOut(analyticsHref) ? /* @__PURE__ */ jsx24(
         "a",
         {
           href: safeLinkOut(analyticsHref),
@@ -6174,11 +6394,11 @@ function SocialDesk({
           children: "Analytics"
         }
       ) : null,
-      adsHref ? /* @__PURE__ */ jsx23("a", { href: adsHref, className: `${tabClass(false)} border border-[var(--social-line,#e5e7eb)]`, children: "Ads" }) : null
+      adsHref ? /* @__PURE__ */ jsx24("a", { href: adsHref, className: `${tabClass(false)} border border-[var(--social-line,#e5e7eb)]`, children: "Ads" }) : null
     ] }),
-    /* @__PURE__ */ jsx23(SocialNotice, { state }),
-    tab === "queue" ? /* @__PURE__ */ jsx23(SocialQueue, { state, onEditAll: openWrite, directionSlot }) : null,
-    tab === "write" ? state.data && editId && !routedPost && routeTab ? /* @__PURE__ */ jsx23("p", { className: `text-sm ${ui.muted}`, children: "That post is not in the queue any more." }) : /* @__PURE__ */ jsx23(
+    /* @__PURE__ */ jsx24(SocialNotice, { state }),
+    tab === "queue" ? /* @__PURE__ */ jsx24(SocialQueue, { state, onEditAll: openWrite, directionSlot }) : null,
+    tab === "write" ? state.data && editId && !routedPost && routeTab ? /* @__PURE__ */ jsx24("p", { className: `text-sm ${ui.muted}`, children: "That post is not in the queue any more." }) : /* @__PURE__ */ jsx24(
       SocialWrite,
       {
         state,
@@ -6191,29 +6411,29 @@ function SocialDesk({
       },
       (_d = writePost == null ? void 0 : writePost.id) != null ? _d : "new"
     ) : null,
-    tab === "calendar" ? /* @__PURE__ */ jsx23(SocialCalendar, { state, onEditAll: openWrite }) : null,
-    tab === "library" && api.listLibrary ? /* @__PURE__ */ jsx23(SocialLibrary, { state, header: libraryHeader }) : null,
-    tab === "inbox" && api.inbox ? /* @__PURE__ */ jsx23(SocialInbox, { state }) : null,
-    tab === "accounts" && api.accounts ? /* @__PURE__ */ jsx23(SocialAccounts, { state, admin }) : null,
+    tab === "calendar" ? /* @__PURE__ */ jsx24(SocialCalendar, { state, onEditAll: openWrite }) : null,
+    tab === "library" && api.listLibrary ? /* @__PURE__ */ jsx24(SocialLibrary, { state, header: libraryHeader }) : null,
+    tab === "inbox" && api.inbox ? /* @__PURE__ */ jsx24(SocialInbox, { state }) : null,
+    tab === "accounts" && api.accounts ? /* @__PURE__ */ jsx24(SocialAccounts, { state, admin }) : null,
     extra ? extra.render(state) : null
   ] });
 }
 
 // src/staff.tsx
-import { jsx as jsx24 } from "react/jsx-runtime";
+import { jsx as jsx25 } from "react/jsx-runtime";
 function SocialStaff(props) {
-  return /* @__PURE__ */ jsx24(SocialDesk, __spreadValues({}, props));
+  return /* @__PURE__ */ jsx25(SocialDesk, __spreadValues({}, props));
 }
 
 // src/banner.tsx
-import { Fragment as Fragment10, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
 function behindMessage(behind) {
   const n = Math.max(1, Math.ceil(behind));
   return `You're ${n} post${n === 1 ? "" : "s"} behind this week's goal. Fill open slots.`;
 }
 function SocialBehindBanner({ behind }) {
   if (!(behind > 0)) return null;
-  return /* @__PURE__ */ jsx25("p", { className: `${ui.error} whitespace-normal`, children: behindMessage(behind) });
+  return /* @__PURE__ */ jsx26("p", { className: `${ui.error} whitespace-normal`, children: behindMessage(behind) });
 }
 function SocialReconnectBanner({
   needsReconnect,
@@ -6221,21 +6441,21 @@ function SocialReconnectBanner({
   detail
 }) {
   if (!needsReconnect) return null;
-  return /* @__PURE__ */ jsxs23("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
+  return /* @__PURE__ */ jsxs24("div", { className: "rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950", role: "alert", children: [
     "One or more social accounts need reconnect.",
-    accountsHref ? /* @__PURE__ */ jsxs23(Fragment10, { children: [
+    accountsHref ? /* @__PURE__ */ jsxs24(Fragment10, { children: [
       " ",
-      /* @__PURE__ */ jsx25("a", { href: accountsHref, className: "font-semibold underline", children: "Open Accounts" })
+      /* @__PURE__ */ jsx26("a", { href: accountsHref, className: "font-semibold underline", children: "Open Accounts" })
     ] }) : " Open the Accounts tab to reconnect.",
-    detail ? /* @__PURE__ */ jsx25("span", { className: "mt-1 block text-xs", children: detail }) : null
+    detail ? /* @__PURE__ */ jsx26("span", { className: "mt-1 block text-xs", children: detail }) : null
   ] });
 }
 
 // src/admin-desk.tsx
-import { useCallback as useCallback5, useEffect as useEffect12, useMemo as useMemo8, useState as useState20 } from "react";
+import { useCallback as useCallback5, useEffect as useEffect12, useMemo as useMemo8, useState as useState21 } from "react";
 
 // src/connections-directory.tsx
-import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
+import { jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
 var NETWORK = {
   linkedin: "LinkedIn",
   facebook: "Facebook",
@@ -6264,20 +6484,20 @@ function connectionExpiryText(r) {
 }
 function AdminConnections({ data }) {
   const bad = data.sources.filter((s) => !s.ok);
-  return /* @__PURE__ */ jsxs24("section", { className: ui.card, children: [
-    /* @__PURE__ */ jsxs24("h2", { className: `mb-1 text-sm font-semibold ${ui.ink}`, children: [
+  return /* @__PURE__ */ jsxs25("section", { className: ui.card, children: [
+    /* @__PURE__ */ jsxs25("h2", { className: `mb-1 text-sm font-semibold ${ui.ink}`, children: [
       "Connections: who is connected where (",
       data.rows.length,
       ")"
     ] }),
-    /* @__PURE__ */ jsxs24("p", { className: `mb-2 text-xs ${ui.muted}`, children: [
+    /* @__PURE__ */ jsxs25("p", { className: `mb-2 text-xs ${ui.muted}`, children: [
       "Read-only, from each brand's account rows. App keys show the env name of the client id, never a value. Updated ",
       when(data.generatedAt),
       " ET."
     ] }),
-    bad.length ? /* @__PURE__ */ jsx26("p", { className: ui.error, children: bad.map((s) => `${s.source}: ${s.error || "did not answer"}`).join(" \xB7 ") }) : null,
-    data.events.length ? /* @__PURE__ */ jsx26("ul", { className: "mb-3 space-y-2", children: data.events.map((e) => /* @__PURE__ */ jsxs24("li", { className: "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-950", children: [
-      /* @__PURE__ */ jsxs24("p", { className: "font-semibold", children: [
+    bad.length ? /* @__PURE__ */ jsx27("p", { className: ui.error, children: bad.map((s) => `${s.source}: ${s.error || "did not answer"}`).join(" \xB7 ") }) : null,
+    data.events.length ? /* @__PURE__ */ jsx27("ul", { className: "mb-3 space-y-2", children: data.events.map((e) => /* @__PURE__ */ jsxs25("li", { className: "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-950", children: [
+      /* @__PURE__ */ jsxs25("p", { className: "font-semibold", children: [
         "One event: ",
         e.rows.length,
         " ",
@@ -6285,57 +6505,57 @@ function AdminConnections({ data }) {
         " connection",
         e.rows.length === 1 ? "" : "s"
       ] }),
-      /* @__PURE__ */ jsx26("p", { children: e.text }),
-      e.identity ? /* @__PURE__ */ jsxs24("p", { className: "text-xs", children: [
+      /* @__PURE__ */ jsx27("p", { children: e.text }),
+      e.identity ? /* @__PURE__ */ jsxs25("p", { className: "text-xs", children: [
         "Login: ",
         e.identity
       ] }) : null
-    ] }, e.id)) }) : /* @__PURE__ */ jsx26("p", { className: `mb-2 text-sm ${ui.muted}`, children: "No connection stopped working together with another." }),
-    /* @__PURE__ */ jsxs24("div", { className: "overflow-x-auto", children: [
-      /* @__PURE__ */ jsxs24("table", { className: "w-full text-left text-xs", children: [
-        /* @__PURE__ */ jsx26("thead", { className: ui.muted, children: /* @__PURE__ */ jsxs24("tr", { children: [
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Brand" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Network" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Account / Page" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "App (client key)" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Login" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Last verified" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1 pr-2", children: "Expiry" }),
-          /* @__PURE__ */ jsx26("th", { className: "py-1", children: "Status" })
+    ] }, e.id)) }) : /* @__PURE__ */ jsx27("p", { className: `mb-2 text-sm ${ui.muted}`, children: "No connection stopped working together with another." }),
+    /* @__PURE__ */ jsxs25("div", { className: "overflow-x-auto", children: [
+      /* @__PURE__ */ jsxs25("table", { className: "w-full text-left text-xs", children: [
+        /* @__PURE__ */ jsx27("thead", { className: ui.muted, children: /* @__PURE__ */ jsxs25("tr", { children: [
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Brand" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Network" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Account / Page" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "App (client key)" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Login" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Last verified" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Expiry" }),
+          /* @__PURE__ */ jsx27("th", { className: "py-1", children: "Status" })
         ] }) }),
-        /* @__PURE__ */ jsx26("tbody", { children: data.rows.map((r) => /* @__PURE__ */ jsxs24("tr", { className: "border-t border-[var(--social-line,#e5e7eb)] align-top", children: [
-          /* @__PURE__ */ jsxs24("td", { className: "py-1 pr-2", children: [
+        /* @__PURE__ */ jsx27("tbody", { children: data.rows.map((r) => /* @__PURE__ */ jsxs25("tr", { className: "border-t border-[var(--social-line,#e5e7eb)] align-top", children: [
+          /* @__PURE__ */ jsxs25("td", { className: "py-1 pr-2", children: [
             r.brand,
-            r.workspaceId && r.workspaceId !== r.brand ? /* @__PURE__ */ jsx26("span", { className: `block ${ui.muted}`, children: r.workspaceId }) : null
+            r.workspaceId && r.workspaceId !== r.brand ? /* @__PURE__ */ jsx27("span", { className: `block ${ui.muted}`, children: r.workspaceId }) : null
           ] }),
-          /* @__PURE__ */ jsx26("td", { className: "py-1 pr-2", children: NETWORK[r.network] || r.network }),
-          /* @__PURE__ */ jsxs24("td", { className: "py-1 pr-2 break-all", children: [
+          /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: NETWORK[r.network] || r.network }),
+          /* @__PURE__ */ jsxs25("td", { className: "py-1 pr-2 break-all", children: [
             r.accountLabel || "-",
-            r.accountRef ? /* @__PURE__ */ jsx26("span", { className: `block ${ui.muted}`, children: r.accountRef }) : null
+            r.accountRef ? /* @__PURE__ */ jsx27("span", { className: `block ${ui.muted}`, children: r.accountRef }) : null
           ] }),
-          /* @__PURE__ */ jsxs24("td", { className: "py-1 pr-2", children: [
+          /* @__PURE__ */ jsxs25("td", { className: "py-1 pr-2", children: [
             r.appKey || "-",
-            r.clientKeyName ? /* @__PURE__ */ jsx26("span", { className: `block ${ui.muted}`, children: r.clientKeyName }) : null
+            r.clientKeyName ? /* @__PURE__ */ jsx27("span", { className: `block ${ui.muted}`, children: r.clientKeyName }) : null
           ] }),
-          /* @__PURE__ */ jsx26("td", { className: "py-1 pr-2 break-all", children: r.identity || r.connectedBy || "-" }),
-          /* @__PURE__ */ jsx26("td", { className: "py-1 pr-2 whitespace-nowrap", children: r.lastVerifiedAt ? `${when(r.lastVerifiedAt)} ET` : "Never" }),
-          /* @__PURE__ */ jsx26("td", { className: "py-1 pr-2", children: connectionExpiryText(r) }),
-          /* @__PURE__ */ jsxs24("td", { className: "py-1", children: [
-            /* @__PURE__ */ jsx26("span", { className: r.health === "revoked" || r.status === "error" ? "font-semibold text-red-700" : "", children: connectionStatusText(r) }),
-            r.lastError && (r.health === "revoked" || r.status === "error" || r.health === "degraded") ? /* @__PURE__ */ jsxs24("span", { className: `block ${ui.muted}`, children: [
+          /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2 break-all", children: r.identity || r.connectedBy || "-" }),
+          /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2 whitespace-nowrap", children: r.lastVerifiedAt ? `${when(r.lastVerifiedAt)} ET` : "Never" }),
+          /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: connectionExpiryText(r) }),
+          /* @__PURE__ */ jsxs25("td", { className: "py-1", children: [
+            /* @__PURE__ */ jsx27("span", { className: r.health === "revoked" || r.status === "error" ? "font-semibold text-red-700" : "", children: connectionStatusText(r) }),
+            r.lastError && (r.health === "revoked" || r.status === "error" || r.health === "degraded") ? /* @__PURE__ */ jsxs25("span", { className: `block ${ui.muted}`, children: [
               r.lastErrorAt ? `${when(r.lastErrorAt)} ET: ` : "",
               r.lastError.slice(0, 140)
             ] }) : null
           ] })
         ] }, `${r.workspaceId}:${r.network}:${r.accountRef}`)) })
       ] }),
-      !data.rows.length ? /* @__PURE__ */ jsx26("p", { className: `py-2 text-sm ${ui.muted}`, children: "No connections on file." }) : null
+      !data.rows.length ? /* @__PURE__ */ jsx27("p", { className: `py-2 text-sm ${ui.muted}`, children: "No connections on file." }) : null
     ] })
   ] });
 }
 
 // src/admin-desk.tsx
-import { jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
+import { jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
 var OUTCOME_STYLE = {
   verified: "bg-green-50 text-green-800",
   ok: "bg-emerald-50 text-emerald-800",
@@ -6366,20 +6586,20 @@ function adminDeskQuery(f) {
 }
 function OutcomePill({ outcome }) {
   var _a;
-  return /* @__PURE__ */ jsx27("span", { className: `rounded-full px-2 py-0.5 text-[11px] font-semibold ${(_a = OUTCOME_STYLE[outcome]) != null ? _a : OUTCOME_STYLE.info}`, children: outcome });
+  return /* @__PURE__ */ jsx28("span", { className: `rounded-full px-2 py-0.5 text-[11px] font-semibold ${(_a = OUTCOME_STYLE[outcome]) != null ? _a : OUTCOME_STYLE.info}`, children: outcome });
 }
 function AdminDesk(props) {
   var _a, _b, _c, _d, _e, _f;
   const f = (_a = props.fetchImpl) != null ? _a : fetch;
-  const [data, setData] = useState20(null);
-  const [loading, setLoading] = useState20(false);
-  const [msg, setMsg] = useState20("");
-  const [brand, setBrand] = useState20((_b = props.brand) != null ? _b : "");
-  const [desk, setDesk] = useState20("");
-  const [outcome, setOutcome] = useState20("");
-  const [q, setQ] = useState20("");
-  const [open, setOpen] = useState20((_c = props.focusEventId) != null ? _c : "");
-  const [notes, setNotes] = useState20({});
+  const [data, setData] = useState21(null);
+  const [loading, setLoading] = useState21(false);
+  const [msg, setMsg] = useState21("");
+  const [brand, setBrand] = useState21((_b = props.brand) != null ? _b : "");
+  const [desk, setDesk] = useState21("");
+  const [outcome, setOutcome] = useState21("");
+  const [q, setQ] = useState21("");
+  const [open, setOpen] = useState21((_c = props.focusEventId) != null ? _c : "");
+  const [notes, setNotes] = useState21({});
   const load = useCallback5(async () => {
     var _a2;
     setLoading(true);
@@ -6409,30 +6629,30 @@ function AdminDesk(props) {
     return (_b2 = data == null ? void 0 : data.events.find((e) => e.id === open)) != null ? _b2 : (_a2 = data == null ? void 0 : data.discrepancies.find((d) => d.event.id === open)) == null ? void 0 : _a2.event;
   }, [data, open]);
   const today = data == null ? void 0 : data.counts[0];
-  return /* @__PURE__ */ jsxs25("div", { className: "space-y-4", children: [
-    msg ? /* @__PURE__ */ jsx27("p", { className: ui.notice, children: msg }) : null,
-    (data == null ? void 0 : data.autoRollback) === false ? /* @__PURE__ */ jsx27("p", { className: ui.error, children: "Automatic rollback is off on this deploy. The verifier logs and notifies; use Roll back and republish on an entry." }) : null,
-    /* @__PURE__ */ jsx27("div", { className: "grid grid-cols-2 gap-2 sm:grid-cols-5", children: ["total", "verified", "unverified", "mismatch", "failed"].map((k) => /* @__PURE__ */ jsxs25("div", { className: ui.card, children: [
-      /* @__PURE__ */ jsx27("p", { className: `text-[11px] uppercase tracking-wide ${ui.muted}`, children: k === "total" ? `Today${today ? ` (${today.day})` : ""}` : k }),
-      /* @__PURE__ */ jsx27("p", { className: `text-xl font-semibold ${ui.ink}`, children: today ? today[k] : 0 })
+  return /* @__PURE__ */ jsxs26("div", { className: "space-y-4", children: [
+    msg ? /* @__PURE__ */ jsx28("p", { className: ui.notice, children: msg }) : null,
+    (data == null ? void 0 : data.autoRollback) === false ? /* @__PURE__ */ jsx28("p", { className: ui.error, children: "Automatic rollback is off on this deploy. The verifier logs and notifies; use Roll back and republish on an entry." }) : null,
+    /* @__PURE__ */ jsx28("div", { className: "grid grid-cols-2 gap-2 sm:grid-cols-5", children: ["total", "verified", "unverified", "mismatch", "failed"].map((k) => /* @__PURE__ */ jsxs26("div", { className: ui.card, children: [
+      /* @__PURE__ */ jsx28("p", { className: `text-[11px] uppercase tracking-wide ${ui.muted}`, children: k === "total" ? `Today${today ? ` (${today.day})` : ""}` : k }),
+      /* @__PURE__ */ jsx28("p", { className: `text-xl font-semibold ${ui.ink}`, children: today ? today[k] : 0 })
     ] }, k)) }),
-    (data == null ? void 0 : data.connections) ? /* @__PURE__ */ jsx27(AdminConnections, { data: data.connections }) : null,
-    /* @__PURE__ */ jsxs25("section", { className: ui.card, children: [
-      /* @__PURE__ */ jsxs25("h2", { className: `mb-2 text-sm font-semibold ${ui.ink}`, children: [
+    (data == null ? void 0 : data.connections) ? /* @__PURE__ */ jsx28(AdminConnections, { data: data.connections }) : null,
+    /* @__PURE__ */ jsxs26("section", { className: ui.card, children: [
+      /* @__PURE__ */ jsxs26("h2", { className: `mb-2 text-sm font-semibold ${ui.ink}`, children: [
         "Discrepancies (",
         (_d = data == null ? void 0 : data.discrepancies.length) != null ? _d : 0,
         ")"
       ] }),
-      !(data == null ? void 0 : data.discrepancies.length) ? /* @__PURE__ */ jsx27("p", { className: `text-sm ${ui.muted}`, children: loading ? "Loading..." : "Nothing open. Every checked post matches the platform." }) : /* @__PURE__ */ jsx27("ul", { className: "divide-y divide-[var(--social-line,#e5e7eb)]", children: data.discrepancies.map((d) => {
+      !(data == null ? void 0 : data.discrepancies.length) ? /* @__PURE__ */ jsx28("p", { className: `text-sm ${ui.muted}`, children: loading ? "Loading..." : "Nothing open. Every checked post matches the platform." }) : /* @__PURE__ */ jsx28("ul", { className: "divide-y divide-[var(--social-line,#e5e7eb)]", children: data.discrepancies.map((d) => {
         var _a2;
         const e = d.event;
         const note = (_a2 = notes[e.id]) != null ? _a2 : "";
         const social = e.desk === "social" || e.desk === "referrals";
-        return /* @__PURE__ */ jsxs25("li", { className: "space-y-2 py-3", children: [
-          /* @__PURE__ */ jsxs25("div", { className: "flex flex-wrap items-center gap-2 text-sm", children: [
-            /* @__PURE__ */ jsx27(OutcomePill, { outcome: e.outcome }),
-            /* @__PURE__ */ jsx27("span", { className: `font-semibold ${ui.ink}`, children: KIND_LABEL[d.kind] }),
-            /* @__PURE__ */ jsxs25("span", { className: ui.muted, children: [
+        return /* @__PURE__ */ jsxs26("li", { className: "space-y-2 py-3", children: [
+          /* @__PURE__ */ jsxs26("div", { className: "flex flex-wrap items-center gap-2 text-sm", children: [
+            /* @__PURE__ */ jsx28(OutcomePill, { outcome: e.outcome }),
+            /* @__PURE__ */ jsx28("span", { className: `font-semibold ${ui.ink}`, children: KIND_LABEL[d.kind] }),
+            /* @__PURE__ */ jsxs26("span", { className: ui.muted, children: [
               e.brand,
               " \xB7 ",
               e.desk,
@@ -6442,16 +6662,16 @@ function AdminDesk(props) {
               d.attempts > 1 ? ` \xB7 ${d.attempts} times` : ""
             ] })
           ] }),
-          /* @__PURE__ */ jsx27("p", { className: `text-sm ${ui.ink}`, children: e.error || e.request }),
-          /* @__PURE__ */ jsxs25("p", { className: `text-xs ${ui.muted}`, children: [
+          /* @__PURE__ */ jsx28("p", { className: `text-sm ${ui.ink}`, children: e.error || e.request }),
+          /* @__PURE__ */ jsxs26("p", { className: `text-xs ${ui.muted}`, children: [
             "Object ",
             e.objectId
           ] }),
-          /* @__PURE__ */ jsxs25("div", { className: "flex flex-wrap items-center gap-2", children: [
-            e.platformUrl ? /* @__PURE__ */ jsx27("a", { className: ui.secondary, href: e.platformUrl, target: "_blank", rel: "noreferrer", children: "Open on platform" }) : null,
-            /* @__PURE__ */ jsx27("button", { type: "button", className: ui.secondary, onClick: () => void act({ action: "retry", eventId: e.id }), children: "Retry" }),
-            social && d.kind === "unverified" ? /* @__PURE__ */ jsx27("button", { type: "button", className: ui.primary, onClick: () => void act({ action: "rollback", eventId: e.id, note }), children: "Roll back and republish" }) : null,
-            /* @__PURE__ */ jsx27(
+          /* @__PURE__ */ jsxs26("div", { className: "flex flex-wrap items-center gap-2", children: [
+            e.platformUrl ? /* @__PURE__ */ jsx28("a", { className: ui.secondary, href: e.platformUrl, target: "_blank", rel: "noreferrer", children: "Open on platform" }) : null,
+            /* @__PURE__ */ jsx28("button", { type: "button", className: ui.secondary, onClick: () => void act({ action: "retry", eventId: e.id }), children: "Retry" }),
+            social && d.kind === "unverified" ? /* @__PURE__ */ jsx28("button", { type: "button", className: ui.primary, onClick: () => void act({ action: "rollback", eventId: e.id, note }), children: "Roll back and republish" }) : null,
+            /* @__PURE__ */ jsx28(
               "input",
               {
                 className: `${ui.input} max-w-xs`,
@@ -6460,7 +6680,7 @@ function AdminDesk(props) {
                 onChange: (ev) => setNotes(__spreadProps(__spreadValues({}, notes), { [e.id]: ev.target.value }))
               }
             ),
-            /* @__PURE__ */ jsx27(
+            /* @__PURE__ */ jsx28(
               "button",
               {
                 type: "button",
@@ -6470,20 +6690,20 @@ function AdminDesk(props) {
                 children: "Mark resolved"
               }
             ),
-            /* @__PURE__ */ jsx27("button", { type: "button", className: "text-xs underline", onClick: () => setOpen(e.id), children: "Log entry" })
+            /* @__PURE__ */ jsx28("button", { type: "button", className: "text-xs underline", onClick: () => setOpen(e.id), children: "Log entry" })
           ] })
         ] }, e.id);
       }) })
     ] }),
-    focus ? /* @__PURE__ */ jsxs25("section", { className: ui.card, children: [
-      /* @__PURE__ */ jsxs25("div", { className: "mb-2 flex items-center justify-between", children: [
-        /* @__PURE__ */ jsxs25("h2", { className: `text-sm font-semibold ${ui.ink}`, children: [
+    focus ? /* @__PURE__ */ jsxs26("section", { className: ui.card, children: [
+      /* @__PURE__ */ jsxs26("div", { className: "mb-2 flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxs26("h2", { className: `text-sm font-semibold ${ui.ink}`, children: [
           "Log entry ",
           focus.id
         ] }),
-        /* @__PURE__ */ jsx27("button", { type: "button", className: "text-xs underline", onClick: () => setOpen(""), children: "Close" })
+        /* @__PURE__ */ jsx28("button", { type: "button", className: "text-xs underline", onClick: () => setOpen(""), children: "Close" })
       ] }),
-      /* @__PURE__ */ jsx27("dl", { className: "grid grid-cols-1 gap-1 text-xs sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx28("dl", { className: "grid grid-cols-1 gap-1 text-xs sm:grid-cols-2", children: [
         ["When", when2(focus.at)],
         ["Actor", focus.actor],
         ["Brand", focus.brand],
@@ -6495,62 +6715,62 @@ function AdminDesk(props) {
         ["Platform post id", focus.platformPostId],
         ["Platform URL", focus.platformUrl],
         ["Error", focus.error]
-      ].map(([k, v]) => /* @__PURE__ */ jsxs25("div", { children: [
-        /* @__PURE__ */ jsx27("dt", { className: ui.muted, children: k }),
-        /* @__PURE__ */ jsx27("dd", { className: `break-all ${ui.ink}`, children: v || "-" })
+      ].map(([k, v]) => /* @__PURE__ */ jsxs26("div", { children: [
+        /* @__PURE__ */ jsx28("dt", { className: ui.muted, children: k }),
+        /* @__PURE__ */ jsx28("dd", { className: `break-all ${ui.ink}`, children: v || "-" })
       ] }, k)) }),
-      /* @__PURE__ */ jsx27("pre", { className: "mt-2 max-h-60 overflow-auto rounded bg-[var(--social-soft,#f3f4f6)] p-2 text-[11px]", children: JSON.stringify(focus.meta, null, 2) })
+      /* @__PURE__ */ jsx28("pre", { className: "mt-2 max-h-60 overflow-auto rounded bg-[var(--social-soft,#f3f4f6)] p-2 text-[11px]", children: JSON.stringify(focus.meta, null, 2) })
     ] }) : null,
-    /* @__PURE__ */ jsxs25("section", { className: ui.card, children: [
-      /* @__PURE__ */ jsxs25("div", { className: "mb-3 flex flex-wrap items-end gap-2", children: [
-        !props.brand ? /* @__PURE__ */ jsxs25("label", { className: ui.label, children: [
+    /* @__PURE__ */ jsxs26("section", { className: ui.card, children: [
+      /* @__PURE__ */ jsxs26("div", { className: "mb-3 flex flex-wrap items-end gap-2", children: [
+        !props.brand ? /* @__PURE__ */ jsxs26("label", { className: ui.label, children: [
           "Brand",
-          /* @__PURE__ */ jsxs25("select", { className: ui.input, value: brand, onChange: (e) => setBrand(e.target.value), children: [
-            /* @__PURE__ */ jsx27("option", { value: "", children: "All brands" }),
-            ((_e = data == null ? void 0 : data.brands) != null ? _e : []).map((b) => /* @__PURE__ */ jsx27("option", { value: b, children: b }, b))
+          /* @__PURE__ */ jsxs26("select", { className: ui.input, value: brand, onChange: (e) => setBrand(e.target.value), children: [
+            /* @__PURE__ */ jsx28("option", { value: "", children: "All brands" }),
+            ((_e = data == null ? void 0 : data.brands) != null ? _e : []).map((b) => /* @__PURE__ */ jsx28("option", { value: b, children: b }, b))
           ] })
         ] }) : null,
-        /* @__PURE__ */ jsxs25("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs26("label", { className: ui.label, children: [
           "Desk",
-          /* @__PURE__ */ jsx27("select", { className: ui.input, value: desk, onChange: (e) => setDesk(e.target.value), children: DESKS.map((d) => /* @__PURE__ */ jsx27("option", { value: d, children: d || "All desks" }, d)) })
+          /* @__PURE__ */ jsx28("select", { className: ui.input, value: desk, onChange: (e) => setDesk(e.target.value), children: DESKS.map((d) => /* @__PURE__ */ jsx28("option", { value: d, children: d || "All desks" }, d)) })
         ] }),
-        /* @__PURE__ */ jsxs25("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs26("label", { className: ui.label, children: [
           "Outcome",
-          /* @__PURE__ */ jsx27("select", { className: ui.input, value: outcome, onChange: (e) => setOutcome(e.target.value), children: OUTCOMES.map((o) => /* @__PURE__ */ jsx27("option", { value: o, children: o || "All outcomes" }, o)) })
+          /* @__PURE__ */ jsx28("select", { className: ui.input, value: outcome, onChange: (e) => setOutcome(e.target.value), children: OUTCOMES.map((o) => /* @__PURE__ */ jsx28("option", { value: o, children: o || "All outcomes" }, o)) })
         ] }),
-        /* @__PURE__ */ jsxs25("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs26("label", { className: ui.label, children: [
           "Search",
-          /* @__PURE__ */ jsx27("input", { className: ui.input, value: q, placeholder: "Post id, URL, error", onChange: (e) => setQ(e.target.value) })
+          /* @__PURE__ */ jsx28("input", { className: ui.input, value: q, placeholder: "Post id, URL, error", onChange: (e) => setQ(e.target.value) })
         ] }),
-        /* @__PURE__ */ jsx27("button", { type: "button", className: ui.secondary, onClick: () => void load(), disabled: loading, children: loading ? "Loading..." : "Refresh" })
+        /* @__PURE__ */ jsx28("button", { type: "button", className: ui.secondary, onClick: () => void load(), disabled: loading, children: loading ? "Loading..." : "Refresh" })
       ] }),
-      /* @__PURE__ */ jsxs25("div", { className: "overflow-x-auto", children: [
-        /* @__PURE__ */ jsxs25("table", { className: "w-full text-left text-xs", children: [
-          /* @__PURE__ */ jsx27("thead", { className: ui.muted, children: /* @__PURE__ */ jsxs25("tr", { children: [
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "When" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Brand" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Desk" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Action" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Outcome" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Object" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1 pr-2", children: "Detail" }),
-            /* @__PURE__ */ jsx27("th", { className: "py-1", children: "Link" })
+      /* @__PURE__ */ jsxs26("div", { className: "overflow-x-auto", children: [
+        /* @__PURE__ */ jsxs26("table", { className: "w-full text-left text-xs", children: [
+          /* @__PURE__ */ jsx28("thead", { className: ui.muted, children: /* @__PURE__ */ jsxs26("tr", { children: [
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "When" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Brand" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Desk" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Action" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Outcome" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Object" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1 pr-2", children: "Detail" }),
+            /* @__PURE__ */ jsx28("th", { className: "py-1", children: "Link" })
           ] }) }),
-          /* @__PURE__ */ jsx27("tbody", { children: ((_f = data == null ? void 0 : data.events) != null ? _f : []).map((e) => /* @__PURE__ */ jsxs25("tr", { className: "cursor-pointer border-t border-[var(--social-line,#e5e7eb)] align-top", onClick: () => setOpen(e.id), children: [
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2 whitespace-nowrap", children: when2(e.at) }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: e.brand }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: e.desk }),
-            /* @__PURE__ */ jsxs25("td", { className: "py-1 pr-2", children: [
+          /* @__PURE__ */ jsx28("tbody", { children: ((_f = data == null ? void 0 : data.events) != null ? _f : []).map((e) => /* @__PURE__ */ jsxs26("tr", { className: "cursor-pointer border-t border-[var(--social-line,#e5e7eb)] align-top", onClick: () => setOpen(e.id), children: [
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2 whitespace-nowrap", children: when2(e.at) }),
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2", children: e.brand }),
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2", children: e.desk }),
+            /* @__PURE__ */ jsxs26("td", { className: "py-1 pr-2", children: [
               e.action.replace(/_/g, " "),
               e.channel ? ` (${e.channel})` : ""
             ] }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: /* @__PURE__ */ jsx27(OutcomePill, { outcome: e.outcome }) }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2 break-all", children: e.objectId }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1 pr-2", children: (e.error || e.request).slice(0, 160) }),
-            /* @__PURE__ */ jsx27("td", { className: "py-1", children: e.platformUrl ? /* @__PURE__ */ jsx27("a", { className: "underline", href: e.platformUrl, target: "_blank", rel: "noreferrer", onClick: (ev) => ev.stopPropagation(), children: "Open" }) : null })
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2", children: /* @__PURE__ */ jsx28(OutcomePill, { outcome: e.outcome }) }),
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2 break-all", children: e.objectId }),
+            /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2", children: (e.error || e.request).slice(0, 160) }),
+            /* @__PURE__ */ jsx28("td", { className: "py-1", children: e.platformUrl ? /* @__PURE__ */ jsx28("a", { className: "underline", href: e.platformUrl, target: "_blank", rel: "noreferrer", onClick: (ev) => ev.stopPropagation(), children: "Open" }) : null })
           ] }, e.id)) })
         ] }),
-        !(data == null ? void 0 : data.events.length) ? /* @__PURE__ */ jsx27("p", { className: `py-2 text-sm ${ui.muted}`, children: loading ? "Loading..." : "No events match." }) : null
+        !(data == null ? void 0 : data.events.length) ? /* @__PURE__ */ jsx28("p", { className: `py-2 text-sm ${ui.muted}`, children: loading ? "Loading..." : "No events match." }) : null
       ] })
     ] })
   ] });
@@ -6573,9 +6793,11 @@ export {
   MEDIA_SOURCE_LABEL,
   MediaMixReadout,
   MediaSourceBadge,
+  OVERRIDE_REASON_MIN,
   PostHistory,
   PostInspectDrawer,
   PostVisual,
+  PreflightReviewPanel,
   PublishNowControl,
   PublishPreview,
   QUEUE_VIEWS,
@@ -6614,6 +6836,7 @@ export {
   accountVerifiedText,
   adminDeskQuery,
   behindMessage,
+  blockerLabel,
   byHandHint,
   cadencePolicyForFormat,
   cadenceSummaryLines,
@@ -6629,6 +6852,7 @@ export {
   dayKeyFromLocal,
   defaultView,
   describeCadencePolicy,
+  directivesText,
   displayVideoError,
   exactForSpec,
   formatChipTime,
@@ -6648,6 +6872,7 @@ export {
   localDayKey,
   mediaMix,
   mediaSpecFor,
+  needsPreflightReview,
   nextCadenceSlot,
   nextMorningSlot,
   normalizeCadenceFormat,
@@ -6667,6 +6892,7 @@ export {
   postsNeedingVideoGenerate,
   prePublishHoldBadge,
   prePublishHoldOf,
+  preflightRecordOf,
   publishHistory,
   publishNowLabel,
   queueViewsFor,

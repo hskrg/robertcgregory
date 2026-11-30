@@ -885,6 +885,7 @@ __export(video_exports, {
   SOCIAL_VIDEO_GENERATING_STALE_MS: () => SOCIAL_VIDEO_GENERATING_STALE_MS,
   SOCIAL_VIDEO_HEIGHT: () => SOCIAL_VIDEO_HEIGHT,
   SOCIAL_VIDEO_LAYOUTS: () => SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_SUPERSAMPLE_MAX: () => SOCIAL_VIDEO_SUPERSAMPLE_MAX,
   SOCIAL_VIDEO_WIDTH: () => SOCIAL_VIDEO_WIDTH,
   TITLE_CARD_CANONICAL: () => TITLE_CARD_CANONICAL,
   UI_FOCAL_Y: () => UI_FOCAL_Y,
@@ -957,6 +958,7 @@ __export(video_exports, {
   markSocialVideoGenerating: () => markSocialVideoGenerating,
   measureVideoShake: () => measureVideoShake,
   measureVideoShakeBytes: () => measureVideoShakeBytes,
+  motionSupersample: () => motionSupersample,
   moveVideoToApprovedPrefix: () => moveVideoToApprovedPrefix,
   normalizeSceneDurationsToVoiceover: () => normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted: () => overnightGenerateExhausted,
@@ -1827,14 +1829,25 @@ async function coalesceIdenticalImageScenes(scenes) {
   }
   return out;
 }
+var SOCIAL_VIDEO_SUPERSAMPLE_MAX = 8;
+function motionSupersample(motion) {
+  const n = Math.round(Number(motion == null ? void 0 : motion.supersample));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, SOCIAL_VIDEO_SUPERSAMPLE_MAX) : KEN_BURNS_SUPERSAMPLE;
+}
 function stillPrep(inputLabel, scene, opts) {
+  var _a;
   const { width: W, height: H, fps, caps, trimGutters } = opts;
   const frames = Math.max(1, Math.round(scene.duration * fps));
   const dur = Math.max(0.1, scene.duration);
   const keep = (1 - UI_GUTTER_FRACTION * 2).toFixed(2);
   const gutter = UI_GUTTER_FRACTION.toFixed(2);
   const contentCrop = trimGutters ? `crop=w='if(gt(a\\,1)\\,iw*${keep}\\,iw)':h=ih:x='if(gt(a\\,1)\\,iw*${gutter}\\,0)':y=0,` : "";
-  const K = KEN_BURNS_SUPERSAMPLE;
+  const mode = ((_a = opts.motion) == null ? void 0 : _a.mode) || "kenburns";
+  if (mode !== "kenburns") {
+    const fit = mode === "static" ? `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2` : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+    return `${inputLabel}${contentCrop}${fit},setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+  }
+  const K = motionSupersample(opts.motion);
   const overW = Math.round(W * UI_STILL_ZOOM_END) * K;
   const overH = Math.round(H * UI_STILL_ZOOM_END) * K;
   const cover = `scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p`;
@@ -1853,6 +1866,7 @@ function stillPrep(inputLabel, scene, opts) {
   return `${inputLabel}${contentCrop}${cover},crop=${W * K}:${H * K}:x='${xExpr}':y='${yExpr}',scale=${W}:${H}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
 }
 function buildScenePrepFilter(sceneIndex, scene, opts) {
+  var _a, _b;
   const { width: W, height: H, fps, caps, isVertical } = opts;
   const i = sceneIndex;
   const preScale = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
@@ -1862,7 +1876,8 @@ function buildScenePrepFilter(sceneIndex, scene, opts) {
       height: H,
       fps,
       caps,
-      trimGutters: isVertical
+      trimGutters: isVertical,
+      motion: opts.motion
     });
     return `${body}[v${i}]`;
   }
@@ -1870,7 +1885,10 @@ function buildScenePrepFilter(sceneIndex, scene, opts) {
     const frames = Math.max(1, Math.round(scene.duration * fps));
     const zoomEnd = UI_STILL_ZOOM_END;
     const zoomDelta = (zoomEnd - 1).toFixed(2);
-    const K = KEN_BURNS_SUPERSAMPLE;
+    if (((_a = opts.motion) == null ? void 0 : _a.mode) === "gentle" || ((_b = opts.motion) == null ? void 0 : _b.mode) === "static") {
+      return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
+    }
+    const K = motionSupersample(opts.motion);
     if (caps.zoompan) {
       return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W * K}:${H * K}:force_original_aspect_ratio=decrease,pad=${W * K}:${H * K}:(ow-iw)/2:(oh-ih)/2,format=yuv420p,zoompan=z='min(1+${zoomDelta}*in/${frames},${zoomEnd})':d=1:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':s=${W}x${H}:fps=${fps},setsar=1,format=yuv420p[v${i}]`;
     }
@@ -1888,13 +1906,14 @@ function buildScenePrepFilter(sceneIndex, scene, opts) {
   return `[${i}:v]trim=duration=${scene.duration},setpts=PTS-STARTPTS,fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`;
 }
 function buildSceneFilterGraph(opts) {
+  var _a;
   const scenes = opts.scenes;
   if (!scenes.length) throw new Error("buildSceneFilterGraph requires at least one scene");
   const W = opts.width;
   const H = opts.height;
   const fps = W >= 1280 && H <= 720 ? 24 : 30;
   const caps = opts.capabilities || { zoompan: false, xfade: false, boxblur: false };
-  const useXfade = Boolean(opts.preferXfade !== false && caps.xfade && scenes.length > 1);
+  const useXfade = Boolean(opts.preferXfade !== false && caps.xfade && scenes.length > 1 && (((_a = opts.motion) == null ? void 0 : _a.mode) || "kenburns") === "kenburns");
   const TRANS = COMPOSITOR_XFADE_DURATION;
   const parts = [];
   for (let i = 0; i < scenes.length; i++) {
@@ -1904,7 +1923,8 @@ function buildSceneFilterGraph(opts) {
         height: H,
         isVertical: opts.isVertical,
         fps,
-        caps
+        caps,
+        motion: opts.motion
       })
     );
   }
@@ -2091,7 +2111,8 @@ async function encodeSceneClipSequential(opts) {
     height: H,
     isVertical: opts.isVertical,
     fps,
-    caps
+    caps,
+    motion: opts.motion
   });
   const parts = [prep];
   let videoLabel = "v0";
@@ -2229,7 +2250,8 @@ async function assembleBeatSheetVideo(input) {
       caps,
       crf,
       localCaptions,
-      signal: input.signal
+      signal: input.signal,
+      motion: input.motion
     });
     clipPaths.push(clipPath);
     sceneStart += scene.duration;
@@ -3219,6 +3241,9 @@ async function synthesizeVoiceover(input) {
     polished: polished.polished
   });
 }
+
+// src/render-version.ts
+var SOCIAL_VIDEO_RENDER_VERSION = 2;
 
 // src/video/render.ts
 init_cta();
@@ -5088,7 +5113,9 @@ function stampRender(renderHash, body) {
       videoEndCard: body.endCard,
       videoCaptionsBurned: body.captions.length > 0,
       videoWidth: body.width,
-      videoHeight: body.height
+      videoHeight: body.height,
+      // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
+      videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
     }
   });
 }
@@ -5290,6 +5317,7 @@ async function renderSocialVideoCore(input) {
       preferXfade: input.preferXfade,
       preferZoompan: input.preferZoompan,
       coalesceIdenticalStills: input.coalesceIdenticalStills,
+      motion: input.motion,
       signal: input.signal
     });
     assertRenderedDurationBand(layout.id, assembled2.durationMs);
@@ -5798,6 +5826,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   SOCIAL_VIDEO_GENERATING_STALE_MS,
   SOCIAL_VIDEO_HEIGHT,
   SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_SUPERSAMPLE_MAX,
   SOCIAL_VIDEO_WIDTH,
   TITLE_CARD_CANONICAL,
   UI_FOCAL_Y,
@@ -5870,6 +5899,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   markSocialVideoGenerating,
   measureVideoShake,
   measureVideoShakeBytes,
+  motionSupersample,
   moveVideoToApprovedPrefix,
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
