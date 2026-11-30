@@ -191,6 +191,12 @@ test('PLAT-612: RCG Buffer status reads only the rcg login, never a key', { skip
   assert.equal(before.keyStored, true)
   assert.equal(before.keySource, 'env')
   assert.ok(before.warnings?.includes(RCG_BUFFER_VIEW_MISSING))
+  // PLAT-612 QA 11/30: the first version of the view (no key_source) may already be applied.
+  // The loader reads it, and re-running the file upgrades it in place.
+  await owner.query(`create or replace view rcg.buffer_connection with (security_barrier = true) as
+    select owner, organization_id, channels, updated_at, last_ok_at, (secret_enc <> '') as connected
+      from public.buffer_connections where owner = 'rcg'; grant select on rcg.buffer_connection to rcg_staff`)
+  assert.equal((await rcgBufferMap(q, {})).logins[0]!.keySource, 'db')
   await owner.query(BUFFER_VIEW_SQL)
   await owner.query(BUFFER_VIEW_SQL) // idempotent
   assert.equal(await code(q(`select * from public.buffer_connections`)), '42501')
@@ -208,6 +214,14 @@ test('PLAT-612: RCG Buffer status reads only the rcg login, never a key', { skip
     ['tiktok:rob-tt:sending', 'facebook:rob-fb:not sending', 'instagram::not sending'],
   )
   assert.equal(JSON.stringify(map).includes('CIPHERTEXT'), false)
+  // PLAT-612 QA 11/30: hskrg.com's Refresh RCG Buffer map with the env key stores no secret
+  // (key_source 'env'). RCG Staff, with no env key of its own, still reads it as linked.
+  await owner.query(`update buffer_connections set secret_enc = '', key_source = 'env' where owner = 'rcg'`)
+  const envRow = (await rcgBufferMap(q, {})).logins[0]!
+  assert.equal(envRow.keyStored, true)
+  assert.equal(envRow.keySource, 'env')
+  assert.equal(envRow.warnings?.length, 1, 'only the unmapped Instagram line')
+  assert.equal(envRow.channels[0]!.cutover, true)
 })
 
 test('the role has no DDL, DELETE or TRUNCATE, and cannot write outside rob-referrals', { skip }, async () => {

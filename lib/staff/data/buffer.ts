@@ -21,7 +21,9 @@ export async function rcgBufferMap(q: Query, env: Record<string, string | undefi
   let stored: BufferConnectionPublic | null = null
   let viewMissing = false
   try {
-    const r = await q(`select owner, organization_id, channels, last_ok_at, connected from rcg.buffer_connection limit 1`)
+    // `*` reads key_source when the view has it (PLAT-612 QA 11/30) and still works on the older
+    // view without it. The view never has a secret column.
+    const r = await q(`select * from rcg.buffer_connection limit 1`)
     const parsed = parseBufferConnectionPublic(r.rows[0])
     // The view is owner 'rcg' only; anything else is never read as RCG's login.
     stored = parsed?.owner === RCG_BUFFER_OWNER ? parsed : null
