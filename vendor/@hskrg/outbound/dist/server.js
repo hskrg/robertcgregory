@@ -17,7 +17,7 @@ import {
   planGmailSentSync,
   rankSuggestedEmails,
   setTrackingHost
-} from "./chunk-S5DR6S4S.js";
+} from "./chunk-XVSWBPCU.js";
 
 // src/server/tables.ts
 var IDENT = /^[a-z][a-z0-9_]*$/;

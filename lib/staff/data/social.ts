@@ -1,12 +1,16 @@
 /**
- * Social queue reads for RCG Staff (R2), through the rcg.social_posts and rcg.social_accounts views
- * (owner_scope rob-referrals only; no token columns). Writes move here in R5.
+ * RCG social desk data (PLAT-577 R5), through the rcg.social_posts / rcg.social_accounts /
+ * rcg.social_post_events views (owner_scope rob-referrals only; no token columns). The SQL is the
+ * platform store's (lib/social-schedule/store.ts) for the Rob workspace, on the injected query.
+ * Publishing stays with the platform cron; nothing here sends a post anywhere.
  */
-import { ROB_REFERRAL_CHANNELS } from '@hskrg/rcg'
+import { randomUUID } from 'node:crypto'
+import { ROB_REFERRAL_CHANNELS, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
 import type { StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
-import { iso, str, type Query, type Row } from './query'
+import { iso, RCG_WORKSPACE, str, type Query, type Row } from './query'
 
 const VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)/i
+const WS = RCG_WORKSPACE
 
 /** Platform statuses to the shared Social desk's. 'held' rows are drafts waiting for approval. */
 export function staffStatus(status: string): StaffPostStatus {
@@ -15,46 +19,202 @@ export function staffStatus(status: string): StaffPostStatus {
   return 'draft'
 }
 
-export function mapSocialPost(r: Row): StaffPost {
-  const media = Array.isArray(r.media_urls) ? (r.media_urls as unknown[]).map(str).filter(Boolean) : []
-  const video = media.find((u) => VIDEO.test(u))
+export function mapRow(r: Row): RobSocialPostRow {
+  const verify = (r.verify ?? {}) as { state?: unknown }
   return {
     id: str(r.id),
-    channel: str(r.network),
-    format: str(r.format),
+    ownerScope: str(r.owner_scope),
+    accountKey: str(r.account_key),
+    network: str(r.network) as RobSocialPostRow['network'],
+    format: str(r.format) as RobSocialPostRow['format'],
     caption: str(r.caption),
-    linkUrl: str(r.link_url) || undefined,
-    imageUrls: media.filter((u) => !VIDEO.test(u)),
-    videoUrl: video,
-    scheduledAt: iso(r.scheduled_at),
-    status: staffStatus(str(r.status)),
-    externalUrl: str(r.external_url) || undefined,
+    linkUrl: str(r.link_url),
+    mediaUrls: Array.isArray(r.media_urls) ? (r.media_urls as unknown[]).map(str).filter(Boolean) : [],
+    scheduledAt: iso(r.scheduled_at) || '',
+    timeZone: str(r.time_zone),
+    status: str(r.status) as RobSocialPostRow['status'],
+    holdReason: str(r.hold_reason),
     externalId: str(r.external_id),
-    lastError: str(r.last_error) || undefined,
-    approvedBy: str(r.approved_by) || undefined,
+    lastError: str(r.last_error),
+    attempts: Number(r.attempts ?? 0),
+    sourceRef: str(r.source_ref),
     publishedAt: iso(r.published_at),
+    approvedBy: str(r.approved_by),
+    approvedAt: iso(r.approved_at),
+    reviewNote: str(r.review_note),
+    coverUrl: str(r.cover_url),
+    capHold: str(r.cap_hold),
+    capOverrideNote: str(r.cap_override_note),
+    imageCredit: str(r.image_credit),
+    contentSource: str(r.content_source),
+    externalUrl: str(r.external_url),
+    verifyState: str(verify.state),
+    verifyRollbacks: Number(r.verify_rollbacks ?? 0),
   }
 }
 
-export async function loadSocial(q: Query): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string }> {
-  const [posts, accounts] = await Promise.all([
-    q(`select * from rcg.social_posts where status <> 'cancelled' order by scheduled_at desc limit 300`),
-    q(`select provider from rcg.social_accounts`),
-  ])
-  const connected = new Set(accounts.rows.map((a) => str(a.provider)))
+/** The shared desk's post shape. YouTube's title is the first caption line (PLAT-563 / PLAT-581). */
+export function toStaffPost(p: RobSocialPostRow): StaffPost {
+  const video = p.mediaUrls.find((u) => VIDEO.test(u))
+  return {
+    id: p.id,
+    channel: p.network,
+    format: p.format,
+    caption: p.caption,
+    ...(p.network === 'youtube' ? { title: p.caption.split('\n')[0]?.trim() || '' } : {}),
+    linkUrl: p.linkUrl || undefined,
+    imageUrls: p.mediaUrls.filter((u) => !VIDEO.test(u)),
+    videoUrl: video,
+    scheduledAt: p.scheduledAt || null,
+    status: staffStatus(p.status),
+    externalUrl: p.externalUrl || undefined,
+    externalId: p.externalId,
+    lastError: p.lastError || p.capHold || undefined,
+    approvedBy: p.approvedBy || undefined,
+    publishedAt: p.publishedAt,
+  }
+}
+
+/** Same order and window as the platform store. */
+export async function listRobPosts(q: Query): Promise<RobSocialPostRow[]> {
+  const r = await q(`select * from rcg.social_posts order by scheduled_at asc, account_key asc limit 500`)
+  return r.rows.map(mapRow)
+}
+
+export async function getRobPost(q: Query, id: string): Promise<RobSocialPostRow | null> {
+  const r = await q(`select * from rcg.social_posts where id = $1`, [id])
+  return r.rows[0] ? mapRow(r.rows[0]) : null
+}
+
+export async function connectedNetworks(q: Query): Promise<Set<string>> {
+  const r = await q(`select provider, account_key from rcg.social_accounts`)
+  const out = new Set<string>()
+  for (const a of r.rows) {
+    const p = str(a.provider)
+    if (p === 'meta') {
+      // One Meta Page connection serves Facebook and Instagram (when it has an IG account).
+      out.add('facebook')
+      out.add('instagram')
+    } else out.add(p)
+  }
+  return out
+}
+
+export async function accountRows(q: Query) {
+  const r = await q(`select provider, account_key, page_name, ig_username, connected_by, expires_at, updated_at from rcg.social_accounts`)
+  return r.rows.map((a) => ({
+    provider: str(a.provider),
+    accountKey: str(a.account_key),
+    label: str(a.page_name) || str(a.ig_username) || str(a.account_key),
+    connectedBy: str(a.connected_by),
+    expiresAt: iso(a.expires_at),
+    updatedAt: iso(a.updated_at),
+  }))
+}
+
+export function staffChannels(connected: Set<string>): StaffChannel[] {
   const channels: StaffChannel[] = ROB_REFERRAL_CHANNELS.map((c) => ({
     id: c.key,
     label: c.label,
-    formats: [],
+    // PLAT-601 channel-format rules (@hskrg/rcg): LinkedIn and Facebook image only, and so on.
+    formats: [...robFormatsFor(c.key)],
     available: true,
-    // LinkedIn and YouTube connect natively (rcg.social_accounts). The rest go through Buffer,
-    // whose connection RCG Staff cannot read; their status shows on hskrg.com until R5.
-    connected: connected.has(c.key),
+    connected: c.key === 'tiktok' ? true : connected.has(c.key),
+    needsTitle: c.key === 'youtube',
   }))
+  // RCG has no Google Business Profile; this keeps the shared desk from adding a by-hand GBP lane.
+  channels.push({ id: 'google_business', label: 'Google Business Profile', formats: [], available: false, connected: false, applicable: false })
+  return channels
+}
+
+export type DraftInput = {
+  network: string
+  format: string
+  caption: string
+  linkUrl: string
+  mediaUrls: string[]
+  coverUrl: string
+  scheduledAt: string
+  imageCredit: string
+  contentSource: string
+  holdReason: string
+  sourceRef: string
+}
+
+/** New held draft (or refresh of a draft with the same source ref, never a published one). */
+export async function insertRobDraft(q: Query, createdBy: string, d: DraftInput): Promise<{ id: string } | null> {
+  const r = await q(
+    `insert into rcg.social_posts
+       (id, owner_scope, account_key, network, format, caption, link_url, media_urls,
+        scheduled_at, time_zone, status, hold_reason, source_ref, created_by, cover_url, image_credit, content_source)
+     values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, 'America/New_York', 'held', $10, $11, $12, $13, $14, $15)
+     on conflict (owner_scope, source_ref) where source_ref <> '' do update set
+       caption = excluded.caption, link_url = excluded.link_url, media_urls = excluded.media_urls,
+       scheduled_at = excluded.scheduled_at, status = 'held', hold_reason = excluded.hold_reason,
+       cover_url = excluded.cover_url, image_credit = excluded.image_credit,
+       content_source = case when excluded.content_source <> '' then excluded.content_source else rcg.social_posts.content_source end,
+       last_error = '', attempts = 0, updated_at = now()
+     where rcg.social_posts.status not in ('published', 'publishing')
+     returning id`,
+    [`sp_${randomUUID()}`, WS, d.network, d.network, d.format, d.caption, d.linkUrl, JSON.stringify(d.mediaUrls), d.scheduledAt,
+      d.holdReason, d.sourceRef, createdBy, d.coverUrl, d.imageCredit, d.contentSource],
+  )
+  return r.rows[0] ? { id: str(r.rows[0].id) } : null
+}
+
+/** Edit puts the row back to draft (approval cleared). Same states the platform allows. */
+export async function updateRobDraft(
+  q: Query,
+  id: string,
+  patch: { format?: string; caption: string; linkUrl: string; mediaUrls: string[]; coverUrl: string; scheduledAt: string; imageCredit?: string; contentSource?: string },
+): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set caption = $2, link_url = $3, media_urls = $4::jsonb, cover_url = $5,
+       scheduled_at = $6, image_credit = coalesce($7, image_credit), content_source = coalesce($8, content_source),
+       format = coalesce($9, format),
+       status = 'held', approved_by = '', approved_at = null, review_note = '',
+       external_id = '', last_error = '', attempts = 0, updated_at = now()
+     where id = $1 and (status in ('held', 'scheduled') or (status = 'failed' and published_at is null))
+     returning id`,
+    [id, patch.caption, patch.linkUrl, JSON.stringify(patch.mediaUrls), patch.coverUrl, patch.scheduledAt, patch.imageCredit ?? null, patch.contentSource ?? null, patch.format ?? null],
+  )
+  return r.rows.length > 0
+}
+
+export async function approveRobPost(q: Query, id: string, approver: string, note: string): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set status = 'scheduled', approved_by = $2, approved_at = now(),
+       review_note = $3, hold_reason = '', updated_at = now()
+     where id = $1 and status = 'held' returning id`,
+    [id, approver, note],
+  )
+  return r.rows.length > 0
+}
+
+export async function cancelRobPost(q: Query, id: string): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set status = 'cancelled', updated_at = now()
+      where id = $1 and status in ('scheduled', 'failed', 'held') returning id`,
+    [id],
+  )
+  return r.rows.length > 0
+}
+
+export async function recordPostEvent(q: Query, postId: string, action: string, actor: string, note = ''): Promise<void> {
+  await q(
+    `insert into rcg.social_post_events (id, post_id, owner_scope, action, actor, note) values ($1, $2, $3, $4, $5, $6)`,
+    [`spe_${randomUUID()}`, postId, WS, action, actor, note.slice(0, 500)],
+  ).catch(() => undefined)
+}
+
+/** The shared Social desk's load(): posts, channels and the desk notice. */
+export async function loadSocial(q: Query): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string }> {
+  const [posts, connected] = await Promise.all([listRobPosts(q), connectedNetworks(q)])
   return {
-    workspaceId: 'rob-referrals',
-    channels,
-    posts: posts.rows.map(mapSocialPost),
-    notice: 'Read-only until the Social desk moves here (PLAT-577 R5). Write and approve on the hskrg.com Referrals desk until then.',
+    workspaceId: WS,
+    channels: staffChannels(connected),
+    posts: posts.filter((p) => p.status !== 'cancelled').map(toStaffPost),
+    notice:
+      'LinkedIn, YouTube, Facebook and Instagram are written and approved here; the hskrg.com publisher sends them when due. TikTok goes through Buffer, so approve TikTok on the hskrg.com Referrals desk until that handoff moves here.',
   }
 }

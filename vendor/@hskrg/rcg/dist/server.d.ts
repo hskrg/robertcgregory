@@ -1,5 +1,5 @@
-import { P as PoolProspect, a as ExpertCandidate } from './pool-contacts-Cneu4QIU.js';
-export { p as EXPERT_PROGRAM } from './pool-contacts-Cneu4QIU.js';
+import { P as PoolProspect, a as ExpertCandidate, e as RobContentSource, f as RobKit } from './rob-kits-B89QfBei.js';
+export { r as EXPERT_PROGRAM } from './rob-kits-B89QfBei.js';
 import { OutboundSendWindow } from '@hskrg/contracts';
 
 type PoolProspectInput = Partial<Omit<PoolProspect, 'id' | 'workspaceId' | 'createdAt' | 'updatedAt'>> & Pick<PoolProspect, 'poolType' | 'companyName'>;
@@ -196,4 +196,16 @@ type RobOutboundTickResult = {
  */
 declare function runRobOutboundTick(deps: RobOutboundTickDeps): Promise<RobOutboundTickResult>;
 
-export { type MxResolver, POOL_UPSERT_SQL, type PoolProspectInput, ROB_OUTBOUND_DEFAULT_DAILY_CAP, ROB_OUTBOUND_DEFAULT_ORIGIN, ROB_OUTBOUND_IMAP, ROB_OUTBOUND_MAX_ATTEMPTS, ROB_OUTBOUND_MAX_SENDS_PER_TICK, ROB_OUTBOUND_MIN_GAP_MS, ROB_OUTBOUND_SMTP, ROB_OUTBOUND_UNSUBSCRIBE_PATH, ROB_OUTBOUND_WINDOW, type RobOutboundConfig, type RobOutboundReadiness, type RobOutboundTickDeps, type RobOutboundTickResult, type RobProspectFacts, type RobQueueRow, type RobQueueStatus, type RobSendResult, buildRobOutboundEmail, expertToPoolInput, mxChecker, poolUpsertParams, readRobUnsubscribeToken, robDraftProblems, robMessageId, robOutboundDailyCap, robOutboundReadiness, robUnsubscribeSecrets, robUnsubscribeUrl, runRobOutboundTick };
+/**
+ * ROB_REFERRALS_KITS_DIR (a folder holding referrals-kit.md and ugc-kit.md) when set, else the
+ * bundled copy that ships with the deploy. A disk kit that fails to parse falls back to the bundle.
+ */
+declare function loadRobKit(source: RobContentSource, opts?: {
+    dir?: string;
+    read?: (file: string) => Promise<string>;
+}): Promise<RobKit>;
+
+/** ROB_REFERRALS_COMPANY_POSTS_PATH when set (local runs), otherwise the bundled copy that ships with the deploy. */
+declare function readCompanyPostsMarkdown(): Promise<string>;
+
+export { type MxResolver, POOL_UPSERT_SQL, type PoolProspectInput, ROB_OUTBOUND_DEFAULT_DAILY_CAP, ROB_OUTBOUND_DEFAULT_ORIGIN, ROB_OUTBOUND_IMAP, ROB_OUTBOUND_MAX_ATTEMPTS, ROB_OUTBOUND_MAX_SENDS_PER_TICK, ROB_OUTBOUND_MIN_GAP_MS, ROB_OUTBOUND_SMTP, ROB_OUTBOUND_UNSUBSCRIBE_PATH, ROB_OUTBOUND_WINDOW, type RobOutboundConfig, type RobOutboundReadiness, type RobOutboundTickDeps, type RobOutboundTickResult, type RobProspectFacts, type RobQueueRow, type RobQueueStatus, type RobSendResult, buildRobOutboundEmail, expertToPoolInput, loadRobKit, mxChecker, poolUpsertParams, readCompanyPostsMarkdown, readRobUnsubscribeToken, robDraftProblems, robMessageId, robOutboundDailyCap, robOutboundReadiness, robUnsubscribeSecrets, robUnsubscribeUrl, runRobOutboundTick };

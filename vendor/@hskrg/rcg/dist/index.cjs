@@ -22,6 +22,7 @@ var src_exports = {};
 __export(src_exports, {
   BLOCKED_COUNTRIES: () => BLOCKED_COUNTRIES,
   BLOCKED_DIRECTORIES: () => BLOCKED_DIRECTORIES,
+  COMPANY_POSTS_MARKDOWN: () => COMPANY_POSTS_MARKDOWN,
   COMPANY_PROGRAMS: () => COMPANY_PROGRAMS,
   COMPANY_SOURCES: () => COMPANY_SOURCES,
   COMPANY_STATUSES: () => COMPANY_STATUSES,
@@ -45,15 +46,22 @@ __export(src_exports, {
   PROSPECT_STATUSES: () => PROSPECT_STATUSES,
   ROB_CONTENT_SOURCES: () => ROB_CONTENT_SOURCES,
   ROB_DESK_RETURN: () => ROB_DESK_RETURN,
+  ROB_FILL_DEFAULT_UGC_PERCENT: () => ROB_FILL_DEFAULT_UGC_PERCENT,
+  ROB_FILL_DEFAULT_WEEKS: () => ROB_FILL_DEFAULT_WEEKS,
+  ROB_FILL_LANES: () => ROB_FILL_LANES,
+  ROB_FILL_MAX_WEEKS: () => ROB_FILL_MAX_WEEKS,
+  ROB_KIT_FILE: () => ROB_KIT_FILE,
   ROB_MEDIA_MAX_COVER_BYTES: () => ROB_MEDIA_MAX_COVER_BYTES,
   ROB_MEDIA_MAX_IMAGE_BYTES: () => ROB_MEDIA_MAX_IMAGE_BYTES,
   ROB_MEDIA_MAX_VIDEO_BYTES: () => ROB_MEDIA_MAX_VIDEO_BYTES,
   ROB_MEDIA_PART_BYTES: () => ROB_MEDIA_PART_BYTES,
   ROB_MEDIA_PATH: () => ROB_MEDIA_PATH,
   ROB_META_ACCOUNT: () => ROB_META_ACCOUNT,
+  ROB_NATIVE_NETWORKS: () => ROB_NATIVE_NETWORKS,
   ROB_OVERRIDE_NOTE_MIN: () => ROB_OVERRIDE_NOTE_MIN,
   ROB_REFERRALS_APPROVER: () => ROB_REFERRALS_APPROVER,
   ROB_REFERRALS_DISCLOSURE: () => ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_KIT_MARKDOWN: () => ROB_REFERRALS_KIT_MARKDOWN,
   ROB_REFERRALS_LABEL: () => ROB_REFERRALS_LABEL,
   ROB_REFERRALS_MAILBOX: () => ROB_REFERRALS_MAILBOX,
   ROB_REFERRALS_OWNER: () => ROB_REFERRALS_OWNER,
@@ -69,9 +77,13 @@ __export(src_exports, {
   ROB_REFERRAL_ASSETS: () => ROB_REFERRAL_ASSETS,
   ROB_REFERRAL_CHANNELS: () => ROB_REFERRAL_CHANNELS,
   ROB_REFERRAL_CONNECT: () => ROB_REFERRAL_CONNECT,
+  ROB_REFERRAL_FORMATS: () => ROB_REFERRAL_FORMATS,
+  ROB_REFERRAL_TOPICS: () => ROB_REFERRAL_TOPICS,
   ROB_SHORT_MAX_SECONDS: () => ROB_SHORT_MAX_SECONDS,
   ROB_SOURCE_LABEL: () => ROB_SOURCE_LABEL,
   ROB_STATE_SECRET_ENV_NAMES: () => ROB_STATE_SECRET_ENV_NAMES,
+  ROB_UGC_KIT_MARKDOWN: () => ROB_UGC_KIT_MARKDOWN,
+  ROB_UGC_TOPICS: () => ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY: () => ROB_VERIFY_POLICY,
   SAM_KEY_ENVS: () => SAM_KEY_ENVS,
   SAM_QUERIES: () => SAM_QUERIES,
@@ -86,6 +98,7 @@ __export(src_exports, {
   admitExperts: () => admitExperts,
   angleFor: () => angleFor,
   angleIsSafe: () => angleIsSafe,
+  assignFillSources: () => assignFillSources,
   checkRobConnectState: () => checkRobConnectState,
   checkRobSchedule: () => checkRobSchedule,
   classifyContact: () => classifyContact,
@@ -94,6 +107,8 @@ __export(src_exports, {
   clusterTier: () => clusterTier,
   clustersForBand: () => clustersForBand,
   coldEmailDecision: () => coldEmailDecision,
+  companyPostProblems: () => companyPostProblems,
+  companyPostSchedule: () => companyPostSchedule,
   countsAsPublished: () => countsAsPublished,
   courtListenerRecap: () => courtListenerRecap,
   csvCell: () => csvCell,
@@ -113,11 +128,13 @@ __export(src_exports, {
   inspectRobMedia: () => inspectRobMedia,
   isPublicSourceUrl: () => isPublicSourceUrl,
   isReady: () => isReady,
+  isRobNativeNetwork: () => isRobNativeNetwork,
   isRobReferralChannel: () => isRobReferralChannel,
   isRobUgcAsset: () => isRobUgcAsset,
   isRobUgcInviteUrl: () => isRobUgcInviteUrl,
   isSuppressed: () => isSuppressed,
   isTitleCase: () => isTitleCase,
+  kitSections: () => kitSections,
   mapDecisionMaker: () => mapDecisionMaker,
   mapUnsplashResults: () => mapUnsplashResults,
   mergeSourceTags: () => mergeSourceTags,
@@ -127,19 +144,23 @@ __export(src_exports, {
   openCorporates: () => openCorporates,
   openalex: () => openalex,
   orcid: () => orcid,
+  parseCompanyPosts: () => parseCompanyPosts,
   parseContactsCsv: () => parseContactsCsv,
   parseCsv: () => parseCsv,
+  parseRobKit: () => parseRobKit,
   parseRobMediaName: () => parseRobMediaName,
   partnerDisclosed: () => partnerDisclosed,
   payoutLeaks: () => payoutLeaks,
   persistVerifyResults: () => persistVerifyResults,
   pickedPhoto: () => pickedPhoto,
+  planRobFillSlots: () => planRobFillSlots,
   planSources: () => planSources,
   poolCounts: () => poolCounts,
   poolCsvFiles: () => poolCsvFiles,
   prospectCsvRow: () => prospectCsvRow,
   prospectStatusFor: () => prospectStatusFor,
   publicDirectories: () => publicDirectories,
+  publishApprovedRobPost: () => publishApprovedRobPost,
   rankExperts: () => rankExperts,
   readContentSource: () => readContentSource,
   readEnvAny: () => readEnvAny,
@@ -163,9 +184,13 @@ __export(src_exports, {
   robCoverProblem: () => robCoverProblem,
   robDeskUrl: () => robDeskUrl,
   robEnvState: () => robEnvState,
+  robFill: () => robFill,
   robFillBlockedInput: () => robFillBlockedInput,
+  robFillCaption: () => robFillCaption,
   robFillDeskInputs: () => robFillDeskInputs,
   robFillObjectId: () => robFillObjectId,
+  robFormatProblem: () => robFormatProblem,
+  robFormatsFor: () => robFormatsFor,
   robImageSpec: () => robImageSpec,
   robLateBy: () => robLateBy,
   robLinkedInScopes: () => robLinkedInScopes,
@@ -173,6 +198,7 @@ __export(src_exports, {
   robMediaName: () => robMediaName,
   robMediaNameFromUrl: () => robMediaNameFromUrl,
   robMediaProblem: () => robMediaProblem,
+  robNativePost: () => robNativePost,
   robPoolContactsDeskInput: () => robPoolContactsDeskInput,
   robPostSource: () => robPostSource,
   robPublishNowCheck: () => robPublishNowCheck,
@@ -357,6 +383,28 @@ function robReferralAccountRows(connect) {
   });
 }
 var CHANNEL_KEYS = new Set(ROB_REFERRAL_CHANNELS.map((c) => c.key));
+var ROB_REFERRAL_FORMATS = {
+  linkedin: ["image"],
+  facebook: ["image"],
+  instagram: ["image", "short"],
+  youtube: ["short", "long"],
+  tiktok: ["short"]
+};
+function robFormatsFor(network) {
+  return ROB_REFERRAL_FORMATS[network] || ["image"];
+}
+function robFormatProblem(network, format) {
+  if (format !== "image" && format !== "short" && format !== "long") return "Format is image, short, or long.";
+  if (robFormatsFor(network).includes(format)) return null;
+  if (network === "linkedin") return "LinkedIn posts here are a text + image post (feed). Set the format to Image.";
+  if (network === "facebook") {
+    return "Facebook posts here are images for now. Post the Reel on Instagram (it shares to feed) until Facebook Reels publishing is added.";
+  }
+  if (network === "youtube") return "YouTube posts are Shorts or one long video.";
+  if (network === "instagram") return "Instagram posts here are an image or a Reel (Short).";
+  if (network === "tiktok") return "TikTok posts here are Shorts (one MP4 video).";
+  return "That format is not available on this channel.";
+}
 function isRobReferralChannel(raw) {
   return CHANNEL_KEYS.has(raw);
 }
@@ -1328,17 +1376,17 @@ function parseCsv(text) {
   const rows = [];
   let row = [];
   let cell = "";
-  let quoted = false;
+  let quoted2 = false;
   const src = String(text || "").replace(/\r\n?/g, "\n");
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
-    if (quoted) {
+    if (quoted2) {
       if (ch === '"' && src[i + 1] === '"') {
         cell += '"';
         i++;
-      } else if (ch === '"') quoted = false;
+      } else if (ch === '"') quoted2 = false;
       else cell += ch;
-    } else if (ch === '"' && cell === "") quoted = true;
+    } else if (ch === '"' && cell === "") quoted2 = true;
     else if (ch === ",") {
       row.push(cell);
       cell = "";
@@ -2210,10 +2258,827 @@ function errorCode(err) {
   if (typeof code === "string" && code) return code;
   return err instanceof Error ? err.name : "unknown";
 }
+
+// src/rob-kits.ts
+var ROB_KIT_FILE = {
+  referral: "referrals-kit.md",
+  ugc: "ugc-kit.md"
+};
+function kitSections(markdown) {
+  const out = {};
+  for (const part of markdown.split(/^## /m).slice(1)) {
+    const nl = part.indexOf("\n");
+    const head = (nl < 0 ? part : part.slice(0, nl)).trim().toLowerCase();
+    out[head] = nl < 0 ? "" : part.slice(nl + 1).trim();
+  }
+  return out;
+}
+function bullets(section) {
+  return section.split("\n").map((l) => /^\s*[-*]\s+(.+)$/.exec(l)?.[1]?.trim() || "").filter(Boolean);
+}
+function quoted(section) {
+  return [...section.matchAll(/["“]([^"”\n]{6,})["”]/g)].map((m) => m[1].trim());
+}
+var REQUIRED = ["voice and tone", "content pillars and topics", "hook patterns", "caption structure", "cta and link rules", "disclosure rules", "media rules", "qa checks before approve", "banned content"];
+function parseRobKit(source, markdown, from = "bundled") {
+  const file = ROB_KIT_FILE[source];
+  const title = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() || "";
+  const sections = kitSections(markdown);
+  const missing = REQUIRED.filter((h) => !(h in sections));
+  if (missing.length) throw new Error(`${file} is missing: ${missing.join(", ")}.`);
+  const hooks = bullets(sections["hook patterns"]);
+  if (!hooks.length) throw new Error(`${file} has no hook patterns.`);
+  const ctas = quoted(sections["cta and link rules"]).map((c) => /[.!?]$/.test(c) ? c : `${c}.`).filter((c) => !/^(learn more|check us out)\.$/i.test(c));
+  if (!ctas.length) throw new Error(`${file} has no CTA lines.`);
+  const lines = quoted(sections["disclosure rules"]);
+  let disclosure = "";
+  let disclosureShort = "";
+  if (source === "referral") {
+    disclosure = lines.find((l) => l === ROB_REFERRALS_DISCLOSURE) || "";
+    if (!disclosure) throw new Error(`${file} does not carry the micro1/Mercor partner line Approve accepts.`);
+    disclosureShort = disclosure;
+  } else {
+    disclosure = lines.find((l) => l === ROB_REFERRALS_UGC_DISCLOSURE) || "";
+    disclosureShort = lines.find((l) => l === ROB_REFERRALS_UGC_DISCLOSURE_SHORT) || "";
+    if (!disclosure || !disclosureShort) throw new Error(`${file} does not carry the UGC disclosure lines Approve accepts.`);
+  }
+  return { source, file, from, title, sections, hooks, ctas, disclosure, disclosureShort };
+}
+
+// src/rob-kits-data.ts
+var ROB_REFERRALS_KIT_MARKDOWN = `# Rob Referrals kit
+
+For Fill on the Rob Referrals desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+
+## Purpose and audience
+
+Help small-company owners, brokers, and independent experts understand real AI-data and freelance project work, then follow a referral link if it fits. Audience: operators of small teams, owners winding a company down, and people looking for short-term, usually remote contract work training or evaluating AI systems.
+
+## Voice and tone
+
+Rob Gregory, Founder. 10+ years at GoDaddy and Media Temple, including VP of Customer Support. He now runs HSKRG and Business Rocket, and he also does AI training work himself, a few hours a day. Warm, direct, and honest. Speak to the work and the search, not to a payday. Do not pose as micro1, Mercor, or any hiring team. He cannot influence hiring or program decisions.
+
+## Content pillars and topics
+
+Use only offers and facts already in the referral assets, the company-post pack, and the pool programs. Do not invent a program, a price, a country list, or a result.
+
+1. Video data: companies with 3 or more employees can record approved footage of normal work, in English, and are paid per approved hour.
+2. Defunct company data: companies with 30 or more employees that have closed or are winding down (including retiring owners and brokers). Data agreements to help train AI. No payment terms are stated in the source, so none are claimed.
+3. Enterprise data: use only the facts already written in the company-post pack.
+4. Expert / freelance AI-training roles (micro1 jobs and role links, Mercor): short-term, usually remote project work. Some projects start with an AI interview. Some pay per task instead of hourly. Quote listed pay only after checking the live listing. The site is background, not a job board. Do not tell people to apply at robertcgregory.com.
+
+Pool payout tiers are internal Staff labels only. They never go into a caption.
+
+## Hook patterns
+
+Hook under 120 characters, first line of the caption, and first 3 seconds of a video. Lead with a human situation, then the useful fact.
+
+- Most small companies already have what AI labs cannot fake.
+- When a company winds down, years of work usually get boxed, shredded, or ignored.
+- Looking for work can wear you down.
+- When the search feels endless, slow down.
+
+## Caption structure
+
+LinkedIn (personal): hook, narrative body (350 to 500 words), one direct CTA, 3 to 5 hashtags, then the disclosure. Optional 2 to 6 word Title Case overlay on the 1080x1080 image, not part of the caption. Hook under 120 characters. Caption under 3,000 characters.
+
+TikTok: short caption, the referral link, disclosure, then 3 to 5 hashtags. No burned-in captions on the video.
+
+YouTube Shorts: Title Case title. Caption is hook, one or two short paragraphs, link, disclosure, hashtags. Spoken hook in the first 2 to 3 seconds. End on the RG crest end card. Do not burn the URL into the card.
+
+YouTube long (at most one a week): Title Case title, 16:9 video, 16:9 thumbnail, same disclosure and link rules. Captions stay in the post, not burned in.
+
+Facebook, Instagram, and Google Business are not connected on this desk today. If they are added later, use the same disclosure and link rules, the strict platform size for that channel, and never put hashtags on a Google Business post.
+
+## CTA and link rules
+
+One clear CTA. Prefer "Message me for the details" or "Read the listing before you apply." Avoid weak lines such as "learn more" or "check us out."
+
+Use only the saved non-UGC referral assets (micro1 role, jobs, company, sub-affiliate, and Mercor). The link must match the program named in the caption. Tracking parameters are allowed on these referral links. Never swap in a SideShift or Launchpoint invite in Referrals mode.
+
+## Disclosure rules
+
+Every Referrals draft carries a referral disclosure that matches the link.
+
+- micro1 / Mercor default: "I'm an independent micro1/Mercor referral partner and may earn a referral bonus."
+- Long-form LinkedIn alternate already accepted: "I share this through a referral link and may earn a referral bonus."
+- Say, when it is true: he does not work for the program, cannot influence their decisions, and the person's pay is the same either way.
+- Never name a bonus amount. Never use the UGC disclosure lines on a micro1 or Mercor post.
+
+## Media rules
+
+Strict per-platform specs (PLAT-476). Staff conforms the file to the target.
+
+- LinkedIn image: PNG or JPG, exactly 1080x1080, within the LinkedIn size limit.
+- TikTok and YouTube Short: MP4, exactly 1080x1920, square pixels, under 60 seconds. House length for a starter short is about 12 to 20 seconds when the script is that short; a longer explain can run up to just under 60 seconds. Cover 1080x1920.
+- YouTube long: 1920x1080 (1280x720 also accepted). Thumbnail 1920x1080 (1280x720 accepted), 2 MB or less.
+- Safe areas: on 9:16, keep logo, headline, and end-card type out of the top 12.5%, bottom 34%, left 11%, and right 28%. Feed stills keep a 4% inset. Logo or crest sits in the lower-left of the safe box, about 10% of width, with clear space at least half the mark height. End card is the last 2 to 3 seconds: RG crest on navy #1A2744, "Rob Gregory" in cream, "Founder" in gold, and robertcgregory.com. No brand logos for Business Rocket, Pavilion, AuraFlux, GoDaddy, or Media Temple.
+- Colors: navy #1A2744, cream #F7F4EE, gold #B8956A. Headlines in Title Case. Type: Playfair Display for headlines.
+- Source priority: on-topic referral gallery or company-post stills first; Unsplash is allowed when the photo matches the topic, with a credit line (Photo by [name] on Unsplash); AI stills only as a fallback and flagged as AI. No cross-brand reuse. Images must match the caption.
+- Narration, when not filmed by Rob: ElevenLabs voice "Rob-HSKRG". No burned-in captions.
+
+## Production checklist
+
+1. Script: hook, body, CTA, matching disclosure, ASCII hyphens only.
+2. Shot list: on-topic still or b-roll; blur any dollar figures; no other people's names or private UI.
+3. Edit: exact frame size, safe areas, RG end card, voice Rob-HSKRG, no burned captions.
+4. Captions: platform caption pasted as written, link and disclosure last.
+5. Cover: Title Case, correct size, under the byte cap.
+
+## QA checks before Approve
+
+Media to the platform spec, including safe areas. Disclosure matches the link. No invented stats or offers. Link is a saved referral asset and is valid. Time is in the future, America/New_York, and not in the video quiet hours (11 PM to 3 AM ET) for video. Caption matches the media. Overlay and YouTube title are Title Case. Published-only weekly caps count this draft together with UGC on the same channels. Image and video count together.
+
+## Banned content
+
+Income claims or promises. Named bonus amounts. Posing as micro1 or as a hiring team. Em dashes and en dashes. Hashtags on Google Business. Burned-in captions. Invented stats, pay, or results. Telling people to apply at robertcgregory.com. Pool payout tiers in copy. Crypto or betting creatives. Off-topic stock. Reused images on the same account inside the dedupe window.
+`;
+var ROB_UGC_KIT_MARKDOWN = `# UGC kit
+
+For Fill on the Rob Referrals desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+
+## Purpose and audience
+
+Document Rob's own attempt at paid creator (UGC) work, and share a clear, honest picture of how those apps and briefs actually work. Audience: people looking for side gigs or freelance work, the same pool as the expert referrals. This is a creator journal and a portfolio of clips, not a promise of acceptances or payouts.
+
+## Voice and tone
+
+Rob Gregory, Founder. 10+ years at GoDaddy and Media Temple, including VP of Customer Support. Comfortable on camera. Shoots on his phone in UHD (4K) at 60 frames per second. Honest and specific. He is documenting the attempt. Results are not in yet, so do not invent them. If he later has results, say what actually happened, not what he hoped would happen.
+
+## Content pillars and topics
+
+Use only facts already in the approved UGC series and in the live listing or brief being discussed. Campaign structures stay in general terms. A specific listed term is something he saw on a listing, not a typical or promised result.
+
+1. How the apps work: boards where brands post paid campaigns and creators apply. Joining can be free. Each campaign has its own contract. Free accounts may have a daily application cap. Pay structures seen: flat fee for a set number of videos; base fee plus a view bonus; per-post pay after a view minimum.
+2. How to read a brief: flat fee vs pay that starts only after views; real monthly video volume; who owns the posting accounts; warm-up periods; non-competes. Skip crypto and betting campaigns.
+3. Screen-record AI-tool deals: some briefs want a product demo, not a studio ad. Pay often starts after a view threshold (a listing commonly used 1,000 views). Views often count in a short window (commonly the first 14 days, unless the deal says otherwise). Each video generally pays once, from its best-performing platform. Some deals weight views by country. There is usually no base pay if the video stays under the threshold.
+4. Portfolio clips: process, setup, and craft (phone, UHD 60, on-camera or screen recording). No referral link required.
+
+Do not add income projections, acceptance odds, or a claim that a popular tool will hit a view threshold.
+
+## Hook patterns
+
+Hook under 120 characters, and in the first 2 to 3 seconds of a video.
+
+- I just started applying to paid UGC gigs. Here is how these apps actually work.
+- A high number on a UGC listing is not the same as a good campaign.
+- Some paid UGC deals want a screen recording of an AI tool, not a studio ad.
+
+## Caption structure
+
+LinkedIn: hook, body (350 to 500 words), CTA, 3 to 5 hashtags, then disclosure only if a link is present. Optional Title Case overlay of 2 to 6 words on the 1080x1080 image. Hook under 120 characters. Caption under 3,000 characters.
+
+TikTok: short caption, links if any, disclosure only if a link is present, then 3 to 5 hashtags.
+
+YouTube Shorts: Title Case title. Short caption with the same link and disclosure rule. Spoken hook in the first 2 to 3 seconds. End on the RG crest end card.
+
+YouTube long (if used): Title Case title, 16:9, matching thumbnail, same disclosure rule.
+
+Facebook, Instagram, and Google Business are not connected on this desk today. If they are added later, use the same rules and never put hashtags on a Google Business post.
+
+## CTA and link rules
+
+CTA is practical: "Open the brief and read the contract." "Read the deal before you sign." Do not tell people they will get accepted or paid.
+
+Links are optional in UGC mode. When a link is used, pick only the saved UGC invite assets (SideShift creator invite, Launchpoint creator invite for iOS) and use those URLs exactly as stored. Do not add tracking parameters. Do not append a micro1 or Mercor link. The SideShift referred-person offer (25% off the first month) may be stated only when the SideShift link is in the post, and only as the listed term, not as a typical result.
+
+## Disclosure rules
+
+No referral disclosure unless a link is present.
+
+When a SideShift or Launchpoint invite is in the post, use the UGC disclosure, never the micro1/Mercor partner line.
+
+- Long form (LinkedIn, and any caption that has room): "Disclosure: These are referral links. If you join through them, I may earn a bonus."
+- Short form (TikTok and Shorts): "Disclosure: referral links, I may earn a bonus if you join."
+
+Add, when it is true: he does not work for SideShift or Launchpoint, and he cannot influence whether a brand accepts the person. Never name a bonus amount he would earn.
+
+## Media rules
+
+Same strict platform sizes as the Referrals kit (PLAT-476): LinkedIn 1080x1080; TikTok and Shorts 1080x1920 MP4, square pixels, under 60 seconds; YouTube long 1920x1080 or 1280x720; matching covers. Same 9:16 safe areas, 4% feed inset, and RG end card.
+
+Source priority:
+
+1. Rob's own footage, shot at UHD 60, on camera or as a screen recording.
+2. Portfolio clips that already follow these specs.
+3. On-topic stills (desk, phone on a tripod, laptop with a blurred explore or brief page). Unsplash is allowed when the photo matches the topic, with credit (Photo by [name] on Unsplash).
+
+Blur dollar figures, payout screens, and other people's names. Do not highlight crypto or betting campaigns on screen. Do not show view counts as if they were Rob's results. Do not film Staff internals, publish actions, billing, or account settings. Caption must match the picture.
+
+Narration, when not filmed by Rob: ElevenLabs voice "Rob-HSKRG". No burned-in captions. Navy #1A2744, cream #F7F4EE, gold #B8956A. Title Case for overlays and YouTube titles.
+
+## Production checklist
+
+1. Script: hook, honest status (applied, waiting, no results yet unless real results exist), CTA, disclosure only if a link is present.
+2. Shot list: UHD 60 phone footage and/or a blurred brief or tool screen; no payout UI.
+3. Edit: exact frame size, safe areas, RG end card, voice Rob-HSKRG or live voice, no burned captions.
+4. Captions: platform caption, invite URLs left unchanged, disclosure only with a link.
+5. Cover: Title Case, correct size.
+
+## QA checks before Approve
+
+Media to the platform spec, including safe areas, and UGC video shot or conformed from UHD 60 source. If a link is present, the UGC disclosure is present and matches that link. If no link is present, there is no referral disclosure. No invented stats, acceptances, or payouts. Time is in the future, America/New_York, and not in the video quiet hours for video. Caption matches the media. Overlay and YouTube title are Title Case. Published-only weekly caps count this draft together with Referrals on the same channels.
+
+## Banned content
+
+Income claims or "make $X a month." Named bonus amounts Rob would earn. The micro1/Mercor disclosure on a UGC post. Disclosure with no link. Invented results or odds. Em dashes and en dashes. Hashtags on Google Business. Burned-in captions. Crypto or betting creatives. Unblurred dollar figures. Off-topic images. Publishing, billing, or settings screens. Telling people to apply at robertcgregory.com.
+`;
+
+// src/company-posts.ts
+var HOOK_MAX = 120;
+var CAPTION_MAX = 3e3;
+var SPACING_DAYS = 3;
+function parseCompanyPosts(markdown) {
+  const out = [];
+  for (const part of markdown.split(/^## Post /m).slice(1)) {
+    const head = part.match(/^(\d+):\s*(.+)$/m);
+    const overlay = part.match(/\*\*Overlay headline:\*\*\s*(.+)$/m)?.[1]?.trim() || "";
+    const caption = part.match(/```[^\n]*\n([\s\S]*?)\n```/)?.[1]?.trim() || "";
+    if (!head || !caption) continue;
+    out.push({ n: Number(head[1]), title: head[2].trim(), overlay, caption, hook: caption.split("\n")[0].trim() });
+  }
+  return out;
+}
+function companyPostProblems(post) {
+  const problems = referralCopyProblems(post.caption);
+  if (post.hook.length > HOOK_MAX) problems.push(`Hook is over ${HOOK_MAX} characters.`);
+  if (post.caption.length > CAPTION_MAX) problems.push(`Caption is over ${CAPTION_MAX} characters.`);
+  if (post.overlay && !isTitleCase(post.overlay)) problems.push("Overlay headline needs Title Case.");
+  return problems.map((p) => `Post ${post.n}: ${p}`);
+}
+function companyPostSchedule(index, from = /* @__PURE__ */ new Date()) {
+  const d = new Date(from);
+  d.setUTCDate(d.getUTCDate() + 1 + index * SPACING_DAYS);
+  d.setUTCHours(14, 0, 0, 0);
+  return d.toISOString();
+}
+
+// src/company-posts-data.ts
+var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (Rob Referrals)
+
+Drafts for Rob Gregory's personal LinkedIn, written to the HSKRG LinkedIn narrative spec.
+These are held drafts only. They have not been posted or scheduled.
+
+Each paste-ready caption is hook, body, CTA, hashtags, then the referral disclosure.
+The Title Case line is an optional 2 to 6 word image overlay, not part of the caption.
+
+## Post 1: Video Data Collection Partner
+
+**Overlay headline:** The Work You Already Do
+
+**Offer facts used:** Companies with 3 or more employees, global, English. The company records approved footage of normal employee work and is paid per approved hour.
+
+**Counts:** hook 86 characters (limit 120). Body 455 words, 2395 characters (limits 350 to 500 words, 2400 characters). Caption 2760 characters (limit 3000). Words before micro1: 352 (77%).
+
+\`\`\`
+Most small companies already have what AI labs cannot fake. They just never record it.
+
+Picture an owner of a small company. The team is three people, or eight, or twenty.
+
+The owner is not sitting above the work. They are in it. They cover a shift when someone calls out, take the customer who will only speak with them, and stay late to fix the thing that cannot wait until morning.
+
+The work itself is skilled, even when it looks ordinary. A technician finishing a job the way they have done it for years. A coordinator, a cook, a clerk, or a warehouse lead moving through a task they could almost do asleep.
+
+That knowledge lives in people and in motion. It does not live in a slide deck.
+
+Then the day ends. The invoice goes out, or the ticket is closed, and the work disappears. Tomorrow the team will do it again, and that too will vanish.
+
+Nothing is wrong with that pattern. It is how most small companies have always run.
+
+What gets missed is how much of what the company knows sits in that disappearing day. Owners are trained to treat that as the cost of doing business. If it is not on the invoice, it is just effort.
+
+The common habit is to wait for a real AI project. A new tool, a future hire, or a data program a small company does not have the staff to run. Meanwhile the most honest record of the work is already happening on the floor, in English, in companies all over the world, and almost nobody is recording it.
+
+That is the habit worth dropping. Everyday work is not too small to matter.
+
+Teams that train AI systems need to see real people doing real jobs. They cannot invent that footage in a studio and call it the truth. They need approved recordings of normal work, done by the people who already know how to do it.
+
+I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.
+
+micro1 partners with companies that have 3 or more employees, in any country, when the work can be recorded in English.
+
+\u2022 The company records approved footage of normal employee work
+\u2022 The company is paid for each approved hour
+\u2022 The footage is of work the team already does
+
+The lesson is simple. A workday can have more than one honest use, and the owner should be the one who decides whether that use fits.
+
+If you run a team of 3 or more, when was the last time you thought of a normal shift as something worth recording, not just completing?
+
+Message me for the details.
+
+#SmallBusiness #ArtificialIntelligence #Operations #Leadership #Entrepreneurship
+
+Disclosure: I share this through a referral link and may earn a referral bonus if your company joins. I do not work for micro1 and cannot influence their decisions.
+\`\`\`
+
+## Post 2: Defunct Company Data
+
+**Overlay headline:** The Files Left Behind
+
+**Offer facts used:** Companies with 30 or more employees that have closed or are winding down (retiring owners, brokers). 9 countries, English. Data agreements to help train AI. No payment terms stated, so none are claimed.
+
+**Counts:** hook 81 characters (limit 120). Body 433 words, 2381 characters (limits 350 to 500 words, 2400 characters). Caption 2747 characters (limit 3000). Words before micro1: 338 (78%).
+
+\`\`\`
+When a company winds down, years of work usually get boxed, shredded, or ignored.
+
+Picture an owner who has decided it is time to close, or to retire. The company has had 30 or more people.
+
+For years there were payrolls, customers, vendors, and a way of doing things that only that company understood. Now the rooms are quieter. The equipment will be sold or stored, and the sign comes down.
+
+What often remains is the paper and the files. Shared drives that nobody has opened in months, and boxes in a back room with names only a few people still recognize.
+
+To the owner, those files can feel like a leftover problem. One more thing to dispose of at the worst possible time.
+
+Brokers see the same scene. They are there to help with the sale, the wind-down, or the handover. The usual playbook is about the assets people can see: property and equipment.
+
+The records of how the company actually operated are treated as storage, or as a shredding job, or as something to lock away and forget.
+
+That habit is understandable. Closing a business is heavy. The last thing a tired owner wants is another project built out of old folders.
+
+So the default becomes silence. Shred what you must, store what you cannot shred yet, and do not look too hard at what those years of work might still be for.
+
+Treating all of that as trash is a habit, not a law. The documents, workflows, and decisions in those files only exist because people showed up for years.
+
+Here is the reframe. A company that has closed, or is winding down, may still have historical business data that can help train AI systems. That does not mean opening the doors and handing over everything.
+
+It means considering a formal data agreement, if the owner or broker decides it is appropriate.
+
+I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.
+
+micro1 works with owners and brokers on data agreements for companies with 30 or more employees that have closed or are winding down. The work is in English, across 9 countries.
+
+\u2022 30 or more employees
+\u2022 Closed, or in the process of winding down
+\u2022 English-language records, in 9 countries
+
+The lesson is that the last chapter of a company still deserves careful choices.
+
+If you are an owner planning an exit, or a broker sitting with one, what do you usually do with the files that are left when the work finally stops?
+
+Message me for the details.
+
+#SuccessionPlanning #BusinessExit #ArtificialIntelligence #Leadership #BusinessBrokers
+
+Disclosure: I share this through a referral link and may earn a referral bonus if your company joins. I do not work for micro1 and cannot influence their decisions.
+\`\`\`
+
+## Post 3: Enterprise Data
+
+**Overlay headline:** The Records You Already Hold
+
+**Offer facts used:** Companies with 30 or more employees in the US and Western markets. Operational data agreements for AI training. No payment terms stated, so none are claimed.
+
+**Counts:** hook 89 characters (limit 120). Body 435 words, 2341 characters (limits 350 to 500 words, 2400 characters). Caption 2704 characters (limit 3000). Words before micro1: 335 (77%).
+
+\`\`\`
+Years of operational data often sit unused because leaders never give it a real decision.
+
+Picture an operations lead, a data lead, or a partnerships lead at a company with 30 or more people. The business has been running long enough that the work has a memory.
+
+There are documents, workflows, and records built by the people who have kept the place going. Some of it sits in official systems. A lot of it lives in shared drives, inboxes, and folders that were named in a hurry and never renamed.
+
+Most of that material was created to get a job done, not to sit in a catalog. It is messy and uneven, and it is also a true record of how the company operates.
+
+The usual treatment is to leave it alone. If the company needs a file, someone goes and finds it. If not, it sits.
+
+Leaders have reasons for that. Operational data can be sensitive, and nobody wants to be the person who shared the wrong thing.
+
+So the safe habit becomes a kind of freeze. Keep it inside. Do not consider any use beyond the original task, and wait for a future program with a bigger team and a perfect dataset, a program that often never arrives.
+
+The cost of that habit is not dramatic, which is why it lasts. The files are still there, and the company still runs.
+
+What never happens is a real decision. Not a reckless yes, and not a thoughtful no. Just a quiet default that years of work will remain unused, not because someone chose that, but because no one asked the question.
+
+The reframe is this. You do not have to treat internal data as a junk drawer, or treat every conversation about it as a risk. There is room for a defined data agreement, reviewed by the people responsible for the company.
+
+I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.
+
+micro1 partners with companies of 30 or more employees in the US and Western markets on operational data agreements that help train AI. It is a conversation about data the company already holds.
+
+\u2022 30 or more employees
+\u2022 Companies in the US and Western markets
+\u2022 Operational data agreements for AI training
+
+The lesson is that unused data is still a decision, even when it does not feel like one.
+
+If you lead operations, data, or partnerships at a company like this, when was the last time your team made a deliberate choice about the records you already hold?
+
+Message me for the details.
+
+#DataStrategy #ArtificialIntelligence #Operations #Leadership #Partnerships
+
+Disclosure: I share this through a referral link and may earn a referral bonus if your company joins. I do not work for micro1 and cannot influence their decisions.
+\`\`\`
+
+## QA Checklist
+
+| Check | Post 1 | Post 2 | Post 3 |
+|---|---|---|---|
+| Hook characters (under 120) | 86 | 81 | 89 |
+| Body words (350 to 500, aim 400) | 455 | 433 | 435 |
+| Body characters (under 2400) | 2395 | 2381 | 2341 |
+| Full caption characters (under 3000) | 2760 | 2747 | 2704 |
+| Words before micro1 (~70%) | 352 (77%) | 338 (78%) | 335 (77%) |
+| micro1 named once in body | Yes | Yes | Yes |
+| Em dash, en dash, or spaced hyphen | None | None | None |
+| Emojis (0 to 2) | 0 | 0 | 0 |
+| Bullet list (at most one, 2 to 4 items) | 1 list, 3 items | 1 list, 3 items | 1 list, 3 items |
+| Hashtags (3 to 5, no geo) | 5 | 5 | 5 |
+| Payment or bonus amounts | Paid per approved hour only, no rate | None claimed | None claimed |
+
+No post or send was made from this file.
+`;
+
+// src/rob-fill.ts
+var import_social6 = require("@hskrg/social");
+var ROB_FILL_MAX_WEEKS = 4;
+var ROB_FILL_DEFAULT_WEEKS = 2;
+var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
+var ROB_FILL_LANES = [
+  { network: "linkedin", format: "image", weekdays: [1, 3, 5], time: "09:30" },
+  { network: "facebook", format: "image", weekdays: [2, 4, 6], time: "10:00" },
+  { network: "instagram", format: "image", weekdays: [2, 4, 6], time: "12:00" },
+  { network: "tiktok", format: "short", weekdays: [2, 4, 6], time: "18:00" },
+  { network: "youtube", format: "short", weekdays: [1, 3, 5], time: "12:00" },
+  { network: "youtube", format: "long", weekdays: [6], time: "11:00" }
+];
+var CLOSED = /* @__PURE__ */ new Set(["cancelled", "canceled"]);
+var PENDING = /* @__PURE__ */ new Set(["held", "scheduled", "publishing", "failed"]);
+function ymdAdd(ymd, days) {
+  const d = /* @__PURE__ */ new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function sameLane(a, b) {
+  if (a.network !== b.network) return false;
+  if (a.network !== "youtube") return true;
+  return a.format === "long" === (b.format === "long");
+}
+function weekLoad(posts, lane, weekOf, laneOnly) {
+  const range = etWeekRange(weekOf);
+  const inWeek = (iso) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return t >= Date.parse(range.start) && t < Date.parse(range.end);
+  };
+  return posts.filter((p) => {
+    if (p.network !== lane.network) return false;
+    if (laneOnly && !sameLane(p, lane)) return false;
+    if (p.status === "published") return inWeek(p.publishedAt);
+    return PENDING.has(p.status) && inWeek(p.scheduledAt);
+  }).length;
+}
+function laneCaps(lane) {
+  const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === lane.network);
+  const total = rule?.weeklyCap ?? 0;
+  if (lane.network !== "youtube") return { total, lane: total };
+  return { total, lane: (lane.format === "long" ? rule?.longCap : rule?.shortsCap) ?? total };
+}
+function planRobFillSlots(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(ROB_FILL_MAX_WEEKS, Math.floor(opts.weeks ?? ROB_FILL_DEFAULT_WEEKS)));
+  const live = opts.posts.filter((p) => !CLOSED.has(p.status));
+  const occupied = new Set(
+    live.map((p) => `${p.network}|${p.network === "youtube" && p.format === "long" ? "long" : "main"}|${etParts(new Date(p.status === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt)).date}`)
+  );
+  const mondayStart = etWeekRange(now.toISOString()).start;
+  const monday0 = etParts(new Date(mondayStart)).date;
+  const planned = [];
+  for (let w = 0; w < weeks; w++) {
+    const monday = ymdAdd(monday0, w * 7);
+    for (const lane of ROB_FILL_LANES) {
+      if (!opts.networks.includes(lane.network)) continue;
+      const caps = laneCaps(lane);
+      const weekOf = etToIso(monday, "12:00");
+      const already = [...live, ...planned.map((s) => ({ ...s, status: "held", publishedAt: null }))];
+      let roomTotal = caps.total - weekLoad(already, lane, weekOf, false);
+      let roomLane = caps.lane - weekLoad(already, lane, weekOf, true);
+      for (const weekday of lane.weekdays) {
+        if (roomTotal <= 0 || roomLane <= 0) break;
+        const date = ymdAdd(monday, weekday - 1);
+        const key = `${lane.network}|${lane.network === "youtube" && lane.format === "long" ? "long" : "main"}|${date}`;
+        if (occupied.has(key)) continue;
+        const check = checkRobSchedule({ date, time: lane.time, format: lane.format, now });
+        if (!check.ok) continue;
+        planned.push({ network: lane.network, format: lane.format, scheduledAt: check.scheduledAt, date });
+        occupied.add(key);
+        roomTotal--;
+        roomLane--;
+      }
+    }
+  }
+  return planned.sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.network.localeCompare(b.network));
+}
+function assignFillSources(count, mode, ugcPercent = ROB_FILL_DEFAULT_UGC_PERCENT) {
+  if (mode !== "mix") return Array.from({ length: count }, () => mode);
+  const share = Math.max(0, Math.min(100, Number.isFinite(ugcPercent) ? ugcPercent : ROB_FILL_DEFAULT_UGC_PERCENT)) / 100;
+  const out = [];
+  let ugc = 0;
+  for (let i = 0; i < count; i++) {
+    const target = Math.floor((i + 1) * share + 1e-9);
+    if (ugc < target) {
+      out.push("ugc");
+      ugc++;
+    } else out.push("referral");
+  }
+  return out;
+}
+var ABOUT_ROB = "I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.";
+var ROB_REFERRAL_TOPICS = [
+  {
+    key: "video-data",
+    title: "The Work You Already Do",
+    hook: 0,
+    body: "Companies with 3 or more employees can record approved footage of normal work, in English, through micro1, and are paid per approved hour. It is the everyday work your team already does.",
+    asset: "micro1-company",
+    hashtags: "#SmallBusiness #ArtificialIntelligence #FutureOfWork",
+    cta: 0,
+    companyPost: 1
+  },
+  {
+    key: "defunct-data",
+    title: "The Files Left Behind",
+    hook: 1,
+    body: "micro1 works with owners and brokers on data agreements for companies with 30 or more employees that have closed or are winding down. Those records can help train AI, if the owner decides it is appropriate.",
+    asset: "micro1-company",
+    hashtags: "#SuccessionPlanning #BusinessExit #ArtificialIntelligence",
+    cta: 0,
+    companyPost: 2
+  },
+  {
+    key: "enterprise-data",
+    title: "The Records You Already Hold",
+    hook: 0,
+    body: "micro1 partners with companies of 30 or more employees in the US and Western markets on operational data agreements that help train AI. It is a conversation about data the company already holds.",
+    asset: "micro1-company",
+    hashtags: "#DataStrategy #ArtificialIntelligence #Operations",
+    cta: 0,
+    companyPost: 3
+  },
+  {
+    key: "expert-roles",
+    title: "Short Term AI Training Work",
+    hook: 2,
+    body: "micro1 lists short-term, usually remote project work training and evaluating AI systems. Some projects start with an AI interview. Some pay per task instead of hourly. Check the live listing for the details.",
+    asset: "micro1-jobs",
+    hashtags: "#RemoteWork #FreelanceWork #ArtificialIntelligence",
+    cta: 1
+  },
+  {
+    key: "mercor-experts",
+    title: "Expert Projects on Mercor",
+    hook: 3,
+    body: "Mercor lists short-term, usually remote expert projects. Check the live listing for the steps and the terms. I do not work for Mercor and cannot influence their decisions.",
+    asset: "mercor",
+    hashtags: "#RemoteWork #FreelanceWork #ExpertNetwork",
+    cta: 1
+  }
+];
+var ROB_UGC_TOPICS = [
+  {
+    key: "how-the-apps-work",
+    title: "How Paid UGC Apps Work",
+    hook: 0,
+    body: "Brands post paid campaigns on a board and creators apply. Joining can be free. Each campaign has its own contract, and free accounts may have a daily application cap. Pay structures I have seen: a flat fee for a set number of videos, a base fee plus a view bonus, or per-post pay after a view minimum.",
+    asset: "sideshift-creator",
+    hashtags: "#UGC #UGCCreator #SideHustle"
+  },
+  {
+    key: "read-the-brief",
+    title: "How to Read a UGC Brief",
+    hook: 1,
+    body: "Check whether it is a flat fee or pay that starts only after views. Check the real monthly video volume, who owns the posting accounts, any warm-up period, and any non-compete. I skip crypto and betting campaigns.",
+    asset: null,
+    hashtags: "#UGC #UGCCreator #CreatorTips"
+  },
+  {
+    key: "screen-record-ai-tools",
+    title: "Screen Recording AI Tool Deals",
+    hook: 2,
+    body: "Some briefs want a product demo, not a studio ad. Pay often starts only after a view threshold, views often count in a short window, and each video generally pays once, from its best-performing platform. If the video stays under the threshold there is usually no base pay.",
+    asset: "launchpoint-creator-ios",
+    hashtags: "#UGC #AITools #ScreenRecording"
+  },
+  {
+    key: "portfolio-clip",
+    title: "Portfolio Clip My Setup",
+    hook: 0,
+    body: "A process clip from my setup: phone on a tripod, shooting UHD at 60 frames per second, on camera or as a screen recording. I just started applying and I am documenting the attempt. No results yet.",
+    asset: null,
+    hashtags: "#UGC #UGCPortfolio #CreatorJourney"
+  }
+];
+function mediaSpec(network, format) {
+  const main = robConformTarget(network, format, "media");
+  const cover = robConformTarget(network, format, "cover");
+  const parts = [main ? `${main.label} ${main.width}x${main.height}` : ""];
+  if (main?.kind === "video" && format === "short") parts.push("MP4, square pixels, under 60 seconds");
+  if (cover) parts.push(`cover ${cover.width}x${cover.height}`);
+  return parts.filter(Boolean).join(", ");
+}
+var FEED = /* @__PURE__ */ new Set(["linkedin", "facebook", "instagram"]);
+function robFillCaption(opts) {
+  const { source, network, topic, kit, link } = opts;
+  const hook = kit.hooks[topic.hook % kit.hooks.length];
+  const cta = kit.ctas[(topic.cta ?? opts.ctaIndex) % kit.ctas.length];
+  const feed = FEED.has(network);
+  const disclosure = link ? source === "ugc" && !feed ? kit.disclosureShort : kit.disclosure : "";
+  const lines = [];
+  if (network === "youtube") lines.push(topic.title);
+  lines.push(hook, topic.body);
+  if (feed && source === "referral") lines.push(ABOUT_ROB);
+  if (source === "ugc" && link) lines.push("I do not work for SideShift or Launchpoint, and I cannot influence whether a brand accepts you.");
+  lines.push(cta);
+  if (link && (!feed || source === "ugc")) lines.push(link);
+  if (feed) {
+    lines.push(topic.hashtags);
+    if (disclosure) lines.push(disclosure);
+  } else {
+    if (disclosure) lines.push(disclosure);
+    lines.push(topic.hashtags);
+  }
+  return lines.join("\n\n");
+}
+function robFill(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const slots = planRobFillSlots({ networks: opts.networks, posts: opts.posts, weeks: opts.weeks, now });
+  const sources = assignFillSources(slots.length, opts.mode, opts.ugcPercent);
+  const live = opts.posts.filter((p) => !CLOSED.has(p.status));
+  const usedCompany = new Set(
+    live.map((p) => /^company-post-(\d+)$/.exec(p.sourceRef || "")?.[1]).filter(Boolean).map(Number)
+  );
+  const liveCaptions = new Set(live.map((p) => (p.caption || "").trim()).filter(Boolean));
+  const turn = /* @__PURE__ */ new Map();
+  for (const p of live) {
+    const k = `${robPostSource(p)}|${p.network}`;
+    turn.set(k, (turn.get(k) ?? 0) + 1);
+  }
+  const capPosts = [...opts.posts];
+  const drafts = [];
+  const skipped = [];
+  slots.forEach((slot, i) => {
+    const source = sources[i];
+    const formatProblem = robFormatProblem(slot.network, slot.format);
+    if (formatProblem) {
+      skipped.push({ slot, reason: formatProblem });
+      return;
+    }
+    const kit = opts.kits[source];
+    if (!kit) {
+      skipped.push({ slot, reason: `The ${ROB_SOURCE_LABEL[source]} kit is not loaded.` });
+      return;
+    }
+    const topics = source === "referral" ? ROB_REFERRAL_TOPICS : ROB_UGC_TOPICS;
+    const k = `${source}|${slot.network}`;
+    const n = turn.get(k) ?? 0;
+    turn.set(k, n + 1);
+    const topic = topics[n % topics.length];
+    const link = topic.asset ? referralLink({ asset: topic.asset, channel: slot.network }) : "";
+    let caption = robFillCaption({ source, network: slot.network, format: slot.format, topic, kit, link, ctaIndex: n });
+    let note = "";
+    const pack = source === "referral" && slot.network === "linkedin" && topic.companyPost ? opts.companyPosts?.find((c) => c.n === topic.companyPost && !usedCompany.has(c.n) && !liveCaptions.has(c.caption.trim())) : void 0;
+    if (pack && !companyPostProblems(pack).length) {
+      caption = pack.caption;
+      usedCompany.add(pack.n);
+      note = ` Long-form caption from company post ${pack.n}. Overlay headline: ${pack.overlay}.`;
+    } else if (slot.network === "linkedin") {
+      note = " Expand to the 350 to 500 word LinkedIn narrative before Approve.";
+    }
+    const problems = robSourceCopyProblems(caption, { source, linkUrl: link });
+    if (problems.length) {
+      skipped.push({ slot, reason: problems[0] });
+      return;
+    }
+    if (!isTitleCase(topic.title)) {
+      skipped.push({ slot, reason: `Title needs Title Case: ${topic.title}` });
+      return;
+    }
+    if (slot.network === "youtube") {
+      const titleProblem = (0, import_social6.youtubeCaptionTitleProblem)(caption);
+      if (titleProblem) {
+        skipped.push({ slot, reason: titleProblem });
+        return;
+      }
+    }
+    const capWarning = robCapWarning(robCapState({ network: slot.network, format: slot.format, at: slot.scheduledAt, posts: capPosts }));
+    const spec = mediaSpec(slot.network, slot.format);
+    drafts.push({
+      ...slot,
+      source,
+      topic: topic.key,
+      title: topic.title,
+      caption,
+      linkUrl: link,
+      asset: topic.asset || "",
+      sourceRef: `fill-${source}-${slot.network}-${slot.format}-${slot.date}`,
+      holdReason: `Fill draft (${ROB_SOURCE_LABEL[source]}, ${kit.file}). Held until approved. Add media before Approve: ${spec}. Title: ${topic.title}. Narration voice ${ROB_REFERRALS_VOICE_NAME}.${note}`,
+      capWarning
+    });
+    capPosts.push({ network: slot.network, format: slot.format, status: "held", scheduledAt: slot.scheduledAt, publishedAt: null });
+  });
+  return { drafts, skipped };
+}
+
+// src/rob-native-publish.ts
+var import_social7 = require("@hskrg/social");
+var ROB_NATIVE_NETWORKS = ["linkedin", "youtube", "facebook", "instagram"];
+function isRobNativeNetwork(network) {
+  return ROB_NATIVE_NETWORKS.includes(network);
+}
+async function observe(deps, outcome) {
+  if (!deps.onOutcome) return;
+  try {
+    await deps.onOutcome(outcome);
+  } catch {
+  }
+}
+function packageFormat(format, network) {
+  if (format === "image") return "feed";
+  if (format === "long") return "video";
+  if (format === "short" && network === "instagram") return "reel";
+  return format;
+}
+function linkedInImagePost(row) {
+  if (!robMediaNameFromUrl(row.mediaUrls[0] || "")) return false;
+  const invite = Object.entries(ROB_REFERRAL_ASSETS).some(([id, a]) => isRobUgcAsset(id) && a.url === row.linkUrl);
+  return invite || /https?:\/\//i.test(row.caption);
+}
+function robNativePost(row) {
+  const network = row.network;
+  const first = (0, import_social7.captionTitleLine)(row.caption);
+  if (network === "facebook" || network === "instagram") {
+    const video = row.format === "short";
+    return {
+      channel: network,
+      format: packageFormat(row.format, network),
+      caption: row.caption,
+      // Instagram captions do not link; the link is already in the caption copy. Facebook gets it
+      // appended by the adapter when the caption lacks it.
+      linkUrl: network === "facebook" ? row.linkUrl || void 0 : void 0,
+      imageUrls: video ? [] : row.mediaUrls,
+      ...video ? { videoUrl: row.mediaUrls[0], ...row.coverUrl ? { thumbnailUrl: row.coverUrl } : {} } : {}
+    };
+  }
+  return {
+    channel: network,
+    format: packageFormat(row.format),
+    caption: row.caption,
+    linkUrl: network === "linkedin" && linkedInImagePost(row) ? void 0 : row.linkUrl || void 0,
+    imageUrls: network === "linkedin" ? row.mediaUrls : [],
+    ...network === "youtube" ? { videoUrl: row.mediaUrls[0], title: first, syntheticMedia: true, thumbnailUrl: row.coverUrl || void 0 } : {}
+  };
+}
+async function publishApprovedRobPost(row, deps) {
+  if (!isRobNativeNetwork(row.network)) return { handled: false };
+  const problems = robSourceCopyProblems(row.caption, { source: robPostSource(row), linkUrl: row.linkUrl });
+  if (problems.length) return { handled: true, published: false, reason: problems[0] };
+  if (row.status !== "scheduled" || !row.approvedBy) {
+    return { handled: true, published: false, reason: "Only an approved draft publishes." };
+  }
+  if (Date.parse(row.scheduledAt) > Date.now()) {
+    return { handled: true, published: false, reason: "It publishes at its scheduled time." };
+  }
+  const formatProblem = robFormatProblem(row.network, row.format);
+  if (formatProblem) {
+    const reason = `Held: ${formatProblem} Use Edit to change it, then approve again.`;
+    if (deps.hold) await deps.hold(row, reason);
+    return { handled: true, published: false, reason };
+  }
+  const check = (0, import_social7.prePublishCheck)(robNativePost(row), { stage: "publish" });
+  if (!check.ok) {
+    if (deps.hold) await deps.hold(row, check.reason);
+    return { handled: true, published: false, reason: check.reason };
+  }
+  const creds = await deps.loadCreds(row.network);
+  if (!creds) {
+    const label = { linkedin: "LinkedIn", youtube: "YouTube", facebook: "Facebook", instagram: "Instagram" }[row.network];
+    return { handled: true, published: false, reason: `${label} is not connected. The post stays approved and waiting.` };
+  }
+  if (!await deps.claim(row.id)) return { handled: true, published: false, reason: "Another run already has this post." };
+  try {
+    const result = await deps.publish(robNativePost(row), creds);
+    await deps.markPublished(row.id, result.externalId, result.url);
+    await observe(deps, { ok: true, row, creds, externalId: result.externalId });
+    return { handled: true, published: true, externalId: result.externalId };
+  } catch (e) {
+    const uploaded = e.externalId;
+    if (uploaded && e instanceof Error && e.message.startsWith("YouTube thumbnail failed")) {
+      await deps.markPublished(row.id, uploaded);
+      await observe(deps, { ok: true, row, creds, externalId: uploaded });
+      return { handled: true, published: true, externalId: uploaded };
+    }
+    const message = (e instanceof Error ? e.message : "Publish failed.").slice(0, 500);
+    await deps.markFailed(row.id, message);
+    await observe(deps, { ok: false, row, creds, error: e, message });
+    return { handled: true, published: false, reason: message };
+  }
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BLOCKED_COUNTRIES,
   BLOCKED_DIRECTORIES,
+  COMPANY_POSTS_MARKDOWN,
   COMPANY_PROGRAMS,
   COMPANY_SOURCES,
   COMPANY_STATUSES,
@@ -2237,15 +3102,22 @@ function errorCode(err) {
   PROSPECT_STATUSES,
   ROB_CONTENT_SOURCES,
   ROB_DESK_RETURN,
+  ROB_FILL_DEFAULT_UGC_PERCENT,
+  ROB_FILL_DEFAULT_WEEKS,
+  ROB_FILL_LANES,
+  ROB_FILL_MAX_WEEKS,
+  ROB_KIT_FILE,
   ROB_MEDIA_MAX_COVER_BYTES,
   ROB_MEDIA_MAX_IMAGE_BYTES,
   ROB_MEDIA_MAX_VIDEO_BYTES,
   ROB_MEDIA_PART_BYTES,
   ROB_MEDIA_PATH,
   ROB_META_ACCOUNT,
+  ROB_NATIVE_NETWORKS,
   ROB_OVERRIDE_NOTE_MIN,
   ROB_REFERRALS_APPROVER,
   ROB_REFERRALS_DISCLOSURE,
+  ROB_REFERRALS_KIT_MARKDOWN,
   ROB_REFERRALS_LABEL,
   ROB_REFERRALS_MAILBOX,
   ROB_REFERRALS_OWNER,
@@ -2261,9 +3133,13 @@ function errorCode(err) {
   ROB_REFERRAL_ASSETS,
   ROB_REFERRAL_CHANNELS,
   ROB_REFERRAL_CONNECT,
+  ROB_REFERRAL_FORMATS,
+  ROB_REFERRAL_TOPICS,
   ROB_SHORT_MAX_SECONDS,
   ROB_SOURCE_LABEL,
   ROB_STATE_SECRET_ENV_NAMES,
+  ROB_UGC_KIT_MARKDOWN,
+  ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY,
   SAM_KEY_ENVS,
   SAM_QUERIES,
@@ -2278,6 +3154,7 @@ function errorCode(err) {
   admitExperts,
   angleFor,
   angleIsSafe,
+  assignFillSources,
   checkRobConnectState,
   checkRobSchedule,
   classifyContact,
@@ -2286,6 +3163,8 @@ function errorCode(err) {
   clusterTier,
   clustersForBand,
   coldEmailDecision,
+  companyPostProblems,
+  companyPostSchedule,
   countsAsPublished,
   courtListenerRecap,
   csvCell,
@@ -2305,11 +3184,13 @@ function errorCode(err) {
   inspectRobMedia,
   isPublicSourceUrl,
   isReady,
+  isRobNativeNetwork,
   isRobReferralChannel,
   isRobUgcAsset,
   isRobUgcInviteUrl,
   isSuppressed,
   isTitleCase,
+  kitSections,
   mapDecisionMaker,
   mapUnsplashResults,
   mergeSourceTags,
@@ -2319,19 +3200,23 @@ function errorCode(err) {
   openCorporates,
   openalex,
   orcid,
+  parseCompanyPosts,
   parseContactsCsv,
   parseCsv,
+  parseRobKit,
   parseRobMediaName,
   partnerDisclosed,
   payoutLeaks,
   persistVerifyResults,
   pickedPhoto,
+  planRobFillSlots,
   planSources,
   poolCounts,
   poolCsvFiles,
   prospectCsvRow,
   prospectStatusFor,
   publicDirectories,
+  publishApprovedRobPost,
   rankExperts,
   readContentSource,
   readEnvAny,
@@ -2355,9 +3240,13 @@ function errorCode(err) {
   robCoverProblem,
   robDeskUrl,
   robEnvState,
+  robFill,
   robFillBlockedInput,
+  robFillCaption,
   robFillDeskInputs,
   robFillObjectId,
+  robFormatProblem,
+  robFormatsFor,
   robImageSpec,
   robLateBy,
   robLinkedInScopes,
@@ -2365,6 +3254,7 @@ function errorCode(err) {
   robMediaName,
   robMediaNameFromUrl,
   robMediaProblem,
+  robNativePost,
   robPoolContactsDeskInput,
   robPostSource,
   robPublishNowCheck,

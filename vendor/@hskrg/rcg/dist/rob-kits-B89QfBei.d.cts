@@ -1,3 +1,39 @@
+declare const ROB_CONTENT_SOURCES: readonly ["referral", "ugc"];
+type RobContentSource = (typeof ROB_CONTENT_SOURCES)[number];
+type RobSourceFilter = 'all' | RobContentSource;
+declare const ROB_SOURCE_LABEL: Record<RobContentSource, string>;
+declare function readContentSource(raw: unknown): RobContentSource | null;
+/** True when the link is one of the saved creator invites, exactly as stored. */
+declare function isRobUgcInviteUrl(url: string): boolean;
+/** The asset id for a stored link, when it is a saved invite. */
+declare function ugcAssetForUrl(url: string): string | undefined;
+/**
+ * Source of a post. The stored value wins. Posts saved before PLAT-495 have none: a creator
+ * invite link (or a Fill UGC ref) reads as UGC, everything else as Referral.
+ */
+declare function robPostSource(p: {
+    contentSource?: string | null;
+    linkUrl?: string;
+    sourceRef?: string;
+}): RobContentSource;
+declare function filterBySource<T extends {
+    contentSource?: string | null;
+    linkUrl?: string;
+    sourceRef?: string;
+}>(posts: readonly T[], filter: RobSourceFilter): T[];
+/**
+ * Copy rules by source (Approve, the publisher, Fill and the Write form use this).
+ *
+ * Referral: the matching partner disclosure, never the UGC lines on a micro1/Mercor post.
+ * UGC: no referral disclosure unless a link is present. With a SideShift or Launchpoint invite,
+ * the UGC disclosure (long or short), never the micro1/Mercor sentence, and the invite exactly
+ * as stored. Both: no dashes, income claims or bonus amounts.
+ */
+declare function robSourceCopyProblems(text: string, opts: {
+    source: RobContentSource;
+    linkUrl?: string;
+}): string[];
+
 declare const POOL_TYPES: readonly ["company", "expert"];
 type PoolType = (typeof POOL_TYPES)[number];
 declare const COMPANY_PROGRAMS: readonly ["defunct_data", "enterprise_data", "video_data"];
@@ -384,4 +420,24 @@ declare function persistVerifyResults(q: Query, results: DiscoveryResult[]): Pro
 /** Counts by status for the desk log line. Ids and counts only: no addresses in the log. */
 declare function statusCounts(statuses: EmailStatus[]): Record<string, number>;
 
-export { dedupeKey as $, type PayoutTier as A, type PersistOutcome as B, COMPANY_PROGRAMS as C, type DiscoveryRow as D, type ExpertSource as E, type PoolFilters as F, type PoolType as G, type ProspectStatus as H, ROB_VERIFY_POLICY as I, SPECIALIST_CLUSTERS as J, type VerifierResult as K, type VerifyPolicy as L, MAX_CONTACT_ROWS as M, type VolumeCluster as N, admitExperts as O, type PoolProspect as P, type Query as Q, type ReferralProgram as R, type SpecialistCluster as S, angleIsSafe as T, classifyContact as U, VOLUME_CLUSTERS as V, classifyEmail as W, clusterBucket as X, clusterTier as Y, clustersForBand as Z, csvCell as _, type ExpertCandidate as a, discoverAndVerify as a0, emailFormatOk as a1, filterProspects as a2, isPublicSourceUrl as a3, isReady as a4, isSuppressed as a5, mapDecisionMaker as a6, mergeSourceTags as a7, missingEnvReason as a8, normalizeEmail as a9, parseContactsCsv as aa, parseCsv as ab, payoutLeaks as ac, persistVerifyResults as ad, planSources as ae, poolCounts as af, poolCsvFiles as ag, prospectCsvRow as ah, prospectStatusFor as ai, rankExperts as aj, readEnvAny as ak, resolveSourceTag as al, statusCounts as am, toCsv as an, validateContact as ao, writeContact as ap, type ExpertBand as b, type ExpertBucket as c, type SourceReport as d, COMPANY_STATUSES as e, CONTACT_CSV_HEADER as f, type Candidate as g, type ContactEntry as h, type ContactLineError as i, type ContactWrite as j, type DecisionMaker as k, type DiscoveryDeps as l, type DiscoveryResult as m, EMAIL_STATUSES as n, EMAIL_VERIFICATION as o, EXPERT_PROGRAM as p, type EmailCheckInput as q, type EmailStatus as r, type EmailVerification as s, type ExpertTier as t, PAYOUT_TIERS as u, PAYOUT_TIER_LABEL as v, POOL_CSV_COLUMNS as w, POOL_TYPES as x, POOL_WORKSPACE as y, PROSPECT_STATUSES as z };
+declare const ROB_KIT_FILE: Record<RobContentSource, string>;
+type RobKit = {
+    source: RobContentSource;
+    file: string;
+    /** 'disk' when read from ROB_REFERRALS_KITS_DIR, else the bundled copy. */
+    from: 'disk' | 'bundled';
+    title: string;
+    sections: Record<string, string>;
+    hooks: string[];
+    ctas: string[];
+    /** Long-form disclosure (LinkedIn and captions with room). */
+    disclosure: string;
+    /** Short form for TikTok and Shorts (UGC only; Referrals uses the same line everywhere). */
+    disclosureShort: string;
+};
+/** `## Heading` sections, keyed by lowercase heading. */
+declare function kitSections(markdown: string): Record<string, string>;
+/** Parses and checks a kit. Throws with a plain message when the kit cannot drive Fill. */
+declare function parseRobKit(source: RobContentSource, markdown: string, from?: RobKit['from']): RobKit;
+
+export { classifyContact as $, POOL_WORKSPACE as A, PROSPECT_STATUSES as B, COMPANY_PROGRAMS as C, type DiscoveryRow as D, type ExpertSource as E, type PayoutTier as F, type PersistOutcome as G, type PoolFilters as H, type PoolType as I, type ProspectStatus as J, ROB_CONTENT_SOURCES as K, ROB_KIT_FILE as L, MAX_CONTACT_ROWS as M, ROB_SOURCE_LABEL as N, ROB_VERIFY_POLICY as O, type PoolProspect as P, type Query as Q, type ReferralProgram as R, type SpecialistCluster as S, type RobSourceFilter as T, SPECIALIST_CLUSTERS as U, VOLUME_CLUSTERS as V, type VerifierResult as W, type VerifyPolicy as X, type VolumeCluster as Y, admitExperts as Z, angleIsSafe as _, type ExpertCandidate as a, classifyEmail as a0, clusterBucket as a1, clusterTier as a2, clustersForBand as a3, csvCell as a4, dedupeKey as a5, discoverAndVerify as a6, emailFormatOk as a7, filterBySource as a8, filterProspects as a9, toCsv as aA, ugcAssetForUrl as aB, validateContact as aC, writeContact as aD, isPublicSourceUrl as aa, isReady as ab, isRobUgcInviteUrl as ac, isSuppressed as ad, kitSections as ae, mapDecisionMaker as af, mergeSourceTags as ag, missingEnvReason as ah, normalizeEmail as ai, parseContactsCsv as aj, parseCsv as ak, parseRobKit as al, payoutLeaks as am, persistVerifyResults as an, planSources as ao, poolCounts as ap, poolCsvFiles as aq, prospectCsvRow as ar, prospectStatusFor as as, rankExperts as at, readContentSource as au, readEnvAny as av, resolveSourceTag as aw, robPostSource as ax, robSourceCopyProblems as ay, statusCounts as az, type ExpertBand as b, type ExpertBucket as c, type SourceReport as d, type RobContentSource as e, type RobKit as f, COMPANY_STATUSES as g, CONTACT_CSV_HEADER as h, type Candidate as i, type ContactEntry as j, type ContactLineError as k, type ContactWrite as l, type DecisionMaker as m, type DiscoveryDeps as n, type DiscoveryResult as o, EMAIL_STATUSES as p, EMAIL_VERIFICATION as q, EXPERT_PROGRAM as r, type EmailCheckInput as s, type EmailStatus as t, type EmailVerification as u, type ExpertTier as v, PAYOUT_TIERS as w, PAYOUT_TIER_LABEL as x, POOL_CSV_COLUMNS as y, POOL_TYPES as z };

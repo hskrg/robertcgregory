@@ -2006,7 +2006,9 @@ var TOP_KEYS = /* @__PURE__ */ new Set([
   "metaOrganic",
   "socialDesk",
   "deskHealth",
-  "errors"
+  "errors",
+  "youtubeSubscribers",
+  "crmLeadsYesterday"
 ]);
 var TRAFFIC_KEYS = [
   "clicks",
@@ -2126,6 +2128,8 @@ function parseOrgDigest(raw) {
     },
     errors: strArr("errors", raw.errors)
   };
+  if (raw.youtubeSubscribers !== void 0) digest.youtubeSubscribers = num2("youtubeSubscribers", raw.youtubeSubscribers);
+  if (raw.crmLeadsYesterday !== void 0) digest.crmLeadsYesterday = num2("crmLeadsYesterday", raw.crmLeadsYesterday);
   for (const k of Object.keys(internal)) if (![...INTERNAL_NUM, "notes"].includes(k)) dropped.push(`internal.${k}`);
   for (const k of Object.keys(external)) if (![...EXTERNAL_NUM, "notes"].includes(k)) dropped.push(`external.${k}`);
   const out = digest;
@@ -2238,7 +2242,15 @@ var FLATTEN_MAP = [
   ["socialDesk.next7", "social_desk.next7"],
   ["socialDesk.openSlots", "social_desk.open_slots"],
   ["socialDesk.awaitingOk", "social_desk.awaiting_ok"],
-  ["socialDesk.failed", "social_desk.failed"]
+  ["socialDesk.failed", "social_desk.failed"],
+  // PLAT-570
+  ["youtubeSubscribers", "youtube.subscribers"],
+  ["crmLeadsYesterday", "crm.leads_day"]
+];
+var YOUTUBE_ROW_MAP = [
+  ["yesterday", "views", "youtube.views_day"],
+  ["yesterday", "minutesWatched", "youtube.watch_minutes_day"],
+  ["week7", "views", "youtube.views_week7"]
 ];
 function pick(root, path) {
   let cur = root;
@@ -2257,6 +2269,16 @@ function flattenDigest(d, day) {
     const prev = byId.get(metricId);
     if (prev && (prev.value !== null || value === null)) continue;
     byId.set(metricId, { orgId: d.orgId, metricId, day, value });
+  }
+  const platforms = isObj(d.social) && Array.isArray(d.social.platforms) ? d.social.platforms : [];
+  const yt = platforms.find((p) => isObj(p) && p.platform === "youtube" && p.connected === true);
+  if (yt) {
+    for (const [window, key, metricId] of YOUTUBE_ROW_MAP) {
+      const bucket = isObj(yt[window]) ? yt[window] : {};
+      if (!(key in bucket)) continue;
+      const v = bucket[key];
+      byId.set(metricId, { orgId: d.orgId, metricId, day, value: isNum(v) ? v : null });
+    }
   }
   return [...byId.values()];
 }
@@ -2363,7 +2385,18 @@ var EXTRA_METRICS = {
   "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
   "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
   "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
-  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
 var METRICS = __spreadValues(__spreadValues({}, KPI_METRICS), EXTRA_METRICS);
 var METRIC_IDS = Object.keys(METRICS);

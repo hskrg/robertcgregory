@@ -22,6 +22,7 @@ import type { Query } from './query'
 import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
 import { referralEmailGet, referralEmailPost } from '../referral-email-api'
+import { socialGet, socialMedia, socialPost } from '../social-api'
 import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, robOutboundDailyCap } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
 // @ts-expect-error plain ESM script without types
@@ -373,4 +374,122 @@ test('Referral email: rcg_staff cannot delete queue rows, fake a send, or edit s
   assert.equal(await code(q(`insert into staff_referral_outbound (id, workspace_id, kind, email) values ('ro_fake', 'rob-referrals', 'sent', 'x@y.test')`)), '42501')
   assert.equal(await code(q(`update staff_referral_suppressions set reason = 'x'`)), '42501')
   assert.equal(await code(q(`update staff_referral_outbound set kind = 'sent'`)), '42501')
+})
+
+// ---- PLAT-577 R5: the social desk on the rcg_staff role (nothing publishes) ----
+
+/** In-memory R2 behind the real signed requests (no network, no real storage). */
+function fakeR2() {
+  const objects = new Map<string, Buffer>()
+  const keyOf = (url: string) => decodeURIComponent(new URL(url).pathname.replace(/^\/[^/]+\//, ''))
+  const fetchImpl = async (url: string, init?: { method?: string; body?: Uint8Array }) => {
+    const key = keyOf(url)
+    const method = init?.method || 'GET'
+    if (method === 'PUT') {
+      objects.set(key, Buffer.from(init?.body ?? []))
+      return new Response(null, { status: 200 })
+    }
+    if (method === 'DELETE') {
+      objects.delete(key)
+      return new Response(null, { status: 204 })
+    }
+    const b = objects.get(key)
+    return b ? new Response(new Uint8Array(b), { status: 200, headers: { 'content-type': 'application/octet-stream' } }) : new Response('missing', { status: 404 })
+  }
+  const cfg = {
+    accountId: 'acct',
+    accessKeyId: 'AKIDEXAMPLE',
+    secretAccessKey: 'secret-example',
+    bucket: 'bucket',
+    endpoint: 'https://r2.example.test',
+    publicUrl: (k: string) => k,
+    fetch: fetchImpl as unknown as typeof fetch,
+  }
+  return { cfg, objects }
+}
+
+const socialEnv = { ...env }
+const socialReq = (method: string, body?: unknown, path = '/api/staff/social') =>
+  new NextRequest(new URL(path, 'https://robertcgregory.com'), {
+    method,
+    headers: { cookie: `${SESSION_COOKIE}=${signSession('rob@example.com', Date.now(), env)}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : body instanceof Uint8Array ? (body as unknown as BodyInit) : JSON.stringify(body),
+  })
+const NEXT_YEAR = String(new Date().getUTCFullYear() + 1)
+const r2 = fakeR2()
+const act = async (body: Record<string, unknown>) => {
+  const r = await socialPost(socialReq('POST', body), socialEnv, q, r2.cfg as never)
+  return { status: r.status, body: (await r.json()) as Record<string, unknown> }
+}
+
+test('Social: Write with PLAT-581 link choices and the YouTube title box; PLAT-601 formats', { skip }, async () => {
+  const site = await act({ action: 'write', network: 'linkedin', format: 'image', link: 'site', caption: 'Project roles are open this week.', date: `${NEXT_YEAR}-03-03`, time: '09:30' })
+  assert.equal(site.status, 200, String(site.body.error))
+  const row = (await owner.query(`select network, format, link_url, status, caption, created_by from staff_social_posts where id = $1`, [site.body.id])).rows[0]
+  assert.deepEqual([row.network, row.format, row.link_url, row.status, row.created_by], ['linkedin', 'image', 'https://robertcgregory.com', 'held', 'rob@example.com'])
+  assert.match(row.caption, /referral/i)
+  const none = await act({ action: 'write', network: 'linkedin', format: 'image', link: 'none', caption: 'No link today.', date: `${NEXT_YEAR}-03-04`, time: '09:30' })
+  assert.equal((await owner.query(`select link_url from staff_social_posts where id = $1`, [none.body.id])).rows[0].link_url, '')
+  const short = await act({ action: 'write', network: 'linkedin', format: 'short', link: 'site', caption: 'x', date: `${NEXT_YEAR}-03-05`, time: '09:30' })
+  assert.match(String(short.body.error), /LinkedIn/)
+  const longTitle = await act({ action: 'write', network: 'youtube', format: 'short', link: 'site', title: 'T'.repeat(71), caption: 'Body', date: `${NEXT_YEAR}-03-05`, time: '15:00' })
+  assert.match(String(longTitle.body.error), /71 characters/)
+  const yt = await act({ action: 'write', network: 'youtube', format: 'short', link: 'site', title: 'How AI data roles work', caption: 'What the work is and how to start.', date: `${NEXT_YEAR}-03-05`, time: '15:00' })
+  assert.equal(yt.status, 200, String(yt.body.error))
+  const ytRow = (await owner.query(`select caption from staff_social_posts where id = $1`, [yt.body.id])).rows[0]
+  assert.equal(ytRow.caption.split('\n')[0], 'How AI data roles work')
+  const view = (await (await socialGet(socialReq('GET', undefined, `/api/staff/social?post=${yt.body.id}`), socialEnv, q)).json()) as { post: { id: string }; date: string; time: string }
+  assert.deepEqual([view.date, view.time], [`${NEXT_YEAR}-03-05`, '15:00'])
+})
+
+test('Social: media upload is conformed and stored, then attached; approve rules; TikTok stays on hskrg.com', { skip }, async () => {
+  const sharp = (await import('sharp')).default
+  const png = await sharp({ create: { width: 1200, height: 1200, channels: 3, background: '#1a2744' } }).png().toBuffer()
+  const uploadId = 'b'.repeat(32)
+  const part = await socialMedia(socialReq('POST', new Uint8Array(png), `/api/staff/social/media?uploadId=${uploadId}&part=0`), socialEnv, q, r2.cfg as never)
+  assert.equal(part.status, 200)
+  const done = await socialMedia(socialReq('POST', { uploadId, parts: 1, network: 'linkedin', format: 'image', role: 'media' }, '/api/staff/social/media'), socialEnv, q, r2.cfg as never)
+  const media = (await done.json()) as { url: string; detail: string; conformed?: string }
+  assert.equal(done.status, 200, JSON.stringify(media))
+  assert.match(media.url, /^https:\/\/platform\.hskrg\.com\/api\/rob-media\/[a-f0-9]{32}-1080x1080/)
+  assert.ok([...r2.objects.keys()].some((k) => k.startsWith('rob-referrals-media/') && !k.includes('/tmp/')))
+  assert.ok(![...r2.objects.keys()].some((k) => k.includes('/tmp/')), 'upload parts are removed')
+
+  const w = await act({ action: 'write', network: 'linkedin', format: 'image', link: 'micro1-company', caption: 'Teams with data work can partner on AI projects.', date: `${NEXT_YEAR}-04-01`, time: '09:30', mediaUrl: media.url })
+  assert.equal(w.status, 200, String(w.body.error))
+  assert.match(String((await act({ action: 'approve', id: w.body.id, note: '' })).body.error), /review note/)
+  const ok = await act({ action: 'approve', id: w.body.id, note: 'Copy and image checked.' })
+  assert.equal(ok.status, 200, String(ok.body.error))
+  const approved = (await owner.query(`select status, approved_by, review_note from staff_social_posts where id = $1`, [w.body.id])).rows[0]
+  assert.deepEqual(approved, { status: 'scheduled', approved_by: 'rob@example.com', review_note: 'Copy and image checked.' })
+  assert.equal((await owner.query(`select count(*)::int as n from staff_social_post_events where post_id = $1 and action = 'approved'`, [w.body.id])).rows[0].n, 1)
+  assert.ok((await owner.query(`select count(*)::int as n from staff_desk_events where workspace_id = 'rob-referrals' and object_id = $1`, [w.body.id])).rows[0].n >= 2)
+
+  await owner.query(`insert into staff_social_posts (id, owner_scope, account_key, network, format, caption, scheduled_at, status) values ('sp_tt', 'rob-referrals', 'tiktok', 'tiktok', 'short', 'x', now() + interval '30 days', 'held')`)
+  assert.match(String((await act({ action: 'approve', id: 'sp_tt', note: 'ok' })).body.error), /hskrg\.com/)
+  const yt = (await owner.query(`select id from staff_social_posts where caption like 'How AI data roles work%'`)).rows[0].id
+  assert.match(String((await act({ action: 'approve', id: yt, note: 'ok' })).body.error), /video/)
+})
+
+test('Social: Queue quick edit, cancel, Fill (PLAT-601: LinkedIn image only), accounts without tokens; nothing published', { skip }, async () => {
+  const draft = (await owner.query(`select id from staff_social_posts where caption like 'No link today%' and owner_scope = 'rob-referrals'`)).rows[0].id
+  const edit = await act({ action: 'edit', id: draft, caption: 'Edited from the Queue.', scheduledAt: `${NEXT_YEAR}-03-06T14:30:00.000Z` })
+  assert.equal(edit.status, 200, String(edit.body.error))
+  assert.match((await owner.query(`select caption from staff_social_posts where id = $1`, [draft])).rows[0].caption, /^Edited from the Queue\./)
+  assert.equal((await act({ action: 'cancel', id: draft })).status, 200)
+  assert.equal((await owner.query(`select status from staff_social_posts where id = $1`, [draft])).rows[0].status, 'cancelled')
+  const before = (await owner.query(`select count(*)::int as n from staff_social_posts where owner_scope = 'rob-referrals' and status = 'held'`)).rows[0].n
+  const fill = await act({ action: 'fill', mode: 'mix', weeks: 2 })
+  assert.equal(fill.status, 200, String(fill.body.error))
+  const after = (await owner.query(`select count(*)::int as n from staff_social_posts where owner_scope = 'rob-referrals' and status = 'held'`)).rows[0].n
+  assert.equal(after - before, fill.body.drafted)
+  assert.ok(Number(fill.body.drafted) > 0)
+  const formats = (await owner.query(`select distinct network, format from staff_social_posts where owner_scope = 'rob-referrals' and source_ref like 'fill-%'`)).rows
+  assert.ok(formats.length > 0 && formats.every((r) => r.network !== 'linkedin' || r.format === 'image'), JSON.stringify(formats))
+  const accounts = (await (await socialGet(socialReq('GET', undefined, '/api/staff/social?view=accounts'), socialEnv, q)).json()) as { accounts: { channel: string; account?: unknown }[] }
+  assert.ok(accounts.accounts.find((a) => a.channel === 'linkedin')?.account)
+  assert.doesNotMatch(JSON.stringify(accounts), /TOKEN-CIPHERTEXT/)
+  const statuses = (await owner.query(`select distinct status from staff_social_posts where owner_scope = 'rob-referrals'`)).rows.map((r) => r.status).sort()
+  assert.ok(statuses.every((s) => ['cancelled', 'held', 'scheduled'].includes(s)), `nothing publishes: ${statuses}`)
+  assert.equal(await code(q(`delete from rcg.social_posts`)), '42501')
 })

@@ -1,0 +1,62 @@
+/**
+ * RCG adapter for @hskrg/social-staff (PLAT-577 R5). Every call goes to the RCG social desk API on
+ * the rcg_staff role; with no database it answers "Connecting soon" and the package shows that.
+ * The shared Queue has no review-note field, so its Approve records "Approved in RCG Staff" with
+ * the signed-in owner as approver. Nothing here publishes.
+ */
+import type { SocialStaffApi } from '@hskrg/social-staff'
+
+type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
+
+export const RCG_QUEUE_APPROVE_NOTE = 'Approved in RCG Staff'
+
+export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): SocialStaffApi {
+  const call = async <T>(path: string, body?: Record<string, unknown>): Promise<T> => {
+    const res = await fetcher(path, {
+      method: body ? 'POST' : 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string }
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+    return data
+  }
+  const post = <T>(body: Record<string, unknown>) => call<T>('/api/staff/social', body)
+  return {
+    load: () => call('/api/staff/social'),
+    saveDraft: async (input) => {
+      if (!input.id) throw new Error('Write new posts on the Write tab.')
+      return post<{ id: string }>({ action: 'edit', id: input.id, caption: input.caption, title: input.title, scheduledAt: input.scheduledAt })
+    },
+    approve: async (id, edits) => {
+      if (edits) await post({ action: 'edit', id, caption: edits.caption, scheduledAt: edits.scheduledAt })
+      await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE })
+    },
+    cancel: async (id) => {
+      await post({ action: 'cancel', id })
+    },
+    // RCG Fill writes held drafts for every lane (image and video) on the connected channels.
+    // Sprint this month fills 4 weeks in one call. TikTok fills on hskrg.com until R6.
+    fillCalendar: async (input) => {
+      const r = await post<{ drafted: number; skipped: number; warning?: string }>({
+        action: 'fill',
+        mode: 'mix',
+        weeks: input?.sprint ? 4 : 2,
+        ...(input?.channel ? { channel: input.channel } : {}),
+      })
+      return {
+        drafted: r.drafted,
+        skipped: r.skipped,
+        note: `Fill wrote ${r.drafted} held draft${r.drafted === 1 ? '' : 's'}${r.skipped ? `, skipped ${r.skipped} slot${r.skipped === 1 ? '' : 's'}` : ''}. Check each one, then Approve.${r.warning ? ` ${r.warning}` : ''}`,
+        done: true,
+      }
+    },
+    accounts: () => call('/api/staff/social?view=accounts'),
+    connectUrl: (channel) =>
+      channel === 'facebook' || channel === 'instagram'
+        ? 'https://platform.hskrg.com/api/staff/social-schedule/meta/connect?account=rob-referrals'
+        : `https://platform.hskrg.com/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`,
+  }
+}

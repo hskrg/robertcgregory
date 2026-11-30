@@ -912,7 +912,18 @@ var EXTRA_METRICS = {
   "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
   "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
   "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
-  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot")
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
 var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
 var METRIC_IDS = Object.keys(METRICS);

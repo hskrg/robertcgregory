@@ -873,7 +873,7 @@ declare function mergeGoals(defaults: MarketingGoal[], overrides: MarketingGoal[
 type MetricUnit = 'count' | 'pct' | 'ratio' | 'usd' | 'seconds' | 'hours' | 'position';
 type MetricDirection = 'up' | 'down' | 'neutral';
 type MetricDesk = 'seo' | 'blog' | 'social' | 'ads' | 'outbound' | 'nurture' | 'funnel' | 'sales';
-type MetricSource = 'gsc' | 'ga4' | 'ads' | 'meta' | 'internal' | 'outbound' | 'nurture' | 'crm';
+type MetricSource = 'gsc' | 'ga4' | 'ads' | 'meta' | 'internal' | 'outbound' | 'nurture' | 'crm' | 'youtube';
 type MetricWindow = 'day' | 'week7' | 'prior7' | 'snapshot';
 type MetricDef = {
     label: string;
@@ -969,6 +969,11 @@ declare const EXTRA_METRICS: {
     'social_desk.open_slots': MetricDef;
     'social_desk.awaiting_ok': MetricDef;
     'social_desk.failed': MetricDef;
+    'youtube.views_day': MetricDef;
+    'youtube.watch_minutes_day': MetricDef;
+    'youtube.views_week7': MetricDef;
+    'youtube.subscribers': MetricDef;
+    'crm.leads_day': MetricDef;
 };
 type MetricId = MarketingKpiId | keyof typeof EXTRA_METRICS;
 declare const METRICS: Record<MetricId, MetricDef>;
@@ -1264,6 +1269,10 @@ type OrgDigest = {
     metaOrganic?: FleetMetaOrganic | null;
     socialDesk?: FleetSocialDesk | null;
     deskHealth?: FleetDeskHealthRow[] | null;
+    /** PLAT-570: the brand channel's lifetime subscriber count (YouTube Data API), when reported. */
+    youtubeSubscribers?: number | null;
+    /** PLAT-570: new lead records in the brand's own CRM store yesterday ET (not opt-ins, not ad leads). */
+    crmLeadsYesterday?: number | null;
     errors?: string[];
 };
 type ParsedOrgDigest = {
