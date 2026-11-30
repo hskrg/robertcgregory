@@ -21,6 +21,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -489,6 +501,86 @@ var AURAFLUX_STAFF = {
     ]
   }
 };
+var RCG_MODULE_DESK = Object.freeze({
+  "staff.social": "social",
+  "staff.outbound": "outbound",
+  "staff.blog": "blog",
+  "staff.brand": "brand",
+  "staff.help": "help",
+  analytics: "analytics",
+  "staff.customers": "customers",
+  "staff.messages": "messages",
+  "staff.seo": "seo",
+  "rcg.pool": "pool",
+  "rcg.community": "community",
+  "rcg.roles": "roles",
+  // Pages inside shared desks, not desks of their own:
+  "rcg.email_outbound": "outbound",
+  "rcg.social_extras": "social"
+});
+var RCG_DEFAULT_MODULES = Object.freeze([
+  "staff.social",
+  "staff.outbound",
+  "staff.blog",
+  "staff.brand",
+  "analytics",
+  "staff.help",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras"
+]);
+var RCG_BRAND_DESKS = [
+  { id: "pool", label: "Pool", moduleId: "rcg.pool", onBar: true, blurb: "Company and expert prospects, contacts and the free email check.", pages: [{ label: "Pool", href: "/staff/pool" }] },
+  { id: "community", label: "By hand", moduleId: "rcg.community", blurb: "Community posts Rob makes by hand, with the rules checked.", pages: [{ label: "By hand", href: "/staff/community" }] },
+  { id: "roles", label: "Roles", moduleId: "rcg.roles", blurb: "Referral roles waiting for approval before they show on the site.", pages: [{ label: "Roles", href: "/staff/roles" }] }
+];
+var RCG_SHARED_DESKS = ["customers", "social", "messages", "outbound", "seo", "blog", "brand", "help"];
+function rcgStaffBrand(modules = RCG_DEFAULT_MODULES) {
+  const on = new Set(modules);
+  const desksOn = new Set(modules.map((m) => RCG_MODULE_DESK[m]).filter(Boolean));
+  const pages = {};
+  if (on.has("staff.social")) {
+    pages.social = [
+      { label: "Queue", href: "/staff/social" },
+      { label: "Write", href: "/staff/social/write" },
+      ...on.has("rcg.social_extras") ? [
+        { label: "Assets", href: "/staff/social/assets" },
+        { label: "Accounts", href: "/staff/social/accounts" }
+      ] : []
+    ];
+  }
+  if (on.has("staff.outbound")) {
+    pages.outbound = [
+      { label: "Sequences", href: "/staff/outbound-sequences" },
+      ...on.has("rcg.email_outbound") ? [{ label: "Referral email", href: "/staff/outbound-sequences/referral-email" }] : []
+    ];
+  }
+  return __spreadValues({
+    id: "rcg",
+    label: "RCG",
+    staffLabel: "RCG Staff",
+    siteUrl: "https://robertcgregory.com",
+    theme: {
+      dark: "var(--navy, #1a2744)",
+      accent: "var(--gold, #b8956a)",
+      warm: "var(--cream, #f7f4ee)",
+      soft: "#eef1f6",
+      line: "#e2ddd3",
+      ink: "var(--ink, #1a2744)",
+      muted: "var(--muted, #4a5568)",
+      link: "var(--navy, #1a2744)"
+    },
+    onlyDesks: RCG_SHARED_DESKS.filter((d) => desksOn.has(d)),
+    pages,
+    brandDesks: RCG_BRAND_DESKS.filter((d) => on.has(d.moduleId)).map((_a) => {
+      var _b = _a, { moduleId: _m } = _b, d = __objRest(_b, ["moduleId"]);
+      return d;
+    })
+  }, on.has("analytics") ? { analyticsHref: "/staff/analytics" } : { analytics: false });
+}
+var RCG_STAFF = rcgStaffBrand();
 
 // src/home.tsx
 var import_jsx_runtime = require("react/jsx-runtime");

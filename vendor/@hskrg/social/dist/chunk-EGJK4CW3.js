@@ -13,7 +13,7 @@ import {
   isGbpChannel,
   validateSocialPost,
   youtubeTitleBlocked
-} from "./chunk-LCZ43IXV.js";
+} from "./chunk-EJO4GWXS.js";
 import {
   __objRest,
   __spreadProps,
@@ -812,7 +812,8 @@ var CLASS_TEXT = {
   publish: "publish failing",
   wrong_page: "connected to the wrong Page",
   not_pinned: "Page id not pinned",
-  expiring: "reconnect due soon"
+  expiring: "reconnect due soon",
+  paused: "has a paused post past its day (not publishing)"
 };
 var NETWORK_LABELS = {
   facebook: "Facebook",

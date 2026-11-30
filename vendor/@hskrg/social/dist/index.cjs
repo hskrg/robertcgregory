@@ -1,10 +1,12 @@
 "use strict";
+var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
@@ -44,6 +46,14 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // src/index.ts
@@ -163,9 +173,11 @@ __export(src_exports, {
   YOUTUBE_SCOPES: () => YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP: () => YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS: () => YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_THUMBNAIL_MAX_BYTES: () => YOUTUBE_THUMBNAIL_MAX_BYTES,
   YOUTUBE_TITLE_MAX: () => YOUTUBE_TITLE_MAX,
   accessTokenFresh: () => accessTokenFresh,
   accountNeedsReconnect: () => accountNeedsReconnect,
+  alertPausedOverduePosts: () => alertPausedOverduePosts,
   allowlistAlertBrand: () => allowlistAlertBrand,
   appClientKeyName: () => appClientKeyName,
   applyBufferCreateResult: () => applyBufferCreateResult,
@@ -282,6 +294,7 @@ __export(src_exports, {
   findBannedPavilionMarketingTerms: () => findBannedPavilionMarketingTerms,
   findNotificationForMute: () => findNotificationForMute,
   findYoutubeInternalPageName: () => findYoutubeInternalPageName,
+  fitYouTubeThumbnail: () => fitYouTubeThumbnail,
   fleetReportLines: () => fleetReportLines,
   fleetSetupNotifications: () => fleetSetupNotifications,
   formatDateEt: () => formatDateEt,
@@ -335,6 +348,8 @@ __export(src_exports, {
   lateBy: () => lateBy,
   linkedinAdapter: () => linkedinAdapter,
   linkedinBrandPageOptions: () => linkedinBrandPageOptions,
+  linkedinErrorClassifier: () => linkedinErrorClassifier,
+  linkedinImageCheckOwner: () => linkedinImageCheckOwner,
   linkedinMember: () => linkedinMember,
   linkedinOAuthUrl: () => linkedinOAuthUrl,
   linkedinScopeDrift: () => linkedinScopeDrift,
@@ -381,6 +396,7 @@ __export(src_exports, {
   parseSocialConnections: () => parseSocialConnections,
   parseYoutubeDescription: () => parseYoutubeDescription,
   pauseYoutubeStaff: () => pauseYoutubeStaff,
+  pausedOverdueLines: () => pausedOverdueLines,
   peekBufferEnvKey: () => peekBufferEnvKey,
   pickedUnsplashPhoto: () => pickedUnsplashPhoto,
   planBufferConnectionSave: () => planBufferConnectionSave,
@@ -396,6 +412,7 @@ __export(src_exports, {
   preservedBufferCutover: () => preservedBufferCutover,
   probeGoogleToken: () => probeGoogleToken,
   probeHealth: () => probeHealth,
+  probeLinkedInImageUpload: () => probeLinkedInImageUpload,
   probeLinkedInToken: () => probeLinkedInToken,
   probeMetaToken: () => probeMetaToken,
   probeOutcomeForStatus: () => probeOutcomeForStatus,
@@ -493,6 +510,7 @@ __export(src_exports, {
   strictSizeProblem: () => strictSizeProblem,
   stripGbpHashtags: () => stripGbpHashtags,
   syncReconnectReminder: () => syncReconnectReminder,
+  thumbnailContentType: () => thumbnailContentType,
   tiktokAdapter: () => tiktokAdapter,
   tiktokChunkPlan: () => tiktokChunkPlan,
   tiktokCreatorInfo: () => tiktokCreatorInfo,
@@ -533,6 +551,7 @@ __export(src_exports, {
   youtubeChapterLines: () => youtubeChapterLines,
   youtubeConnectScopes: () => youtubeConnectScopes,
   youtubeContextFromMeta: () => youtubeContextFromMeta,
+  youtubePauseNotice: () => youtubePauseNotice,
   youtubeSeoFromAiMeta: () => youtubeSeoFromAiMeta,
   youtubeStaffProblems: () => youtubeStaffProblems,
   youtubeTags: () => youtubeTags,
@@ -4477,6 +4496,27 @@ function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date(
   }
   return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
 }
+function shortDay(iso3) {
+  const t = Date.parse(iso3);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
+}
+function youtubePauseNotice(meta, scheduledAt, now = Date.now()) {
+  const m = meta || {};
+  if (m.youtubePaused !== true && m.youtubePaused !== "true") {
+    return { paused: false, overdue: false, pausedBy: "", pausedAt: "", message: "" };
+  }
+  const entry = [...readLog(m)].reverse().find((e) => e.field === "paused" && e.next === "true");
+  const pausedBy = (entry == null ? void 0 : entry.by) || "";
+  const pausedAt = (entry == null ? void 0 : entry.at) || "";
+  const due = scheduledAt ? Date.parse(scheduledAt) : NaN;
+  const overdue = Number.isFinite(due) && due <= now;
+  const who = pausedBy ? ` by ${pausedBy}` : "";
+  const when = pausedAt ? ` on ${shortDay(pausedAt)}` : "";
+  const day = scheduledAt && Number.isFinite(due) ? shortDay(scheduledAt) : "";
+  const message = overdue ? `Paused${who}${when}. It was due ${day} and has not published. It will not publish until someone clicks Resume.` : `Paused${who}${when}. It will not publish${day ? ` on ${day}` : ""} until someone clicks Resume.`;
+  return { paused: true, overdue, pausedBy, pausedAt, message };
+}
 function fieldsFromLogValue(fields, field, value) {
   const next = __spreadProps(__spreadValues({}, fields), { chapters: fields.chapters.map((chapter) => __spreadValues({}, chapter)), tags: [...fields.tags] });
   if (field === "title") next.title = value;
@@ -4549,6 +4589,686 @@ function revertYoutubeStaff(current, actor, now = (/* @__PURE__ */ new Date()).t
     status,
     aiMeta: __spreadProps(__spreadValues({}, baseMeta(meta, next, next.scheduledAt)), { youtubeLog: [...log, reverted].slice(-40) })
   };
+}
+
+// src/token-health.ts
+var SOCIAL_APP_REGISTRY = {
+  meta_pavilion_staff: { id: "META_STAFF_APP_ID", secret: "META_STAFF_APP_SECRET" },
+  meta_br_smm: { id: "META_APP_ID", secret: "META_APP_SECRET" },
+  meta_auraflux: { id: "META_APP_ID", secret: "META_APP_SECRET" },
+  tiktok_main: { key: "TIKTOK_CLIENT_KEY", keySecret: "TIKTOK_CLIENT_SECRET" },
+  google_youtube: { id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET" },
+  google_business: { id: "GOOGLE_BUSINESS_CLIENT_ID", secret: "GOOGLE_BUSINESS_CLIENT_SECRET" },
+  linkedin_main: { id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET" }
+};
+function defaultAppKeyForChannel(product, channel) {
+  if (channel === "facebook" || channel === "instagram") {
+    if (product === "pavilion") return "meta_pavilion_staff";
+    if (product === "businessrocket") return "meta_br_smm";
+    return "meta_auraflux";
+  }
+  if (channel === "tiktok") return "tiktok_main";
+  if (channel === "youtube") return "google_youtube";
+  if (channel === "google_business") return "google_business";
+  if (channel === "linkedin") return "linkedin_main";
+  return product === "pavilion" ? "meta_pavilion_staff" : product === "businessrocket" ? "meta_br_smm" : "meta_auraflux";
+}
+function defaultAppScopeForWorkspace(workspaceId, product) {
+  const brand = workspaceId === product || workspaceId === "br" || workspaceId === "hskrg";
+  return brand ? "internal_brand" : "customer_saas";
+}
+function resolveAppCredentials(appKey, env = process.env) {
+  var _a2, _b, _c, _d, _e, _f;
+  const row2 = SOCIAL_APP_REGISTRY[appKey];
+  if (!row2) return null;
+  if (row2.key && row2.keySecret) {
+    const clientId2 = ((_a2 = env[row2.key]) == null ? void 0 : _a2.trim()) || "";
+    const clientSecret2 = ((_b = env[row2.keySecret]) == null ? void 0 : _b.trim()) || "";
+    return clientId2 && clientSecret2 ? { clientId: clientId2, clientSecret: clientSecret2 } : null;
+  }
+  const idName = row2.id;
+  const secretName = row2.secret;
+  if (!idName || !secretName) return null;
+  let clientId = ((_c = env[idName]) == null ? void 0 : _c.trim()) || "";
+  let clientSecret = ((_d = env[secretName]) == null ? void 0 : _d.trim()) || "";
+  if (appKey === "meta_pavilion_staff" && (!clientId || !clientSecret)) {
+    clientId = ((_e = env.META_APP_ID) == null ? void 0 : _e.trim()) || clientId;
+    clientSecret = ((_f = env.META_APP_SECRET) == null ? void 0 : _f.trim()) || clientSecret;
+  }
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+var EXPIRING_MS = 24 * 60 * 60 * 1e3;
+var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
+function expiringWindowMs(input) {
+  const n = String(input.network || "").toLowerCase();
+  if (n === "facebook" || n === "instagram" || n === "meta") return NON_REFRESHABLE_EXPIRING_MS;
+  if (n === "linkedin" && !input.hasRefreshToken) return NON_REFRESHABLE_EXPIRING_MS;
+  return EXPIRING_MS;
+}
+function healthFromExpiresAt(expiresAt, now = Date.now(), opts = {}) {
+  var _a2;
+  if (!expiresAt) return "ok";
+  const t = typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt));
+  if (!Number.isFinite(t)) return "ok";
+  if (t <= now) return "expired";
+  if (t - now <= ((_a2 = opts.windowMs) != null ? _a2 : EXPIRING_MS)) return "expiring";
+  return "ok";
+}
+function tokenHealthBadge(health, expiresAt, now = Date.now(), opts) {
+  const h = health || "ok";
+  if (h === "revoked") return { label: "Needs reconnect", tone: "bad" };
+  if (h === "error") return { label: "Needs reconnect", tone: "bad" };
+  if (h === "degraded") return { label: "Check failed, retrying", tone: "warn" };
+  if (h === "expired") {
+    if (opts == null ? void 0 : opts.refreshable) return { label: "Needs reconnect", tone: "bad" };
+    return { label: "Expired", tone: "bad" };
+  }
+  if (h === "expiring") {
+    if (opts == null ? void 0 : opts.refreshable) return { label: "OK", tone: "ok" };
+    const t = expiresAt ? typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt)) : NaN;
+    if (Number.isFinite(t) && t > now) {
+      const days = Math.max(1, Math.ceil((t - now) / (24 * 60 * 60 * 1e3)));
+      return { label: `Expires in ${days} day${days === 1 ? "" : "s"}`, tone: "warn" };
+    }
+    return { label: "Expires soon", tone: "warn" };
+  }
+  return { label: "OK", tone: "ok" };
+}
+function accountNeedsReconnect(health) {
+  return health === "expired" || health === "revoked" || health === "error";
+}
+var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
+var META_AUTH_SUBCODES = {
+  458: "App not installed",
+  459: "User checkpointed",
+  460: "Password changed",
+  463: "Token expired",
+  464: "Unconfirmed user",
+  467: "Invalid access token"
+};
+function isMetaAuthErrorCode(code) {
+  if (code == null || code === "") return false;
+  const n = typeof code === "number" ? code : Number(code);
+  if (!Number.isFinite(n)) return false;
+  return META_AUTH_ERROR_CODES.has(n);
+}
+function isPublishAuthFailure(opts) {
+  var _a2;
+  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
+    return isMetaAuthErrorCode(opts.metaCode);
+  }
+  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
+  if (status === 401) return true;
+  if (status && status !== 401) return false;
+  return opts.code === "auth";
+}
+function metaErrorCodeOf(err) {
+  var _a2, _b, _c;
+  if (!err || typeof err !== "object") return null;
+  const e = err;
+  for (const v of [e.metaCode, (_a2 = e.error) == null ? void 0 : _a2.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
+    if (v == null || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+function authFailureAccountPlatforms(network) {
+  const key = String(network || "").trim().toLowerCase();
+  if (key === "meta" || key === "facebook") return ["meta", "facebook"];
+  if (key === "instagram") return ["instagram"];
+  if (key === "gbp" || key === "google_business") return ["google_business"];
+  return key ? [key] : [];
+}
+function authFailureMarksAccount(failedNetwork, accountPlatform) {
+  return authFailureAccountPlatforms(failedNetwork).includes(String(accountPlatform || "").trim().toLowerCase());
+}
+function tokenHealthAlterSql(table) {
+  const expires = table === "social_integrations" ? "" : `alter table ${table} add column if not exists expires_at timestamptz;`;
+  return `
+alter table ${table} add column if not exists app_key text not null default '';
+alter table ${table} add column if not exists app_scope text not null default 'internal_brand';
+${expires}
+alter table ${table} add column if not exists last_checked_at timestamptz;
+alter table ${table} add column if not exists health text not null default 'ok';
+`.trim();
+}
+function backfillAppKeySql(table, product, channelColumn = "channel") {
+  const meta = defaultAppKeyForChannel(product, "facebook");
+  const col = channelColumn;
+  return `
+update ${table} set app_key = case
+  when ${col} in ('facebook','instagram') then '${meta}'
+  when ${col} = 'tiktok' then 'tiktok_main'
+  when ${col} = 'youtube' then 'google_youtube'
+  when ${col} = 'google_business' then 'google_business'
+  when ${col} = 'linkedin' then 'linkedin_main'
+  else '${meta}'
+end
+where coalesce(app_key, '') = '';
+`.trim();
+}
+
+// src/social-connections.ts
+function socialAccountHealthMigrationSql(table, opts = {}) {
+  var _a2;
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid social account table name");
+  const alerts = (_a2 = opts.alertsTable) != null ? _a2 : "social_connection_alerts";
+  if (!/^[a-z][a-z0-9_]*$/.test(alerts)) throw new Error("Invalid alerts table name");
+  return `
+-- PLAT-529: last error / last OK on every social account row (columns, not meta jsonb).
+alter table ${table} add column if not exists last_error text;
+alter table ${table} add column if not exists last_error_at timestamptz;
+alter table ${table} add column if not exists last_ok_at timestamptz;
+alter table ${table} add column if not exists last_error_http int;
+alter table ${table} add column if not exists health text not null default 'ok';
+
+-- PLAT-529: one open alert per brand:network:class. A repeat does not re-alert; recovery deletes it.
+create table if not exists ${alerts} (
+  key text primary key,
+  brand text not null,
+  network text not null,
+  class text not null,
+  workspace_id text not null default '',
+  account_label text not null default '',
+  first_failed_at timestamptz not null default now(),
+  last_failed_at timestamptz not null default now(),
+  last_error text not null default '',
+  failures int not null default 1
+);
+`.trim();
+}
+function socialConnectionFailing(c) {
+  var _a2;
+  if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") return true;
+  if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") return true;
+  if (c.status === "error" || c.health === "revoked" || c.health === "expired" || c.health === "error") return true;
+  return false;
+}
+function parseSocialConnections(raw) {
+  var _a2, _b, _c, _d, _e, _f;
+  if (!Array.isArray(raw)) return [];
+  const str = (v) => typeof v === "string" ? v : v == null ? null : String(v);
+  const out = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") continue;
+    const o = r;
+    if (typeof o.brand !== "string" || typeof o.network !== "string") continue;
+    const allow = o.allowlist && typeof o.allowlist === "object" ? o.allowlist : null;
+    out.push({
+      brand: o.brand,
+      brandId: (_a2 = str(o.brandId)) != null ? _a2 : void 0,
+      network: o.network,
+      workspaceId: (_b = str(o.workspaceId)) != null ? _b : void 0,
+      accountLabel: (_c = str(o.accountLabel)) != null ? _c : void 0,
+      accountRef: (_d = str(o.accountRef)) != null ? _d : void 0,
+      connected: o.connected === true,
+      status: str(o.status),
+      health: str(o.health),
+      failingClass: (_e = str(o.failingClass)) != null ? _e : null,
+      failingSince: str(o.failingSince),
+      lastError: str(o.lastError),
+      lastErrorAt: str(o.lastErrorAt),
+      lastOkAt: str(o.lastOkAt),
+      lastErrorHttp: typeof o.lastErrorHttp === "number" ? o.lastErrorHttp : null,
+      reconnectBy: str(o.reconnectBy),
+      reconnectUrl: str(o.reconnectUrl),
+      allowlist: allow && typeof allow.state === "string" ? {
+        state: allow.state,
+        expected: Array.isArray(allow.expected) ? allow.expected.map(String) : void 0,
+        actual: (_f = str(allow.actual)) != null ? _f : void 0
+      } : null
+    });
+  }
+  return out;
+}
+function socialAlertKey(brand, network, cls) {
+  const n = (s) => String(s || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return `${n(brand)}:${n(network)}:${cls}`;
+}
+function memorySocialAlertStore(seed = []) {
+  const rows = new Map(seed.map((r) => [r.key, r]));
+  return {
+    rows,
+    get: async (k) => {
+      var _a2;
+      return (_a2 = rows.get(k)) != null ? _a2 : null;
+    },
+    put: async (r) => void rows.set(r.key, r),
+    remove: async (k) => void rows.delete(k),
+    list: async () => [...rows.values()]
+  };
+}
+function sqlSocialAlertStore(query, table = "social_connection_alerts") {
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid alerts table name");
+  const iso3 = (v) => v instanceof Date ? v.toISOString() : String(v || "");
+  const toRec = (r) => ({
+    key: String(r.key),
+    brand: String(r.brand),
+    network: String(r.network),
+    class: String(r.class),
+    workspaceId: String(r.workspace_id || ""),
+    accountLabel: String(r.account_label || ""),
+    firstFailedAt: iso3(r.first_failed_at),
+    lastFailedAt: iso3(r.last_failed_at),
+    lastError: String(r.last_error || ""),
+    failures: Number(r.failures || 1)
+  });
+  return {
+    async get(key) {
+      const res = await query(`select * from ${table} where key = $1`, [key]);
+      return res.rows[0] ? toRec(res.rows[0]) : null;
+    },
+    async put(r) {
+      await query(
+        `insert into ${table} (key, brand, network, class, workspace_id, account_label, first_failed_at, last_failed_at, last_error, failures)
+         values ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)
+         on conflict (key) do update set last_failed_at = excluded.last_failed_at, last_error = excluded.last_error,
+           failures = excluded.failures, account_label = excluded.account_label`,
+        [r.key, r.brand, r.network, r.class, r.workspaceId || "", r.accountLabel || "", r.firstFailedAt, r.lastFailedAt, r.lastError.slice(0, 500), r.failures]
+      );
+    },
+    async remove(key) {
+      await query(`delete from ${table} where key = $1`, [key]);
+    },
+    async list() {
+      const res = await query(`select * from ${table} order by first_failed_at asc`);
+      return res.rows.map(toRec);
+    }
+  };
+}
+var CLASS_TEXT = {
+  auth: "needs reconnect (auth failure)",
+  transient: "check failing (provider unreachable)",
+  publish: "publish failing",
+  wrong_page: "connected to the wrong Page",
+  not_pinned: "Page id not pinned",
+  expiring: "reconnect due soon",
+  paused: "has a paused post past its day (not publishing)"
+};
+var NETWORK_LABELS = {
+  facebook: "Facebook",
+  meta: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  youtube: "YouTube",
+  google_business: "Google Business",
+  tiktok: "TikTok"
+};
+function socialNetworkLabel(network) {
+  return NETWORK_LABELS[network] || network;
+}
+async function raiseSocialAlert(input) {
+  var _a2;
+  const key = socialAlertKey(input.brand, input.network, input.class);
+  const at = new Date((_a2 = input.now) != null ? _a2 : Date.now()).toISOString();
+  const existing = await input.store.get(key);
+  const message = String(input.message || "").slice(0, 500);
+  if (existing) {
+    const record2 = __spreadProps(__spreadValues({}, existing), { lastFailedAt: at, lastError: message || existing.lastError, failures: existing.failures + 1 });
+    await input.store.put(record2);
+    return { alerted: false, record: record2 };
+  }
+  const record = {
+    key,
+    brand: input.brand,
+    network: input.network,
+    class: input.class,
+    workspaceId: input.workspaceId,
+    accountLabel: input.accountLabel,
+    firstFailedAt: at,
+    lastFailedAt: at,
+    lastError: message,
+    failures: 1
+  };
+  await input.store.put(record);
+  if (input.class === "transient") return { alerted: false, record };
+  const title = `${input.brand} ${socialNetworkLabel(input.network)} ${CLASS_TEXT[input.class]}`;
+  const body = [
+    `${title}.`,
+    input.accountLabel ? `Account: ${input.accountLabel}.` : "",
+    message ? `Error: ${message}` : "",
+    `First seen ${formatEt(at)}.`
+  ].filter(Boolean).join("\n");
+  await input.send({ key, title, body, record });
+  return { alerted: true, record };
+}
+async function resolveSocialAlert(input) {
+  var _a2;
+  const classes = (_a2 = input.classes) != null ? _a2 : ["auth", "transient", "publish", "wrong_page", "not_pinned"];
+  const cleared = [];
+  for (const c of classes) {
+    const key = socialAlertKey(input.brand, input.network, c);
+    if (await input.store.get(key)) {
+      await input.store.remove(key);
+      cleared.push(key);
+    }
+  }
+  return cleared;
+}
+var clip = (s, n) => s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
+function socialConnectionNotifications(opts) {
+  var _a2, _b, _c, _d, _e;
+  const out = [];
+  for (const c of opts.connections) {
+    const due = !socialConnectionFailing(c) ? reconnectDueNotification(c, opts.href) : null;
+    if (due) out.push(due);
+    if (!socialConnectionFailing(c)) continue;
+    const cls = ((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch" ? "wrong_page" : c.failingClass && c.failingClass !== "transient" && c.failingClass !== "expiring" ? c.failingClass : "auth";
+    const net = socialNetworkLabel(c.network);
+    const err = c.lastError ? `: ${c.lastError.replace(/\s+/g, " ")}` : "";
+    const what = cls === "wrong_page" ? `connected to ${((_b = c.allowlist) == null ? void 0 : _b.actual) || "another Page"}, expected ${(((_c = c.allowlist) == null ? void 0 : _c.expected) || []).join(" or ") || "the brand Page"}` : CLASS_TEXT[cls];
+    out.push({
+      id: `socialconn:${socialAlertKey(c.brand, c.network, cls)}`,
+      source: "social",
+      brand: c.brand,
+      severity: "error",
+      title: clip(`Social ${net} ${what}${cls === "wrong_page" ? "" : err}`, 220),
+      href: opts.href,
+      firstSeen: (_e = (_d = c.failingSince) != null ? _d : c.lastErrorAt) != null ? _e : null,
+      resolved: false
+    });
+  }
+  return out;
+}
+var REMINDER_BUCKETS = [2, 3, 7, 14, 30];
+function reconnectDueNotification(c, href, now = Date.now()) {
+  if (!c.reconnectBy) return null;
+  const t = Date.parse(c.reconnectBy);
+  if (!Number.isFinite(t) || t <= now) return null;
+  const left = Math.ceil((t - now) / 864e5);
+  const bucket = REMINDER_BUCKETS.find((d) => left <= d);
+  if (!bucket) return null;
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(t));
+  return {
+    id: `socialconn:${socialAlertKey(c.brand, c.network, "expiring")}:${bucket}d`,
+    source: "social",
+    brand: c.brand,
+    severity: left <= 3 ? "error" : "warning",
+    title: `Social ${socialNetworkLabel(c.network)}: reconnect by ${day} (${left} day${left === 1 ? "" : "s"} left). Click to reconnect.`,
+    href: c.reconnectUrl || href,
+    firstSeen: null,
+    resolved: false
+  };
+}
+function socialConnectionsBannerText(connections) {
+  const bad = connections.filter(socialConnectionFailing);
+  if (!bad.length) return null;
+  const names = [...new Set(bad.map((c) => socialNetworkLabel(c.network)))];
+  const first = bad[0];
+  const tail = first.lastErrorAt ? ` Last error ${formatEt(first.lastErrorAt)}${first.lastError ? `: ${clip(first.lastError, 160)}` : ""}` : "";
+  return `${names.join(", ")} ${bad.length === 1 ? "needs" : "need"} attention.${tail}`;
+}
+function lastErrorLine(c) {
+  if (!c.lastErrorAt && !c.lastError) return null;
+  const when = c.lastErrorAt ? formatEt(c.lastErrorAt) : "time unknown";
+  const http = c.lastErrorHttp ? ` (HTTP ${c.lastErrorHttp})` : "";
+  return `Last error ${when}${http}${c.lastError ? `: ${clip(c.lastError, 300)}` : ""}`;
+}
+function lastOkLine(c) {
+  return c.lastOkAt ? `Last OK ${formatEt(c.lastOkAt)}` : "Last OK: never verified";
+}
+function fleetSetupNotifications(orgs, href = "/staff/diagnostics") {
+  var _a2, _b, _c, _d;
+  const out = [];
+  for (const o of orgs) {
+    for (const n of [...(_b = (_a2 = o.social) == null ? void 0 : _a2.needsSetup) != null ? _b : [], ...(_d = (_c = o.blog) == null ? void 0 : _c.needsSetup) != null ? _d : []]) {
+      out.push({
+        id: `fleet:${o.orgId}:${n.platform}:${n.permission}`,
+        source: "fleet",
+        brand: o.label,
+        severity: "warning",
+        title: `Fleet report setup: ${n.platform} needs ${n.permission}. ${n.how}`.slice(0, 220),
+        href,
+        firstSeen: null,
+        resolved: false
+      });
+    }
+  }
+  return out;
+}
+function createTimedCache(opts) {
+  let value = null;
+  let inflight2 = null;
+  const start = (now) => {
+    if (!inflight2) {
+      inflight2 = opts.load().then((v) => {
+        value = { at: now, v };
+        return v;
+      }).catch(() => value == null ? void 0 : value.v).finally(() => {
+        inflight2 = null;
+      });
+    }
+    return inflight2;
+  };
+  return {
+    /** Fresh value, or the last good value when the load is slower than timeoutMs. */
+    async get(now = Date.now()) {
+      if (value && now - value.at < opts.ttlMs) return value.v;
+      const p = start(now);
+      let timer;
+      const timeout = new Promise((resolve) => {
+        var _a2;
+        timer = setTimeout(() => resolve(void 0), opts.timeoutMs);
+        (_a2 = timer.unref) == null ? void 0 : _a2.call(timer);
+      });
+      const v = await Promise.race([p, timeout]);
+      if (timer) clearTimeout(timer);
+      return v != null ? v : value == null ? void 0 : value.v;
+    },
+    /** Wait for the full load (no timeout). For the notifications page and the mute API. */
+    async full(now = Date.now()) {
+      if (value && now - value.at < opts.ttlMs) return value.v;
+      return start(now);
+    },
+    /** Seed from a full build (the notifications page) so the banner matches it. */
+    set(v, now = Date.now()) {
+      value = { at: now, v };
+    }
+  };
+}
+async function findNotificationForMute(opts) {
+  var _a2;
+  const fast = await opts.fast().catch(() => []);
+  const hit = fast.find((n) => n.id === opts.id);
+  if (hit) return hit;
+  const full = await opts.full().catch(() => []);
+  return (_a2 = full.find((n) => n.id === opts.id)) != null ? _a2 : null;
+}
+var ET = "America/New_York";
+function formatEt(iso3) {
+  if (!iso3) return "never";
+  const t = Date.parse(iso3);
+  if (!Number.isFinite(t)) return "unknown";
+  const s = new Intl.DateTimeFormat("en-US", {
+    timeZone: ET,
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(new Date(t));
+  return `${s.replace(",", "")} ET`;
+}
+function connectionLine(c) {
+  var _a2, _b, _c;
+  const net = socialNetworkLabel(c.network);
+  const who = c.accountLabel ? ` (${c.accountLabel})` : "";
+  const parts = [];
+  if (!c.connected && !socialConnectionFailing(c)) parts.push("not connected");
+  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a2 = c.failingSince) != null ? _a2 : c.lastErrorAt)}`);
+  else if (c.health === "degraded") parts.push("connected, last check could not reach the provider (retrying)");
+  else parts.push("connected");
+  if (((_b = c.allowlist) == null ? void 0 : _b.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
+  if (((_c = c.allowlist) == null ? void 0 : _c.state) === "not_set") parts.push("Page id not pinned (allowlist not set)");
+  if (c.reconnectBy) {
+    const left = Math.ceil((Date.parse(c.reconnectBy) - Date.now()) / 864e5);
+    const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(c.reconnectBy));
+    parts.push(`RECONNECT BY ${day}${Number.isFinite(left) ? ` (${Math.max(0, left)} day${left === 1 ? "" : "s"})` : ""}${c.reconnectUrl ? `: ${c.reconnectUrl}` : ""}`);
+  }
+  if (c.lastErrorAt || c.lastError) parts.push(`last error ${formatEt(c.lastErrorAt)}${c.lastErrorHttp ? ` HTTP ${c.lastErrorHttp}` : ""}${c.lastError ? `: ${clip(c.lastError.replace(/\s+/g, " "), 200)}` : ""}`);
+  parts.push(`last OK ${formatEt(c.lastOkAt)}`);
+  return `- ${c.brand} ${net}${who}: ${parts.join(" \xB7 ")}`;
+}
+function formatSocialConnectionsSection(connections, opts = {}) {
+  var _a2;
+  const lines = ["## Social connections"];
+  const sorted = [...connections].sort(
+    (a, b) => Number(socialConnectionFailing(b)) - Number(socialConnectionFailing(a)) || a.brand.localeCompare(b.brand) || a.network.localeCompare(b.network)
+  );
+  if (!sorted.length) lines.push("- No brand reported social connections yet.");
+  for (const c of sorted) lines.push(connectionLine(c));
+  for (const m of (_a2 = opts.missing) != null ? _a2 : []) lines.push(`- ${m}: did not report social connections (brand not on @hskrg/social 1.4 yet, or slice failed)`);
+  return lines.join("\n");
+}
+function socialConnectionsDigest(connections) {
+  const bad = connections.filter(socialConnectionFailing);
+  if (!bad.length) return null;
+  const subject = `Social connections failing: ${bad.length} (${[...new Set(bad.map((c) => `${c.brand} ${socialNetworkLabel(c.network)}`))].slice(0, 4).join(", ")})`;
+  const text2 = [
+    `${bad.length} social connection${bad.length === 1 ? " is" : "s are"} failing. Fix in each brand's Staff > Social > Accounts.`,
+    "",
+    ...bad.map(connectionLine),
+    "",
+    "Sent once a day by the Fleet morning report job, only when something is failing."
+  ].join("\n");
+  return { subject, text: text2 };
+}
+var BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
+var FCW_FACEBOOK_PAGE_ID = "111096942077668";
+var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
+var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
+var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
+var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
+var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
+var PERSONAL_LINKEDIN_WORKSPACES = /* @__PURE__ */ new Set(["rob-referrals"]);
+function defaultSocialAllowlist(overrides = {}) {
+  const ids = (...v) => v.map((x) => x.trim()).filter(Boolean);
+  const base = {
+    br: { facebook: ids(BUSINESS_ROCKET_FACEBOOK_PAGE_ID), linkedin: ids(BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT) },
+    flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
+    pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
+    auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
+    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID) }
+  };
+  for (const [ws, nets] of Object.entries(overrides)) {
+    base[ws] = __spreadValues({}, base[ws] || {});
+    for (const [net, list] of Object.entries(nets)) {
+      const next = ids(...list || []);
+      if (next.length) base[ws][net] = next;
+    }
+  }
+  return base;
+}
+function normalizeRef(network, ref) {
+  const v = String(ref || "").trim();
+  if (network === "linkedin" && /^\d+$/.test(v)) return `urn:li:organization:${v}`;
+  return v;
+}
+function checkSocialAllowlist(input) {
+  var _a2, _b;
+  const list = (_a2 = input.allowlist) != null ? _a2 : defaultSocialAllowlist();
+  const net = input.network === "meta" ? "facebook" : input.network;
+  const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
+  const actual = normalizeRef(net, input.accountRef || "");
+  if (net === "linkedin" && PERSONAL_LINKEDIN_WORKSPACES.has(input.workspaceId)) {
+    return { state: "skipped", expected: [], actual };
+  }
+  if (!actual) return { state: "not_connected", expected, actual: "" };
+  if (!expected.length) return { state: "not_set", expected, actual };
+  return { state: expected.includes(actual) ? "ok" : "mismatch", expected, actual };
+}
+function squash(s) {
+  return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+function allowlistAlertBrand(brand, workspaceId) {
+  const ws = String(workspaceId || "").trim();
+  const own = !ws || ws === "br" || ws === "op" || ws === "af" || squash(brand).includes(squash(ws)) || squash(ws).includes(squash(brand));
+  return own ? brand : `${brand} ${ws}`;
+}
+function legacyAllowlistAlertBrand(brand, workspaceId) {
+  const ws = String(workspaceId || "");
+  return `${brand}${ws && ws !== "br" ? ` ${ws}` : ""}`;
+}
+async function runSocialAllowlistCheck(input) {
+  const out = [];
+  for (const r of input.rows) {
+    const res = checkSocialAllowlist({ workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef, allowlist: input.allowlist });
+    let alerted = false;
+    const brand = allowlistAlertBrand(input.brand, r.workspaceId);
+    const legacy = legacyAllowlistAlertBrand(input.brand, r.workspaceId);
+    const legacyOpen = legacy !== brand && input.store ? Boolean(await input.store.get(socialAlertKey(legacy, r.network, "wrong_page"))) : false;
+    const alertBrand = legacyOpen ? legacy : brand;
+    if (input.store && input.send) {
+      if (res.state === "mismatch") {
+        alerted = (await raiseSocialAlert({
+          store: input.store,
+          send: input.send,
+          brand: alertBrand,
+          network: r.network,
+          class: "wrong_page",
+          message: `Connected to ${res.actual}${r.accountLabel ? ` (${r.accountLabel})` : ""}; allowed: ${res.expected.join(", ")}.`,
+          workspaceId: r.workspaceId,
+          accountLabel: r.accountLabel,
+          now: input.now
+        })).alerted;
+      } else if (res.state === "ok") {
+        await resolveSocialAlert({ store: input.store, brand: alertBrand, network: r.network, classes: ["wrong_page"] });
+      }
+    }
+    out.push(__spreadProps(__spreadValues({ workspaceId: r.workspaceId, network: r.network }, res), { alerted }));
+  }
+  return out;
+}
+function publishFailureInfo(input) {
+  var _a2, _b;
+  const err = input.error;
+  const pub = err instanceof SocialPublishError ? err : null;
+  const message = err instanceof Error ? err.message : String(err != null ? err : "");
+  const metaCode = metaErrorCodeOf(err);
+  const httpStatus = (_a2 = pub == null ? void 0 : pub.status) != null ? _a2 : null;
+  const auth = isPublishAuthFailure({ code: pub == null ? void 0 : pub.code, httpStatus, metaCode });
+  const transient = !auth && (pub ? pub.retryable : false);
+  return {
+    auth,
+    transient,
+    httpStatus,
+    providerCode: metaCode != null ? String(metaCode) : (_b = pub == null ? void 0 : pub.code) != null ? _b : null,
+    message,
+    markPlatforms: auth ? authFailureAccountPlatforms(input.network) : []
+  };
+}
+
+// src/paused-alerts.ts
+function pausedOverdueLines(rows, now = Date.now()) {
+  const out = [];
+  for (const r of rows) {
+    const n = youtubePauseNotice(r.aiMeta, r.scheduledAt, now);
+    if (n.paused && n.overdue) out.push({ id: r.id, workspaceId: r.workspaceId, message: n.message });
+  }
+  return out;
+}
+async function alertPausedOverduePosts(input) {
+  var _a2, _b;
+  const now = (_a2 = input.now) != null ? _a2 : Date.now();
+  const overdue = pausedOverdueLines(input.rows, now);
+  if (!input.store) return { overdue, alerted: false, cleared: false };
+  if (!overdue.length) {
+    const cleared = await resolveSocialAlert({ store: input.store, brand: input.brand, network: "youtube", classes: ["paused"] });
+    return { overdue, alerted: false, cleared: cleared.length > 0 };
+  }
+  const message = overdue.map((o) => `${o.id}: ${o.message}`).join(" ").slice(0, 500);
+  const r = await raiseSocialAlert({
+    store: input.store,
+    send: input.send,
+    brand: input.brand,
+    network: "youtube",
+    class: "paused",
+    message,
+    workspaceId: (_b = input.workspaceId) != null ? _b : overdue[0].workspaceId,
+    now
+  });
+  return { overdue, alerted: r.alerted, cleared: false };
 }
 
 // src/client-networks.ts
@@ -4965,7 +5685,12 @@ function validateCreative(input) {
   } else unchecked.push("mime");
   if (typeof media.bytes === "number") {
     if (cap.maxBytes && media.bytes > cap.maxBytes) {
-      errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
+      const shrinkable = preset.id === "youtube-thumbnail" && (!media.mime || ["image/jpeg", "image/png"].includes(media.mime.toLowerCase().split(";")[0].trim()));
+      if (shrinkable) {
+        warnings.push({ field: "bytes", code: "recompress_on_upload", message: `${preset.label} is ${mb(media.bytes)}. It is recompressed under ${mb(cap.maxBytes)} at upload.` });
+      } else {
+        errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
+      }
     }
     if (cap.minBytes && media.bytes < cap.minBytes) {
       errors.push({ field: "bytes", code: "too_small", message: `${preset.label} is ${mb(media.bytes)}. The minimum is ${mb(cap.minBytes)}.` });
@@ -5522,6 +6247,61 @@ var tiktokAdapter = {
   }
 };
 
+// src/youtube-thumbnail.ts
+var YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+var BOXES = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 }
+];
+var QUALITIES = [88, 80, 72, 64, 56, 48];
+function mb2(n) {
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+function thumbnailContentType(bytes, url = "") {
+  var _a2;
+  const sniffed = (_a2 = imageSizeFromBytes(bytes)) == null ? void 0 : _a2.mime;
+  if (sniffed === "image/png") return "image/png";
+  if (sniffed === "image/jpeg") return "image/jpeg";
+  return /\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg";
+}
+async function loadSharp() {
+  var _a2;
+  try {
+    const mod = await import("sharp");
+    return ((_a2 = mod.default) != null ? _a2 : mod) || null;
+  } catch (e) {
+    return null;
+  }
+}
+async function fitYouTubeThumbnail(input, opts = {}) {
+  var _a2;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const maxBytes = (_a2 = opts.maxBytes) != null ? _a2 : YOUTUBE_THUMBNAIL_MAX_BYTES;
+  if (bytes.byteLength <= maxBytes) {
+    return { bytes, contentType: thumbnailContentType(bytes, opts.url), note: "" };
+  }
+  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
+  if (!sharp) {
+    throw new Error(`YouTube thumbnail is ${mb2(bytes.byteLength)}. The limit is ${mb2(maxBytes)}, and no image encoder is available to shrink it.`);
+  }
+  const source = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let smallest = bytes.byteLength;
+  for (const box of BOXES) {
+    for (const quality of QUALITIES) {
+      const out = await sharp(source, { failOn: "none" }).rotate().resize({ width: box.width, height: box.height, fit: "inside", withoutEnlargement: true }).jpeg({ quality, mozjpeg: true }).toBuffer();
+      smallest = Math.min(smallest, out.byteLength);
+      if (out.byteLength <= maxBytes) {
+        return {
+          bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength),
+          contentType: "image/jpeg",
+          note: `Thumbnail was ${mb2(bytes.byteLength)}; sent as a ${mb2(out.byteLength)} JPEG (quality ${quality}, within ${box.width}x${box.height}).`
+        };
+      }
+    }
+  }
+  throw new Error(`YouTube thumbnail is ${mb2(bytes.byteLength)} and could not be brought under ${mb2(maxBytes)} (best ${mb2(smallest)}).`);
+}
+
 // src/adapters/youtube.ts
 var API2 = "https://www.googleapis.com/youtube/v3";
 var UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos";
@@ -5585,18 +6365,25 @@ function youtubeDescription(post) {
 #Shorts` : caption;
   return withTag.slice(0, 5e3);
 }
-async function setYouTubeThumbnail(ctx, accessToken, videoId, imageUrl) {
+async function prepareYouTubeThumbnail(ctx, imageUrl) {
   const resolved = resolveSocialContext(ctx);
   const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
-  const contentType = /\.png(\?|$)/i.test(imageUrl) ? "image/png" : "image/jpeg";
+  try {
+    return await fitYouTubeThumbnail(image, { url: imageUrl });
+  } catch (err) {
+    throw new SocialPublishError("validation", err instanceof Error ? err.message : "YouTube thumbnail is over 2 MB.");
+  }
+}
+async function setYouTubeThumbnail(ctx, accessToken, videoId, thumb) {
+  const resolved = resolveSocialContext(ctx);
   await requestJson(
     resolved,
     "YouTube thumbnail",
     `${UPLOAD.replace("/videos", "/thumbnails/set")}?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
     {
       method: "POST",
-      headers: bearer(accessToken, { "Content-Type": contentType }),
-      body: image
+      headers: bearer(accessToken, { "Content-Type": thumb.contentType }),
+      body: thumb.bytes
     }
   );
 }
@@ -5619,6 +6406,8 @@ var youtubeAdapter = {
     const c = expectProvider(creds, "youtube");
     await assertTokenChannel(ctx, c.accessToken, c.channelId);
     const visibility = post.visibility === "private" ? "private" : "public";
+    const still = (post.thumbnailUrl || "").trim();
+    const thumb = still ? await prepareYouTubeThumbnail(ctx, still) : null;
     const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
     const tags = youtubeTags(post.tags, post.caption);
     const metadata = {
@@ -5658,10 +6447,9 @@ var youtubeAdapter = {
       throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
     }
     if (!(data == null ? void 0 : data.id)) throw new SocialPublishError("platform", "Check YouTube Studio before retrying");
-    const still = (post.thumbnailUrl || "").trim();
-    if (still) {
+    if (thumb) {
       try {
-        await setYouTubeThumbnail(ctx, c.accessToken, data.id, still);
+        await setYouTubeThumbnail(ctx, c.accessToken, data.id, thumb);
       } catch (err) {
         const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
         throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
@@ -5827,8 +6615,28 @@ function articleTitle(post) {
     return line.slice(0, 200) || "Update";
   }
 }
+function linkedinErrorClassifier(owner) {
+  return (status, body) => {
+    if (status >= 200 && status < 300) return null;
+    const b = body && typeof body === "object" ? body : {};
+    const code = typeof b.code === "string" && b.code ? b.code : b.serviceErrorCode != null ? String(b.serviceErrorCode) : "";
+    const text2 = errorText(body) || `HTTP ${status}`;
+    let hint = "";
+    if (status === 401) hint = " LinkedIn rejected the connected token (revoked, expired or replaced). Reconnect LinkedIn for this brand.";
+    else if (status === 403) hint = ` The connected login cannot post as ${owner || "this account"} (needs w_organization_social or w_member_social and a Page admin role). Reconnect LinkedIn as a Page admin.`;
+    return { code: codeForStatus(status), message: `${status}${code ? ` ${code}` : ""}: ${text2}.${hint}`.replace(/\.\./g, ".") };
+  };
+}
+function linkedinOwnerUrn(author) {
+  const owner = String(author || "").trim();
+  if (!/^urn:li:(person|organization):[A-Za-z0-9_-]+$/.test(owner)) {
+    throw new SocialPublishError("config", "LinkedIn is connected without a member or Page urn. Reconnect LinkedIn.");
+  }
+  return owner;
+}
 async function uploadImage(token, owner, url, ctx) {
   var _a2, _b;
+  const classify = linkedinErrorClassifier(owner);
   const { data } = await requestJson(
     ctx,
     "LinkedIn image",
@@ -5837,7 +6645,8 @@ async function uploadImage(token, owner, url, ctx) {
       method: "POST",
       headers: liHeaders(token, { "Content-Type": "application/json" }),
       body: JSON.stringify({ initializeUploadRequest: { owner } })
-    }
+    },
+    classify
   );
   const uploadUrl = (_a2 = data.value) == null ? void 0 : _a2.uploadUrl;
   const image = (_b = data.value) == null ? void 0 : _b.image;
@@ -5847,7 +6656,7 @@ async function uploadImage(token, owner, url, ctx) {
     method: "PUT",
     headers: liHeaders(token, { "Content-Type": "application/octet-stream" }),
     body: bytes
-  });
+  }, classify);
   return image;
 }
 var linkedinAdapter = {
@@ -5859,7 +6668,7 @@ var linkedinAdapter = {
       throw new SocialPublishError("config", "LinkedIn is connected without a member.");
     }
     const image = post.imageUrls[0];
-    const imageUrn = image ? await uploadImage(c.accessToken, author, image, ctx) : "";
+    const imageUrn = image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
     const body = {
       author,
       commentary: post.caption,
@@ -5883,7 +6692,7 @@ var linkedinAdapter = {
       method: "POST",
       headers: liHeaders(c.accessToken, { "Content-Type": "application/json" }),
       body: JSON.stringify(body)
-    });
+    }, linkedinErrorClassifier(author));
     const externalId = headers.get("x-restli-id") || "";
     if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
     return {
@@ -6135,164 +6944,6 @@ async function refreshGoogleAccessToken(app, refreshToken, context) {
   return toTokens2(data);
 }
 
-// src/token-health.ts
-var SOCIAL_APP_REGISTRY = {
-  meta_pavilion_staff: { id: "META_STAFF_APP_ID", secret: "META_STAFF_APP_SECRET" },
-  meta_br_smm: { id: "META_APP_ID", secret: "META_APP_SECRET" },
-  meta_auraflux: { id: "META_APP_ID", secret: "META_APP_SECRET" },
-  tiktok_main: { key: "TIKTOK_CLIENT_KEY", keySecret: "TIKTOK_CLIENT_SECRET" },
-  google_youtube: { id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET" },
-  google_business: { id: "GOOGLE_BUSINESS_CLIENT_ID", secret: "GOOGLE_BUSINESS_CLIENT_SECRET" },
-  linkedin_main: { id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET" }
-};
-function defaultAppKeyForChannel(product, channel) {
-  if (channel === "facebook" || channel === "instagram") {
-    if (product === "pavilion") return "meta_pavilion_staff";
-    if (product === "businessrocket") return "meta_br_smm";
-    return "meta_auraflux";
-  }
-  if (channel === "tiktok") return "tiktok_main";
-  if (channel === "youtube") return "google_youtube";
-  if (channel === "google_business") return "google_business";
-  if (channel === "linkedin") return "linkedin_main";
-  return product === "pavilion" ? "meta_pavilion_staff" : product === "businessrocket" ? "meta_br_smm" : "meta_auraflux";
-}
-function defaultAppScopeForWorkspace(workspaceId, product) {
-  const brand = workspaceId === product || workspaceId === "br" || workspaceId === "hskrg";
-  return brand ? "internal_brand" : "customer_saas";
-}
-function resolveAppCredentials(appKey, env = process.env) {
-  var _a2, _b, _c, _d, _e, _f;
-  const row2 = SOCIAL_APP_REGISTRY[appKey];
-  if (!row2) return null;
-  if (row2.key && row2.keySecret) {
-    const clientId2 = ((_a2 = env[row2.key]) == null ? void 0 : _a2.trim()) || "";
-    const clientSecret2 = ((_b = env[row2.keySecret]) == null ? void 0 : _b.trim()) || "";
-    return clientId2 && clientSecret2 ? { clientId: clientId2, clientSecret: clientSecret2 } : null;
-  }
-  const idName = row2.id;
-  const secretName = row2.secret;
-  if (!idName || !secretName) return null;
-  let clientId = ((_c = env[idName]) == null ? void 0 : _c.trim()) || "";
-  let clientSecret = ((_d = env[secretName]) == null ? void 0 : _d.trim()) || "";
-  if (appKey === "meta_pavilion_staff" && (!clientId || !clientSecret)) {
-    clientId = ((_e = env.META_APP_ID) == null ? void 0 : _e.trim()) || clientId;
-    clientSecret = ((_f = env.META_APP_SECRET) == null ? void 0 : _f.trim()) || clientSecret;
-  }
-  return clientId && clientSecret ? { clientId, clientSecret } : null;
-}
-var EXPIRING_MS = 24 * 60 * 60 * 1e3;
-var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
-function expiringWindowMs(input) {
-  const n = String(input.network || "").toLowerCase();
-  if (n === "facebook" || n === "instagram" || n === "meta") return NON_REFRESHABLE_EXPIRING_MS;
-  if (n === "linkedin" && !input.hasRefreshToken) return NON_REFRESHABLE_EXPIRING_MS;
-  return EXPIRING_MS;
-}
-function healthFromExpiresAt(expiresAt, now = Date.now(), opts = {}) {
-  var _a2;
-  if (!expiresAt) return "ok";
-  const t = typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt));
-  if (!Number.isFinite(t)) return "ok";
-  if (t <= now) return "expired";
-  if (t - now <= ((_a2 = opts.windowMs) != null ? _a2 : EXPIRING_MS)) return "expiring";
-  return "ok";
-}
-function tokenHealthBadge(health, expiresAt, now = Date.now(), opts) {
-  const h = health || "ok";
-  if (h === "revoked") return { label: "Needs reconnect", tone: "bad" };
-  if (h === "error") return { label: "Needs reconnect", tone: "bad" };
-  if (h === "degraded") return { label: "Check failed, retrying", tone: "warn" };
-  if (h === "expired") {
-    if (opts == null ? void 0 : opts.refreshable) return { label: "Needs reconnect", tone: "bad" };
-    return { label: "Expired", tone: "bad" };
-  }
-  if (h === "expiring") {
-    if (opts == null ? void 0 : opts.refreshable) return { label: "OK", tone: "ok" };
-    const t = expiresAt ? typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt)) : NaN;
-    if (Number.isFinite(t) && t > now) {
-      const days = Math.max(1, Math.ceil((t - now) / (24 * 60 * 60 * 1e3)));
-      return { label: `Expires in ${days} day${days === 1 ? "" : "s"}`, tone: "warn" };
-    }
-    return { label: "Expires soon", tone: "warn" };
-  }
-  return { label: "OK", tone: "ok" };
-}
-function accountNeedsReconnect(health) {
-  return health === "expired" || health === "revoked" || health === "error";
-}
-var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
-var META_AUTH_SUBCODES = {
-  458: "App not installed",
-  459: "User checkpointed",
-  460: "Password changed",
-  463: "Token expired",
-  464: "Unconfirmed user",
-  467: "Invalid access token"
-};
-function isMetaAuthErrorCode(code) {
-  if (code == null || code === "") return false;
-  const n = typeof code === "number" ? code : Number(code);
-  if (!Number.isFinite(n)) return false;
-  return META_AUTH_ERROR_CODES.has(n);
-}
-function isPublishAuthFailure(opts) {
-  var _a2;
-  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
-    return isMetaAuthErrorCode(opts.metaCode);
-  }
-  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
-  if (status === 401) return true;
-  if (status && status !== 401) return false;
-  return opts.code === "auth";
-}
-function metaErrorCodeOf(err) {
-  var _a2, _b, _c;
-  if (!err || typeof err !== "object") return null;
-  const e = err;
-  for (const v of [e.metaCode, (_a2 = e.error) == null ? void 0 : _a2.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
-    if (v == null || v === "") continue;
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
-function authFailureAccountPlatforms(network) {
-  const key = String(network || "").trim().toLowerCase();
-  if (key === "meta" || key === "facebook") return ["meta", "facebook"];
-  if (key === "instagram") return ["instagram"];
-  if (key === "gbp" || key === "google_business") return ["google_business"];
-  return key ? [key] : [];
-}
-function authFailureMarksAccount(failedNetwork, accountPlatform) {
-  return authFailureAccountPlatforms(failedNetwork).includes(String(accountPlatform || "").trim().toLowerCase());
-}
-function tokenHealthAlterSql(table) {
-  const expires = table === "social_integrations" ? "" : `alter table ${table} add column if not exists expires_at timestamptz;`;
-  return `
-alter table ${table} add column if not exists app_key text not null default '';
-alter table ${table} add column if not exists app_scope text not null default 'internal_brand';
-${expires}
-alter table ${table} add column if not exists last_checked_at timestamptz;
-alter table ${table} add column if not exists health text not null default 'ok';
-`.trim();
-}
-function backfillAppKeySql(table, product, channelColumn = "channel") {
-  const meta = defaultAppKeyForChannel(product, "facebook");
-  const col = channelColumn;
-  return `
-update ${table} set app_key = case
-  when ${col} in ('facebook','instagram') then '${meta}'
-  when ${col} = 'tiktok' then 'tiktok_main'
-  when ${col} = 'youtube' then 'google_youtube'
-  when ${col} = 'google_business' then 'google_business'
-  when ${col} = 'linkedin' then 'linkedin_main'
-  else '${meta}'
-end
-where coalesce(app_key, '') = '';
-`.trim();
-}
-
 // src/social-log.ts
 var SOCIAL_LOG_BODY_MAX = 300;
 var FAILURE_OUTCOMES = /* @__PURE__ */ new Set(["failed", "auth", "transient", "degraded", "revoked"]);
@@ -6447,26 +7098,71 @@ function failure(network, outcome, raw, code, detail, secrets, extra = {}) {
     message: `${labelFor(network)} ${raw.status}${code ? ` ${code}` : ""}: ${reason}.${tail}`.replace(/\.\./g, ".")
   }, extra));
 }
+var LINKEDIN_AUTH_CODES = /^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN|AUTHENTICATION_FAILED|65600|65601|65602)$/;
+function linkedinBody(raw) {
+  return raw.body && typeof raw.body === "object" ? raw.body : {};
+}
+function linkedinCode(b) {
+  return b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+}
 async function probeLinkedInToken(opts) {
   const network = "linkedin";
   const secrets = [opts.accessToken];
   if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
   const org = opts.kind === "org";
-  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/userinfo";
+  const url = org ? "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED&count=100" : "https://api.linkedin.com/v2/me?projection=(id)";
   const raw = await call(network, url, {
     method: "GET",
     headers: { Authorization: `Bearer ${opts.accessToken}`, "X-Restli-Protocol-Version": "2.0.0" }
   }, opts, secrets);
   if (isResult(raw)) return raw;
-  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const b = linkedinBody(raw);
   if (raw.status >= 200 && raw.status < 300) {
     const orgUrns = org ? [...new Set((b.elements || []).filter((e) => e.organization && (!e.state || e.state === "APPROVED")).map((e) => String(e.organization)))] : void 0;
+    const owner = String(opts.ownerUrn || "").trim();
+    if (owner.startsWith("urn:li:organization:") || owner.startsWith("urn:li:person:")) {
+      const image = await probeLinkedInImageUpload(__spreadProps(__spreadValues({}, opts), { ownerUrn: owner }));
+      if (image.outcome !== "ok") return orgUrns ? __spreadProps(__spreadValues({}, image), { orgUrns }) : image;
+    }
     return result(network, "ok", __spreadValues({ httpStatus: raw.status }, orgUrns ? { orgUrns } : {}));
   }
-  const code = b.code ? String(b.code) : b.serviceErrorCode != null ? String(b.serviceErrorCode) : null;
+  const code = linkedinCode(b);
   let outcome = probeOutcomeForStatus(raw.status);
-  if (/^(REVOKED_ACCESS_TOKEN|EXPIRED_ACCESS_TOKEN|INVALID_ACCESS_TOKEN)$/.test(code || "")) outcome = "auth";
+  if (LINKEDIN_AUTH_CODES.test(code || "")) outcome = "auth";
   return failure(network, outcome, raw, code, b.message || "", secrets);
+}
+async function probeLinkedInImageUpload(opts) {
+  var _a2, _b, _c;
+  const network = "linkedin";
+  const secrets = [opts.accessToken];
+  if (!opts.accessToken) return result(network, "auth", { message: "LinkedIn: no access token stored. Reconnect." });
+  const raw = await call(network, "https://api.linkedin.com/rest/images?action=initializeUpload", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${opts.accessToken}`,
+      "X-Restli-Protocol-Version": "2.0.0",
+      "LinkedIn-Version": LINKEDIN_API_VERSION,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ initializeUploadRequest: { owner: opts.ownerUrn } })
+  }, opts, secrets);
+  if (isResult(raw)) return __spreadProps(__spreadValues({}, raw), { message: raw.message.replace(/^LinkedIn check/, "LinkedIn image upload check") });
+  const b = linkedinBody(raw);
+  if (raw.status >= 200 && raw.status < 300) {
+    if (((_a2 = b.value) == null ? void 0 : _a2.uploadUrl) && ((_b = b.value) == null ? void 0 : _b.image)) return result(network, "ok", { httpStatus: raw.status });
+    return result(network, "unknown", {
+      httpStatus: raw.status,
+      providerBody: redactProviderBody((_c = raw.body) != null ? _c : raw.text, secrets),
+      message: "LinkedIn image upload check: LinkedIn answered without an upload url."
+    });
+  }
+  const code = linkedinCode(b);
+  let outcome = probeOutcomeForStatus(raw.status);
+  if (raw.status === 403 || LINKEDIN_AUTH_CODES.test(code || "")) outcome = "auth";
+  const detail = b.message || "";
+  const hint = raw.status === 403 ? ` The token cannot upload images as ${opts.ownerUrn} (needs w_organization_social or w_member_social and a Page admin role)` : raw.status === 401 ? " LinkedIn rejected the stored token for the image step" : "";
+  const r = failure(network, outcome, raw, code, `${detail || `HTTP ${raw.status}`}.${hint}`, secrets);
+  return __spreadProps(__spreadValues({}, r), { message: `LinkedIn image upload check: ${r.message}` });
 }
 async function probeMetaToken(opts) {
   const network = opts.network || "facebook";
@@ -6581,7 +7277,9 @@ async function probeSocialToken(input) {
   if (n === "facebook" || n === "instagram" || n === "meta") {
     return probeMetaToken(__spreadProps(__spreadValues({}, common), { network: n === "meta" ? "facebook" : n, accessToken: input.accessToken || "", appKey: input.appKey, app: input.metaApp, env: input.env }));
   }
-  if (n === "linkedin") return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind }));
+  if (n === "linkedin") {
+    return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind, ownerUrn: input.linkedinOwnerUrn }));
+  }
   if (n === "youtube" || n === "google_business" || n === "gbp") {
     const app = input.googleApp || (input.appKey ? (() => {
       const c = resolveAppCredentials(input.appKey, input.env);
@@ -6795,495 +7493,6 @@ async function runWithConcurrency(items, fn, opts = {}) {
   return out;
 }
 
-// src/social-connections.ts
-function socialAccountHealthMigrationSql(table, opts = {}) {
-  var _a2;
-  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid social account table name");
-  const alerts = (_a2 = opts.alertsTable) != null ? _a2 : "social_connection_alerts";
-  if (!/^[a-z][a-z0-9_]*$/.test(alerts)) throw new Error("Invalid alerts table name");
-  return `
--- PLAT-529: last error / last OK on every social account row (columns, not meta jsonb).
-alter table ${table} add column if not exists last_error text;
-alter table ${table} add column if not exists last_error_at timestamptz;
-alter table ${table} add column if not exists last_ok_at timestamptz;
-alter table ${table} add column if not exists last_error_http int;
-alter table ${table} add column if not exists health text not null default 'ok';
-
--- PLAT-529: one open alert per brand:network:class. A repeat does not re-alert; recovery deletes it.
-create table if not exists ${alerts} (
-  key text primary key,
-  brand text not null,
-  network text not null,
-  class text not null,
-  workspace_id text not null default '',
-  account_label text not null default '',
-  first_failed_at timestamptz not null default now(),
-  last_failed_at timestamptz not null default now(),
-  last_error text not null default '',
-  failures int not null default 1
-);
-`.trim();
-}
-function socialConnectionFailing(c) {
-  var _a2;
-  if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") return true;
-  if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") return true;
-  if (c.status === "error" || c.health === "revoked" || c.health === "expired" || c.health === "error") return true;
-  return false;
-}
-function parseSocialConnections(raw) {
-  var _a2, _b, _c, _d, _e, _f;
-  if (!Array.isArray(raw)) return [];
-  const str = (v) => typeof v === "string" ? v : v == null ? null : String(v);
-  const out = [];
-  for (const r of raw) {
-    if (!r || typeof r !== "object") continue;
-    const o = r;
-    if (typeof o.brand !== "string" || typeof o.network !== "string") continue;
-    const allow = o.allowlist && typeof o.allowlist === "object" ? o.allowlist : null;
-    out.push({
-      brand: o.brand,
-      brandId: (_a2 = str(o.brandId)) != null ? _a2 : void 0,
-      network: o.network,
-      workspaceId: (_b = str(o.workspaceId)) != null ? _b : void 0,
-      accountLabel: (_c = str(o.accountLabel)) != null ? _c : void 0,
-      accountRef: (_d = str(o.accountRef)) != null ? _d : void 0,
-      connected: o.connected === true,
-      status: str(o.status),
-      health: str(o.health),
-      failingClass: (_e = str(o.failingClass)) != null ? _e : null,
-      failingSince: str(o.failingSince),
-      lastError: str(o.lastError),
-      lastErrorAt: str(o.lastErrorAt),
-      lastOkAt: str(o.lastOkAt),
-      lastErrorHttp: typeof o.lastErrorHttp === "number" ? o.lastErrorHttp : null,
-      reconnectBy: str(o.reconnectBy),
-      reconnectUrl: str(o.reconnectUrl),
-      allowlist: allow && typeof allow.state === "string" ? {
-        state: allow.state,
-        expected: Array.isArray(allow.expected) ? allow.expected.map(String) : void 0,
-        actual: (_f = str(allow.actual)) != null ? _f : void 0
-      } : null
-    });
-  }
-  return out;
-}
-function socialAlertKey(brand, network, cls) {
-  const n = (s) => String(s || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
-  return `${n(brand)}:${n(network)}:${cls}`;
-}
-function memorySocialAlertStore(seed = []) {
-  const rows = new Map(seed.map((r) => [r.key, r]));
-  return {
-    rows,
-    get: async (k) => {
-      var _a2;
-      return (_a2 = rows.get(k)) != null ? _a2 : null;
-    },
-    put: async (r) => void rows.set(r.key, r),
-    remove: async (k) => void rows.delete(k),
-    list: async () => [...rows.values()]
-  };
-}
-function sqlSocialAlertStore(query, table = "social_connection_alerts") {
-  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid alerts table name");
-  const iso3 = (v) => v instanceof Date ? v.toISOString() : String(v || "");
-  const toRec = (r) => ({
-    key: String(r.key),
-    brand: String(r.brand),
-    network: String(r.network),
-    class: String(r.class),
-    workspaceId: String(r.workspace_id || ""),
-    accountLabel: String(r.account_label || ""),
-    firstFailedAt: iso3(r.first_failed_at),
-    lastFailedAt: iso3(r.last_failed_at),
-    lastError: String(r.last_error || ""),
-    failures: Number(r.failures || 1)
-  });
-  return {
-    async get(key) {
-      const res = await query(`select * from ${table} where key = $1`, [key]);
-      return res.rows[0] ? toRec(res.rows[0]) : null;
-    },
-    async put(r) {
-      await query(
-        `insert into ${table} (key, brand, network, class, workspace_id, account_label, first_failed_at, last_failed_at, last_error, failures)
-         values ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)
-         on conflict (key) do update set last_failed_at = excluded.last_failed_at, last_error = excluded.last_error,
-           failures = excluded.failures, account_label = excluded.account_label`,
-        [r.key, r.brand, r.network, r.class, r.workspaceId || "", r.accountLabel || "", r.firstFailedAt, r.lastFailedAt, r.lastError.slice(0, 500), r.failures]
-      );
-    },
-    async remove(key) {
-      await query(`delete from ${table} where key = $1`, [key]);
-    },
-    async list() {
-      const res = await query(`select * from ${table} order by first_failed_at asc`);
-      return res.rows.map(toRec);
-    }
-  };
-}
-var CLASS_TEXT = {
-  auth: "needs reconnect (auth failure)",
-  transient: "check failing (provider unreachable)",
-  publish: "publish failing",
-  wrong_page: "connected to the wrong Page",
-  not_pinned: "Page id not pinned",
-  expiring: "reconnect due soon"
-};
-var NETWORK_LABELS = {
-  facebook: "Facebook",
-  meta: "Facebook",
-  instagram: "Instagram",
-  linkedin: "LinkedIn",
-  youtube: "YouTube",
-  google_business: "Google Business",
-  tiktok: "TikTok"
-};
-function socialNetworkLabel(network) {
-  return NETWORK_LABELS[network] || network;
-}
-async function raiseSocialAlert(input) {
-  var _a2;
-  const key = socialAlertKey(input.brand, input.network, input.class);
-  const at = new Date((_a2 = input.now) != null ? _a2 : Date.now()).toISOString();
-  const existing = await input.store.get(key);
-  const message = String(input.message || "").slice(0, 500);
-  if (existing) {
-    const record2 = __spreadProps(__spreadValues({}, existing), { lastFailedAt: at, lastError: message || existing.lastError, failures: existing.failures + 1 });
-    await input.store.put(record2);
-    return { alerted: false, record: record2 };
-  }
-  const record = {
-    key,
-    brand: input.brand,
-    network: input.network,
-    class: input.class,
-    workspaceId: input.workspaceId,
-    accountLabel: input.accountLabel,
-    firstFailedAt: at,
-    lastFailedAt: at,
-    lastError: message,
-    failures: 1
-  };
-  await input.store.put(record);
-  if (input.class === "transient") return { alerted: false, record };
-  const title = `${input.brand} ${socialNetworkLabel(input.network)} ${CLASS_TEXT[input.class]}`;
-  const body = [
-    `${title}.`,
-    input.accountLabel ? `Account: ${input.accountLabel}.` : "",
-    message ? `Error: ${message}` : "",
-    `First seen ${formatEt(at)}.`
-  ].filter(Boolean).join("\n");
-  await input.send({ key, title, body, record });
-  return { alerted: true, record };
-}
-async function resolveSocialAlert(input) {
-  var _a2;
-  const classes = (_a2 = input.classes) != null ? _a2 : ["auth", "transient", "publish", "wrong_page", "not_pinned"];
-  const cleared = [];
-  for (const c of classes) {
-    const key = socialAlertKey(input.brand, input.network, c);
-    if (await input.store.get(key)) {
-      await input.store.remove(key);
-      cleared.push(key);
-    }
-  }
-  return cleared;
-}
-var clip = (s, n) => s.length > n ? `${s.slice(0, n - 1).trimEnd()}\u2026` : s;
-function socialConnectionNotifications(opts) {
-  var _a2, _b, _c, _d, _e;
-  const out = [];
-  for (const c of opts.connections) {
-    const due = !socialConnectionFailing(c) ? reconnectDueNotification(c, opts.href) : null;
-    if (due) out.push(due);
-    if (!socialConnectionFailing(c)) continue;
-    const cls = ((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch" ? "wrong_page" : c.failingClass && c.failingClass !== "transient" && c.failingClass !== "expiring" ? c.failingClass : "auth";
-    const net = socialNetworkLabel(c.network);
-    const err = c.lastError ? `: ${c.lastError.replace(/\s+/g, " ")}` : "";
-    const what = cls === "wrong_page" ? `connected to ${((_b = c.allowlist) == null ? void 0 : _b.actual) || "another Page"}, expected ${(((_c = c.allowlist) == null ? void 0 : _c.expected) || []).join(" or ") || "the brand Page"}` : CLASS_TEXT[cls];
-    out.push({
-      id: `socialconn:${socialAlertKey(c.brand, c.network, cls)}`,
-      source: "social",
-      brand: c.brand,
-      severity: "error",
-      title: clip(`Social ${net} ${what}${cls === "wrong_page" ? "" : err}`, 220),
-      href: opts.href,
-      firstSeen: (_e = (_d = c.failingSince) != null ? _d : c.lastErrorAt) != null ? _e : null,
-      resolved: false
-    });
-  }
-  return out;
-}
-var REMINDER_BUCKETS = [2, 3, 7, 14, 30];
-function reconnectDueNotification(c, href, now = Date.now()) {
-  if (!c.reconnectBy) return null;
-  const t = Date.parse(c.reconnectBy);
-  if (!Number.isFinite(t) || t <= now) return null;
-  const left = Math.ceil((t - now) / 864e5);
-  const bucket = REMINDER_BUCKETS.find((d) => left <= d);
-  if (!bucket) return null;
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(t));
-  return {
-    id: `socialconn:${socialAlertKey(c.brand, c.network, "expiring")}:${bucket}d`,
-    source: "social",
-    brand: c.brand,
-    severity: left <= 3 ? "error" : "warning",
-    title: `Social ${socialNetworkLabel(c.network)}: reconnect by ${day} (${left} day${left === 1 ? "" : "s"} left). Click to reconnect.`,
-    href: c.reconnectUrl || href,
-    firstSeen: null,
-    resolved: false
-  };
-}
-function socialConnectionsBannerText(connections) {
-  const bad = connections.filter(socialConnectionFailing);
-  if (!bad.length) return null;
-  const names = [...new Set(bad.map((c) => socialNetworkLabel(c.network)))];
-  const first = bad[0];
-  const tail = first.lastErrorAt ? ` Last error ${formatEt(first.lastErrorAt)}${first.lastError ? `: ${clip(first.lastError, 160)}` : ""}` : "";
-  return `${names.join(", ")} ${bad.length === 1 ? "needs" : "need"} attention.${tail}`;
-}
-function lastErrorLine(c) {
-  if (!c.lastErrorAt && !c.lastError) return null;
-  const when = c.lastErrorAt ? formatEt(c.lastErrorAt) : "time unknown";
-  const http = c.lastErrorHttp ? ` (HTTP ${c.lastErrorHttp})` : "";
-  return `Last error ${when}${http}${c.lastError ? `: ${clip(c.lastError, 300)}` : ""}`;
-}
-function lastOkLine(c) {
-  return c.lastOkAt ? `Last OK ${formatEt(c.lastOkAt)}` : "Last OK: never verified";
-}
-function fleetSetupNotifications(orgs, href = "/staff/diagnostics") {
-  var _a2, _b, _c, _d;
-  const out = [];
-  for (const o of orgs) {
-    for (const n of [...(_b = (_a2 = o.social) == null ? void 0 : _a2.needsSetup) != null ? _b : [], ...(_d = (_c = o.blog) == null ? void 0 : _c.needsSetup) != null ? _d : []]) {
-      out.push({
-        id: `fleet:${o.orgId}:${n.platform}:${n.permission}`,
-        source: "fleet",
-        brand: o.label,
-        severity: "warning",
-        title: `Fleet report setup: ${n.platform} needs ${n.permission}. ${n.how}`.slice(0, 220),
-        href,
-        firstSeen: null,
-        resolved: false
-      });
-    }
-  }
-  return out;
-}
-function createTimedCache(opts) {
-  let value = null;
-  let inflight2 = null;
-  const start = (now) => {
-    if (!inflight2) {
-      inflight2 = opts.load().then((v) => {
-        value = { at: now, v };
-        return v;
-      }).catch(() => value == null ? void 0 : value.v).finally(() => {
-        inflight2 = null;
-      });
-    }
-    return inflight2;
-  };
-  return {
-    /** Fresh value, or the last good value when the load is slower than timeoutMs. */
-    async get(now = Date.now()) {
-      if (value && now - value.at < opts.ttlMs) return value.v;
-      const p = start(now);
-      let timer;
-      const timeout = new Promise((resolve) => {
-        var _a2;
-        timer = setTimeout(() => resolve(void 0), opts.timeoutMs);
-        (_a2 = timer.unref) == null ? void 0 : _a2.call(timer);
-      });
-      const v = await Promise.race([p, timeout]);
-      if (timer) clearTimeout(timer);
-      return v != null ? v : value == null ? void 0 : value.v;
-    },
-    /** Wait for the full load (no timeout). For the notifications page and the mute API. */
-    async full(now = Date.now()) {
-      if (value && now - value.at < opts.ttlMs) return value.v;
-      return start(now);
-    },
-    /** Seed from a full build (the notifications page) so the banner matches it. */
-    set(v, now = Date.now()) {
-      value = { at: now, v };
-    }
-  };
-}
-async function findNotificationForMute(opts) {
-  var _a2;
-  const fast = await opts.fast().catch(() => []);
-  const hit = fast.find((n) => n.id === opts.id);
-  if (hit) return hit;
-  const full = await opts.full().catch(() => []);
-  return (_a2 = full.find((n) => n.id === opts.id)) != null ? _a2 : null;
-}
-var ET = "America/New_York";
-function formatEt(iso3) {
-  if (!iso3) return "never";
-  const t = Date.parse(iso3);
-  if (!Number.isFinite(t)) return "unknown";
-  const s = new Intl.DateTimeFormat("en-US", {
-    timeZone: ET,
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(new Date(t));
-  return `${s.replace(",", "")} ET`;
-}
-function connectionLine(c) {
-  var _a2, _b, _c;
-  const net = socialNetworkLabel(c.network);
-  const who = c.accountLabel ? ` (${c.accountLabel})` : "";
-  const parts = [];
-  if (!c.connected && !socialConnectionFailing(c)) parts.push("not connected");
-  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a2 = c.failingSince) != null ? _a2 : c.lastErrorAt)}`);
-  else if (c.health === "degraded") parts.push("connected, last check could not reach the provider (retrying)");
-  else parts.push("connected");
-  if (((_b = c.allowlist) == null ? void 0 : _b.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
-  if (((_c = c.allowlist) == null ? void 0 : _c.state) === "not_set") parts.push("Page id not pinned (allowlist not set)");
-  if (c.reconnectBy) {
-    const left = Math.ceil((Date.parse(c.reconnectBy) - Date.now()) / 864e5);
-    const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(c.reconnectBy));
-    parts.push(`RECONNECT BY ${day}${Number.isFinite(left) ? ` (${Math.max(0, left)} day${left === 1 ? "" : "s"})` : ""}${c.reconnectUrl ? `: ${c.reconnectUrl}` : ""}`);
-  }
-  if (c.lastErrorAt || c.lastError) parts.push(`last error ${formatEt(c.lastErrorAt)}${c.lastErrorHttp ? ` HTTP ${c.lastErrorHttp}` : ""}${c.lastError ? `: ${clip(c.lastError.replace(/\s+/g, " "), 200)}` : ""}`);
-  parts.push(`last OK ${formatEt(c.lastOkAt)}`);
-  return `- ${c.brand} ${net}${who}: ${parts.join(" \xB7 ")}`;
-}
-function formatSocialConnectionsSection(connections, opts = {}) {
-  var _a2;
-  const lines = ["## Social connections"];
-  const sorted = [...connections].sort(
-    (a, b) => Number(socialConnectionFailing(b)) - Number(socialConnectionFailing(a)) || a.brand.localeCompare(b.brand) || a.network.localeCompare(b.network)
-  );
-  if (!sorted.length) lines.push("- No brand reported social connections yet.");
-  for (const c of sorted) lines.push(connectionLine(c));
-  for (const m of (_a2 = opts.missing) != null ? _a2 : []) lines.push(`- ${m}: did not report social connections (brand not on @hskrg/social 1.4 yet, or slice failed)`);
-  return lines.join("\n");
-}
-function socialConnectionsDigest(connections) {
-  const bad = connections.filter(socialConnectionFailing);
-  if (!bad.length) return null;
-  const subject = `Social connections failing: ${bad.length} (${[...new Set(bad.map((c) => `${c.brand} ${socialNetworkLabel(c.network)}`))].slice(0, 4).join(", ")})`;
-  const text2 = [
-    `${bad.length} social connection${bad.length === 1 ? " is" : "s are"} failing. Fix in each brand's Staff > Social > Accounts.`,
-    "",
-    ...bad.map(connectionLine),
-    "",
-    "Sent once a day by the Fleet morning report job, only when something is failing."
-  ].join("\n");
-  return { subject, text: text2 };
-}
-var BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
-var FCW_FACEBOOK_PAGE_ID = "111096942077668";
-var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
-var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
-var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
-var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
-var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
-var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
-var PERSONAL_LINKEDIN_WORKSPACES = /* @__PURE__ */ new Set(["rob-referrals"]);
-function defaultSocialAllowlist(overrides = {}) {
-  const ids = (...v) => v.map((x) => x.trim()).filter(Boolean);
-  const base = {
-    br: { facebook: ids(BUSINESS_ROCKET_FACEBOOK_PAGE_ID), linkedin: ids(BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT) },
-    flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
-    pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
-    auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
-    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID) }
-  };
-  for (const [ws, nets] of Object.entries(overrides)) {
-    base[ws] = __spreadValues({}, base[ws] || {});
-    for (const [net, list] of Object.entries(nets)) {
-      const next = ids(...list || []);
-      if (next.length) base[ws][net] = next;
-    }
-  }
-  return base;
-}
-function normalizeRef(network, ref) {
-  const v = String(ref || "").trim();
-  if (network === "linkedin" && /^\d+$/.test(v)) return `urn:li:organization:${v}`;
-  return v;
-}
-function checkSocialAllowlist(input) {
-  var _a2, _b;
-  const list = (_a2 = input.allowlist) != null ? _a2 : defaultSocialAllowlist();
-  const net = input.network === "meta" ? "facebook" : input.network;
-  const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
-  const actual = normalizeRef(net, input.accountRef || "");
-  if (net === "linkedin" && PERSONAL_LINKEDIN_WORKSPACES.has(input.workspaceId)) {
-    return { state: "skipped", expected: [], actual };
-  }
-  if (!actual) return { state: "not_connected", expected, actual: "" };
-  if (!expected.length) return { state: "not_set", expected, actual };
-  return { state: expected.includes(actual) ? "ok" : "mismatch", expected, actual };
-}
-function squash(s) {
-  return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-function allowlistAlertBrand(brand, workspaceId) {
-  const ws = String(workspaceId || "").trim();
-  const own = !ws || ws === "br" || ws === "op" || ws === "af" || squash(brand).includes(squash(ws)) || squash(ws).includes(squash(brand));
-  return own ? brand : `${brand} ${ws}`;
-}
-function legacyAllowlistAlertBrand(brand, workspaceId) {
-  const ws = String(workspaceId || "");
-  return `${brand}${ws && ws !== "br" ? ` ${ws}` : ""}`;
-}
-async function runSocialAllowlistCheck(input) {
-  const out = [];
-  for (const r of input.rows) {
-    const res = checkSocialAllowlist({ workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef, allowlist: input.allowlist });
-    let alerted = false;
-    const brand = allowlistAlertBrand(input.brand, r.workspaceId);
-    const legacy = legacyAllowlistAlertBrand(input.brand, r.workspaceId);
-    const legacyOpen = legacy !== brand && input.store ? Boolean(await input.store.get(socialAlertKey(legacy, r.network, "wrong_page"))) : false;
-    const alertBrand = legacyOpen ? legacy : brand;
-    if (input.store && input.send) {
-      if (res.state === "mismatch") {
-        alerted = (await raiseSocialAlert({
-          store: input.store,
-          send: input.send,
-          brand: alertBrand,
-          network: r.network,
-          class: "wrong_page",
-          message: `Connected to ${res.actual}${r.accountLabel ? ` (${r.accountLabel})` : ""}; allowed: ${res.expected.join(", ")}.`,
-          workspaceId: r.workspaceId,
-          accountLabel: r.accountLabel,
-          now: input.now
-        })).alerted;
-      } else if (res.state === "ok") {
-        await resolveSocialAlert({ store: input.store, brand: alertBrand, network: r.network, classes: ["wrong_page"] });
-      }
-    }
-    out.push(__spreadProps(__spreadValues({ workspaceId: r.workspaceId, network: r.network }, res), { alerted }));
-  }
-  return out;
-}
-function publishFailureInfo(input) {
-  var _a2, _b;
-  const err = input.error;
-  const pub = err instanceof SocialPublishError ? err : null;
-  const message = err instanceof Error ? err.message : String(err != null ? err : "");
-  const metaCode = metaErrorCodeOf(err);
-  const httpStatus = (_a2 = pub == null ? void 0 : pub.status) != null ? _a2 : null;
-  const auth = isPublishAuthFailure({ code: pub == null ? void 0 : pub.code, httpStatus, metaCode });
-  const transient = !auth && (pub ? pub.retryable : false);
-  return {
-    auth,
-    transient,
-    httpStatus,
-    providerCode: metaCode != null ? String(metaCode) : (_b = pub == null ? void 0 : pub.code) != null ? _b : null,
-    message,
-    markPlatforms: auth ? authFailureAccountPlatforms(input.network) : []
-  };
-}
-
 // src/reconnect-reminders.ts
 var DAY_MS = 24 * 60 * 60 * 1e3;
 var RECONNECT_REMINDER_OFFSETS = {
@@ -7485,6 +7694,15 @@ function logOutcome(patch) {
 }
 var isMeta = (c) => c === "facebook" || c === "instagram" || c === "meta";
 var isGoogle = (c) => c === "youtube" || c === "google_business";
+function linkedinImageCheckOwner(row2, deps) {
+  var _a2, _b;
+  if (row2.channel !== "linkedin") return void 0;
+  if (deps.linkedinImageCheck === false) return void 0;
+  const env = (_a2 = deps.env) != null ? _a2 : typeof process !== "undefined" ? process.env : {};
+  if (String((_b = env.SOCIAL_LINKEDIN_IMAGE_CHECK) != null ? _b : "").trim() === "0") return void 0;
+  const ref = String(row2.accountRef || "").trim();
+  return ref.startsWith("urn:li:organization:") || ref.startsWith("urn:li:person:") ? ref : void 0;
+}
 async function probeRow(row2, deps, appKey, now) {
   var _a2, _b, _c, _d, _e, _f, _g;
   const channel = row2.channel;
@@ -7503,7 +7721,7 @@ async function probeRow(row2, deps, appKey, now) {
     refreshed = (_c = r.refreshed) != null ? _c : r.expiresAt != null && r.expiresAt !== ((_b = row2.expiresAt) != null ? _b : null);
     if (refreshed) {
       if (r.accessToken && !isGoogle(channel)) {
-        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org" }));
+        const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: r.accessToken, linkedinKind: (_d = row2.linkedinKind) != null ? _d : "org", linkedinOwnerUrn: linkedinImageCheckOwner(row2, deps) }));
         return { probe: p, refreshed, fresh: r };
       }
       return { probe: bare(channel, "ok", "", { expiresAt: (_e = r.expiresAt) != null ? _e : null }), refreshed, fresh: r };
@@ -7514,7 +7732,7 @@ async function probeRow(row2, deps, appKey, now) {
     return { probe: p, refreshed: p.outcome === "ok" };
   }
   if (row2.accessToken) {
-    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org" }));
+    const p = await probeSocialToken(__spreadProps(__spreadValues({}, common), { network: channel, accessToken: row2.accessToken, linkedinKind: (_f = row2.linkedinKind) != null ? _f : "org", linkedinOwnerUrn: linkedinImageCheckOwner(row2, deps) }));
     return { probe: p, refreshed };
   }
   const health = healthFromExpiresAt(row2.expiresAt, now);
@@ -10481,9 +10699,11 @@ async function revokeGoogleGrantScoped(input) {
   YOUTUBE_SCOPES,
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
+  YOUTUBE_THUMBNAIL_MAX_BYTES,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  alertPausedOverduePosts,
   allowlistAlertBrand,
   appClientKeyName,
   applyBufferCreateResult,
@@ -10600,6 +10820,7 @@ async function revokeGoogleGrantScoped(input) {
   findBannedPavilionMarketingTerms,
   findNotificationForMute,
   findYoutubeInternalPageName,
+  fitYouTubeThumbnail,
   fleetReportLines,
   fleetSetupNotifications,
   formatDateEt,
@@ -10653,6 +10874,8 @@ async function revokeGoogleGrantScoped(input) {
   lateBy,
   linkedinAdapter,
   linkedinBrandPageOptions,
+  linkedinErrorClassifier,
+  linkedinImageCheckOwner,
   linkedinMember,
   linkedinOAuthUrl,
   linkedinScopeDrift,
@@ -10699,6 +10922,7 @@ async function revokeGoogleGrantScoped(input) {
   parseSocialConnections,
   parseYoutubeDescription,
   pauseYoutubeStaff,
+  pausedOverdueLines,
   peekBufferEnvKey,
   pickedUnsplashPhoto,
   planBufferConnectionSave,
@@ -10714,6 +10938,7 @@ async function revokeGoogleGrantScoped(input) {
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
+  probeLinkedInImageUpload,
   probeLinkedInToken,
   probeMetaToken,
   probeOutcomeForStatus,
@@ -10811,6 +11036,7 @@ async function revokeGoogleGrantScoped(input) {
   strictSizeProblem,
   stripGbpHashtags,
   syncReconnectReminder,
+  thumbnailContentType,
   tiktokAdapter,
   tiktokChunkPlan,
   tiktokCreatorInfo,
@@ -10851,6 +11077,7 @@ async function revokeGoogleGrantScoped(input) {
   youtubeChapterLines,
   youtubeConnectScopes,
   youtubeContextFromMeta,
+  youtubePauseNotice,
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,

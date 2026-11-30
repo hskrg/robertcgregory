@@ -3533,9 +3533,14 @@ function MailboxesTab({
                   size: "sm",
                   variant: "outline",
                   disabled: busy,
-                  onClick: () => void run(async () => {
-                    await post(api, "", { action: "updateMailbox", mailboxId: m.id, status: m.status === "paused" ? "active" : "paused" });
-                  }),
+                  onClick: () => {
+                    const pausing = m.status !== "paused";
+                    const reason = pausing && typeof window !== "undefined" ? window.prompt("Why pause this mailbox? (optional, shown on Staff)", "") : "";
+                    if (pausing && reason === null) return;
+                    void run(async () => {
+                      await post(api, "", { action: "updateMailbox", mailboxId: m.id, status: pausing ? "paused" : "active", reason: reason || "" });
+                    });
+                  },
                   children: m.status === "paused" ? "Resume" : m.status === "error" ? "Retry" : "Pause"
                 }
               ),
@@ -4167,6 +4172,7 @@ function CampaignsTab({ api, data, busy, run, mailboxHint }) {
                 /* @__PURE__ */ jsx4("span", { className: "text-sm font-semibold", children: c.name }),
                 /* @__PURE__ */ jsx4("span", { className: `text-xs font-semibold uppercase ${c.status === "active" ? "text-emerald-700" : "text-[#5A6070]"}`, children: c.status })
               ] }),
+              c.status === "paused" && c.settings.pausedNote ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-amber-800 mt-1", children: c.settings.pausedNote }) : null,
               /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070] mt-1", children: [
                 s.enrolled,
                 " enrolled. ",
@@ -4274,10 +4280,14 @@ function CampaignEditor({
         "Name",
         /* @__PURE__ */ jsx4("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
       ] }),
-      campaign.status === "active" ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
-        await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused" });
-        return "Campaign paused.";
-      }), children: "Pause" }) : /* @__PURE__ */ jsx4(
+      campaign.status === "active" ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => {
+        const reason = typeof window !== "undefined" ? window.prompt("Why pause this campaign? (optional, shown on Staff)", "") : "";
+        if (reason === null) return;
+        void run(async () => {
+          await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused", reason: reason || "" });
+          return "Campaign paused.";
+        });
+      }, children: "Pause" }) : /* @__PURE__ */ jsx4(
         Button,
         {
           type: "button",

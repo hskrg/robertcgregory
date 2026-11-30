@@ -25,7 +25,8 @@ __export(server_exports, {
   columnsInCreateTable: () => columnsInCreateTable,
   createOutboundStore: () => createOutboundStore,
   ident: () => ident,
-  outboundDeskObjectId: () => outboundDeskObjectId
+  outboundDeskObjectId: () => outboundDeskObjectId,
+  outboundPauseNote: () => outboundPauseNote
 });
 module.exports = __toCommonJS(server_exports);
 
@@ -1915,6 +1916,13 @@ function outboundSentGeneration(raw, opts = {}) {
 }
 
 // src/server/store.ts
+function outboundPauseNote(input) {
+  const actor = String(input.actor || "").trim();
+  if (!actor) return null;
+  const at = input.at || (/* @__PURE__ */ new Date()).toISOString();
+  const reason = String(input.reason || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  return `Paused by ${actor} at ${at}${reason ? `: ${reason}` : ""}`;
+}
 function outboundDeskObjectId(toEmail) {
   return `to:${String(toEmail || "").trim().toLowerCase()}`;
 }
@@ -2073,15 +2081,16 @@ function createOutboundStore(opts) {
   }
   async function updateMailbox(workspaceId, id, patch) {
     await gate();
+    const note = patch.status === "paused" ? outboundPauseNote({ actor: patch.actor, reason: patch.reason, at: patch.at }) : null;
     await q(
       `update ${t.mailboxes} set
        daily_cap = coalesce($3, daily_cap),
        status = coalesce($4, status),
        signature = coalesce($5, signature),
        from_name = coalesce($6, from_name),
-       last_error = case when $4 = 'active' then null else last_error end
+       last_error = case when $4 = 'active' then null when $4 = 'paused' then coalesce($7, last_error) else last_error end
      where workspace_id = $1 and id = $2`,
-      [workspaceId, id, patch.dailyCap ?? null, patch.status ?? null, patch.signature ?? null, patch.fromName ?? null]
+      [workspaceId, id, patch.dailyCap ?? null, patch.status ?? null, patch.signature ?? null, patch.fromName ?? null, note]
     );
   }
   async function deleteMailbox(workspaceId, id) {
@@ -2545,11 +2554,18 @@ function createOutboundStore(opts) {
       [workspaceId, id, patch.name.trim() || "Campaign", JSON.stringify(patch.steps), JSON.stringify(patch.settings)]
     );
   }
-  async function setCampaignStatus(workspaceId, id, status) {
+  async function setCampaignStatus(workspaceId, id, status, by) {
     await gate();
+    const note = status === "paused" ? outboundPauseNote({ actor: by?.actor, reason: by?.reason, at: by?.at }) : null;
     await q(
-      `update ${t.campaigns} set status = $3, updated_at = now() where workspace_id = $1 and id = $2`,
-      [workspaceId, id, status]
+      `update ${t.campaigns} set status = $3,
+       settings = case
+         when $3 = 'paused' and $4::text is not null then coalesce(settings, '{}'::jsonb) || jsonb_build_object('pausedNote', $4::text)
+         when $3 <> 'paused' then coalesce(settings, '{}'::jsonb) - 'pausedNote'
+         else settings end,
+       updated_at = now()
+     where workspace_id = $1 and id = $2`,
+      [workspaceId, id, status, note]
     );
   }
   async function deleteCampaign(workspaceId, id) {
@@ -4311,5 +4327,6 @@ ${fullText}`;
   columnsInCreateTable,
   createOutboundStore,
   ident,
-  outboundDeskObjectId
+  outboundDeskObjectId,
+  outboundPauseNote
 });

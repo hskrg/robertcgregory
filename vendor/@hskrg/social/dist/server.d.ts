@@ -561,6 +561,37 @@ declare function createSocialStore(opts: SocialStoreOptions): {
     }[]>;
     /** PLAT-501: the run's time budget ran out before this claimed post was sent. */
     releaseSocialPostClaim(id: string): Promise<boolean>;
+    /**
+     * PLAT-592: paused posts past their day (read only). The claim skips them, so without this they
+     * sit as Overdue with no error; brands pass these rows to alertPausedOverduePosts.
+     */
+    listPausedOverdueSocialPosts(limit?: number): Promise<{
+        id: string;
+        workspaceId: string;
+        channel: string;
+        format: string;
+        caption: string;
+        title: string;
+        linkUrl: string;
+        imageUrls: string[];
+        videoUrl: string;
+        visibility: string;
+        scheduledAt: string;
+        status: string;
+        attempts: number;
+        externalId: string;
+        externalUrl: string;
+        publishedVisibility: string;
+        errorCode: string;
+        lastError: string;
+        sourceRef: string;
+        createdBy: string;
+        approvedBy: string;
+        approvedAt: string | null;
+        publishedAt: string | null;
+        createdAt: string;
+        aiMeta: Record<string, unknown> | null;
+    }[]>;
     listDueGoogleBusinessPosts(limit: number): Promise<{
         id: string;
         workspaceId: string;
