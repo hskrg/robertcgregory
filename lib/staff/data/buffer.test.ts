@@ -62,3 +62,23 @@ test('PLAT-612: the RCG adapter reads Buffer status only and cannot save a key',
   await api.bufferMap!()
   assert.deepEqual(seen, ['/api/staff/social?view=buffer'])
 })
+
+test('PLAT-612 QA 11/30: a map stored from the hskrg env key (no secret) reads as linked from the environment', async () => {
+  const map = await rcgBufferMap(
+    rows([
+      {
+        owner: 'rcg',
+        organization_id: 'org-rcg',
+        connected: true,
+        key_source: 'env',
+        channels: [{ workspaceId: 'rob-referrals', channel: 'tiktok', bufferChannelId: 'tt' }],
+      },
+    ]),
+    {},
+  )
+  const login = map.logins[0]!
+  assert.equal(login.keyStored, true)
+  assert.equal(login.keySource, 'env')
+  assert.equal(login.channels[0]!.cutover, true)
+  assert.equal(login.warnings?.some((w) => w.startsWith('RCG Buffer key not stored.')), false)
+})
