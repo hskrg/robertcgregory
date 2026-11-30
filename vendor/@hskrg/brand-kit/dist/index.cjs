@@ -46,9 +46,11 @@ __export(src_exports, {
   GENERATION_GUARD_LINES: () => GENERATION_GUARD_LINES,
   GENERIC_PHRASES: () => GENERIC_PHRASES,
   LOGO_IMAGE_MODELS: () => LOGO_IMAGE_MODELS,
+  RESERVED_KIT_WORKSPACES: () => RESERVED_KIT_WORKSPACES,
   applySiteTokens: () => applySiteTokens,
   approveBrandKit: () => approveBrandKit,
   approvedKitVoiceIds: () => approvedKitVoiceIds,
+  assertClientKitWorkspace: () => assertClientKitWorkspace,
   blogDirectionBlock: () => blogDirectionBlock,
   brandSystemPrompt: () => brandSystemPrompt,
   buildCanvaLogoBrief: () => buildCanvaLogoBrief,
@@ -57,6 +59,7 @@ __export(src_exports, {
   buildYamlTokens: () => buildYamlTokens,
   canvaBriefFromKit: () => canvaBriefFromKit,
   checkGenerationGuards: () => checkGenerationGuards,
+  clientKitTargets: () => clientKitTargets,
   cloneBrandKit: () => cloneBrandKit,
   colorsFromCustom: () => colorsFromCustom,
   colorsFromHtml: () => colorsFromHtml,
@@ -79,6 +82,8 @@ __export(src_exports, {
   imageSourceAllowed: () => imageSourceAllowed,
   intakeFromSite: () => intakeFromSite,
   isDirectionEmpty: () => isDirectionEmpty,
+  isReservedKitWorkspace: () => isReservedKitWorkspace,
+  kitBelongsTo: () => kitBelongsTo,
   kitCtaUrls: () => kitCtaUrls,
   kitLockedColors: () => kitLockedColors,
   kitProblems: () => kitProblems,
@@ -113,7 +118,8 @@ __export(src_exports, {
   tenantWorkspaceId: () => tenantWorkspaceId,
   topicWithDirection: () => topicWithDirection,
   upsertPreset: () => upsertPreset,
-  withLogoConcepts: () => withLogoConcepts
+  withLogoConcepts: () => withLogoConcepts,
+  workspaceBrandKitApi: () => workspaceBrandKitApi
 });
 module.exports = __toCommonJS(src_exports);
 
@@ -1145,9 +1151,9 @@ function directionFetcher(base, get, match) {
         const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
         if (body && typeof body === "object" && !Array.isArray(body) && match(body, url, method)) {
           const { direction, presetId } = get();
-          const clean2 = normalizeDirection(direction);
-          if (Object.keys(clean2).length || presetId) {
-            const next = __spreadValues(__spreadValues(__spreadValues({}, body), Object.keys(clean2).length ? { direction: clean2 } : {}), presetId ? { presetId } : {});
+          const clean3 = normalizeDirection(direction);
+          if (Object.keys(clean3).length || presetId) {
+            const next = __spreadValues(__spreadValues(__spreadValues({}, body), Object.keys(clean3).length ? { direction: clean3 } : {}), presetId ? { presetId } : {});
             return base(input, __spreadProps(__spreadValues({}, init), { body: JSON.stringify(next) }));
           }
         }
@@ -1308,10 +1314,10 @@ function patchedStrategy(base, f) {
     if (f.offerUrl.trim()) next.offerUrl = f.offerUrl.trim();
     else delete next.offerUrl;
   }
-  const clean2 = normalizeStrategy(next);
+  const clean3 = normalizeStrategy(next);
   const presets = normalizeGenerationProfile(base.generation).presets;
   const generation = f.generation ? normalizeGenerationProfile(__spreadProps(__spreadValues({}, f.generation), { presets })) : normalizeGenerationProfile(base.generation);
-  return __spreadValues(__spreadValues({}, clean2), Object.keys(generation).length ? { generation } : {});
+  return __spreadValues(__spreadValues({}, clean3), Object.keys(generation).length ? { generation } : {});
 }
 async function saveBrandKitFields(store, req) {
   const kit = await store.getKit(req.workspaceId, req.kitId);
@@ -1791,6 +1797,91 @@ function withLogoConcepts(inputs, concepts) {
     logoConcepts: [...concepts, ...inputs.logoConcepts || []].slice(0, 8)
   });
 }
+
+// src/workspace.ts
+var RESERVED_KIT_WORKSPACES = [
+  "class-brands",
+  "br",
+  "businessrocket",
+  "business-rocket",
+  "pavilion",
+  "op",
+  "auraflux",
+  "af",
+  "hskrg",
+  "rcg"
+];
+function clean2(id) {
+  return String(id || "").trim().toLowerCase();
+}
+function isReservedKitWorkspace(workspaceId, extraReserved = []) {
+  const id = clean2(workspaceId);
+  return RESERVED_KIT_WORKSPACES.includes(id) || extraReserved.map(clean2).includes(id);
+}
+function assertClientKitWorkspace(workspaceId, opts = {}) {
+  const id = clean2(workspaceId);
+  if (!id || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) throw new Error("Pick the client workspace for this kit.");
+  if ((opts.allow || []).map(clean2).includes(id)) return id;
+  if (isReservedKitWorkspace(id, opts.extraReserved)) {
+    throw new Error(`A client kit cannot be saved to ${id}. Pick the client's own workspace.`);
+  }
+  return id;
+}
+function clientKitTargets(targets, opts = {}) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const t of targets) {
+    const id = clean2(t.id);
+    if (!id || seen.has(id) || isReservedKitWorkspace(id, opts.extraReserved)) continue;
+    seen.add(id);
+    out.push({ id, label: String(t.label || id).trim() || id });
+  }
+  return out;
+}
+function kitBelongsTo(kit, workspaceId) {
+  return Boolean(kit && clean2(String(kit.workspaceId || "")) === clean2(workspaceId));
+}
+
+// src/workspace-api.ts
+function workspaceBrandKitApi(workspaceId, opts = {}) {
+  const ws = assertClientKitWorkspace(workspaceId, { allow: opts.allow });
+  const base = (opts.base || "/api/staff/brand").replace(/\/$/, "");
+  const f = opts.fetchImpl || ((...a) => fetch(...a));
+  const q = `workspaceId=${encodeURIComponent(ws)}`;
+  const kitPath = (kitId) => `${base}/${encodeURIComponent(kitId)}`;
+  async function call(url, body) {
+    const res = await f(url, body === void 0 ? void 0 : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+  const own = (kit) => {
+    if (!kitBelongsTo(kit, ws)) throw new Error("That kit belongs to another workspace.");
+    return kit;
+  };
+  const edit = async (body) => own((await call(`${base}/edit`, __spreadProps(__spreadValues({}, body), { workspaceId: ws }))).kit);
+  return __spreadProps(__spreadValues({
+    list: async () => ((await call(`${base}/active?list=1&${q}`)).kits || []).filter((k) => kitBelongsTo(k, ws)),
+    step: async (req) => {
+      const out = await call(`${base}/generate`, __spreadProps(__spreadValues({}, req), { workspaceId: ws }));
+      own(out.kit);
+      return out;
+    },
+    approve: async (kitId) => own((await call(`${kitPath(kitId)}/approve`, { workspaceId: ws })).kit),
+    exportUrl: (kitId) => `${kitPath(kitId)}/export?${q}`
+  }, opts.docx ? { exportDocxUrl: (kitId) => `${kitPath(kitId)}/export?${q}&format=docx` } : {}), {
+    generateLogos: async (kitId) => {
+      const out = await call(`${kitPath(kitId)}/logos`, { workspaceId: ws });
+      own(out.kit);
+      return out;
+    },
+    canvaBrief: (kitId) => call(`${kitPath(kitId)}/canva-brief?${q}`),
+    create: (inputs) => edit({ action: "create", inputs }),
+    clone: (kitId, o) => edit({ action: "clone", kitId, title: o == null ? void 0 : o.title }),
+    saveFields: (kitId, fields) => edit({ action: "fields", kitId, fields }),
+    savePresets: (kitId, presets) => edit({ action: "presets", kitId, presets })
+  });
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BRAND_IMAGE_SOURCES,
@@ -1802,9 +1893,11 @@ function withLogoConcepts(inputs, concepts) {
   GENERATION_GUARD_LINES,
   GENERIC_PHRASES,
   LOGO_IMAGE_MODELS,
+  RESERVED_KIT_WORKSPACES,
   applySiteTokens,
   approveBrandKit,
   approvedKitVoiceIds,
+  assertClientKitWorkspace,
   blogDirectionBlock,
   brandSystemPrompt,
   buildCanvaLogoBrief,
@@ -1813,6 +1906,7 @@ function withLogoConcepts(inputs, concepts) {
   buildYamlTokens,
   canvaBriefFromKit,
   checkGenerationGuards,
+  clientKitTargets,
   cloneBrandKit,
   colorsFromCustom,
   colorsFromHtml,
@@ -1835,6 +1929,8 @@ function withLogoConcepts(inputs, concepts) {
   imageSourceAllowed,
   intakeFromSite,
   isDirectionEmpty,
+  isReservedKitWorkspace,
+  kitBelongsTo,
   kitCtaUrls,
   kitLockedColors,
   kitProblems,
@@ -1869,5 +1965,6 @@ function withLogoConcepts(inputs, concepts) {
   tenantWorkspaceId,
   topicWithDirection,
   upsertPreset,
-  withLogoConcepts
+  withLogoConcepts,
+  workspaceBrandKitApi
 });

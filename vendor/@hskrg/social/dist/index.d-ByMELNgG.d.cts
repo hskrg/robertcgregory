@@ -1,4 +1,8 @@
-declare const MODULE_PRODUCTS: readonly ["pavilion", "businessrocket", "auraflux"];
+/**
+ * Holdco brands. 'rcg' (robertcgregory.com, PLAT-577) is a brand with its own brand Staff and no
+ * customer website builds, so only its own rcg.* modules list it.
+ */
+declare const MODULE_PRODUCTS: readonly ["pavilion", "businessrocket", "auraflux", "rcg"];
 type ModuleProduct = (typeof MODULE_PRODUCTS)[number];
 type BlogClusterRole = 'hub' | 'spoke';
 type BlogClusterPost = {

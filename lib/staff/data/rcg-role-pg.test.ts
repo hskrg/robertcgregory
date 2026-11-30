@@ -13,13 +13,14 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { NextRequest } from 'next/server'
 import pg from 'pg'
-import { classifyContact, validateContact, writeContact } from '@hskrg/rcg'
+import { CONTACT_CSV_HEADER, ROB_REFERRALS_DISCLOSURE, classifyContact, coldEmailDecision, isReady, validateContact, writeContact, type PoolProspect } from '@hskrg/rcg'
 import { listBrandKits } from './brand-kits'
 import { listPool } from './pool'
 import { listReferralEmail } from './referral-email'
 import { loadSocial } from './social'
 import type { Query } from './query'
 import { stubDeskApi } from '../stub-api'
+import { poolAdd, poolGet, poolVerify } from '../pool-api'
 import { SESSION_COOKIE, signSession } from '../session'
 // @ts-expect-error plain ESM script without types
 import { dryRun, parseGrants } from '../../../scripts/rcg-staff-role-preview.mjs'
@@ -223,4 +224,70 @@ test('desk API with the role: GET returns RCG rows, writes are read-only, no que
   assert.match(String(((await write.json()) as { error: string }).error), /read-only.*R5/)
   assert.equal((await stubDeskApi(req('/api/staff/blog'), ['blog'], env, q)).status, 503)
   assert.equal((await stubDeskApi(req('/api/staff/pool'), ['pool'], env, null)).status, 503)
+})
+
+// ---- PLAT-577 R3: the Pool desk on the rcg_staff role ----
+
+const poolReq = (path: string, method = 'GET', body?: unknown) =>
+  new NextRequest(new URL(path, 'https://robertcgregory.com'), {
+    method,
+    headers: { cookie: `${SESSION_COOKIE}=${signSession('rob@example.com', Date.now(), env)}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+const mxYes = async () => true
+
+test('Pool: add contacts (CSV) as rcg_staff: public source + MX is verified, a guessed address is deduced, one desk log note', { skip }, async () => {
+  const csv = [
+    CONTACT_CSV_HEADER,
+    'company,enterprise_data,Pool Co,,Jo Ops,COO,partners@pool.test,https://pool.test/contact,,US,,,',
+    'company,enterprise_data,Guess Co,,,,jo.smith@guess.test,https://guess.test/team,,US,,,yes',
+    'company,bogus,Bad Co,,,,x@bad.test,,,,,,',
+  ].join('\n')
+  const r = await poolAdd(poolReq('/api/staff/pool', 'POST', { csv }), env, q, mxYes)
+  assert.equal(r.status, 200)
+  const body = (await r.json()) as { results: { companyName: string; status: string; action: string }[]; errors: { line: number }[] }
+  assert.deepEqual(body.results.map((x) => [x.companyName, x.status, x.action]), [['Pool Co', 'verified', 'inserted'], ['Guess Co', 'deduced', 'inserted']])
+  assert.deepEqual(body.errors.map((e) => e.line), [4])
+  const log = (await owner.query(`select actor, desk, action, request from staff_desk_events where workspace_id = 'rob-referrals' and object_id = 'rob-pool:add'`)).rows
+  assert.equal(log.length, 1)
+  assert.equal(log[0].actor, 'rob@example.com')
+  assert.match(log[0].request, /Added or updated 2 pool emails/)
+  assert.doesNotMatch(JSON.stringify(log), /pool\.test|guess\.test/)
+})
+
+test('Pool: Verify and save upgrades a sourced row and keeps a guessed one deduced; Ready matches the send gate', { skip }, async () => {
+  await owner.query(`insert into staff_referral_prospects (id, workspace_id, pool_type, program, company_name, source_url, email, email_source_url, email_verification_status, status, country)
+    values ('rp_v', 'rob-referrals', 'company', 'video_data', 'Verify Co', 'https://verify.test', 'hi@verify.test', 'https://verify.test/c', 'public_source', 'email_found', 'US'),
+           ('rp_ca', 'rob-referrals', 'company', 'video_data', 'Maple Co', 'https://maple.test', 'hi@maple.test', 'https://maple.test/c', 'public_source', 'email_found', 'CA')`)
+  const guessId = (await owner.query(`select id from staff_referral_prospects where company_name = 'Guess Co'`)).rows[0].id
+  const dry = (await (await poolVerify(poolReq('/api/staff/pool/verify', 'POST', { ids: ['rp_v'] }), env, q, mxYes)).json()) as { dryRun: boolean; results: { status: string }[] }
+  assert.equal(dry.dryRun, true)
+  assert.equal(dry.results[0].status, 'verified')
+  assert.equal((await owner.query(`select email_verification_status from staff_referral_prospects where id = 'rp_v'`)).rows[0].email_verification_status, 'public_source')
+  const saved = (await (await poolVerify(poolReq('/api/staff/pool/verify', 'POST', { ids: ['rp_v', 'rp_ca', guessId], persist: true }), env, q, mxYes)).json()) as { saved: { id: string; status: string }[] }
+  assert.deepEqual(Object.fromEntries(saved.saved.map((s) => [s.id, s.status])), { rp_v: 'verified', rp_ca: 'verified', [guessId]: 'deduced' })
+  const view = (await (await poolGet(poolReq('/api/staff/pool?export=1'), env, q)).json()) as { prospects: PoolProspect[]; suppressed: string[]; counts: { ready: number }; files: { filename: string }[] }
+  const sup = new Set(view.suppressed)
+  const ready = view.prospects.filter((p) => isReady(p, sup)).map((p) => p.companyName).sort()
+  // Film Co comes from the R2 write test. CA needs a conspicuous-publication source and Guess Co is
+  // deduced, so neither is ready.
+  assert.deepEqual(ready, ['Film Co', 'Pool Co', 'Verify Co'])
+  assert.equal(view.counts.ready, 3)
+  for (const p of view.prospects) {
+    const d = coldEmailDecision({
+      country: p.country, soleTrader: p.soleTrader, b2bWorkRelated: true, subject: 'A note about data work',
+      body: `${ROB_REFERRALS_DISCLOSURE}\n1 Example Street\nUnsubscribe`, conspicuousPublicationSource: p.conspicuousPublicationSource,
+      emailVerificationStatus: p.emailVerificationStatus, suppressed: p.status === 'suppressed', warmupDay: 20, sendsToday: 0,
+      authorized: true, postalAddress: '1 Example Street',
+    })
+    if (p.email) assert.equal(d.ok, isReady(p, sup), p.companyName)
+  }
+  assert.ok(view.files.some((f) => f.filename === 'enterprise_data.csv'))
+  assert.equal((await owner.query(`select count(*)::int as n from staff_desk_events where object_id = 'rob-pool:verify'`)).rows[0].n, 1)
+})
+
+test('Pool: deletes are refused for rcg_staff, and the desk has no delete route', { skip }, async () => {
+  assert.equal(await code(q(`delete from staff_referral_prospects where company_name = 'Pool Co'`)), '42501')
+  assert.equal(await code(q(`delete from rcg.desk_events`)), '42501')
+  assert.equal((await owner.query(`select count(*)::int as n from staff_referral_prospects where company_name = 'Pool Co'`)).rows[0].n, 1)
 })

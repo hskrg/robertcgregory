@@ -85,7 +85,7 @@ var PROGRAM_MODULE_CONTRACTS = {
     capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
   }
 };
-var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MODULE_GROUPS = [
   "website",
   "portal",
@@ -150,6 +150,11 @@ var PRODUCT_MODULE_IDS = [
   "connect.twilio",
   "platform.trial",
   "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
   "br.scheduling",
   "br.invoices",
   "br.crm_pipeline",
@@ -170,11 +175,12 @@ var PRODUCT_MODULE_IDS = [
   "af.generate",
   "af.canva"
 ];
-var ALL = MODULE_PRODUCTS;
+var ALL = ["pavilion", "businessrocket", "auraflux"];
 var PAVILION = ["pavilion"];
 var PAVILION_BR = ["pavilion", "businessrocket"];
 var BR = ["businessrocket"];
 var AF = ["auraflux"];
+var RCG = ["rcg"];
 var MODULE_DEFINITIONS = [
   ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
   ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
@@ -247,7 +253,13 @@ var MODULE_DEFINITIONS = [
   ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
   ["af.review", "Review queue", "staff", AF, "Review queue"],
   ["af.generate", "Generate video", "staff", AF, "Video generation"],
-  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG, "Referral social caps and Fill kits", ["staff"]]
 ];
 function defaultSurfaces(group) {
   if (group === "website") return ["website"];
@@ -673,11 +685,12 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
   businessrocket: "Business Rocket",
-  auraflux: "AuraFlux"
+  auraflux: "AuraFlux",
+  rcg: "RCG"
 };
 function scorecardClients(clients) {
   return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
@@ -1486,6 +1499,12 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     domains: ["auraflux.co", "hskrg.com"],
     envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
     stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
 

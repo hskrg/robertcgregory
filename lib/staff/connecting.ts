@@ -16,6 +16,7 @@ export function connectingSoonMessage(deskLabel: string): string {
 export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; reads: boolean }>> = {
   social: { label: 'Social', step: 'R5', reads: true },
   brand: { label: 'Brand kit', step: 'R7', reads: true },
+  // Pool is fully live since R3 (its own routes under /api/staff/pool); this entry covers the stub.
   pool: { label: 'Pool', step: 'R3', reads: true },
   'referral-email': { label: 'Referral email', step: 'R4', reads: true },
   outbound: { label: 'Outbound sequences', step: 'R4', reads: false },

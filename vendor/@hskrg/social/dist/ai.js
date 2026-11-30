@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-MUE3ZILO.js";
+} from "./chunk-2JTXPAPK.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -91,7 +91,7 @@ import {
   strictSizeProblem,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-B2IRFJMP.js";
+} from "./chunk-QE6I75ZB.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
   EXCLUSIVE_ACCOUNT_SOURCES,
@@ -1606,35 +1606,11 @@ async function composePostImage(input) {
             position: "relative",
             overflow: "hidden",
             flexShrink: 0,
-            background: "#0f172a"
+            backgroundColor: input.style.primary,
+            backgroundImage: `linear-gradient(180deg, ${input.style.primary}, ${input.style.secondary || input.style.primary})`
           }
         },
         [
-          h("img", {
-            src,
-            width,
-            height: mediaH,
-            style: {
-              position: "absolute",
-              left: 0,
-              top: 0,
-              width,
-              height: mediaH,
-              objectFit: "cover",
-              objectPosition: "center top",
-              opacity: 0.35
-            }
-          }),
-          h("div", {
-            style: {
-              position: "absolute",
-              left: 0,
-              top: 0,
-              width,
-              height: mediaH,
-              background: "rgba(15, 23, 42, 0.45)"
-            }
-          }),
           h("img", {
             src,
             width,

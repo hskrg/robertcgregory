@@ -39,6 +39,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var staff_exports = {};
 __export(staff_exports, {
   BrandKitStaff: () => BrandKitStaff,
+  ClientBrandKitStaff: () => ClientBrandKitStaff,
   DirectionBox: () => DirectionBox,
   EMPTY_DIRECTION: () => EMPTY_DIRECTION,
   KitDirectionBox: () => KitDirectionBox,
@@ -532,6 +533,91 @@ function upsertPreset(presets, raw) {
 }
 function presetsForDesk(profile, desk) {
   return ((profile == null ? void 0 : profile.presets) || []).filter((p) => p.desk === "any" || p.desk === desk || desk === "social" && p.desk === "fill");
+}
+
+// src/workspace.ts
+var RESERVED_KIT_WORKSPACES = [
+  "class-brands",
+  "br",
+  "businessrocket",
+  "business-rocket",
+  "pavilion",
+  "op",
+  "auraflux",
+  "af",
+  "hskrg",
+  "rcg"
+];
+function clean2(id) {
+  return String(id || "").trim().toLowerCase();
+}
+function isReservedKitWorkspace(workspaceId, extraReserved = []) {
+  const id = clean2(workspaceId);
+  return RESERVED_KIT_WORKSPACES.includes(id) || extraReserved.map(clean2).includes(id);
+}
+function assertClientKitWorkspace(workspaceId, opts = {}) {
+  const id = clean2(workspaceId);
+  if (!id || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) throw new Error("Pick the client workspace for this kit.");
+  if ((opts.allow || []).map(clean2).includes(id)) return id;
+  if (isReservedKitWorkspace(id, opts.extraReserved)) {
+    throw new Error(`A client kit cannot be saved to ${id}. Pick the client's own workspace.`);
+  }
+  return id;
+}
+function clientKitTargets(targets, opts = {}) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const t of targets) {
+    const id = clean2(t.id);
+    if (!id || seen.has(id) || isReservedKitWorkspace(id, opts.extraReserved)) continue;
+    seen.add(id);
+    out.push({ id, label: String(t.label || id).trim() || id });
+  }
+  return out;
+}
+function kitBelongsTo(kit, workspaceId) {
+  return Boolean(kit && clean2(String(kit.workspaceId || "")) === clean2(workspaceId));
+}
+
+// src/workspace-api.ts
+function workspaceBrandKitApi(workspaceId, opts = {}) {
+  const ws = assertClientKitWorkspace(workspaceId, { allow: opts.allow });
+  const base = (opts.base || "/api/staff/brand").replace(/\/$/, "");
+  const f = opts.fetchImpl || ((...a) => fetch(...a));
+  const q = `workspaceId=${encodeURIComponent(ws)}`;
+  const kitPath = (kitId) => `${base}/${encodeURIComponent(kitId)}`;
+  async function call(url, body) {
+    const res = await f(url, body === void 0 ? void 0 : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+  const own = (kit) => {
+    if (!kitBelongsTo(kit, ws)) throw new Error("That kit belongs to another workspace.");
+    return kit;
+  };
+  const edit = async (body) => own((await call(`${base}/edit`, __spreadProps(__spreadValues({}, body), { workspaceId: ws }))).kit);
+  return __spreadProps(__spreadValues({
+    list: async () => ((await call(`${base}/active?list=1&${q}`)).kits || []).filter((k) => kitBelongsTo(k, ws)),
+    step: async (req) => {
+      const out = await call(`${base}/generate`, __spreadProps(__spreadValues({}, req), { workspaceId: ws }));
+      own(out.kit);
+      return out;
+    },
+    approve: async (kitId) => own((await call(`${kitPath(kitId)}/approve`, { workspaceId: ws })).kit),
+    exportUrl: (kitId) => `${kitPath(kitId)}/export?${q}`
+  }, opts.docx ? { exportDocxUrl: (kitId) => `${kitPath(kitId)}/export?${q}&format=docx` } : {}), {
+    generateLogos: async (kitId) => {
+      const out = await call(`${kitPath(kitId)}/logos`, { workspaceId: ws });
+      own(out.kit);
+      return out;
+    },
+    canvaBrief: (kitId) => call(`${kitPath(kitId)}/canva-brief?${q}`),
+    create: (inputs) => edit({ action: "create", inputs }),
+    clone: (kitId, o) => edit({ action: "clone", kitId, title: o == null ? void 0 : o.title }),
+    saveFields: (kitId, fields) => edit({ action: "fields", kitId, fields }),
+    savePresets: (kitId, presets) => edit({ action: "presets", kitId, presets })
+  });
 }
 
 // src/direction-box.tsx
@@ -1257,6 +1343,18 @@ ${out.summary}` : "Colors refreshed from the website."
         /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
           api.approve ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: ui.primary, disabled: busy || kit.status === "approved", onClick: () => void approve(), children: kit.status === "approved" ? "Approved" : "Approve kit" }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: ui.secondary, disabled: busy || !strategy, onClick: download, children: "Download brand-guidelines.md" }),
+          api.exportDocxUrl ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+            "button",
+            {
+              type: "button",
+              className: ui.secondary,
+              disabled: busy || !strategy,
+              onClick: () => {
+                if (kit && api.exportDocxUrl) window.location.href = api.exportDocxUrl(kit.id);
+              },
+              children: "Download Word file"
+            }
+          ) : null,
           /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Edit intake and regenerate" }),
           canEditFields ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("fields"), children: "Edit fields" }) : null,
           api.clone ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void clone(), children: "Clone kit" }) : null,
@@ -1381,9 +1479,48 @@ function BrandKitStaff({
     editor
   ] });
 }
+function ClientBrandKitStaff({
+  targets,
+  initialWorkspaceId,
+  base,
+  docx = false,
+  knownInputsFor,
+  intro = "This client's own kit. Fill, Write, Blog and Outbound for this client write from it once approved.",
+  onWorkspaceChange
+}) {
+  var _a;
+  const options = (0, import_react23.useMemo)(() => clientKitTargets(targets), [targets]);
+  const initial = ((_a = options.find((o) => o.id === String(initialWorkspaceId || "").trim().toLowerCase())) == null ? void 0 : _a.id) || "";
+  const [workspaceId, setWorkspaceId] = (0, import_react23.useState)(initial);
+  const api = (0, import_react23.useMemo)(() => workspaceId ? workspaceBrandKitApi(workspaceId, { base, docx }) : null, [workspaceId, base, docx]);
+  const known = (0, import_react23.useMemo)(() => workspaceId ? knownInputsFor == null ? void 0 : knownInputsFor(workspaceId) : void 0, [workspaceId, knownInputsFor]);
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("label", { className: `block text-sm ${ui.ink}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { className: "font-semibold", children: "Client workspace" }),
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
+        "select",
+        {
+          className: "mt-1 block w-full rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-3 py-2 text-sm",
+          value: workspaceId,
+          onChange: (e) => {
+            setWorkspaceId(e.target.value);
+            onWorkspaceChange == null ? void 0 : onWorkspaceChange(e.target.value);
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("option", { value: "", children: "Pick the new client\u2026" }),
+            options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("option", { value: o.id, children: o.label }, o.id))
+          ]
+        }
+      )
+    ] }),
+    !options.length ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: `text-sm ${ui.muted}`, children: "No client workspaces to set up yet." }) : null,
+    api ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(BrandKitStaff, { api, knownInputs: known, intro }, workspaceId) : null
+  ] });
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BrandKitStaff,
+  ClientBrandKitStaff,
   DirectionBox,
   EMPTY_DIRECTION,
   KitDirectionBox,

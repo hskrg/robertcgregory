@@ -246,6 +246,19 @@ type BrandKitFieldPatch = {
     generation?: Omit<BrandGenerationProfile, 'presets'>;
 };
 
+/**
+ * PLAT-555: the one Brand kit, saved to one target workspace.
+ *
+ * Every new Business Rocket client and every new Pavilion tenant gets its kit from the same
+ * generator the brands use. A client kit is saved to that client's own workspace only, never to
+ * class-brands (the student desk) or to a brand's own workspace. Pure and framework-neutral.
+ */
+
+type KitWorkspaceTarget = {
+    id: string;
+    label: string;
+};
+
 /** What a desk sends to its generate route: the typed direction and the chosen preset. */
 type DirectionValue = {
     direction: GenerationDirection;
@@ -326,6 +339,8 @@ interface BrandKitStaffApi {
     approve?(kitId: string): Promise<BrandKit>;
     /** Server download link for brand-guidelines.md. Without it the file is built in the browser. */
     exportUrl?(kitId: string): string;
+    /** Server download link for the Word (.docx) kit (PLAT-555; the class-brands download). */
+    exportDocxUrl?(kitId: string): string;
     /** Re-read the live site and overwrite kit color/font tokens. No AI regenerate. */
     refreshColors?(kitId: string): Promise<{
         kit: BrandKit;
@@ -374,5 +389,24 @@ declare function BrandKitStaff({ api, intro, initialKitId, knownInputs, onKitCha
     onKitChange?: (kitId: string | null) => void;
     publicMode?: boolean;
 }): react_jsx_runtime.JSX.Element | null;
+/**
+ * PLAT-555: Brand kit for a new client (a new Business Rocket client or a new Pavilion tenant).
+ * Pick the client's workspace, then the same Brand kit screen runs bound to that workspace only:
+ * class-brands and brand workspaces are never offered and never saved to. Hand entry (Save draft,
+ * no AI), Generate, logos, Canva brief, Word download and Approve all come from BrandKitStaff.
+ */
+declare function ClientBrandKitStaff({ targets, initialWorkspaceId, base, docx, knownInputsFor, intro, onWorkspaceChange, }: {
+    /** The new clients or tenants Staff may set up (the app's own list). */
+    targets: readonly KitWorkspaceTarget[];
+    initialWorkspaceId?: string;
+    /** Route prefix for the app's brand routes. Default '/api/staff/brand'. */
+    base?: string;
+    /** The app's export route serves ?format=docx. */
+    docx?: boolean;
+    /** Starter intake for a workspace (name and site), when the app has one. */
+    knownInputsFor?: (workspaceId: string) => BrandKitInputs | undefined;
+    intro?: string;
+    onWorkspaceChange?: (workspaceId: string) => void;
+}): react_jsx_runtime.JSX.Element;
 
-export { BrandKitStaff, type BrandKitStaffApi, type BrandKitStaffStepRequest, DirectionBox, type DirectionValue, EMPTY_DIRECTION, KitDirectionBox, KitFields, directionBody };
+export { BrandKitStaff, type BrandKitStaffApi, type BrandKitStaffStepRequest, ClientBrandKitStaff, DirectionBox, type DirectionValue, EMPTY_DIRECTION, KitDirectionBox, KitFields, directionBody };

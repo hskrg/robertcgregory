@@ -537,6 +537,7 @@ __export(index_exports, {
   sanitizeHref: () => sanitizeHref,
   sanitizeTheme: () => sanitizeTheme,
   scoreKpi: () => scoreKpi,
+  sellsCustomerBuilds: () => sellsCustomerBuilds,
   shouldDeferNoOpenFollowUp: () => shouldDeferNoOpenFollowUp,
   signInHeading: () => signInHeading,
   siteAuditCrawlFromDataForSeo: () => siteAuditCrawlFromDataForSeo,
@@ -1134,7 +1135,7 @@ function programModuleContract(id) {
 // src/catalog.ts
 var HSKRG_CONTRACTS_VERSION = "1.0.0";
 var MODULE_CATALOG_VERSION = "modules.v1";
-var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux"];
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MODULE_SURFACES = ["website", "portal", "staff", "connect", "platform"];
 var MODULE_GROUPS = [
   "website",
@@ -1200,6 +1201,11 @@ var PRODUCT_MODULE_IDS = [
   "connect.twilio",
   "platform.trial",
   "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
   "br.scheduling",
   "br.invoices",
   "br.crm_pipeline",
@@ -1220,11 +1226,12 @@ var PRODUCT_MODULE_IDS = [
   "af.generate",
   "af.canva"
 ];
-var ALL = MODULE_PRODUCTS;
+var ALL = ["pavilion", "businessrocket", "auraflux"];
 var PAVILION = ["pavilion"];
 var PAVILION_BR = ["pavilion", "businessrocket"];
 var BR = ["businessrocket"];
 var AF = ["auraflux"];
+var RCG = ["rcg"];
 var MODULE_DEFINITIONS = [
   ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
   ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
@@ -1297,7 +1304,13 @@ var MODULE_DEFINITIONS = [
   ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
   ["af.review", "Review queue", "staff", AF, "Review queue"],
   ["af.generate", "Generate video", "staff", AF, "Video generation"],
-  ["af.canva", "Canva images", "staff", AF, "Canva image generation"]
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG, "Referral social caps and Fill kits", ["staff"]]
 ];
 function defaultSurfaces(group) {
   if (group === "website") return ["website"];
@@ -1617,6 +1630,40 @@ function customerProvisionModules(enabled) {
   return sanitizeEnabledModules(enabled.filter((id) => !CUSTOMER_EXCLUDED_MODULES.includes(id)));
 }
 
+// src/marketing-entitlements.ts
+var CUSTOMER_MARKETING_ENTITLEMENTS = {
+  pavilion: {
+    deliveryModel: "website-suite",
+    brandLite: "included",
+    fullMarketing: "paid-add-on"
+  },
+  businessrocket: {
+    deliveryModel: "website-suite",
+    brandLite: "included",
+    fullMarketing: "paid-add-on"
+  },
+  auraflux: {
+    deliveryModel: "video-workspace",
+    brandLite: "none",
+    fullMarketing: "paid-add-on"
+  },
+  // PLAT-577: RCG is a brand with its own Staff and no customer builds.
+  rcg: {
+    deliveryModel: "none",
+    brandLite: "none",
+    fullMarketing: "paid-add-on"
+  }
+};
+function sellsCustomerBuilds(product) {
+  return CUSTOMER_MARKETING_ENTITLEMENTS[product].deliveryModel !== "none";
+}
+function supportsCustomerWebsiteBuild(product) {
+  return CUSTOMER_MARKETING_ENTITLEMENTS[product].deliveryModel === "website-suite";
+}
+function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
+  return CUSTOMER_MARKETING_ENTITLEMENTS[product].brandLite === "included";
+}
+
 // src/validation.ts
 var ContractValidationError = class extends TypeError {
   constructor(contract, issues) {
@@ -1694,6 +1741,7 @@ function parseProvisionRequest(value) {
     ]);
   }
   const product = productValue(value.product, "product", issues);
+  if (product && !sellsCustomerBuilds(product)) issue(issues, "product", `${product} has no customer builds`);
   const customerName = stringValue(value, "customerName", issues, { required: true });
   const adminEmail = stringValue(value, "adminEmail", issues, { required: true });
   const pitch = stringValue(value, "pitch", issues, { required: true, min: 12 });
@@ -2961,31 +3009,6 @@ function cleanMarketingCopy(text3, max = 8e3) {
   return String(text3 || "").replace(/[\u2013\u2014]/g, "-").replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(BANNED_RE, "").replace(/\bIn today's fast-paced world[,.]?\s*/gi, "").replace(/[ \t]{2,}/g, " ").trim().slice(0, max);
 }
 
-// src/marketing-entitlements.ts
-var CUSTOMER_MARKETING_ENTITLEMENTS = {
-  pavilion: {
-    deliveryModel: "website-suite",
-    brandLite: "included",
-    fullMarketing: "paid-add-on"
-  },
-  businessrocket: {
-    deliveryModel: "website-suite",
-    brandLite: "included",
-    fullMarketing: "paid-add-on"
-  },
-  auraflux: {
-    deliveryModel: "video-workspace",
-    brandLite: "none",
-    fullMarketing: "paid-add-on"
-  }
-};
-function supportsCustomerWebsiteBuild(product) {
-  return CUSTOMER_MARKETING_ENTITLEMENTS[product].deliveryModel === "website-suite";
-}
-function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
-  return CUSTOMER_MARKETING_ENTITLEMENTS[product].brandLite === "included";
-}
-
 // src/managed-app.ts
 var MANAGED_HOSTING_SETTING_KEY = "managed_hosting";
 var MANAGED_APP_RETAINER_FEATURES = [
@@ -3035,11 +3058,12 @@ function parseManagedHostingFlag(raw) {
 var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
 var SCORE_PERIODS = ["daily", "weekly", "monthly"];
 var SCORE_STATUSES = ["green", "yellow", "red", "gray"];
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux"];
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
   businessrocket: "Business Rocket",
-  auraflux: "AuraFlux"
+  auraflux: "AuraFlux",
+  rcg: "RCG"
 };
 function scorecardClients(clients) {
   return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
@@ -3465,22 +3489,25 @@ function assessMetaAdsToken(json, expectedAppId) {
 
 // src/naming.ts
 var MODULE_NAMING_VERSION = "naming.v1";
-var MODULE_VERTICALS = ["school", "service", "video"];
+var MODULE_VERTICALS = ["school", "service", "video", "referral"];
 var PRODUCT_VERTICAL = {
   pavilion: "school",
   businessrocket: "service",
-  auraflux: "video"
+  auraflux: "video",
+  rcg: "referral"
 };
 var VERTICAL_LABEL = {
   school: "School brand",
   service: "Service brand",
-  video: "Video brand"
+  video: "Video brand",
+  referral: "Referral brand"
 };
 var VERTICAL_AUDIENCE = {
   neutral: { member: "member", members: "members", org: "organization", team: "team", portal: "Member portal" },
   school: { member: "family", members: "families", org: "school", team: "board and volunteers", portal: "Family portal" },
   service: { member: "customer", members: "customers", org: "business", team: "team", portal: "Customer portal" },
-  video: { member: "creator", members: "creators", org: "channel", team: "team", portal: "Creator portal" }
+  video: { member: "creator", members: "creators", org: "channel", team: "team", portal: "Creator portal" },
+  referral: { member: "contact", members: "contacts", org: "brand", team: "owners", portal: "Contact portal" }
 };
 var VERTICAL_MODULE_NAMING = {
   "site.home": {
@@ -3671,7 +3698,8 @@ var VERTICAL_FORBIDDEN_WORDS = {
   neutral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|customers?|clients?)\b/i,
   school: /\b(customers?|clients?|crew|technicians?|jobs?|invoices?)\b/i,
   service: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|volunteers?|board|990)\b/i,
-  video: /\b(famil(y|ies)|parents?|students?|PTO|school)\b/i
+  video: /\b(famil(y|ies)|parents?|students?|PTO|school)\b/i,
+  referral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade)\b/i
 };
 
 // src/orders.ts
@@ -6873,6 +6901,12 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     domains: ["auraflux.co", "hskrg.com"],
     envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
     stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
 function emailMatchesStaffDomains(email, domains) {
@@ -6936,12 +6970,13 @@ var GBP_NOT_APPLICABLE_LABEL = NOT_MANAGED_LABEL;
 var TIKTOK_ON_HOLD_LABEL = CHANNEL_OFF_LABEL;
 var TIKTOK_AUTO_LABEL = BUFFER_LABEL;
 var BUFFER_READY_LABEL = BUFFER_LABEL;
-var STAFF_SURFACE_BRANDS = ["businessrocket", "pavilion", "auraflux"];
+var STAFF_SURFACE_BRANDS = ["businessrocket", "pavilion", "auraflux", "rcg"];
 function staffSurfaceOrg(workspaceId, clients) {
   const id = String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
   const client = findClientOrg(id, clients);
   if (client) return client.id;
   if (id === "auraflux" || id === "af") return "auraflux";
+  if (id === "rcg" || id === "robertcgregory") return "rcg";
   if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
   if (id === "pavilion" || id === "op") return "pavilion";
   return "pavilion";
@@ -6949,7 +6984,9 @@ function staffSurfaceOrg(workspaceId, clients) {
 var BUFFER_CUTOVER_DEFAULTS = {
   businessrocket: { tiktok: true, google_business: true },
   pavilion: { tiktok: true },
-  auraflux: { tiktok: true, google_business: true }
+  auraflux: { tiktok: true, google_business: true },
+  // PLAT-577: RCG TikTok goes through Buffer (PLAT-241 default carried over).
+  rcg: { tiktok: true }
 };
 function bufferReady(state) {
   return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
@@ -6966,7 +7003,7 @@ function surface(mode, label, canConnect = false) {
     canConnect
   };
 }
-var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af"]);
+var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af", "rcg", "robertcgregory"]);
 function cleanWorkspace(workspaceId) {
   return String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
 }
@@ -7521,6 +7558,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   sanitizeHref,
   sanitizeTheme,
   scoreKpi,
+  sellsCustomerBuilds,
   shouldDeferNoOpenFollowUp,
   signInHeading,
   siteAuditCrawlFromDataForSeo,
