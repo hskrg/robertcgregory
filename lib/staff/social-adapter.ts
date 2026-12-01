@@ -60,11 +60,6 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     overridePreflight: async (id, reason) => {
       await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE, preflightOverride: reason })
     },
-    // PLAT-650: Run preflight again applies the code-only fixes (title cut, LinkedIn Short to feed,
-    // next open day) on the held draft; the desk reloads to show the new record.
-    runPreflight: async (id) => {
-      await post({ action: 'preflight', id })
-    },
     cancel: async (id) => {
       await post({ action: 'cancel', id })
     },

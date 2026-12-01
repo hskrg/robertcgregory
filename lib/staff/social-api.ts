@@ -14,7 +14,7 @@ import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } 
 import type { Query } from './data/query'
 import { rcgBufferMap } from './data/buffer'
 import { accountRows, getRobPost, loadSocial } from './data/social'
-import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPreflight, writeDraft, type WriteInput } from './data/social-actions'
+import { SocialActionError, approvePost, cancelPost, fillDrafts, writeDraft, type WriteInput } from './data/social-actions'
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -134,9 +134,6 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
           },
           { headers: NO_STORE },
         )
-      case 'preflight':
-        // PLAT-650: Run preflight again (code-only fixes saved on the held draft).
-        return NextResponse.json({ ok: true, ...(await runPostPreflight(g.q, g.email, String(body.id || ''))) }, { headers: NO_STORE })
       case 'cancel':
         await cancelPost(g.q, g.email, String(body.id || ''), String(body.note || ''))
         return NextResponse.json({ ok: true }, { headers: NO_STORE })

@@ -53,7 +53,7 @@ import {
 } from '@hskrg/rcg'
 import { prePublishCheck, youtubeCaptionTitleProblem } from '@hskrg/social'
 import { recordRcgDeskEvent } from './desk-log'
-import { rcgPreflight, rcgPreflightRefusal, type RcgPreflightFix } from './preflight'
+import { rcgPreflight, rcgPreflightRefusal } from './preflight'
 import type { Query } from './query'
 import {
   approveRobPost,
@@ -253,12 +253,6 @@ export async function approvePost(
     fail('TikTok goes out through Buffer. Approve TikTok on the hskrg.com Referrals desk until the Buffer handoff moves to RCG Staff.')
   }
   if (!note.trim()) fail('Add a review note before approving.')
-  // PLAT-650: the preflight code steps (title cut at a word boundary, LinkedIn Short to a feed post,
-  // next open day) run first. A post they changed is not approved in the same click: Rob checks it.
-  if (isRobNativeNetwork(p.network)) {
-    const fixed = await repairRobDraft(q, actor, p)
-    if (fixed.fix) fail(`Preflight fixed this post in code: ${fixed.changes.join('; ')}. Check it, then Approve again.`, 409)
-  }
   const problems = robSourceCopyProblems(p.caption, { source: robPostSource(p), linkUrl: p.linkUrl })
   if (problems.length) fail(problems[0])
   const formatProblem = robFormatProblem(p.network, p.format)
@@ -295,53 +289,6 @@ export async function approvePost(
   await recordPostEvent(q, p.id, 'approved', actor, note)
   const capWarning = robCapWarning(robCapState({ network: p.network, format: p.format, at: p.scheduledAt, posts: await listRobPosts(q), excludeId: p.id }))
   return capWarning ? { warning: capWarning } : {}
-}
-
-/** What a preflight code repair changed on the row, in plain words. */
-export function describeRcgFix(before: RobSocialPostRow, fix: RcgPreflightFix): string[] {
-  const out: string[] = []
-  if (fix.format !== before.format) out.push(`format ${before.format} to ${fix.format}`)
-  if (fix.caption !== before.caption) {
-    out.push(before.network === 'youtube' && fix.caption.split('\n')[0] !== before.caption.split('\n')[0] ? `YouTube title cut to ${fix.caption.split('\n')[0].length} characters at a word boundary` : 'caption repaired')
-  }
-  if (Date.parse(fix.scheduledAt) !== Date.parse(before.scheduledAt)) out.push(`moved to ${fix.scheduledAt.slice(0, 10)}, the next open day on ${before.network}`)
-  return out
-}
-
-/**
- * PLAT-650: run preflight on a held native draft with the code-only ladder steps and save the fix
- * on the row (only while it is still the same held draft). RCG has no generator, so the steps that
- * need one are skipped and recorded as a missing generator option. Logged as a post event.
- */
-export async function repairRobDraft(
-  q: Query,
-  actor: string,
-  p: RobSocialPostRow,
-): Promise<{ record: Awaited<ReturnType<typeof rcgPreflight>>; fix: RcgPreflightFix | null; changes: string[] }> {
-  const { setRobPreflightFix } = await import('./preflight-hooks')
-  let saved: RcgPreflightFix | null = null
-  const record = await rcgPreflight(p, await listRobPosts(q), {
-    saveFix: async (fix, before) => {
-      const ok = await setRobPreflightFix(q, before.id, fix, before)
-      if (ok) saved = fix
-      return ok
-    },
-  })
-  const fix = saved as RcgPreflightFix | null
-  const changes = fix ? describeRcgFix(p, fix) : []
-  if (fix) await recordPostEvent(q, p.id, 'preflight_fix', actor, changes.join('; '))
-  return { record, fix, changes }
-}
-
-/** PLAT-650: Run preflight again on one post (the desk's button). Never approves or publishes. */
-export async function runPostPreflight(q: Query, actor: string, id: string): Promise<{ status: string; changes: string[] }> {
-  const post = await getRobPost(q, id)
-  if (!post) fail('That post is not in the RCG queue.', 404)
-  const p = post as RobSocialPostRow
-  if (p.status !== 'held') fail('Only a draft runs preflight here. Approved posts were checked at Approve.')
-  if (!isRobNativeNetwork(p.network)) fail('TikTok goes out through Buffer; its preflight runs on the hskrg.com Referrals desk.')
-  const r = await repairRobDraft(q, actor, p)
-  return { status: r.record.status, changes: r.changes }
 }
 
 export async function cancelPost(q: Query, actor: string, id: string, note = ''): Promise<void> {
@@ -419,12 +366,7 @@ export async function fillDrafts(
       holdReason: d.holdReason,
       sourceRef: d.sourceRef,
     })
-    if (row) {
-      written++
-      // PLAT-650: the preflight code steps run on each new draft (no generator; nothing is approved).
-      const saved = isRobNativeNetwork(d.network) ? await getRobPost(q, row.id) : null
-      if (saved) await repairRobDraft(q, actor, saved).catch(() => undefined)
-    }
+    if (row) written++
   }
   for (const input of robFillDeskInputs({ actor, mode: mode!, networks, drafted: drafts, skipped })) await recordRcgDeskEvent(q, input)
   const warnings = [...new Set(drafts.map((d) => d.capWarning).filter(Boolean))]

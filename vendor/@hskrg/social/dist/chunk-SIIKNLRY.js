@@ -917,36 +917,29 @@ async function runOne(check, input) {
     };
   }
 }
-function nextDirectives(registry, failures, n, tried, usedSteps, skip2) {
-  var _a, _b;
+function nextDirectives(registry, failures, n, tried, usedSteps) {
+  var _a;
   for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
     const steps = [];
     const directives = [];
-    const skipped = [];
     for (const f of failures) {
       const check = registry.get(f.checkId);
       if (!check) continue;
       const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
-      let idx = Math.max(n, floor) + bump;
-      while (idx <= 3 && skip2) {
-        const why = skip2(f.checkId, idx, check.ladder[idx - 1]);
-        if (!why) break;
-        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: (_b = why.blocker) != null ? _b : "missing-generator-option" });
-        idx++;
-      }
+      const idx = Math.max(n, floor) + bump;
       if (idx > 3) continue;
       const step3 = check.ladder[idx - 1];
       steps.push({ checkId: f.checkId, step: idx, label: step3.label });
       directives.push(...step3.directives);
     }
-    if (!directives.length) return skipped.length ? { directives, steps, key: "", skipped } : null;
+    if (!directives.length) return null;
     const key = directivesKey(directives);
-    if (!tried.has(key)) return { directives, steps, key, skipped };
+    if (!tried.has(key)) return { directives, steps, key };
   }
   return null;
 }
 async function runPreflightWithRetries(opts) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c;
   const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const max = Math.min((_b = opts.maxRetries) != null ? _b : PREFLIGHT_MAX_RETRIES, PREFLIGHT_MAX_RETRIES);
   let input = opts.input;
@@ -954,28 +947,16 @@ async function runPreflightWithRetries(opts) {
   const attempts = [{ n: 0, at: now().toISOString(), directives: [], steps: [], failures: run.failures }];
   const tried = /* @__PURE__ */ new Set();
   const usedSteps = /* @__PURE__ */ new Map();
-  const skipped = /* @__PURE__ */ new Map();
-  const skip2 = opts.regenerate && opts.supports ? (_checkId, _step, ladderStep) => {
-    var _a2;
-    const why = ladderStep.directives.map((d2) => opts.supports(d2, input));
-    if (why.some((w) => !w)) return null;
-    return { directive: ladderStep.directives[0], reason: why.map((w) => w.reason).join(" "), blocker: (_a2 = why[0].blocker) != null ? _a2 : "missing-generator-option" };
-  } : void 0;
   for (let n = 1; n <= max && !run.pass && opts.regenerate; n++) {
-    const pick = nextDirectives(opts.registry, run.failures, n, tried, usedSteps, skip2);
+    const pick = nextDirectives(opts.registry, run.failures, n, tried, usedSteps);
     if (!pick) break;
-    for (const s of pick.skipped) {
-      skipped.set(`${s.checkId}:${s.step}`, s);
-      usedSteps.set(s.checkId, Math.max((_c = usedSteps.get(s.checkId)) != null ? _c : 0, s.step));
-    }
-    if (!pick.directives.length) break;
     tried.add(pick.key);
     for (const s of pick.steps) usedSteps.set(s.checkId, s.step);
     const attempt = { n, at: now().toISOString(), directives: pick.directives, steps: pick.steps, failures: [] };
     try {
       const out = await opts.regenerate(pick.directives, run.failures, { attempt: n, input, steps: pick.steps });
       input = out.input;
-      if ((_d = out.unsupported) == null ? void 0 : _d.length) {
+      if ((_c = out.unsupported) == null ? void 0 : _c.length) {
         attempt.unsupported = out.unsupported.map((u) => __spreadProps(__spreadValues({}, u), { reason: safePreflightText(u.reason, 300) }));
       }
       run = await runPreflight(opts.registry, input, opts.target);
@@ -986,16 +967,7 @@ async function runPreflightWithRetries(opts) {
     attempts.push(attempt);
   }
   const fingerprint = opts.fingerprint ? opts.fingerprint(input) : "";
-  const record = buildPreflightRecord({
-    registry: opts.registry,
-    target: opts.target,
-    attempts,
-    checks: run.checks,
-    pass: run.pass,
-    fingerprint,
-    at: now(),
-    skipped: [...skipped.values()]
-  });
+  const record = buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts, checks: run.checks, pass: run.pass, fingerprint, at: now() });
   return { record, input };
 }
 function plainValue(v) {
@@ -1010,7 +982,7 @@ function whyFailedText(f) {
   if (m && reason.includes(m) || l && reason.includes(l)) return reason;
   return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
 }
-function reviewItem(registry, last, attempts, allSkipped = []) {
+function reviewItem(registry, last, attempts) {
   var _a, _b, _c, _d, _e, _f;
   const check = registry.get(last.checkId);
   const retries = [];
@@ -1038,10 +1010,8 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
     }
     retries.push({ n: a.n, changed: step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
-  const skipped = allSkipped.filter((s) => s.checkId === last.checkId).sort((a, b) => a.step - b.step);
-  const blocker = retries.length ? retries[retries.length - 1].blocker : skipped.length ? skipped[skipped.length - 1].blocker : last.blocker;
-  const skippedText = skipped.length ? ` Skipped for a missing generator option: ${skipped.map((s) => `step ${s.step} (${s.label})`).join(", ")}.` : "";
-  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : skipped.length ? `No automatic retry could run: every remaining step needs a generator option this desk does not have.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
+  const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
+  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
   return {
     checkId: last.checkId,
     version: last.version,
@@ -1049,15 +1019,15 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
     whyFailed: whyFailedText(last),
     measured: last.measured,
     limit: last.limit,
-    whyNotAutomatic: __spreadValues({ blocker, summary, retries }, skipped.length ? { skipped } : {}),
+    whyNotAutomatic: { blocker, summary, retries },
     whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
   };
 }
 function buildPreflightRecord(opts) {
-  var _a, _b;
+  var _a;
   const last = opts.attempts[opts.attempts.length - 1];
-  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
-  return __spreadValues({
+  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts));
+  return {
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -1067,7 +1037,7 @@ function buildPreflightRecord(opts) {
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
     at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
+  };
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 function preflightHash(text) {
@@ -1084,7 +1054,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues(__spreadValues({
+  return __spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -1094,7 +1064,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function preflightGate(record, fingerprint) {
   if (!record) return { ok: false, reason: "No preflight record. Run preflight before approving or publishing.", stale: true };
@@ -5433,7 +5403,6 @@ export {
   DEFAULT_CADENCE_WINDOW_WEEKS,
   CHANNEL_CADENCE_V2,
   monthlyLaneTarget,
-  socialSlotDayKey,
   socialChannelDayClash,
   socialChannelDaysTaken,
   channelSurface,
