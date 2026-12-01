@@ -6,12 +6,12 @@ import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 
 const TABS: { key: PlatformCategory | null; label: string; href: string }[] = [
-  { key: null, label: "All platforms", href: "/stack" },
-  { key: "ai-jobs", label: CATEGORY_LABEL["ai-jobs"], href: "/stack?category=ai-jobs" },
-  { key: "ugc", label: CATEGORY_LABEL.ugc, href: "/stack?category=ugc" },
+  { key: null, label: "All platforms", href: "/platforms" },
+  { key: "ai-jobs", label: CATEGORY_LABEL["ai-jobs"], href: "/platforms?category=ai-jobs" },
+  { key: "ugc", label: CATEGORY_LABEL.ugc, href: "/platforms?category=ugc" },
 ];
 
-/** /stack ("Platforms" since PLAT-647): every active platform, filterable by category (?category=ai-jobs or ?category=ugc). */
+/** /platforms ("Platforms" since PLAT-647): every active platform, filterable by category (?category=ai-jobs or ?category=ugc). */
 export function StackView({ category }: { category: PlatformCategory | null }) {
   const page = HUB_PAGES.stack;
   const rows = activePlatforms(category || undefined);

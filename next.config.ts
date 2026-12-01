@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   outputFileTracingRoot: path.join(__dirname),
   serverExternalPackages: ["@resvg/resvg-js", "pg"],
+  /** Rob 12/1: the platforms page lives at /platforms. Old /stack links (and ?category=) 308 there. */
+  async redirects() {
+    return [{ source: "/stack", destination: "/platforms", permanent: true }];
+  },
   async headers() {
     return [
       {
