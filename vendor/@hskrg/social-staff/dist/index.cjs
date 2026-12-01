@@ -102,6 +102,7 @@ __export(src_exports, {
   blockerLabel: () => blockerLabel,
   byHandHint: () => byHandHint,
   cadencePolicyForFormat: () => cadencePolicyForFormat,
+  cadenceRowStatus: () => cadenceRowStatus,
   cadenceSummaryLines: () => cadenceSummaryLines,
   canCropOrPad: () => canCropOrPad,
   canMarkFailedPosted: () => canMarkFailedPosted,
@@ -1963,6 +1964,15 @@ function sprintSummary(drafted, skipped, notes) {
   const head = drafted ? `Sprint placed ${drafted} draft${drafted === 1 ? "" : "s"} in open slots${skipped ? `, skipped ${skipped}` : ""}. Check each draft and image on the Queue, then Approve.` : `Sprint placed no drafts${skipped ? ` (skipped ${skipped})` : ""}.`;
   const problems = notes.flatMap((n) => n.split(new RegExp("(?<=\\.)\\s+(?=[A-Z])"))).map((n) => n.trim()).filter((n) => n && !/^Filled \d+ of \d+/.test(n) && !/^To each channel|^Approve on the Queue|^Mon\/Wed\/Fri|^Sprint cursor|slot\(s\) left\. Run Sprint again|^Run Sprint again/i.test(n));
   return [head, ...[...new Set(problems)].slice(-3)].join("\n");
+}
+function cadenceRowStatus(r) {
+  const stale = [
+    r.pastDrafts ? `${r.pastDrafts} past-dated draft${r.pastDrafts === 1 ? "" : "s"}` : "",
+    r.undatedDrafts ? `${r.undatedDrafts} undated draft${r.undatedDrafts === 1 ? "" : "s"}` : ""
+  ].filter(Boolean);
+  const tail = stale.length ? ` \xB7 ${stale.join(" \xB7 ")}` : "";
+  if (r.notConnected) return `not connected${tail}`;
+  return `${r.filled}/${r.required}${r.open > 0 ? ` \xB7 ${r.open} open` : " \xB7 full"}${r.blocked ? ` \xB7 ${r.blocked} same-day` : ""}${tail}`;
 }
 
 // src/channels.ts
@@ -5679,17 +5689,12 @@ Times are set. Approve each on Drafts when ready.`;
                 " \xB7 ",
                 r.kind === "video" ? "long" : r.kind
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: r.open > 0 ? "font-semibold" : ui.muted, children: [
-                r.filled,
-                "/",
-                r.required,
-                r.open > 0 ? ` \xB7 ${r.open} open` : " \xB7 full",
-                r.blocked ? ` \xB7 ${r.blocked} same-day` : ""
-              ] })
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: r.open > 0 && !r.notConnected ? "font-semibold" : ui.muted, children: cadenceRowStatus(r) })
             ]
           },
           `${r.channel}-${r.kind}`
-        )) })
+        )) }),
+        data.cadence.rows.some((r) => r.pastDrafts || r.undatedDrafts) ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: `text-[11px] ${ui.muted}`, children: "Fill first moves past-dated and undated drafts to the earliest open days. A draft with no open day is flagged on the draft." }) : null
       ] }) : null,
       ((_k = (_j = data.cadence) == null ? void 0 : _j.monthly) == null ? void 0 : _k.length) ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "space-y-1", children: [
         /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: `text-xs font-semibold ${ui.ink}`, children: [
@@ -8338,6 +8343,7 @@ function AdminDesk(props) {
   blockerLabel,
   byHandHint,
   cadencePolicyForFormat,
+  cadenceRowStatus,
   cadenceSummaryLines,
   canCropOrPad,
   canMarkFailedPosted,

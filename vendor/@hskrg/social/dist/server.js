@@ -8,7 +8,6 @@ import {
   deskDailyCounts,
   deskLogSchemaSql,
   flagUnverifiedPublish,
-  isPublishAuthFailure,
   nextOpenDailySlots,
   openDeskDiscrepancies,
   overridePreflight,
@@ -16,13 +15,14 @@ import {
   platformPostProof,
   prePublishCheck,
   preflightSocialPost,
+  publicPathCheck,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf,
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-US5QEDKE.js";
+} from "./chunk-F5C7HCES.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -31,11 +31,12 @@ import {
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   imageOverlayFromMeta,
+  isPublishAuthFailure,
   isTextImagePost,
   readPngText,
   readStillFit,
   stillFramingProblem
-} from "./chunk-OOHGDEQB.js";
+} from "./chunk-7DVYD3YN.js";
 import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
@@ -48,7 +49,7 @@ import {
   socialChannelOf,
   stripGbpHashtags,
   youtubeSeoFromAiMeta
-} from "./chunk-5BJIK7OU.js";
+} from "./chunk-OS4DRORJ.js";
 import "./chunk-WPTYTXJM.js";
 import {
   __spreadProps,
@@ -270,9 +271,11 @@ function businessRocketQueueSql() {
       group by status
     ) counts) as status_counts,
     (select coalesce(json_agg(i), '[]'::json) from (
-      select platform, status, account_label
-      from social_integrations
-      where workspace_id = $1
+      -- PLAT-631: token health too, so the slot panel counts only healthy accounts. Read through
+      -- to_jsonb so a database without the health column still answers (health is then null).
+      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health
+      from social_integrations s
+      where s.workspace_id = $1
     ) i) as connections`;
 }
 
@@ -537,6 +540,28 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
     facts.thumbnailBytes = h.length;
   }
   return facts;
+}
+async function socialMediaPublishCheck(post, probes = {}) {
+  var _a;
+  const fetchImpl = probes.fetchImpl || fetch;
+  const urls = [post.videoUrl, ...post.imageUrls || []].map((u) => String(u || "").trim()).filter((u) => /^https:\/\//i.test(u));
+  if (!urls.length) return { ok: true };
+  const mediaStatus = {};
+  for (const url2 of urls) {
+    const h = await head(url2, fetchImpl, 1);
+    if (h.status) mediaStatus[url2] = h.status;
+  }
+  const checked = { id: "", channel: "", format: "", caption: "", videoUrl: post.videoUrl || void 0, imageUrls: [...post.imageUrls || []] };
+  const r = await publicPathCheck.run({ post: checked, stage: "publish", facts: { mediaStatus } });
+  if (r.pass) return { ok: true };
+  const url = typeof r.measured === "string" ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0];
+  return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a = mediaStatus[url]) != null ? _a : null };
+}
+async function socialMediaPublishHoldReason(post, probes = {}) {
+  const r = await socialMediaPublishCheck(post, probes);
+  if (r.ok) return null;
+  if (typeof r.status === "number" && r.status >= 500) return null;
+  return `Held: ${r.reason} Approve the post again (it moves the video to staff-video/approved/), or make the media again.`;
 }
 
 // src/server/store.ts
@@ -2263,6 +2288,8 @@ export {
   instagramFramingProblem,
   sameNameDeskColumns,
   socialClaimLockKey,
+  socialMediaPublishCheck,
+  socialMediaPublishHoldReason,
   socialPreflightAction,
   socialPreflightNotify
 };

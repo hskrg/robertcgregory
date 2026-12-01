@@ -1,4 +1,4 @@
-import { aW as StillFitMark, aK as SocialPrePublishHold, aM as SocialPreflightBrand, aP as SocialPreflightNotify, Z as PreflightCardSink, aS as SocialPreflightStage, aH as SocialGeneratorHooks, a6 as PreflightRecord, a2 as PreflightGate, ak as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, b4 as VerifiablePost, b7 as VerifyLookupCreds, b8 as VerifyMedia, b5 as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, aQ as SocialPreflightPost, aN as SocialPreflightFacts } from './verify-run-DOus_q8J.cjs';
+import { aW as StillFitMark, aK as SocialPrePublishHold, aM as SocialPreflightBrand, aP as SocialPreflightNotify, Z as PreflightCardSink, aS as SocialPreflightStage, aH as SocialGeneratorHooks, a6 as PreflightRecord, a2 as PreflightGate, ak as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, b4 as VerifiablePost, b7 as VerifyLookupCreds, b8 as VerifyMedia, b5 as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, aQ as SocialPreflightPost, aN as SocialPreflightFacts } from './verify-run-Cdbu6sNy.cjs';
 import { S as StoredVideoShake } from './compositor-CMtilE13.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
 import './types-M_n6LGBi.cjs';
@@ -939,6 +939,33 @@ declare function gatherInstagramFraming(post: SocialPreflightPost, probes?: Soci
 declare function instagramFramingProblem(meta: Record<string, unknown>, image: string, mark: StillFitMark | null): string;
 /** Measure every fact the checks for this post need. */
 declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
+/**
+ * PLAT-643: the media.public-path check at the publish stage, with a fresh status read of every
+ * media URL: the last step before the platform fetches the file. Fails on a render still under
+ * staff-video/unapproved/ and on any URL that does not answer 2xx (401, 403, 404, 5xx). A URL the
+ * probe could not reach at all (network error) is not counted, so a blip never holds a post; the
+ * platform's own download then decides.
+ */
+declare function socialMediaPublishCheck(post: {
+    videoUrl?: string | null;
+    imageUrls?: readonly string[] | null;
+}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<{
+    ok: true;
+} | {
+    ok: false;
+    reason: string;
+    url: string;
+    status: number | null;
+}>;
+/**
+ * PLAT-643: socialMediaPublishCheck as a scheduler hold (SocialRunOptions.mediaCheck). Holds on a
+ * render still under staff-video/unapproved/ and on 401, 403 or 404; a 5xx or a network error does
+ * not hold (the send runs and the retry policy handles a passing outage).
+ */
+declare function socialMediaPublishHoldReason(post: {
+    videoUrl?: string | null;
+    imageUrls?: readonly string[] | null;
+}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<string | null>;
 
 type BoardNotifyConfig = {
     /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
@@ -1007,4 +1034,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialMediaPublishCheck, socialMediaPublishHoldReason, socialPreflightAction, socialPreflightNotify };

@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-7TIILBW3.js";
+} from "./chunk-JEJVRCTI.js";
 import {
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
@@ -38,7 +38,7 @@ import {
   isPageOrRouteLabel,
   pageRouteCapabilityTitles,
   preferCapabilityOfferUrls
-} from "./chunk-U4AD2ZWM.js";
+} from "./chunk-JNG5MFEG.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
   EXCLUSIVE_ACCOUNT_SOURCES,
@@ -60,10 +60,11 @@ import {
   FIT_PNG_KEY,
   OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
+  accountNeedsReconnect,
   postOverlayText,
   readPngText,
   withPngText
-} from "./chunk-OOHGDEQB.js";
+} from "./chunk-7DVYD3YN.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -125,10 +126,11 @@ import {
   monthlyLaneTarget,
   normalizeBlogPath,
   productRequiresBlogPillar,
+  socialChannelDaysTaken,
   strictSizeProblem,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-5BJIK7OU.js";
+} from "./chunk-OS4DRORJ.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -138,6 +140,7 @@ import {
 } from "./chunk-SFSXJ3OB.js";
 import "./chunk-OFA4A62T.js";
 import {
+  CLIENT_PORTFOLIO_MIRROR_URLS,
   CLIENT_SITE_PROOF_IMAGES,
   CLIENT_SITE_PROOF_PATH,
   FEATURE_PROOF_GROUPS,
@@ -157,10 +160,11 @@ import {
   galleryGroupLabel,
   galleryGroups,
   galleryItemByUrl,
+  isClientSiteAssetUrl,
   isGalleryUrlAllowed,
   nextClientSiteProofImage,
   nextFeatureProofImage
-} from "./chunk-A2BCK643.js";
+} from "./chunk-GLUETDUS.js";
 import {
   isBannedPavilionMarketingSource
 } from "./chunk-WPTYTXJM.js";
@@ -412,7 +416,7 @@ function limitDraftLinks(draft, ctx) {
       images.push(img);
       return `@@BLOGIMG${images.length - 1}@@`;
     });
-    const trimmed = withoutImages.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, label, href) => {
+    const trimmed = withoutImages.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, label2, href) => {
       if (href === ctaUrl || ctaPath && pathOf(href) === ctaPath) return whole;
       const isInternal = isBlogInternalTarget(href, ctx);
       let isExternal = false;
@@ -425,8 +429,8 @@ function limitDraftLinks(draft, ctx) {
       }
       if (isInternal) internal += 1;
       if (isExternal) external += 1;
-      if (isInternal && internal > internalMax) return label;
-      if (isExternal && external > BLOG_EXTERNAL_LINKS_MAX) return label;
+      if (isInternal && internal > internalMax) return label2;
+      if (isExternal && external > BLOG_EXTERNAL_LINKS_MAX) return label2;
       return whole;
     });
     return trimmed.replace(/@@BLOGIMG(\d+)@@/g, (_, index) => images[Number(index)] || "");
@@ -516,8 +520,8 @@ function ensureBlogInternalLinks(draft, ctx) {
     const path = pathOfHref(url);
     if (path && section.body.includes(path)) return section;
     addIndex += 1;
-    const label = offerLinkLabel(url);
-    const sentence = isBlogPostUrl(url) ? `Related reading: [${label}](${url}).` : `See our [${label}](${url}) for the next step on this site.`;
+    const label2 = offerLinkLabel(url);
+    const sentence = isBlogPostUrl(url) ? `Related reading: [${label2}](${url}).` : `See our [${label2}](${url}) for the next step on this site.`;
     return __spreadProps(__spreadValues({}, section), {
       body: `${section.body.trim()}
 
@@ -1328,9 +1332,11 @@ async function pickSiteImage(cfg, input) {
     ...input.preferUrls || [],
     ...brand ? featureProofPreferUrls(brand, input.topic) : [],
     ...clientSiteProofPreferUrls(input.domain, input.topic)
-  ].map((u) => u.trim()).filter(Boolean).filter((u, i, arr) => arr.indexOf(u) === i);
+  ].map((u) => u.trim()).filter(Boolean).filter((u) => !(brand && isClientSiteAssetUrl(u))).filter((u, i, arr) => arr.indexOf(u) === i);
   const prefer = new Set(preferOrder);
-  const collected = (await collectSiteImages(cfg, input)).filter((c) => !skip.has(siteImageKey(c.url)));
+  const collected = (await collectSiteImages(cfg, input)).filter(
+    (c) => !skip.has(siteImageKey(c.url)) && !(brand && isClientSiteAssetUrl(c.url))
+  );
   for (const g of [...proof, ...clientProof]) {
     if (skip.has(siteImageKey(g.url)) || collected.some((c) => siteImageKey(c.url) === siteImageKey(g.url))) continue;
     collected.push({ url: g.url, alt: g.alt, page: g.page });
@@ -2701,7 +2707,32 @@ function weeklyTargetMet(required, posts) {
   };
 }
 function channelDayTaken(posts) {
-  return (channel, dayKey) => Boolean(channel) && posts.some((p) => OCCUPIES.has(String(p.status || "draft")) && postDayKey(p) === dayKey && postCoversChannel(p, channel));
+  const rows = posts.map((p, i) => {
+    var _a;
+    return {
+      id: p.id || `#${i}`,
+      channel: (Array.isArray(p.networks) && p.networks.length ? p.networks.map(String) : [p.channel]).join("+"),
+      status: String(p.status || "draft"),
+      scheduledAt: (_a = p.scheduledAt) != null ? _a : null
+    };
+  });
+  const cache = /* @__PURE__ */ new Map();
+  return (channel, dayKey) => {
+    if (!channel) return false;
+    let days = cache.get(channel);
+    if (!days) {
+      days = socialChannelDaysTaken(rows, { channel }, { alsoStatuses: SLOT_ALSO_HOLDS, timeZone: SOCIAL_CADENCE_TIME_ZONE });
+      cache.set(channel, days);
+    }
+    return days.has(dayKey);
+  };
+}
+var SLOT_ALSO_HOLDS = ["draft", "failed"];
+function cadenceKindForFormat(format) {
+  const f = normalizeFormat(format);
+  if (f === "short" || f === "reel") return "short";
+  if (f === "video") return "video";
+  return "feed";
 }
 function slotOccupancy(posts, plan, opts) {
   var _a, _b, _c;
@@ -2802,15 +2833,164 @@ function monthlyCadenceGrid(plan, posts, month) {
   return [...rows.values()].sort((a, b) => a.channel.localeCompare(b.channel) || a.kind.localeCompare(b.kind));
 }
 function channelCadenceSnapshot(channels, posts, opts) {
-  var _a, _b;
-  const plan = channelCadencePlan(channels);
-  const occ = slotOccupancy(posts, plan, opts);
-  const month = (opts == null ? void 0 : opts.month) || dayKeyInTimeZone((_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date(), SOCIAL_CADENCE_TIME_ZONE).slice(0, 7);
-  const allow = ((_b = opts == null ? void 0 : opts.channels) == null ? void 0 : _b.length) ? opts.channels : null;
+  var _a, _b, _c, _d, _e, _f;
+  const off = ((opts == null ? void 0 : opts.notConnected) || []).map((c) => planChannelForNetwork(c)).filter(Boolean);
+  const isOff = (channel) => off.some((c) => cadenceChannelsEquivalent(c, channel));
+  const configured = channelsOf(channels);
+  const baseAllow = ((_a = opts == null ? void 0 : opts.channels) == null ? void 0 : _a.length) ? opts.channels : configured;
+  const allowList = baseAllow.filter((c) => !isOff(planChannelForNetwork(c)));
+  const plan = channelCadencePlan(configured);
+  const occ = allowList.length ? slotOccupancy(posts, plan, __spreadProps(__spreadValues({}, opts), { channels: allowList })) : { windowWeeks: Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS)), required: [], open: [], rows: [] };
+  const month = (opts == null ? void 0 : opts.month) || dayKeyInTimeZone((_c = opts == null ? void 0 : opts.now) != null ? _c : /* @__PURE__ */ new Date(), SOCIAL_CADENCE_TIME_ZONE).slice(0, 7);
   const monthly = monthlyCadenceGrid(plan, posts, month).filter(
-    (row) => !allow || allow.some((c) => cadenceChannelsEquivalent(c, row.channel))
+    (row) => allowList.some((c) => cadenceChannelsEquivalent(planChannelForNetwork(c), row.channel))
   );
-  return { windowWeeks: occ.windowWeeks, rows: occ.rows, month, monthly };
+  const rows = [...occ.rows];
+  const notConnected = [];
+  for (const channel of configured.map((c) => planChannelForNetwork(c))) {
+    if (!isOff(channel) || notConnected.includes(channel)) continue;
+    notConnected.push(channel);
+    const kinds = new Set(plan.lanes.filter((l) => resolveLaneChannels(plan, l).some((c) => cadenceChannelsEquivalent(c, channel))).map((l) => l.kind));
+    for (const kind of kinds) rows.push({ channel, kind, required: 0, filled: 0, open: 0, notConnected: true });
+  }
+  const now = (_d = opts == null ? void 0 : opts.now) != null ? _d : /* @__PURE__ */ new Date();
+  const staleDrafts = { past: 0, undated: 0 };
+  for (const post of posts) {
+    const reason = staleDraftReason(post, now);
+    if (!reason) continue;
+    if (reason === "past") staleDrafts.past += 1;
+    else staleDrafts.undated += 1;
+    const kind = cadenceKindForFormat(post.format);
+    for (const row of rows) {
+      if (row.kind !== kind || !postCoversChannel(post, row.channel)) continue;
+      if (reason === "past") row.pastDrafts = ((_e = row.pastDrafts) != null ? _e : 0) + 1;
+      else row.undatedDrafts = ((_f = row.undatedDrafts) != null ? _f : 0) + 1;
+    }
+  }
+  return { windowWeeks: occ.windowWeeks, rows, month, monthly, notConnected, staleDrafts };
+}
+function staleDraftReason(post, now = /* @__PURE__ */ new Date()) {
+  if (String(post.status || "draft") !== "draft") return null;
+  const at = post.scheduledAt;
+  if (at === null || at === void 0 || at === "") return "undated";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "undated";
+  return t < now.getTime() ? "past" : null;
+}
+
+// src/ai/slot-hygiene.ts
+function slotAccountHealthy(account) {
+  var _a;
+  if (account.connected === false) return false;
+  const status = String((_a = account.status) != null ? _a : account.connected ? "connected" : "").trim().toLowerCase();
+  if (status !== "connected") return false;
+  return !accountNeedsReconnect(account.health ? String(account.health) : null);
+}
+function accountChannel(account) {
+  return planChannelForNetwork(String(account.platform || account.channel || account.network || ""));
+}
+function cadenceChannelsWithHealthyAccounts(channels, accounts, opts) {
+  const hand = ((opts == null ? void 0 : opts.byHand) || []).map((c) => planChannelForNetwork(c));
+  const healthy = accounts.filter(slotAccountHealthy).map(accountChannel).filter(Boolean);
+  const live = [];
+  const notConnected = [];
+  for (const raw of channels) {
+    const channel = planChannelForNetwork(raw);
+    if (!channel || live.includes(channel) || notConnected.includes(channel)) continue;
+    const ok = hand.some((c) => cadenceChannelsEquivalent(c, channel)) || healthy.some((c) => cadenceChannelsEquivalent(c, channel));
+    (ok ? live : notConnected).push(channel);
+  }
+  return { live, notConnected };
+}
+var LABEL = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  google_business: "Google Business",
+  youtube: "YouTube",
+  tiktok: "TikTok"
+};
+function label(channels) {
+  return channels.map((c) => LABEL[c] || c).join(" + ");
+}
+function kindLabel(kind) {
+  return kind === "video" ? "long video" : kind;
+}
+function shortDay(dayKey) {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(
+    new Date(Date.UTC(y, m - 1, d, 12))
+  ).replace(",", "");
+}
+var DRAFT_RESLOT_MAX_WEEKS = 12;
+function planDraftReslots(posts, plan, opts) {
+  var _a, _b, _c, _d;
+  const now = (_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const stale = posts.map((post) => ({ post, reason: staleDraftReason(post, now) })).filter((x) => Boolean(x.reason) && (!(opts == null ? void 0 : opts.only) || opts.only(x.post))).sort((a, b) => {
+    if (a.reason !== b.reason) return a.reason === "past" ? -1 : 1;
+    const at = (p) => p.scheduledAt ? Date.parse(String(p.scheduledAt instanceof Date ? p.scheduledAt.toISOString() : p.scheduledAt)) : 0;
+    return at(a.post) - at(b.post) || a.post.id.localeCompare(b.post.id);
+  });
+  if (!stale.length) return [];
+  const staleIds = new Set(stale.map((x) => x.post.id));
+  const working = posts.filter((p) => !staleIds.has(p.id)).map((p) => __spreadValues({}, p));
+  const allow = ((_b = opts == null ? void 0 : opts.channels) == null ? void 0 : _b.length) ? opts.channels.map((c) => planChannelForNetwork(c)) : null;
+  const planHas = (channel, kind) => plan.lanes.some((l) => l.kind === kind && resolveLaneChannels(plan, l).some((c) => cadenceChannelsEquivalent(c, channel)));
+  const windows = [
+    { weeks: opts == null ? void 0 : opts.weeks, through: (_c = opts == null ? void 0 : opts.through) != null ? _c : null },
+    { weeks: DRAFT_RESLOT_MAX_WEEKS, through: null }
+  ];
+  const out = [];
+  for (const { post, reason } of stale) {
+    const kind = cadenceKindForFormat(post.format);
+    const nets = (Array.isArray(post.networks) && post.networks.length ? post.networks.map(String) : [post.channel]).map((n) => planChannelForNetwork(n)).filter(Boolean);
+    const channels = [...new Set(nets)];
+    const from = post.scheduledAt ? post.scheduledAt instanceof Date ? post.scheduledAt.toISOString() : String(post.scheduledAt) : null;
+    const was = reason === "undated" ? "no date" : from && Number.isFinite(Date.parse(from)) ? shortDay(dayKeyInTimeZone(new Date(from), SOCIAL_CADENCE_TIME_ZONE)) : "a past date";
+    const base = { id: post.id, reason, from, kind, channels };
+    const what = `${label(channels)} ${kindLabel(kind)} draft (${was})`;
+    const off = allow ? channels.filter((c) => !allow.some((a) => cadenceChannelsEquivalent(a, c))) : [];
+    if (!channels.length || off.length) {
+      out.push(__spreadProps(__spreadValues({}, base), {
+        to: null,
+        dayKey: null,
+        note: `${what}: not moved, ${off.length ? `${label(off)} is not connected` : "it has no channel"}. Connect it, or cancel the draft.`
+      }));
+      continue;
+    }
+    const lanes = channels.filter((c) => planHas(c, kind));
+    if (!lanes.length) {
+      out.push(__spreadProps(__spreadValues({}, base), { to: null, dayKey: null, note: `${what}: not moved, the cadence has no ${kindLabel(kind)} day for ${label(channels)}. Pick a day by hand, or cancel it.` }));
+      continue;
+    }
+    let pick = null;
+    for (const w of windows) {
+      const openFor = (channel) => planFillFromOpenSlots(working, plan, __spreadProps(__spreadValues({
+        weeks: w.weeks,
+        through: w.through,
+        now,
+        mediaKind: kind === "feed" ? "image" : "video",
+        channel
+      }, allow ? { channels: allow } : {}), {
+        max: 1e4
+      })).filter((s) => !s.pack && s.kind === kind && cadenceChannelsEquivalent(s.channels[0], channel));
+      const [first, ...rest] = lanes;
+      const others = rest.map((c) => new Set(openFor(c).map((s) => s.dayKey)));
+      pick = (_d = openFor(first).find((s) => others.every((days) => days.has(s.dayKey)))) != null ? _d : null;
+      if (pick) break;
+    }
+    if (!pick) {
+      out.push(__spreadProps(__spreadValues({}, base), {
+        to: null,
+        dayKey: null,
+        note: `${what}: not moved, no open ${label(lanes)} ${kindLabel(kind)} day in the next ${DRAFT_RESLOT_MAX_WEEKS} weeks. Pick a day by hand, or cancel it.`
+      }));
+      continue;
+    }
+    working.push(__spreadProps(__spreadValues({}, post), { status: "draft", scheduledAt: pick.scheduledAt.toISOString() }));
+    out.push(__spreadProps(__spreadValues({}, base), { to: pick.scheduledAt, dayKey: pick.dayKey, note: `${what} moved to ${shortDay(pick.dayKey)}.` }));
+  }
+  return out;
 }
 
 // src/ai/monthly-sprint.ts
@@ -3199,7 +3379,7 @@ async function redrawPostImage(cfg, input) {
   if (input.source === "gallery") {
     const url = (input.galleryUrl || "").trim();
     if (!url) return { ok: false, error: "Pick an image from the gallery." };
-    const { isGalleryUrlAllowed: isGalleryUrlAllowed2 } = await import("./gallery-catalog-KCWST7SF.js");
+    const { isGalleryUrlAllowed: isGalleryUrlAllowed2 } = await import("./gallery-catalog-UVGLIGR3.js");
     if (!isGalleryUrlAllowed2(url, {
       domain: input.domain,
       workspaceId: input.workspaceId
@@ -3698,6 +3878,7 @@ export {
   CALENDAR_SLOT_HOUR,
   CALENDAR_SLOT_MINUTE,
   CAPTION_DEFAULT_STYLE,
+  CLIENT_PORTFOLIO_MIRROR_URLS,
   CLIENT_SITE_PROOF_IMAGES,
   CLIENT_SITE_PROOF_PATH,
   DEFAULT_CADENCE_WINDOW_WEEKS,
@@ -3709,6 +3890,7 @@ export {
   DEFAULT_VIDEO_LONG_WEEKDAY,
   DEFAULT_VIDEO_SHORTS_PER_WEEK,
   DEFAULT_VIDEO_SHORT_WEEKDAYS,
+  DRAFT_RESLOT_MAX_WEEKS,
   EXCLUSIVE_ACCOUNT_SOURCES,
   FEATURE_PROOF_GROUPS,
   FEATURE_PROOF_IMAGES,
@@ -3759,6 +3941,8 @@ export {
   buildSocialWriterSystemPrompt,
   burnCaptionOnImage,
   cadenceChannelsEquivalent,
+  cadenceChannelsWithHealthyAccounts,
+  cadenceKindForFormat,
   cadenceSnapshotForBrand,
   cadenceWindowEnd,
   capabilitiesForBrand,
@@ -3821,6 +4005,7 @@ export {
   imagesInHtml,
   injectExactPhrase,
   isCalendarOrSprintSource,
+  isClientSiteAssetUrl,
   isGalleryUrlAllowed,
   isLinkedInNarrativeNetwork,
   isLocationHashtag,
@@ -3860,6 +4045,7 @@ export {
   pickSource,
   pillarForDraft,
   planChannelForNetwork,
+  planDraftReslots,
   planFillFromOpenSlots,
   planMonthlySprintChunks,
   planSocialCalendar,
@@ -3884,6 +4070,7 @@ export {
   replaceSocialPostImage,
   researchSocialHashtags,
   resolveBrandStyle,
+  resolveLaneChannels,
   resolveSecondaryKeywords,
   runMonthlySocialSprintPlan,
   sceneHasBlankFacingScreen,
@@ -3900,8 +4087,10 @@ export {
   signV4,
   siteImageKey,
   sliceOpenSlotsForChunk,
+  slotAccountHealthy,
   slotOccupancy,
   sprintSlotKey,
+  staleDraftReason,
   stockVideoStills,
   storeNetworkForPlanChannel,
   synthesizeBeatSheetForLegacyStoryboard,
