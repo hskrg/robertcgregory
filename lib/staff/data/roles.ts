@@ -91,8 +91,46 @@ export async function getRole(q: Query, id: string): Promise<ReferralRole | null
 }
 
 export async function rolesForPlatform(q: Query, platform: RolePlatform): Promise<ReferralRole[]> {
+  return (await rolesWithFetchCache(q, platform)).map((x) => x.role)
+}
+
+/**
+ * The sync's per-role page cache (db/plat-576-roles-fetch-cache.sql): the sitemap <lastmod>, the
+ * page's ETag and Last-Modified, a hash of its JobPosting facts and when it was read. Empty until
+ * that migration runs; the sync then falls back to reading pages (still robots-checked and
+ * rate-limited).
+ */
+export type RoleFetchCache = { lastmod: string; etag: string; lastModified: string; hash: string; fetchedAt: string | null }
+
+export const FETCH_CACHE_COLUMNS = ['source_lastmod', 'source_etag', 'source_last_modified', 'source_hash', 'source_fetched_at'] as const
+
+export function mapFetchCache(r: Row): RoleFetchCache {
+  return {
+    lastmod: str(r.source_lastmod),
+    etag: str(r.source_etag),
+    lastModified: str(r.source_last_modified),
+    hash: str(r.source_hash),
+    fetchedAt: iso(r.source_fetched_at),
+  }
+}
+
+export async function rolesWithFetchCache(q: Query, platform: RolePlatform): Promise<{ role: ReferralRole; cache: RoleFetchCache }[]> {
   const r = await q(`select * from staff_referral_roles where workspace_id = $1 and platform = $2`, [RCG_WORKSPACE, platform])
-  return r.rows.map(mapRole)
+  return r.rows.map((row) => ({ role: mapRole(row), cache: mapFetchCache(row) }))
+}
+
+/** True once db/plat-576-roles-fetch-cache.sql has added every cache column. */
+export async function hasFetchCache(q: Query): Promise<boolean> {
+  try {
+    const r = await q(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'staff_referral_roles' and column_name = any($1::text[])`,
+      [[...FETCH_CACHE_COLUMNS]],
+    )
+    const have = new Set(r.rows.map((x) => str(x.column_name)))
+    return FETCH_CACHE_COLUMNS.every((c) => have.has(c))
+  } catch {
+    return false
+  }
 }
 
 /** Column for each editable field. */
@@ -133,12 +171,19 @@ export type NewRole = {
   edit?: RoleEdit
   lastSeenAt?: Date | null
   archivedReason?: ArchivedReason
+  /** Extra columns (the fetch cache), only when they exist. */
+  extra?: Record<string, unknown>
 }
 
 export async function insertRole(q: Query, row: NewRole, id = `rrl_${randomUUID()}`): Promise<ReferralRole> {
   const { cols, vals } = editParams({ ...row.edit, title: row.title })
   const base = ['id', 'workspace_id', 'type', 'platform', 'external_id', 'source_url', 'status', 'created_by', 'last_seen_at', 'archived_reason']
   const baseVals: unknown[] = [id, RCG_WORKSPACE, PLATFORM_SPECS[row.platform].type, row.platform, row.externalId, row.sourceUrl, row.status, row.createdBy, row.lastSeenAt ?? null, row.archivedReason ?? '']
+  for (const [c, v] of Object.entries(row.extra || {})) {
+    if (!/^[a-z_]+$/.test(c)) throw new Error('bad column')
+    cols.push(c)
+    vals.push(v)
+  }
   const all = [...base, ...cols]
   const r = await q(
     `insert into staff_referral_roles (${all.join(', ')}) values (${all.map((_, i) => `$${i + 1}`).join(', ')}) returning *`,

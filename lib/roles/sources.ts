@@ -2,8 +2,10 @@
  * PLAT-576: the only places the roles sync may read, and how it reads them.
  *
  * Allowed (card): the public sitemaps of Mercor (work.mercor.com/sitemap.xml) and micro1
- * (jobs.micro1.ai/sitemap.xml), and the public job pages those sitemaps list, for their public
- * JobPosting metadata only. Nothing else. Every fetch goes through `allowedSource` first.
+ * (jobs.micro1.ai/sitemap.xml), each host's /robots.txt, and the public job pages those sitemaps
+ * list, for their public JobPosting metadata only. Nothing else. Every fetch goes through
+ * `allowedSource` first, and the sync sends every request through the polite fetcher in
+ * ./crawl.ts (robots.txt, 1 request per second per host or the Crawl-delay, a page cap, backoff).
  *
  * Never: refer.micro1.ai, any logged-in app, any login page, hidden or undocumented JSON
  * endpoints, Scale AI's job board, cookies or tokens, headless browsers. Alignerr, Turing, Outlier
@@ -40,10 +42,13 @@ export const FORBIDDEN_HOSTS = [
   'launchpoint.sh',
 ] as const
 
-export const SYNC_USER_AGENT = 'RobGregoryRoles/1.0 (+https://robertcgregory.com/roles; public sitemap and JobPosting only)'
+/** The robots.txt product token the sync answers to (plus `*`). */
+export const SYNC_UA_TOKEN = 'RobGregoryRoles'
+/** Honest, names the site, no personal email. */
+export const SYNC_USER_AGENT = `${SYNC_UA_TOKEN}/1.1 (+https://robertcgregory.com/roles; public sitemap and JobPosting only; honors robots.txt)`
 
 export type SourceCheck =
-  | { ok: true; platform: SyncPlatform; kind: 'sitemap' | 'job_page'; externalId: string | null }
+  | { ok: true; platform: SyncPlatform; kind: 'sitemap' | 'job_page' | 'robots'; externalId: string | null }
   | { ok: false; reason: string }
 
 export function isSyncPlatform(p: RolePlatform | string): p is SyncPlatform {
@@ -66,6 +71,7 @@ export function allowedSource(raw: string): SourceCheck {
   if (!entry) return { ok: false, reason: `${host} is not an allowed roles source.` }
   const [platform, spec] = entry
   if (u.search || u.hash) return { ok: false, reason: 'Source URLs take no query or fragment.' }
+  if (u.pathname === '/robots.txt') return { ok: true, platform, kind: 'robots', externalId: null }
   if (u.href === spec.sitemap) return { ok: true, platform, kind: 'sitemap', externalId: null }
   if (/^\/[A-Za-z0-9/_-]*sitemap[A-Za-z0-9_-]*\.xml$/.test(u.pathname)) return { ok: true, platform, kind: 'sitemap', externalId: null }
   if (/(^|\/)(api|_next|graphql|login|signin|sign-in|auth|account|dashboard|refer|referral)(\/|$)/i.test(u.pathname)) {
@@ -82,13 +88,20 @@ export function jobIdFromUrl(platform: SyncPlatform, raw: string): string | null
   return c.ok && c.kind === 'job_page' && c.platform === platform ? c.externalId : null
 }
 
-/** <loc> values from a sitemap or sitemap index. */
-export function parseSitemap(xml: string): { kind: 'urlset' | 'index'; locs: string[] } {
+const unxml = (v: string) => v.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+
+export type SitemapEntry = { loc: string; lastmod: string }
+
+/** <loc> values (and each entry's <lastmod>, '' when absent) from a sitemap or sitemap index. */
+export function parseSitemap(xml: string): { kind: 'urlset' | 'index'; locs: string[]; entries: SitemapEntry[] } {
   const kind = /<sitemapindex[\s>]/i.test(xml) ? 'index' : 'urlset'
-  const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) =>
-    m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"),
-  )
-  return { kind, locs }
+  const entries: SitemapEntry[] = []
+  const blocks = [...xml.matchAll(/<(url|sitemap)>([\s\S]*?)<\/\1>/gi)].map((m) => m[2])
+  for (const b of blocks.length ? blocks : [xml]) {
+    const lastmod = (b.match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1] || '').slice(0, 64)
+    for (const m of b.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) entries.push({ loc: unxml(m[1]), lastmod: blocks.length ? lastmod : '' })
+  }
+  return { kind, locs: entries.map((e) => e.loc), entries }
 }
 
 export type JobPostingFacts = {
@@ -178,22 +191,40 @@ export class SourceRefused extends Error {
 
 const MAX_BYTES = 5_000_000
 
+const ACCEPT = { sitemap: 'application/xml,text/xml', job_page: 'text/html', robots: 'text/plain' } as const
+
+/** Validators from an earlier fetch. Sent as If-None-Match / If-Modified-Since; a 304 means unchanged. */
+export type Validators = { etag?: string; lastModified?: string }
+
+export type FetchedSource = { status: number; text: string; etag: string; lastModified: string; retryAfter: string }
+
+const headerValue = (v: string | undefined) => String(v || '').replace(/[\r\n]/g, '').slice(0, 512)
+
 /**
- * Fetch an allowed source: GET only, no cookies, no redirects followed (a redirect off the
- * allowlist would be a way around it), a short timeout and a size cap.
+ * Fetch an allowed source: GET only, no cookies (none sent, credentials omitted, nothing kept),
+ * no redirects followed (a redirect off the allowlist would be a way around it), a short timeout
+ * and a size cap. The only extra headers are the conditional ones from `validators`.
  */
-export async function fetchAllowed(fetchImpl: FetchLike, url: string): Promise<{ status: number; text: string }> {
+export async function fetchAllowed(fetchImpl: FetchLike, url: string, validators: Validators = {}): Promise<FetchedSource> {
   const check = allowedSource(url)
   if (!check.ok) throw new SourceRefused(url, check.reason)
+  const headers: Record<string, string> = { 'user-agent': SYNC_USER_AGENT, accept: ACCEPT[check.kind] }
+  if (headerValue(validators.etag)) headers['if-none-match'] = headerValue(validators.etag)
+  if (headerValue(validators.lastModified)) headers['if-modified-since'] = headerValue(validators.lastModified)
   const res = await fetchImpl(url, {
     method: 'GET',
     redirect: 'manual',
     credentials: 'omit',
-    headers: { 'user-agent': SYNC_USER_AGENT, accept: check.kind === 'sitemap' ? 'application/xml,text/xml' : 'text/html' },
+    headers,
     signal: AbortSignal.timeout(15_000),
   })
-  if (res.status < 200 || res.status >= 300) return { status: res.status, text: '' }
+  const meta = {
+    etag: headerValue(res.headers.get('etag') || ''),
+    lastModified: headerValue(res.headers.get('last-modified') || ''),
+    retryAfter: headerValue(res.headers.get('retry-after') || ''),
+  }
+  if (res.status < 200 || res.status >= 300) return { status: res.status, text: '', ...meta }
   const text = await res.text()
   if (text.length > MAX_BYTES) throw new SourceRefused(url, 'Response is too large.')
-  return { status: res.status, text }
+  return { status: res.status, text, ...meta }
 }

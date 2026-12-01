@@ -69,7 +69,10 @@ export async function rolesSave(req: NextRequest, env: Env, q: Query | null) {
 async function syncAndLog(q: Query, actor: string, f: FetchLike) {
   const out = await runRoleSync({ q, fetch: f, actor })
   const line = out.platforms
-    .map((p) => `${p.platform}: ${p.error || `${p.sitemapJobs} in sitemap, ${p.added} queued, ${p.needsLink} need a link, ${p.archived + p.closed} archived`}`)
+    .map(
+      (p) =>
+        `${p.platform}: ${p.error || `${p.sitemapJobs} in sitemap, ${p.added} queued, ${p.needsLink} need a link, ${p.archived + p.closed} archived, ${p.changed} changed (${p.requeued} back to the queue), ${p.unchanged} unchanged, ${p.deferred} wait for the next run`}${p.disallowed ? `, ${p.disallowed} skipped by robots.txt` : ''}${p.cache ? '' : ' (page cache not set up yet)'}`,
+    )
     .join('; ')
   await recordRcgDeskEvent(q, {
     desk: 'referrals',
@@ -80,7 +83,7 @@ async function syncAndLog(q: Query, actor: string, f: FetchLike) {
     objectId: 'rob-roles-sync',
     actor,
     request: `Roles sync. ${line}`,
-    meta: { step: 'roles_sync' },
+    meta: { step: 'roles_sync', robotsSkipped: out.disallowed.slice(0, 20) },
   })
   return out
 }
