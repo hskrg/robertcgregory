@@ -4,6 +4,7 @@
  * The key is never read, returned or logged; only whether one is stored or set in env.
  */
 import { BUFFER_ACCOUNTS, applyBufferEnvKeyFallback, bufferWarnings, parseBufferConnectionPublic, type BufferConnectionPublic } from '@hskrg/social'
+import { robBufferChannelNames } from '@hskrg/rcg'
 import type { SocialStaffApi } from '@hskrg/social-staff'
 import type { Query } from './query'
 
@@ -30,6 +31,15 @@ export function rcgBufferLinked(map: RcgBufferMap): Set<string> {
   return out
 }
 
+/**
+ * PLAT-663: the Buffer channel names the hskrg.com "Refresh RCG Buffer map" read from the Buffer
+ * API and stored with the map, by network. Empty for a channel that is not mapped or has no name yet.
+ */
+export function rcgBufferNames(map: RcgBufferMap): Partial<Record<string, string>> {
+  const login = map.logins.find((l) => l.owner === RCG_BUFFER_OWNER)
+  return robBufferChannelNames(login?.channels || [])
+}
+
 /** rcgBufferLinked from the database; never throws (an unreadable map links nothing). */
 export async function rcgBufferLinkedNetworks(q: Query, env: Record<string, string | undefined> = process.env): Promise<Set<string>> {
   return rcgBufferMap(q, env).then(rcgBufferLinked, () => new Set<string>())
@@ -37,6 +47,7 @@ export async function rcgBufferLinkedNetworks(q: Query, env: Record<string, stri
 
 export async function rcgBufferMap(q: Query, env: Record<string, string | undefined>): Promise<RcgBufferMap> {
   let stored: BufferConnectionPublic | null = null
+  let names: Partial<Record<string, string>> = {}
   let viewMissing = false
   try {
     // `*` reads key_source when the view has it (PLAT-612 QA 11/30) and still works on the older
@@ -45,6 +56,8 @@ export async function rcgBufferMap(q: Query, env: Record<string, string | undefi
     const parsed = parseBufferConnectionPublic(r.rows[0])
     // The view is owner 'rcg' only; anything else is never read as RCG's login.
     stored = parsed?.owner === RCG_BUFFER_OWNER ? parsed : null
+    // PLAT-663: names come from the stored channels jsonb (read here, not through the parser).
+    if (stored) names = robBufferChannelNames(r.rows[0]?.channels)
   } catch (err) {
     if (!VIEW_MISSING.has(String((err as { code?: string }).code || ''))) throw err
     viewMissing = true
@@ -59,6 +72,8 @@ export async function rcgBufferMap(q: Query, env: Record<string, string | undefi
       channel: slot.channel,
       bufferChannelId: row?.bufferChannelId || '',
       cutover: Boolean(row?.cutover),
+      // PLAT-663: display only (posting routes by bufferChannelId).
+      ...(row?.bufferChannelId && names[slot.channel] ? { name: names[slot.channel] } : {}),
     }
   })
   const warnings = [...(viewMissing ? [RCG_BUFFER_VIEW_MISSING] : []), ...bufferWarnings(view, RCG_BUFFER_OWNER)]

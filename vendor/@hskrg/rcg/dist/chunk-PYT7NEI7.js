@@ -107,12 +107,29 @@ var ROB_REFERRAL_CHANNELS = [
 ];
 var ROB_BUFFER_OWNER = "rcg";
 var ROB_REFERRAL_CONNECT = {
-  tiktok: { via: "buffer", handle: "@robertcgregory" },
+  tiktok: { via: "buffer", handle: "" },
   youtube: { via: "native", handle: "Rob Gregory" },
   linkedin: { via: "native", handle: "Personal profile" },
-  facebook: { via: "buffer", handle: "Rob Gregory (Page)" },
-  instagram: { via: "buffer", handle: "@robertcgregory10" }
+  facebook: { via: "buffer", handle: "" },
+  instagram: { via: "buffer", handle: "" }
 };
+var ROB_BUFFER_NOT_MAPPED = "not mapped yet (Refresh RCG Buffer map)";
+function robBufferChannelNames(channels) {
+  const out = {};
+  if (!Array.isArray(channels)) return out;
+  for (const raw of channels) {
+    if (!raw || typeof raw !== "object") continue;
+    const c = raw;
+    if (c.workspaceId !== "rob-referrals" || typeof c.channel !== "string" || !isRobBufferNetwork(c.channel)) continue;
+    if (typeof c.bufferChannelId !== "string" || !c.bufferChannelId.trim()) continue;
+    const name = typeof c.name === "string" ? c.name.trim() : "";
+    if (name) out[c.channel] = name;
+  }
+  return out;
+}
+function robBufferHandle(name) {
+  return name?.trim() || ROB_BUFFER_NOT_MAPPED;
+}
 var ROB_BUFFER_NETWORKS = ["tiktok", "facebook", "instagram"];
 function isRobBufferNetwork(network) {
   return ROB_BUFFER_NETWORKS.includes(network);
@@ -120,8 +137,7 @@ function isRobBufferNetwork(network) {
 var BUFFER_LABEL = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
 function robBufferConnectPrompt(network) {
   const label = BUFFER_LABEL[network] || network;
-  const handle = ROB_REFERRAL_CONNECT[network]?.handle || "";
-  return `${label} is not linked on my RCG Buffer login yet. Connect ${handle ? `${handle} ` : ""}in Buffer (RCG login), then use Refresh RCG Buffer map. Nothing is posted by hand.`;
+  return `${label} is not linked on my RCG Buffer login yet. Connect it in Buffer (RCG login), then use Refresh RCG Buffer map. Nothing is posted by hand.`;
 }
 var ROB_META_ACCOUNT = "rob-referrals";
 var ROB_REFERRAL_ACCOUNT_ORDER = ["youtube", "linkedin", "facebook", "instagram", "tiktok"];
@@ -140,7 +156,7 @@ function robReferralAccountRows(connect) {
       key,
       label: live.label || channel?.label || key,
       via,
-      handle: live.handle || base.handle,
+      handle: live.handle || base.handle || (via === "buffer" ? ROB_BUFFER_NOT_MAPPED : ""),
       connected,
       flagOn,
       note: live.note || fallbackNote,
@@ -1748,6 +1764,9 @@ export {
   ROB_REFERRAL_CHANNELS,
   ROB_BUFFER_OWNER,
   ROB_REFERRAL_CONNECT,
+  ROB_BUFFER_NOT_MAPPED,
+  robBufferChannelNames,
+  robBufferHandle,
   ROB_BUFFER_NETWORKS,
   isRobBufferNetwork,
   robBufferConnectPrompt,

@@ -89,7 +89,7 @@ test('an unlinked Facebook channel shows connect in Buffer and is never planned 
   const db = fakeDb({ linked: ['tiktok', 'instagram'] })
   const out = await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 1 })
   assert.ok(!db.posts.some((p) => p.network === 'facebook'))
-  assert.match(out.warning || '', /Facebook is not linked on my RCG Buffer login yet\. Connect Rob Gregory \(Page\) in Buffer \(RCG login\)/)
+  assert.match(out.warning || '', /Facebook is not linked on my RCG Buffer login yet\. Connect it in Buffer \(RCG login\)/)
   assert.match(out.warning || '', /Nothing is posted by hand\./)
   await assert.rejects(fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 1, channel: 'facebook' }), /connect|Connect .* in Buffer/)
   const accounts = await accountsData(db.q, {})
@@ -108,7 +108,7 @@ test('Approve: unlinked shows the connect prompt; missing media is refused; link
   draft.media_urls = [IMG]
   const unlinked = fakeDb({ linked: [] })
   unlinked.posts.push({ ...draft })
-  await assert.rejects(approvePost(unlinked.q, 'rob@robertcgregory.com', String(draft.id), 'ok'), /Connect Rob Gregory \(Page\) in Buffer/)
+  await assert.rejects(approvePost(unlinked.q, 'rob@robertcgregory.com', String(draft.id), 'ok'), /Connect it in Buffer/)
   // Linked with media: Approve schedules it (the hskrg.com cron hands it to Buffer). An owner may
   // pass review with a written reason; nothing here calls Buffer or Meta.
   await approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: 'Checked the image and caption myself.' })
