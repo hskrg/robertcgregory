@@ -5,6 +5,7 @@
  * the signed-in owner as approver. Nothing here publishes.
  */
 import type { SocialStaffApi } from '@hskrg/social-staff'
+import { robConnectStartUrl } from '@hskrg/rcg'
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -82,10 +83,10 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     accounts: () => call('/api/staff/social?view=accounts'),
     // PLAT-612: status only for RCG's own Buffer login. No saveBufferConnection: the key never passes here.
     bufferMap: () => call('/api/staff/social?view=buffer'),
-    // PLAT-559: Facebook and Instagram connect in Buffer (RCG login); no direct Meta sign-in.
+    // PLAT-559: Facebook, Instagram and TikTok connect in Buffer (RCG login); no direct Meta sign-in.
+    // PLAT-651: LinkedIn and YouTube start on hskrg.com and come back to RCG Accounts (the same
+    // link as the hskrg.com reconnect reminders, robReconnectUrl).
     connectUrl: (channel) =>
-      channel === 'facebook' || channel === 'instagram' || channel === 'tiktok'
-        ? 'https://publish.buffer.com'
-        : `https://platform.hskrg.com/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`,
+      channel === 'linkedin' || channel === 'youtube' ? robConnectStartUrl(channel) : 'https://publish.buffer.com',
   }
 }
