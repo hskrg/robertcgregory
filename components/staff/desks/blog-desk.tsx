@@ -10,7 +10,7 @@ import { RCG_BLOG_HOSTS_CLIENT, RCG_BLOG_OFFER_URLS_CLIENT } from "@/lib/staff/b
 import { BlogSyndicationQueue } from "./blog-syndication";
 
 const INTRO =
-  "Rob Referrals posts for robertcgregory.com/blog. Write by hand, then Approve to a Tuesday slot or publish now. Every post needs a referral disclosure, and no bonus amounts or income claims.";
+  "RCG posts for robertcgregory.com/blog. Write by hand, then Approve to a Tuesday slot or publish now. Every post needs a referral disclosure, and no bonus amounts or income claims.";
 
 export function RcgBlogDesk() {
   return (

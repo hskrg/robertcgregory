@@ -1,5 +1,6 @@
 import { S as SocialFetch, M as MarketingWriteGateInput, a as SocialPostDraft, b as SocialAspectRatio, c as SocialVideoBeatSheet, d as SocialVideoSceneSource, B as BlogPostDraft, e as BlogPillarId, f as BlogPostCluster, g as BlogCluster, h as BlogClusterPost, i as SocialCadenceKind, j as SocialCadencePlan, k as SocialVisualSpec } from './types-M_n6LGBi.js';
 export { D as DEFAULT_CADENCE_WINDOW_WEEKS, l as SOCIAL_ASPECT_RATIOS, m as SOCIAL_POST_CONTRACT_VERSION, n as SOCIAL_VISUAL_TYPES, W as WEAK_CTA_PATTERNS, o as blogFaqJsonLd, p as composeBlogHtml, q as composeSocialPostText, v as validateSocialPostDraft } from './types-M_n6LGBi.js';
+import { U as UsableAccountLike, S as SocialAccountUsableOpts } from './account-usable-CgN3KZiX.js';
 import { L as LedgerEntry, M as MediaUse } from './media-pick-BCvPW4Vk.js';
 export { A as AI_SUBJECT_WINDOW_DAYS, E as EXCLUSIVE_ACCOUNT_SOURCES, F as FEED_WEIGHTS, I as IMAGE_WINDOW_DAYS, a as LINKEDIN_WEIGHTS, b as MediaAsset, c as MediaProvider, d as MediaSource, S as SourceWeights, V as VIDEO_WINDOW_DAYS, e as aiSubjectAllowed, f as assetAllowed, g as blockedKeysForBrand, h as hashAssetKey, l as ledgerEntriesFromUse, p as pickMedia, i as pickSource, u as unavailableKeys, w as weightsForShare } from './media-pick-BCvPW4Vk.js';
 export { A as ApplyGeoHashtagOpts, G as GeoHashtagMode, a as GeoHashtagPolicy, b as applyGeoHashtagPolicy, c as applyGeoHashtagsToCaption, d as brandNameForGeoPolicy, g as geoHashtagPolicyForBrand, i as isLocationHashtag } from './geo-hashtags-CGeGh7qV.js';
@@ -1090,17 +1091,14 @@ declare function staleDraftReason(post: Pick<CadencePostLike, 'status' | 'schedu
  *   or flags it with the reason when no day is open. Nothing is deleted.
  */
 
-/** One account row as brands store it (Business Rocket platform/status/health; Pavilion/AF channel). */
-type SlotAccountLike = {
-    platform?: string | null;
-    channel?: string | null;
-    network?: string | null;
-    status?: string | null;
-    health?: string | null;
-    connected?: boolean | null;
-};
-/** Connected and not needing a reconnect (token health expired, revoked or error; status error). */
-declare function slotAccountHealthy(account: SlotAccountLike): boolean;
+/** One account row as brands store it (Business Rocket platform/status/health/meta; Pavilion/AF channel). */
+type SlotAccountLike = UsableAccountLike;
+/**
+ * Connected and usable (PLAT-653: the shared {@link socialAccountUsable}, the same rule Admin
+ * Connections and publish use): status connected, token health not expired, revoked or error,
+ * and on the workspace's pinned Page (PLAT-606 aliases count) when the row names one.
+ */
+declare function slotAccountHealthy(account: SlotAccountLike, opts?: SocialAccountUsableOpts): boolean;
 /**
  * Split configured channels into the ones that count toward open slots (`live`) and the ones that
  * do not (`notConnected`). `byHand` channels count without an account (posted by hand or through
@@ -1108,6 +1106,7 @@ declare function slotAccountHealthy(account: SlotAccountLike): boolean;
  */
 declare function cadenceChannelsWithHealthyAccounts(channels: readonly string[], accounts: readonly SlotAccountLike[], opts?: {
     byHand?: readonly string[];
+    workspaceId?: string | null;
 }): {
     live: string[];
     notConnected: string[];

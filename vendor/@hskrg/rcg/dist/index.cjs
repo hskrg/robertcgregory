@@ -273,7 +273,7 @@ module.exports = __toCommonJS(src_exports);
 
 // src/rob-referrals.ts
 var ROB_REFERRALS_WORKSPACE = "rob-referrals";
-var ROB_REFERRALS_LABEL = "Rob Referrals";
+var ROB_REFERRALS_LABEL = "RCG";
 var ROB_REFERRALS_DISCLOSURE = "I'm an independent micro1/Mercor referral partner and may earn a referral bonus.";
 var ROB_REFERRALS_MAILBOX = "rob@robertcgregory.com";
 var ROB_REFERRALS_VOICE_NAME = "Rob-HSKRG";
@@ -513,7 +513,7 @@ function referralLink(opts) {
 }
 function weeklyCapBlock(opts) {
   const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === opts.network);
-  if (!rule) return "That channel is not on Rob Referrals.";
+  if (!rule) return "That channel is not on RCG.";
   const same = opts.existing.filter((p) => p.network === opts.network);
   if (same.length >= rule.weeklyCap) {
     return `${rule.label} is at its weekly cap of ${rule.weeklyCap}. Image and video count together.`;
@@ -569,7 +569,7 @@ ${input.body}`);
       return { ok: false, reason: "Singapore bulk mail needs ADV in the subject." };
     }
   } else if (country !== "US" && country !== "IE" && country !== "IN") {
-    return { ok: false, reason: "That country is outside the Rob Referrals send list." };
+    return { ok: false, reason: "That country is outside the RCG send list." };
   }
   if (input.warmupDay == null) {
     return { ok: false, reason: "Mailbox warmup has not started. SPF, DKIM, and DMARC are not confirmed." };
@@ -641,7 +641,7 @@ function checkRobSchedule(opts) {
     return { ok: false, error: "Pick a time in the future (Eastern time)." };
   }
   if (opts.format !== "image" && referralVideoQuietHours(new Date(scheduledAt))) {
-    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Pick another time." };
+    return { ok: false, error: "RCG video does not run from 11 PM to 3 AM Eastern. Pick another time." };
   }
   return { ok: true, scheduledAt };
 }
@@ -731,7 +731,7 @@ function robPublishNowCheck(opts) {
   if (!opts.reason.trim()) return { ok: false, error: "Add a reason for publishing now." };
   if (!p.approvedBy) return { ok: false, error: "Approve this post first (with a review note), then publish it." };
   if (p.format !== "image" && referralVideoQuietHours(now)) {
-    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+    return { ok: false, error: "RCG video does not run from 11 PM to 3 AM Eastern. Try again after 3 AM." };
   }
   const note = (opts.overrideNote || "").trim();
   if (opts.overrideNote !== void 0 && note.length < ROB_OVERRIDE_NOTE_MIN) {
@@ -2120,7 +2120,7 @@ function toDiscoveryRows(prospects) {
 var import_social5 = require("@hskrg/social");
 function robReferralsDeskInput(step, post, opts) {
   return (0, import_social5.deskStep)("referrals", step, {
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     objectId: post.id,
     channel: post.network,
@@ -2145,7 +2145,7 @@ function robFillObjectId(network) {
   return `rob-fill:${network || "all"}`;
 }
 function robFillDeskInputs(opts) {
-  const base = { brand: "Rob Referrals", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
+  const base = { brand: "RCG", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
   const out = opts.skipped.map(
     (s) => (0, import_social5.deskStep)("fill", "skipped", {
       ...base,
@@ -2190,7 +2190,7 @@ function robFillDeskInputs(opts) {
 }
 function robFillBlockedInput(opts) {
   return (0, import_social5.deskStep)("fill", "skipped", {
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     actor: opts.actor,
     objectId: robFillObjectId(""),
@@ -2207,7 +2207,7 @@ function robPoolContactsDeskInput(opts) {
     desk: "referrals",
     action: "note",
     outcome: "info",
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     objectId: `rob-pool:${opts.kind}`,
     actor: opts.actor,
@@ -2799,9 +2799,9 @@ function parseRobKit(source, markdown, from = "bundled") {
 }
 
 // src/rob-kits-data.ts
-var ROB_REFERRALS_KIT_MARKDOWN = `# Rob Referrals kit
+var ROB_REFERRALS_KIT_MARKDOWN = `# RCG kit
 
-For Fill on the Rob Referrals desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -2888,7 +2888,7 @@ Income claims or promises. Named bonus amounts. Posing as micro1 or as a hiring 
 `;
 var ROB_UGC_KIT_MARKDOWN = `# UGC kit
 
-For Fill on the Rob Referrals desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -3007,7 +3007,7 @@ function companyPostSchedule(index, from = /* @__PURE__ */ new Date()) {
 }
 
 // src/company-posts-data.ts
-var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (Rob Referrals)
+var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (RCG)
 
 Drafts for Rob Gregory's personal LinkedIn, written to the HSKRG LinkedIn narrative spec.
 These are held drafts only. They have not been posted or scheduled.

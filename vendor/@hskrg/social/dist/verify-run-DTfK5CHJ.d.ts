@@ -1,3 +1,4 @@
+import { n as SocialAccountState } from './account-usable-CgN3KZiX.js';
 import { b as SocialVideoMotion } from './compositor-goVHHdoK.js';
 import { w as SocialChannel, s as SocialProvider, x as SocialFormat, z as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-M_n6LGBi.js';
 
@@ -1420,7 +1421,12 @@ type ConnectionDirectoryRow = {
     identity: string;
     /** Staff email that connected it, when the brand stores one. */
     connectedBy: string;
-    /** When the row was last saved by a connect (updated_at). */
+    /**
+     * When a Staff connect last saved the row (the brand's connect stamp, meta.connectedAt).
+     * PLAT-653: never updated_at. Every token-health check bumps updated_at, so the 7:00 AM ET
+     * check of FCW read as "a new Facebook connect in FCW at 7:00 AM" and was named as the cause
+     * of the QA Sandbox Page failure found by the same run. Null when no connect stamp exists.
+     */
     connectedAt: string | null;
     status: string | null;
     health: string | null;
@@ -1435,6 +1441,14 @@ type ConnectionDirectoryRow = {
     lastErrorHttp: number | null;
     /** Set by buildConnectionDirectory when this row is part of a grouped event. */
     eventId?: string;
+    /**
+     * PLAT-653: set by buildConnectionDirectory from the shared socialAccountUsability (the rule
+     * the desks, Fill and publish use), so Admin and the desk never disagree.
+     */
+    usable?: boolean;
+    state?: SocialAccountState;
+    /** "Connected", "Needs reconnect", "Wrong Page", ... */
+    statusText?: string;
 };
 type ConnectionInvalidationEvent = {
     id: string;

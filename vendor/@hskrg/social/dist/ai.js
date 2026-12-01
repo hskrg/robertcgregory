@@ -58,9 +58,10 @@ import {
 } from "./chunk-WG7OO7GM.js";
 import {
   OVERLAY_TEXT_MAX,
-  accountNeedsReconnect,
-  postOverlayText
-} from "./chunk-MFTPCEII.js";
+  postOverlayText,
+  socialAccountChannels,
+  socialAccountUsable
+} from "./chunk-FDCWADM5.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -2880,19 +2881,17 @@ function staleDraftReason(post, now = /* @__PURE__ */ new Date()) {
 }
 
 // src/ai/slot-hygiene.ts
-function slotAccountHealthy(account) {
-  var _a;
-  if (account.connected === false) return false;
-  const status = String((_a = account.status) != null ? _a : account.connected ? "connected" : "").trim().toLowerCase();
-  if (status !== "connected") return false;
-  return !accountNeedsReconnect(account.health ? String(account.health) : null);
-}
-function accountChannel(account) {
-  return planChannelForNetwork(String(account.platform || account.channel || account.network || ""));
+function slotAccountHealthy(account, opts) {
+  return socialAccountUsable(account, opts);
 }
 function cadenceChannelsWithHealthyAccounts(channels, accounts, opts) {
   const hand = ((opts == null ? void 0 : opts.byHand) || []).map((c) => planChannelForNetwork(c));
-  const healthy = accounts.filter(slotAccountHealthy).map(accountChannel).filter(Boolean);
+  const healthy = [];
+  for (const a of accounts) {
+    for (const network of socialAccountChannels(a)) {
+      if (socialAccountUsable(a, { workspaceId: opts == null ? void 0 : opts.workspaceId, network })) healthy.push(planChannelForNetwork(network));
+    }
+  }
   const live = [];
   const notConnected = [];
   for (const raw of channels) {

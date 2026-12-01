@@ -49,7 +49,7 @@ export const rcgReferralCopyCheck: PreflightCheck<BlogPreflightInput> = {
       : { pass: true, reason: 'The referral disclosure is there and no bonus, income or job promise is made.' }
   },
   howToPass: 'The post carries the referral disclosure, names no bonus amounts, and makes no income or job promises.',
-  manualFix: 'Add the disclosure line from the Rob Referrals rules and cut any bonus amount or income or job promise.',
+  manualFix: 'Add the disclosure line from the RCG rules and cut any bonus amount or income or job promise.',
   ladder: copyLadder('the referral copy'),
 }
 

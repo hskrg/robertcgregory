@@ -228,7 +228,7 @@ ${input.body}`);
       return { ok: false, reason: "Singapore bulk mail needs ADV in the subject." };
     }
   } else if (country !== "US" && country !== "IE" && country !== "IN") {
-    return { ok: false, reason: "That country is outside the Rob Referrals send list." };
+    return { ok: false, reason: "That country is outside the RCG send list." };
   }
   if (input.warmupDay == null) {
     return { ok: false, reason: "Mailbox warmup has not started. SPF, DKIM, and DMARC are not confirmed." };
@@ -562,7 +562,7 @@ async function runRobOutboundTick(deps) {
     }
     const prospect = await deps.prospectFor(row.toEmail);
     if (!prospect) {
-      await deps.markSkipped(row.id, "Address is not in the Rob Referrals pool.");
+      await deps.markSkipped(row.id, "Address is not in the RCG pool.");
       result.skipped++;
       continue;
     }
@@ -691,9 +691,9 @@ function parseRobKit(source, markdown, from = "bundled") {
 }
 
 // src/rob-kits-data.ts
-var ROB_REFERRALS_KIT_MARKDOWN = `# Rob Referrals kit
+var ROB_REFERRALS_KIT_MARKDOWN = `# RCG kit
 
-For Fill on the Rob Referrals desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -780,7 +780,7 @@ Income claims or promises. Named bonus amounts. Posing as micro1 or as a hiring 
 `;
 var ROB_UGC_KIT_MARKDOWN = `# UGC kit
 
-For Fill on the Rob Referrals desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -891,7 +891,7 @@ async function loadRobKit(source, opts = {}) {
 var import_promises3 = require("fs/promises");
 
 // src/company-posts-data.ts
-var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (Rob Referrals)
+var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (RCG)
 
 Drafts for Rob Gregory's personal LinkedIn, written to the HSKRG LinkedIn narrative spec.
 These are held drafts only. They have not been posted or scheduled.

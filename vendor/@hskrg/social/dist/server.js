@@ -20,7 +20,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-UQX6E3SY.js";
+} from "./chunk-AXB5XTCV.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -28,7 +28,7 @@ import {
   imageOverlayFromMeta,
   isPublishAuthFailure,
   isTextImagePost
-} from "./chunk-MFTPCEII.js";
+} from "./chunk-FDCWADM5.js";
 import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
@@ -273,7 +273,11 @@ function businessRocketQueueSql() {
     (select coalesce(json_agg(i), '[]'::json) from (
       -- PLAT-631: token health too, so the slot panel counts only healthy accounts. Read through
       -- to_jsonb so a database without the health column still answers (health is then null).
-      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health
+      -- PLAT-653: workspace, Page id and linked Instagram too, so the panel judges the row with the
+      -- shared socialAccountUsable (Page pin, a Meta row's Instagram) exactly like Admin.
+      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health,
+             s.workspace_id, s.external_account_id,
+             s.meta ->> 'pageId' as page_id, s.meta ->> 'igUserId' as ig_user_id
       from social_integrations s
       where s.workspace_id = $1
     ) i) as connections`;
@@ -664,7 +668,12 @@ function createSocialStore(opts) {
       appScope: String(r.app_scope || ""),
       expiresAt: iso(r.expires_at),
       lastCheckedAt: iso(r.last_checked_at),
-      health: String(r.health || "ok")
+      health: String(r.health || "ok"),
+      /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+      connectedAt: (() => {
+        const m = r.meta && typeof r.meta === "object" ? r.meta : {};
+        return typeof m.connectedAt === "string" && m.connectedAt ? m.connectedAt : null;
+      })()
     };
   }
   function toPost(r) {
@@ -1023,7 +1032,8 @@ function createSocialStore(opts) {
           input.externalId,
           input.label,
           opts.encrypt(input.creds),
-          JSON.stringify(input.meta),
+          // PLAT-653: the connect stamp Admin's "connected at" reads (health checks never write it).
+          JSON.stringify(__spreadProps(__spreadValues({}, input.meta), { connectedAt: (/* @__PURE__ */ new Date()).toISOString() })),
           input.connectedBy,
           appKey,
           appScope,

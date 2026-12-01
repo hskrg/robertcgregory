@@ -1,6 +1,6 @@
 // src/rob-referrals.ts
 var ROB_REFERRALS_WORKSPACE = "rob-referrals";
-var ROB_REFERRALS_LABEL = "Rob Referrals";
+var ROB_REFERRALS_LABEL = "RCG";
 var ROB_REFERRALS_DISCLOSURE = "I'm an independent micro1/Mercor referral partner and may earn a referral bonus.";
 var ROB_REFERRALS_MAILBOX = "rob@robertcgregory.com";
 var ROB_REFERRALS_VOICE_NAME = "Rob-HSKRG";
@@ -240,7 +240,7 @@ function referralLink(opts) {
 }
 function weeklyCapBlock(opts) {
   const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === opts.network);
-  if (!rule) return "That channel is not on Rob Referrals.";
+  if (!rule) return "That channel is not on RCG.";
   const same = opts.existing.filter((p) => p.network === opts.network);
   if (same.length >= rule.weeklyCap) {
     return `${rule.label} is at its weekly cap of ${rule.weeklyCap}. Image and video count together.`;
@@ -296,7 +296,7 @@ ${input.body}`);
       return { ok: false, reason: "Singapore bulk mail needs ADV in the subject." };
     }
   } else if (country !== "US" && country !== "IE" && country !== "IN") {
-    return { ok: false, reason: "That country is outside the Rob Referrals send list." };
+    return { ok: false, reason: "That country is outside the RCG send list." };
   }
   if (input.warmupDay == null) {
     return { ok: false, reason: "Mailbox warmup has not started. SPF, DKIM, and DMARC are not confirmed." };
@@ -1352,9 +1352,9 @@ function parseRobKit(source, markdown, from = "bundled") {
 }
 
 // src/rob-kits-data.ts
-var ROB_REFERRALS_KIT_MARKDOWN = `# Rob Referrals kit
+var ROB_REFERRALS_KIT_MARKDOWN = `# RCG kit
 
-For Fill on the Rob Referrals desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is Referrals. This is Rob Gregory's personal referral content, not Business Rocket, Pavilion, or AuraFlux. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -1441,7 +1441,7 @@ Income claims or promises. Named bonus amounts. Posing as micro1 or as a hiring 
 `;
 var ROB_UGC_KIT_MARKDOWN = `# UGC kit
 
-For Fill on the Rob Referrals desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
+For Fill on the RCG desk when the content source is UGC. Same connected channels and same slots as Referrals. Only the content changes. Fill loads this kit and writes held drafts only. Approve is still a separate step.
 
 ## Purpose and audience
 
@@ -1531,7 +1531,7 @@ Income claims or "make $X a month." Named bonus amounts Rob would earn. The micr
 `;
 
 // src/company-posts-data.ts
-var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (Rob Referrals)
+var COMPANY_POSTS_MARKDOWN = `# Company LinkedIn Posts (RCG)
 
 Drafts for Rob Gregory's personal LinkedIn, written to the HSKRG LinkedIn narrative spec.
 These are held drafts only. They have not been posted or scheduled.

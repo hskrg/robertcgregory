@@ -1,6 +1,7 @@
-import { bd as StillFitMark, b1 as SocialPrePublishHold, b3 as SocialPreflightBrand, b6 as SocialPreflightNotify, a3 as PreflightCardSink, b9 as SocialPreflightStage, a_ as SocialGeneratorHooks, al as PreflightRecord, a9 as PreflightGate, aD as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, bn as VerifiablePost, bq as VerifyLookupCreds, br as VerifyMedia, bo as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, b7 as SocialPreflightPost, b4 as SocialPreflightFacts } from './verify-run-TTLxcwjb.js';
+import { bd as StillFitMark, b1 as SocialPrePublishHold, b3 as SocialPreflightBrand, b6 as SocialPreflightNotify, a3 as PreflightCardSink, b9 as SocialPreflightStage, a_ as SocialGeneratorHooks, al as PreflightRecord, a9 as PreflightGate, aD as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, bn as VerifiablePost, bq as VerifyLookupCreds, br as VerifyMedia, bo as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, b7 as SocialPreflightPost, b4 as SocialPreflightFacts } from './verify-run-DTfK5CHJ.js';
 import { S as StoredVideoShake } from './compositor-goVHHdoK.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
+import './account-usable-CgN3KZiX.js';
 import './types-M_n6LGBi.js';
 
 /**
@@ -199,6 +200,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         expiresAt: string | null;
         lastCheckedAt: string | null;
         health: string;
+        /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+        connectedAt: string | null;
     };
     dueFromRecord: (p: ReturnType<(r: Record<string, unknown>) => {
         id: string;
@@ -328,6 +331,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
             expiresAt: string | null;
             lastCheckedAt: string | null;
             health: string;
+            /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+            connectedAt: string | null;
         }[];
         pending: {
             id: string;
@@ -354,6 +359,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         expiresAt: string | null;
         lastCheckedAt: string | null;
         health: string;
+        /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+        connectedAt: string | null;
     }[]>;
     getSocialAccountSecret(workspaceId: string, channel: string): Promise<{
         account: {
@@ -373,6 +380,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
             expiresAt: string | null;
             lastCheckedAt: string | null;
             health: string;
+            /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+            connectedAt: string | null;
         };
         creds: unknown;
     } | null>;
