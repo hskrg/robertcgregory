@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { renderBlogMarkdown } from "@hskrg/blog-staff/render";
+import Link from "next/link";
+import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { formatPostDate, livePost } from "@/lib/blog/public";
+import { HUB_PAGES, postPillar } from "@/lib/site/pages";
 import { canonicalUrl } from "@/lib/staff/blog-syndication";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +37,8 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await livePost((await params).slug);
   if (!post) notFound();
   const url = canonicalUrl(post.slug);
+  const pillar = postPillar(post);
+  const hub = pillar === "ugc" ? HUB_PAGES.ugc : pillar === "ai-jobs" ? HUB_PAGES.aiJobs : HUB_PAGES.stack;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -61,10 +66,11 @@ export default async function BlogPostPage({ params }: Props) {
           ) : null}
           <div className="post-body" dangerouslySetInnerHTML={{ __html: renderBlogMarkdown(post.bodyMarkdown) }} />
         </article>
+        <p className="post-next">
+          More: <Link href={hub.path}>{hub.h1}</Link> · <Link href="/blog">All posts</Link>
+        </p>
       </main>
-      <footer className="site-footer">
-        <p>© {new Date().getFullYear()} Rob Gregory</p>
-      </footer>
+      <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </div>
   );
