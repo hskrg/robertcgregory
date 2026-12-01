@@ -6702,7 +6702,6 @@ function createDeskLogStore(opts) {
 // src/buffer/model.ts
 var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
 var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
-var RCG_META_MAPPED_ONLY = "Mapped on the RCG Buffer login. Still publishes natively through Meta, not Buffer.";
 var BUFFER_ACCOUNTS = [
   {
     owner: "businessrocket",
@@ -6734,12 +6733,12 @@ var BUFFER_ACCOUNTS = [
     login: "RCG Buffer",
     // RCG Buffer org (Free, 3 channels): TikTok @robertcgregory, Facebook "Rob Gregory", Instagram
     // @robertcgregory10. No LinkedIn on Buffer: RCG LinkedIn stays on its direct LinkedIn path.
-    // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
-    // Rob switches them (Decision needed on PLAT-612).
+    // PLAT-559 (Rob 12/1): RCG Facebook and Instagram publish through this login too, like TikTok.
+    // There is no direct Meta connection for RCG and no by-hand card while Buffer is connected.
     channels: [
       { workspaceId: "rob-referrals", channel: "tiktok", label: "RCG TikTok" },
-      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
-      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook" },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram" }
     ]
   }
 ];

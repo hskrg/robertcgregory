@@ -98,9 +98,10 @@ function isRobUgcAsset(asset) {
 }
 var ROB_REFERRAL_CHANNELS = [
   { key: "linkedin", label: "LinkedIn (personal)", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
-  // Kept for the weekly-cap data. Not shown on Accounts until Rob adds them.
-  { key: "facebook", label: "Facebook", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
-  { key: "instagram", label: "Instagram", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
+  // PLAT-559 (Rob 11/28): Facebook 3 image+text plus 1 video a week; Instagram 3 image+text plus
+  // 2 Reels. shortsCap is the video share inside the weekly total. Both send through RCG's Buffer.
+  { key: "facebook", label: "Facebook", weeklyCap: 4, shortsCap: 1, longCap: null, onAccounts: true },
+  { key: "instagram", label: "Instagram", weeklyCap: 5, shortsCap: 2, longCap: null, onAccounts: true },
   { key: "tiktok", label: "TikTok", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
   { key: "youtube", label: "YouTube (Rob Gregory)", weeklyCap: 4, shortsCap: 3, longCap: 1, onAccounts: true }
 ];
@@ -109,11 +110,19 @@ var ROB_REFERRAL_CONNECT = {
   tiktok: { via: "buffer", handle: "@robertcgregory" },
   youtube: { via: "native", handle: "Rob Gregory" },
   linkedin: { via: "native", handle: "Personal profile" },
-  // PLAT-465 (Rob 11/27): Facebook and Instagram join the desk through one Facebook Page and the
-  // Instagram professional account linked to it.
-  facebook: { via: "native", handle: "Facebook Page" },
-  instagram: { via: "native", handle: "Instagram (linked to the Page)" }
+  facebook: { via: "buffer", handle: "Rob Gregory (Page)" },
+  instagram: { via: "buffer", handle: "@robertcgregory10" }
 };
+var ROB_BUFFER_NETWORKS = ["tiktok", "facebook", "instagram"];
+function isRobBufferNetwork(network) {
+  return ROB_BUFFER_NETWORKS.includes(network);
+}
+var BUFFER_LABEL = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
+function robBufferConnectPrompt(network) {
+  const label = BUFFER_LABEL[network] || network;
+  const handle = ROB_REFERRAL_CONNECT[network]?.handle || "";
+  return `${label} is not linked on my RCG Buffer login yet. Connect ${handle ? `${handle} ` : ""}in Buffer (RCG login), then use Refresh RCG Buffer map. Nothing is posted by hand.`;
+}
 var ROB_META_ACCOUNT = "rob-referrals";
 var ROB_REFERRAL_ACCOUNT_ORDER = ["youtube", "linkedin", "facebook", "instagram", "tiktok"];
 function robReferralAccountRows(connect) {
@@ -125,7 +134,7 @@ function robReferralAccountRows(connect) {
     const via = live.via || base.via;
     const connected = Boolean(live.connected);
     const flagOn = Boolean(live.flagOn);
-    const fallbackNote = via === "buffer" ? connected ? "Sending through the RCG Buffer login." : "Not linked on the RCG Buffer login yet. RCG Buffer key not stored, or the @robertcgregory channel is not mapped." : live.note || (connected ? "Approved posts publish here at their scheduled time." : "Not connected. Posts stay drafts.");
+    const fallbackNote = via === "buffer" ? connected ? "Sending through the RCG Buffer login." : robBufferConnectPrompt(key) : live.note || (connected ? "Approved posts publish here at their scheduled time." : "Not connected. Posts stay drafts.");
     const pending = Array.isArray(live.pending) ? live.pending : void 0;
     return {
       key,
@@ -144,7 +153,8 @@ function robReferralAccountRows(connect) {
 var CHANNEL_KEYS = new Set(ROB_REFERRAL_CHANNELS.map((c) => c.key));
 var ROB_REFERRAL_FORMATS = {
   linkedin: ["image"],
-  facebook: ["image"],
+  // PLAT-559: Facebook takes an image post or a video (sent to Buffer as a Reel).
+  facebook: ["image", "short"],
   instagram: ["image", "short"],
   youtube: ["short", "long"],
   tiktok: ["short"]
@@ -156,9 +166,7 @@ function robFormatProblem(network, format) {
   if (format !== "image" && format !== "short" && format !== "long") return "Format is image, short, or long.";
   if (robFormatsFor(network).includes(format)) return null;
   if (network === "linkedin") return "LinkedIn posts here are a text + image post (feed). Set the format to Image.";
-  if (network === "facebook") {
-    return "Facebook posts here are images for now. Post the Reel on Instagram (it shares to feed) until Facebook Reels publishing is added.";
-  }
+  if (network === "facebook") return "Facebook posts here are an image or a video (Short).";
   if (network === "youtube") return "YouTube posts are Shorts or one long video.";
   if (network === "instagram") return "Instagram posts here are an image or a Reel (Short).";
   if (network === "tiktok") return "TikTok posts here are Shorts (one MP4 video).";
@@ -248,6 +256,12 @@ function weeklyCapBlock(opts) {
   if (opts.network === "youtube" && opts.format === "short") {
     const shorts = same.filter((p) => p.format === "short").length;
     if (shorts >= (rule.shortsCap ?? 0)) return "YouTube is at its 3 Shorts cap for the week.";
+  }
+  if ((opts.network === "facebook" || opts.network === "instagram") && opts.format === "short") {
+    const videos = same.filter((p) => p.format === "short").length;
+    if (videos >= (rule.shortsCap ?? 0)) {
+      return opts.network === "facebook" ? "Facebook already has its 1 video this week." : "Instagram is at its 2 Reels cap for the week.";
+    }
   }
   if (opts.network === "youtube" && opts.format === "long") {
     const longs = same.filter((p) => p.format === "long").length;
@@ -1734,6 +1748,9 @@ export {
   ROB_REFERRAL_CHANNELS,
   ROB_BUFFER_OWNER,
   ROB_REFERRAL_CONNECT,
+  ROB_BUFFER_NETWORKS,
+  isRobBufferNetwork,
+  robBufferConnectPrompt,
   ROB_META_ACCOUNT,
   ROB_REFERRAL_ACCOUNT_ORDER,
   robReferralAccountRows,

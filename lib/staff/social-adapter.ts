@@ -82,9 +82,10 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     accounts: () => call('/api/staff/social?view=accounts'),
     // PLAT-612: status only for RCG's own Buffer login. No saveBufferConnection: the key never passes here.
     bufferMap: () => call('/api/staff/social?view=buffer'),
+    // PLAT-559: Facebook and Instagram connect in Buffer (RCG login); no direct Meta sign-in.
     connectUrl: (channel) =>
-      channel === 'facebook' || channel === 'instagram'
-        ? 'https://platform.hskrg.com/api/staff/social-schedule/meta/connect?account=rob-referrals'
+      channel === 'facebook' || channel === 'instagram' || channel === 'tiktok'
+        ? 'https://publish.buffer.com'
         : `https://platform.hskrg.com/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`,
   }
 }

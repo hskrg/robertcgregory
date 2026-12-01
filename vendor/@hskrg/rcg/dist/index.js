@@ -17,6 +17,7 @@ import {
   POOL_TYPES,
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
+  ROB_BUFFER_NETWORKS,
   ROB_BUFFER_OWNER,
   ROB_GO_ORIGIN,
   ROB_KIT_FILE,
@@ -67,6 +68,7 @@ import {
   greetingFor,
   isPublicSourceUrl,
   isReady,
+  isRobBufferNetwork,
   isRobProgramId,
   isRobReferralChannel,
   isRobUgcAsset,
@@ -104,6 +106,7 @@ import {
   referralVideoQuietHours,
   renderProgramSequence,
   resolveSourceTag,
+  robBufferConnectPrompt,
   robFormatProblem,
   robFormatsFor,
   robProgram,
@@ -120,7 +123,7 @@ import {
   weeklyCapBlock,
   withReferralDisclosure,
   writeContact
-} from "./chunk-5H3XLQHS.js";
+} from "./chunk-IGFECCA3.js";
 
 // src/rob-schedule.ts
 var ET = "America/New_York";
@@ -209,6 +212,16 @@ function robCapState(opts) {
       pub = subPub;
       sch = subSch;
       label = opts.format === "short" ? "YouTube Shorts" : "YouTube long video";
+    }
+  }
+  if ((opts.network === "facebook" || opts.network === "instagram") && opts.format === "short" && rule.shortsCap != null) {
+    const subPub = published.filter((p) => p.format === "short").length;
+    const subSch = scheduled.filter((p) => p.format === "short").length;
+    if (rule.shortsCap - subPub < cap - pub) {
+      cap = rule.shortsCap;
+      pub = subPub;
+      sch = subSch;
+      label = opts.network === "facebook" ? "Facebook video" : "Instagram Reels";
     }
   }
   return {
@@ -1353,7 +1366,11 @@ var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
 var ROB_FILL_LANES = [
   { network: "linkedin", format: "image", weekdays: [1, 3, 5], time: "09:30" },
   { network: "facebook", format: "image", weekdays: [2, 4, 6], time: "10:00" },
+  // PLAT-559: Facebook 1 video and Instagram 2 Reels a week, on days the image lane does not use
+  // (PLAT-642 shared rule: one post per channel per New York day, any format).
+  { network: "facebook", format: "short", weekdays: [5], time: "17:00" },
   { network: "instagram", format: "image", weekdays: [2, 4, 6], time: "12:00" },
+  { network: "instagram", format: "short", weekdays: [1, 3], time: "17:00" },
   { network: "tiktok", format: "short", weekdays: [2, 4, 6], time: "18:00" },
   { network: "youtube", format: "short", weekdays: [1, 3, 5], time: "12:00" },
   { network: "youtube", format: "long", weekdays: [6], time: "11:00" }
@@ -1365,10 +1382,13 @@ function ymdAdd(ymd, days) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+function laneOf(p) {
+  if (p.network === "youtube") return p.format === "long" ? "long" : "main";
+  if (p.network === "facebook" || p.network === "instagram") return p.format === "image" ? "image" : "video";
+  return "main";
+}
 function sameLane(a, b) {
-  if (a.network !== b.network) return false;
-  if (a.network !== "youtube") return true;
-  return a.format === "long" === (b.format === "long");
+  return a.network === b.network && laneOf(a) === laneOf(b);
 }
 function weekLoad(posts, lane, weekOf, laneOnly) {
   const range = etWeekRange(weekOf);
@@ -1386,6 +1406,10 @@ function weekLoad(posts, lane, weekOf, laneOnly) {
 function laneCaps(lane) {
   const rule = ROB_REFERRAL_CHANNELS.find((c) => c.key === lane.network);
   const total = rule?.weeklyCap ?? 0;
+  if (lane.network === "facebook" || lane.network === "instagram") {
+    const video = rule?.shortsCap ?? 0;
+    return { total, lane: lane.format === "image" ? total - video : video };
+  }
   if (lane.network !== "youtube") return { total, lane: total };
   return { total, lane: (lane.format === "long" ? rule?.longCap : rule?.shortsCap) ?? total };
 }
@@ -1648,6 +1672,15 @@ function robFillMediaProblem(draft, media) {
   }
   return null;
 }
+function robFillMediaHowToPass(draft) {
+  const target = robConformTarget(draft.network, draft.format, "media");
+  const size = target ? `${target.width}x${target.height}` : "the channel size";
+  const label = draft.network === "facebook" ? "Facebook" : draft.network === "instagram" ? "Instagram" : draft.network;
+  if (draft.format === "image") {
+    return `Needs my image before Approve: I pick one from my gallery or upload my own ${size} JPG or PNG on this ${label} post (Edit), then run preflight again.`;
+  }
+  return `Needs my video before Approve: I upload my ${size} MP4 (9:16, under 60 seconds) on this ${label} post (Edit), then run preflight again.`;
+}
 async function completeRobFillMedia(drafts, maker, opts) {
   const tries = Math.max(1, Math.min(ROB_FILL_MEDIA_TRIES, Math.floor(opts?.tries ?? ROB_FILL_MEDIA_TRIES)));
   const ready = [];
@@ -1655,6 +1688,10 @@ async function completeRobFillMedia(drafts, maker, opts) {
   for (const draft of drafts) {
     const slot = { network: draft.network, format: draft.format, scheduledAt: draft.scheduledAt, date: draft.date };
     const lane = `${draft.date} ${draft.network} ${LANE_LABEL[draft.format] || draft.format}`;
+    if (!maker && opts?.keepWithoutMedia?.(draft)) {
+      ready.push({ ...draft, holdReason: `${draft.holdReason} ${robFillMediaHowToPass(draft)}`, media: { mediaUrls: [] } });
+      continue;
+    }
     if (!maker) {
       const missing = robFillMediaProblem(draft, null) || "Missing media";
       flagged.push({
@@ -1718,7 +1755,7 @@ import {
   YOUTUBE_TITLE_MAX,
   prePublishCheck
 } from "@hskrg/social";
-var ROB_NATIVE_NETWORKS = ["linkedin", "youtube", "facebook", "instagram"];
+var ROB_NATIVE_NETWORKS = ["linkedin", "youtube"];
 function isRobNativeNetwork(network) {
   return ROB_NATIVE_NETWORKS.includes(network);
 }
@@ -1746,6 +1783,9 @@ function robYoutubeTitle(row) {
   const first = captionTitleLine(row.caption).replace(/\s+/g, " ").trim();
   if (first.length <= YOUTUBE_TITLE_MAX) return first;
   return first.length <= YOUTUBE_PLATFORM_TITLE_MAX && !/[.!?…]\s+\S/u.test(first) ? first : "";
+}
+function isRobCheckedNetwork(network) {
+  return isRobNativeNetwork(network) || network === "facebook" || network === "instagram";
 }
 function robNativePost(row) {
   const network = row.network;
@@ -1795,7 +1835,7 @@ async function publishApprovedRobPost(row, deps) {
   }
   const creds = await deps.loadCreds(row.network);
   if (!creds) {
-    const label = { linkedin: "LinkedIn", youtube: "YouTube", facebook: "Facebook", instagram: "Instagram" }[row.network];
+    const label = { linkedin: "LinkedIn", youtube: "YouTube" }[row.network];
     return { handled: true, published: false, reason: `${label} is not connected. The post stays approved and waiting.` };
   }
   if (!await deps.claim(row.id)) return { handled: true, published: false, reason: "Another run already has this post." };
@@ -1846,6 +1886,7 @@ export {
   POOL_TYPES,
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
+  ROB_BUFFER_NETWORKS,
   ROB_BUFFER_OWNER,
   ROB_CONTENT_SOURCES,
   ROB_DESK_RETURN,
@@ -1941,6 +1982,8 @@ export {
   inspectRobMedia,
   isPublicSourceUrl,
   isReady,
+  isRobBufferNetwork,
+  isRobCheckedNetwork,
   isRobNativeNetwork,
   isRobProgramId,
   isRobReferralChannel,
@@ -1995,6 +2038,7 @@ export {
   resolveSourceTag,
   robAppCredentials,
   robAttachedMediaProblem,
+  robBufferConnectPrompt,
   robCallbackUri,
   robCapState,
   robCapWarning,
@@ -2009,6 +2053,7 @@ export {
   robFillBlockedInput,
   robFillCaption,
   robFillDeskInputs,
+  robFillMediaHowToPass,
   robFillMediaProblem,
   robFillObjectId,
   robFillWindowRows,

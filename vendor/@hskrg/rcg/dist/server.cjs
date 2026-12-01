@@ -150,9 +150,10 @@ var ROB_REFERRAL_ASSETS = {
 };
 var ROB_REFERRAL_CHANNELS = [
   { key: "linkedin", label: "LinkedIn (personal)", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
-  // Kept for the weekly-cap data. Not shown on Accounts until Rob adds them.
-  { key: "facebook", label: "Facebook", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
-  { key: "instagram", label: "Instagram", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
+  // PLAT-559 (Rob 11/28): Facebook 3 image+text plus 1 video a week; Instagram 3 image+text plus
+  // 2 Reels. shortsCap is the video share inside the weekly total. Both send through RCG's Buffer.
+  { key: "facebook", label: "Facebook", weeklyCap: 4, shortsCap: 1, longCap: null, onAccounts: true },
+  { key: "instagram", label: "Instagram", weeklyCap: 5, shortsCap: 2, longCap: null, onAccounts: true },
   { key: "tiktok", label: "TikTok", weeklyCap: 3, shortsCap: null, longCap: null, onAccounts: true },
   { key: "youtube", label: "YouTube (Rob Gregory)", weeklyCap: 4, shortsCap: 3, longCap: 1, onAccounts: true }
 ];

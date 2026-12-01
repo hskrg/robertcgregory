@@ -7,9 +7,11 @@
  * (staff_social_posts.title through rcg.social_posts); until that column exists it is stored as the
  * first caption line, as before.
  *
- * Nothing here publishes. Approve schedules LinkedIn, YouTube, Facebook and Instagram for the
- * platform cron's native publisher. TikTok goes to Buffer, whose key RCG Staff does not hold, so
- * TikTok approval stays on hskrg.com until that handoff moves (R6).
+ * Nothing here publishes. Approve schedules LinkedIn and YouTube for the platform cron's native
+ * publisher. PLAT-559 (Rob 12/1): Facebook and Instagram go through RCG's Buffer login: Approve
+ * schedules them and the platform cron hands them to Buffer (RCG Staff holds no Buffer key); the
+ * PLAT-636 poll stores the live link. No direct Meta path and no by-hand card. TikTok goes to
+ * Buffer too, but its approval stays on hskrg.com until that handoff moves (R6).
  */
 import {
   COMPANY_POSTS_MARKDOWN,
@@ -22,13 +24,15 @@ import {
   ROB_UGC_KIT_MARKDOWN,
   checkRobSchedule,
   completeRobFillMedia,
-  isRobNativeNetwork,
+  isRobBufferNetwork,
+  isRobCheckedNetwork,
   isRobReferralChannel,
   isRobUgcAsset,
   parseCompanyPosts,
   parseRobKit,
   parseRobMediaName,
   readImageCredit,
+  robBufferConnectPrompt,
   referralDraftCaption,
   referralLink,
   robAttachedMediaProblem,
@@ -54,10 +58,12 @@ import {
   type RobReferralFormat,
   type RobSocialPostRow,
 } from '@hskrg/rcg'
+import { FILL_SKIP_LEDGER_MAX, fillSkipLedgerChanged, fillSkipState, fillSlotKey, nextFillSkipLedger, parseFillSkipLedger, partitionFillSlots, type FillSkipEntry } from '@hskrg/social/ai'
 import { prePublishCheck, youtubeCaptionTitleProblem, youtubeTitleBlocked } from '@hskrg/social'
+import { rcgBufferLinkedNetworks } from './buffer'
 import { recordRcgDeskEvent } from './desk-log'
 import { rcgPreflight, rcgPreflightRefusal, type RcgPreflightFix } from './preflight'
-import type { Query } from './query'
+import { RCG_WORKSPACE, type Query, type Row } from './query'
 import {
   approveRobPost,
   cancelRobPost,
@@ -140,8 +146,8 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
   if (!isRobReferralChannel(network)) fail('Pick an RCG channel.')
   const formatProblem = robFormatProblem(network, format)
   if (formatProblem) fail(formatProblem)
-  if (network === 'tiktok' && existing?.externalId.startsWith('buffer:')) {
-    fail('Buffer already holds this TikTok post. Edit it on the hskrg.com Referrals desk until the Buffer handoff moves here.', 409)
+  if (isRobBufferNetwork(network) && existing?.externalId.startsWith('buffer:')) {
+    fail(`Buffer already holds this ${network === 'tiktok' ? 'TikTok' : network === 'facebook' ? 'Facebook' : 'Instagram'} post. Edit it on the hskrg.com Referrals desk, which takes it out of Buffer first, so there are never two copies.`, 409)
   }
 
   const link = String(input.link || '')
@@ -266,9 +272,16 @@ export async function approvePost(
     fail('TikTok goes out through Buffer. Approve TikTok on the hskrg.com Referrals desk until the Buffer handoff moves to RCG Staff.')
   }
   if (!note.trim()) fail('Add a review note before approving.')
+  // PLAT-559: Facebook and Instagram go out only through my RCG Buffer login. Unlinked: connect it
+  // in Buffer first. There is no by-hand fallback.
+  if (p.network === 'facebook' || p.network === 'instagram') {
+    const linked = await rcgBufferLinkedNetworks(q)
+    if (!linked.has(p.network)) fail(robBufferConnectPrompt(p.network), 409)
+    if (!p.mediaUrls[0]) fail(`Add my ${p.format === 'image' ? 'image' : 'video'} before approving (gallery or upload on Edit).`)
+  }
   // PLAT-650: the preflight code steps (title cut at a word boundary, LinkedIn Short to a feed post,
   // next open day) run first. A post they changed is not approved in the same click: Rob checks it.
-  if (isRobNativeNetwork(p.network)) {
+  if (isRobCheckedNetwork(p.network)) {
     const fixed = await repairRobDraft(q, actor, p)
     if (fixed.fix) fail(`Preflight fixed this post in code: ${fixed.changes.join('; ')}. Check it, then Approve again.`, 409)
   }
@@ -280,7 +293,7 @@ export async function approvePost(
     const titleProblem = rcgYoutubeTitleProblem(p)
     if (titleProblem) fail(`Held: ${titleProblem}`)
   }
-  if (isRobNativeNetwork(p.network)) {
+  if (isRobCheckedNetwork(p.network)) {
     const check = prePublishCheck(robNativePost(p), { stage: 'approve' })
     if (!check.ok) fail(check.reason)
   }
@@ -292,7 +305,7 @@ export async function approvePost(
   // refused with why it failed, why it can't pass automatically and what it takes to pass. RCG
   // Staff is owners only, so an owner may pass it with a written reason, logged as a post event.
   const preflightOverride = String(opts.preflightOverride || '').trim()
-  if (isRobNativeNetwork(p.network)) {
+  if (isRobCheckedNetwork(p.network)) {
     // PLAT-609: Approve may fix an oversize YouTube thumbnail (the hook saves the new cover).
     const { rcgPreflightHooks, setRobCaption } = await import('./preflight-hooks')
     // PLAT-618 P3b: the voice ladder rewrites we/our/us as I/my/me in code and saves the caption.
@@ -367,7 +380,7 @@ export async function runPostPreflight(q: Query, actor: string, id: string): Pro
   if (!post) fail('That post is not in the RCG queue.', 404)
   const p = post as RobSocialPostRow
   if (p.status !== 'held') fail('Only a draft runs preflight here. Approved posts were checked at Approve.')
-  if (!isRobNativeNetwork(p.network)) fail('TikTok goes out through Buffer; its preflight runs on the hskrg.com Referrals desk.')
+  if (!isRobCheckedNetwork(p.network)) fail('TikTok goes out through Buffer; its preflight runs on the hskrg.com Referrals desk.')
   const r = await repairRobDraft(q, actor, p)
   return { status: r.record.status, changes: r.changes }
 }
@@ -375,8 +388,8 @@ export async function runPostPreflight(q: Query, actor: string, id: string): Pro
 export async function cancelPost(q: Query, actor: string, id: string, note = ''): Promise<void> {
   const post = await getRobPost(q, id)
   if (!post) fail('That post is not in the RCG queue.')
-  if (post!.network === 'tiktok' && post!.externalId.startsWith('buffer:')) {
-    fail('Buffer holds this TikTok post. Cancel it on the hskrg.com Referrals desk until the Buffer handoff moves here.', 409)
+  if (isRobBufferNetwork(post!.network) && post!.externalId.startsWith('buffer:')) {
+    fail('Buffer holds this post. Cancel it on the hskrg.com Referrals desk, which takes it out of Buffer first.', 409)
   }
   if (!(await cancelRobPost(q, id))) fail('Only a scheduled, failed or draft post can be cancelled.')
   await recordPostEvent(q, id, 'cancelled', actor, note)
@@ -386,6 +399,24 @@ export async function cancelPost(q: Query, actor: string, id: string, note = '')
 function bundledKits(): Record<RobContentSource, RobKit> {
   return { referral: parseRobKit('referral', ROB_REFERRALS_KIT_MARKDOWN, 'bundled'), ugc: parseRobKit('ugc', ROB_UGC_KIT_MARKDOWN, 'bundled') }
 }
+
+/** PLAT-652 for RCG: the desk note that carries Fill's skip ledger (one per changed ledger). */
+export const RCG_FILL_LEDGER_REQUEST = 'RCG Fill skip ledger (PLAT-652 backoff)'
+
+/** The last saved Fill skip ledger, or [] (no note yet, or the view is not readable). */
+export async function loadRcgFillLedger(q: Query): Promise<FillSkipEntry[]> {
+  const r = await q(
+    `select meta from rcg.desk_events where workspace_id = $1 and action = 'note' and request = $2 order by at desc limit 1`,
+    [RCG_WORKSPACE, RCG_FILL_LEDGER_REQUEST],
+  ).catch(() => ({ rows: [] as Row[] }))
+  const meta = (r.rows[0]?.meta ?? {}) as { fillSkipLedger?: unknown }
+  return parseFillSkipLedger(meta.fillSkipLedger)
+}
+
+type FillSlotRef = { network: string; format: string; date: string }
+export const rcgFillSlotKey = (s: FillSlotRef) => fillSlotKey({ dayKey: s.date, channels: [s.network], kind: s.format })
+/** What a media skip depends on: the connected channels (a maker or a new link retries at once). */
+export const rcgFillSlotState = (connected: ReadonlySet<string>) => (s: FillSlotRef) => fillSkipState(s.network, s.format, [...connected].sort(), 'no-media-maker')
 
 /** Fill writes HELD drafts into open slots on the connected channels. It never approves or publishes. */
 export async function fillDrafts(
@@ -406,13 +437,17 @@ export async function fillDrafts(
   if (mode === 'mix' && !(Number.isFinite(ugcPercent) && ugcPercent >= 0 && ugcPercent <= 100)) fail('Mix needs a UGC share from 0 to 100 percent.')
   const weeks = opts.weeks == null ? ROB_FILL_DEFAULT_WEEKS : Number(opts.weeks)
   if (!Number.isInteger(weeks) || weeks < 1 || weeks > 4) fail('Fill 1 to 4 weeks.')
-  const connected = await connectedNetworks(q)
-  // TikTok rides Buffer, whose connection RCG Staff cannot read, so RCG Fill leaves TikTok slots to
-  // hskrg.com until the Buffer handoff moves here (R6).
+  // PLAT-559: Facebook and Instagram count only when linked on my RCG Buffer login. An unlinked one
+  // is named with "connect in Buffer"; it is never planned as a by-hand post.
+  const buffer = await rcgBufferLinkedNetworks(q)
+  const connected = await connectedNetworks(q, { buffer })
+  if ((opts.channel === 'facebook' || opts.channel === 'instagram') && !buffer.has(opts.channel)) fail(robBufferConnectPrompt(opts.channel), 409)
+  const unlinked = (['facebook', 'instagram'] as const).filter((n) => !buffer.has(n) && (!opts.channel || n === opts.channel))
+  // TikTok rides Buffer too, but RCG Fill leaves TikTok slots to hskrg.com until that handoff moves here (R6).
   const networks = ['linkedin', 'facebook', 'instagram', 'youtube'].filter((n) => connected.has(n))
     .filter((n) => !opts.channel || n === opts.channel)
   if (!networks.length) {
-    const reason = 'No channel is connected on Accounts yet, so Fill has no slots. Nothing was written.'
+    const reason = ['No channel is connected on Accounts yet, so Fill has no slots. Nothing was written.', ...unlinked.map(robBufferConnectPrompt)].join(' ')
     await recordRcgDeskEvent(q, robFillBlockedInput({ actor, mode: mode!, reason }))
     fail(reason)
   }
@@ -426,12 +461,37 @@ export async function fillDrafts(
     kits: bundledKits(),
     companyPosts: parseCompanyPosts(COMPANY_POSTS_MARKDOWN),
   })
-  // PLAT-631: no draft without its media. Each slot gets up to 3 media tries; one still missing
-  // its image, video or Rob's voice is flagged by name (desk log + the Fill message), not written.
-  // RCG has no media maker yet, so every slot is flagged until one is wired.
-  const media = await completeRobFillMedia(planned.drafts, null)
+  // PLAT-631: no draft without its media. RCG has no media maker yet (PLAT-631 option C), so a
+  // LinkedIn or YouTube slot is flagged by name, not written. PLAT-559: a Facebook or Instagram
+  // draft is written and stays in review with my first-person how-to-pass (my gallery or upload).
+  // PLAT-652: a slot flagged before is not tried (or logged) again until its state changes or a
+  // day passes, so repeated Fill clicks never re-skip the same slots.
+  const now = Date.now()
+  const prevLedger = await loadRcgFillLedger(q)
+  const stateOf = rcgFillSlotState(connected)
+  const part = partitionFillSlots(planned.drafts, prevLedger, { now, keyOf: rcgFillSlotKey, stateOf })
+  const media = await completeRobFillMedia(part.fresh, null, { keepWithoutMedia: (d) => d.network === 'facebook' || d.network === 'instagram' })
   const drafts = media.ready
   const skipped = [...planned.skipped, ...media.flagged]
+  const nextLedger = nextFillSkipLedger(prevLedger, {
+    now,
+    attempted: part.fresh.map(rcgFillSlotKey),
+    skips: media.flagged.map((f) => ({ k: rcgFillSlotKey(f.slot), c: 'no_video_maker' as const, s: stateOf(f.slot), a: now, d: f.reason.slice(0, 80) })),
+    openKeys: new Set(planned.drafts.map(rcgFillSlotKey)),
+  })
+  if (fillSkipLedgerChanged(prevLedger, nextLedger)) {
+    await recordRcgDeskEvent(q, {
+      desk: 'referrals',
+      action: 'note',
+      outcome: 'info',
+      brand: 'RCG',
+      workspaceId: RCG_WORKSPACE,
+      objectId: 'rcg-fill-ledger',
+      actor,
+      request: RCG_FILL_LEDGER_REQUEST,
+      meta: { fillSkipLedger: nextLedger.slice(0, FILL_SKIP_LEDGER_MAX) },
+    })
+  }
   let written = 0
   for (const d of drafts) {
     const row = await insertRobDraft(q, actor, {
@@ -450,16 +510,17 @@ export async function fillDrafts(
     if (row) {
       written++
       // PLAT-650: the preflight code steps run on each new draft (no generator; nothing is approved).
-      const saved = isRobNativeNetwork(d.network) ? await getRobPost(q, row.id) : null
+      const saved = isRobCheckedNetwork(d.network) ? await getRobPost(q, row.id) : null
       if (saved) await repairRobDraft(q, actor, saved).catch(() => undefined)
     }
   }
   for (const input of robFillDeskInputs({ actor, mode: mode!, networks, drafted: drafts, skipped })) await recordRcgDeskEvent(q, input)
-  const warnings = [...new Set(drafts.map((d) => d.capWarning).filter(Boolean))]
+  const warnings = [...new Set([...drafts.map((d) => d.capWarning).filter(Boolean), ...unlinked.map(robBufferConnectPrompt)])]
+  const waiting = part.waiting.map(({ slot }) => `${slot.date} ${slot.network} ${slot.format}: still missing media (flagged on an earlier Fill; tried again when a channel or maker changes, or after a day).`)
   return {
     drafted: written,
-    skipped: skipped.length,
-    flagged: media.flagged.map((f) => f.reason),
+    skipped: skipped.length + waiting.length,
+    flagged: [...media.flagged.map((f) => f.reason), ...waiting],
     skippedSlots: skipped.map((s) => ({ network: s.slot.network, format: s.slot.format, scheduledAt: s.slot.scheduledAt, reason: s.reason })),
     ...(warnings.length ? { warning: warnings.join('\n') } : {}),
   }

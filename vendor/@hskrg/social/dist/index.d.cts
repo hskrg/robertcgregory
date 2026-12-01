@@ -1867,10 +1867,23 @@ type BufferCreateInput = {
             url: string;
         };
     };
-    /** Buffer PostTypeGoogleBusiness: event | offer | whats_new */
+    /**
+     * Buffer PostTypeGoogleBusiness: event | offer | whats_new. PLAT-559: Instagram needs its type and
+     * shouldShareToFeed (a Reel also shows on the grid); Facebook needs its type and annotations.
+     */
     metadata?: {
         google: {
             type: 'whats_new';
+        };
+    } | {
+        instagram: {
+            type: 'post' | 'reel';
+            shouldShareToFeed: true;
+        };
+    } | {
+        facebook: {
+            type: 'post' | 'reel';
+            annotations: [];
         };
     };
 };

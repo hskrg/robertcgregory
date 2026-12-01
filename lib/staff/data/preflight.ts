@@ -291,6 +291,39 @@ export const rcgVoiceCheck: PreflightCheck<{ post: SocialPreflightPost }> = {
   ],
 }
 
+/**
+ * PLAT-559: an RCG Facebook or Instagram post needs its media before Approve: an image for an
+ * image+text post, a video for a Short / Reel. RCG has no image maker or renderer (PLAT-631 option
+ * C), so the media comes from my gallery or my upload; the how-to-pass says so in first person.
+ */
+export const rcgMediaAttachedCheck: PreflightCheck<{ post: SocialPreflightPost }> = {
+  id: 'rcg.media-attached',
+  version: 1,
+  title: 'Media attached (Facebook and Instagram)',
+  appliesTo: { kinds: ['post-text', 'image', 'video'] },
+  run: ({ post }) => {
+    if (post.channel !== 'facebook' && post.channel !== 'instagram') return { pass: true, reason: 'Not a Facebook or Instagram post.' }
+    const video = post.format !== 'feed'
+    const has = video ? Boolean(post.videoUrl) : (post.imageUrls || []).some(Boolean)
+    if (has) return { pass: true, reason: video ? 'The video is attached.' : 'The image is attached.' }
+    return {
+      pass: false,
+      measured: 'none',
+      limit: video ? '1 video' : '1 image',
+      reason: `This ${post.channel === 'facebook' ? 'Facebook' : 'Instagram'} post has no ${video ? 'video' : 'image'} yet.`,
+      blocker: 'missing-asset',
+    }
+  },
+  howToPass: 'I attach my image (from my gallery or my own upload, at the channel size) or my video (9:16 MP4) on Edit, then run preflight again.',
+  manualFix: 'I pick an image from my gallery or upload my own on Edit (Instagram 1080x1350, Facebook 1080x1080; a Reel or video is a 1080x1920 MP4), then run preflight again.',
+  // Every step needs a person: RCG has no image maker, so each records missing-asset (never a by-hand post).
+  ladder: [
+    { label: 'Pick my image from the RCG gallery', directives: [{ kind: 'image', set: { source: 'gallery' } }], blocker: 'missing-asset' },
+    { label: 'Use my own upload at the channel size', directives: [{ kind: 'image', set: { source: 'upload' } }], blocker: 'missing-asset' },
+    { label: 'Use my video (9:16 MP4) for a Short or Reel', directives: [{ kind: 'image', set: { source: 'video-upload' } }], blocker: 'missing-asset' },
+  ],
+}
+
 type VoiceInput = { post: SocialPreflightPost }
 
 /**
@@ -309,6 +342,8 @@ export async function applyRcgVoiceDirectives(input: VoiceInput, directives: rea
       const kept = dropSentences(post.caption, plural)
       if (kept.trim()) post = { ...post, caption: kept, title: post.title && plural(post.title) ? dropSentences(post.title, plural) || post.title : post.title }
       else unsupported.push({ directive: d, reason: 'Dropping those sentences would leave no caption, so Rob rewrites it.', blocker: 'source-material' })
+    } else if (d.kind === 'image') {
+      unsupported.push({ directive: d, reason: 'RCG has no image maker or renderer; I pick my image from the gallery or upload my own.', blocker: 'missing-asset' })
     } else {
       unsupported.push({ directive: d, reason: 'RCG has no writer for a targeted rewrite; Rob edits the caption.', blocker: 'missing-generator-option' })
     }
@@ -321,7 +356,7 @@ export async function withRcgVoice(
   post: SocialPreflightPost,
   opts: { saveCaption?: (caption: string, before: string) => Promise<boolean>; caption?: string } = {},
 ): Promise<PreflightRecord> {
-  const registry = createPreflightRegistry([rcgVoiceCheck])
+  const registry = createPreflightRegistry([rcgVoiceCheck, rcgMediaAttachedCheck])
   const target = { kind: record.target.kind, channel: record.target.channel }
   const run = await runPreflight(registry, { post }, target)
   if (run.pass) return { ...record, checks: [...record.checks, ...run.checks] }
