@@ -1,28 +1,33 @@
 import {
   PREFLIGHT_OVERRIDE_REASON_MIN,
+  SOCIAL_UNVERIFIED_CODE,
   announcePreflightOverride,
   applyRollback,
   buildConnectionDirectory,
   buildDeskEvent,
   deskDailyCounts,
   deskLogSchemaSql,
+  flagUnverifiedPublish,
   isPublishAuthFailure,
   nextOpenDailySlots,
   openDeskDiscrepancies,
   overridePreflight,
   planFalsePublishedRollback,
+  platformPostProof,
   prePublishCheck,
   preflightSocialPost,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf,
   withPublishLog
-} from "./chunk-NNRTTWAP.js";
+} from "./chunk-UUNRJYYX.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
 import {
   OVERLAY_PNG_KEY,
+  STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE,
   imageOverlayFromMeta,
   isTextImagePost,
   readPngText,
@@ -38,6 +43,7 @@ import {
   applyGeoHashtagsToCaption,
   approveCreativeProblems,
   brandNameForGeoPolicy,
+  socialChannelOf,
   stripGbpHashtags,
   youtubeSeoFromAiMeta
 } from "./chunk-QVIPWDTG.js";
@@ -447,6 +453,31 @@ async function measureShake(url, probes) {
     return null;
   }
 }
+async function gatherInstagramFraming(post, probes = {}) {
+  var _a;
+  const image = String(((_a = post.imageUrls) == null ? void 0 : _a[0]) || "").trim();
+  if (!image || !isTextImagePost(post)) return void 0;
+  if ((socialChannelOf(post.channel) || String(post.channel || "").toLowerCase()) !== "instagram") return void 0;
+  const meta = post.aiMeta || {};
+  let mark = null;
+  if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
+  else if (probes.network !== false && /^https:\/\//i.test(image)) {
+    const h = await head(image, probes.fetchImpl || fetch);
+    if (!h.body && !imageFramedFromMeta(meta, image)) return null;
+    mark = h.body ? readStillFit(h.body) : null;
+  }
+  return instagramFramingProblem(meta, image, mark);
+}
+function instagramFramingProblem(meta, image, mark) {
+  if (imageFramedFromMeta(meta, image)) return "";
+  if (mark) return mark.screenshot && mark.fit === "cover" ? `Instagram: ${STILL_CROPPED_MESSAGE}` : "";
+  if (meta.screenshot === true || meta.imageSource === "site") return `Instagram: ${STILL_UNVERIFIED_MESSAGE}`;
+  return "";
+}
+function imageFramedFromMeta(meta, image) {
+  const rec = meta.imageFit;
+  return Boolean((rec == null ? void 0 : rec.url) && rec.url === image);
+}
 async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
   var _a, _b;
   const facts = {};
@@ -478,6 +509,8 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
     }
     facts.stillProblem = stillFramingProblem({ aiMeta: meta, imageUrl: image, mark }) || "";
   }
+  const igFraming = await gatherInstagramFraming(post, __spreadProps(__spreadValues({}, probes), { fetchImpl }));
+  if (igFraming !== void 0) facts.instagramFraming = igFraming;
   const thumb = typeof meta.thumbnailUrl === "string" ? meta.thumbnailUrl : "";
   if (network && (video || ((_b = post.imageUrls) == null ? void 0 : _b.length))) {
     try {
@@ -734,6 +767,36 @@ function createSocialStore(opts) {
     } catch (e) {
     }
     return true;
+  }
+  async function markUnverified(id, message) {
+    const res = await q(`select ${postCols} from ${posts} where id = $1`, [id]);
+    const row = res.rows[0];
+    if (!row) return;
+    const p = toPost(row);
+    let record = null;
+    try {
+      const out = await flagUnverifiedPublish({ post: preflightPostOf(p), reason: message, notify: notifyFor(p.workspaceId, id) });
+      record = out.record;
+    } catch (err) {
+      console.error("[social] unverified flag failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
+    const meta = {
+      verify: { state: "no_link", at: (/* @__PURE__ */ new Date()).toISOString(), note: message.slice(0, 300) },
+      publishProof: { ok: false, reason: message.slice(0, 300) }
+    };
+    if (record) meta.preflight = record;
+    await q(
+      `update ${posts} set status = 'failed', error_code = $2, last_error = $3,
+         ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $4::jsonb, updated_at = now()
+       where id = $1 and status <> 'published'`,
+      [id, SOCIAL_UNVERIFIED_CODE, message.slice(0, 1e3), JSON.stringify(meta)]
+    );
+    if (opts.onPublishFailed) {
+      try {
+        await opts.onPublishFailed({ workspaceId: p.workspaceId, id, message, code: SOCIAL_UNVERIFIED_CODE, channel: p.channel });
+      } catch (e) {
+      }
+    }
   }
   const pf = opts.preflight === false ? null : opts.preflight || {};
   const cardSink = pf ? pf.cardSink === void 0 ? createPreflightCardFiler() : pf.cardSink : null;
@@ -1587,6 +1650,11 @@ function createSocialStore(opts) {
     },
     async markSocialPostPublished(id, result) {
       var _a2;
+      const proof = platformPostProof(result);
+      if (!proof.ok) {
+        await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
+        return;
+      }
       await q(
         `update ${posts} set status = 'published', external_id = $2, external_url = $3,
            published_visibility = $4, error_code = '', last_error = '', published_at = now(), updated_at = now()
@@ -1606,6 +1674,10 @@ function createSocialStore(opts) {
       var _a2, _b, _c, _d;
       if (failure.hold) {
         await holdForFix(id, failure.hold);
+        return;
+      }
+      if (failure.unverified) {
+        await markUnverified(id, failure.message);
         return;
       }
       const found = await q(`select workspace_id, channel from ${posts} where id = $1`, [id]);
@@ -2170,7 +2242,9 @@ export {
   deskPostToVerifiable,
   deskSelectList,
   deskSnapshotSql,
+  gatherInstagramFraming,
   gatherSocialPreflightFacts,
+  instagramFramingProblem,
   sameNameDeskColumns,
   socialClaimLockKey,
   socialPreflightAction,

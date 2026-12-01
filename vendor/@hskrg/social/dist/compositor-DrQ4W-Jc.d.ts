@@ -1,4 +1,4 @@
-import { K as SocialVideoTransition, N as SocialVideoCameraMotion } from './types-DxJiau3Y.cjs';
+import { K as SocialVideoTransition, N as SocialVideoCameraMotion } from './types-BJYExuh1.js';
 
 /**
  * PLAT-545: shake limit and wording, shared by the render-time measure (video/shake.ts), the
