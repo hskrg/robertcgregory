@@ -24,7 +24,8 @@ export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; 
   // Blog is live since PLAT-551 (its own route, /api/staff/blog); this entry covers the stub.
   blog: { label: 'Blog', step: 'R6', reads: false },
   analytics: { label: 'Analytics', step: 'H2', reads: false },
-  community: { label: 'By hand', step: 'R10', reads: false },
+  // By hand is live since PLAT-539 (its own route, /api/staff/community); this entry covers the stub.
+  community: { label: 'By hand', step: 'R10', reads: true },
   // Roles is live since PLAT-576 (its own routes under /api/staff/roles); this entry covers the stub.
   roles: { label: 'Roles', step: 'R11', reads: true },
 }
