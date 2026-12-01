@@ -684,6 +684,7 @@ declare function runSocialAllowlistCheck(input: {
     state: SocialAllowlistState;
     expected: string[];
     actual: string;
+    aliasOf?: string;
     alerted: boolean;
 }>>;
 /**
