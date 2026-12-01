@@ -158,30 +158,43 @@ __export(src_exports, {
   BLOG_PILLARS: () => BLOG_PILLARS,
   BLOG_POSTING_HOUR: () => BLOG_POSTING_HOUR,
   BLOG_POSTING_MINUTE: () => BLOG_POSTING_MINUTE,
+  BLOG_POSTING_TIME_ZONE: () => BLOG_POSTING_TIME_ZONE,
   BLOG_POSTING_WEEKDAY: () => BLOG_POSTING_WEEKDAY,
   BlogCadenceSlotPicker: () => BlogCadenceSlotPicker,
+  BlogPreflightBadge: () => BlogPreflightBadge,
+  BlogPreflightPanel: () => BlogPreflightPanel,
   BlogStaff: () => BlogStaff,
   applyBlogScheduleIntent: () => applyBlogScheduleIntent,
   blogContentPublishProblems: () => blogContentPublishProblems,
   blogDraftIsPublishReady: () => blogDraftIsPublishReady,
   blogEditorChecks: () => blogEditorChecks,
   blogFillOccupancy: () => blogFillOccupancy,
+  blogNotReadyMessage: () => blogNotReadyMessage,
   blogPreviewHasImage: () => blogPreviewHasImage,
   blogPreviewHtml: () => blogPreviewHtml,
   blogPublishProblems: () => blogPublishProblems,
+  blogPublishReadiness: () => blogPublishReadiness,
   blogReviewFacts: () => blogReviewFacts,
+  blogRuleInputWithStored: () => blogRuleInputWithStored,
+  blogSlotInstant: () => blogSlotInstant,
+  blogSlotIso: () => blogSlotIso,
   blogWeekKey: () => blogWeekKey,
   dayKeyFromLocal: () => dayKeyFromLocal,
+  ensureBlogInternalLinkFloor: () => ensureBlogInternalLinkFloor,
+  formatBlogSlotWhen: () => formatBlogSlotWhen,
   isBlogScheduled: () => isBlogScheduled,
   listBlogCadenceSlots: () => listBlogCadenceSlots,
   nextBlogCadenceSlot: () => nextBlogCadenceSlot,
+  nextOpenBlogSlot: () => nextOpenBlogSlot,
+  normalizeBlogSlotIso: () => normalizeBlogSlotIso,
   occupiedBlogWeekKeys: () => occupiedBlogWeekKeys,
   openBlogCadenceSlots: () => openBlogCadenceSlots,
   pickBlogCadenceSlot: () => pickBlogCadenceSlot,
   plainBlogCopy: () => plainBlogCopy,
   slugifyBlogTitle: () => slugifyBlogTitle,
   snapToBlogCadenceSlot: () => snapToBlogCadenceSlot,
-  toLocalInput: () => toLocalInput
+  toLocalInput: () => toLocalInput,
+  uniqueBlogSlug: () => uniqueBlogSlug
 });
 module.exports = __toCommonJS(src_exports);
 
@@ -840,6 +853,11 @@ var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.key_events": def("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_sessions": def("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_key_events": def("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
   "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
@@ -1579,7 +1597,37 @@ function blogEditorChecks(post) {
   const titleOk = Boolean(title) && title.length <= 60 && !BANNED_TITLE.test(title) && !ALTERNATIVE_TITLE.test(title) && phraseInTitle && blogTitlePromisesBenefit(title);
   const titleDetail = !title ? "Add a title that contains the primary search phrase and promises a clear benefit." : title.length > 60 ? "Keep the title to 60 characters so search results do not cut it off." : BANNED_TITLE.test(title) ? "Do not start with Why choose, Best, Top, or Is." : ALTERNATIVE_TITLE.test(title) ? "State the benefit. Do not use a formulaic Alternative title." : !query ? "Add the primary search phrase first. The title must contain it." : !phraseInTitle ? `Title must contain the primary search phrase "${query}".` : !blogTitlePromisesBenefit(title) ? "Title must promise a clear, action-oriented benefit. Lead with the outcome or a verb like Simplify, Build, or Migrate." : "Title contains the search phrase and promises a clear benefit.";
   const startsWithH1 = /^#(?!#)[ \t]+\S/.test(body3.trimStart());
-  return [
+  const facts = {
+    title: {
+      actual: title ? `"${title}" (${title.length} characters)` : "no title",
+      required: `60 characters or fewer, contains the search phrase${query ? ` "${query}"` : ""}, and promises a benefit`
+    },
+    h1: { actual: startsWithH1 ? "the body starts with an # H1" : "no H1 in the body", required: "no H1 in the body" },
+    pillar: { actual: post.pillar || "none", required: "exactly one content pillar" },
+    table: { actual: hasTable ? "one table" : "no table", required: "one markdown comparison table" },
+    citations: { actual: `${cited} external sources`, required: "2 to 3 external sources" },
+    phrase: {
+      actual: !query ? "no search phrase" : phraseTooLong ? `a ${query.length}-character phrase` : phrasePlacement.missing.length ? `missing from ${phrasePlacement.missing.join(", ")}` : "in the title, snippet, and opening",
+      required: "a phrase of 60 characters or fewer in the title, the search snippet, and the opening"
+    },
+    secondary: { actual: `${secondaryHits.length} secondary keywords used`, required: "at least 2 used in the post" },
+    internal: { actual: `${internal} internal links`, required: `${BLOG_INTERNAL_LINKS_MIN} to ${internalMax} internal links` },
+    snippet: { actual: `${snippet.length} characters`, required: "120 to 155 characters" },
+    opening: { actual: `${openingWords} words`, required: "1 to 150 words before the first H2" },
+    headings: { actual: `${h2Count} H2 headings`, required: "at least 5 H2 headings" },
+    faq: { actual: `${faqCount} questions`, required: "4 to 5 questions" },
+    length: { actual: `${bodyWords} words`, required: "1200 to 2500 words" },
+    cta: { actual: cta ? `"${cta}"` : "no call to action link", required: "one direct call to action link at the end" },
+    picture: {
+      actual: `${hasFeatured ? "a header image" : "no header image"} and ${inlineImages} inline pictures`,
+      required: "a header image and at least 2 inline pictures"
+    },
+    dashes: {
+      actual: DASH.test([title, snippet, body3].join("\n")) ? "em or en dashes" : "no em or en dashes",
+      required: "no em or en dashes"
+    }
+  };
+  const rows = [
     { id: "title", label: "Title", detail: titleDetail, ok: titleOk },
     {
       id: "h1",
@@ -1674,6 +1722,7 @@ function blogEditorChecks(post) {
       ok: !DASH.test([title, snippet, body3].join("\n"))
     }
   ];
+  return rows.map((row) => __spreadValues(__spreadValues({}, row), facts[row.id]));
 }
 function blogPublishProblems(post) {
   return blogEditorChecks(post).filter((check) => !check.ok).map((check) => check.detail);
@@ -1683,6 +1732,236 @@ function blogContentPublishProblems(post) {
 }
 function blogDraftIsPublishReady(post) {
   return blogPublishProblems(post).length === 0;
+}
+function blogPublishReadiness(post) {
+  const failing = blogEditorChecks(post).filter((check) => !check.ok).map((check) => ({
+    id: check.id,
+    label: check.label.startsWith("Opening") ? "Opening" : check.label,
+    actual: check.actual || "",
+    required: check.required || "",
+    detail: check.detail
+  }));
+  return { ready: failing.length === 0, failing };
+}
+function blogNotReadyMessage(failing) {
+  if (!failing.length) return "";
+  const rows = failing.map((gap) => `${gap.label}: has ${gap.actual}, needs ${gap.required}.`);
+  return `This post is not ready to publish. ${rows.join(" ")}`;
+}
+function blogRuleInputWithStored(sent, stored) {
+  if (!stored) return sent;
+  const out = __spreadValues({}, sent);
+  for (const key2 of ["featuredImage", "secondaryKeywords", "seoDescription", "targetQuery", "pillar"]) {
+    const value = out[key2];
+    if ((value === void 0 || value === null || value === "") && stored[key2]) out[key2] = stored[key2];
+  }
+  return out;
+}
+function linkLabelFor(url) {
+  try {
+    const path2 = normalizeBlogPath(url.startsWith("/") ? url : new URL(url).pathname);
+    const slug = path2.split("/").filter(Boolean).pop() || "";
+    return slug.replace(/[-_]+/g, " ").trim() || "our homepage";
+  } catch (e) {
+    return "this page";
+  }
+}
+function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
+  const check = () => blogEditorChecks(post).find((row) => row.id === "internal");
+  const first = check();
+  if (!first || first.ok) return { bodyMarkdown: post.bodyMarkdown, added: [] };
+  const hosts = /* @__PURE__ */ new Set([...OWN_HOSTS, ...(post.siteHosts || []).map((host) => host.replace(/^www\./, "").toLowerCase())]);
+  for (const url of post.offerUrls || []) {
+    const host = hostOf(url);
+    if (host) hosts.add(host);
+  }
+  const linkCtx = { siteHosts: [...hosts], offerUrls: post.offerUrls };
+  const body3 = post.bodyMarkdown;
+  const hrefs = [...body3.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+  const linked = new Set(
+    hrefs.map((href) => internalPath(href, hosts)).filter((p2) => Boolean(p2)).map(normalizeBlogPath)
+  );
+  const ctaRaw = hrefs.length ? internalPath(hrefs[hrefs.length - 1], hosts) : null;
+  const ctaPath = ctaRaw ? normalizeBlogPath(ctaRaw) : null;
+  const have = Number.parseInt(first.actual || "0", 10) || 0;
+  const words2 = body3.trim() ? body3.trim().split(/\s+/).length : 0;
+  const need = Math.min(BLOG_INTERNAL_LINKS_MIN, blogInternalLinksMax(words2)) - have;
+  if (need <= 0) return { bodyMarkdown: body3, added: [] };
+  const seen = /* @__PURE__ */ new Set();
+  const pool = [...post.offerUrls || [], ...candidateUrls].filter((url) => {
+    const path2 = internalPath(url, hosts);
+    if (!path2) return false;
+    const norm = normalizeBlogPath(path2);
+    if (norm === "/" || norm === ctaPath || linked.has(norm) || seen.has(norm)) return false;
+    if (!isBlogInternalTarget(url, linkCtx)) return false;
+    seen.add(norm);
+    return true;
+  });
+  const toAdd = pool.slice(0, need);
+  if (!toAdd.length) return { bodyMarkdown: body3, added: [] };
+  const lines = body3.replace(/\r\n/g, "\n").split("\n");
+  const h2 = lines.map((line, i) => /^##(?!#)[ \t]+\S/.test(line) ? i : -1).filter((i) => i >= 0);
+  const faqAt = lines.findIndex((line) => /^##\s+Frequently asked questions\s*$/i.test(line));
+  const sections = h2.filter((i) => faqAt === -1 || i < faqAt);
+  let lastLinkLine = lines.length;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/\]\([^)\s]+\)/.test(lines[i].replace(/!\[[^\]]*\]\([^)\s]+\)/g, ""))) {
+      lastLinkLine = i;
+      break;
+    }
+  }
+  const inserts = [];
+  toAdd.forEach((url, n) => {
+    const text10 = `See our [${linkLabelFor(url)}](${url}) for the next step on this site.`;
+    if (sections.length) {
+      const start = sections[n % sections.length];
+      const next2 = h2.find((i) => i > start);
+      inserts.push({ at: next2 === void 0 ? lastLinkLine : next2, text: text10 });
+    } else {
+      inserts.push({ at: 0, text: text10 });
+    }
+  });
+  inserts.sort((a, b) => b.at - a.at);
+  for (const ins of inserts) lines.splice(ins.at, 0, "", ins.text, "");
+  return { bodyMarkdown: lines.join("\n"), added: toAdd };
+}
+
+// src/preflight-panel.tsx
+var import_react = require("react");
+var import_jsx_runtime = require("react/jsx-runtime");
+var BLOCKER = {
+  "source-material": "source material",
+  "missing-asset": "missing asset",
+  "channel-or-brand-rule": "a channel or brand rule",
+  "account-or-connection": "an account or connection problem",
+  "missing-generator-option": "a missing generator option",
+  unknown: "an unknown cause"
+};
+function BlogPreflightBadge({ summary }) {
+  if (!summary || summary.status === "none") return null;
+  const look = summary.status === "needs_review" ? summary.override ? ["bg-amber-50 text-amber-800", "Passed by owner override"] : ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium ${look[0]}`, children: look[1] });
+}
+function BlogPreflightPanel({
+  summary,
+  busy,
+  onRun,
+  onOverride
+}) {
+  const [reason, setReason] = (0, import_react.useState)("");
+  if (!summary || summary.status === "none") {
+    return onRun ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3 text-xs", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Preflight" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 text-[var(--social-muted,#5a6070)]", children: "Not run yet. Approve runs it; Run preflight also tries up to 3 different automatic fixes." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: onRun, className: "mt-2 rounded-lg border px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight" })
+    ] }) : null;
+  }
+  if (summary.status === "queued" || summary.status === "running") {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold", children: "Preflight is running in the background" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-1", children: [
+        summary.retries ? `Retry ${summary.retries} of 3 is done.` : "Checking now.",
+        " Each retry tries something different. A green draft takes its Tuesday slot on its own; reload in a minute to see the result."
+      ] })
+    ] });
+  }
+  if (summary.status === "passed") {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold", children: summary.stale ? "Preflight passed for an earlier version" : "Preflight passed" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: summary.stale ? "The post changed since. Approve checks it again." : summary.retries ? `Passed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}.` : "Every check passed." })
+    ] });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-950", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-sm font-semibold", children: summary.override ? "Passed review by owner override" : `Needs review: preflight failed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}` }),
+    summary.override ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-1", children: [
+      summary.override.by,
+      " on ",
+      summary.override.at.slice(0, 10),
+      ": ",
+      summary.override.reason
+    ] }) : null,
+    summary.stale ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: "The post changed since this review. Run preflight again." }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "mt-2 space-y-3", children: summary.review.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { className: "space-y-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "font-semibold", children: [
+        item.title,
+        " ",
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-normal opacity-70", children: [
+          "(",
+          item.checkId,
+          " v",
+          item.version,
+          ")"
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-semibold", children: "Why it failed:" }),
+        " ",
+        item.whyFailed
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-semibold", children: "Why it can't pass on its own:" }),
+        " ",
+        item.whyNotAutomatic.summary
+      ] }),
+      item.whyNotAutomatic.retries.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "ml-4 list-disc space-y-0.5", children: item.whyNotAutomatic.retries.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+        "Retry ",
+        r.n,
+        ": ",
+        r.changed,
+        ". Still failed: ",
+        r.stillFailed,
+        " (blocker: ",
+        BLOCKER[r.blocker] || r.blocker,
+        ")"
+      ] }, r.n)) }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-semibold", children: "What it takes to pass:" }),
+        " ",
+        item.whatItTakes.criteria,
+        item.whatItTakes.manualFix ? ` Suggested fix: ${item.whatItTakes.manualFix}` : ""
+      ] })
+    ] }, item.checkId)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-3 flex flex-wrap items-end gap-2", children: [
+      onRun ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: onRun, className: "rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight again" }) : null,
+      onOverride && !summary.override ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex min-w-[16rem] flex-1 flex-wrap items-end gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "flex-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "block font-semibold", children: "Owner override: why this can pass" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "input",
+            {
+              value: reason,
+              onChange: (e) => setReason(e.target.value),
+              placeholder: "Written reason (at least 10 characters)",
+              className: "mt-1 w-full rounded-lg border border-red-300 bg-white px-2 py-1.5"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          "button",
+          {
+            type: "button",
+            disabled: busy || reason.trim().length < 10,
+            onClick: () => onOverride(reason.trim()),
+            className: "rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50",
+            children: "Pass with this reason"
+          }
+        )
+      ] }) : null
+    ] })
+  ] });
+}
+
+// src/slug.ts
+function uniqueBlogSlug(base, taken, maxLength = 80) {
+  const clean = String(base || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, maxLength) || "post";
+  const used = new Set([...taken].map((slug) => String(slug || "").toLowerCase()));
+  if (!used.has(clean)) return clean;
+  for (let n = 2; n < 1e3; n++) {
+    const suffix = `-${n}`;
+    const candidate = `${clean.slice(0, maxLength - suffix.length).replace(/-+$/, "")}${suffix}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return `${clean.slice(0, maxLength - 14)}-${Date.now()}`;
 }
 
 // ../../node_modules/@ungap/structured-clone/esm/types.js
@@ -26149,80 +26428,169 @@ function blogReviewFacts(input) {
 }
 
 // src/staff.tsx
-var import_react3 = require("react");
+var import_react4 = require("react");
 
 // src/cadence.ts
 var BLOG_POSTING_WEEKDAY = 2;
 var BLOG_POSTING_HOUR = 9;
 var BLOG_POSTING_MINUTE = 30;
+var BLOG_POSTING_TIME_ZONE = "America/New_York";
 var BLOG_FILL_WINDOW_WEEKS = 4;
+var wallFormat = /* @__PURE__ */ new Map();
+function wallFormatter(timeZone) {
+  let f = wallFormat.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    });
+    wallFormat.set(timeZone, f);
+  }
+  return f;
+}
+function wallOf(d, timeZone = BLOG_POSTING_TIME_ZONE) {
+  const parts = {};
+  for (const p2 of wallFormatter(timeZone).formatToParts(d)) {
+    if (p2.type !== "literal") parts[p2.type] = Number(p2.value);
+  }
+  return {
+    year: parts.year,
+    month: parts.month,
+    day: parts.day,
+    hour: parts.hour === 24 ? 0 : parts.hour,
+    minute: parts.minute
+  };
+}
+function blogZonedInstant(year, month, day, hour, minute, timeZone = BLOG_POSTING_TIME_ZONE) {
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = target;
+  for (let i = 0; i < 3; i++) {
+    const w = wallOf(new Date(guess), timeZone);
+    const seen = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute);
+    const diff = target - seen;
+    if (diff === 0) break;
+    guess += diff;
+  }
+  return new Date(guess);
+}
+var pad = (n) => String(n).padStart(2, "0");
+var HAS_ZONE = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+var WALL_VALUE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/;
 function toLocalInput(value) {
-  const d = typeof value === "string" ? new Date(value) : value;
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const d = typeof value === "string" ? blogSlotInstant(value) : value;
+  if (Number.isNaN(d.getTime())) return "";
+  const w = wallOf(d);
+  return `${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
+}
+function blogSlotInstant(value) {
+  if (value instanceof Date) return new Date(value.getTime());
+  const raw3 = String(value || "").trim();
+  if (!raw3) return /* @__PURE__ */ new Date(NaN);
+  if (HAS_ZONE.test(raw3)) return new Date(raw3);
+  const m = WALL_VALUE.exec(raw3);
+  if (!m) return new Date(raw3);
+  const hour = m[4] === void 0 ? BLOG_POSTING_HOUR : Number(m[4]);
+  const minute = m[5] === void 0 ? BLOG_POSTING_MINUTE : Number(m[5]);
+  return blogZonedInstant(Number(m[1]), Number(m[2]), Number(m[3]), hour, minute);
+}
+function blogSlotIso(value) {
+  const d = blogSlotInstant(value);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+function normalizeBlogSlotIso(value) {
+  if (value == null || value === "") return null;
+  const d = blogSlotInstant(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const w = wallOf(d);
+  return blogZonedInstant(w.year, w.month, w.day, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE).toISOString();
 }
 function dayKeyFromLocal(localValue) {
   return localValue.slice(0, 10);
 }
-function isoWeekday(d) {
-  return d.getDay() || 7;
+function weekdayOfDay(year, month, day) {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
+}
+function calendarDay(from) {
+  if (typeof from === "string") {
+    const raw3 = from.trim();
+    const m = WALL_VALUE.exec(raw3);
+    if (m && !HAS_ZONE.test(raw3)) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    const w2 = wallOf(new Date(raw3));
+    return [w2.year, w2.month, w2.day];
+  }
+  const w = wallOf(from);
+  return [w.year, w.month, w.day];
 }
 function blogWeekKey(from) {
-  const d = typeof from === "string" ? new Date(from.includes("T") ? from : `${from}T12:00:00`) : new Date(from);
-  const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const [y, m, d] = calendarDay(from);
+  const utc = new Date(Date.UTC(y, m - 1, d));
   const day = utc.getUTCDay() || 7;
   utc.setUTCDate(utc.getUTCDate() + 4 - day);
   const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
   const week = Math.ceil(((utc.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
   return `${utc.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
-function slotLabel(d) {
-  const day = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return `${day} \xB7 ${time}`;
+function formatBlogSlotWhen(value) {
+  if (value == null || value === "") return "";
+  const d = blogSlotInstant(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone: BLOG_POSTING_TIME_ZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric"
+  }).format(d);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: BLOG_POSTING_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(d);
+  return `${day} \xB7 ${time} ET`;
+}
+function slotFor(instant) {
+  const value = toLocalInput(instant);
+  return {
+    value,
+    iso: instant.toISOString(),
+    dayKey: dayKeyFromLocal(value),
+    weekKey: blogWeekKey(instant),
+    label: formatBlogSlotWhen(instant)
+  };
+}
+function* tuesdaySlotsAfter(now, maxDays) {
+  const start = wallOf(now);
+  for (let add = 0; add < maxDays; add++) {
+    if (weekdayOfDay(start.year, start.month, start.day + add) !== BLOG_POSTING_WEEKDAY) continue;
+    const at = blogZonedInstant(start.year, start.month, start.day + add, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE);
+    if (at.getTime() <= now.getTime()) continue;
+    yield at;
+  }
 }
 function nextBlogCadenceSlot(now = /* @__PURE__ */ new Date()) {
-  const start = new Date(now);
-  start.setSeconds(0, 0);
-  for (let add = 0; add < 21; add++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + add);
-    d.setHours(BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, 0, 0);
-    if (d.getTime() <= now.getTime()) continue;
-    if (isoWeekday(d) === BLOG_POSTING_WEEKDAY) return toLocalInput(d);
-  }
-  const fallback = new Date(now);
-  fallback.setDate(fallback.getDate() + 7);
-  fallback.setHours(BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, 0, 0);
-  return toLocalInput(fallback);
+  for (const at of tuesdaySlotsAfter(now, 21)) return toLocalInput(at);
+  const w = wallOf(now);
+  return toLocalInput(blogZonedInstant(w.year, w.month, w.day + 7, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE));
 }
 function snapToBlogCadenceSlot(localValue, now = /* @__PURE__ */ new Date()) {
-  const parsed = localValue ? new Date(localValue) : /* @__PURE__ */ new Date(NaN);
+  const parsed = localValue ? blogSlotInstant(localValue) : /* @__PURE__ */ new Date(NaN);
   if (Number.isNaN(parsed.getTime())) return nextBlogCadenceSlot(now);
-  const day = new Date(parsed);
-  day.setHours(BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, 0, 0);
-  if (isoWeekday(day) === BLOG_POSTING_WEEKDAY && day.getTime() > now.getTime()) {
+  const [y, m, d] = calendarDay(localValue);
+  const day = blogZonedInstant(y, m, d, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE);
+  if (weekdayOfDay(y, m, d) === BLOG_POSTING_WEEKDAY && day.getTime() > now.getTime()) {
     return toLocalInput(day);
   }
   return nextBlogCadenceSlot(day.getTime() > now.getTime() ? day : now);
 }
 function listBlogCadenceSlots(count = 12, now = /* @__PURE__ */ new Date()) {
   const out = [];
-  const cursor = new Date(now);
-  cursor.setSeconds(0, 0);
-  for (let add = 0; add < 120 && out.length < count; add++) {
-    const d = new Date(cursor);
-    d.setDate(cursor.getDate() + add);
-    d.setHours(BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, 0, 0);
-    if (d.getTime() <= now.getTime()) continue;
-    if (isoWeekday(d) !== BLOG_POSTING_WEEKDAY) continue;
-    const value = toLocalInput(d);
-    out.push({
-      value,
-      dayKey: dayKeyFromLocal(value),
-      weekKey: blogWeekKey(d),
-      label: slotLabel(d)
-    });
+  for (const at of tuesdaySlotsAfter(now, 120)) {
+    if (out.length >= count) break;
+    out.push(slotFor(at));
   }
   return out;
 }
@@ -26245,6 +26613,10 @@ function openBlogCadenceSlots(posts, opts) {
   return listBlogCadenceSlots((_a3 = opts == null ? void 0 : opts.count) != null ? _a3 : 12, opts == null ? void 0 : opts.now).filter(
     (s2) => !taken.has(s2.weekKey) || s2.weekKey === keep
   );
+}
+function nextOpenBlogSlot(posts, opts) {
+  var _a3, _b2;
+  return (_b2 = openBlogCadenceSlots(posts, { count: (_a3 = opts == null ? void 0 : opts.count) != null ? _a3 : BLOG_FILL_WINDOW_WEEKS, now: opts == null ? void 0 : opts.now })[0]) != null ? _b2 : null;
 }
 function blogFillOccupancy(posts, opts) {
   var _a3;
@@ -26275,12 +26647,12 @@ function pickBlogCadenceSlot(posts, opts) {
 function isBlogScheduled(post, now = /* @__PURE__ */ new Date()) {
   if (post.active) return false;
   if (!post.scheduledAt) return false;
-  return new Date(post.scheduledAt).getTime() > now.getTime();
+  return blogSlotInstant(post.scheduledAt).getTime() > now.getTime();
 }
 
 // src/editor.tsx
-var import_react = require("react");
-var import_jsx_runtime = require("react/jsx-runtime");
+var import_react2 = require("react");
+var import_jsx_runtime2 = require("react/jsx-runtime");
 var field = "min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-[var(--social-ink,#1a1a1a)] shadow-sm outline-none transition placeholder:text-[var(--social-muted,#64748b)] focus:border-[var(--social-accent,#0f172a)] focus:ring-2 focus:ring-[var(--social-accent,#0f172a)]/25";
 function insertAtSelection(value, selectionStart, selectionEnd, insert) {
   const next2 = `${value.slice(0, selectionStart)}${insert}${value.slice(selectionEnd)}`;
@@ -26291,13 +26663,13 @@ function MarkdownEditor({
   onChange,
   id = "blog-body-markdown"
 }) {
-  const box = (0, import_react.useRef)(null);
+  const box = (0, import_react2.useRef)(null);
   const lines = Math.max(12, value.split("\n").length);
   const opening2 = blogOpeningText(value);
   const openingWords = opening2 ? opening2.split(/\s+/).length : 0;
   const openingLong = openingWords > 150;
   const openingLineCount = openingLong ? (value.match(/^##(?!#)[ \t]+/m) ? value.slice(0, value.search(/^##(?!#)[ \t]+/m)) : value).split("\n").length : 0;
-  (0, import_react.useEffect)(() => {
+  (0, import_react2.useEffect)(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
@@ -26328,12 +26700,12 @@ function MarkdownEditor({
       snippet: "| Feature | Manual method |\n| --- | --- |\n| Staff | A spreadsheet |\n"
     }
   ];
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { htmlFor: id, className: "block text-xs font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Main Body (Markdown Editor)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { id: `${id}-help`, className: "mt-1 text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: "Start with the direct answer (150 words or fewer before the first H2), then use H2 headings for each section. End the body with one strong call to action link." })
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: id, className: "block text-xs font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Main Body (Markdown Editor)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { id: `${id}-help`, className: "mt-1 text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: "Start with the direct answer (150 words or fewer before the first H2), then use H2 headings for each section. End the body with one strong call to action link." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Markdown formatting tools", children: tools.map((tool) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "flex flex-wrap gap-1", role: "group", "aria-label": "Markdown formatting tools", children: tools.map((tool) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       "button",
       {
         type: "button",
@@ -26343,25 +26715,25 @@ function MarkdownEditor({
       },
       tool.label
     )) }),
-    openingLong ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950", children: [
+    openingLong ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950", children: [
       "Opening is ",
       openingWords,
       " / 150 words. The opening is all text before the first H2 heading."
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
       "div",
       {
         className: `flex overflow-hidden rounded-lg border bg-white ${openingLong ? "border-amber-300" : "border-[var(--social-line,#e5e7eb)]"}`,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
             "div",
             {
               "aria-hidden": true,
               className: "select-none border-r border-[var(--social-line,#e5e7eb)] bg-[var(--social-soft,#f8fafc)] px-2 py-2 text-right font-mono text-xs leading-6 text-[var(--social-muted,#94a3b8)]",
-              children: Array.from({ length: lines }, (_, index2) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: index2 < openingLineCount ? "bg-amber-100 text-amber-950" : void 0, children: index2 + 1 }, index2))
+              children: Array.from({ length: lines }, (_, index2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: index2 < openingLineCount ? "bg-amber-100 text-amber-950" : void 0, children: index2 + 1 }, index2))
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
             "textarea",
             {
               id,
@@ -26382,18 +26754,18 @@ function MarkdownEditor({
 function RuleCard({ checks: checks2 }) {
   const primary = checks2.filter((check) => ["title", "citations", "phrase", "internal"].includes(check.id));
   const rest = checks2.filter((check) => !["title", "citations", "phrase", "internal"].includes(check.id));
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Before this can publish" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "mt-2 space-y-1.5", children: [...primary, ...rest].map((check) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { title: check.detail, className: "flex items-start gap-2 text-xs text-[var(--social-ink,#1a1a1a)]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Before this can publish" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "mt-2 space-y-1.5", children: [...primary, ...rest].map((check) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { title: check.detail, className: "flex items-start gap-2 text-xs text-[var(--social-ink,#1a1a1a)]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         "span",
         {
           "aria-hidden": true,
           className: `mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${check.ok ? "bg-emerald-600" : "bg-red-600"}`
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: check.id === "opening" && !check.ok ? "font-semibold text-amber-950" : void 0, children: check.id === "opening" ? check.label : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-semibold", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: check.id === "opening" && !check.ok ? "font-semibold text-amber-950" : void 0, children: check.id === "opening" ? check.label : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "font-semibold", children: [
           check.label,
           ":"
         ] }),
@@ -26405,8 +26777,8 @@ function RuleCard({ checks: checks2 }) {
 }
 
 // src/slot-picker.tsx
-var import_react2 = require("react");
-var import_jsx_runtime2 = require("react/jsx-runtime");
+var import_react3 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
 function BlogCadenceSlotPicker({
   value,
   onChange,
@@ -26414,24 +26786,24 @@ function BlogCadenceSlotPicker({
   excludeId
 }) {
   var _a3;
-  const open = (0, import_react2.useMemo)(
+  const open = (0, import_react3.useMemo)(
     () => openBlogCadenceSlots(posts, { excludeId, keepLocal: value || void 0 }),
     [posts, excludeId, value]
   );
-  const bookedLabels = (0, import_react2.useMemo)(() => {
+  const bookedLabels = (0, import_react3.useMemo)(() => {
     const horizon = new Set(listBlogCadenceSlots(16).map((s2) => s2.weekKey));
     const keys2 = [...occupiedBlogWeekKeys(posts, { excludeId })].filter((key2) => horizon.has(key2)).sort();
     return keys2.map((key2) => key2.replace("-W", " week "));
   }, [posts, excludeId]);
-  (0, import_react2.useEffect)(() => {
+  (0, import_react3.useEffect)(() => {
     if (!open.length) return;
     if (value && open.some((s2) => s2.value === value)) return;
     onChange(pickBlogCadenceSlot(posts, { excludeId, keepLocal: value || null }));
   }, [open, value, onChange, posts, excludeId]);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "space-y-1.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "block text-xs font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Publish week (one post per week)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "space-y-1.5", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "block text-xs font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Publish week (one post per week)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
         "select",
         {
           className: "mt-1 w-full rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-3 py-2 text-sm text-[var(--social-ink,#1a1a1a)]",
@@ -26440,35 +26812,35 @@ function BlogCadenceSlotPicker({
           "aria-label": "Open blog publish week",
           disabled: !open.length,
           children: [
-            !open.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: "No open Tuesday slots" }) : null,
-            open.map((s2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: s2.value, children: s2.label }, s2.value))
+            !open.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "No open Tuesday slots" }) : null,
+            open.map((s2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: s2.value, children: s2.label }, s2.value))
           ]
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: "Only Tuesday at 9:30. One post per ISO week. Weeks already live or scheduled are not listed." }),
-    bookedLabels.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: `Already booked: ${bookedLabels.join(", ")}.` }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: "Only Tuesday at 9:30 AM Eastern. One post per ISO week. Weeks already live or scheduled are not listed." }),
+    bookedLabels.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "text-xs leading-5 text-[var(--social-muted,#5a6070)]", children: `Already booked: ${bookedLabels.join(", ")}.` }) : null
   ] });
 }
 
 // src/skeleton.tsx
-var import_jsx_runtime3 = require("react/jsx-runtime");
+var import_jsx_runtime4 = require("react/jsx-runtime");
 function PanelSkeleton({ label = "Loading", rows = 2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "space-y-3", role: "status", "aria-busy": "true", "aria-live": "polite", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sr-only", children: label }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "h-4 w-40 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "h-3 w-full animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
-    Array.from({ length: Math.max(1, rows) }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "h-9 w-full animate-pulse rounded-lg bg-[var(--social-soft,#f1f5f9)]" }, i))
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "space-y-3", role: "status", "aria-busy": "true", "aria-live": "polite", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sr-only", children: label }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "h-4 w-40 animate-pulse rounded bg-[var(--social-line,#e5e7eb)]" }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "h-3 w-full animate-pulse rounded bg-[var(--social-soft,#f1f5f9)]" }),
+    Array.from({ length: Math.max(1, rows) }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "h-9 w-full animate-pulse rounded-lg bg-[var(--social-soft,#f1f5f9)]" }, i))
   ] });
 }
 
 // src/themes.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_jsx_runtime5 = require("react/jsx-runtime");
 var muted = "text-xs text-[var(--social-muted,#5a6070)]";
 var ink = "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]";
 function BlogThemeLabel({ post }) {
   if (!post.cluster) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: `mt-0.5 ${muted}`, children: blogClusterLabel(post.cluster) });
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-0.5 ${muted}`, children: blogClusterLabel(post.cluster) });
 }
 function name(position4) {
   return position4 === 1 ? "Hub" : `Spoke ${position4 - 1}`;
@@ -26486,43 +26858,43 @@ function statusOf(item, posts, clusterId) {
 }
 function BlogThemesPanel({ clusters, posts }) {
   if (!clusters.length) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "space-y-3 rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Themes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: `mt-1 ${muted}`, children: "Each theme is written hub first, then its spokes in order." })
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-3 rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-5", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Themes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 ${muted}`, children: "Each theme is written hub first, then its spokes in order." })
     ] }),
-    clusters.map((cluster) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { className: "border-t border-[var(--social-line,#e5e7eb)] pt-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("summary", { className: `cursor-pointer ${ink}`, children: [
+    clusters.map((cluster) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("details", { className: "border-t border-[var(--social-line,#e5e7eb)] pt-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("summary", { className: `cursor-pointer ${ink}`, children: [
         cluster.theme,
         " \xB7 ",
         cluster.posts.length,
         " posts"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ol", { className: "mt-2 space-y-2", children: cluster.posts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: ink, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ol", { className: "mt-2 space-y-2", children: cluster.posts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: ink, children: [
           name(item.position),
           ": ",
           item.query
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: muted, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted, children: [
           statusOf(item, posts, cluster.id),
           " \xB7 ",
           item.angle
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: muted, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted, children: [
           "Keywords: ",
           item.keywords.join(", ")
         ] }),
-        item.tip ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: muted, children: [
+        item.tip ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted, children: [
           "Quick win: ",
           item.tip
         ] }) : null,
-        item.conversionRole ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: muted, children: [
+        item.conversionRole ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted, children: [
           "Conversion role: ",
           item.conversionRole
         ] }) : null
       ] }, item.position)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { className: `mt-2 ${muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: `mt-2 ${muted}`, children: [
         "Link plan: ",
         cluster.links.map((link3) => `${name(link3.from)} \u2192 ${name(link3.to)}`).join(", ")
       ] })
@@ -26531,7 +26903,7 @@ function BlogThemesPanel({ clusters, posts }) {
 }
 
 // src/staff.tsx
-var import_jsx_runtime5 = require("react/jsx-runtime");
+var import_jsx_runtime6 = require("react/jsx-runtime");
 var RUN_LABEL = {
   "seo-weekly": "Weekly SEO check",
   "blog-draft": "Weekly blog draft"
@@ -26552,16 +26924,7 @@ function formatPostDate(iso) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(parsed);
 }
 function formatScheduleWhen(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(d);
+  return formatBlogSlotWhen(iso);
 }
 function lastSavedIso(post) {
   var _a3, _b2, _c2;
@@ -26620,43 +26983,43 @@ function BlogChecklist({
     siteHosts
   });
   const line = "border-t border-[var(--social-line,#e5e7eb)] py-2";
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: card, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "What this post is doing" }),
-    ((_a3 = post.problems) == null ? void 0 : _a3.length) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Before this can publish" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "mt-1 space-y-1", children: post.problems.map((problem) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: muted2, children: problem }, problem)) })
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: card, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "What this post is doing" }),
+    ((_a3 = post.problems) == null ? void 0 : _a3.length) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Before this can publish" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "mt-1 space-y-1", children: post.problems.map((problem) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { className: muted2, children: problem }, problem)) })
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Search phrase" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: facts.searchPhrase || "None saved. This draft was not tied to a search phrase." })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Search phrase" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: facts.searchPhrase || "None saved. This draft was not tied to a search phrase." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Search snippet" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: facts.searchSnippet || "None. The listing will have nothing to show under the title." })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Search snippet" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: facts.searchSnippet || "None. The listing will have nothing to show under the title." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Pictures" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: facts.images || "None yet. Pictures are optional. Use Add pictures or Choose from gallery when a real product or Canva shot helps." })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Pictures" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: facts.images || "None yet. Pictures are optional. Use Add pictures or Choose from gallery when a real product or Canva shot helps." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Links on your site" }),
-      facts.onSite.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "mt-1 space-y-1", children: facts.onSite.map((link3) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: muted2, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Links on your site" }),
+      facts.onSite.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "mt-1 space-y-1", children: facts.onSite.map((link3) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: muted2, children: [
         link3.label,
         ": ",
         link3.href
-      ] }, link3.href)) }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: "None. The copy does not link to another page on your site." })
+      ] }, link3.href)) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: "None. The copy does not link to another page on your site." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Links to other sites" }),
-      facts.offSite.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "mt-1 space-y-1", children: facts.offSite.map((link3) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: muted2, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Links to other sites" }),
+      facts.offSite.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "mt-1 space-y-1", children: facts.offSite.map((link3) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: muted2, children: [
         link3.label,
         ": ",
         link3.href
-      ] }, link3.href)) }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: "None." })
+      ] }, link3.href)) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: "None." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: line, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Demo banner" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: offerHref ? facts.demoInCopy ? "The copy links to the demo, and the article ends with that banner." : "The article ends with the demo banner. The copy itself does not link to it." : "No demo banner is set for this brand." })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: line, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Demo banner" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: offerHref ? facts.demoInCopy ? "The copy links to the demo, and the article ends with that banner." : "The article ends with the demo banner. The copy itself does not link to it." : "No demo banner is set for this brand." })
     ] })
   ] });
 }
@@ -26669,42 +27032,42 @@ function BlogArticlePreview({
   const html7 = ((_a3 = post.bodyHtml) == null ? void 0 : _a3.trim()) ? post.bodyHtml.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+="[^"]*"/gi, "") : blogPreviewHtml(post.bodyMarkdown);
   const hasImage = blogPreviewHasImage(post.bodyMarkdown, post.featuredImage, post.bodyHtml);
   const wp = look === "wordpress";
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
     "article",
     {
       className: wp ? "mx-auto max-w-3xl overflow-hidden border border-[#e5e7eb] bg-white shadow-sm" : "overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[#fafafa]",
       children: [
-        wp ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "border-b border-[#e5e7eb] bg-[#f6f7f7] px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#646970]", children: "WordPress-like reading view (theme may still differ on the live site)" }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: wp ? "px-6 py-8 sm:px-10" : "border-b border-[var(--social-line,#e5e7eb)] px-5 py-6 sm:px-8", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        wp ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "border-b border-[#e5e7eb] bg-[#f6f7f7] px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#646970]", children: "WordPress-like reading view (theme may still differ on the live site)" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: wp ? "px-6 py-8 sm:px-10" : "border-b border-[var(--social-line,#e5e7eb)] px-5 py-6 sm:px-8", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "p",
             {
               className: wp ? "text-sm font-medium text-[#2271b1]" : "text-[11px] font-bold uppercase tracking-wide text-emerald-800",
               children: post.category
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: `mt-2 ${muted2}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: `mt-2 ${muted2}`, children: [
             publishStamp(post),
             " \xB7 ",
             post.minutes,
             " min read",
             !post.active ? " \xB7 draft" : ""
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "h2",
             {
               className: wp ? "mt-3 font-serif text-4xl font-bold leading-tight text-[#1e1e1e]" : "mt-3 text-3xl font-extrabold leading-tight text-[var(--social-ink,#1a1a1a)]",
               children: post.title
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "p",
             {
               className: wp ? "mt-4 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-[#2c3338]" : "mt-3 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-[var(--social-ink,#1a1a1a)]",
               children: post.excerpt
             }
           ),
-          post.featuredImage ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          post.featuredImage ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "img",
             {
               src: post.featuredImage,
@@ -26713,16 +27076,16 @@ function BlogArticlePreview({
             }
           ) : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "div",
           {
             className: wp ? "blog-content px-6 py-6 font-serif text-[1.125rem] leading-[1.8] text-[#1e1e1e] sm:px-10 [&_a]:text-[#2271b1] [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#2271b1] [&_blockquote]:pl-4 [&_blockquote]:italic [&_figure]:my-8 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-8 [&_h3]:font-serif [&_h3]:text-2xl [&_h3]:font-bold [&_img]:h-auto [&_img]:w-full [&_li]:ml-5 [&_li]:list-disc [&_table]:w-full [&_table]:border-collapse [&_table]:text-base [&_td]:border [&_td]:border-[#c3c4c7] [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-[#c3c4c7] [&_th]:bg-[#f0f0f1] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_ul]:space-y-2" : "blog-content px-5 py-6 text-base leading-relaxed text-[var(--social-ink,#1a1a1a)] sm:px-8 [&_a]:font-semibold [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:rounded-xl [&_blockquote]:border [&_blockquote]:border-emerald-200 [&_blockquote]:border-l-4 [&_blockquote]:border-l-emerald-800 [&_blockquote]:bg-emerald-50 [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote_p]:mb-2 [&_blockquote_p:last-child]:mb-0 [&_.blog-callout-note]:border-sky-200 [&_.blog-callout-note]:bg-sky-50 [&_.blog-callout-note]:border-l-sky-700 [&_.blog-callout-tip]:border-emerald-200 [&_.blog-callout-tip]:bg-emerald-50 [&_.blog-callout-tip]:border-l-emerald-800 [&_.blog-callout-warning]:border-amber-200 [&_.blog-callout-warning]:bg-amber-50 [&_.blog-callout-warning]:border-l-amber-700 [&_.blog-callout-label]:mb-1 [&_.blog-callout-label]:text-xs [&_.blog-callout-label]:font-bold [&_.blog-callout-label]:uppercase [&_.blog-callout-label]:tracking-wide [&_figure]:my-6 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-[1.25rem] [&_h3]:font-bold [&_img+h3]:mt-6 [&_img+h3]:text-[1.25rem] [&_figure+h3]:mt-6 [&_figure+h3]:text-[1.25rem] [&_p:has(img)+h3]:mt-6 [&_p:has(img)+h3]:text-[1.25rem] [&_img]:h-auto [&_img]:w-full [&_img]:rounded-xl [&_li]:ml-5 [&_li]:list-disc [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_td]:border [&_td]:border-zinc-200 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-zinc-200 [&_th]:bg-zinc-100 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_ul]:space-y-2",
             dangerouslySetInnerHTML: { __html: html7 || "<p>This draft has no body yet.</p>" }
           }
         ),
-        offer ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "border-t border-[var(--social-line,#e5e7eb)] bg-white px-5 py-6 sm:px-8", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "This is the banner on the published article." }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        offer ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "border-t border-[var(--social-line,#e5e7eb)] bg-white px-5 py-6 sm:px-8", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "This is the banner on the published article." }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "a",
             {
               href: offer.href,
@@ -26731,7 +27094,7 @@ function BlogArticlePreview({
             }
           )
         ] }) : null,
-        !hasImage ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `border-t border-[var(--social-line,#e5e7eb)] px-5 py-3 sm:px-8 ${muted2}`, children: "No picture in this post. Pictures are optional." }) : null
+        !hasImage ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `border-t border-[var(--social-line,#e5e7eb)] px-5 py-3 sm:px-8 ${muted2}`, children: "No picture in this post. Pictures are optional." }) : null
       ]
     }
   );
@@ -26768,7 +27131,10 @@ function BlogWorkspace({
   onSave,
   onFixGaps,
   onMakePictures,
-  onChooseGallery
+  onChooseGallery,
+  preflight,
+  onRunPreflight,
+  onOverridePreflight
 }) {
   const ready = checks2.every((check) => check.ok);
   const blocked = checks2.filter((check) => !check.ok).map((check) => check.detail).join(" ");
@@ -26788,22 +27154,22 @@ function BlogWorkspace({
     featuredImage,
     featuredImageAlt
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: heading3 }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex gap-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setSideBySide(!sideBySide), children: sideBySide ? "Stacked" : "Side by side" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: onClose, children: "Close" })
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: heading3 }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setSideBySide(!sideBySide), children: sideBySide ? "Stacked" : "Side by side" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: onClose, children: "Close" })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: sideBySide ? "grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : "space-y-4", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-3 lg:sticky lg:top-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-post-settings-heading", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { id: "blog-post-settings-heading", className: sectionTitleClass, children: "Post Settings" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: sectionBodyClass, children: [
-            (pillars == null ? void 0 : pillars.length) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-pillar", className: labelClass, children: "Content Pillar" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: sideBySide ? "grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : "space-y-4", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "space-y-3 lg:sticky lg:top-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-post-settings-heading", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { id: "blog-post-settings-heading", className: sectionTitleClass, children: "Post Settings" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: sectionBodyClass, children: [
+            (pillars == null ? void 0 : pillars.length) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-pillar", className: labelClass, children: "Content Pillar" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
                 "select",
                 {
                   id: "blog-pillar",
@@ -26812,16 +27178,16 @@ function BlogWorkspace({
                   "aria-describedby": "blog-pillar-help",
                   className: `mt-1 ${field}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "", children: "Choose one pillar" }),
-                    pillars.map((pillar) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: pillar.id, children: pillar.name }, pillar.id))
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "", children: "Choose one pillar" }),
+                    pillars.map((pillar) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: pillar.id, children: pillar.name }, pillar.id))
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-pillar-help", className: helpClass, children: "Choose exactly one pillar for this post. Do not blend pillars." })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-pillar-help", className: helpClass, children: "Choose exactly one pillar for this post. Do not blend pillars." })
             ] }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-title", className: labelClass, children: "Post Title" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-title", className: labelClass, children: "Post Title" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "input",
                 {
                   id: "blog-title",
@@ -26838,11 +27204,11 @@ function BlogWorkspace({
                   className: `mt-1 ${field}`
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-title-help", className: helpClass, children: "The page H1. Use 60 characters or fewer, put the primary search phrase near the front, and promise a clear benefit." })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-title-help", className: helpClass, children: "The page H1. Use 60 characters or fewer, put the primary search phrase near the front, and promise a clear benefit." })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-slug", className: labelClass, children: "Slug / URL Path" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-slug", className: labelClass, children: "Slug / URL Path" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "input",
                 {
                   id: "blog-slug",
@@ -26856,12 +27222,12 @@ function BlogWorkspace({
                   className: `mt-1 ${field} font-mono text-xs`
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-slug-help", className: helpClass, children: `Slug: URL path relative to /blog/. This post opens at /blog/${form.slug || "your-slug"}.` })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-slug-help", className: helpClass, children: `Slug: URL path relative to /blog/. This post opens at /blog/${form.slug || "your-slug"}.` })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: twoColumnRowClass, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: fieldCellClass, children: alreadyLive ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-date", className: labelClass, children: "Published Date" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: twoColumnRowClass, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: fieldCellClass, children: alreadyLive ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-date", className: labelClass, children: "Published Date" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "input",
                   {
                     id: "blog-date",
@@ -26872,8 +27238,8 @@ function BlogWorkspace({
                     className: `mt-1 ${field}`
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-date-help", className: rowHelpClass, children: "The date shown with the byline on the published post." })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-date-help", className: rowHelpClass, children: "The date shown with the byline on the published post." })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 BlogCadenceSlotPicker,
                 {
                   value: form.scheduleWhen || `${form.date}T09:30`,
@@ -26885,9 +27251,9 @@ function BlogWorkspace({
                   excludeId: editingId
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: fieldCellClass, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-category", className: labelClass, children: "Category" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: fieldCellClass, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-category", className: labelClass, children: "Category" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "input",
                   {
                     id: "blog-category",
@@ -26898,11 +27264,11 @@ function BlogWorkspace({
                     className: `mt-1 ${field}`
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-category-help", className: rowHelpClass, children: "Shown above the title on the published post and on blog cards." })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-category-help", className: rowHelpClass, children: "Shown above the title on the published post and on blog cards." })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: fieldCellClass, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-minutes", className: labelClass, children: "Estimated Read Time (Minutes)" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: fieldCellClass, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-minutes", className: labelClass, children: "Estimated Read Time (Minutes)" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "input",
                   {
                     id: "blog-minutes",
@@ -26916,18 +27282,18 @@ function BlogWorkspace({
                     className: `mt-1 ${field}`
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-minutes-help", className: helpClass, children: `Shown beside the date as "${form.minutes || 6} min read".` })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-minutes-help", className: helpClass, children: `Shown beside the date as "${form.minutes || 6} min read".` })
               ] })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-seo-metadata-heading", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { id: "blog-seo-metadata-heading", className: sectionTitleClass, children: "SEO & Search Metadata" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: sectionBodyClass, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: twoColumnRowClass, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: fieldCellClass, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-target-query", className: labelClass, children: "Primary Search Phrase" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-seo-metadata-heading", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { id: "blog-seo-metadata-heading", className: sectionTitleClass, children: "SEO & Search Metadata" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: sectionBodyClass, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: twoColumnRowClass, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: fieldCellClass, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-target-query", className: labelClass, children: "Primary Search Phrase" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "input",
                   {
                     id: "blog-target-query",
@@ -26938,11 +27304,11 @@ function BlogWorkspace({
                     className: `mt-1 ${field}`
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-target-query-help", className: rowHelpClass, children: "The exact phrase readers search for. It must appear in the title, the search snippet, and the opening." })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-target-query-help", className: rowHelpClass, children: "The exact phrase readers search for. It must appear in the title, the search snippet, and the opening." })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: fieldCellClass, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-secondary-keywords", className: labelClass, children: "Secondary / LSI Keywords" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: fieldCellClass, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-secondary-keywords", className: labelClass, children: "Secondary / LSI Keywords" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "input",
                   {
                     id: "blog-secondary-keywords",
@@ -26953,12 +27319,12 @@ function BlogWorkspace({
                     className: `mt-1 ${field}`
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-secondary-keywords-help", className: rowHelpClass, children: "Comma separated supporting phrases. At least two must appear word for word in the body." })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-secondary-keywords-help", className: rowHelpClass, children: "Comma separated supporting phrases. At least two must appear word for word in the body." })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-seo-description", className: labelClass, children: "Search Snippet / Meta Description" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-seo-description", className: labelClass, children: "Search Snippet / Meta Description" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "input",
                 {
                   id: "blog-seo-description",
@@ -26970,11 +27336,11 @@ function BlogWorkspace({
                   className: `mt-1 ${field}`
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-seo-description-help", className: helpClass, children: "Shown under the title in search results. Use 120 to 155 characters and include the primary search phrase." })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-seo-description-help", className: helpClass, children: "Shown under the title in search results. Use 120 to 155 characters and include the primary search phrase." })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { htmlFor: "blog-excerpt", className: labelClass, children: "Listing Excerpt" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "blog-excerpt", className: labelClass, children: "Listing Excerpt" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "textarea",
                 {
                   id: "blog-excerpt",
@@ -26987,24 +27353,24 @@ function BlogWorkspace({
                   className: `mt-1 ${field}`
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { id: "blog-excerpt-help", className: helpClass, children: "Shown on blog listing cards and under the title in the preview." })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { id: "blog-excerpt-help", className: helpClass, children: "Shown on blog listing cards and under the title in the preview." })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-body-formatting-heading", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { id: "blog-body-formatting-heading", className: sectionTitleClass, children: "Body & Formatting" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: sectionBodyClass, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: sectionClass, role: "group", "aria-labelledby": "blog-body-formatting-heading", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { id: "blog-body-formatting-heading", className: sectionTitleClass, children: "Body & Formatting" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: sectionBodyClass, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               MarkdownEditor,
               {
                 value: form.bodyMarkdown,
                 onChange: (bodyMarkdown) => setForm((current) => __spreadProps(__spreadValues({}, current), { bodyMarkdown: plainBlogCopy(bodyMarkdown) }))
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: labelClass, children: "Featured Image" }),
-              featuredImage ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: labelClass, children: "Featured Image" }),
+              featuredImage ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "img",
                   {
                     src: featuredImage,
@@ -27012,10 +27378,10 @@ function BlogWorkspace({
                     className: "mt-2 h-auto w-full rounded-lg border border-[var(--social-line,#cbd5e1)] object-cover"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: helpClass, children: "This image appears at the top of the published post and in the preview." })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: helpClass, children: "No featured image yet. Optional. Use Remake pictures below, or Choose from gallery (Canva / media library / site catalog), the same way as Social." }),
-              onMakePictures || onChooseGallery ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-2 flex flex-wrap gap-2", children: [
-                onMakePictures ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: helpClass, children: "This image appears at the top of the published post and in the preview." })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: helpClass, children: "No featured image yet. Optional. Use Remake pictures below, or Choose from gallery (Canva / media library / site catalog), the same way as Social." }),
+              onMakePictures || onChooseGallery ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "mt-2 flex flex-wrap gap-2", children: [
+                onMakePictures ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "button",
                   {
                     type: "button",
@@ -27026,18 +27392,19 @@ function BlogWorkspace({
                     children: busy ? "Making pictures\u2026" : featuredImage ? "Remake pictures" : "Make pictures"
                   }
                 ) : null,
-                onChooseGallery ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, disabled: busy || !editingId, onClick: () => onChooseGallery(), children: "Choose from gallery" }) : null
+                onChooseGallery ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, disabled: busy || !editingId, onClick: () => onChooseGallery(), children: "Choose from gallery" }) : null
               ] }) : null
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: labelClass, children: "Call To Action (CTA)" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: helpClass, children: offer ? `The published article ends with the brand banner \u201C${offer.label}\u201D linking to ${offer.href}. In the body, make the last link one direct call to action link with a strong verb.` : "Make the last link in the body one direct call to action link with a strong verb. No separate CTA link field is saved with this post." })
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: labelClass, children: "Call To Action (CTA)" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: helpClass, children: offer ? `The published article ends with the brand banner \u201C${offer.label}\u201D linking to ${offer.href}. In the body, make the last link one direct call to action link with a strong verb.` : "Make the last link in the body one direct call to action link with a strong verb. No separate CTA link field is saved with this post." })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RuleCard, { checks: checks2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RuleCard, { checks: checks2 }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogPreflightPanel, { summary: preflight, busy, onRun: onRunPreflight, onOverride: onOverridePreflight }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27048,7 +27415,7 @@ function BlogWorkspace({
               children: busy ? "Saving\u2026" : "Save changes"
             }
           ),
-          !alreadyLive ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { title: ready ? "Approve onto the next open Tuesday slot" : blocked, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          !alreadyLive ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { title: ready ? "Approve onto the next open Tuesday slot" : blocked, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27058,7 +27425,7 @@ function BlogWorkspace({
               children: "Approve and schedule"
             }
           ) }) : null,
-          onFixGaps && !ready ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          onFixGaps && !ready ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27070,10 +27437,10 @@ function BlogWorkspace({
             }
           ) : null
         ] }),
-        status ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: status }) : null,
-        !status && dirty ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: "Unsaved edits. They are kept in this browser as you type, so a reload cannot lose them." }) : null
+        status ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: status }) : null,
+        !status && dirty ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: "Unsaved edits. They are kept in this browser as you type, so a reload cannot lose them." }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogArticlePreview, { post: preview, offer })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogArticlePreview, { post: preview, offer })
     ] })
   ] });
 }
@@ -27148,8 +27515,8 @@ function BlogGalleryModal({
   onClose,
   onPick
 }) {
-  const [group, setGroup] = (0, import_react3.useState)("all");
-  (0, import_react3.useEffect)(() => {
+  const [group, setGroup] = (0, import_react4.useState)("all");
+  (0, import_react4.useEffect)(() => {
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
@@ -27160,7 +27527,7 @@ function BlogGalleryModal({
   if (!open) return null;
   const groups = Array.from(new Set(items.map((i) => i.group).filter(Boolean)));
   const visible = group === "all" ? items : items.filter((i) => i.group === group);
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     "div",
     {
       className: "fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-3 sm:items-center",
@@ -27168,37 +27535,37 @@ function BlogGalleryModal({
       "aria-modal": "true",
       "aria-label": "Choose gallery image",
       onClick: onClose,
-      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
         "div",
         {
           className: "max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-xl",
           onClick: (e) => e.stopPropagation(),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center justify-between gap-3 border-b border-[#e5e7eb] px-4 py-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[#111827]", children: "Choose from gallery" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: "Canva pulls, media library, and site catalog. Same picker idea as Social." })
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center justify-between gap-3 border-b border-[#e5e7eb] px-4 py-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[#111827]", children: "Choose from gallery" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: "Canva pulls, media library, and site catalog. Same picker idea as Social." })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: onClose, disabled: busy, children: "Close" })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: onClose, disabled: busy, children: "Close" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2 border-b border-[#e5e7eb] px-4 py-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: button, onClick: () => setGroup("all"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2 border-b border-[#e5e7eb] px-4 py-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: button, onClick: () => setGroup("all"), children: [
                 "All (",
                 items.length,
                 ")"
               ] }),
-              groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: button, onClick: () => setGroup(g), children: [
+              groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: button, onClick: () => setGroup(g), children: [
                 g,
                 " (",
                 items.filter((i) => i.group === g).length,
                 ")"
               ] }, g))
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PanelSkeleton, { label: "Loading gallery", rows: 3 }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `text-sm ${muted2}`, children: "No gallery images for this workspace yet. Pull Canva or site shots into the media library first." }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PanelSkeleton, { label: "Loading gallery", rows: 3 }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `text-sm ${muted2}`, children: "No gallery images for this workspace yet. Pull Canva or site shots into the media library first." }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
               const selected = Boolean(
                 currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]
               );
-              return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+              return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -27206,7 +27573,7 @@ function BlogGalleryModal({
                   onClick: () => onPick(item),
                   className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                       "img",
                       {
                         src: item.url,
@@ -27214,7 +27581,7 @@ function BlogGalleryModal({
                         className: "aspect-[4/3] w-full bg-[#f3f4f6] object-cover object-top"
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.label })
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.label })
                   ]
                 }
               ) }, item.id);
@@ -27237,43 +27604,45 @@ function BlogStaff({
   listGallery,
   attachGalleryImage,
   canFixGaps,
+  canRunPreflight,
+  canOverridePreflight,
   canWriteDraft,
   fillCalendar,
   pillars
 }) {
   var _a3, _b2, _c2;
-  const [posts, setPosts] = (0, import_react3.useState)([]);
-  const [runs, setRuns] = (0, import_react3.useState)([]);
-  const [clusters, setClusters] = (0, import_react3.useState)([]);
-  const [loading, setLoading] = (0, import_react3.useState)(true);
-  const [busy, setBusy] = (0, import_react3.useState)(false);
-  const [fixing, setFixing] = (0, import_react3.useState)(false);
-  const [writingDraft, setWritingDraft] = (0, import_react3.useState)(false);
-  const [fillingCalendar, setFillingCalendar] = (0, import_react3.useState)(false);
-  const [fixingAllGaps, setFixingAllGaps] = (0, import_react3.useState)(false);
-  const [status, setStatus] = (0, import_react3.useState)("");
-  const [editing, setEditing] = (0, import_react3.useState)(null);
-  const [slugTouched, setSlugTouched] = (0, import_react3.useState)(false);
-  const [form, setForm] = (0, import_react3.useState)(EMPTY_FORM);
-  const [openedForm, setOpenedForm] = (0, import_react3.useState)(EMPTY_FORM);
-  const [reviewing, setReviewing] = (0, import_react3.useState)(null);
-  const [writing, setWriting] = (0, import_react3.useState)(false);
-  const [sideBySide, setSideBySide] = (0, import_react3.useState)(true);
-  const [scheduling, setScheduling] = (0, import_react3.useState)(null);
-  const [previewLook, setPreviewLook] = (0, import_react3.useState)("staff");
-  const [galleryFor, setGalleryFor] = (0, import_react3.useState)(null);
-  const [galleryItems, setGalleryItems] = (0, import_react3.useState)([]);
-  const [galleryLoading, setGalleryLoading] = (0, import_react3.useState)(false);
-  const workspaceRef = (0, import_react3.useRef)(null);
-  (0, import_react3.useEffect)(() => {
+  const [posts, setPosts] = (0, import_react4.useState)([]);
+  const [runs, setRuns] = (0, import_react4.useState)([]);
+  const [clusters, setClusters] = (0, import_react4.useState)([]);
+  const [loading, setLoading] = (0, import_react4.useState)(true);
+  const [busy, setBusy] = (0, import_react4.useState)(false);
+  const [fixing, setFixing] = (0, import_react4.useState)(false);
+  const [writingDraft, setWritingDraft] = (0, import_react4.useState)(false);
+  const [fillingCalendar, setFillingCalendar] = (0, import_react4.useState)(false);
+  const [fixingAllGaps, setFixingAllGaps] = (0, import_react4.useState)(false);
+  const [status, setStatus] = (0, import_react4.useState)("");
+  const [editing, setEditing] = (0, import_react4.useState)(null);
+  const [slugTouched, setSlugTouched] = (0, import_react4.useState)(false);
+  const [form, setForm] = (0, import_react4.useState)(EMPTY_FORM);
+  const [openedForm, setOpenedForm] = (0, import_react4.useState)(EMPTY_FORM);
+  const [reviewing, setReviewing] = (0, import_react4.useState)(null);
+  const [writing, setWriting] = (0, import_react4.useState)(false);
+  const [sideBySide, setSideBySide] = (0, import_react4.useState)(true);
+  const [scheduling, setScheduling] = (0, import_react4.useState)(null);
+  const [previewLook, setPreviewLook] = (0, import_react4.useState)("staff");
+  const [galleryFor, setGalleryFor] = (0, import_react4.useState)(null);
+  const [galleryItems, setGalleryItems] = (0, import_react4.useState)([]);
+  const [galleryLoading, setGalleryLoading] = (0, import_react4.useState)(false);
+  const workspaceRef = (0, import_react4.useRef)(null);
+  (0, import_react4.useEffect)(() => {
     var _a4;
     if (writing) (_a4 = workspaceRef.current) == null ? void 0 : _a4.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [writing]);
   const draftKey = `${DRAFT_KEY_PREFIX}${endpoint}:${(_a3 = editing == null ? void 0 : editing.id) != null ? _a3 : "new"}`;
   const openKey = `${OPEN_KEY_PREFIX}${endpoint}`;
-  const restoredOpenRef = (0, import_react3.useRef)(false);
+  const restoredOpenRef = (0, import_react4.useRef)(false);
   const dirty = writing && JSON.stringify(form) !== JSON.stringify(openedForm);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!writing) return;
     if (!dirty) {
       try {
@@ -27291,7 +27660,7 @@ function BlogStaff({
     }, 400);
     return () => window.clearTimeout(timer);
   }, [form, slugTouched, writing, dirty, draftKey]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!dirty) return;
     const warn = (event) => {
       event.preventDefault();
@@ -27317,7 +27686,7 @@ function BlogStaff({
     if (!dirty) return true;
     return window.confirm("You have edits that are not saved. Throw them away?");
   }
-  const load = (0, import_react3.useCallback)(async () => {
+  const load = (0, import_react4.useCallback)(async () => {
     var _a4, _b3, _c3, _d2;
     setLoading(true);
     try {
@@ -27340,10 +27709,10 @@ function BlogStaff({
       setLoading(false);
     }
   }, [endpoint, fetcher]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     void load();
   }, [load]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (restoredOpenRef.current || loading || writing) return;
     restoredOpenRef.current = true;
     const urlState = readBlogUrlState();
@@ -27370,7 +27739,7 @@ function BlogStaff({
     const post = posts.find((item) => item.id === openId);
     if (post) startEdit(post);
   }, [loading, posts, writing, openKey]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!restoredOpenRef.current) return;
     if (writing) {
       writeBlogUrlState({ post: editing ? editing.slug || editing.id : "new", preview: false });
@@ -27440,33 +27809,43 @@ function BlogStaff({
       body: JSON.stringify(body3)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error((_a4 = data.error) != null ? _a4 : "Save failed");
+    if (!response.ok) {
+      const problems = data.problems;
+      const listed = Array.isArray(problems) ? problems.map(String).filter(Boolean) : [];
+      const message = (_a4 = data.error) != null ? _a4 : "Save failed";
+      throw new Error(
+        listed.length && !/ has .*needs /.test(message) ? `${message} Still failing: ${listed.join(" ")}` : message
+      );
+    }
     return data;
   }
-  async function save(publish) {
+  async function save(publish, override, opts) {
+    var _a4;
+    const f = override != null ? override : form;
     setBusy(true);
     setStatus("");
     const keyAtSave = draftKey;
-    const sentBody = stripLeadingBlogH1(plainBlogCopy(form.bodyMarkdown));
+    const sentBody = stripLeadingBlogH1(plainBlogCopy(f.bodyMarkdown));
     const alreadyLive = Boolean(editing == null ? void 0 : editing.active);
-    const slot = publish && !alreadyLive ? snapToBlogCadenceSlot(form.scheduleWhen || `${form.date.trim()}T09:30`) : null;
-    const date = slot ? dayKeyFromLocal(slot) : form.date.trim();
+    const slot = publish && !alreadyLive ? snapToBlogCadenceSlot(f.scheduleWhen || `${f.date.trim()}T09:30`) : null;
+    const date = slot ? dayKeyFromLocal(slot) : f.date.trim();
     try {
-      const data = await send(editing ? "PATCH" : "POST", __spreadValues({
+      const data = await send(editing ? "PATCH" : "POST", __spreadValues(__spreadProps(__spreadValues(__spreadValues({
         id: editing == null ? void 0 : editing.id,
-        title: form.title.trim(),
-        slug: (form.slug.trim() || slugifyBlogTitle(form.title)).trim(),
+        title: f.title.trim(),
+        slug: (f.slug.trim() || slugifyBlogTitle(f.title)).trim(),
         date,
-        category: form.category.trim(),
-        excerpt: plainBlogCopy(form.excerpt),
-        seoDescription: plainBlogCopy(form.seoDescription),
-        targetQuery: form.targetQuery.trim(),
-        secondaryKeywords: form.secondaryKeywords.trim(),
-        pillar: form.pillar || void 0,
-        minutes: form.minutes,
-        bodyMarkdown: sentBody,
+        category: f.category.trim(),
+        excerpt: plainBlogCopy(f.excerpt),
+        seoDescription: plainBlogCopy(f.seoDescription),
+        targetQuery: f.targetQuery.trim(),
+        secondaryKeywords: f.secondaryKeywords.trim(),
+        pillar: f.pillar || void 0,
+        minutes: f.minutes,
+        bodyMarkdown: sentBody
+      }, (editing == null ? void 0 : editing.featuredImage) ? { featuredImage: editing.featuredImage } : {}), (editing == null ? void 0 : editing.featuredImageAlt) ? { featuredImageAlt: editing.featuredImageAlt } : {}), {
         active: publish
-      }, slot ? { scheduledAt: new Date(slot).toISOString() } : publish && alreadyLive ? { scheduledAt: null } : {}));
+      }), slot ? { scheduledAt: blogSlotIso(slot) } : publish && alreadyLive ? { scheduledAt: null } : {}));
       const saved = data.post;
       if (saved && typeof saved.bodyMarkdown === "string" && saved.bodyMarkdown.trim() !== sentBody.trim()) {
         setStatus(
@@ -27479,8 +27858,8 @@ function BlogStaff({
       if (publish) {
         if (alreadyLive) {
           setStatus("Changes saved. The post is still on the site.");
-        } else if (slot && new Date(slot).getTime() > Date.now()) {
-          setStatus(`Approved. Scheduled for ${formatScheduleWhen(new Date(slot).toISOString())}.
+        } else if (slot && blogSlotInstant(slot).getTime() > Date.now()) {
+          setStatus(`Approved. Scheduled for ${formatScheduleWhen(blogSlotIso(slot))}.
 It is now under Scheduled.`);
         } else {
           setStatus("Post published.");
@@ -27495,9 +27874,10 @@ It is now under Scheduled.`);
         setEditing(saved);
         storeOpen(openKey, saved.id);
       }
-      setOpenedForm(form);
+      setOpenedForm(f);
+      if (override) setForm(override);
       setStatus(
-        (editing == null ? void 0 : editing.active) ? `Saved at ${now}. The post is still on the site.` : `Saved at ${now}. This post is not on the site yet.`
+        (_a4 = opts == null ? void 0 : opts.quiet) != null ? _a4 : (editing == null ? void 0 : editing.active) ? `Saved at ${now}. The post is still on the site.` : `Saved at ${now}. This post is not on the site yet.`
       );
       await load();
     } catch (err) {
@@ -27543,19 +27923,36 @@ It is now under Scheduled.`);
     );
     try {
       const result = fillCalendar ? await fillCalendar() : await (async () => {
-        var _a5;
-        const response = await fetcher(endpoint, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "fillCalendar" })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error((_a5 = data.error) != null ? _a5 : "Fill failed");
+        var _a5, _b3;
+        const open = blogFillOccupancy(posts, { count: BLOG_FILL_WINDOW_WEEKS }).slots;
+        let filled = 0;
+        let left = open.length;
+        const errors = [];
+        const notes = [];
+        for (const [index2, slot] of open.entries()) {
+          setStatus(`Filling ${slot.label} (${index2 + 1} of ${open.length}). Each slot takes about a minute.`);
+          try {
+            const response = await fetcher(endpoint, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "fillCalendar", slot: slot.value, slotIso: slot.iso })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error((_a5 = data.error) != null ? _a5 : "Fill failed");
+            filled += Number(data.filled) || 0;
+            left = Number(data.open) || 0;
+            if ((_b3 = data.errors) == null ? void 0 : _b3.length) errors.push(...data.errors);
+            if (data.note && !(Number(data.filled) > 0)) notes.push(data.note);
+          } catch (err) {
+            errors.push(`${slot.label}: ${err instanceof Error ? err.message : "Fill failed"}`);
+          }
+        }
+        if (!open.length) notes.push(`No open Tuesday slots in the next ${BLOG_FILL_WINDOW_WEEKS} weeks.`);
         return {
-          filled: Number(data.filled) || 0,
-          open: Number(data.open) || 0,
-          errors: data.errors,
-          note: data.note
+          filled,
+          open: left,
+          errors,
+          note: filled > 0 ? `Filled ${filled} open Tuesday slot(s). ${left} still open.${errors.length ? ` ${errors.length} need attention: ${errors.slice(0, 3).join(" \xB7 ")}` : ""} Review under Needs approve / Scheduled.` : errors[0] || notes[0]
         };
       })();
       const errBit = ((_a4 = result.errors) == null ? void 0 : _a4.length) ? ` ${result.errors.length} slot(s) still need attention.` : "";
@@ -27595,8 +27992,22 @@ It is now under Scheduled.`);
       setBusy(false);
     }
   }
+  async function preflightAction(post, body3) {
+    setBusy(true);
+    setStatus("");
+    try {
+      const data = await send("PATCH", __spreadValues({ id: post.id }, body3));
+      if (data.post) setEditing((prev) => prev && prev.id === post.id ? __spreadValues(__spreadValues({}, prev), data.post) : prev);
+      setStatus(data.note || (body3.action === "runPreflight" ? "Preflight is running in the background. Reload in a minute." : "Passed by owner override."));
+      await load();
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Preflight failed to start");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function fixGaps() {
-    var _a4, _b3;
+    var _a4, _b3, _c3, _d2, _e, _f, _g, _h;
     const checks2 = blogEditorChecks(__spreadProps(__spreadValues({}, form), {
       featuredImage: editing == null ? void 0 : editing.featuredImage,
       siteHosts,
@@ -27633,26 +28044,37 @@ It is now under Scheduled.`);
       if (!response.ok) throw new Error((_a4 = data.error) != null ? _a4 : "The writer could not fix this post.");
       const draft = data.draft;
       if (!(draft == null ? void 0 : draft.bodyMarkdown)) throw new Error("The writer did not return a fixed post.");
+      const featuredImage = data.featuredImage || (editing == null ? void 0 : editing.featuredImage);
       if (data.featuredImage) {
         setEditing((current) => current ? __spreadProps(__spreadValues({}, current), { featuredImage: data.featuredImage }) : current);
       }
-      setForm((current) => {
-        var _a5, _b4, _c3, _d2, _e, _f, _g;
-        return __spreadProps(__spreadValues({}, current), {
-          title: draft.title || current.title,
-          seoDescription: (_a5 = draft.seoDescription) != null ? _a5 : current.seoDescription,
-          excerpt: (_b4 = draft.excerpt) != null ? _b4 : current.excerpt,
-          category: (_c3 = draft.category) != null ? _c3 : current.category,
-          targetQuery: (_d2 = draft.targetQuery) != null ? _d2 : current.targetQuery,
-          secondaryKeywords: (_e = draft.secondaryKeywords) != null ? _e : current.secondaryKeywords,
-          pillar: (_f = draft.pillar) != null ? _f : current.pillar,
-          bodyMarkdown: draft.bodyMarkdown,
-          minutes: (_g = draft.minutes) != null ? _g : current.minutes
-        });
+      const fixed = __spreadProps(__spreadValues({}, form), {
+        title: draft.title || form.title,
+        seoDescription: (_b3 = draft.seoDescription) != null ? _b3 : form.seoDescription,
+        excerpt: (_c3 = draft.excerpt) != null ? _c3 : form.excerpt,
+        category: (_d2 = draft.category) != null ? _d2 : form.category,
+        targetQuery: (_e = draft.targetQuery) != null ? _e : form.targetQuery,
+        secondaryKeywords: (_f = draft.secondaryKeywords) != null ? _f : form.secondaryKeywords,
+        pillar: (_g = draft.pillar) != null ? _g : form.pillar,
+        bodyMarkdown: draft.bodyMarkdown,
+        minutes: (_h = draft.minutes) != null ? _h : form.minutes
       });
-      setStatus(
-        ((_b3 = data.remaining) == null ? void 0 : _b3.length) ? `The writer fixed what it could and filled the form. Still red: ${data.remaining.join(" ")} Press Fix the gaps again to keep going from here.` : "The writer closed the gaps, pictures included. Review the copy, then Publish."
-      );
+      const ruleInput = __spreadProps(__spreadValues({}, fixed), {
+        featuredImage,
+        siteHosts,
+        offerUrls,
+        requirePillar: Boolean(pillars == null ? void 0 : pillars.length)
+      });
+      const floor = ensureBlogInternalLinkFloor(ruleInput);
+      if (floor.added.length) fixed.bodyMarkdown = floor.bodyMarkdown;
+      const stillRed = blogEditorChecks(__spreadProps(__spreadValues({}, ruleInput), { bodyMarkdown: fixed.bodyMarkdown })).filter((check) => !check.ok).map((check) => check.detail);
+      const message = stillRed.length ? `The writer fixed what it could and filled the form. Still red: ${stillRed.join(" ")} Press Fix the gaps again to keep going from here.` : "The writer closed the gaps, pictures included. Review the copy, then Publish.";
+      setForm(fixed);
+      if (editing) {
+        await save(false, fixed, { quiet: `${message} The fixed draft is saved.` });
+      } else {
+        setStatus(message);
+      }
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "The writer could not fix this post. Your copy is unchanged.");
     } finally {
@@ -27735,7 +28157,7 @@ It is now under Scheduled.`);
   async function confirmSchedule(post) {
     if (!scheduling || scheduling.id !== post.id || !scheduling.when) return;
     const when = snapToBlogCadenceSlot(scheduling.when);
-    const scheduledAt = new Date(when).toISOString();
+    const scheduledAt = blogSlotIso(when);
     setBusy(true);
     setStatus("");
     try {
@@ -27748,7 +28170,7 @@ It is now under Scheduled.`);
       setScheduling(null);
       if ((reviewing == null ? void 0 : reviewing.id) === post.id) setReviewing(null);
       setStatus(
-        new Date(when).getTime() > Date.now() ? `Approved. Scheduled for ${formatScheduleWhen(scheduledAt)}.
+        blogSlotInstant(when).getTime() > Date.now() ? `Approved. Scheduled for ${formatScheduleWhen(scheduledAt)}.
 It is now under Scheduled.` : "Post published."
       );
       await load();
@@ -27775,19 +28197,19 @@ It is now under Scheduled.` : "Post published."
       setBusy(false);
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "space-y-4", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h1", { className: "text-2xl font-bold text-[var(--social-ink,#1a1a1a)]", children: "Blog" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 whitespace-pre-line text-sm ${muted2}`, children: intro != null ? intro : `Posts on your public /blog.
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "space-y-4", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "text-2xl font-bold text-[var(--social-ink,#1a1a1a)]", children: "Blog" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `mt-1 whitespace-pre-line text-sm ${muted2}`, children: intro != null ? intro : `Posts on your public /blog.
 Approve onto one Tuesday 9:30 slot per week (same idea as social Mon / Wed / Fri).
 Unpublish takes a post off the site.
 Remove deletes a draft.
 Use Markdown for the body.` })
     ] }),
-    runs.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: card, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Weekly autopilot" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: `mt-1 whitespace-pre-line ${muted2}`, children: [
+    runs.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: card, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Weekly autopilot" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: `mt-1 whitespace-pre-line ${muted2}`, children: [
           `Every Monday the SEO check runs and the writer drafts one post.
 Drafts stay off the site until you approve them onto an open Tuesday slot.`,
           publishNote ? `
@@ -27796,19 +28218,19 @@ ${publishNote}` : ""
       ] }),
       runs.map((run) => {
         var _a4, _b3;
-        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "border-t border-[var(--social-line,#e5e7eb)] pt-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "border-t border-[var(--social-line,#e5e7eb)] pt-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
             (_a4 = RUN_LABEL[run.kind]) != null ? _a4 : run.kind,
             " \xB7 ",
             run.week,
             " ",
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `text-xs font-medium ${(_b3 = RUN_TONE[run.status]) != null ? _b3 : ""}`, children: run.status })
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `text-xs font-medium ${(_b3 = RUN_TONE[run.status]) != null ? _b3 : ""}`, children: run.status })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `whitespace-pre-line ${muted2}`, children: run.summary })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `whitespace-pre-line ${muted2}`, children: run.summary })
         ] }, `${run.kind}-${run.week}`);
       })
     ] }) : null,
-    writing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { ref: workspaceRef, className: "scroll-mt-4", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    writing ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { ref: workspaceRef, className: "scroll-mt-4", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
       BlogWorkspace,
       {
         form,
@@ -27843,19 +28265,22 @@ ${publishNote}` : ""
           setEditing(null);
         },
         onSave: (publish) => void save(publish),
+        preflight: editing == null ? void 0 : editing.preflight,
+        onRunPreflight: canRunPreflight && editing ? () => void preflightAction(editing, { action: "runPreflight" }) : void 0,
+        onOverridePreflight: canOverridePreflight && editing ? (reason) => void preflightAction(editing, { action: "preflightOverride", reason }) : void 0,
         onFixGaps: canFixGaps ? () => void fixGaps() : void 0,
         onMakePictures: canMakeImage && editing && editing.source !== "site" ? () => void makePicture(editing) : void 0,
         onChooseGallery: listGallery && attachGalleryImage && editing && editing.source !== "site" ? () => void openGallery(editing) : void 0
       }
     ) }) : null,
-    status && !writing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: status }) : null,
-    reviewing && !writing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "How this post will look" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => startEdit(reviewing), children: "Edit copy" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "inline-flex overflow-hidden rounded-lg border border-[var(--social-line,#e5e7eb)]", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    status && !writing ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: status }) : null,
+    reviewing && !writing ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "How this post will look" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => startEdit(reviewing), children: "Edit copy" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "inline-flex overflow-hidden rounded-lg border border-[var(--social-line,#e5e7eb)]", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "button",
               {
                 type: "button",
@@ -27864,7 +28289,7 @@ ${publishNote}` : ""
                 children: "Staff"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "button",
               {
                 type: "button",
@@ -27874,7 +28299,7 @@ ${publishNote}` : ""
               }
             )
           ] }),
-          canMakeImage && reviewing.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          canMakeImage && reviewing.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27884,7 +28309,7 @@ ${publishNote}` : ""
               children: busy ? "Making pictures\u2026" : hasPicture(reviewing) ? "Remake pictures" : "Make pictures"
             }
           ) : null,
-          listGallery && attachGalleryImage && reviewing.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          listGallery && attachGalleryImage && reviewing.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27894,8 +28319,8 @@ ${publishNote}` : ""
               children: "Choose from gallery"
             }
           ) : null,
-          !reviewing.active ? (scheduling == null ? void 0 : scheduling.id) === reviewing.id ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex w-full max-w-sm flex-col gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          !reviewing.active ? (scheduling == null ? void 0 : scheduling.id) === reviewing.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex w-full max-w-sm flex-col gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               BlogCadenceSlotPicker,
               {
                 value: scheduling.when,
@@ -27904,7 +28329,7 @@ ${publishNote}` : ""
                 excludeId: reviewing.id
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "button",
               {
                 type: "button",
@@ -27914,8 +28339,8 @@ ${publishNote}` : ""
                 children: busy ? "Saving\u2026" : "Approve and schedule"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27925,39 +28350,39 @@ ${publishNote}` : ""
               children: busy ? "Saving\u2026" : ((_c2 = reviewing.problems) == null ? void 0 : _c2.length) ? "Fix the rules first" : "Approve and schedule"
             }
           ) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(null), children: "Close preview" })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(null), children: "Close preview" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogChecklist, { post: reviewing, runs, offerHref: offer == null ? void 0 : offer.href, siteHosts }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogArticlePreview, { post: reviewing, offer, look: previewLook })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogChecklist, { post: reviewing, runs, offerHref: offer == null ? void 0 : offer.href, siteHosts }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogArticlePreview, { post: reviewing, offer, look: previewLook })
     ] }) : null,
-    canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: `${card} max-w-2xl`, children: (() => {
+    canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: `${card} max-w-2xl`, children: (() => {
       const occ = blogFillOccupancy(posts, { count: BLOG_FILL_WINDOW_WEEKS });
       const redDrafts = posts.filter((post) => {
         var _a4, _b3;
         return !post.active && ((_b3 = (_a4 = post.problems) == null ? void 0 : _a4.length) != null ? _b3 : 0) > 0;
       }).length;
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Fill open cadence slots" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `whitespace-pre-line ${muted2}`, children: `Drafts only what the brand plan still needs in the next ${BLOG_FILL_WINDOW_WEEKS} weeks.
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Fill open cadence slots" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `whitespace-pre-line ${muted2}`, children: `Drafts only what the brand plan still needs in the next ${BLOG_FILL_WINDOW_WEEKS} weeks.
 One post per week: Tuesday 9:30.
 Fill saves a draft onto each open slot. If any stay red, click Fix any gaps.
 Nothing goes live until you Approve.` }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: `text-xs font-semibold text-[var(--social-ink,#1a1a1a)]`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: `text-xs font-semibold text-[var(--social-ink,#1a1a1a)]`, children: [
           `Slots (${BLOG_FILL_WINDOW_WEEKS} week window): ${occ.filled}/${occ.required} filled`,
           occ.open > 0 ? ` \xB7 ${occ.open} open` : " \xB7 full",
           redDrafts > 0 ? ` \xB7 ${redDrafts} need Fix any gaps` : ""
         ] }),
-        occ.slots.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "grid gap-1 sm:grid-cols-2", children: occ.slots.map((s2) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        occ.slots.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "grid gap-1 sm:grid-cols-2", children: occ.slots.map((s2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "li",
           {
             className: "rounded border border-[var(--social-line,#e5e7eb)] px-2 py-1 text-[11px] text-[var(--social-ink,#1a1a1a)]",
             children: s2.label
           },
           s2.weekKey
-        )) }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: muted2, children: "All Tuesday slots in this window already have a draft or live post." }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        )) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: muted2, children: "All Tuesday slots in this window already have a draft or live post." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27968,7 +28393,7 @@ Nothing goes live until you Approve.` }),
               children: fillingCalendar ? "Filling\u2026" : "Fill open slots"
             }
           ),
-          canFixGaps || canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          canFixGaps || canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -27982,9 +28407,9 @@ Nothing goes live until you Approve.` }),
         ] })
       ] });
     })() }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: startNew, disabled: busy, children: "New post" }),
-      canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: startNew, disabled: busy, children: "New post" }),
+      canWriteDraft ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
         "button",
         {
           type: "button",
@@ -27996,45 +28421,46 @@ Nothing goes live until you Approve.` }),
         }
       ) : null
     ] }),
-    posts.some((post) => !post.active && !isBlogScheduled(post)) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: card, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Needs approve" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 ${muted2}`, children: "Drafts are not on the public site yet. Approve onto an open Tuesday 9:30 slot (one post per week)." })
+    posts.some((post) => !post.active && !isBlogScheduled(post)) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: card, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Needs approve" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `mt-1 ${muted2}`, children: "Drafts are not on the public site yet. Approve onto an open Tuesday 9:30 slot (one post per week)." })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "space-y-2", children: posts.filter((post) => !post.active && !isBlogScheduled(post)).slice().sort((a, b) => {
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "space-y-2", children: posts.filter((post) => !post.active && !isBlogScheduled(post)).slice().sort((a, b) => {
         const aAt = Date.parse(lastSavedIso(a) || "") || 0;
         const bAt = Date.parse(lastSavedIso(b) || "") || 0;
         return bAt - aAt;
       }).map((post) => {
         var _a4, _b3, _c3, _d2;
-        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
           "div",
           {
             className: "flex items-start justify-between gap-2 border-t border-[var(--social-line,#e5e7eb)] pt-2",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "min-w-0 flex-1 space-y-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "min-w-0 flex-1 space-y-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
                     post.title,
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                       "span",
                       {
                         className: `ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium ${((_a4 = post.problems) == null ? void 0 : _a4.length) ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`,
                         children: ((_b3 = post.problems) == null ? void 0 : _b3.length) ? "Fix rules first" : "Ready to approve"
                       }
-                    )
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogPreflightBadge, { summary: post.preflight })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted2, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: muted2, children: [
                     post.category,
                     " \xB7 ",
                     publishStamp(post),
                     " \xB7 /blog/",
                     post.slug
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogThemeLabel, { post })
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogThemeLabel, { post })
                 ] }),
-                (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "max-w-sm space-y-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "max-w-sm space-y-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                     BlogCadenceSlotPicker,
                     {
                       value: scheduling.when,
@@ -28043,8 +28469,8 @@ Nothing goes live until you Approve.` }),
                       excludeId: post.id
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                       "button",
                       {
                         type: "button",
@@ -28054,14 +28480,14 @@ Nothing goes live until you Approve.` }),
                         children: busy ? "Saving\u2026" : "Approve and schedule"
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
                   ] })
                 ] }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
-                canMakeImage && post.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
+                canMakeImage && post.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "button",
                   {
                     type: "button",
@@ -28071,7 +28497,7 @@ Nothing goes live until you Approve.` }),
                     children: busy ? "Making\u2026" : hasPicture(post) ? "Remake pictures" : "Make pictures"
                   }
                 ) : null,
-                listGallery && attachGalleryImage && post.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                listGallery && attachGalleryImage && post.source !== "site" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "button",
                   {
                     type: "button",
@@ -28081,8 +28507,8 @@ Nothing goes live until you Approve.` }),
                     children: "Choose from gallery"
                   }
                 ) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, disabled: busy, onClick: () => void removeDraft(post), children: "Remove" }),
-                (scheduling == null ? void 0 : scheduling.id) !== post.id ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, disabled: busy, onClick: () => void removeDraft(post), children: "Remove" }),
+                (scheduling == null ? void 0 : scheduling.id) !== post.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "button",
                   {
                     type: "button",
@@ -28099,30 +28525,30 @@ Nothing goes live until you Approve.` }),
         );
       }) })
     ] }) : null,
-    posts.some((post) => isBlogScheduled(post)) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: card, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Scheduled" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 ${muted2}`, children: "Approved for a Tuesday slot. Goes live automatically when that week arrives. Reschedule to move the week." })
+    posts.some((post) => isBlogScheduled(post)) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: card, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "Scheduled" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `mt-1 ${muted2}`, children: "Approved for a Tuesday slot. Goes live automatically when that week arrives. Reschedule to move the week." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "space-y-2", children: posts.filter((post) => isBlogScheduled(post)).map((post) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "space-y-2", children: posts.filter((post) => isBlogScheduled(post)).map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
         "div",
         {
           className: "flex items-start justify-between gap-2 border-t border-[var(--social-line,#e5e7eb)] pt-2",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "min-w-0 flex-1 space-y-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted2, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "min-w-0 flex-1 space-y-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: muted2, children: [
                   post.category,
                   " \xB7 ",
                   publishStamp(post),
                   " \xB7 /blog/",
                   post.slug
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogThemeLabel, { post })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogThemeLabel, { post })
               ] }),
-              (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "max-w-sm space-y-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "max-w-sm space-y-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   BlogCadenceSlotPicker,
                   {
                     value: scheduling.when,
@@ -28131,8 +28557,8 @@ Nothing goes live until you Approve.` }),
                     excludeId: post.id
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                     "button",
                     {
                       type: "button",
@@ -28142,15 +28568,15 @@ Nothing goes live until you Approve.` }),
                       children: busy ? "Saving\u2026" : "Save schedule"
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setScheduling(null), children: "Cancel" })
                 ] })
               ] }) : null
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
-              (scheduling == null ? void 0 : scheduling.id) !== post.id ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, disabled: busy, onClick: () => beginApprove(post), children: "Reschedule" }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
+              (scheduling == null ? void 0 : scheduling.id) !== post.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, disabled: busy, onClick: () => beginApprove(post), children: "Reschedule" }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "button",
                 {
                   type: "button",
@@ -28166,31 +28592,31 @@ Nothing goes live until you Approve.` }),
         post.id
       )) })
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: card, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "On the site" }) }),
-      loading ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PanelSkeleton, { label: "Loading posts", rows: 3 }) : null,
-      !loading && posts.every((post) => !post.active) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm text-[var(--social-muted,#5a6070)]", children: "Nothing is on the site." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "space-y-2", children: posts.filter((post) => post.active).map((post) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: card, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "text-lg font-bold text-[var(--social-ink,#1a1a1a)]", children: "On the site" }) }),
+      loading ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PanelSkeleton, { label: "Loading posts", rows: 3 }) : null,
+      !loading && posts.every((post) => !post.active) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm text-[var(--social-muted,#5a6070)]", children: "Nothing is on the site." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "space-y-2", children: posts.filter((post) => post.active).map((post) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
         "div",
         {
           className: "flex items-start justify-between gap-2 border-t border-[var(--social-line,#e5e7eb)] pt-2",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: muted2, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: muted2, children: [
                 post.category,
                 " \xB7 ",
                 publishStamp(post),
                 " \xB7 /blog/",
                 post.slug
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogThemeLabel, { post }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-0.5 ${muted2}`, children: post.excerpt })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogThemeLabel, { post }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: `mt-0.5 ${muted2}`, children: post.excerpt })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex shrink-0 flex-col gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => setReviewing(post), children: "View" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: button, onClick: () => startEdit(post), children: "Edit" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 "button",
                 {
                   type: "button",
@@ -28206,8 +28632,8 @@ Nothing goes live until you Approve.` }),
         post.id
       )) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(BlogThemesPanel, { clusters, posts }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogThemesPanel, { clusters, posts }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
       BlogGalleryModal,
       {
         open: Boolean(galleryFor),
@@ -28224,24 +28650,26 @@ Nothing goes live until you Approve.` }),
 
 // src/schedule.ts
 function applyBlogScheduleIntent(opts) {
-  var _a3, _b2;
+  var _a3;
   const date = String(opts.date || "").trim().slice(0, 10);
+  const now = (_a3 = opts.now) != null ? _a3 : /* @__PURE__ */ new Date();
+  const slot = (raw4) => {
+    if (raw4 == null || raw4 === "") return null;
+    const iso = normalizeBlogSlotIso(raw4);
+    if (!iso) return null;
+    const when2 = blogSlotInstant(iso);
+    return Number.isNaN(when2.getTime()) ? null : when2;
+  };
   if (!opts.wantActive) {
-    const keep = opts.scheduledAt == null || opts.scheduledAt === "" ? null : opts.scheduledAt;
-    if (!keep) return { active: false, scheduledAt: null, date };
-    const when2 = new Date(keep);
-    if (Number.isNaN(when2.getTime()) || when2.getTime() <= ((_a3 = opts.now) != null ? _a3 : /* @__PURE__ */ new Date()).getTime()) {
-      return { active: false, scheduledAt: null, date };
-    }
+    const when2 = slot(opts.scheduledAt);
+    if (!when2 || when2.getTime() <= now.getTime()) return { active: false, scheduledAt: null, date };
     return { active: false, scheduledAt: when2.toISOString(), date: dayKeyFromLocal(toLocalInput(when2)) };
   }
   const raw3 = opts.scheduledAt;
   if (raw3 == null || raw3 === "") return { active: true, scheduledAt: null, date };
-  const when = new Date(raw3);
-  if (Number.isNaN(when.getTime())) return { active: true, scheduledAt: null, date };
-  const local = toLocalInput(when);
-  const day = dayKeyFromLocal(local);
-  const now = (_b2 = opts.now) != null ? _b2 : /* @__PURE__ */ new Date();
+  const when = slot(raw3);
+  if (!when) return { active: true, scheduledAt: null, date };
+  const day = dayKeyFromLocal(toLocalInput(when));
   if (when.getTime() > now.getTime()) {
     return { active: false, scheduledAt: when.toISOString(), date: day };
   }
@@ -28253,28 +28681,41 @@ function applyBlogScheduleIntent(opts) {
   BLOG_PILLARS,
   BLOG_POSTING_HOUR,
   BLOG_POSTING_MINUTE,
+  BLOG_POSTING_TIME_ZONE,
   BLOG_POSTING_WEEKDAY,
   BlogCadenceSlotPicker,
+  BlogPreflightBadge,
+  BlogPreflightPanel,
   BlogStaff,
   applyBlogScheduleIntent,
   blogContentPublishProblems,
   blogDraftIsPublishReady,
   blogEditorChecks,
   blogFillOccupancy,
+  blogNotReadyMessage,
   blogPreviewHasImage,
   blogPreviewHtml,
   blogPublishProblems,
+  blogPublishReadiness,
   blogReviewFacts,
+  blogRuleInputWithStored,
+  blogSlotInstant,
+  blogSlotIso,
   blogWeekKey,
   dayKeyFromLocal,
+  ensureBlogInternalLinkFloor,
+  formatBlogSlotWhen,
   isBlogScheduled,
   listBlogCadenceSlots,
   nextBlogCadenceSlot,
+  nextOpenBlogSlot,
+  normalizeBlogSlotIso,
   occupiedBlogWeekKeys,
   openBlogCadenceSlots,
   pickBlogCadenceSlot,
   plainBlogCopy,
   slugifyBlogTitle,
   snapToBlogCadenceSlot,
-  toLocalInput
+  toLocalInput,
+  uniqueBlogSlug
 });

@@ -5,6 +5,12 @@ import { readyRcgPost } from '../../test/fixtures/rcg-blog-post'
 import { WRITER_NOT_HERE, blogGet, blogPatch, blogPost } from './blog-api'
 import type { Query, Row } from './data/query'
 import { SESSION_COOKIE, signSession } from './session'
+import { rcgBlogPreflightDeps } from './blog-preflight'
+
+// PLAT-618 P2: no network in tests (the link probe), and board cards are captured, not filed.
+const cards: Array<{ event: string; body: string }> = []
+rcgBlogPreflightDeps.probe = async () => ({ brokenLinks: [] })
+rcgBlogPreflightDeps.sink = () => (e) => void cards.push(e)
 
 const env = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: 'rob@example.com' }
 const req = (path: string, method = 'GET', who?: string, body?: unknown) =>
@@ -186,4 +192,55 @@ test('PLAT-551: the brand writer actions answer plainly instead of running', asy
     assert.equal((await json(r)).error, WRITER_NOT_HERE)
   }
   assert.deepEqual(db.sql, [])
+})
+
+test('PLAT-618 P2: publishing a duplicate topic is a hard fail with measured vs limit', async () => {
+  const db = fakeDb()
+  const first = await blogPost(req('/api/staff/blog', 'POST', ROB, { ...readyRcgPost(), active: true }), env, db.q)
+  assert.equal(first.status, 200)
+  const dup = await blogPost(req('/api/staff/blog', 'POST', ROB, { ...readyRcgPost({ slug: 'ai-data-training-work-plan-2' }), active: true }), env, db.q)
+  assert.equal(dup.status, 400)
+  const body = await json(dup)
+  assert.match(String(body.error), /^This post is not ready to publish\. Preflight blocks/)
+  assert.ok((body.failing as Array<{ id: string }>).some((f) => f.id === 'blog.duplicate-topic'))
+})
+
+test('PLAT-618 P2: Run preflight repairs in code (first person, never we/our/us); copy rules go to review; an owner override passes', async () => {
+  const db = fakeDb()
+  // One internal link short and an unknown /go link: both are code repairs.
+  const ready = readyRcgPost()
+  const body = ready.bodyMarkdown
+    .replace(', [my home page](https://robertcgregory.com/)', '')
+    .replace('[roles](https://robertcgregory.com/roles), ', '')
+    .replace('## Frequently asked questions', 'Start with [the signup page](/go/not-a-real-link).\n\n## Frequently asked questions')
+  const saved = await blogPost(req('/api/staff/blog', 'POST', ROB, { ...ready, bodyMarkdown: body, active: false }), env, db.q)
+  const id = ((await json(saved)).post as { id: string }).id
+  const run = await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'runPreflight', id }), env, db.q)
+  const out = await json(run)
+  const post = out.post as { preflight: { status: string }; bodyMarkdown: string }
+  assert.equal(post.preflight.status, 'passed', JSON.stringify(out))
+  assert.doesNotMatch(post.bodyMarkdown, /\/go\/not-a-real-link/)
+  assert.match(post.bodyMarkdown, /the signup page/)
+  assert.doesNotMatch(String(out.note), /\b(we|our|us)\b/i)
+  assert.doesNotMatch(post.bodyMarkdown.replace(ready.bodyMarkdown, ''), /\bour\b/i)
+
+  // An income promise is an RCG copy rule; no writer here, so it goes to review with how to pass.
+  const bad = await blogPost(
+    req('/api/staff/blog', 'POST', ROB, { ...readyRcgPost({ slug: 'other-post', title: 'Plan steady AI training work weekly', targetQuery: 'AI training work weekly' }), bodyMarkdown: `${ready.bodyMarkdown}\n\nYou will earn $500 a week guaranteed.`, active: false }),
+    env,
+    db.q,
+  )
+  const badId = ((await json(bad)).post as { id: string }).id
+  cards.length = 0
+  const red = await json(await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'runPreflight', id: badId }), env, db.q))
+  const redPost = red.post as { preflight: { status: string; review: Array<{ checkId: string; whyNotAutomatic: { blocker: string } }> } }
+  assert.equal(redPost.preflight.status, 'needs_review')
+  const copy = redPost.preflight.review.find((r) => r.checkId === 'rcg.referral-copy')
+  assert.ok(copy, JSON.stringify(redPost.preflight.review.map((r) => r.checkId)))
+  assert.equal(copy!.whyNotAutomatic.blocker, 'missing-generator-option')
+  assert.equal(cards.length, 1)
+  assert.match(cards[0].body, /What it takes to pass/)
+  const over = await json(await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'preflightOverride', id: badId, reason: 'Quoted from a public job ad.' }), env, db.q))
+  assert.match(String(over.note), /^I passed/)
+  assert.equal(cards.at(-1)?.event, 'overridden')
 })

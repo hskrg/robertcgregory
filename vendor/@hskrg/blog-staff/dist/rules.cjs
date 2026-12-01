@@ -2,7 +2,21 @@
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -26,8 +40,12 @@ __export(checklist_exports, {
   blogDraftIsPublishReady: () => blogDraftIsPublishReady,
   blogEditorChecks: () => blogEditorChecks,
   blogInternalLinksMax: () => blogInternalLinksMax,
+  blogNotReadyMessage: () => blogNotReadyMessage,
   blogOpeningText: () => blogOpeningText,
   blogPublishProblems: () => blogPublishProblems,
+  blogPublishReadiness: () => blogPublishReadiness,
+  blogRuleInputWithStored: () => blogRuleInputWithStored,
+  ensureBlogInternalLinkFloor: () => ensureBlogInternalLinkFloor,
   stripLeadingBlogH1: () => stripLeadingBlogH1
 });
 module.exports = __toCommonJS(checklist_exports);
@@ -36,18 +54,18 @@ module.exports = __toCommonJS(checklist_exports);
 var __defProp2 = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
-var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
-var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __spreadValues = (a, b) => {
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues2 = (a, b) => {
   for (var prop in b || (b = {}))
     if (__hasOwnProp2.call(b, prop))
-      __defNormalProp(a, prop, b[prop]);
-  if (__getOwnPropSymbols)
-    for (var prop of __getOwnPropSymbols(b)) {
-      if (__propIsEnum.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
     }
   return a;
 };
@@ -262,7 +280,7 @@ function defaultSurfaces(group) {
   return ["staff"];
 }
 var MODULE_CATALOG = MODULE_DEFINITIONS.map(
-  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues(__spreadValues({
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
     id,
     label,
     group,
@@ -640,7 +658,7 @@ function cleanId(value) {
   return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
 }
 function cleanProfile(p) {
-  return __spreadProps(__spreadValues({}, p), {
+  return __spreadProps(__spreadValues2({}, p), {
     id: cleanId(p.id),
     aliases: (p.aliases || []).map(cleanId).filter(Boolean),
     aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
@@ -684,6 +702,11 @@ var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.key_events": def("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_sessions": def("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_key_events": def("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
   "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
@@ -769,7 +792,7 @@ var EXTRA_METRICS = {
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
-var METRICS = __spreadValues(__spreadValues({}, KPI_METRICS), EXTRA_METRICS);
+var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
 var METRIC_IDS = Object.keys(METRICS);
 var BANNED_MARKETING_PHRASES = [
   "Delve",
@@ -811,7 +834,7 @@ function marketingOrgLabel(orgId, clients) {
   return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
 }
 var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
 function syncMarketingOrgs() {
   const ids = MARKETING_ORG_IDS;
   ids.splice(0, ids.length, ...marketingOrgIds());
@@ -1423,7 +1446,37 @@ function blogEditorChecks(post) {
   const titleOk = Boolean(title) && title.length <= 60 && !BANNED_TITLE.test(title) && !ALTERNATIVE_TITLE.test(title) && phraseInTitle && blogTitlePromisesBenefit(title);
   const titleDetail = !title ? "Add a title that contains the primary search phrase and promises a clear benefit." : title.length > 60 ? "Keep the title to 60 characters so search results do not cut it off." : BANNED_TITLE.test(title) ? "Do not start with Why choose, Best, Top, or Is." : ALTERNATIVE_TITLE.test(title) ? "State the benefit. Do not use a formulaic Alternative title." : !query ? "Add the primary search phrase first. The title must contain it." : !phraseInTitle ? `Title must contain the primary search phrase "${query}".` : !blogTitlePromisesBenefit(title) ? "Title must promise a clear, action-oriented benefit. Lead with the outcome or a verb like Simplify, Build, or Migrate." : "Title contains the search phrase and promises a clear benefit.";
   const startsWithH1 = /^#(?!#)[ \t]+\S/.test(body.trimStart());
-  return [
+  const facts = {
+    title: {
+      actual: title ? `"${title}" (${title.length} characters)` : "no title",
+      required: `60 characters or fewer, contains the search phrase${query ? ` "${query}"` : ""}, and promises a benefit`
+    },
+    h1: { actual: startsWithH1 ? "the body starts with an # H1" : "no H1 in the body", required: "no H1 in the body" },
+    pillar: { actual: post.pillar || "none", required: "exactly one content pillar" },
+    table: { actual: hasTable ? "one table" : "no table", required: "one markdown comparison table" },
+    citations: { actual: `${cited} external sources`, required: "2 to 3 external sources" },
+    phrase: {
+      actual: !query ? "no search phrase" : phraseTooLong ? `a ${query.length}-character phrase` : phrasePlacement.missing.length ? `missing from ${phrasePlacement.missing.join(", ")}` : "in the title, snippet, and opening",
+      required: "a phrase of 60 characters or fewer in the title, the search snippet, and the opening"
+    },
+    secondary: { actual: `${secondaryHits.length} secondary keywords used`, required: "at least 2 used in the post" },
+    internal: { actual: `${internal} internal links`, required: `${BLOG_INTERNAL_LINKS_MIN} to ${internalMax} internal links` },
+    snippet: { actual: `${snippet.length} characters`, required: "120 to 155 characters" },
+    opening: { actual: `${openingWords} words`, required: "1 to 150 words before the first H2" },
+    headings: { actual: `${h2Count} H2 headings`, required: "at least 5 H2 headings" },
+    faq: { actual: `${faqCount} questions`, required: "4 to 5 questions" },
+    length: { actual: `${bodyWords} words`, required: "1200 to 2500 words" },
+    cta: { actual: cta ? `"${cta}"` : "no call to action link", required: "one direct call to action link at the end" },
+    picture: {
+      actual: `${hasFeatured ? "a header image" : "no header image"} and ${inlineImages} inline pictures`,
+      required: "a header image and at least 2 inline pictures"
+    },
+    dashes: {
+      actual: DASH.test([title, snippet, body].join("\n")) ? "em or en dashes" : "no em or en dashes",
+      required: "no em or en dashes"
+    }
+  };
+  const rows = [
     { id: "title", label: "Title", detail: titleDetail, ok: titleOk },
     {
       id: "h1",
@@ -1518,6 +1571,7 @@ function blogEditorChecks(post) {
       ok: !DASH.test([title, snippet, body].join("\n"))
     }
   ];
+  return rows.map((row) => __spreadValues(__spreadValues({}, row), facts[row.id]));
 }
 function blogPublishProblems(post) {
   return blogEditorChecks(post).filter((check) => !check.ok).map((check) => check.detail);
@@ -1528,6 +1582,98 @@ function blogContentPublishProblems(post) {
 function blogDraftIsPublishReady(post) {
   return blogPublishProblems(post).length === 0;
 }
+function blogPublishReadiness(post) {
+  const failing = blogEditorChecks(post).filter((check) => !check.ok).map((check) => ({
+    id: check.id,
+    label: check.label.startsWith("Opening") ? "Opening" : check.label,
+    actual: check.actual || "",
+    required: check.required || "",
+    detail: check.detail
+  }));
+  return { ready: failing.length === 0, failing };
+}
+function blogNotReadyMessage(failing) {
+  if (!failing.length) return "";
+  const rows = failing.map((gap) => `${gap.label}: has ${gap.actual}, needs ${gap.required}.`);
+  return `This post is not ready to publish. ${rows.join(" ")}`;
+}
+function blogRuleInputWithStored(sent, stored) {
+  if (!stored) return sent;
+  const out = __spreadValues({}, sent);
+  for (const key of ["featuredImage", "secondaryKeywords", "seoDescription", "targetQuery", "pillar"]) {
+    const value = out[key];
+    if ((value === void 0 || value === null || value === "") && stored[key]) out[key] = stored[key];
+  }
+  return out;
+}
+function linkLabelFor(url) {
+  try {
+    const path = normalizeBlogPath(url.startsWith("/") ? url : new URL(url).pathname);
+    const slug = path.split("/").filter(Boolean).pop() || "";
+    return slug.replace(/[-_]+/g, " ").trim() || "our homepage";
+  } catch (e) {
+    return "this page";
+  }
+}
+function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
+  const check = () => blogEditorChecks(post).find((row) => row.id === "internal");
+  const first = check();
+  if (!first || first.ok) return { bodyMarkdown: post.bodyMarkdown, added: [] };
+  const hosts = /* @__PURE__ */ new Set([...OWN_HOSTS, ...(post.siteHosts || []).map((host) => host.replace(/^www\./, "").toLowerCase())]);
+  for (const url of post.offerUrls || []) {
+    const host = hostOf(url);
+    if (host) hosts.add(host);
+  }
+  const linkCtx = { siteHosts: [...hosts], offerUrls: post.offerUrls };
+  const body = post.bodyMarkdown;
+  const hrefs = [...body.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+  const linked = new Set(
+    hrefs.map((href) => internalPath(href, hosts)).filter((p) => Boolean(p)).map(normalizeBlogPath)
+  );
+  const ctaRaw = hrefs.length ? internalPath(hrefs[hrefs.length - 1], hosts) : null;
+  const ctaPath = ctaRaw ? normalizeBlogPath(ctaRaw) : null;
+  const have = Number.parseInt(first.actual || "0", 10) || 0;
+  const words2 = body.trim() ? body.trim().split(/\s+/).length : 0;
+  const need = Math.min(BLOG_INTERNAL_LINKS_MIN, blogInternalLinksMax(words2)) - have;
+  if (need <= 0) return { bodyMarkdown: body, added: [] };
+  const seen = /* @__PURE__ */ new Set();
+  const pool = [...post.offerUrls || [], ...candidateUrls].filter((url) => {
+    const path = internalPath(url, hosts);
+    if (!path) return false;
+    const norm = normalizeBlogPath(path);
+    if (norm === "/" || norm === ctaPath || linked.has(norm) || seen.has(norm)) return false;
+    if (!isBlogInternalTarget(url, linkCtx)) return false;
+    seen.add(norm);
+    return true;
+  });
+  const toAdd = pool.slice(0, need);
+  if (!toAdd.length) return { bodyMarkdown: body, added: [] };
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  const h2 = lines.map((line, i) => /^##(?!#)[ \t]+\S/.test(line) ? i : -1).filter((i) => i >= 0);
+  const faqAt = lines.findIndex((line) => /^##\s+Frequently asked questions\s*$/i.test(line));
+  const sections = h2.filter((i) => faqAt === -1 || i < faqAt);
+  let lastLinkLine = lines.length;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/\]\([^)\s]+\)/.test(lines[i].replace(/!\[[^\]]*\]\([^)\s]+\)/g, ""))) {
+      lastLinkLine = i;
+      break;
+    }
+  }
+  const inserts = [];
+  toAdd.forEach((url, n) => {
+    const text = `See our [${linkLabelFor(url)}](${url}) for the next step on this site.`;
+    if (sections.length) {
+      const start = sections[n % sections.length];
+      const next = h2.find((i) => i > start);
+      inserts.push({ at: next === void 0 ? lastLinkLine : next, text });
+    } else {
+      inserts.push({ at: 0, text });
+    }
+  });
+  inserts.sort((a, b) => b.at - a.at);
+  for (const ins of inserts) lines.splice(ins.at, 0, "", ins.text, "");
+  return { bodyMarkdown: lines.join("\n"), added: toAdd };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BLOG_INTERNAL_LINKS_MIN,
@@ -1536,7 +1682,11 @@ function blogDraftIsPublishReady(post) {
   blogDraftIsPublishReady,
   blogEditorChecks,
   blogInternalLinksMax,
+  blogNotReadyMessage,
   blogOpeningText,
   blogPublishProblems,
+  blogPublishReadiness,
+  blogRuleInputWithStored,
+  ensureBlogInternalLinkFloor,
   stripLeadingBlogH1
 });

@@ -21,6 +21,8 @@ export function RcgBlogDesk() {
         publishNote="Published posts go live on robertcgregory.com/blog right away. Then work the syndication queue below."
         siteHosts={RCG_BLOG_HOSTS_CLIENT}
         offerUrls={RCG_BLOG_OFFER_URLS_CLIENT}
+        canRunPreflight
+        canOverridePreflight
       />
       <BlogSyndicationQueue />
     </>
