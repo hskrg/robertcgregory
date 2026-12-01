@@ -29,6 +29,7 @@ import {
   DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID,
   FLEET_BRAND_FIT,
+  LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -97,6 +98,7 @@ import {
   bufferQueueRoom,
   bufferRetryDelayMs,
   bufferRollback,
+  bufferSentLinkState,
   bufferSlot,
   bufferWorkspaceChannel,
   buildBufferCreateInput,
@@ -163,6 +165,7 @@ import {
   lateBy,
   linkUtmCheck,
   listMetaPages,
+  liveLinkOverdue,
   loggedSchedulerStore,
   lookupBufferPost,
   lookupFacebookPost,
@@ -188,8 +191,10 @@ import {
   parseSocialConnections,
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
+  planLiveLinkBackfill,
   planPastDueCatchUp,
   platformPostProof,
+  platformPostUrl,
   prePublishCheck,
   preflightCardSink,
   preflightGate,
@@ -243,6 +248,7 @@ import {
   socialRowPublishVerdict,
   socialVideoQuietHours,
   sqlSocialAlertStore,
+  storedLiveLink,
   stripHashtags,
   thumbnailContentType,
   thumbnailSizeCheck,
@@ -255,6 +261,7 @@ import {
   visibleBufferChannels,
   whyFailedText,
   withCaptionTitleLine,
+  withPlatformPostUrl,
   withPreflightRecord,
   withPublishLog,
   withoutBufferOwnedConnections,
@@ -262,7 +269,7 @@ import {
   youtubeCaptionTitleProblem,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-UUNRJYYX.js";
+} from "./chunk-ZDDQ7RFV.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -2367,7 +2374,7 @@ async function runDueSocialPosts(store, opts = {}) {
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
-      await store.markPublished(post.id, result2);
+      await store.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
     } catch (err) {
       const e = normalizeSocialError(err);
@@ -4120,6 +4127,23 @@ async function pollBufferPost(args) {
     update: { id: args.id, handoff, error: classified.error, notifyMe: classified.notifyMe }
   };
 }
+async function pollBufferPostWithLink(args) {
+  const polled = await pollBufferPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id }).catch((err) => ({
+    ok: false,
+    error: err instanceof Error ? err.message : String(err)
+  }));
+  if (!polled.ok) return polled;
+  const u = polled.update;
+  if (u.handoff !== "published") return { ok: true, handoff: u.handoff === "failed" ? "failed" : "queued", error: u.error, notifyMe: u.notifyMe };
+  const url = await bufferReadPostLink({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id });
+  return {
+    ok: true,
+    handoff: "published",
+    error: u.error,
+    notifyMe: u.notifyMe,
+    link: bufferSentLinkState({ link: url, firstSentAt: args.firstSentAt, now: args.now })
+  };
+}
 
 // src/buffer/surface.ts
 async function loadBufferSurfaceStates(query, owner) {
@@ -4458,6 +4482,7 @@ export {
   LINKEDIN_ORG_SCOPES,
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
+  LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -4587,6 +4612,7 @@ export {
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
+  bufferSentLinkState,
   bufferSlot,
   bufferWarnings,
   bufferWorkspaceChannel,
@@ -4733,6 +4759,7 @@ export {
   listLinkedInOrganizations,
   listMetaPages,
   listYouTubeChannels,
+  liveLinkOverdue,
   loadBufferConnectionPublic,
   loadBufferConnectionPublicWithEnv,
   loadBufferSecretEnc,
@@ -4784,10 +4811,13 @@ export {
   planFalsePublishedRollback,
   planGoogleRevoke,
   planGrokPublish,
+  planLiveLinkBackfill,
   planPastDueCatchUp,
   planSeoApply,
   platformPostProof,
+  platformPostUrl,
   pollBufferPost,
+  pollBufferPostWithLink,
   postOverlayText,
   prePublishCheck,
   preflightCardSink,
@@ -4914,6 +4944,7 @@ export {
   stampToSeconds,
   stillFramingProblem,
   storeBufferMapFromEnv,
+  storedLiveLink,
   strictSizeProblem,
   stripGbpHashtags,
   stripHashtags,
@@ -4949,6 +4980,7 @@ export {
   whyFailedText,
   withCaptionTitleLine,
   withPhotoCredit,
+  withPlatformPostUrl,
   withPngText,
   withPreflightRecord,
   withPublishLog,

@@ -120,6 +120,7 @@ __export(src_exports, {
   LINKEDIN_ORG_SCOPES: () => LINKEDIN_ORG_SCOPES,
   LINKEDIN_PERSONAL_SCOPES: () => LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES: () => LINKEDIN_SCOPES,
+  LIVE_LINK_GRACE_MINUTES: () => LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES: () => META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES: () => META_AUTH_SUBCODES,
   META_GRAPH_VERSION: () => META_GRAPH_VERSION,
@@ -249,6 +250,7 @@ __export(src_exports, {
   bufferRequestHasSecret: () => bufferRequestHasSecret,
   bufferRetryDelayMs: () => bufferRetryDelayMs,
   bufferRollback: () => bufferRollback,
+  bufferSentLinkState: () => bufferSentLinkState,
   bufferSlot: () => bufferSlot,
   bufferWarnings: () => bufferWarnings,
   bufferWorkspaceChannel: () => bufferWorkspaceChannel,
@@ -395,6 +397,7 @@ __export(src_exports, {
   listLinkedInOrganizations: () => listLinkedInOrganizations,
   listMetaPages: () => listMetaPages,
   listYouTubeChannels: () => listYouTubeChannels,
+  liveLinkOverdue: () => liveLinkOverdue,
   loadBufferConnectionPublic: () => loadBufferConnectionPublic,
   loadBufferConnectionPublicWithEnv: () => loadBufferConnectionPublicWithEnv,
   loadBufferSecretEnc: () => loadBufferSecretEnc,
@@ -446,10 +449,13 @@ __export(src_exports, {
   planFalsePublishedRollback: () => planFalsePublishedRollback,
   planGoogleRevoke: () => planGoogleRevoke,
   planGrokPublish: () => planGrokPublish,
+  planLiveLinkBackfill: () => planLiveLinkBackfill,
   planPastDueCatchUp: () => planPastDueCatchUp,
   planSeoApply: () => planSeoApply,
   platformPostProof: () => platformPostProof,
+  platformPostUrl: () => platformPostUrl,
   pollBufferPost: () => pollBufferPost,
+  pollBufferPostWithLink: () => pollBufferPostWithLink,
   postOverlayText: () => postOverlayText,
   prePublishCheck: () => prePublishCheck,
   preflightCardSink: () => preflightCardSink,
@@ -576,6 +582,7 @@ __export(src_exports, {
   stampToSeconds: () => stampToSeconds,
   stillFramingProblem: () => stillFramingProblem,
   storeBufferMapFromEnv: () => storeBufferMapFromEnv,
+  storedLiveLink: () => storedLiveLink,
   strictSizeProblem: () => strictSizeProblem,
   stripGbpHashtags: () => stripGbpHashtags,
   stripHashtags: () => stripHashtags,
@@ -611,6 +618,7 @@ __export(src_exports, {
   whyFailedText: () => whyFailedText,
   withCaptionTitleLine: () => withCaptionTitleLine,
   withPhotoCredit: () => withPhotoCredit,
+  withPlatformPostUrl: () => withPlatformPostUrl,
   withPngText: () => withPngText,
   withPreflightRecord: () => withPreflightRecord,
   withPublishLog: () => withPublishLog,
@@ -6969,6 +6977,75 @@ function socialRowPublishVerdict(input) {
     reason: `Not verified: no platform post id or live link for ${missing.join(", ")}. Staff does not mark it Published until the platform confirms it.`
   };
 }
+var LIVE_LINK_GRACE_MINUTES = 30;
+function networkOf(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta" || c === "facebook_page") return "facebook";
+  if (c === "gbp" || c === "google") return "google_business";
+  return c;
+}
+function platformPostUrl(channel, externalId) {
+  const id = String(externalId != null ? externalId : "").trim();
+  if (!id) return "";
+  if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
+  if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
+  switch (networkOf(channel)) {
+    case "facebook":
+      return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
+    case "linkedin":
+      return /^urn:li:(share|ugcPost|activity):[0-9A-Za-z_-]+$/.test(id) ? `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}` : "";
+    case "youtube":
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://youtu.be/${id}` : "";
+    default:
+      return "";
+  }
+}
+function withPlatformPostUrl(channel, result2) {
+  var _a2;
+  const url = String((_a2 = result2.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result2;
+  const built = platformPostUrl(channel, result2.externalId);
+  return built ? __spreadProps(__spreadValues({}, result2), { url: built }) : result2;
+}
+function storedLiveLink(channel, stored) {
+  var _a2;
+  const url = String((_a2 = stored.externalUrl) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return url;
+  return platformPostUrl(channel, stored.externalId);
+}
+function liveLinkOverdue(since, now = /* @__PURE__ */ new Date(), graceMinutes = LIVE_LINK_GRACE_MINUTES) {
+  if (!since) return false;
+  const t = typeof since === "string" ? Date.parse(since) : since.getTime();
+  if (!Number.isFinite(t)) return false;
+  return now.getTime() - t >= graceMinutes * 6e4;
+}
+function bufferSentLinkState(opts) {
+  var _a2, _b;
+  const now = (_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const link = String((_b = opts.link) != null ? _b : "").trim();
+  if (link && isPlatformUrl(link)) return { state: "live", url: link };
+  const first = opts.firstSentAt && Number.isFinite(Date.parse(opts.firstSentAt)) ? opts.firstSentAt : now.toISOString();
+  if (!liveLinkOverdue(first, now)) return { state: "waiting", firstSentAt: first };
+  return {
+    state: "unverified",
+    firstSentAt: first,
+    reason: `Not verified: Buffer says the post was sent, but no live link came back within ${LIVE_LINK_GRACE_MINUTES} minutes. Open the channel to check it is live before sending again.`
+  };
+}
+function planLiveLinkBackfill(rows) {
+  const plan = { set: [], needsLookup: [], alreadyLinked: 0 };
+  for (const r of rows) {
+    if (r.status !== "published") continue;
+    if (String(r.externalUrl || "").trim() && isPlatformUrl(String(r.externalUrl).trim())) {
+      plan.alreadyLinked += 1;
+      continue;
+    }
+    const url = platformPostUrl(r.channel, r.externalId);
+    if (url) plan.set.push({ id: r.id, channel: r.channel, url });
+    else plan.needsLookup.push({ id: r.id, channel: r.channel, externalId: r.externalId });
+  }
+  return plan;
+}
 
 // src/scheduler.ts
 var DEFAULT_SOCIAL_ADAPTERS = {
@@ -7103,7 +7180,7 @@ async function runDueSocialPosts(store2, opts = {}) {
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
-      await store2.markPublished(post.id, result2);
+      await store2.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
     } catch (err) {
       const e = normalizeSocialError(err);
@@ -9545,6 +9622,23 @@ async function pollBufferPost(args) {
   return {
     ok: true,
     update: { id: args.id, handoff, error: classified.error, notifyMe: classified.notifyMe }
+  };
+}
+async function pollBufferPostWithLink(args) {
+  const polled = await pollBufferPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id }).catch((err) => ({
+    ok: false,
+    error: err instanceof Error ? err.message : String(err)
+  }));
+  if (!polled.ok) return polled;
+  const u = polled.update;
+  if (u.handoff !== "published") return { ok: true, handoff: u.handoff === "failed" ? "failed" : "queued", error: u.error, notifyMe: u.notifyMe };
+  const url = await bufferReadPostLink({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id });
+  return {
+    ok: true,
+    handoff: "published",
+    error: u.error,
+    notifyMe: u.notifyMe,
+    link: bufferSentLinkState({ link: url, firstSentAt: args.firstSentAt, now: args.now })
   };
 }
 
@@ -12145,6 +12239,7 @@ async function revokeGoogleGrantScoped(input) {
   LINKEDIN_ORG_SCOPES,
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
+  LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -12274,6 +12369,7 @@ async function revokeGoogleGrantScoped(input) {
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
+  bufferSentLinkState,
   bufferSlot,
   bufferWarnings,
   bufferWorkspaceChannel,
@@ -12420,6 +12516,7 @@ async function revokeGoogleGrantScoped(input) {
   listLinkedInOrganizations,
   listMetaPages,
   listYouTubeChannels,
+  liveLinkOverdue,
   loadBufferConnectionPublic,
   loadBufferConnectionPublicWithEnv,
   loadBufferSecretEnc,
@@ -12471,10 +12568,13 @@ async function revokeGoogleGrantScoped(input) {
   planFalsePublishedRollback,
   planGoogleRevoke,
   planGrokPublish,
+  planLiveLinkBackfill,
   planPastDueCatchUp,
   planSeoApply,
   platformPostProof,
+  platformPostUrl,
   pollBufferPost,
+  pollBufferPostWithLink,
   postOverlayText,
   prePublishCheck,
   preflightCardSink,
@@ -12601,6 +12701,7 @@ async function revokeGoogleGrantScoped(input) {
   stampToSeconds,
   stillFramingProblem,
   storeBufferMapFromEnv,
+  storedLiveLink,
   strictSizeProblem,
   stripGbpHashtags,
   stripHashtags,
@@ -12636,6 +12737,7 @@ async function revokeGoogleGrantScoped(input) {
   whyFailedText,
   withCaptionTitleLine,
   withPhotoCredit,
+  withPlatformPostUrl,
   withPngText,
   withPreflightRecord,
   withPublishLog,

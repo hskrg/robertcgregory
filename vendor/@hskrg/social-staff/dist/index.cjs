@@ -145,6 +145,7 @@ __export(src_exports, {
   postCalendarDayKey: () => postCalendarDayKey,
   postCalendarIso: () => postCalendarIso,
   postDateKey: () => postDateKey,
+  postLiveLinks: () => postLiveLinks,
   postMatchesMediaKind: () => postMatchesMediaKind,
   postMediaKind: () => postMediaKind,
   postMediaSource: () => postMediaSource,
@@ -159,6 +160,7 @@ __export(src_exports, {
   publishNowLabel: () => publishNowLabel,
   queueViewsFor: () => queueViewsFor,
   safeLinkOut: () => safeLinkOut,
+  showsByHandCard: () => showsByHandCard,
   snapToCadenceSlot: () => snapToCadenceSlot,
   socialDeskTabs: () => socialDeskTabs,
   sortForView: () => sortForView,
@@ -693,6 +695,32 @@ function cadenceSummaryLines(cadence, labelOf) {
     const perWeek = Math.round(r.required / cadence.windowWeeks * 10) / 10;
     return `${labelOf(r.channel)}: ${perWeek} ${(_a = CADENCE_KIND_LABEL[r.kind]) != null ? _a : r.kind} a week`;
   });
+}
+function isLiveUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !/(^|\.)buffer\.com$/i.test(u.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+function postLiveLinks(post) {
+  var _a;
+  if (post.status !== "published") return [];
+  const raw = ((_a = post.liveLinks) == null ? void 0 : _a.length) ? post.liveLinks : post.externalUrl ? [{ channel: post.channel, url: post.externalUrl }] : [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const l of raw) {
+    const url = String(l.url || "").trim();
+    if (!url || !isLiveUrl(url) || seen.has(url)) continue;
+    seen.add(url);
+    out.push(__spreadProps(__spreadValues({}, l), { url }));
+  }
+  return out;
+}
+function showsByHandCard(post, channel) {
+  if (post.byHandPending !== void 0) return Boolean(post.byHandPending);
+  return post.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !post.postedByHand;
 }
 
 // src/channels.ts
@@ -1838,7 +1866,8 @@ function PostInspectDrawer({
   };
   const channel = channelOf(post.channel);
   const pending = post.status === "draft" || post.status === "failed";
-  const showByHand = Boolean(post.byHandPending) || post.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !post.postedByHand;
+  const showByHand = showsByHandCard(post, channel);
+  const live = postLiveLinks(post);
   const hint = byHandHint(post.channel);
   const showMarkFailed = !showByHand && canMarkFailedPosted(post) && Boolean(api.markPostedByHand);
   const isVideo2 = ((_c = (_b = (_a = post.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) === "video" || Boolean(post.videoUrl && !((_d = post.imageUrls) == null ? void 0 : _d.length));
@@ -2148,7 +2177,11 @@ It is now under Scheduled.`;
               children: "Discard"
             }
           ) : null,
-          post.status === "published" && post.externalUrl ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("a", { href: post.externalUrl, target: "_blank", rel: "noreferrer", className: ui.secondary, children: "View post" }) : null,
+          live.map((l) => (
+            // PLAT-636: View live on every published post (one per network).
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("a", { href: l.url, target: "_blank", rel: "noreferrer", className: ui.secondary, children: live.length > 1 ? `View live on ${l.label || label(l.channel)}` : "View live" }, l.url)
+          )),
+          post.status === "published" && !live.length && !post.postedByHand ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Not verified: no live link yet" }) : null,
           post.status === "published" && (channel == null ? void 0 : channel.canDelete) && !post.postedByHand && api.removePublished ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
@@ -3956,7 +3989,8 @@ Check each draft and image on the Queue, then Approve.`;
     var _a2, _b2, _c2, _d2, _e2, _f2, _g2, _h2, _i2, _j2, _k2, _l2, _m2;
     const channel = channelOf(p.channel);
     const pending = p.status === "draft" || p.status === "failed";
-    const showByHand = Boolean(p.byHandPending) || p.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !p.postedByHand;
+    const showByHand = showsByHandCard(p, channel);
+    const live = postLiveLinks(p);
     const hint = byHandHint(p.channel);
     const showMarkFailed = !showByHand && canMarkFailedPosted(p) && Boolean(api.markPostedByHand);
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("li", { id: `social-post-${p.id}`, className: `${ui.card} min-w-[16rem] flex-1 space-y-2 text-sm ${youtubeId === p.id ? "max-w-4xl" : "max-w-md"}`, children: [
@@ -4264,10 +4298,13 @@ Check each draft and image on the Queue, then Approve.`;
             children: "Discard"
           }
         ) : null,
-        p.status === "published" && p.externalUrl ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("a", { href: p.externalUrl, target: "_blank", rel: "noreferrer", className: ui.secondary, children: "View post" }) : null,
-        p.status === "published" && !p.externalUrl && !p.postedByHand ? (
-          // PLAT-502: no link is never success. The verifier checks it and the Admin desk lists it.
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Not verified: no link yet" })
+        live.map((l) => (
+          // PLAT-636: View live on every published post (one per network).
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("a", { href: l.url, target: "_blank", rel: "noreferrer", className: ui.secondary, children: live.length > 1 ? `View live on ${l.label || label(l.channel)}` : "View live" }, l.url)
+        )),
+        p.status === "published" && !live.length && !p.postedByHand ? (
+          // PLAT-502 / PLAT-636: no link is never success. The verifier checks it; after 30 minutes it is flagged.
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900", children: "Not verified: no live link yet" })
         ) : null,
         p.status === "published" && (channel == null ? void 0 : channel.canDelete) && !p.postedByHand && api.removePublished ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
           "button",
@@ -7069,6 +7106,7 @@ function AdminDesk(props) {
   postCalendarDayKey,
   postCalendarIso,
   postDateKey,
+  postLiveLinks,
   postMatchesMediaKind,
   postMediaKind,
   postMediaSource,
@@ -7083,6 +7121,7 @@ function AdminDesk(props) {
   publishNowLabel,
   queueViewsFor,
   safeLinkOut,
+  showsByHandCard,
   snapToCadenceSlot,
   socialDeskTabs,
   sortForView,

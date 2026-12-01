@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
+import { storedLiveLink } from '@hskrg/social'
 import { rcgPreflight } from './preflight'
 import type { StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
 import { iso, RCG_WORKSPACE, str, type Query, type Row } from './query'
@@ -48,7 +49,8 @@ export function mapRow(r: Row): RobSocialPostRow {
     capOverrideNote: str(r.cap_override_note),
     imageCredit: str(r.image_credit),
     contentSource: str(r.content_source),
-    externalUrl: str(r.external_url),
+    // PLAT-636: the saved link, else the one built from the platform id (View live in Staff).
+    externalUrl: storedLiveLink(str(r.network), { externalId: str(r.external_id), externalUrl: str(r.external_url) }),
     verifyState: str(verify.state),
     verifyRollbacks: Number(r.verify_rollbacks ?? 0),
   }

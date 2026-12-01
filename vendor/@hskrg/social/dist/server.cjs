@@ -2319,6 +2319,41 @@ function platformPostProof(result) {
   if (id && PLACEHOLDERS.has(id.toLowerCase())) return { ok: false, reason: `The publish step stored a placeholder ("${id}") instead of the platform post id.` };
   return { ok: false, reason: "The platform returned no post id or live link, so the post cannot be confirmed live." };
 }
+function networkOf(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta" || c === "facebook_page") return "facebook";
+  if (c === "gbp" || c === "google") return "google_business";
+  return c;
+}
+function platformPostUrl(channel, externalId) {
+  const id = String(externalId != null ? externalId : "").trim();
+  if (!id) return "";
+  if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
+  if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
+  switch (networkOf(channel)) {
+    case "facebook":
+      return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
+    case "linkedin":
+      return /^urn:li:(share|ugcPost|activity):[0-9A-Za-z_-]+$/.test(id) ? `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}` : "";
+    case "youtube":
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://youtu.be/${id}` : "";
+    default:
+      return "";
+  }
+}
+function withPlatformPostUrl(channel, result) {
+  var _a2;
+  const url = String((_a2 = result.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result;
+  const built = platformPostUrl(channel, result.externalId);
+  return built ? __spreadProps(__spreadValues({}, result), { url: built }) : result;
+}
+function storedLiveLink(channel, stored) {
+  var _a2;
+  const url = String((_a2 = stored.externalUrl) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return url;
+  return platformPostUrl(channel, stored.externalId);
+}
 
 // src/pavilion-marketing-ban.ts
 var PAVILION_MARKETING_BANNED_TERMS = [
@@ -3489,7 +3524,8 @@ function createSocialStore(opts) {
       status: String(r.status),
       attempts: Number(r.attempts) || 0,
       externalId: String(r.external_id || ""),
-      externalUrl: String(r.external_url || ""),
+      // PLAT-636: the saved link, else the one built from the platform id (View live in Staff).
+      externalUrl: storedLiveLink(String(r.channel), { externalId: String(r.external_id || ""), externalUrl: String(r.external_url || "") }),
       publishedVisibility: String(r.published_visibility || ""),
       errorCode: String(r.error_code || ""),
       lastError: String(r.last_error || ""),
@@ -4481,17 +4517,22 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async markSocialPostPublished(id, result) {
-      var _a3;
+      var _a3, _b, _c;
       const proof = platformPostProof(result);
       if (!proof.ok) {
         await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
         return;
       }
+      let url = String((_a3 = result.url) != null ? _a3 : "");
+      if (!url) {
+        const found = await q(`select channel from ${posts} where id = $1`, [id]);
+        url = (_c = withPlatformPostUrl(String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || ""), result).url) != null ? _c : "";
+      }
       await q(
         `update ${posts} set status = 'published', external_id = $2, external_url = $3,
            published_visibility = $4, error_code = '', last_error = '', published_at = now(), updated_at = now()
          where id = $1`,
-        [id, result.externalId, (_a3 = result.url) != null ? _a3 : "", result.visibility]
+        [id, result.externalId, url, result.visibility]
       );
     },
     /**
