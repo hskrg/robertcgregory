@@ -226,4 +226,97 @@ type BufferSurfaceState = {
     mapped: boolean;
 };
 
-export { type BlogPostDraft as B, DEFAULT_CADENCE_WINDOW_WEEKS as D, type MarketingWriteGateInput as M, type SocialPostDraft as S, WEAK_CTA_PATTERNS as W, type SocialAspectRatio as a, type SocialVideoBeatSheet as b, type SocialVideoSceneSource as c, type BlogPillarId as d, type BlogPostCluster as e, type BlogCluster as f, type BlogClusterPost as g, type SocialCadenceKind as h, type SocialCadencePlan as i, type SocialVisualSpec as j, SOCIAL_ASPECT_RATIOS as k, SOCIAL_POST_CONTRACT_VERSION as l, SOCIAL_VISUAL_TYPES as m, blogFaqJsonLd as n, composeBlogHtml as o, composeSocialPostText as p, type BufferSurfaceState as q, type SocialVideoTransition as r, type SocialVideoCameraMotion as s, validateSocialPostDraft as v };
+declare const SOCIAL_CONTRACT_VERSION = "social.v1";
+declare const SOCIAL_CHANNELS: readonly ["facebook", "instagram", "youtube", "tiktok", "google_business", "linkedin"];
+type SocialChannel = (typeof SOCIAL_CHANNELS)[number];
+declare const SOCIAL_FORMATS: readonly ["feed", "carousel", "story", "reel", "video", "short"];
+type SocialFormat = (typeof SOCIAL_FORMATS)[number];
+type SocialVisibility = 'public' | 'private';
+type SocialPost = {
+    channel: SocialChannel;
+    format: SocialFormat;
+    caption: string;
+    /** Viewer-facing YouTube title. Empty blocks publish. */
+    title?: string;
+    /** Calendar topic. A YouTube title that copies this is rejected. */
+    topic?: string;
+    /** Brief or pain-point text. A YouTube title that copies this is rejected. */
+    brief?: string;
+    /** Other queued YouTube titles in this workspace. A repeat is rejected. */
+    queuedTitles?: readonly string[];
+    /** YouTube tags. Hashtags in the caption are used when this is empty. */
+    tags?: string[];
+    /** YouTube category id. Science & Technology (28) when omitted. */
+    categoryId?: string;
+    /** Custom YouTube thumbnail. Separate from image posts so a video is not rejected as an image. */
+    thumbnailUrl?: string;
+    linkUrl?: string;
+    imageUrls: string[];
+    videoUrl?: string;
+    /** Defaults to public. Private is only accepted where the channel supports it. */
+    visibility?: SocialVisibility;
+    /**
+     * AI disclosure. true = media is AI-generated or synthetic (generated imagery, TTS narration).
+     * Adapters that support a disclosure field send it; undefined sends nothing.
+     */
+    syntheticMedia?: boolean;
+    /** PLAT-545: frame jitter measured on this exact video (ai_meta.videoShake). Shaky blocks Approve and send. */
+    videoShake?: {
+        score: number;
+        shaky: boolean;
+    };
+    /**
+     * PLAT-548: a text+image post's first image carries our on-screen caption. false = known
+     * missing (blocks Approve and send); undefined = not checked.
+     */
+    imageOverlay?: boolean;
+    /** PLAT-556: why the still's framing is off (a cover-cropped screenshot). Blocks Approve and send. */
+    stillProblem?: string;
+};
+type MetaCredentials = {
+    provider: 'meta';
+    pageId: string;
+    pageAccessToken: string;
+    igUserId?: string;
+};
+type YouTubeCredentials = {
+    provider: 'youtube';
+    accessToken: string;
+    channelId?: string;
+};
+type TikTokCredentials = {
+    provider: 'tiktok';
+    accessToken: string;
+};
+type GoogleBusinessCredentials = {
+    provider: 'google_business';
+    accessToken: string;
+    accountId: string;
+    locationId: string;
+};
+type LinkedInCredentials = {
+    provider: 'linkedin';
+    accessToken: string;
+    organizationUrn: string;
+};
+type SocialCredentials = MetaCredentials | YouTubeCredentials | TikTokCredentials | GoogleBusinessCredentials | LinkedInCredentials;
+type SocialProvider = SocialCredentials['provider'];
+type SocialPublishResult = {
+    externalId: string;
+    url?: string;
+    visibility: SocialVisibility;
+};
+type SocialErrorCode = 'auth' | 'config' | 'validation' | 'rate_limit' | 'transient' | 'platform';
+type SocialFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
+type SocialContext = {
+    fetch?: SocialFetch;
+    sleep?: (ms: number) => Promise<void>;
+};
+type ResolvedSocialContext = Required<SocialContext>;
+interface SocialAdapter {
+    readonly channel: SocialChannel;
+    publish(post: SocialPost, creds: SocialCredentials, ctx: ResolvedSocialContext): Promise<SocialPublishResult>;
+    remove?(externalId: string, creds: SocialCredentials, ctx: ResolvedSocialContext): Promise<void>;
+}
+
+export { type MetaCredentials as A, type BlogPostDraft as B, SOCIAL_CHANNELS as C, DEFAULT_CADENCE_WINDOW_WEEKS as D, SOCIAL_CONTRACT_VERSION as E, SOCIAL_FORMATS as F, type GoogleBusinessCredentials as G, type SocialPost as H, type SocialPublishResult as I, type SocialVisibility as J, type SocialVideoTransition as K, type LinkedInCredentials as L, type MarketingWriteGateInput as M, type SocialVideoCameraMotion as N, type ResolvedSocialContext as R, type SocialFetch as S, type TikTokCredentials as T, WEAK_CTA_PATTERNS as W, type YouTubeCredentials as Y, type SocialPostDraft as a, type SocialAspectRatio as b, type SocialVideoBeatSheet as c, type SocialVideoSceneSource as d, type BlogPillarId as e, type BlogPostCluster as f, type BlogCluster as g, type BlogClusterPost as h, type SocialCadenceKind as i, type SocialCadencePlan as j, type SocialVisualSpec as k, SOCIAL_ASPECT_RATIOS as l, SOCIAL_POST_CONTRACT_VERSION as m, SOCIAL_VISUAL_TYPES as n, blogFaqJsonLd as o, composeBlogHtml as p, composeSocialPostText as q, type SocialErrorCode as r, type SocialProvider as s, type SocialCredentials as t, type SocialContext as u, validateSocialPostDraft as v, type SocialChannel as w, type SocialFormat as x, type SocialAdapter as y, type BufferSurfaceState as z };

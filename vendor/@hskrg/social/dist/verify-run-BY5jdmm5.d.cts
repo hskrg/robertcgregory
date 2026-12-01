@@ -1,4 +1,5 @@
-import { e as SocialChannel, b as SocialProvider, f as SocialFormat, k as SocialPost, g as SocialAdapter, a as SocialErrorCode, d as SocialContext, c as SocialCredentials, l as SocialPublishResult, S as SocialFetch } from './types-DBtTp6rW.cjs';
+import { b as SocialVideoMotion } from './compositor-D5Yp-fFm.cjs';
+import { w as SocialChannel, s as SocialProvider, x as SocialFormat, H as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-DxJiau3Y.cjs';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
 type SocialChannelRule = {
@@ -550,6 +551,74 @@ declare function buildConnectionDirectory(rows: readonly ConnectionDirectoryRow[
     windowMs?: number;
 }): ConnectionDirectory;
 
+declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;
+/** The slice of sharp this needs (`(await import('sharp')).default`). */
+type ThumbnailSharpLike = (input: Buffer, options?: {
+    failOn?: string;
+}) => {
+    rotate(): {
+        resize(o: {
+            width: number;
+            height: number;
+            fit: 'inside' | 'cover';
+            withoutEnlargement: boolean;
+            position?: string;
+        }): {
+            jpeg(o: {
+                quality: number;
+                mozjpeg?: boolean;
+            }): {
+                toBuffer(): Promise<Buffer>;
+            };
+        };
+    };
+};
+type FittedThumbnail = {
+    bytes: Uint8Array;
+    contentType: 'image/jpeg' | 'image/png';
+    /** Empty when the file was already under the limit. */
+    note: string;
+};
+/** Content type from the bytes, then the URL. */
+declare function thumbnailContentType(bytes: Uint8Array, url?: string): 'image/jpeg' | 'image/png';
+/**
+ * Bytes YouTube will take as a thumbnail (2 MB or less). Throws a plain message when the image
+ * cannot be brought under the limit (no image encoder, or still too big at 1280x720 quality 48).
+ */
+declare function fitYouTubeThumbnail(input: ArrayBuffer | Uint8Array, opts?: {
+    url?: string;
+    maxBytes?: number;
+    sharp?: ThumbnailSharpLike | null;
+}): Promise<FittedThumbnail>;
+/**
+ * PLAT-618: the preflight seed check's 3-step remediation ladder for media.youtube-thumbnail-size.
+ * Each step is a different change, tried on retries 1, 2 and 3; the check then re-measures the bytes.
+ *  1. recompress: re-encode as JPEG at the same size (quality 85, then 78).
+ *  2. resize: 16:9 at 1280x720 (YouTube's recommended size, never wider-than-source), quality 82, then 75.
+ *  3. aggressive: 1280x720 at quality 65 down to 35; only if that is still over, 960x540 (below the
+ *     1280 minimum we aim for, so the note says so).
+ */
+type YouTubeThumbnailStep = 1 | 2 | 3;
+declare const YOUTUBE_THUMBNAIL_MIN_WIDTH = 1280;
+type RemediatedThumbnail = {
+    bytes: Uint8Array;
+    contentType: 'image/jpeg';
+    /** True when the result is at or under the limit. */
+    fits: boolean;
+    width: number | null;
+    height: number | null;
+    /** Plain words for the attempt log. */
+    note: string;
+};
+/**
+ * Apply one ladder step to the thumbnail bytes. Returns the first encode that fits, or the smallest
+ * one (fits: false). Throws only when no image encoder (sharp) is available.
+ */
+declare function remediateYouTubeThumbnail(input: ArrayBuffer | Uint8Array, step: YouTubeThumbnailStep, opts?: {
+    maxBytes?: number;
+    sharp?: ThumbnailSharpLike | null;
+}): Promise<RemediatedThumbnail>;
+
 /**
  * Publish now / Republish now for the brand social queues (PLAT-481 brand part, decision A on the
  * card). The Rob Referrals desk has its own weekly caps (platform lib/referrals/rob-caps.ts).
@@ -626,6 +695,16 @@ declare function brandPublishNowCheck(input: {
     postedByHand?: boolean;
     /** PLAT-508: Buffer / by-hand channels get Mark as posted or Retry instead. */
     byHand?: boolean;
+    /**
+     * PLAT-618: the post's preflight gate (socialPreflightGate(post)). When given, Publish now is
+     * refused unless the post has a passing record for its current content or an owner override.
+     */
+    preflight?: {
+        ok: true;
+    } | {
+        ok: false;
+        reason: string;
+    };
 }): PublishNowCheck;
 type PublishLogEntry = {
     at: string;
@@ -641,6 +720,562 @@ declare function readPublishLog(meta: Record<string, unknown> | null | undefined
 declare function withPublishLog(meta: Record<string, unknown> | null | undefined, entry: Omit<PublishLogEntry, 'at'> & {
     at?: string;
 }): Record<string, unknown>;
+
+/**
+ * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
+ *
+ * A check is a pass test plus a plain-language "how to pass" and a three-step remediation ladder.
+ * The runner runs checks; the retry engine applies ladder step N to each failing check on retry N,
+ * asks the caller to regenerate with those directives, and checks again. After 3 failed retries the
+ * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
+ * and what it takes to pass.
+ */
+/** What was produced. P1 covers social (post-text, image, video); blog and email come in P2/P3. */
+type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
+/**
+ * Why an item cannot pass on its own (Rob, 11/30). Every failing check and every ladder step that
+ * did not fix it names one of these.
+ */
+type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
+declare const PREFLIGHT_BLOCKER_LABEL: Record<PreflightBlocker, string>;
+/**
+ * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post).
+ */
+type PreflightDirective = {
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail';
+    set: Record<string, string | number | boolean>;
+};
+/** What the item is and where it goes. */
+type PreflightTarget = {
+    kind: PreflightKind;
+    channel?: string;
+};
+/** The result of one check's pass test. `reason` is plain language, measured against the limit. */
+type PreflightCheckResult = {
+    pass: boolean;
+    /** The measured value, e.g. 1.4 (px), 84 (characters), '1080x1080'. */
+    measured?: string | number | boolean | null;
+    /** The limit it was measured against, e.g. 0.5, 70, '1200x627'. */
+    limit?: string | number | null;
+    /** Plain words, e.g. "Frame jitter 1.40 px, limit 0.5 px." Required on a fail. */
+    reason: string;
+    /** Why it cannot pass on its own, when the check knows better than the ladder step. */
+    blocker?: PreflightBlocker;
+    /** True when the check could not measure (no ffmpeg, unreadable file). Counts as a pass. */
+    skipped?: boolean;
+};
+/** One rung of a check's remediation ladder. */
+type PreflightLadderStep = {
+    /** Plain words for what this retry changes, e.g. "Supersample the pan 8x". */
+    label: string;
+    directives: PreflightDirective[];
+    /** If this step still fails, the most likely blocker. */
+    blocker: PreflightBlocker;
+};
+type PreflightCheck<I = unknown> = {
+    id: string;
+    version: number;
+    /** Short name for the desk and the board card. */
+    title: string;
+    appliesTo: {
+        kinds: readonly PreflightKind[];
+        /** Omit for every channel. */
+        channels?: readonly string[];
+    };
+    run(input: I): PreflightCheckResult | Promise<PreflightCheckResult>;
+    /** The exact pass criteria in plain language. */
+    howToPass: string;
+    /** A suggested manual fix for an operator. */
+    manualFix: string;
+    /** Exactly three distinct steps, tried in order on retries 1, 2 and 3. */
+    ladder: readonly [PreflightLadderStep, PreflightLadderStep, PreflightLadderStep];
+};
+/** One failing check in one attempt. */
+type PreflightFailure = {
+    checkId: string;
+    version: number;
+    title: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+};
+/** The ladder step one retry applied for one check. */
+type PreflightStepApplied = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+};
+/** What the generator reports back for one directive it could not apply. */
+type PreflightUnsupported = {
+    directive: PreflightDirective;
+    reason: string;
+    blocker?: PreflightBlocker;
+};
+type PreflightAttempt = {
+    /** 0 = the first check, 1..3 = retries. */
+    n: number;
+    at: string;
+    directives: PreflightDirective[];
+    steps: PreflightStepApplied[];
+    failures: PreflightFailure[];
+    /** Directives the generator could not apply, with why. */
+    unsupported?: PreflightUnsupported[];
+    /** The raw error when regenerate threw (secrets stripped). */
+    error?: string;
+};
+/** Rob's three parts, per failing check. */
+type PreflightReviewItem = {
+    checkId: string;
+    version: number;
+    title: string;
+    /** 1. Why it failed: measured vs limit, in plain words. */
+    whyFailed: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    /** 2. Why it cannot pass automatically: each retry, what it changed, why it still failed. */
+    whyNotAutomatic: {
+        blocker: PreflightBlocker;
+        summary: string;
+        retries: Array<{
+            n: number;
+            changed: string;
+            stillFailed: string;
+            blocker: PreflightBlocker;
+        }>;
+    };
+    /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
+    whatItTakes: {
+        criteria: string;
+        manualFix: string;
+    };
+};
+type PreflightOverride = {
+    by: string;
+    at: string;
+    reason: string;
+    fingerprint: string;
+};
+type PreflightStatus = 'passed' | 'needs_review';
+/** Stored on the item (social: ai_meta.preflight). */
+type PreflightRecord = {
+    schema: 1;
+    status: PreflightStatus;
+    target: PreflightTarget;
+    /** Content fingerprint the record was made for. A changed item needs a new preflight. */
+    fingerprint: string;
+    /** id@version of every check that ran. */
+    checks: string[];
+    attempts: PreflightAttempt[];
+    /** Per failing check (needs_review only). */
+    review: PreflightReviewItem[];
+    /** Plain "how to pass" lines for the failing checks (needs_review only). */
+    howToPass: string[];
+    at: string;
+    /** An owner passed it from review with a written reason (audited). */
+    override?: PreflightOverride;
+};
+
+/** Stable text for a directive list: order-free, so the same set always compares equal. */
+declare function directivesKey(directives: readonly PreflightDirective[]): string;
+/** Throws when a check is not a valid registry entry (id, version, 3 distinct ladder steps, texts). */
+declare function assertPreflightCheck(check: PreflightCheck<never>): void;
+type PreflightRegistry<I> = {
+    register(check: PreflightCheck<I>): PreflightRegistry<I>;
+    get(id: string): PreflightCheck<I> | undefined;
+    all(): PreflightCheck<I>[];
+    /** Checks that apply to this kind and channel, in registration order. */
+    forTarget(kind: PreflightKind, channel?: string): PreflightCheck<I>[];
+};
+declare function createPreflightRegistry<I>(checks?: readonly PreflightCheck<I>[]): PreflightRegistry<I>;
+
+declare const PREFLIGHT_MAX_RETRIES = 3;
+/** Strip bearer tokens and query secrets from a raw error before it is stored or filed. */
+declare function safePreflightText(text: string, max?: number): string;
+type PreflightRunResult = {
+    pass: boolean;
+    /** id@version of every check that ran. */
+    checks: string[];
+    failures: PreflightFailure[];
+};
+/** Run every check that applies to the target once. A check that throws is a fail (blocker unknown). */
+declare function runPreflight<I>(registry: PreflightRegistry<I>, input: I, target: PreflightTarget): Promise<PreflightRunResult>;
+/** What the caller's regenerate returns: the new item, and any directive it could not apply. */
+type PreflightRegenerateResult<I> = {
+    input: I;
+    unsupported?: PreflightUnsupported[];
+};
+type PreflightRegenerate<I> = (directives: PreflightDirective[], failures: PreflightFailure[], ctx: {
+    attempt: number;
+    input: I;
+    steps: PreflightStepApplied[];
+}) => Promise<PreflightRegenerateResult<I>>;
+type PreflightRetryOptions<I> = {
+    registry: PreflightRegistry<I>;
+    input: I;
+    target: PreflightTarget;
+    /** Content fingerprint of an item (stored on the record). Defaults to '' (caller sets it). */
+    fingerprint?: (input: I) => string;
+    /** Make the item again with these directives. Omit to only check (no retries). */
+    regenerate?: PreflightRegenerate<I>;
+    maxRetries?: number;
+    now?: () => Date;
+};
+type PreflightRetryResult<I> = {
+    record: PreflightRecord;
+    input: I;
+};
+/**
+ * Pick the directives for retry `n`: ladder step n for each failing check. If that exact set was
+ * already tried, move each failing check up its ladder until the set is new. Returns null when
+ * every remaining combination repeats an earlier retry (the engine then stops: a retry may never
+ * repeat identical directives).
+ */
+declare function nextDirectives<I>(registry: PreflightRegistry<I>, failures: readonly PreflightFailure[], n: number, tried: ReadonlySet<string>, usedSteps: Map<string, number>): {
+    directives: PreflightDirective[];
+    steps: PreflightStepApplied[];
+    key: string;
+} | null;
+/**
+ * The retry engine. Check; on a fail, up to 3 retries, each applying the next ladder step per
+ * failing check and calling `regenerate`. Never repeats an identical directive set. Ends passed or
+ * needs_review with the full review record.
+ */
+declare function runPreflightWithRetries<I>(opts: PreflightRetryOptions<I>): Promise<PreflightRetryResult<I>>;
+/** "Measured 1.4, limit 0.5." style tail when the reason does not already carry the numbers. */
+declare function whyFailedText(f: Pick<PreflightFailure, 'reason' | 'measured' | 'limit'>): string;
+declare function buildPreflightRecord<I>(opts: {
+    registry: PreflightRegistry<I>;
+    target: PreflightTarget;
+    attempts: PreflightAttempt[];
+    checks: string[];
+    pass: boolean;
+    fingerprint: string;
+    at?: Date;
+}): PreflightRecord;
+
+/** Shortest written reason an owner override accepts. */
+declare const PREFLIGHT_OVERRIDE_REASON_MIN = 10;
+/** FNV-1a 32-bit, hex. Browser and Node, no crypto import. */
+declare function preflightHash(text: string): string;
+/** Read a stored record (e.g. ai_meta.preflight), or null when missing or not a record. */
+declare function readPreflightRecord(raw: unknown): PreflightRecord | null;
+type PreflightGate = {
+    ok: true;
+    via: 'passed' | 'override';
+} | {
+    ok: false;
+    reason: string;
+    stale?: boolean;
+};
+/**
+ * May this item be approved or published? Only with a record for this exact content that passed,
+ * or an owner override (written reason) made for this exact content.
+ */
+declare function preflightGate(record: PreflightRecord | null, fingerprint: string): PreflightGate;
+/** An owner passes an item from review. Throws without a written reason. Returns the new record. */
+declare function overridePreflight(record: PreflightRecord, input: {
+    by: string;
+    reason: string;
+    fingerprint: string;
+    at?: Date;
+}): PreflightRecord;
+/** The three parts for one check, as plain text lines (desk, board card, notifications). */
+declare function reviewItemLines(item: PreflightReviewItem): string[];
+/** Markdown body for the board card and alert: the item link, then the three parts per check. */
+declare function renderPreflightMarkdown(record: PreflightRecord, item: {
+    title: string;
+    url?: string;
+    id: string;
+    brand?: string;
+    desk?: string;
+}): string;
+
+/**
+ * PLAT-618: the social preflight checks. Every check that already existed on the desks (PLAT-545
+ * shake, PLAT-597 render version, PLAT-548 caption, PLAT-556 framed stills, PLAT-476 channel
+ * aspect, PLAT-563 YouTube title and channel policy, PLAT-609 public path and Pavilion GBP off,
+ * PLAT-597b shared video, YouTube thumbnail cap, one post per channel per day, UTM links, the
+ * Pavilion marketing ban) is wrapped here as a registry entry with a version, a pass test, a
+ * plain-language "how to pass" and a 3-step remediation ladder of generator directives.
+ *
+ * Checks are pure: anything that needs the network or ffmpeg (shake, PNG markers, image sizes,
+ * thumbnail bytes) is measured first into `facts` (see facts.ts). A fact that could not be
+ * measured skips that check rather than failing it, exactly as the desks did before.
+ */
+
+/** The post as the desk stores it (createSocialStore toPost shape; extra fields are ignored). */
+type SocialPreflightPost = {
+    id: string;
+    workspaceId?: string;
+    channel: string;
+    format: string;
+    caption: string;
+    title?: string;
+    linkUrl?: string;
+    imageUrls: string[];
+    videoUrl?: string;
+    scheduledAt?: string | null;
+    status?: string;
+    aiMeta?: Record<string, unknown> | null;
+};
+/** Another post on the same desk (for one-per-day and shared-video). */
+type SocialPreflightSibling = {
+    id: string;
+    channel: string;
+    status: string;
+    scheduledAt?: string | null;
+    videoUrl?: string | null;
+};
+/** Per-brand rules. Everything is optional; omitted rules are off. */
+type SocialPreflightBrand = {
+    /** Channels this workspace posts to (Pavilion: no google_business). Omit for all. */
+    allowedChannels?: readonly string[];
+    /** 'pavilion': the PLAT marketing ban on Stone Hill, SHMS, Riverside... */
+    marketingBan?: 'pavilion' | null;
+    /**
+     * Links must already carry utm_source. Default false: the scheduled publisher adds UTM tags to
+     * any link without them (scheduler withPublishUtm), so only invalid or non-public links fail.
+     */
+    requireUtm?: boolean;
+    /** PLAT-548: text+image posts must carry our on-screen caption. */
+    requireImageCaption?: boolean;
+    /** PLAT-556: screenshot stills must be framed, never cover-cropped. */
+    requireFramedStills?: boolean;
+    /** Desks whose YouTube title is the first caption line (Rob Referrals). */
+    captionTitle?: boolean;
+    /** Day boundary for one-per-channel-per-day. Default America/New_York. */
+    timeZone?: string;
+    /** Brand home page, for the link ladder (step 2). */
+    homeUrl?: string;
+    /** UTM campaign (default 'staff'). */
+    utmCampaign?: string;
+};
+/** Measured before the checks run. undefined / null = not measured (the check is skipped). */
+type SocialPreflightFacts = {
+    /** PLAT-545 frame jitter (px) on the attached video. */
+    videoShake?: {
+        score: number;
+    } | null;
+    /** PLAT-548: the first image carries our on-screen caption. */
+    imageOverlay?: boolean | null;
+    /** PLAT-556: why the still's framing is off, '' when fine. */
+    stillProblem?: string | null;
+    /** PLAT-476 creative validator errors at Approve (aspect, pixels, duration, caps). */
+    creativeErrors?: Array<{
+        message: string;
+    }> | null;
+    /** YouTube thumbnail size in bytes. */
+    thumbnailBytes?: number | null;
+    /** HTTP status of each media URL (PLAT-609 public, readable). */
+    mediaStatus?: Record<string, number> | null;
+};
+/**
+ * - draft: right after Write / Fill. Copy and schedule checks only; media comes later.
+ * - approve: Approve and after Make video / New image. Everything.
+ * - publish: Publish now. Everything, and media must already be on the approved (public) path.
+ */
+type SocialPreflightStage = 'draft' | 'approve' | 'publish';
+type SocialPreflightInput = {
+    post: SocialPreflightPost;
+    stage: SocialPreflightStage;
+    brand?: SocialPreflightBrand;
+    siblings?: readonly SocialPreflightSibling[];
+    facts?: SocialPreflightFacts;
+    env?: Record<string, string | undefined>;
+};
+type SocialCheck = PreflightCheck<SocialPreflightInput>;
+/** The preflight kind of a post at a stage (draft: copy only). */
+declare function socialPreflightKind(post: SocialPreflightPost, stage: SocialPreflightStage): PreflightKind;
+declare const channelPolicyCheck: SocialCheck;
+declare const youtubeTitleCheck: SocialCheck;
+declare const linkUtmCheck: SocialCheck;
+declare const marketingBanCheck: SocialCheck;
+declare const channelAllowedCheck: SocialCheck;
+declare const onePerDayCheck: SocialCheck;
+declare const publicPathCheck: SocialCheck;
+declare const sharedVideoCheck: SocialCheck;
+declare const shakeCheck: SocialCheck;
+declare const renderVersionCheck: SocialCheck;
+declare const captionRequiredCheck: SocialCheck;
+declare const framedStillCheck: SocialCheck;
+declare const channelAspectCheck: SocialCheck;
+declare const thumbnailSizeCheck: SocialCheck;
+/** GBP hashtags are part of post.channel-policy (prePublishCheck); exported for the desk wording. */
+declare function gbpHashtagReason(caption: string): string | null;
+declare const SOCIAL_PREFLIGHT_CHECKS: readonly SocialCheck[];
+/** The shared social registry (built once). */
+declare function socialPreflightRegistry(): PreflightRegistry<SocialPreflightInput>;
+
+/**
+ * PLAT-618: turn preflight directives into changes on a social post.
+ *
+ * Text, link and schedule directives are applied here (deterministic, no paid call): word-boundary
+ * title truncate, hashtag strip and caption trim, dropping sentences with banned names, UTM tags,
+ * next free day. Media and rewrite directives go to the desk's generator hooks (the same calls
+ * Make video, Refit, Gallery, Add caption and Write already make). A directive with no hook comes
+ * back as unsupported with the reason, so the review record can say "missing generator option".
+ */
+
+type Patch = Partial<SocialPreflightPost>;
+/** What a desk can do on request. Each returns the changed fields (or the whole post). */
+type SocialGeneratorHooks = {
+    /** Regenerate copy. field 'title' with titleMax / titleTemplate, or rewrite: 'channel-rules' | 'avoid-banned-terms'. */
+    rewriteText?(post: SocialPreflightPost, opts: {
+        field?: 'title' | 'caption';
+        titleMax?: number;
+        titleTemplate?: string;
+        rewrite?: string;
+        avoidTerms?: string[];
+    }): Promise<Patch>;
+    /** Make the video again (renderSocialVideo `motion`, a scene-order seed, or a fresh script). */
+    renderVideo?(post: SocialPreflightPost, opts: {
+        motion?: SocialVideoMotion;
+        seed?: string;
+        freshScript?: boolean;
+    }): Promise<Patch>;
+    /** Move media to the approved public path ('approved') or upload it again ('reupload'). */
+    promoteMedia?(post: SocialPreflightPost, mode: 'approved' | 'reupload'): Promise<Patch>;
+    /** Copy the video to a key of its own for this post. */
+    copyVideo?(post: SocialPreflightPost): Promise<Patch>;
+    /** Add caption band to the first image (refit first when asked). */
+    addCaption?(post: SocialPreflightPost, opts: {
+        refit?: boolean;
+    }): Promise<Patch>;
+    /** Refit the first image: 'framed' (whole still on the brand background) or 'canvas' (exact channel size). */
+    refitImage?(post: SocialPreflightPost, mode: 'framed' | 'canvas'): Promise<Patch>;
+    pickGalleryImage?(post: SocialPreflightPost, opts: {
+        exactSize?: boolean;
+        avoid?: string;
+    }): Promise<Patch>;
+    /** New image (AI or composed). Off on desks that do not generate images. */
+    generateImage?(post: SocialPreflightPost, opts: {
+        exactSize?: boolean;
+        addCaption?: boolean;
+    }): Promise<Patch>;
+    /** Desk-owned thumbnail fix (takes the ladder step). When given, the package ladder below is not used. */
+    fixThumbnail?(post: SocialPreflightPost, opts: {
+        step?: number;
+        quality?: number;
+        resize?: string;
+        source?: string;
+        aggressive?: boolean;
+    }): Promise<Patch>;
+    /**
+     * PLAT-618 thumbnail ladder: the package re-encodes the thumbnail (sharp) for the step, and the desk
+     * stores the new bytes and returns the patch (usually aiMeta with the new thumbnailUrl).
+     */
+    storeThumbnail?(post: SocialPreflightPost, file: {
+        bytes: Uint8Array;
+        contentType: 'image/jpeg';
+        note: string;
+    }): Promise<Patch>;
+    /** Read the current thumbnail. Default: fetch(url). */
+    loadThumbnail?(post: SocialPreflightPost, url: string): Promise<Uint8Array>;
+    /** The image encoder for the thumbnail ladder. Default: import('sharp'); null = none. */
+    thumbnailEncoder?: ThumbnailSharpLike | null;
+    /** Move the post to another channel, or hold it by hand. */
+    retarget?(post: SocialPreflightPost, mode: string): Promise<Patch>;
+    /** Switch the post to the channel's default format. */
+    conformFormat?(post: SocialPreflightPost): Promise<Patch>;
+};
+type SocialApplyResult = {
+    post: SocialPreflightPost;
+    unsupported: PreflightUnsupported[];
+    applied: string[];
+    /** Facts the applier measured itself (the new thumbnail's byte size), merged over re-gathered facts. */
+    facts?: Partial<SocialPreflightFacts>;
+};
+/** Cut at the last word boundary at or under `max`, without trailing punctuation. */
+declare function truncateAtWord(text: string, max: number): string;
+/** Remove #hashtags outside URLs. */
+declare function stripHashtags(text: string): string;
+/** Drop every sentence (or line) that names a banned Pavilion term. */
+declare function dropBannedSentences(text: string): string;
+/** The first day from `startDays` on (same time of day) with no occupying post on this channel. */
+declare function nextFreeDay(post: SocialPreflightPost, siblings: readonly SocialPreflightSibling[], startDays: number, timeZone?: string): string | null;
+/** Apply one retry's directives to the post. Never throws for a missing hook; a hook error throws. */
+declare function applySocialDirectives(input: SocialPreflightInput, directives: readonly PreflightDirective[], hooks?: SocialGeneratorHooks): Promise<SocialApplyResult>;
+
+/**
+ * PLAT-618: run social preflight on one post, with up to 3 different retries, and keep the record.
+ *
+ * Desks call preflightSocialPost after Write / Fill (stage draft), after Make video / New image
+ * (stage approve, with hooks so retries can re-render or re-pick), and createSocialStore runs it at
+ * Approve when the stored record is missing or stale (check only). Approve and Publish now refuse a
+ * post without a passing record for its current content unless an owner override exists.
+ */
+
+/** What the content of a post is, for "did it change since its preflight". */
+declare function socialPreflightFingerprint(post: SocialPreflightPost, stage: SocialPreflightStage): string;
+/** Where a needs-review item is announced (board card). Brands may replace it. */
+type SocialPreflightNotify = {
+    brand: string;
+    brandLabel?: string;
+    desk?: string;
+    /** Staff link to the post. */
+    itemUrl?: string;
+    /** The board card filer. Server desks get the @hskrg/board-notify filer from @hskrg/social/server. */
+    sink?: PreflightCardSink | null;
+};
+type PreflightCardSink = (event: {
+    brand: string;
+    brandLabel?: string;
+    desk: string;
+    itemId: string;
+    itemTitle: string;
+    itemUrl: string;
+    checkIds: string[];
+    body: string;
+    event: 'failed' | 'passed' | 'overridden';
+    by?: string;
+    reason?: string;
+}) => unknown;
+/**
+ * Process-wide fallback filer for needs-review items, used when `notify.sink` is not given.
+ * Server desks pass the @hskrg/board-notify filer (socialPreflightNotify in @hskrg/social/server).
+ */
+declare function setPreflightCardSink(sink: PreflightCardSink | null): void;
+declare function preflightCardSink(): PreflightCardSink | null;
+type PreflightSocialPostOptions = {
+    post: SocialPreflightPost;
+    stage: SocialPreflightStage;
+    brand?: SocialPreflightBrand;
+    siblings?: readonly SocialPreflightSibling[];
+    /** Measured facts for the post as it is now. */
+    facts?: SocialPreflightFacts;
+    /** Measure facts again after a retry changed the post (shake on the new render...). */
+    gatherFacts?: (post: SocialPreflightPost) => Promise<SocialPreflightFacts>;
+    /** Generator hooks for media retries. Text / link / schedule retries need none. */
+    hooks?: SocialGeneratorHooks;
+    /** false = check only, no retries (Approve on a stale record). Default true. */
+    retry?: boolean;
+    env?: Record<string, string | undefined>;
+    /** File or update the item's board card on needs_review. */
+    notify?: SocialPreflightNotify;
+    now?: () => Date;
+};
+type PreflightSocialPostResult = {
+    record: PreflightRecord;
+    /** The post after any retries (unchanged when it passed first time). */
+    post: SocialPreflightPost;
+    changed: boolean;
+};
+declare function preflightSocialPost(opts: PreflightSocialPostOptions): Promise<PreflightSocialPostResult>;
+/** File (or comment on) the item's board card with the three parts per failing check. */
+declare function announceNeedsReview(record: PreflightRecord, post: SocialPreflightPost, notify: SocialPreflightNotify): Promise<void>;
+/** Comment on the item's card after an owner override (who and why). */
+declare function announcePreflightOverride(record: PreflightRecord, post: SocialPreflightPost, notify: SocialPreflightNotify): Promise<void>;
+/** The stored record on a post (ai_meta.preflight). */
+declare function socialPreflightRecordOf(aiMeta: Record<string, unknown> | null | undefined): PreflightRecord | null;
+/**
+ * May this post be approved / published as it is now? A passing record (or an owner override)
+ * made for this exact content at a final stage. A draft-stage record never lets media through.
+ */
+declare function socialPreflightGate(post: SocialPreflightPost): PreflightGate;
+/** ai_meta with the record set (and the audit line for an override). */
+declare function withPreflightRecord(aiMeta: Record<string, unknown> | null | undefined, record: PreflightRecord): Record<string, unknown>;
 
 type VerifyState = 'verified' | 'no_link' | 'not_found' | 'mismatch' | 'pending' | 'unverifiable';
 type VerifyMedia = {
@@ -915,4 +1550,4 @@ declare function verifyOnDeskOpen<T>(key: string, run: () => Promise<T>, opts?: 
 /** Tests only: forget the throttle state. */
 declare function resetVerifyOnDeskOpen(): void;
 
-export { type SocialPrePublishHold as $, AVERAGE_HASH_MAX_DISTANCE as A, PUBLISH_REASON_MIN as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, type PlatformObservation as E, FIT_PNG_KEY as F, type PublishLogEntry as G, type PublishNowCheck as H, IMAGE_OVERLAY_MESSAGE as I, type PublishNowKind as J, type RollbackPlan as K, SOCIAL_MAX_ATTEMPTS as L, SOCIAL_RUN_BUDGET_MS as M, STILL_CROPPED_MESSAGE as N, OVERLAY_PNG_KEY as O, PUBLISH_LOG_MAX as P, STILL_UNVERIFIED_MESSAGE as Q, type RepublishWhy as R, SOCIAL_CHANNEL_RULES as S, type SocialAdapterMap as T, type SocialChannelRule as U, type SocialCheckStage as V, type SocialFailure as W, type SocialFixField as X, type YoutubeTitleContext as Y, type SocialMediaNeed as Z, type SocialPrePublishFlag as _, type ConnectionDirectory as a, observePublishedPost as a$, type SocialPrePublishResult as a0, type SocialRunOptions as a1, type SocialRunSummary as a2, type SocialSchedulerStore as a3, type StillFitMark as a4, UNPUBLISHED_SOCIAL_WORKSPACES as a5, VERIFY_BACKFILL_DAYS as a6, VERIFY_DEFAULT_WINDOW_HOURS as a7, VERIFY_GRACE_MINUTES as a8, VERIFY_ON_OPEN_MIN_INTERVAL_MS as a9, connectionDirectoryRow as aA, connectionExpiry as aB, connectionInvalidated as aC, connectionInvalidationEvents as aD, deskDailyCounts as aE, deskEventLabel as aF, deskLogSchemaSql as aG, deskStep as aH, draftYoutubeSeo as aI, duplicateHashtags as aJ, filterDeskEvents as aK, findYoutubeInternalPageName as aL, imageOverlayFromMeta as aM, isDemoSocialWorkspace as aN, isFalsePublished as aO, isForcedHandPostChannel as aP, isOverduePost as aQ, isScreenshotStill as aR, isTextImagePost as aS, lateBy as aT, loggedSchedulerStore as aU, lookupBufferPost as aV, lookupFacebookPost as aW, lookupInstagramMedia as aX, lookupYouTubeVideo as aY, mediaProblems as aZ, normalizeCaption as a_, VERIFY_ON_OPEN_WAIT_MS as aa, VERIFY_ROLLBACK_CAP as ab, type VerifiablePost as ac, type VerifierStore as ad, type VerifierSummary as ae, type VerifyLookupCreds as af, type VerifyMedia as ag, type VerifyOnOpenResult as ah, type VerifyResult as ai, type VerifyState as aj, YOUTUBE_CATEGORY_SCIENCE_TECH as ak, YOUTUBE_INTERNAL_PAGE_NAMES as al, YOUTUBE_PLATFORM_TITLE_MAX as am, YOUTUBE_STAFF_NAV_SECTION_LABELS as an, YOUTUBE_TITLE_MAX as ao, type YoutubeSeoDraftInput as ap, appClientKeyName as aq, applyRollback as ar, assessPublishedPost as as, averageHash as at, averageHashDistance as au, brandPublishNowCheck as av, buildConnectionDirectory as aw, buildDeskEvent as ax, captionOverlap as ay, captionTitleLine as az, type ConnectionDirectoryRow as b, openDeskDiscrepancies as b0, parseConnectionDirectoryRows as b1, planFalsePublishedRollback as b2, postOverlayText as b3, prePublishCheck as b4, publishSocialPost as b5, readPngText as b6, readPublishLog as b7, readSocialPrePublishHold as b8, readStillFit as b9, youtubeSeoFromAiMeta as bA, youtubeTags as bB, youtubeTitle as bC, youtubeTitleBlocked as bD, youtubeTitleCount as bE, redactDeskMeta as ba, redactDeskSecrets as bb, removeSocialPost as bc, replaceYoutubeDescriptionHook as bd, republishEligibility as be, resetVerifyOnDeskOpen as bf, runDueSocialPosts as bg, runPublishVerifier as bh, safeConnectionIdentity as bi, socialFixFieldFor as bj, socialHoldReason as bk, socialPrePublishHold as bl, socialRetryDelayMinutes as bm, socialVideoQuietHours as bn, stillFramingProblem as bo, validateSocialPost as bp, verifyOnDeskOpen as bq, verifyTarget as br, withCaptionTitleLine as bs, withPngText as bt, withPublishLog as bu, withSocialUtm as bv, withoutBufferOwnedConnections as bw, youtubeCaptionTitleProblem as bx, youtubeCategoryId as by, youtubeChapterLines as bz, type ConnectionInvalidationEvent as c, type ConnectionSourceStatus as d, DEFAULT_SOCIAL_ADAPTERS as e, DEMO_SOCIAL_WORKSPACES as f, DESK_LOG_ACTIONS as g, DESK_LOG_DESKS as h, DESK_LOG_OUTCOMES as i, DESK_LOG_PROBLEM_OUTCOMES as j, DESK_STEPS as k, type DeskDailyCount as l, type DeskDiscrepancy as m, type DeskLogAction as n, type DeskLogDesk as o, type DeskLogEvent as p, type DeskLogFilter as q, type DeskLogOutcome as r, type DeskLogWriter as s, type DeskStep as t, type DeskStepInput as u, type DeskWrite as v, type DueSocialPost as w, IMAGE_OVERLAY_WARNING as x, type ImageOverlayStamp as y, OVERLAY_TEXT_MAX as z };
+export { type PreflightRegenerateResult as $, AVERAGE_HASH_MAX_DISTANCE as A, OVERLAY_TEXT_MAX as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, PREFLIGHT_MAX_RETRIES as E, FIT_PNG_KEY as F, PREFLIGHT_OVERRIDE_REASON_MIN as G, PUBLISH_LOG_MAX as H, IMAGE_OVERLAY_MESSAGE as I, PUBLISH_REASON_MIN as J, type PlatformObservation as K, type PreflightAttempt as L, type PreflightBlocker as M, type PreflightCardSink as N, OVERLAY_PNG_KEY as O, PREFLIGHT_BLOCKER_LABEL as P, type PreflightCheck as Q, type PreflightCheckResult as R, type PreflightDirective as S, type PreflightFailure as T, type PreflightGate as U, type PreflightKind as V, type PreflightLadderStep as W, type PreflightOverride as X, type YoutubeTitleContext as Y, type PreflightRecord as Z, type PreflightRegenerate as _, type ConnectionDirectory as a, YOUTUBE_INTERNAL_PAGE_NAMES as a$, type PreflightRegistry as a0, type PreflightRetryOptions as a1, type PreflightRetryResult as a2, type PreflightReviewItem as a3, type PreflightRunResult as a4, type PreflightSocialPostOptions as a5, type PreflightSocialPostResult as a6, type PreflightStatus as a7, type PreflightStepApplied as a8, type PreflightTarget as a9, type SocialPreflightFacts as aA, type SocialPreflightInput as aB, type SocialPreflightNotify as aC, type SocialPreflightPost as aD, type SocialPreflightSibling as aE, type SocialPreflightStage as aF, type SocialRunOptions as aG, type SocialRunSummary as aH, type SocialSchedulerStore as aI, type StillFitMark as aJ, type ThumbnailSharpLike as aK, UNPUBLISHED_SOCIAL_WORKSPACES as aL, VERIFY_BACKFILL_DAYS as aM, VERIFY_DEFAULT_WINDOW_HOURS as aN, VERIFY_GRACE_MINUTES as aO, VERIFY_ON_OPEN_MIN_INTERVAL_MS as aP, VERIFY_ON_OPEN_WAIT_MS as aQ, VERIFY_ROLLBACK_CAP as aR, type VerifiablePost as aS, type VerifierStore as aT, type VerifierSummary as aU, type VerifyLookupCreds as aV, type VerifyMedia as aW, type VerifyOnOpenResult as aX, type VerifyResult as aY, type VerifyState as aZ, YOUTUBE_CATEGORY_SCIENCE_TECH as a_, type PreflightUnsupported as aa, type PublishLogEntry as ab, type PublishNowCheck as ac, type PublishNowKind as ad, type RemediatedThumbnail as ae, type RepublishWhy as af, type RollbackPlan as ag, SOCIAL_CHANNEL_RULES as ah, SOCIAL_MAX_ATTEMPTS as ai, SOCIAL_PREFLIGHT_CHECKS as aj, SOCIAL_RUN_BUDGET_MS as ak, STILL_CROPPED_MESSAGE as al, STILL_UNVERIFIED_MESSAGE as am, type SocialAdapterMap as an, type SocialApplyResult as ao, type SocialChannelRule as ap, type SocialCheck as aq, type SocialCheckStage as ar, type SocialFailure as as, type SocialFixField as at, type SocialGeneratorHooks as au, type SocialMediaNeed as av, type SocialPrePublishFlag as aw, type SocialPrePublishHold as ax, type SocialPrePublishResult as ay, type SocialPreflightBrand as az, type ConnectionDirectoryRow as b, observePublishedPost as b$, YOUTUBE_PLATFORM_TITLE_MAX as b0, YOUTUBE_STAFF_NAV_SECTION_LABELS as b1, YOUTUBE_THUMBNAIL_MAX_BYTES as b2, YOUTUBE_THUMBNAIL_MIN_WIDTH as b3, YOUTUBE_TITLE_MAX as b4, type YouTubeThumbnailStep as b5, type YoutubeSeoDraftInput as b6, announceNeedsReview as b7, announcePreflightOverride as b8, appClientKeyName as b9, draftYoutubeSeo as bA, dropBannedSentences as bB, duplicateHashtags as bC, filterDeskEvents as bD, findYoutubeInternalPageName as bE, fitYouTubeThumbnail as bF, framedStillCheck as bG, gbpHashtagReason as bH, imageOverlayFromMeta as bI, isDemoSocialWorkspace as bJ, isFalsePublished as bK, isForcedHandPostChannel as bL, isOverduePost as bM, isScreenshotStill as bN, isTextImagePost as bO, lateBy as bP, linkUtmCheck as bQ, loggedSchedulerStore as bR, lookupBufferPost as bS, lookupFacebookPost as bT, lookupInstagramMedia as bU, lookupYouTubeVideo as bV, marketingBanCheck as bW, mediaProblems as bX, nextDirectives as bY, nextFreeDay as bZ, normalizeCaption as b_, applyRollback as ba, applySocialDirectives as bb, assertPreflightCheck as bc, assessPublishedPost as bd, averageHash as be, averageHashDistance as bf, brandPublishNowCheck as bg, buildConnectionDirectory as bh, buildDeskEvent as bi, buildPreflightRecord as bj, captionOverlap as bk, captionRequiredCheck as bl, captionTitleLine as bm, channelAllowedCheck as bn, channelAspectCheck as bo, channelPolicyCheck as bp, connectionDirectoryRow as bq, connectionExpiry as br, connectionInvalidated as bs, connectionInvalidationEvents as bt, createPreflightRegistry as bu, deskDailyCounts as bv, deskEventLabel as bw, deskLogSchemaSql as bx, deskStep as by, directivesKey as bz, type ConnectionInvalidationEvent as c, youtubeCategoryId as c$, onePerDayCheck as c0, openDeskDiscrepancies as c1, overridePreflight as c2, parseConnectionDirectoryRows as c3, planFalsePublishedRollback as c4, postOverlayText as c5, prePublishCheck as c6, preflightCardSink as c7, preflightGate as c8, preflightHash as c9, sharedVideoCheck as cA, socialFixFieldFor as cB, socialHoldReason as cC, socialPrePublishHold as cD, socialPreflightFingerprint as cE, socialPreflightGate as cF, socialPreflightKind as cG, socialPreflightRecordOf as cH, socialPreflightRegistry as cI, socialRetryDelayMinutes as cJ, socialVideoQuietHours as cK, stillFramingProblem as cL, stripHashtags as cM, thumbnailContentType as cN, thumbnailSizeCheck as cO, truncateAtWord as cP, validateSocialPost as cQ, verifyOnDeskOpen as cR, verifyTarget as cS, whyFailedText as cT, withCaptionTitleLine as cU, withPngText as cV, withPreflightRecord as cW, withPublishLog as cX, withSocialUtm as cY, withoutBufferOwnedConnections as cZ, youtubeCaptionTitleProblem as c_, preflightSocialPost as ca, publicPathCheck as cb, publishSocialPost as cc, readPngText as cd, readPreflightRecord as ce, readPublishLog as cf, readSocialPrePublishHold as cg, readStillFit as ch, redactDeskMeta as ci, redactDeskSecrets as cj, remediateYouTubeThumbnail as ck, removeSocialPost as cl, renderPreflightMarkdown as cm, renderVersionCheck as cn, replaceYoutubeDescriptionHook as co, republishEligibility as cp, resetVerifyOnDeskOpen as cq, reviewItemLines as cr, runDueSocialPosts as cs, runPreflight as ct, runPreflightWithRetries as cu, runPublishVerifier as cv, safeConnectionIdentity as cw, safePreflightText as cx, setPreflightCardSink as cy, shakeCheck as cz, type ConnectionSourceStatus as d, youtubeChapterLines as d0, youtubeSeoFromAiMeta as d1, youtubeTags as d2, youtubeTitle as d3, youtubeTitleBlocked as d4, youtubeTitleCheck as d5, youtubeTitleCount as d6, DEFAULT_SOCIAL_ADAPTERS as e, DEMO_SOCIAL_WORKSPACES as f, DESK_LOG_ACTIONS as g, DESK_LOG_DESKS as h, DESK_LOG_OUTCOMES as i, DESK_LOG_PROBLEM_OUTCOMES as j, DESK_STEPS as k, type DeskDailyCount as l, type DeskDiscrepancy as m, type DeskLogAction as n, type DeskLogDesk as o, type DeskLogEvent as p, type DeskLogFilter as q, type DeskLogOutcome as r, type DeskLogWriter as s, type DeskStep as t, type DeskStepInput as u, type DeskWrite as v, type DueSocialPost as w, type FittedThumbnail as x, IMAGE_OVERLAY_WARNING as y, type ImageOverlayStamp as z };

@@ -52,6 +52,7 @@ import {
 } from '@hskrg/rcg'
 import { prePublishCheck, youtubeCaptionTitleProblem } from '@hskrg/social'
 import { recordRcgDeskEvent } from './desk-log'
+import { rcgPreflight, rcgPreflightRefusal } from './preflight'
 import type { Query } from './query'
 import {
   approveRobPost,
@@ -237,7 +238,13 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
 }
 
 /** Approve a held draft. Same checks as hskrg.com; the platform cron publishes when it is due. */
-export async function approvePost(q: Query, actor: string, id: string, note: string): Promise<{ warning?: string }> {
+export async function approvePost(
+  q: Query,
+  actor: string,
+  id: string,
+  note: string,
+  opts: { preflightOverride?: string } = {},
+): Promise<{ warning?: string }> {
   const post = await getRobPost(q, id)
   if (!post || post.status !== 'held') fail('Only a draft can be approved.')
   const p = post as RobSocialPostRow
@@ -261,6 +268,17 @@ export async function approvePost(q: Query, actor: string, id: string, note: str
   if (p.network === 'youtube' && !p.mediaUrls[0]) fail('Add the video before approving.')
   const mediaIssue = robAttachedMediaProblem(p)
   if (mediaIssue) fail(mediaIssue)
+  // PLAT-618: preflight (pure checks on what the native publisher would send). A failing post is
+  // refused with why it failed, why it can't pass automatically and what it takes to pass. RCG
+  // Staff is owners only, so an owner may pass it with a written reason, logged as a post event.
+  const preflightOverride = String(opts.preflightOverride || '').trim()
+  if (isRobNativeNetwork(p.network)) {
+    const record = await rcgPreflight(p, await listRobPosts(q))
+    if (record.status !== 'passed') {
+      if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
+      await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)
+    }
+  }
   if (!(await approveRobPost(q, p.id, actor, note.trim()))) fail('That draft changed while you were approving it. Reload and try again.', 409)
   await recordRcgDeskEvent(q, robReferralsDeskInput('approved', p, { actor, request: `Approved by ${actor}: ${note.trim().slice(0, 300)}` }))
   await recordRcgDeskEvent(q, robReferralsDeskInput('scheduled', p, { actor }))

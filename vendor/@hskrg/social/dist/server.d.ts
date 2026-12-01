@@ -1,7 +1,7 @@
-import { a4 as StillFitMark, $ as SocialPrePublishHold, G as PublishLogEntry, p as DeskLogEvent, D as DeskLogInput, q as DeskLogFilter, m as DeskDiscrepancy, l as DeskDailyCount, ac as VerifiablePost, af as VerifyLookupCreds, ag as VerifyMedia, ad as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory } from './verify-run-W_iAaku5.js';
-import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.js';
+import { aJ as StillFitMark, ax as SocialPrePublishHold, az as SocialPreflightBrand, aC as SocialPreflightNotify, N as PreflightCardSink, aF as SocialPreflightStage, au as SocialGeneratorHooks, Z as PreflightRecord, U as PreflightGate, ab as PublishLogEntry, p as DeskLogEvent, D as DeskLogInput, q as DeskLogFilter, m as DeskDiscrepancy, l as DeskDailyCount, aS as VerifiablePost, aV as VerifyLookupCreds, aW as VerifyMedia, aT as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory, aD as SocialPreflightPost, aA as SocialPreflightFacts } from './verify-run-DidhLGhY.js';
+import { S as StoredVideoShake } from './compositor-Ck2CHusi.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import './types-DBtTp6rW.js';
+import './types-DxJiau3Y.js';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -139,6 +139,19 @@ type SocialStoreOptions = {
         channel?: string;
         hold: SocialPrePublishHold;
     }) => void | Promise<void>;
+    /**
+     * PLAT-618 preflight gate. Approve refuses a post without a passing preflight record for its
+     * current content (ai_meta.preflight) unless an owner override exists; a missing or stale record
+     * is checked at Approve (no retries) and stored. Default on. `false` only in tests of other parts.
+     */
+    preflight?: false | {
+        /** Per-brand rules (allowed channels, marketing ban, UTM, caption, framed stills...). */
+        brand?: SocialPreflightBrand | ((workspaceId: string) => SocialPreflightBrand);
+        /** Brand slug and label for the board card, e.g. { brand: 'auraflux', brandLabel: 'AuraFlux' }. */
+        notify?: (workspaceId: string, postId: string) => Omit<SocialPreflightNotify, 'sink'>;
+        /** Board card filer. Default @hskrg/board-notify createPreflightCardFiler (HSKRG_AGENT_API_KEY); null = off. */
+        cardSink?: PreflightCardSink | null;
+    };
 };
 declare function assertSocialDesk(schemaSql: string, tables: DeskTables, columns: DeskColumns): void;
 declare function createSocialStore(opts: SocialStoreOptions): {
@@ -247,6 +260,29 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         videoUrl: string | undefined;
         visibility: string;
     };
+    /** PLAT-618: run preflight (with retries unless retry: false) and store ai_meta.preflight. */
+    runSocialPreflight: (workspaceId: string, id: string, o?: {
+        stage?: SocialPreflightStage;
+        hooks?: SocialGeneratorHooks;
+        retry?: boolean;
+    }) => Promise<{
+        record: PreflightRecord;
+        changed: boolean;
+    } | null>;
+    /** PLAT-618: the post's stored record and whether it may be approved / published now. */
+    socialPreflightStatus(workspaceId: string, id: string): Promise<{
+        record: PreflightRecord | null;
+        gate: PreflightGate;
+    } | null>;
+    /**
+     * PLAT-618: an owner passes a needs-review post with a written reason. The caller must have
+     * checked the owner role. Audited on the record (who, when, why) and in ai_meta.publishLog,
+     * and commented on the item's board card.
+     */
+    overrideSocialPreflight(workspaceId: string, id: string, input: {
+        by: string;
+        reason: string;
+    }): Promise<PreflightRecord>;
     loadSocialDesk(workspaceId: string, limit?: number): Promise<{
         posts: {
             id: string;
@@ -873,4 +909,85 @@ declare function adminDeskAction(opts: {
     }>;
 }): Promise<AdminDeskActionResult>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, sameNameDeskColumns, socialClaimLockKey };
+type SocialFactProbes = {
+    fetchImpl?: typeof fetch;
+    /** false skips the network and ffmpeg probes (tests). Default true. */
+    network?: boolean;
+    /** Replace the ffmpeg shake measure. null = could not measure. */
+    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
+    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
+    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
+    /** PLAT-476 strict exact size (default true). */
+    strictMedia?: boolean;
+};
+/** Measure every fact the checks for this post need. */
+declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
+
+type BoardNotifyConfig = {
+    /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
+    apiKey?: string;
+    /** Board base URL. Defaults to HSKRG_WORK_URL or https://hskrg-work.vercel.app. */
+    baseUrl?: string;
+    /** Board org (x-org-id). Default 'hskrg'. */
+    org?: string;
+    fetchImpl?: typeof fetch;
+    /** Minimum time between syncs of one brand in this process. Default 5 minutes. */
+    minIntervalMs?: number;
+    /** A still-open alert is re-noted at most this often. Default 24 hours. */
+    repeatNoteEveryMs?: number;
+    /** Most changes listed in one comment; the rest are counted. Default 40. */
+    maxNoteLines?: number;
+};
+
+/**
+ * PLAT-618: the notify block for preflightSocialPost on a server desk: the item's board card goes
+ * through @hskrg/board-notify (HSKRG_AGENT_API_KEY, the PLAT-525 path). One card per item.
+ */
+declare function socialPreflightNotify(input: {
+    brand: string;
+    brandLabel?: string;
+    desk?: string;
+    itemUrl?: string;
+}, config?: BoardNotifyConfig): SocialPreflightNotify;
+
+/**
+ * PLAT-618: the two desk actions every brand route forwards to the shared store:
+ * - runPreflight: run preflight again (with retries) on one post;
+ * - overridePreflight: an owner passes a needs-review post with a written reason (audited).
+ * The brand decides who is an owner; this refuses everyone else.
+ */
+
+type PreflightStore = {
+    runSocialPreflight(workspaceId: string, id: string, o?: {
+        stage?: SocialPreflightStage;
+        hooks?: SocialGeneratorHooks;
+        retry?: boolean;
+    }): Promise<{
+        record: PreflightRecord;
+        changed: boolean;
+    } | null>;
+    overrideSocialPreflight(workspaceId: string, id: string, input: {
+        by: string;
+        reason: string;
+    }): Promise<PreflightRecord>;
+};
+type SocialPreflightActionResult = {
+    ok: true;
+    record: PreflightRecord;
+} | {
+    ok: false;
+    status: number;
+    error: string;
+};
+declare function socialPreflightAction(store: PreflightStore, input: {
+    action: string;
+    workspaceId: string;
+    id: string;
+    email: string;
+    /** True only for a brand owner (the route checks the role). */
+    isOwner: boolean;
+    reason?: string;
+    hooks?: SocialGeneratorHooks;
+}): Promise<SocialPreflightActionResult | null>;
+
+export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherSocialPreflightFacts, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };

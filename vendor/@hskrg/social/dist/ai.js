@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-PL3TJGIS.js";
+} from "./chunk-S254UHPH.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -74,7 +74,6 @@ import {
   composeBlogHtml,
   composeBlogMarkdown,
   composeSocialPostText,
-  conformTargetFor,
   countWords,
   findCapabilityByTopic,
   fitBlogTargetQuery,
@@ -88,10 +87,9 @@ import {
   pageRouteCapabilityTitles,
   preferCapabilityOfferUrls,
   productRequiresBlogPillar,
-  strictSizeProblem,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-ODO3CWJC.js";
+} from "./chunk-EH4KMHUS.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
   EXCLUSIVE_ACCOUNT_SOURCES,
@@ -123,12 +121,14 @@ import {
   applyGeoHashtagPolicy,
   applyGeoHashtagsToCaption,
   brandNameForGeoPolicy,
+  conformTargetFor,
   gbp4x3Enabled,
   geoHashtagPolicyForBrand,
   imageSizeFromBytes,
   isLocationHashtag,
-  logoBox
-} from "./chunk-EJO4GWXS.js";
+  logoBox,
+  strictSizeProblem
+} from "./chunk-QVIPWDTG.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,

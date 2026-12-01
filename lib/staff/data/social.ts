@@ -5,7 +5,8 @@
  * Publishing stays with the platform cron; nothing here sends a post anywhere.
  */
 import { randomUUID } from 'node:crypto'
-import { ROB_REFERRAL_CHANNELS, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
+import { ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
+import { rcgPreflight } from './preflight'
 import type { StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
 import { iso, RCG_WORKSPACE, str, type Query, type Row } from './query'
 
@@ -213,7 +214,18 @@ export async function loadSocial(q: Query): Promise<{ workspaceId: string; chann
   return {
     workspaceId: WS,
     channels: staffChannels(connected),
-    posts: posts.filter((p) => p.status !== 'cancelled').map(toStaffPost),
+    // PLAT-618: held native posts carry their preflight record (computed, not stored) so the desk
+    // shows Needs review with how to pass before anyone presses Approve.
+    posts: await Promise.all(
+      posts
+        .filter((p) => p.status !== 'cancelled')
+        .map(async (p) => {
+          const staff = toStaffPost(p)
+          if (p.status !== 'held' || !isRobNativeNetwork(p.network)) return staff
+          const record = await rcgPreflight(p, posts).catch(() => null)
+          return record ? { ...staff, ai: { ...(staff.ai || {}), preflight: record } } : staff
+        }),
+    ),
     notice:
       'LinkedIn, YouTube, Facebook and Instagram are written and approved here; the hskrg.com publisher sends them when due. TikTok goes through Buffer, so approve TikTok on the hskrg.com Referrals desk until that handoff moves here.',
   }
