@@ -3,7 +3,7 @@ import { CATEGORY_LABEL, CONFIRMED_LABEL, confirmedColumns, type Platform } from
 import { PlatformCta } from "./platform-cta";
 
 /**
- * The platforms on /, /stack, /ai-jobs and /ugc (PLAT-647). One semantic list: each row stacks as a
+ * The platforms on /, /platforms, /ai-jobs and /ugc (PLAT-647). One semantic list: each row stacks as a
  * card on phones and lays out as name | details | action on wide screens, so no column is ever
  * squeezed. "Best for" sits on its own labelled line. Pay, payout, screening and badge lines render
  * only once a row has a confirmed value with a source.

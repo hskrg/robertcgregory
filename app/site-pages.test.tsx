@@ -60,7 +60,7 @@ test('PLAT-553: each page renders exactly one H1 with its title', () => {
 
 test('PLAT-553: each hub page has its own absolute canonical and description', async () => {
   const mods: [string, Promise<{ metadata?: Metadata }>][] = [
-    ['/stack', import('./stack/page')],
+    ['/platforms', import('./platforms/page')],
     ['/ai-jobs', import('./ai-jobs/page')],
     ['/ugc', import('./ugc/page')],
     ['/about', import('./about/page')],
@@ -153,7 +153,7 @@ test('PLAT-553: the sitemap lists home and every hub page, never /go, and leaves
   const urls = (await sitemap()).map((e) => e.url)
   assert.deepEqual(urls, [
     `${SITE_ORIGIN}/`,
-    `${SITE_ORIGIN}/stack`,
+    `${SITE_ORIGIN}/platforms`,
     `${SITE_ORIGIN}/ai-jobs`,
     `${SITE_ORIGIN}/ugc`,
     `${SITE_ORIGIN}/about`,
@@ -175,7 +175,7 @@ test('PLAT-647: the homepage says "Rob Gregory" once at the top: the header lock
   for (const label of ['Explore AI data-training roles', 'Explore UGC creator work']) {
     assert.match(main, new RegExp(`class="button" href="[^"]+">${label}<`), label)
   }
-  assert.match(main, /class="button button-secondary" href="\/stack">See every platform I use</)
+  assert.match(main, /class="button button-secondary" href="\/platforms">See every platform I use</)
 })
 
 test('PLAT-647: every platform row has its own "Best for:" label, one row per platform (no duplicate table copy)', () => {
@@ -204,10 +204,10 @@ test('PLAT-647: each checklist step opens with a bold takeaway, and a compare bu
   const leads = [...ai.matchAll(/<li><strong class="checklist-lead">([^<]+):<\/strong>/g)].map((m) => m[1])
   assert.equal(leads.length, 7)
   for (const want of ['Read the whole listing first', 'Set up your space', 'Never pay to apply']) assert.ok(leads.includes(want), want)
-  assert.match(ai, /<\/ol><p class="next-step"><a class="button button-secondary" href="\/stack\?category=ai-jobs">Compare the AI training platforms<\/a>/)
+  assert.match(ai, /<\/ol><p class="next-step"><a class="button button-secondary" href="\/platforms\?category=ai-jobs">Compare the AI training platforms<\/a>/)
   const ugc = html(createElement(UgcView, { posts: [] }))
   assert.equal(count(ugc, /<li><strong class="checklist-lead">/g), 7)
-  assert.match(ugc, /<a class="button button-secondary" href="\/stack\?category=ugc">Compare the UGC creator apps<\/a>/)
+  assert.match(ugc, /<a class="button button-secondary" href="\/platforms\?category=ugc">Compare the UGC creator apps<\/a>/)
 })
 
 test('PLAT-647: changed copy is first person singular (no we, our or us) with no em dashes', () => {
@@ -240,16 +240,16 @@ test('PLAT-647: responsive CSS stacks platform rows on phones and lays them out 
 })
 
 // PLAT-647 part 2: /stack filters and label, /about anchors, disclosure and contact.
-test('PLAT-647: /stack is labelled "Platforms" in the nav and H1, while URL, title and canonical stay /stack', async () => {
-  assert.equal(HUB_PAGES.stack.path, '/stack')
+test('PLAT-647: /stack is labelled "Platforms" in the nav and H1, and lives at /platforms (Rob 12/1)', async () => {
+  assert.equal(HUB_PAGES.stack.path, '/platforms')
   assert.equal(HUB_PAGES.stack.h1, 'Platforms')
   const stack = html(createElement(StackView, { category: null }))
-  assert.match(stack, /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/stack">Platforms<\/a>/)
+  assert.match(stack, /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/platforms">Platforms<\/a>/)
   assert.doesNotMatch(text(stack), /\bStack\b/)
   assert.match(text(stack), /Filter by track, then click through to a platform to see its listings and apply\./)
-  const md = (await import('./stack/page')).metadata!
-  assert.equal(md.alternates?.canonical, `${SITE_ORIGIN}/stack`)
-  assert.equal(md.title, 'Platform Stack')
+  const md = (await import('./platforms/page')).metadata!
+  assert.equal(md.alternates?.canonical, `${SITE_ORIGIN}/platforms`)
+  assert.equal(md.title, 'Platforms I Use')
 })
 
 test('PLAT-647: /stack filter pills are links that keep URL state and mark exactly one active pill with aria-current', () => {
@@ -263,7 +263,7 @@ test('PLAT-647: /stack filter pills are links that keep URL state and mark exact
     const nav = markup.match(/<nav class="tabs" aria-label="Filter platforms by track">([\s\S]*?)<\/nav>/)![1]
     const pills = [...nav.matchAll(/<a\b([^>]*)>([^<]+)<\/a>/g)]
     assert.deepEqual(pills.map((p) => p[2]), ['All platforms', 'AI data training', 'UGC creator work'])
-    assert.deepEqual(pills.map((p) => /href="([^"]+)"/.exec(p[1])![1]), ['/stack', '/stack?category=ai-jobs', '/stack?category=ugc'])
+    assert.deepEqual(pills.map((p) => /href="([^"]+)"/.exec(p[1])![1]), ['/platforms', '/platforms?category=ai-jobs', '/platforms?category=ugc'])
     const current = pills.filter((p) => /aria-current="page"/.test(p[1])).map((p) => p[2])
     assert.deepEqual(current, [active], String(category))
     assert.match(markup, new RegExp(`role="status">Showing ${n} platforms${category ? ` for ${active}` : ''}\\.<`))
@@ -288,7 +288,7 @@ test('PLAT-647: /about anchors land below the top, sections are separated, and c
   assert.match(about, /<section class="hub-section" id="disclosure">/)
   const contact = about.slice(about.indexOf('id="contact"'))
   assert.match(contact, /<a class="button button-secondary" href="mailto:rob@robertcgregory.com">/)
-  assert.match(contact, /<a class="button" href="\/stack">See the platforms I use<\/a>/)
+  assert.match(contact, /<a class="button" href="\/platforms">See the platforms I use<\/a>/)
   assert.match(text(about), /I spent more than ten years at GoDaddy and Media Temple/)
 })
 
@@ -303,4 +303,11 @@ test('PLAT-647: /about disclosure states the rule once, then one line per platfo
   assert.match(t, /micro1 and Mercor:/)
   assert.match(t, /SideShift and Launchpoint:/)
   assert.match(text(about), /Full disclosure/)
+})
+
+// Rob 12/1: the platforms page moved from /stack to /platforms. Old links 308 there, filters kept.
+test('/stack permanently redirects to /platforms (query string carried by Next)', async () => {
+  const cfg = (await import('../next.config')).default
+  const r = await cfg.redirects!()
+  assert.deepEqual(r, [{ source: '/stack', destination: '/platforms', permanent: true }])
 })

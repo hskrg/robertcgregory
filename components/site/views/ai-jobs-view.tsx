@@ -45,7 +45,7 @@ export function AiJobsView({ posts }: Props) {
           <h2>How to prepare for an AI-led screening</h2>
           <Checklist items={AI_SCREENING_CHECKLIST} />
           <p className="next-step">
-            <Link className="button button-secondary" href="/stack?category=ai-jobs">
+            <Link className="button button-secondary" href="/platforms?category=ai-jobs">
               Compare the AI training platforms
             </Link>
           </p>

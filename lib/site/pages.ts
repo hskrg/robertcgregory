@@ -9,7 +9,7 @@ import type { PlatformCategory } from './platforms'
 export const SITE_ORIGIN = 'https://robertcgregory.com'
 
 export type HubPage = {
-  path: '/stack' | '/ai-jobs' | '/ugc' | '/about'
+  path: '/platforms' | '/ai-jobs' | '/ugc' | '/about'
   /** <title>, before the " · Rob Gregory" template. */
   title: string
   h1: string
@@ -19,9 +19,9 @@ export type HubPage = {
 
 export const HUB_PAGES = {
   stack: {
-    path: '/stack',
-    title: 'Platform Stack',
-    // PLAT-647: plain label instead of "Stack". The URL, <title> and canonical stay /stack.
+    path: '/platforms',
+    title: 'Platforms I Use',
+    // PLAT-647: "Platforms". Rob 12/1: the URL is /platforms; /stack 308-redirects here.
     h1: 'Platforms',
     description:
       'The AI data-training and UGC creator platforms Rob Gregory uses, with plain notes on each and every referral link clearly marked.',
