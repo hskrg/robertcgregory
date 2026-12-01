@@ -66,6 +66,11 @@
       "version": "1.0.1",
       "sourceCommit": "ba1b0007e8c02bd72f6a2839a8cc1e0a3176c721",
       "hash": "04bcd98cb9a04097839190a9f661d3c3e85ad41a2bdd0b0e226d79602c0ecf2b"
+    },
+    "@hskrg/seo": {
+      "version": "1.6.1",
+      "sourceCommit": "ba1b0007e8c02bd72f6a2839a8cc1e0a3176c721",
+      "hash": "f42383c7d9517278f0e0f4347a0822d74eff5609835abf53a2ef919af4ef6c76"
     }
   }
 }

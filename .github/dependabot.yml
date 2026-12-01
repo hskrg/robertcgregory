@@ -1,0 +1,15 @@
+# PLAT-649: weekly dependency updates, the same policy Pavilion uses (onpavilion .github/dependabot.yml).
+# @hskrg/* are vendored (vendor/@hskrg) and synced by hand from hskrg/platform, never from a registry.
+# vercel.json already skips deploys for dependabot/** branches.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '@hskrg/*'
+    groups:
+      minor-patch:
+        update-types: ['minor', 'patch']
