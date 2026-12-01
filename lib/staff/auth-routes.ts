@@ -60,7 +60,7 @@ export function signOut(req: NextRequest): NextResponse {
   return res
 }
 
-/** The shared sign-in screen always shows a password form; RCG Staff is Google only. */
+/** RCG Staff has no password (PLAT-648): a stray POST goes back to sign-in with a note. */
 export function passwordSignIn(req: NextRequest): NextResponse {
   return back(req, 'password')
 }
@@ -70,13 +70,15 @@ export function passwordSignIn(req: NextRequest): NextResponse {
  * it into an RCG Staff session. Owners only: a holdco operator not on RCG_STAFF_OWNERS gets no session.
  */
 export function holdcoAccept(req: NextRequest, env: Env = process.env, now = Date.now()): NextResponse {
-  if (!rcgWarpSecret(env) || !sessionSecret(env)) return back(req, 'setup')
+  // PLAT-648: HSKRG passes back the page I asked for. Same-site path only, else /staff.
+  const returnTo = safeReturnTo(req.nextUrl.searchParams.get('returnTo'), '/staff')
+  if (!rcgWarpSecret(env) || !sessionSecret(env)) return back(req, 'setup', returnTo)
   const payload = verifyStaffWarpToken(req.nextUrl.searchParams.get('t')?.trim() || '', env, now)
-  if (!payload) return back(req, 'state')
+  if (!payload) return back(req, 'state', returnTo)
   const host = (req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host).split(',')[0].trim().split(':')[0]
-  if (!warpHostMatches(payload.host, host)) return back(req, 'state')
-  if (!isStaffOwner(payload.email, env)) return back(req, 'owner')
-  const res = NextResponse.redirect(new URL('/staff?holdco=1', req.nextUrl.origin), 303)
+  if (!warpHostMatches(payload.host, host)) return back(req, 'state', returnTo)
+  if (!isStaffOwner(payload.email, env)) return back(req, 'owner', returnTo)
+  const res = NextResponse.redirect(new URL(returnTo === '/staff' ? '/staff?holdco=1' : returnTo, req.nextUrl.origin), 303)
   res.cookies.set(SESSION_COOKIE, signSession(payload.email, now, env), sessionCookieOptions(env))
   return res
 }

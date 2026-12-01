@@ -41,6 +41,6 @@ test('sign-in brand is rcg (contracts 1.3.2); unknown and off desk paths say so;
   assert.equal(signInHeading(RCG_SIGN_IN_BRAND, 'staff'), 'Sign in')
   const m = rcgShell()
   assert.equal(deskPlaceholder(m, '/staff/seo', locateStaffDesk).id, null)
-  assert.match(signInNotice('password') || '', /Google only/)
+  assert.match(signInNotice('password') || '', /no password\. I use Continue with HSKRG Staff/)
   assert.deepEqual(Object.keys(rcgHelpLinks()).sort(), ['outbound', 'social-accounts', 'social-write'])
 })
