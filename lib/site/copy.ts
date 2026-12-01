@@ -8,6 +8,15 @@
 export const SITE_DISCLOSURE =
   'Disclosure: some links on this site are referral links. If you join a platform through one, I may earn a referral bonus. I do not work for these platforms and cannot influence who they accept.'
 
+/**
+ * PLAT-683: the one short note next to every referral link (platform cards, Apply buttons, links in
+ * posts). Same words everywhere; the full rule is on /about#disclosure.
+ */
+export const REFERRAL_LINK_NOTE = 'Referral link. I may earn a bonus if you join.'
+
+/** PLAT-683: a platform with no saved referral link yet (Mercor). Fits inside the card. */
+export const PENDING_LINK_NOTE = 'I will add my referral link here once it is ready.'
+
 /** Homepage positioning line (needs Rob). */
 export const HOME_POSITIONING =
   'Plain guides to AI data-training and UGC creator project work, and the platforms I use myself. No hype.'
@@ -17,7 +26,7 @@ export const SHORT_DISCLOSURE = 'Some links on this site are referral links, and
 
 /**
  * The project-work expectation Rob asked every hub to state (Rob, 11/29). PLAT-674: one line, shown
- * by the one <ProjectNotice /> component on /ai-training, /ugc and /find-projects.
+ * by the one <ProjectNotice /> component on /ai-training, /ugc-work and /find-projects.
  */
 export const PROJECT_EXPECTATIONS =
   'These are project roles, not long-term jobs. A project can run for weeks or months, hours vary, and work can start and stop. Read the full listing on the platform before you apply.'
@@ -36,7 +45,7 @@ export const AI_SCREENING_CHECKLIST: readonly ChecklistItem[] = [
   { lead: 'Follow the guidelines exactly', detail: 'once you are in, stick to the project guidelines and keep your own log of tasks and hours.' },
 ]
 
-/** /ugc checklist (needs Rob). */
+/** /ugc-work checklist (needs Rob). */
 export const UGC_PORTFOLIO_CHECKLIST: readonly ChecklistItem[] = [
   { lead: 'Shoot three to five sample clips', detail: 'short ones on your phone, using products you already own.' },
   { lead: 'Show range', detail: 'a talking-head review, an unboxing, and a screen recording of an app.' },

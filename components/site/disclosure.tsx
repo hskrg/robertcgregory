@@ -3,10 +3,11 @@ import { SHORT_DISCLOSURE, SITE_DISCLOSURE } from "@/lib/site/copy";
 
 /**
  * PLAT-674: the one disclosure component.
- * - "link": the short line right under a referral link (platform rows, Apply buttons).
+ * - "link": the short note right under a referral link (cards, Apply buttons).
  * - "short": the homepage line, with a link to the full rule.
- * - "footer": the site-wide summary at the bottom of every page.
- * - "page": a page's long disclosure, shown once at the top (/find-projects).
+ * - "footer": the short referral and non-affiliation line on every page, linking to the full rule
+ *   on /about#disclosure (PLAT-681: one full disclosure, on /about).
+ * - "page": a page's own disclosure block, shown once at the top (/find-projects).
  */
 export function Disclosure({ kind, text }: { kind: "link" | "short" | "footer" | "page"; text?: string }) {
   if (kind === "link") return <p className="cta-disclosure">{text}</p>;
@@ -17,5 +18,9 @@ export function Disclosure({ kind, text }: { kind: "link" | "short" | "footer" |
         {text || SHORT_DISCLOSURE} <Link href="/about#disclosure">Full disclosure</Link>
       </p>
     );
-  return <p className="footer-disclosure">{text || SITE_DISCLOSURE}</p>;
+  return (
+    <p className="footer-disclosure">
+      {text || SITE_DISCLOSURE} <Link href="/about#disclosure">Full disclosure</Link>
+    </p>
+  );
 }

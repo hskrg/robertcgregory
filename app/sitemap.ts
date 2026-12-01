@@ -4,9 +4,9 @@ import { absoluteUrl, FIND_PROJECTS_PATH, HUB_PAGES } from "@/lib/site/pages";
 import { canonicalUrl } from "@/lib/staff/blog-syndication";
 
 /**
- * PLAT-676: only URLs that answer 200. Home, the nav pages (/ai-training, /ugc, /find-projects,
+ * PLAT-676: only URLs that answer 200. Home, the nav pages (/ai-training, /ugc-work, /find-projects,
  * /platforms, /about), then /blog and every live post once a post is live. Old paths (/ai-jobs,
- * /roles, /stack) redirect, so they are never listed. Read per request.
+ * /roles, /stack, /ugc) redirect, so they are never listed. Read per request.
  */
 export const dynamic = "force-dynamic";
 

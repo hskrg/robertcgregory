@@ -1,23 +1,46 @@
 import Link from "next/link";
-import { footerLinks, type ChromeProps } from "@/lib/site/pages";
+import { CONTACT_EMAIL, footerLinks, type ChromeProps } from "@/lib/site/pages";
 import { Disclosure } from "./disclosure";
 
 /**
- * Every public page ends with the nav links, Full disclosure and Contact (PLAT-671), then the plain
- * referral disclosure (PLAT-553).
+ * PLAT-681: the site-wide footer on every public page. A tinted cream band with a gold rule, in
+ * four parts: the name, the six page links (Blog always listed, so /blog stays reachable while the
+ * header hides it, PLAT-682), Contact (email; the phone stays on home, PLAT-680) and the short
+ * referral and non-affiliation disclosure with its "Full disclosure" link. The full rule lives once,
+ * on /about#disclosure. Stacks to one column on phones.
  */
-export function SiteFooter({ blogLive = false }: ChromeProps) {
+export function SiteFooter(_props: ChromeProps = {}) {
   return (
     <footer className="site-footer">
-      <nav className="footer-nav" aria-label="Footer">
-        {footerLinks(blogLive).map((l) => (
-          <Link key={l.href} href={l.href}>
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="footer-grid">
+        <div className="footer-brand">
+          <p className="footer-name">Rob Gregory</p>
+          <p className="footer-tagline">Plain guides to AI training and UGC project work.</p>
+        </div>
+        <nav className="footer-nav" aria-label="Footer">
+          <h2 className="footer-heading">Pages</h2>
+          <ul>
+            {footerLinks().map((l) => (
+              <li key={l.href}>
+                <Link href={l.href}>{l.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section className="footer-contact" aria-labelledby="footer-contact-heading" id="footer-contact">
+          <h2 className="footer-heading" id="footer-contact-heading">
+            Contact
+          </h2>
+          <p>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+          <p>
+            <Link href="/about#contact">More ways to reach me</Link>
+          </p>
+        </section>
+      </div>
       <Disclosure kind="footer" />
-      <p>© {new Date().getFullYear()} Rob Gregory</p>
+      <p className="footer-copy">© {new Date().getFullYear()} Rob Gregory</p>
     </footer>
   );
 }
