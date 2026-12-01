@@ -32,6 +32,7 @@ import {
   type RcgBlogPost,
 } from './data/blog'
 import { rcgBlogPublishProblems, rcgPostDisclosure } from './blog-rules'
+import { overrideRcgBlogPreflight, rcgBlogPreflightBlock, rcgPreflightSummary, runRcgBlogPreflight } from './blog-preflight'
 import {
   SyndicationError,
   TARGET_INFO,
@@ -64,7 +65,13 @@ function errorOut(err: unknown) {
   return NextResponse.json({ error: `Could not update the RCG blog${code ? ` (${code})` : ''}.` }, { status: 500, headers: NO_STORE })
 }
 
-const staffPost = (p: RcgBlogPost) => ({ ...p, problems: rcgBlogPublishProblems(p) })
+const staffPost = (p: RcgBlogPost) => {
+  const { preflightRecord: _record, ...rest } = p
+  return { ...rest, problems: rcgBlogPublishProblems(p), preflight: rcgPreflightSummary(p) }
+}
+
+/** PLAT-618 P2: the 400 when preflight fails at Approve or Publish (each check, measured vs limit). */
+const preflightRefused = (body: Record<string, unknown>) => NextResponse.json(body, { status: 400, headers: NO_STORE })
 
 async function logSave(q: Query, actor: string, post: RcgBlogPost, wasLive: boolean) {
   const step = post.live ? 'published' : post.scheduledAt ? 'scheduled' : 'drafted'
@@ -141,6 +148,11 @@ async function save(q: Query, actor: string, input: BlogSaveInput) {
   if (input.active !== false) {
     const problems = rules()
     if (problems.length) return notReady(problems)
+    // PLAT-618 P2: then the preflight gate (sibling, broken and /go links, duplicate topic).
+    const all = await listRcgBlogPosts(q)
+    const stored = input.id ? all.find((p) => p.id === input.id) || null : null
+    const block = await rcgBlogPreflightBlock({ ...input, bodyMarkdown: input.bodyMarkdown ?? '' } as Partial<RcgBlogPost>, all, stored)
+    if (block) return preflightRefused(block)
   } else if (input.id && input.scheduledAt === undefined) {
     // Saving a scheduled post keeps its slot only while it still passes; otherwise it goes back to draft.
     const prior = await getRcgBlogPost(q, input.id)
@@ -176,6 +188,7 @@ export async function blogPatch(req: NextRequest, env: Env, q: Query | null) {
       return NextResponse.json({ ok: true }, { headers: NO_STORE })
     }
     if (b.action === 'syndication') return await syndication(g.q, g.email, id, b)
+    if (b.action === 'runPreflight' || b.action === 'preflightOverride') return await preflightAction(g.q, g.email, id, b)
     if (b.action !== undefined) return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: NO_STORE })
     if (b.active !== undefined && id && b.title === undefined) {
       // Approve to a slot, publish now, or unpublish, without changing the copy.
@@ -184,6 +197,8 @@ export async function blogPatch(req: NextRequest, env: Env, q: Query | null) {
       if (b.active !== false) {
         const problems = rcgBlogPublishProblems(existing)
         if (problems.length) return notReady(problems)
+        const block = await rcgBlogPreflightBlock(existing, await listRcgBlogPosts(g.q), existing)
+        if (block) return preflightRefused(block)
       }
       const saved = await setRcgBlogPostActive(g.q, g.email, id, b.active !== false, {
         scheduledAt: b.scheduledAt === null ? null : s(b.scheduledAt),
@@ -197,6 +212,43 @@ export async function blogPatch(req: NextRequest, env: Env, q: Query | null) {
   } catch (err) {
     return errorOut(err)
   }
+}
+
+/**
+ * PLAT-618 P2: Run preflight (the code-repair retries; RCG has no writer) or pass a post from
+ * review with a written reason. Every RCG Staff user is an owner (RCG_STAFF_OWNERS).
+ */
+async function preflightAction(q: Query, actor: string, id: string, b: Record<string, unknown>) {
+  const post = await getRcgBlogPost(q, id)
+  if (!post) return NextResponse.json({ error: 'That post is not on the RCG blog desk.' }, { status: 404, headers: NO_STORE })
+  if (b.action === 'preflightOverride') {
+    const record = await overrideRcgBlogPreflight(post, actor, String(b.reason ?? ''))
+    const { post: saved } = await saveRcgBlogPost(q, actor, { ...post, preflightRecord: record as unknown as Record<string, unknown> })
+    return NextResponse.json({ ok: true, post: staffPost(saved), note: 'I passed this post from review. My reason is on the record and the board card.' }, { headers: NO_STORE })
+  }
+  const out = await runRcgBlogPreflight(post, await listRcgBlogPosts(q))
+  // The record is for the repaired copy; a live post keeps its live state, a draft stays a draft.
+  const { post: saved } = await saveRcgBlogPost(q, actor, {
+    ...post,
+    title: out.post.title,
+    excerpt: out.post.excerpt,
+    bodyMarkdown: out.post.bodyMarkdown,
+    seoDescription: out.post.seoDescription,
+    active: post.active,
+    scheduledAt: post.scheduledAt ?? null,
+    preflightRecord: out.record as unknown as Record<string, unknown>,
+  })
+  return NextResponse.json(
+    {
+      ok: true,
+      post: staffPost(saved),
+      note:
+        out.record.status === 'passed'
+          ? `Preflight passed${out.changed ? ' after my automatic fixes' : ''}.`
+          : 'Preflight still fails after my automatic fixes. The review says why and what it takes to pass; a board card is filed.',
+    },
+    { headers: NO_STORE },
+  )
 }
 
 function syndicationOp(b: Record<string, unknown>): SyndicationOp | null {

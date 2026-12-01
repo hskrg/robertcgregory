@@ -1,0 +1,565 @@
+/**
+ * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
+ *
+ * A check is a pass test plus a plain-language "how to pass" and a three-step remediation ladder.
+ * The runner runs checks; the retry engine applies ladder step N to each failing check on retry N,
+ * asks the caller to regenerate with those directives, and checks again. After 3 failed retries the
+ * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
+ * and what it takes to pass.
+ */
+/** What was produced. P1 covers social (post-text, image, video); blog and email come in P2/P3. */
+type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
+/**
+ * Why an item cannot pass on its own (Rob, 11/30). Every failing check and every ladder step that
+ * did not fix it names one of these.
+ */
+type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
+/**
+ * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish).
+ */
+type PreflightDirective = {
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish';
+    set: Record<string, string | number | boolean>;
+};
+/** What the item is and where it goes. */
+type PreflightTarget = {
+    kind: PreflightKind;
+    channel?: string;
+};
+/** The result of one check's pass test. `reason` is plain language, measured against the limit. */
+type PreflightCheckResult = {
+    pass: boolean;
+    /** The measured value, e.g. 1.4 (px), 84 (characters), '1080x1080'. */
+    measured?: string | number | boolean | null;
+    /** The limit it was measured against, e.g. 0.5, 70, '1200x627'. */
+    limit?: string | number | null;
+    /** Plain words, e.g. "Frame jitter 1.40 px, limit 0.5 px." Required on a fail. */
+    reason: string;
+    /** Why it cannot pass on its own, when the check knows better than the ladder step. */
+    blocker?: PreflightBlocker;
+    /** True when the check could not measure (no ffmpeg, unreadable file). Counts as a pass. */
+    skipped?: boolean;
+};
+/** One rung of a check's remediation ladder. */
+type PreflightLadderStep = {
+    /** Plain words for what this retry changes, e.g. "Supersample the pan 8x". */
+    label: string;
+    directives: PreflightDirective[];
+    /** If this step still fails, the most likely blocker. */
+    blocker: PreflightBlocker;
+};
+type PreflightCheck<I = unknown> = {
+    id: string;
+    version: number;
+    /** Short name for the desk and the board card. */
+    title: string;
+    appliesTo: {
+        kinds: readonly PreflightKind[];
+        /** Omit for every channel. */
+        channels?: readonly string[];
+    };
+    run(input: I): PreflightCheckResult | Promise<PreflightCheckResult>;
+    /** The exact pass criteria in plain language. */
+    howToPass: string;
+    /** A suggested manual fix for an operator. */
+    manualFix: string;
+    /** Exactly three distinct steps, tried in order on retries 1, 2 and 3. */
+    ladder: readonly [PreflightLadderStep, PreflightLadderStep, PreflightLadderStep];
+};
+/** One failing check in one attempt. */
+type PreflightFailure = {
+    checkId: string;
+    version: number;
+    title: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+};
+/** The ladder step one retry applied for one check. */
+type PreflightStepApplied = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+};
+/** What the generator reports back for one directive it could not apply. */
+type PreflightUnsupported = {
+    directive: PreflightDirective;
+    reason: string;
+    blocker?: PreflightBlocker;
+};
+type PreflightAttempt = {
+    /** 0 = the first check, 1..3 = retries. */
+    n: number;
+    at: string;
+    directives: PreflightDirective[];
+    steps: PreflightStepApplied[];
+    failures: PreflightFailure[];
+    /** Directives the generator could not apply, with why. */
+    unsupported?: PreflightUnsupported[];
+    /** The raw error when regenerate threw (secrets stripped). */
+    error?: string;
+};
+/** Rob's three parts, per failing check. */
+type PreflightReviewItem = {
+    checkId: string;
+    version: number;
+    title: string;
+    /** 1. Why it failed: measured vs limit, in plain words. */
+    whyFailed: string;
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    /** 2. Why it cannot pass automatically: each retry, what it changed, why it still failed. */
+    whyNotAutomatic: {
+        blocker: PreflightBlocker;
+        summary: string;
+        retries: Array<{
+            n: number;
+            changed: string;
+            stillFailed: string;
+            blocker: PreflightBlocker;
+        }>;
+    };
+    /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
+    whatItTakes: {
+        criteria: string;
+        manualFix: string;
+    };
+};
+type PreflightOverride = {
+    by: string;
+    at: string;
+    reason: string;
+    fingerprint: string;
+};
+type PreflightStatus = 'passed' | 'needs_review';
+/** Stored on the item (social: ai_meta.preflight). */
+type PreflightRecord = {
+    schema: 1;
+    status: PreflightStatus;
+    target: PreflightTarget;
+    /** Content fingerprint the record was made for. A changed item needs a new preflight. */
+    fingerprint: string;
+    /** id@version of every check that ran. */
+    checks: string[];
+    attempts: PreflightAttempt[];
+    /** Per failing check (needs_review only). */
+    review: PreflightReviewItem[];
+    /** Plain "how to pass" lines for the failing checks (needs_review only). */
+    howToPass: string[];
+    at: string;
+    /** An owner passed it from review with a written reason (audited). */
+    override?: PreflightOverride;
+};
+type PreflightRegistry<I> = {
+    register(check: PreflightCheck<I>): PreflightRegistry<I>;
+    get(id: string): PreflightCheck<I> | undefined;
+    all(): PreflightCheck<I>[];
+    /** Checks that apply to this kind and channel, in registration order. */
+    forTarget(kind: PreflightKind, channel?: string): PreflightCheck<I>[];
+};
+/** Read a stored record (e.g. ai_meta.preflight), or null when missing or not a record. */
+declare function readPreflightRecord(raw: unknown): PreflightRecord | null;
+type PreflightGate = {
+    ok: true;
+    via: 'passed' | 'override';
+} | {
+    ok: false;
+    reason: string;
+    stale?: boolean;
+};
+
+/** Live publish checks for the Staff blog editor. */
+
+type BlogRuleInput = {
+    title: string;
+    excerpt: string;
+    bodyMarkdown: string;
+    seoDescription?: string;
+    targetQuery?: string;
+    /** Comma-separated secondary phrases. At least two must appear in the body. */
+    secondaryKeywords?: string;
+    featuredImage?: string;
+    siteHosts?: string[];
+    /** Offer page URLs for this brand. Their paths (plus other posts) count as internal links. */
+    offerUrls?: string[];
+    /** One pillar id. Required only when `requirePillar` is set (Pavilion). */
+    pillar?: string;
+    requirePillar?: boolean;
+};
+
+/**
+ * PLAT-618 P2: the blog preflight gate. Every blog desk (BR company blog, BR client workspaces,
+ * Pavilion, hskrg.com, AuraFlux, RCG) runs its drafts through these checks before Approve,
+ * Schedule and Publish.
+ *
+ * - The checks wrap the existing readiness rows (blogEditorChecks, PLAT-615) one check per row, so
+ *   the Staff checklist, Approve and preflight can never disagree. Seed checks added on top:
+ *   sibling and cluster links (PLAT-461), broken links, duplicate topic.
+ * - Every check has a 3-step ladder, and each retry is different: deterministic code repairs first
+ *   where one exists (link floor, strip the H1, replace dashes, unlink a dead link, trim the title),
+ *   then the desk's existing Fix gaps repair, a targeted rewrite of the failing part, and a
+ *   regenerate with stricter limits.
+ * - Long work runs as a per-draft job with a lease (runBlogPreflightJob): one retry per step, saved
+ *   on the same row each time, so a retry never adds a row or a slot, and no request has to hold a
+ *   300-second connection.
+ *
+ * Framework-neutral, no Node-only imports: desks pass their store, their repair and their sink.
+ */
+
+type BlogPreflightStage = 'draft' | 'approve' | 'schedule' | 'publish';
+/** The post as the checks see it: the readiness input plus its id and slug. */
+type BlogPreflightPost = BlogRuleInput & {
+    id: string;
+    slug?: string;
+    featuredImageAlt?: string;
+};
+/** What the desk knows about the rest of the blog. Everything is optional. */
+type BlogPreflightContext = {
+    /** Live posts of the same theme cluster (PLAT-461). Each must be linked from the body. */
+    siblingUrls?: string[];
+    /** Other own-site posts (cluster hub, related posts) the link floor may add. */
+    relatedUrls?: string[];
+    /** Other posts on this blog, for the duplicate-topic check. The post itself is skipped by id. */
+    otherPosts?: Array<{
+        id: string;
+        slug?: string;
+        title: string;
+        targetQuery?: string;
+        removed?: boolean;
+    }>;
+    /**
+     * The desk's voice for copy the code repairs add. 'i' = first person singular (RCG: never
+     * we, our or us). Default 'we'.
+     */
+    voice?: 'we' | 'i';
+};
+/** Measured facts the desk gathered (network). A missing fact skips its check. */
+type BlogPreflightFacts = {
+    /** Links that did not answer, from probeBlogLinks. Undefined = not probed (check skipped). */
+    brokenLinks?: Array<{
+        url: string;
+        status: number | string;
+    }>;
+};
+type BlogPreflightInput = {
+    post: BlogPreflightPost;
+    stage: BlogPreflightStage;
+    context?: BlogPreflightContext;
+    facts?: BlogPreflightFacts;
+};
+/** The hard limits a strict regenerate is told, in one line (also the RCG voice: no we/our/us). */
+declare const BLOG_STRICT_LIMITS = "Hard limits: title 60 characters or fewer with the search phrase and a clear benefit; search snippet 120 to 155 characters; opening under 150 words; 6 to 7 H2 sections of 200 to 260 words each so the body is 1300 to 1700 words; one comparison table; 2 to 3 external sources; 3 or more internal links to offer pages or other posts, every same-theme post linked; a FAQ of 4 to 5 questions; no H1 in the body; no em or en dashes; end with one direct call to action.";
+/** Markdown link targets in the body, images excluded. */
+declare function blogBodyLinks(markdown: string): string[];
+/** PLAT-461: every live same-theme post is linked from the body. */
+declare const blogSiblingLinksCheck: PreflightCheck<BlogPreflightInput>;
+/** A link answer that proves the page is gone. Anything else (5xx, timeout, DNS) may be transient. */
+declare function isDefiniteBrokenLink(status: number | string): boolean;
+/**
+ * Links in the body that did not answer but may be transient (5xx, timeout, DNS, unreachable).
+ * They never fail the check; they are kept on the record as warnings and shown on the desk.
+ */
+declare function blogLinkWarnings(input: Pick<BlogPreflightInput, 'post' | 'facts'>): BlogLinkWarning[];
+type BlogLinkWarning = {
+    url: string;
+    status: number | string;
+};
+/**
+ * PLAT-618 P2 (v2, QA 12/1): only a definite 404 or 410 fails. 5xx, timeouts, DNS errors and
+ * unreachable hosts pass and are recorded as warnings, so a flaky outside site can never hold a
+ * scheduled post at release.
+ */
+declare const blogBrokenLinksCheck: PreflightCheck<BlogPreflightInput>;
+/** The other post this one duplicates, if any: same slug, title or search phrase, or near-identical title. */
+declare function findDuplicateBlogTopic(post: BlogPreflightPost, others: BlogPreflightContext['otherPosts']): {
+    id: string;
+    title: string;
+    why: string;
+} | null;
+declare const blogDuplicateTopicCheck: PreflightCheck<BlogPreflightInput>;
+/** Every blog check, in the order the desk lists them. */
+declare const BLOG_PREFLIGHT_CHECKS: readonly PreflightCheck<BlogPreflightInput>[];
+/** The blog registry. Brands add their own checks (RCG referral copy rules) through `extra`. */
+declare function blogPreflightRegistry(extra?: readonly PreflightCheck<BlogPreflightInput>[]): PreflightRegistry<BlogPreflightInput>;
+/** What the content is, for "did it change since its preflight". Schedule changes do not count. */
+declare function blogPreflightFingerprint(post: Partial<BlogPreflightPost>): string;
+/** May this post be approved, scheduled or published on its stored record? */
+declare function blogPreflightGate(post: Partial<BlogPreflightPost>, record: unknown): PreflightGate;
+type BlogApproveCheck = {
+    ok: true;
+    via: 'passed' | 'override';
+    record: PreflightRecord;
+} | {
+    ok: false;
+    record: PreflightRecord;
+    /** The 400 body: names each failing check with measured vs limit and how to pass. */
+    body: {
+        error: string;
+        problems: string[];
+        failing: BlogPreflightFailingRow[];
+        preflight: BlogPreflightSummary;
+    };
+};
+type BlogPreflightFailingRow = {
+    id: string;
+    label: string;
+    actual: string;
+    required: string;
+    detail: string;
+};
+/**
+ * Hard fail at Approve, Schedule and Publish. A stored record for this exact content that passed
+ * (or an owner override) lets it through; otherwise the checks run now (no retries, no writes).
+ * The caller stores `record` on a pass.
+ */
+declare function checkBlogPreflight(opts: {
+    post: BlogPreflightPost;
+    stage: BlogPreflightStage;
+    stored?: unknown;
+    context?: BlogPreflightContext;
+    facts?: BlogPreflightFacts;
+    registry?: PreflightRegistry<BlogPreflightInput>;
+    now?: () => Date;
+}): Promise<BlogApproveCheck>;
+type BlogRepairMode = 'fix-gaps' | 'rewrite-section' | 'regenerate';
+/** The fields a repair may change. */
+type BlogPostPatch = Partial<Omit<BlogPreflightPost, 'id' | 'siteHosts' | 'offerUrls' | 'requirePillar'>>;
+type BlogPreflightHooks = {
+    /**
+     * The desk's existing Fix gaps repair (repairBlogPost with the brand's kit and offer pages).
+     * `problems` already says what to change for the mode; pass it as the repair's problems.
+     * Return the changed fields, or null when the writer gave nothing back.
+     */
+    repair?: (req: {
+        post: BlogPreflightPost;
+        mode: BlogRepairMode;
+        problems: string[];
+        targets: string[];
+        strict: boolean;
+        newTopic: boolean;
+        attempt: number;
+    }) => Promise<BlogPostPatch | null>;
+    /** Header and inline pictures. mode attach = top up inline pictures, hero = header, fresh = new picks. */
+    pictures?: (req: {
+        post: BlogPreflightPost;
+        mode: 'attach' | 'hero' | 'fresh';
+        attempt: number;
+    }) => Promise<BlogPostPatch | null>;
+    /** Re-measure facts after a retry changed the post (probeBlogLinks). */
+    facts?: (post: BlogPreflightPost) => Promise<BlogPreflightFacts>;
+};
+/** The problem lines a repair is given for one retry. Each mode reads differently. */
+declare function blogRepairProblems(mode: BlogRepairMode, failures: readonly PreflightFailure[], opts?: {
+    targets?: string[];
+    newTopic?: boolean;
+}): string[];
+/** Replace em and en dashes with commas (between words) the way an editor would. */
+declare function replaceBlogDashes(text: string): string;
+/** Cut text to `max` characters at a word boundary, without a trailing comma or connector word. */
+declare function truncateAtWord(text: string, max: number): string;
+/** Fit a search snippet to 120 to 155 characters: trim long ones at a sentence or word, pad short ones from the excerpt. */
+declare function fitBlogSnippet(snippet: string, excerpt: string): string;
+/** Turn [words](url) into plain words for each url. Images stay. */
+declare function unlinkBlogUrls(markdown: string, urls: readonly string[]): string;
+/** Add a "Related reading" line for each missing same-theme post, at the end of the early sections. */
+declare function addBlogSiblingLinks(post: BlogPreflightPost, siblingUrls: readonly string[]): {
+    bodyMarkdown: string;
+    added: string[];
+};
+/** A rewrite that dropped inline pictures gets them back (after early section paragraphs). */
+declare function keepBlogPictures(before: string, after: string): string;
+type ApplyResult = {
+    post: BlogPreflightPost;
+    unsupported: PreflightUnsupported[];
+};
+/**
+ * Apply one retry's directives. At most one writer call per retry (regenerate beats a targeted
+ * rewrite beats Fix gaps), then the code repairs, then pictures. A directive the desk has no hook
+ * for is reported as a missing generator option, never silently skipped.
+ */
+declare function applyBlogDirectives(input: BlogPreflightInput, directives: readonly PreflightDirective[], failures: readonly PreflightFailure[], hooks?: BlogPreflightHooks, attempt?: number): Promise<ApplyResult>;
+/** A preflight in progress, stored on the post (e.g. meta.preflightJob) between steps. */
+type BlogPreflightJob = {
+    schema: 1;
+    /** Stable per run: the post id plus the time the run started. */
+    key: string;
+    stage: BlogPreflightStage;
+    status: 'queued' | 'running';
+    startedAt: string;
+    /** Another worker holds the job until then. */
+    leaseUntil?: string;
+    attempts: PreflightAttempt[];
+    /** Directive sets already tried (a retry never repeats one). */
+    tried: string[];
+    /** Highest ladder step used per check. */
+    usedSteps: Record<string, number>;
+    checks: string[];
+    /** The Tuesday slot this draft was written for (Fill), if any. */
+    slot?: string | null;
+    /** Why the job was started (cron, write, fill, fix-all, run). */
+    reason?: string;
+};
+declare function readBlogPreflightJob(raw: unknown): BlogPreflightJob | null;
+/** A new queued job for this post. */
+declare function newBlogPreflightJob(postId: string, opts?: {
+    stage?: BlogPreflightStage;
+    slot?: string | null;
+    reason?: string;
+    now?: Date;
+}): BlogPreflightJob;
+type BlogPreflightStepResult = {
+    job: BlogPreflightJob;
+    post: BlogPreflightPost;
+    /** Set when the run finished (passed, or needs_review after 3 retries). */
+    record: PreflightRecord | null;
+};
+/**
+ * One step: the first check, or one retry. The caller saves `post` and `job` (or the record) on
+ * the same row before the next step, so a crash resumes where it stopped and nothing repeats.
+ */
+declare function stepBlogPreflight(opts: {
+    job: BlogPreflightJob;
+    post: BlogPreflightPost;
+    context?: BlogPreflightContext;
+    facts?: BlogPreflightFacts;
+    hooks?: BlogPreflightHooks;
+    registry?: PreflightRegistry<BlogPreflightInput>;
+    maxRetries?: number;
+    now?: () => Date;
+}): Promise<BlogPreflightStepResult>;
+/** Run a whole preflight in one call (tests, small desks). Long desks use runBlogPreflightJob. */
+declare function preflightBlogPost(opts: {
+    post: BlogPreflightPost;
+    stage?: BlogPreflightStage;
+    context?: BlogPreflightContext;
+    facts?: BlogPreflightFacts;
+    hooks?: BlogPreflightHooks;
+    registry?: PreflightRegistry<BlogPreflightInput>;
+    retry?: boolean;
+    now?: () => Date;
+}): Promise<{
+    record: PreflightRecord;
+    post: BlogPreflightPost;
+    changed: boolean;
+}>;
+/** Same shape as @hskrg/social's PreflightCardSink, so a desk passes socialPreflightNotify(...).sink. */
+type BlogPreflightCardSink = (event: {
+    brand: string;
+    brandLabel?: string;
+    desk: string;
+    itemId: string;
+    itemTitle: string;
+    itemUrl: string;
+    checkIds: string[];
+    body: string;
+    event: 'failed' | 'passed' | 'overridden';
+    by?: string;
+    reason?: string;
+}) => unknown;
+type BlogPreflightNotify = {
+    brand: string;
+    brandLabel?: string;
+    /** "Blog" by default; client desks say "Blog (cashforjunkcarscalgary)". */
+    desk?: string;
+    itemUrl?: (post: BlogPreflightPost) => string;
+    sink?: BlogPreflightCardSink | null;
+};
+/** File (or comment on) the item's board card: why it failed, why it can't pass on its own, how to pass. */
+declare function announceBlogNeedsReview(record: PreflightRecord, post: BlogPreflightPost, notify?: BlogPreflightNotify): Promise<void>;
+declare function announceBlogPreflightPassed(prior: PreflightRecord, post: BlogPreflightPost, notify?: BlogPreflightNotify, reason?: string): Promise<void>;
+/** An owner passes a post from review with a written reason (audited on the record and the card). */
+declare function overrideBlogPreflight(opts: {
+    post: BlogPreflightPost;
+    record: unknown;
+    by: string;
+    reason: string;
+    notify?: BlogPreflightNotify;
+    now?: Date;
+}): Promise<PreflightRecord>;
+/** What the desk shows for a post: status, the three parts per failing check, and a running job. */
+type BlogPreflightSummary = {
+    status: 'passed' | 'needs_review' | 'running' | 'queued' | 'none';
+    at?: string;
+    retries: number;
+    review: PreflightReviewItem[];
+    howToPass: string[];
+    override?: {
+        by: string;
+        at: string;
+        reason: string;
+    };
+    /** True when the content changed since the record was made. */
+    stale?: boolean;
+    /** Links that did not answer but may be transient (5xx, timeout, DNS). Never a fail. */
+    warnings?: BlogLinkWarning[];
+};
+declare function blogPreflightSummary(record: unknown, job: unknown, post?: Partial<BlogPreflightPost>): BlogPreflightSummary;
+/** How a desk loads and saves one post's preflight state. Saves go to the same row, never a new one. */
+type BlogPreflightStore = {
+    load(id: string): Promise<{
+        post: BlogPreflightPost;
+        job: unknown;
+        record: unknown;
+    } | null>;
+    /**
+     * Save the post fields a retry changed (`patch`, may be empty), the job (null when done) and,
+     * when done, the record.
+     */
+    save(id: string, update: {
+        patch: BlogPostPatch;
+        job: BlogPreflightJob | null;
+        record?: PreflightRecord;
+    }): Promise<void>;
+    /** Siblings, related posts and other posts for this post. */
+    context?(post: BlogPreflightPost): Promise<BlogPreflightContext>;
+};
+type BlogPreflightJobOptions = {
+    store: BlogPreflightStore;
+    hooks?: BlogPreflightHooks;
+    registry?: PreflightRegistry<BlogPreflightInput>;
+    notify?: BlogPreflightNotify;
+    /** The desk's auto-proceed for a green draft (take its Tuesday slot). Runs once per pass. */
+    onPassed?: (post: BlogPreflightPost, job: BlogPreflightJob, record: PreflightRecord) => Promise<void>;
+    /** Stop starting new steps after this long (a step already running finishes). Default 200 s. */
+    budgetMs?: number;
+    /** How long one step may hold the job. Default 280 s. */
+    leaseMs?: number;
+    now?: () => Date;
+};
+type BlogPreflightJobResult = {
+    id: string;
+    status: 'passed' | 'needs_review' | 'pending' | 'busy' | 'missing' | 'idle';
+    retries: number;
+    note: string;
+};
+/** Queue a fresh preflight on a post (Write, Fill, the cron, Fix all gaps, Run preflight). */
+declare function queueBlogPreflight(store: BlogPreflightStore, id: string, opts?: {
+    stage?: BlogPreflightStage;
+    slot?: string | null;
+    reason?: string;
+    now?: Date;
+}): Promise<BlogPreflightJob | null>;
+/**
+ * Advance one post's queued preflight: one step at a time under a lease, saving after each step,
+ * until it passes, goes to needs_review, or the time budget is spent (a sweep resumes it).
+ */
+declare function runBlogPreflightJob(id: string, opts: BlogPreflightJobOptions): Promise<BlogPreflightJobResult>;
+/** Advance every queued or stale job in `ids`, one post after another, within one time budget. */
+declare function sweepBlogPreflightJobs(ids: readonly string[], opts: BlogPreflightJobOptions): Promise<BlogPreflightJobResult[]>;
+/** Posts whose stored state says a job is waiting (queued, or running with an expired lease). */
+declare function blogPreflightJobWaiting(job: unknown, now?: Date): boolean;
+/**
+ * Probe the body's links (HEAD, then GET when HEAD is refused). 404, 410, 5xx and unreachable
+ * hosts are broken; 401, 403 and 429 mean the page exists behind a wall and pass.
+ */
+declare function probeBlogLinks(markdown: string, opts?: {
+    fetch?: typeof fetch;
+    origin?: string;
+    timeoutMs?: number;
+    max?: number;
+    concurrency?: number;
+}): Promise<BlogPreflightFacts>;
+
+export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogLinkWarnings, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };

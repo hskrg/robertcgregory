@@ -18,6 +18,8 @@ export type RcgBlogPost = BlogPost & {
   publishedAt: string | null
   /** Live on robertcgregory.com now (active, or its slot has passed). */
   live: boolean
+  /** PLAT-618 P2: the stored preflight record (meta.preflight). */
+  preflightRecord?: Record<string, unknown>
 }
 
 export class BlogStorageMissing extends Error {
@@ -94,6 +96,7 @@ export function toPost(r: Row): RcgBlogPost {
     syndication: readSyndication(r.syndication),
     publishedAt: iso(r.published_at),
     live,
+    ...(m.preflight && typeof m.preflight === 'object' ? { preflightRecord: m.preflight as Record<string, unknown> } : {}),
   }
 }
 
@@ -161,6 +164,8 @@ export type BlogSaveInput = {
   seoDescription?: string
   featuredImage?: string
   featuredImageAlt?: string
+  /** PLAT-618 P2: undefined keeps the stored preflight record; null clears it. */
+  preflightRecord?: Record<string, unknown> | null
 }
 
 export type BlogSaveResult = { post: RcgBlogPost; wasLive: boolean }
@@ -195,6 +200,8 @@ export async function saveRcgBlogPost(q: Query, actor: string, input: BlogSaveIn
     featuredImageAlt: keep('featuredImageAlt', prior?.featuredImageAlt || ''),
     ...(prior?.faq ? { faq: prior.faq } : {}),
   }
+  const record = input.preflightRecord === undefined ? prior?.preflightRecord : input.preflightRecord
+  if (record) m.preflight = record
   const body = stripLeadingBlogH1(String(input.bodyMarkdown ?? ''))
   // A real edit of a post that is already live gets a modified date.
   if (prior?.live && body.trim() !== prior.bodyMarkdown.trim()) m.dateModified = now.toISOString().slice(0, 10)

@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/blog-staff",
-  "version": "1.1.7",
+  "version": "1.2.1",
   "description": "The one HSKRG Blog Staff screen for every brand Staff. React client component; each app supplies the blog endpoint.",
   "license": "UNLICENSED",
   "type": "module",
@@ -37,6 +37,11 @@
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js",
       "require": "./dist/publish.cjs"
+    },
+    "./preflight": {
+      "types": "./dist/preflight.d.ts",
+      "import": "./dist/preflight.js",
+      "require": "./dist/preflight.cjs"
     }
   },
   "files": [

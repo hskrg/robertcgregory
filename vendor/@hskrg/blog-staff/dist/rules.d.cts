@@ -59,6 +59,10 @@ type BlogEditorCheck = {
     label: string;
     detail: string;
     ok: boolean;
+    /** What the post has now, in plain words (PLAT-615: named in the Approve 400). */
+    actual?: string;
+    /** What the rule needs. */
+    required?: string;
 };
 /** Opening is every word from the top of the body until the first H2. The title field is the H1. */
 declare function blogOpeningText(markdown: string): string;
@@ -72,5 +76,36 @@ declare function blogPublishProblems(post: BlogRuleInput): string[];
 declare function blogContentPublishProblems(post: BlogRuleInput): string[];
 /** True when every Staff publish checklist row is green (including table + pictures). */
 declare function blogDraftIsPublishReady(post: BlogRuleInput): boolean;
+type BlogReadinessGap = {
+    id: BlogEditorCheck['id'];
+    label: string;
+    actual: string;
+    required: string;
+    detail: string;
+};
+/**
+ * PLAT-615: the one readiness function. The on-page checklist, the Approve and schedule PATCH,
+ * the Monday cron and Fill all call this with the same input, so they cannot disagree.
+ * `failing` names each red row with its actual value next to the required one.
+ */
+declare function blogPublishReadiness(post: BlogRuleInput): {
+    ready: boolean;
+    failing: BlogReadinessGap[];
+};
+/** The Approve 400 text: which check failed, its actual value, and what it needs. */
+declare function blogNotReadyMessage(failing: readonly BlogReadinessGap[]): string;
+/** Merge the stored post under a request body, so a field the editor did not send (the header image) still counts. */
+declare function blogRuleInputWithStored<T extends Partial<BlogRuleInput>>(sent: T, stored: Partial<BlogRuleInput> | null | undefined): T;
+/**
+ * PLAT-615 (Fix gaps misses internal links): add links to the site's own offer pages and posts
+ * until the checklist's internal-link count reaches the floor. It counts with blogEditorChecks
+ * itself, so a link it adds is a link the checklist counts. Never goes over the length cap,
+ * never links the homepage or the call to action's page, and never touches the FAQ or the CTA.
+ * `candidateUrls` are extra own-site URLs (other posts); only ones the checklist counts are used.
+ */
+declare function ensureBlogInternalLinkFloor(post: BlogRuleInput, candidateUrls?: readonly string[]): {
+    bodyMarkdown: string;
+    added: string[];
+};
 
-export { BLOG_INTERNAL_LINKS_MIN, BLOG_PILLARS, type BlogEditorCheck, type BlogRuleInput, blogContentPublishProblems, blogDraftIsPublishReady, blogEditorChecks, blogInternalLinksMax, blogOpeningText, blogPublishProblems, stripLeadingBlogH1 };
+export { BLOG_INTERNAL_LINKS_MIN, BLOG_PILLARS, type BlogEditorCheck, type BlogReadinessGap, type BlogRuleInput, blogContentPublishProblems, blogDraftIsPublishReady, blogEditorChecks, blogInternalLinksMax, blogNotReadyMessage, blogOpeningText, blogPublishProblems, blogPublishReadiness, blogRuleInputWithStored, ensureBlogInternalLinkFloor, stripLeadingBlogH1 };
