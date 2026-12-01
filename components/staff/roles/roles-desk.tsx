@@ -302,11 +302,11 @@ export function RcgRolesDesk() {
     setSyncNote("");
     try {
       const { ok, out } = await call("POST", "/api/staff/roles/sync", {});
-      const rows = (out.platforms || []) as { platform: string; error: string; sitemapJobs: number; added: number; needsLink: number; archived: number; closed: number; deferred: number; archiveSkipped: string }[];
+      const rows = (out.platforms || []) as { platform: string; error: string; sitemapJobs: number; added: number; needsLink: number; archived: number; closed: number; deferred: number; archiveSkipped: string; unchanged?: number; changed?: number; requeued?: number; disallowed?: number }[];
       setSyncNote(
         ok
           ? rows
-              .map((p) => `${p.platform}: ${p.error || `${p.sitemapJobs} in sitemap, ${p.added} queued, ${p.needsLink} need a link, ${p.archived + p.closed} archived, ${p.deferred} wait for the next run${p.archiveSkipped ? `. ${p.archiveSkipped}` : ""}`}`)
+              .map((p) => `${p.platform}: ${p.error || `${p.sitemapJobs} in sitemap, ${p.added} queued, ${p.needsLink} need a link, ${p.archived + p.closed} archived, ${p.changed ?? 0} changed (${p.requeued ?? 0} back to the queue), ${p.unchanged ?? 0} unchanged, ${p.deferred} wait for the next run${p.disallowed ? `, ${p.disallowed} skipped by robots.txt` : ""}${p.archiveSkipped ? `. ${p.archiveSkipped}` : ""}`}`)
               .join(" · ")
           : out.error || "Sync failed.",
       );

@@ -78,7 +78,7 @@ test('PLAT-576: fetchAllowed refuses an unknown source before any request, and n
 
 test('PLAT-576: sitemap and JobPosting parsing read only <loc> values and ld+json JobPosting', () => {
   const sm = parseSitemap('<urlset><url><loc>https://jobs.micro1.ai/post/a1</loc></url><url><loc> https://jobs.micro1.ai/post/b2?x=1&amp;y=2 </loc></url></urlset>')
-  assert.deepEqual(sm, { kind: 'urlset', locs: ['https://jobs.micro1.ai/post/a1', 'https://jobs.micro1.ai/post/b2?x=1&y=2'] })
+  assert.deepEqual({ kind: sm.kind, locs: sm.locs }, { kind: 'urlset', locs: ['https://jobs.micro1.ai/post/a1', 'https://jobs.micro1.ai/post/b2?x=1&y=2'] })
   assert.equal(parseSitemap('<sitemapindex><sitemap><loc>https://work.mercor.com/sitemap-jobs.xml</loc></sitemap></sitemapindex>').kind, 'index')
   const html = `<html><body><h1>Visible text is ignored</h1>
     <script type="application/ld+json">${JSON.stringify({
@@ -247,9 +247,9 @@ test('PLAT-576: the sync reads only allowed URLs even when a sitemap lists other
     return pages[url] ? new Response(pages[url], { status: 200 }) : new Response('', { status: 404 })
   }
   const db = fakeDb([role({ id: 'old', externalId: 'old1', status: 'pending_approval' })])
-  const rep = await syncPlatform({ q: db.q, fetch: f, sleep: async () => {}, delayMs: 0 }, 'micro1')
+  const rep = await syncPlatform({ q: db.q, fetch: f, sleep: async () => {}, robotsCache: new Map() }, 'micro1')
   for (const u of fetched) assert.ok(allowedSource(u).ok, `fetched a URL outside the allowlist: ${u}`)
-  assert.deepEqual(fetched, ['https://jobs.micro1.ai/sitemap.xml', 'https://jobs.micro1.ai/post/new1', 'https://jobs.micro1.ai/post/once'])
+  assert.deepEqual(fetched, ['https://jobs.micro1.ai/robots.txt', 'https://jobs.micro1.ai/sitemap.xml', 'https://jobs.micro1.ai/post/new1', 'https://jobs.micro1.ai/post/once'])
   assert.equal(rep.sitemapJobs, 2)
   assert.equal(rep.added, 1)
   assert.equal(rep.oneTime, 1)
@@ -269,7 +269,7 @@ test('PLAT-576: the sync reads only allowed URLs even when a sitemap lists other
 
 test('PLAT-576: a failed sitemap read changes nothing', async () => {
   const db = fakeDb([role({ id: 'x', externalId: 'x1', status: 'approved' })])
-  const rep = await syncPlatform({ q: db.q, fetch: async () => new Response('', { status: 503 }), sleep: async () => {} }, 'mercor')
+  const rep = await syncPlatform({ q: db.q, fetch: async () => new Response('', { status: 503 }), sleep: async () => {}, robotsCache: new Map() }, 'mercor')
   assert.match(rep.error, /503/)
   assert.equal(db.writes.length, 0)
 })
