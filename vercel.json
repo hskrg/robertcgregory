@@ -6,5 +6,67 @@
       "dependabot/**": false,
       "main": true
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/roles",
+      "destination": "/find-projects",
+      "permanent": true
+    },
+    {
+      "source": "/roles/",
+      "destination": "/find-projects",
+      "permanent": true
+    },
+    {
+      "source": "/roles/:path*",
+      "destination": "/find-projects",
+      "permanent": true
+    },
+    {
+      "source": "/ai-jobs",
+      "destination": "/ai-training",
+      "permanent": true
+    },
+    {
+      "source": "/ai-jobs/",
+      "destination": "/ai-training",
+      "permanent": true
+    },
+    {
+      "source": "/ai-jobs/:path*",
+      "destination": "/ai-training",
+      "permanent": true
+    },
+    {
+      "source": "/stack",
+      "destination": "/platforms",
+      "permanent": true
+    },
+    {
+      "source": "/stack/",
+      "destination": "/platforms",
+      "permanent": true
+    },
+    {
+      "source": "/stack/:path*",
+      "destination": "/platforms",
+      "permanent": true
+    },
+    {
+      "source": "/ugc",
+      "destination": "/ugc-work",
+      "permanent": true
+    },
+    {
+      "source": "/ugc/",
+      "destination": "/ugc-work",
+      "permanent": true
+    },
+    {
+      "source": "/ugc/:path*",
+      "destination": "/ugc-work",
+      "permanent": true
+    }
+  ]
 }

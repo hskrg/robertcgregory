@@ -10,7 +10,7 @@
  * - No em or en dashes. Public name Rob Gregory only (never RCG, HSKRG or Business Rocket).
  */
 import { referralCopyRules } from '@hskrg/rcg'
-import { PROJECT_EXPECTATIONS } from '@/lib/site/copy'
+import { PROJECT_EXPECTATIONS, REFERRAL_LINK_NOTE } from '@/lib/site/copy'
 import { FIND_PROJECTS_PATH } from '@/lib/site/pages'
 
 /** PLAT-669 copy (Rob, 12/1). `title` is the full <title>; the layout template is not added again. */
@@ -27,8 +27,8 @@ export const ROLES_PAGE = {
 export const ROLES_DISCLOSURE =
   'Disclosure: I am an independent referral partner. The apply links on this page are my referral links. If you apply through one, are accepted and complete work, I may receive a referral fee, at no cost to you. I do not work for these platforms and I am not hiring. Each platform makes its own decisions about who it accepts.'
 
-/** Next to every Apply button. */
-export const ROLES_CTA_DISCLOSURE = 'Referral link. I may receive a referral fee if you are accepted and complete work.'
+/** Next to every Apply button. PLAT-683: the same short note as every other referral link. */
+export const ROLES_CTA_DISCLOSURE = REFERRAL_LINK_NOTE
 
 export const ROLES_INTRO =
   'These are project roles I have read through myself and chosen to share. Each one links to the platform, where you can read the full listing and apply. I write the short notes here in my own words.'
@@ -40,11 +40,19 @@ export const ROLES_EXPECTATIONS = PROJECT_EXPECTATIONS
 export const ROLES_EMPTY = 'No open projects right now'
 
 /** Shown under the empty state: projects appear only after I approve them in Staff. */
-export const ROLES_EMPTY_NOTE = 'I add a project here only after I have checked it, so check back soon.'
+export const ROLES_EMPTY_NOTE = 'I add a project here only after I have checked it, so check back soon. Meanwhile, these pages explain the work and the platforms I use.'
 
 export const ROLES_FILTERED_EMPTY = 'No projects match those filters.'
 
-export const ROLES_APPLY_LABEL = 'Read the listing and apply'
+/** PLAT-684: the card's main action. */
+export const ROLES_APPLY_LABEL = 'View listing & apply'
+
+/** PLAT-684: the pacing line on every project card. */
+export const ROLES_PACING_NOTE = 'Project pacing: runs for weeks or months, hours vary, and work can start and stop.'
+
+/** PLAT-684: filter bar submit and reset. */
+export const ROLES_FILTER_SUBMIT = 'Show projects'
+export const ROLES_FILTER_RESET = 'Clear filters'
 
 /** UGC cards: pay that depends on views can be zero (Grok research 11/29). */
 export const UGC_VIEWS_NOTE = 'Where pay depends on views, a post can earn nothing. Read the campaign terms first.'

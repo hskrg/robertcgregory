@@ -132,7 +132,7 @@ test('PLAT-669: the "project roles, not long-term jobs" notice stays, from the s
 
 test('PLAT-675: the Platform filter lists only platforms with live approved roles; no form when nothing is live', () => {
   const html = render()
-  const platformSelect = html.match(/<select name="platform"[^>]*>([\s\S]*?)<\/select>/)![1]
+  const platformSelect = html.match(/<select[^>]*name="platform"[^>]*>([\s\S]*?)<\/select>/)![1]
   const values = [...platformSelect.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])
   assert.deepEqual(values, ['', 'micro1', 'turing', 'sideshift'])
   for (const never of ['alignerr', 'outlier', 'mercor', 'contentrewards', 'joinbrands', 'launchpoint']) assert.ok(!values.includes(never), never)

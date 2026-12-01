@@ -5,7 +5,8 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Metadata } from 'next'
 import { readFileSync } from 'node:fs'
-import { referralCopyRules, ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE_SHORT } from '@hskrg/rcg'
+import { referralCopyRules } from '@hskrg/rcg'
+import { REFERRAL_LINK_NOTE } from '@/lib/site/copy'
 import { AboutView } from '@/components/site/views/about-view'
 import { AiTrainingView } from '@/components/site/views/ai-training-view'
 import { BlogIndexView } from '@/components/site/views/blog-index-view'
@@ -66,7 +67,7 @@ test('PLAT-553: each hub page has its own absolute canonical and description', a
   const mods: [string, Promise<{ metadata?: Metadata }>][] = [
     ['/platforms', import('./platforms/page')],
     ['/ai-training', import('./ai-training/page')],
-    ['/ugc', import('./ugc/page')],
+    ['/ugc-work', import('./ugc-work/page')],
     ['/about', import('./about/page')],
   ]
   for (const [path, mod] of mods) {
@@ -83,7 +84,7 @@ test('PLAT-553: an empty /blog stays noindex with its canonical (PLAT-551 behavi
   const md = await generateMetadata()
   assert.equal(md.alternates?.canonical, `${SITE_ORIGIN}/blog`)
   assert.deepEqual(md.robots, { index: false, follow: true })
-  assert.match(html(createElement(BlogIndexView, { posts: [], pillar: null })), /No posts yet\./)
+  assert.match(html(createElement(BlogIndexView, { posts: [], pillar: null })), /The first guides are coming: AI data-training screenings, UGC briefs, and contract and pacing realities\./)
 })
 
 test('PLAT-553: every page passes the referral copy rules (no dashes, bonus amounts, income or job promises)', () => {
@@ -109,15 +110,12 @@ test('PLAT-553: every /go link is rel="sponsored nofollow" with its disclosure; 
   // PLAT-672: the referral links live on /platforms only, each with its own disclosure.
   const ai = html(createElement(StackView, { category: 'ai-jobs' }))
   assert.match(ai, /href="\/go\/micro1"/)
-  assert.ok(text(ai).includes(ROB_REFERRALS_DISCLOSURE))
   assert.doesNotMatch(ai, /\/go\/mercor/)
   const ugc = html(createElement(StackView, { category: 'ugc' }))
   assert.match(ugc, /href="\/go\/sideshift"/)
   assert.match(ugc, /href="\/go\/launchpoint"/)
-  assert.ok(text(ugc).includes(ROB_REFERRALS_UGC_DISCLOSURE_SHORT))
-  // UGC rows never carry the micro1/Mercor partner line next to a UGC link, and vice versa.
-  assert.ok(!text(ugc).includes(ROB_REFERRALS_DISCLOSURE))
-  assert.ok(!text(ai).includes(ROB_REFERRALS_UGC_DISCLOSURE_SHORT))
+  // PLAT-683: the same short note next to every referral link.
+  for (const m of [ai, ugc]) assert.ok(text(m).includes(REFERRAL_LINK_NOTE))
 })
 
 test('PLAT-553: unconfirmed pay, payout, screening and badge stay hidden; drafts never render', () => {
@@ -159,7 +157,7 @@ test('PLAT-676: the sitemap lists home and the nav pages (with /find-projects an
   assert.deepEqual(urls, [
     `${SITE_ORIGIN}/`,
     `${SITE_ORIGIN}/ai-training`,
-    `${SITE_ORIGIN}/ugc`,
+    `${SITE_ORIGIN}/ugc-work`,
     `${SITE_ORIGIN}/find-projects`,
     `${SITE_ORIGIN}/platforms`,
     `${SITE_ORIGIN}/about`,
@@ -172,7 +170,7 @@ test('PLAT-676: the sitemap lists home and the nav pages (with /find-projects an
     const file = path === '/' ? 'page.tsx' : `${path.slice(1)}/page.tsx`
     assert.ok(existsSync(new URL(`./${file}`, import.meta.url)), `${path} has a page`)
   }
-  for (const gone of ['roles', 'ai-jobs', 'stack']) assert.ok(!existsSync(new URL(`./${gone}/page.tsx`, import.meta.url)), `${gone} page removed`)
+  for (const gone of ['roles', 'ai-jobs', 'stack', 'ugc']) assert.ok(!existsSync(new URL(`./${gone}/page.tsx`, import.meta.url)), `${gone} page removed`)
 })
 
 // PLAT-647: homepage hierarchy, platform rows, checklists, disclosures.
@@ -189,12 +187,12 @@ test('PLAT-673: the homepage says "Rob Gregory" once (header H1); one hero with 
   const hero = main.slice(main.indexOf('class="hero"'), main.indexOf('</div>'))
   const ctas = [...hero.matchAll(/<a class="button" href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]])
   assert.deepEqual(ctas, [
-    ['/ai-training', 'AI training work'],
-    ['/ugc', 'UGC creator work'],
+    ['/ai-training', 'AI training'],
+    ['/ugc-work', 'UGC work'],
     ['/find-projects', 'Find projects'],
   ])
   assert.match(hero, /class="short-disclosure">Some links on this site are referral links[^<]*<a href="\/about#disclosure">Full disclosure<\/a>/)
-  assert.doesNotMatch(main, /platform-card|platform-cards|status-badge|Referral link coming soon/, 'no platform grid on home')
+  assert.doesNotMatch(main, /class="card"|platform-cards|status-badge|Referral link coming soon/, 'no platform grid on home')
   assert.equal(count(main, />Compare platforms</g), 1, 'at most one Compare platforms link')
   assert.match(main, /<a class="button button-secondary" href="\/platforms">Compare platforms<\/a>/)
   // PLAT-680 (Rob 12/1): phone and email stay public on home.
@@ -208,21 +206,21 @@ test('PLAT-674: the bio is on /about only, so Home and About do not repeat it', 
   assert.match(text(html(createElement(AboutView))), bio)
 })
 
-test('PLAT-672: full platform cards live only on /platforms; /ai-training and /ugc link there by category', () => {
+test('PLAT-672: full platform cards live only on /platforms; /ai-training and /ugc-work link there by category', () => {
   for (const p of PAGES.filter((x) => !x.name.startsWith('stack'))) {
     const markup = html(p.el)
-    assert.doesNotMatch(markup, /class="platform-card"/, p.name)
+    assert.doesNotMatch(markup, /data-platform=/, p.name)
     assert.doesNotMatch(markup, /Referral link coming soon/, p.name)
   }
   assert.match(html(createElement(AiTrainingView, { posts: [] })), /href="\/platforms\?category=ai-jobs"/)
   assert.match(html(createElement(UgcView, { posts: [] })), /href="\/platforms\?category=ugc"/)
-  assert.equal(count(html(createElement(StackView, { category: null })), /<li class="platform-card">/g), 4)
+  assert.equal(count(html(createElement(StackView, { category: null })), /<li class="card" data-platform=/g), 4)
 })
 
 test('PLAT-647: every platform row has its own "Best for:" label, one row per platform (no duplicate table copy)', () => {
   for (const p of PLATFORM_PAGES) {
     const markup = html(p.el)
-    const rows = count(markup, /<li class="platform-card">/g)
+    const rows = count(markup, /<li class="card" data-platform=/g)
     assert.ok(rows > 0, p.name)
     assert.equal(count(markup, /<strong class="fit-label">Best for:<\/strong>/g), rows, p.name)
     assert.doesNotMatch(markup, /<table/, `${p.name} has no squeezed table`)
@@ -260,21 +258,21 @@ test('PLAT-647: changed copy is first person singular (no we, our or us) with no
 test('PLAT-647: each referral row carries one short disclosure line; the footer keeps the summary and the Full disclosure link', () => {
   for (const p of PAGES) {
     const markup = html(p.el)
-    assert.match(markup, /<footer class="site-footer"><nav class="footer-nav" aria-label="Footer">[\s\S]*?<\/nav><p class="footer-disclosure">Disclosure: some links on this site are referral links\.[^<]*I do not work for these platforms and cannot influence who they accept\.<\/p>/, p.name)
-    assert.match(markup, /<a href="\/about#disclosure">Full disclosure<\/a>/, p.name)
+    assert.match(markup, /<footer class="site-footer">[\s\S]*<p class="footer-disclosure">Disclosure: some links on this site are referral links\.[^<]*I do not work for these platforms and cannot influence who they accept\. <a href="\/about#disclosure">Full disclosure<\/a><\/p>/, p.name)
     const goLinks = count(markup, /href="\/go\//g)
-    assert.equal(count(markup, /<p class="cta-disclosure">/g) - count(markup, /status-badge/g), goLinks, `${p.name} one disclosure line per link`)
+    assert.equal(count(markup, /<p class="cta-disclosure">/g), goLinks, `${p.name} one disclosure line per link`)
     for (const m of markup.matchAll(/<p class="cta-disclosure">([^<]*)<\/p>/g)) assert.ok(m[1].length <= 100, `${p.name} row note stays short: ${m[1]}`)
   }
 })
 
-test('PLAT-647: responsive CSS stacks platform rows on phones and lays them out as three columns only on wide screens', () => {
+test('PLAT-683: responsive CSS stacks cards when narrow and puts the CTA column (min 14rem) on the right only when the card is wide', () => {
   const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8')
-  const wide = [...css.matchAll(/@media \(min-width: 52rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n')
-  assert.match(wide, /\.platform-card \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(9rem, 12rem\) minmax\(0, 1fr\) minmax\(12rem, 15rem\)/)
-  // Outside the wide query the row is a single flex column (stacked card).
-  const base = css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, '')
-  assert.match(base, /\.platform-card \{[^}]*display: flex;[^}]*flex-direction: column;/)
+  const wide = [...css.matchAll(/@container \(min-width: 40rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n')
+  assert.match(wide, /\.card-inner \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(14rem, 16rem\)/)
+  // Outside the container query the card is a single flex column (stacked card) that wraps long words.
+  const base = css.replace(/@(media|container)[^{]*\{[\s\S]*?\n\}/g, '')
+  assert.match(base, /\.card-inner \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*overflow-wrap: anywhere;/)
+  assert.match(base, /\.card \{[^}]*container-type: inline-size;/)
   assert.doesNotMatch(css, /\.platform-table/)
   assert.match(css, /\.button:focus-visible \{[^}]*outline: 2px solid/)
 })
@@ -308,7 +306,7 @@ test('PLAT-647: /stack filter pills are links that keep URL state and mark exact
     assert.deepEqual(current, [active], String(category))
     assert.match(markup, new RegExp(`role="status">Showing ${n} platforms${category ? ` for ${active}` : ''}\\.<`))
     // Every row carries its category tag, also when filtered.
-    assert.equal(count(markup, /class="platform-category"/g), n)
+    assert.equal(count(markup, /class="card-tag"/g), n)
   }
 })
 
@@ -327,22 +325,21 @@ test('PLAT-647: /about anchors land below the top, sections are separated, and c
   assert.match(about, /<section class="hub-section" id="vetting">/)
   assert.match(about, /<section class="hub-section" id="disclosure">/)
   const contact = about.slice(about.indexOf('id="contact"'))
-  assert.match(contact, /<a class="button button-secondary" href="mailto:rob@robertcgregory.com">/)
-  assert.match(contact, /<a class="button" href="\/platforms">See the platforms I use<\/a>/)
+  assert.match(contact, /<div class="contact-actions"><a class="button" href="mailto:rob@robertcgregory.com">Email rob@robertcgregory.com<\/a><a class="button button-secondary" href="\/platforms">See the platforms I use<\/a><\/div>/)
   assert.match(text(about), /I spent more than ten years at GoDaddy and Media Temple/)
 })
 
-test('PLAT-647: /about disclosure states the rule once, then one line per platform group', () => {
+test('PLAT-685: /about has one full disclosure; each point is stated once', () => {
   const about = html(createElement(AboutView))
   const section = about.slice(about.indexOf('id="disclosure"'), about.indexOf('id="contact"'))
   const t = text(section)
-  assert.equal(count(t, /may earn a (referral )?bonus/g), 2, 'the rule plus the micro1 partner line only')
+  assert.equal(count(t, /may earn/g), 1, 'the bonus point once')
   assert.equal(count(t, /cannot influence who they accept/g), 1)
-  assert.ok(t.includes(ROB_REFERRALS_DISCLOSURE))
-  assert.equal(count(section, /<li>/g), 2)
-  assert.match(t, /micro1 and Mercor:/)
-  assert.match(t, /SideShift and Launchpoint:/)
-  assert.match(text(about), /Full disclosure/)
+  assert.equal(count(t, /do not work for these platforms/g), 1)
+  assert.equal(count(section, /<dt>/g), 4)
+  assert.match(t, /micro1 and Mercor/)
+  assert.match(t, /I am not hiring/)
+  assert.equal(count(about, /id="disclosure"/g), 1)
 })
 
 // PLAT-667: old paths 308 in one hop, with no chains.
@@ -387,13 +384,17 @@ test('PLAT-669/670: /roles, /roles/, /roles/*, /ai-jobs and /stack redirect perm
     ['/stack', '/platforms'],
     ['/stack/', '/platforms'],
     ['/about/', '/about'],
+    ['/ugc', '/ugc-work'],
+    ['/ugc/', '/ugc-work'],
+    ['/ugc/x', '/ugc-work'],
+    ['/ugc-work/', '/ugc-work'],
   ]
   for (const [from, to] of cases) {
     const first = resolve(from)
     assert.equal(first, to, from)
     assert.equal(resolve(first!), null, `${from} -> ${first} must not redirect again (chain)`)
   }
-  for (const live of ['/find-projects', '/ai-training', '/platforms', '/ugc', '/about', '/blog', '/']) assert.equal(resolve(live), null, live)
+  for (const live of ['/find-projects', '/ai-training', '/platforms', '/ugc-work', '/about', '/blog', '/']) assert.equal(resolve(live), null, live)
   // No destination is itself an old path.
   for (const to of Object.values(OLD_PATHS)) assert.ok(!(to in OLD_PATHS), to)
 })
@@ -402,8 +403,8 @@ test('PLAT-671: every page has the 6-item nav (Blog hidden while there are no po
   assert.deepEqual(
     NAV_LINKS.map((l) => [l.label, l.href]),
     [
-      ['AI training work', '/ai-training'],
-      ['UGC creator work', '/ugc'],
+      ['AI training', '/ai-training'],
+      ['UGC work', '/ugc-work'],
       ['Find projects', '/find-projects'],
       ['Platforms', '/platforms'],
       ['Blog', '/blog'],
@@ -413,16 +414,14 @@ test('PLAT-671: every page has the 6-item nav (Blog hidden while there are no po
   const navOf = (markup: string, cls: string) =>
     [...(markup.match(new RegExp(`<nav class="${cls}"[^>]*>([\\s\\S]*?)</nav>`))?.[1] || '').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[2], m[1]])
   const noBlog = navLinks(false).map((l) => [l.label, l.href])
-  const footer = footerLinks(false).map((l) => [l.label, l.href])
-  assert.deepEqual(footer.slice(-2), [
-    ['Full disclosure', '/about#disclosure'],
-    ['Contact', '/about#contact'],
-  ])
+  // PLAT-681/682: the footer always lists all six pages, Blog included.
+  const footer = footerLinks().map((l) => [l.label, l.href])
+  assert.deepEqual(footer, NAV_LINKS.map((l) => [l.label, l.href]))
   for (const p of PAGES) {
     const markup = html(p.el)
     assert.deepEqual(navOf(markup, 'site-nav'), noBlog, `${p.name} header nav`)
     assert.deepEqual(navOf(markup, 'footer-nav'), footer, `${p.name} footer nav`)
-    assert.doesNotMatch(markup, /href="\/(roles|ai-jobs|stack)\b/, `${p.name} links an old path`)
+    assert.doesNotMatch(markup, /href="\/(roles|ai-jobs|stack|ugc)(["\/?#])/, `${p.name} links an old path`)
   }
   // Once a post is live, Blog shows in the header and footer, in fifth place.
   const live = post({ slug: 'live-1' })
@@ -457,7 +456,7 @@ test('PLAT-670: /ai-training has no "jobs" wording except the shared not-long-te
   assert.equal(count(markup, /<li><strong class="checklist-lead">/g), 7)
   const md = (await import('./ai-training/page')).metadata!
   assert.doesNotMatch(`${md.title} ${md.description}`, /\bjobs?\b/i)
-  assert.equal(HUB_PAGES.aiTraining.nav, 'AI training work')
+  assert.equal(HUB_PAGES.aiTraining.nav, 'AI training')
 })
 
 test('PLAT-674: one shared notice and disclosure; "How I pick platforms" lives on /about and /platforms links to it', () => {
@@ -470,9 +469,6 @@ test('PLAT-674: one shared notice and disclosure; "How I pick platforms" lives o
   assert.match(stack, /<a href="\/about#vetting">How I pick platforms<\/a>/)
   const about = html(createElement(AboutView))
   assert.match(about, /<section class="hub-section" id="vetting"><h2>How I pick platforms<\/h2>/)
-  for (const file of ['../components/site/platform-cta.tsx', '../components/site/views/find-projects-view.tsx']) {
-    const src = readFileSync(new URL(file, import.meta.url), 'utf8')
-    assert.match(src, /<Disclosure kind="link"/, file)
-    assert.doesNotMatch(src, /<p className="cta-disclosure">\{(link\.disclosure|ROLES_CTA_DISCLOSURE)\}/, `${file} uses the shared component`)
-  }
+  const card = readFileSync(new URL('../components/site/card.tsx', import.meta.url), 'utf8')
+  assert.match(card, /<Disclosure kind="link"/)
 })

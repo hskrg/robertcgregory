@@ -10,7 +10,7 @@ import { SiteHeader } from "../site-header";
 
 type Props = { posts: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] } & ChromeProps;
 
-/** /ugc: the UGC creator pillar. The creator app cards live on /platforms only (PLAT-672). */
+/** /ugc-work (PLAT-686, was /ugc): the UGC pillar. The creator app cards live on /platforms only (PLAT-672). */
 export function UgcView({ posts, blogLive = false }: Props) {
   const page = HUB_PAGES.ugc;
   return (
@@ -57,7 +57,7 @@ export function UgcView({ posts, blogLive = false }: Props) {
           <Checklist items={UGC_PORTFOLIO_CHECKLIST} />
         </section>
 
-        <PostLinks posts={posts} heading="Guides on UGC creator work" />
+        <PostLinks posts={posts} heading="Guides on UGC work" />
       </main>
       <SiteFooter blogLive={blogLive} />
     </div>

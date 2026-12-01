@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BlogIndexView } from "@/components/site/views/blog-index-view";
 import { livePosts } from "@/lib/blog/public";
+import { BLOG_DESCRIPTION } from "@/lib/blog/template";
 import { absoluteUrl } from "@/lib/site/pages";
 import { isPlatformCategory } from "@/lib/site/platforms";
 
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const posts = await livePosts();
   return {
     title: "Blog",
-    description: "Rob Gregory on UGC creator roles and AI data-training project work: what they are, how hiring works, and what to expect.",
+    description: BLOG_DESCRIPTION,
     alternates: { canonical: absoluteUrl("/blog") },
     ...(posts.length ? {} : { robots: { index: false, follow: true } }),
   };

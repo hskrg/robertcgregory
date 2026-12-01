@@ -25,7 +25,7 @@ export function readyRcgPost(over: Record<string, unknown> = {}) {
     ),
     section('Prepare for the Assessment Step by Step', 'assessment prep', '![Checklist for an assessment](https://robertcgregory.com/blog-media/check.png)'),
     section('Succeed Once You Join a Project', 'project success', 'See the official help pages at [micro1 help](https://www.micro1.ai/faq) and [Mercor help](https://www.mercor.com/faq).'),
-    section('Set Clear Expectations for Hours and Length', 'expectations', 'More on this in [the blog](https://robertcgregory.com/blog), [my home page](https://robertcgregory.com/), [find projects](https://robertcgregory.com/find-projects), and [UGC roles](https://robertcgregory.com/ugc).'),
+    section('Set Clear Expectations for Hours and Length', 'expectations', 'More on this in [the blog](https://robertcgregory.com/blog), [my home page](https://robertcgregory.com/), [find projects](https://robertcgregory.com/find-projects), and [UGC work](https://robertcgregory.com/ugc-work).'),
     '## Frequently asked questions',
     '',
     '### How long do projects last?',
