@@ -109,16 +109,39 @@ export async function connectedNetworks(q: Query, opts: { buffer?: Set<string> }
   return out
 }
 
+const ACCOUNT_COLS = 'provider, account_key, page_name, ig_username, connected_by, expires_at, updated_at'
+/** PLAT-665: the PLAT-529 health columns db/plat-665-rcg-accounts-health.sql adds to rcg.social_accounts. */
+export const ACCOUNT_HEALTH_COLS = 'last_ok_at, health, last_error_at'
+const TOKEN_HEALTH = new Set(['ok', 'expiring', 'expired', 'revoked', 'error', 'degraded'])
+type AccountHealth = 'ok' | 'expiring' | 'expired' | 'revoked' | 'error' | 'degraded'
+
+/**
+ * Connection status rows (never tokens). PLAT-665: with last_ok_at, health and last_error_at when
+ * the view has them, so Accounts shows "Last verified <ET>". Before the migration the view has no
+ * such columns (Postgres 42703 undefined_column): the old column list, and the health fields are null.
+ */
 export async function accountRows(q: Query) {
-  const r = await q(`select provider, account_key, page_name, ig_username, connected_by, expires_at, updated_at from rcg.social_accounts`)
-  return r.rows.map((a) => ({
-    provider: str(a.provider),
-    accountKey: str(a.account_key),
-    label: str(a.page_name) || str(a.ig_username) || str(a.account_key),
-    connectedBy: str(a.connected_by),
-    expiresAt: iso(a.expires_at),
-    updatedAt: iso(a.updated_at),
-  }))
+  let rows: Row[]
+  try {
+    rows = (await q(`select ${ACCOUNT_COLS}, ${ACCOUNT_HEALTH_COLS} from rcg.social_accounts`)).rows
+  } catch (e) {
+    if ((e as { code?: string }).code !== '42703') throw e
+    rows = (await q(`select ${ACCOUNT_COLS} from rcg.social_accounts`)).rows
+  }
+  return rows.map((a) => {
+    const health = str(a.health)
+    return {
+      provider: str(a.provider),
+      accountKey: str(a.account_key),
+      label: str(a.page_name) || str(a.ig_username) || str(a.account_key),
+      connectedBy: str(a.connected_by),
+      expiresAt: iso(a.expires_at),
+      updatedAt: iso(a.updated_at),
+      lastOkAt: iso(a.last_ok_at),
+      health: TOKEN_HEALTH.has(health) ? (health as AccountHealth) : null,
+      lastErrorAt: iso(a.last_error_at),
+    }
+  })
 }
 
 export function staffChannels(connected: Set<string>): StaffChannel[] {

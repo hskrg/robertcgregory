@@ -83,7 +83,20 @@ export async function accountsData(q: Query, env: Env = process.env): Promise<So
         label: c.label,
         available: true,
         canConnect: true,
-        ...(a ? { account: { label: a.label, status: 'connected' as const, connectedBy: a.connectedBy || undefined, ...(a.expiresAt ? { expiresAt: a.expiresAt } : {}) } } : {}),
+        ...(a
+          ? {
+              account: {
+                label: a.label,
+                status: 'connected' as const,
+                connectedBy: a.connectedBy || undefined,
+                ...(a.expiresAt ? { expiresAt: a.expiresAt } : {}),
+                // PLAT-665: "Last verified <ET>" (a passing connect, refresh or publish on hskrg.com).
+                lastOkAt: a.lastOkAt,
+                ...(a.lastErrorAt ? { lastErrorAt: a.lastErrorAt } : {}),
+                ...(a.health ? { health: a.health } : {}),
+              },
+            }
+          : {}),
       }
     }),
     pending: [],
