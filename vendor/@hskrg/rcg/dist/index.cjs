@@ -240,6 +240,7 @@ __export(src_exports, {
   robSourceCopyProblems: () => robSourceCopyProblems,
   robStateSecret: () => robStateSecret,
   robYouTubeScopes: () => robYouTubeScopes,
+  robYoutubeTitle: () => robYoutubeTitle,
   runCompanyImporters: () => runCompanyImporters,
   runExpertImporters: () => runExpertImporters,
   samApiKey: () => samApiKey,
@@ -3573,9 +3574,16 @@ function linkedInImagePost(row) {
   const invite = Object.entries(ROB_REFERRAL_ASSETS).some(([id, a]) => isRobUgcAsset(id) && a.url === row.linkUrl);
   return invite || /https?:\/\//i.test(row.caption);
 }
+function robYoutubeTitle(row) {
+  const own = String(row.title || "").replace(/\s+/g, " ").trim();
+  if (own) return own;
+  const first = (0, import_social8.captionTitleLine)(row.caption).replace(/\s+/g, " ").trim();
+  if (first.length <= import_social8.YOUTUBE_TITLE_MAX) return first;
+  return first.length <= import_social8.YOUTUBE_PLATFORM_TITLE_MAX && !/[.!?…]\s+\S/u.test(first) ? first : "";
+}
 function robNativePost(row) {
   const network = row.network;
-  const first = (0, import_social8.captionTitleLine)(row.caption);
+  const first = network === "youtube" ? robYoutubeTitle(row) : (0, import_social8.captionTitleLine)(row.caption);
   if (network === "facebook" || network === "instagram") {
     const video = row.format === "short";
     return {
@@ -3865,6 +3873,7 @@ async function publishApprovedRobPost(row, deps) {
   robSourceCopyProblems,
   robStateSecret,
   robYouTubeScopes,
+  robYoutubeTitle,
   runCompanyImporters,
   runExpertImporters,
   samApiKey,

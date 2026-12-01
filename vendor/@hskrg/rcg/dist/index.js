@@ -1714,6 +1714,8 @@ function robFillWindowRows(opts) {
 // src/rob-native-publish.ts
 import {
   captionTitleLine,
+  YOUTUBE_PLATFORM_TITLE_MAX,
+  YOUTUBE_TITLE_MAX,
   prePublishCheck
 } from "@hskrg/social";
 var ROB_NATIVE_NETWORKS = ["linkedin", "youtube", "facebook", "instagram"];
@@ -1738,9 +1740,16 @@ function linkedInImagePost(row) {
   const invite = Object.entries(ROB_REFERRAL_ASSETS).some(([id, a]) => isRobUgcAsset(id) && a.url === row.linkUrl);
   return invite || /https?:\/\//i.test(row.caption);
 }
+function robYoutubeTitle(row) {
+  const own = String(row.title || "").replace(/\s+/g, " ").trim();
+  if (own) return own;
+  const first = captionTitleLine(row.caption).replace(/\s+/g, " ").trim();
+  if (first.length <= YOUTUBE_TITLE_MAX) return first;
+  return first.length <= YOUTUBE_PLATFORM_TITLE_MAX && !/[.!?…]\s+\S/u.test(first) ? first : "";
+}
 function robNativePost(row) {
   const network = row.network;
-  const first = captionTitleLine(row.caption);
+  const first = network === "youtube" ? robYoutubeTitle(row) : captionTitleLine(row.caption);
   if (network === "facebook" || network === "instagram") {
     const video = row.format === "short";
     return {
@@ -2029,6 +2038,7 @@ export {
   robSourceCopyProblems,
   robStateSecret,
   robYouTubeScopes,
+  robYoutubeTitle,
   runCompanyImporters,
   runExpertImporters,
   samApiKey,

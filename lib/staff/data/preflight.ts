@@ -8,7 +8,14 @@
  * 2 MB check runs without a network call. At Approve, when that is the only failing check, preflight
  * retries the recompress / resize ladder and the hook saves the smaller JPEG as the row's cover.
  */
-import { parseRobMediaName, robMediaNameFromUrl, robNativePost, type RobSocialPostRow } from '@hskrg/rcg'
+import {
+  parseRobMediaName,
+  robAttachedMediaProblem,
+  robFormatsFor,
+  robMediaNameFromUrl,
+  robNativePost,
+  type RobSocialPostRow,
+} from '@hskrg/rcg'
 import {
   buildPreflightRecord,
   createPreflightRegistry,
@@ -26,6 +33,9 @@ import {
   type SocialGeneratorHooks,
   type SocialPreflightPost,
   type SocialPreflightSibling,
+  socialCodeFixBodyProblem,
+  socialDirectiveSupport,
+  socialPreflightRegistry,
 } from '@hskrg/social'
 
 const VIDEO = /\.(mp4|mov|webm)(\?|$)/i
@@ -63,8 +73,135 @@ export function rcgOnlyThumbnailFails(record: PreflightRecord): boolean {
 }
 
 /**
- * Check one RCG row. No retries, except the YouTube thumbnail ladder when `hooks` (Approve) is
- * given and the thumbnail is the only failing check.
+ * The fields a preflight code repair may change on an RCG row (PLAT-650). PLAT-654: `title` is the
+ * separate YouTube title field; the caption (the body) is carried through unchanged by every RCG
+ * code step, and a fix that would shorten it or drop its hashtags is never saved.
+ */
+export type RcgPreflightFix = { caption: string; title: string; format: RobSocialPostRow['format']; scheduledAt: string }
+
+/** The native-publisher format for an RCG row format (what rcgPreflightPost sends). */
+function nativeFormat(network: string, format: string): string {
+  return robNativePost({ network, format, caption: '', linkUrl: '', mediaUrls: [] } as unknown as RobSocialPostRow).format
+}
+
+/**
+ * PLAT-650: RCG's format conversion for the "switch to the channel default format" step. The row
+ * moves to the channel's first RCG format (a LinkedIn Short becomes a text + image post) only when
+ * the attached media fits that format; otherwise the post stays in review with what to attach.
+ */
+export function rcgConformFormat(p: RobSocialPostRow): NonNullable<SocialGeneratorHooks['conformFormat']> {
+  return async () => {
+    const target = robFormatsFor(p.network)[0]
+    if (!target || target === p.format) return { unsupported: 'The post is already in the format this channel takes here.', blocker: 'channel-or-brand-rule' }
+    const video = p.mediaUrls.some((u) => VIDEO.test(u))
+    const misfit = target === 'image' && video ? 'The attached media is a video, and this channel takes a text + image post here. Attach an image, then run preflight again.' : robAttachedMediaProblem({ ...p, format: target })
+    if (misfit) return { unsupported: misfit, blocker: 'missing-asset' }
+    return { format: nativeFormat(p.network, target) }
+  }
+}
+
+/** The RCG row fields for a preflight post the code steps changed, or null when nothing can be saved. */
+export function rcgFixOf(p: RobSocialPostRow, before: SocialPreflightPost, after: SocialPreflightPost): RcgPreflightFix | null {
+  if (!after.scheduledAt) return null // RCG rows always keep a time ("clear the time" is not saved).
+  const caption = after.caption
+  // PLAT-654: never save a body a code step shortened past its limit or stripped of hashtags.
+  if (rcgFixBodyProblem(p, caption)) return null
+  const storedTitle = String(p.title || '')
+  const title = p.network === 'youtube' && (after.title || '') !== (before.title || '') ? String(after.title || '').trim() : storedTitle
+  let format = p.format
+  if (after.format !== before.format) {
+    const target = robFormatsFor(p.network).find((f) => nativeFormat(p.network, f) === after.format)
+    if (!target) return null
+    format = target
+  }
+  const fix = { caption, title, format, scheduledAt: new Date(after.scheduledAt).toISOString() }
+  const same = fix.caption === p.caption && fix.title === storedTitle && fix.format === p.format && Date.parse(fix.scheduledAt) === Date.parse(p.scheduledAt)
+  return same ? null : fix
+}
+
+/** PLAT-654: why a code fix's body may not replace the stored caption (post.code-fix-keeps-body), or null. */
+export function rcgFixBodyProblem(p: Pick<RobSocialPostRow, 'network' | 'caption'>, caption: string): string | null {
+  return socialCodeFixBodyProblem(p.network, p.caption, caption)
+}
+
+/**
+ * PLAT-654: when the title fix could not be saved (no title field yet, or the row changed), the
+ * YouTube title item says which title preflight would set, so a person can type it in the box.
+ */
+export function withRcgTitleSuggestion(record: PreflightRecord, title: string): PreflightRecord {
+  if (!title) return record
+  let changed = false
+  const review = record.review.map((r) => {
+    if (r.checkId !== 'text.youtube-title-length') return r
+    changed = true
+    const criteria = `Set the YouTube title to "${title}" (${title.length} characters, from the first sentence) or write my own of 70 or fewer in the YouTube title box, then run preflight again. The caption stays as it is.`
+    return { ...r, whatItTakes: { criteria, manualFix: criteria } }
+  })
+  if (!changed) return record
+  return { ...record, review, howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`) }
+}
+
+/**
+ * PLAT-650: what RCG shows when a post has no video or thumbnail. RCG has no video maker (PLAT-631),
+ * so a person adds the media; the how-to-pass says so in RCG's voice (first person singular).
+ */
+export function withRcgMediaHowToPass(record: PreflightRecord, network: string): PreflightRecord {
+  const need = (r: PreflightRecord['review'][number]) => {
+    const text = `${r.whyFailed} ${r.whyNotAutomatic.retries.map((x) => x.stillFailed).join(' ')}`
+    if (/needs a video|needs an image or a video|reel needs a video|takes a video/i.test(text)) return 'video'
+    if (/needs a thumbnail/i.test(text)) return 'thumbnail'
+    return ''
+  }
+  let changed = false
+  const review = record.review.map((r) => {
+    const what = need(r)
+    if (!what) return r
+    changed = true
+    const criteria =
+      what === 'video'
+        ? `Add a video in my voice: upload my MP4 on this ${network === 'youtube' ? 'YouTube' : network} post (RCG has no video maker, so I add it myself), then run preflight again.`
+        : 'Add a thumbnail: upload a 1280x720 JPEG or PNG under 2 MB as the cover on this post, then run preflight again.'
+    return {
+      ...r,
+      whyNotAutomatic: { ...r.whyNotAutomatic, blocker: 'missing-asset' as const },
+      whatItTakes: { criteria, manualFix: criteria },
+    }
+  })
+  if (!changed) return record
+  return { ...record, review, howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`) }
+}
+
+/**
+ * PLAT-650: the desk load is check only. A failing check whose ladder has a code-only step says so
+ * (Run preflight again applies it) instead of "no automatic retry was available".
+ */
+export function withRcgRunAgainHint(record: PreflightRecord): PreflightRecord {
+  if (record.status === 'passed' || record.attempts.length > 1) return record
+  const registry = socialPreflightRegistry()
+  const review = record.review.map((r) => {
+    const steps = registry.get(r.checkId)?.ladder.filter((st) => st.directives.every((d) => !socialDirectiveSupport(d, {}))) || []
+    if (!steps.length) return r
+    return {
+      ...r,
+      whyNotAutomatic: {
+        ...r.whyNotAutomatic,
+        summary: `Not retried yet. Run preflight again applies the code fix${steps.length > 1 ? 'es' : ''} (no generator needed): ${steps.map((st) => st.label).join('; ')}.`,
+      },
+    }
+  })
+  return { ...record, review }
+}
+
+/**
+ * Check one RCG row.
+ * - No options (the desk load): check only.
+ * - `saveFix` (Run preflight, Approve, Fill): PLAT-650, the code-only ladder steps run with no
+ *   generator (PLAT-654: set or trim the YouTube title field only, from the first sentence when
+ *   there is none, never the caption; LinkedIn Short to a feed post when the
+ *   media fits, re-slot to the next open day by the shared rule); the generator steps are skipped as
+ *   a missing generator option. The fix is saved on the held row; when it cannot be saved (the row
+ *   changed or is no longer a draft) the check-only record of the stored row stands.
+ * - `hooks` (Approve): the YouTube thumbnail ladder can store a smaller JPEG as the cover.
  */
 export async function rcgPreflight(
   p: RobSocialPostRow,
@@ -76,6 +213,9 @@ export async function rcgPreflight(
      * code on retry 1). Returns false when the row changed meanwhile; the repair is then not used.
      */
     saveCaption?: (caption: string, before: string) => Promise<boolean>
+    /** PLAT-650: save the code-step fix on the held row (false when the row changed). */
+    saveFix?: (fix: RcgPreflightFix, before: RobSocialPostRow) => Promise<boolean>
+    now?: () => Date
   } = {},
 ): Promise<PreflightRecord> {
   const siblings: SocialPreflightSibling[] = all
@@ -94,11 +234,31 @@ export async function rcgPreflight(
     stage: 'approve' as const,
     brand: { timeZone: 'America/New_York', homeUrl: 'https://robertcgregory.com' },
     siblings,
-    ...(thumbnailBytes !== undefined ? { facts: { thumbnailBytes } } : {}),
+    now: opts.now,
+    // PLAT-654: post.code-fix-keeps-body compares every code fix with the stored body.
+    facts: { storedBody: post.caption, ...(thumbnailBytes !== undefined ? { thumbnailBytes } : {}) },
   }
   const out = await preflightSocialPost({ ...base, retry: false })
-  const record = opts.hooks && rcgOnlyThumbnailFails(out.record) ? (await preflightSocialPost({ ...base, retry: true, hooks: opts.hooks })).record : out.record
-  return withRcgVoice(record, post, opts.saveCaption ? { saveCaption: opts.saveCaption, caption: p.caption } : {})
+  let record = out.record
+  let checked = post
+  if (opts.saveFix && record.status !== 'passed') {
+    // The thumbnail ladder needs Approve's store hook; every other step here is code only.
+    const repaired = await preflightSocialPost({ ...base, retry: true, hooks: { ...(opts.hooks || {}), conformFormat: rcgConformFormat(p) } })
+    const fix = rcgFixOf(p, post, repaired.post)
+    const a = repaired.post
+    const rowFieldsSame = a.caption === post.caption && (a.title || '') === (post.title || '') && a.format === post.format && a.scheduledAt === post.scheduledAt
+    if (!fix) {
+      // Nothing for the row (or only the cover, which the thumbnail hook already stored).
+      if (rowFieldsSame) record = repaired.record
+    } else if (await opts.saveFix(fix, p).catch(() => false)) {
+      record = repaired.record
+      checked = { ...a, caption: fix.caption, title: p.network === 'youtube' ? fix.title || a.title : a.title }
+    } else if (fix.title !== String(p.title || '')) record = withRcgTitleSuggestion(record, fix.title)
+  } else if (opts.hooks && rcgOnlyThumbnailFails(record)) {
+    record = (await preflightSocialPost({ ...base, retry: true, hooks: opts.hooks })).record
+  } else record = withRcgRunAgainHint(record)
+  record = withRcgMediaHowToPass(record, p.network)
+  return withRcgVoice(record, checked, opts.saveCaption ? { saveCaption: opts.saveCaption, caption: checked.caption } : {})
 }
 
 /**

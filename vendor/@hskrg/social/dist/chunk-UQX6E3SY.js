@@ -36,11 +36,13 @@ import {
   renderPreflightMarkdown,
   runPreflightWithRetries,
   socialChannelDayClash,
+  socialChannelDaysTaken,
   socialChannelOf,
+  socialSlotDayKey,
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-SIIKNLRY.js";
+} from "./chunk-KXLKL3OT.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -2125,6 +2127,354 @@ function toCatchUpQueuePost(post) {
   };
 }
 
+// src/preflight/apply.ts
+async function fetchThumbnail(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
+  if (!res.ok) throw new Error(`Thumbnail could not be read (HTTP ${res.status}).`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+function truncateAtWord(text2, max) {
+  const t = String(text2 || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const at = cut.lastIndexOf(" ");
+  const base = (at > max * 0.5 ? cut.slice(0, at) : t.slice(0, max)).trim();
+  return base.replace(/[\s,;:\-–—|/]+$/, "").trim();
+}
+function youtubeTitleFromCaption(caption, max = 70) {
+  var _a2;
+  const first = String(caption || "").split("\n").map((l) => l.trim()).find((l) => stripHashtags(l)) || "";
+  const line = stripHashtags(first);
+  const sentence = ((_a2 = line.match(/^.+?[.!?…](?=\s|$)/u)) == null ? void 0 : _a2[0]) || line;
+  return truncateAtWord(sentence, max).replace(/[\s.!?…]+$/u, "").trim();
+}
+function socialCodeFixBodyProblem(channel, before, after, opts = {}) {
+  const ch = socialChannelOf(channel) || channel;
+  const rule = SOCIAL_CHANNEL_RULES[ch];
+  const label = (rule == null ? void 0 : rule.label) || channel;
+  const b = String(before || "");
+  const a = String(after || "");
+  const tags = (t) => new Set((stripHashtagsOff(t).match(/[#＃][\p{L}\p{N}_]+/gu) || []).map((x) => x.slice(1).toLowerCase()));
+  const overMax = Boolean((rule == null ? void 0 : rule.captionMax) && b.length > rule.captionMax);
+  if (ch !== "google_business" && !opts.allowSentenceDrops && !overMax) {
+    const kept = tags(a);
+    const dropped = [...tags(b)].filter((t) => !kept.has(t));
+    if (dropped.length) return `The code fix dropped hashtags ${dropped.map((t) => `#${t}`).join(" ")}, and ${label} allows hashtags.`;
+  }
+  if (a.length >= b.length || opts.allowSentenceDrops) return null;
+  const base = ch === "google_business" ? stripHashtags(b) : b;
+  const max = rule == null ? void 0 : rule.captionMax;
+  if (max && base.length > max) {
+    if (a.length >= max - 40) return null;
+    return `The code fix cut the body to ${a.length} characters; ${label} only needs it at ${max} or fewer.`;
+  }
+  if (a === base) return null;
+  return `The code fix shortened the body from ${b.length} to ${a.length} characters, and it was within ${label}'s limit${max ? ` of ${max}` : ""}.`;
+}
+function stripHashtagsOff(text2) {
+  return String(text2 || "").split(/(https?:\/\/\S+)/g).filter((part) => !/^https?:\/\//.test(part)).join(" ");
+}
+function stripHashtags(text2) {
+  return String(text2 || "").split(/(https?:\/\/\S+)/g).map((part) => /^https?:\/\//.test(part) ? part : part.replace(/(^|\s)[#＃][\p{L}\p{N}_]+/gu, "$1")).join("").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim();
+}
+function dropBannedSentences(text2) {
+  return String(text2 || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findBannedPavilionMarketingTerms(s).length).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York", notBefore = Number.NEGATIVE_INFINITY) {
+  const t = Date.parse(String(post.scheduledAt || ""));
+  if (!Number.isFinite(t)) return null;
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const rows = siblings.map((s) => __spreadProps(__spreadValues({}, s), { channel: socialChannelOf(s.channel) || s.channel }));
+  const taken = socialChannelDaysTaken(rows, { id: post.id, channel: ch }, { timeZone });
+  for (let d = startDays; d < startDays + 60; d++) {
+    const next = t + d * 864e5;
+    if (next <= notBefore) continue;
+    if (!taken.has(socialSlotDayKey(new Date(next), timeZone))) return new Date(next).toISOString();
+  }
+  return null;
+}
+function socialDirectiveSupport(d, hooks = {}) {
+  const s = d.set;
+  const need = (has, what) => has ? null : nohook(d, what);
+  switch (d.kind) {
+    case "text":
+      if (s.titleTruncate === "word" || s.stripHashtags || s.trimToChannelMax || s.dropOffBrandSentences || s.dropBannedSentences || s.restoreBody) return null;
+      return need(hooks.rewriteText, "copy rewrite (Write with limits)");
+    case "link":
+    case "schedule":
+      return null;
+    case "post":
+      return null;
+    case "video":
+      if (s.promote || s.reupload) return need(hooks.promoteMedia, s.reupload ? "media re-upload" : "move-to-approved-path");
+      if (s.uniqueFile) return need(hooks.copyVideo, "copy-video-to-its-own-file");
+      return need(hooks.renderVideo, "Make video");
+    case "image":
+      if (s.source === "gallery") return need(hooks.pickGalleryImage, "gallery pick");
+      if (s.source === "generate") return need(hooks.generateImage, "new image");
+      if (s.addCaption) return need(hooks.addCaption, "Add caption");
+      if (s.refit) return need(hooks.refitImage, "Refit to platform canvas");
+      return null;
+    case "publish":
+      if (s.hold) return null;
+      return need(hooks.readBackPublish, s.readBack === "channel-search" ? "channel search" : "publish read-back");
+    case "thumbnail":
+      return need(hooks.fixThumbnail || hooks.storeThumbnail, "thumbnail store (storeThumbnail) for the recompress / resize ladder");
+    default:
+      return null;
+  }
+}
+var VIDEO_FILE = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+var VIDEO_FORMATS = /* @__PURE__ */ new Set(["video", "short", "reel", "story"]);
+function formatMediaMisfit(post, format) {
+  var _a2;
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const label = ((_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.label) || String(post.channel);
+  if (VIDEO_FORMATS.has(format)) return "";
+  const hasVideo = Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => VIDEO_FILE.test(String(u)));
+  if (hasVideo) return `The attached video does not fit a ${label} ${format} post (text and an image). Attach an image instead, then run preflight again.`;
+  return "";
+}
+var nohook = (directive, what) => ({
+  directive,
+  reason: `This desk has no ${what} option wired for preflight retries.`,
+  blocker: "missing-generator-option"
+});
+async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
+  let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
+  const unsupported = [];
+  const applied = [];
+  const facts = {};
+  const merge = (p) => {
+    if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
+  };
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const videoSet = {};
+  const videoDirs = [];
+  for (const d of directives) {
+    const s = d.set;
+    if (d.kind === "text") {
+      if (s.titleTruncate === "word") {
+        const max = Number(s.titleMax) || 70;
+        if (post.title) {
+          post.title = truncateAtWord(post.title, max);
+          applied.push("title truncated at a word boundary");
+        } else {
+          const derived = youtubeTitleFromCaption(post.caption, max);
+          if (!derived) {
+            unsupported.push({ directive: d, reason: "The post has no title and no caption sentence to take one from. Add a title.", blocker: "source-material" });
+            continue;
+          }
+          post.title = derived;
+          applied.push("title set from the caption's first sentence (caption unchanged)");
+        }
+      } else if (s.restoreBody) {
+        const stored = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
+        if (typeof stored !== "string") {
+          unsupported.push({ directive: d, reason: "The desk did not pass the stored body.", blocker: "channel-or-brand-rule" });
+          continue;
+        }
+        post.caption = stored;
+        applied.push("stored body put back");
+      } else if (s.stripHashtags || s.trimToChannelMax) {
+        let next = post.caption;
+        if (s.stripHashtags && ch === "google_business") next = stripHashtags(next);
+        const max = (_b = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _b.captionMax;
+        if (s.trimToChannelMax && max && next.length > max) next = truncateAtWord(next, max);
+        if (next === post.caption) {
+          unsupported.push({
+            directive: d,
+            reason: `Nothing to strip or trim: ${((_c = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _c.label) || ch} allows hashtags and the caption is within its limit.`,
+            blocker: "channel-or-brand-rule"
+          });
+          continue;
+        }
+        const problem = socialCodeFixBodyProblem(ch, post.caption, next);
+        if (problem) {
+          unsupported.push({ directive: d, reason: problem, blocker: "channel-or-brand-rule" });
+          continue;
+        }
+        post.caption = next;
+        applied.push(ch === "google_business" && s.stripHashtags ? "hashtags stripped (Google Business)" : `caption trimmed to the ${max}-character limit`);
+      } else if (s.dropOffBrandSentences) {
+        const rules = { brandKey: (_d = input.brand) == null ? void 0 : _d.brandKey, ownTerms: (_e = input.brand) == null ? void 0 : _e.brandOwnTerms, otherBrands: (_f = input.brand) == null ? void 0 : _f.brandOtherBrands };
+        post.caption = dropOffBrandSentences(post.caption, rules);
+        facts.sentenceDropApplied = true;
+        if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
+        applied.push("sentences with another brand's terms dropped");
+      } else if (s.dropBannedSentences) {
+        post.caption = dropBannedSentences(post.caption);
+        facts.sentenceDropApplied = true;
+        if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
+        applied.push("sentences with banned names dropped");
+      } else if (hooks.rewriteText) {
+        const text2 = `${post.caption}
+${post.title || ""}`;
+        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_g = input.brand) == null ? void 0 : _g.brandKey, ownTerms: (_h = input.brand) == null ? void 0 : _h.brandOwnTerms, otherBrands: (_i = input.brand) == null ? void 0 : _i.brandOtherBrands }).map((h) => h.term) : void 0;
+        merge(
+          await hooks.rewriteText(post, {
+            field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
+            titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
+            titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
+            rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
+            avoidTerms
+          })
+        );
+        applied.push("copy regenerated");
+      } else unsupported.push(nohook(d, "copy rewrite (Write with limits)"));
+    } else if (d.kind === "link") {
+      const link = String(post.linkUrl || "").trim();
+      if (s.drop) {
+        post.linkUrl = "";
+        applied.push("link dropped");
+        continue;
+      }
+      let target = link;
+      if (s.replace === "brand-home") {
+        if (!((_j = input.brand) == null ? void 0 : _j.homeUrl)) {
+          unsupported.push({ directive: d, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
+          continue;
+        }
+        target = input.brand.homeUrl;
+      }
+      if (s.addUtm && target) {
+        target = withSocialUtm(target, { channel: ch, campaign: ((_k = input.brand) == null ? void 0 : _k.utmCampaign) || "staff", content: post.id });
+      }
+      post.linkUrl = target;
+      applied.push("link tagged");
+    } else if (d.kind === "schedule") {
+      const tz = ((_l = input.brand) == null ? void 0 : _l.timeZone) || "America/New_York";
+      if (s.clear) {
+        post.scheduledAt = null;
+        applied.push("time cleared");
+      } else {
+        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz, opts.now);
+        if (!at) unsupported.push({ directive: d, reason: "No free day for this channel in the next 60 days.", blocker: "channel-or-brand-rule" });
+        else {
+          post.scheduledAt = at;
+          applied.push(`moved to ${at.slice(0, 10)}`);
+        }
+      }
+    } else if (d.kind === "post") {
+      if (s.format === "channel-default") {
+        if (hooks.conformFormat) {
+          const r = await hooks.conformFormat(post);
+          if (r && "unsupported" in r && typeof r.unsupported === "string") {
+            unsupported.push({ directive: d, reason: r.unsupported, blocker: (_m = r.blocker) != null ? _m : "missing-asset" });
+            continue;
+          }
+          merge(r);
+          applied.push("format converted");
+        } else {
+          const fmt = (_o = (_n = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _n.formats) == null ? void 0 : _o[0];
+          if ((_q = (_p = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _p.formats) == null ? void 0 : _q.includes(post.format)) {
+            unsupported.push({ directive: d, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
+            continue;
+          }
+          const misfit = fmt && fmt !== post.format ? formatMediaMisfit(post, fmt) : "";
+          if (misfit) unsupported.push({ directive: d, reason: misfit, blocker: "missing-asset" });
+          else if (fmt && fmt !== post.format) {
+            post.format = fmt;
+            applied.push(`format converted to ${fmt}`);
+          } else unsupported.push({ directive: d, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
+        }
+      } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
+      else unsupported.push({ directive: d, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
+    } else if (d.kind === "video") {
+      if (s.promote || s.reupload) {
+        if (hooks.promoteMedia) merge(await hooks.promoteMedia(post, s.reupload ? "reupload" : "approved"));
+        else unsupported.push(nohook(d, s.reupload ? "media re-upload" : "move-to-approved-path"));
+      } else if (s.uniqueFile) {
+        if (hooks.copyVideo) merge(await hooks.copyVideo(post));
+        else unsupported.push(nohook(d, "copy-video-to-its-own-file"));
+      } else {
+        Object.assign(videoSet, s);
+        videoDirs.push(d);
+      }
+    } else if (d.kind === "image") {
+      if (s.source === "gallery") {
+        if (hooks.pickGalleryImage) merge(await hooks.pickGalleryImage(post, { exactSize: s.exactSize === true, avoid: typeof s.avoid === "string" ? s.avoid : void 0 }));
+        else unsupported.push(nohook(d, "gallery pick"));
+      } else if (s.source === "generate") {
+        if (hooks.generateImage) merge(await hooks.generateImage(post, { exactSize: s.exactSize === true, addCaption: s.addCaption === true }));
+        else unsupported.push({ directive: d, reason: "Generating a new image is off for this desk.", blocker: "missing-generator-option" });
+      } else if (s.addCaption) {
+        if (s.refit && hooks.refitImage) merge(await hooks.refitImage(post, "canvas"));
+        if (hooks.addCaption) merge(await hooks.addCaption(post, { refit: s.refit === "canvas" }));
+        else unsupported.push(nohook(d, "Add caption"));
+      } else if (s.refit) {
+        if (hooks.refitImage) merge(await hooks.refitImage(post, s.refit === "framed" ? "framed" : "canvas"));
+        else unsupported.push(nohook(d, "Refit to platform canvas"));
+      } else if (s.drop === "unconfirmed") {
+        unsupported.push({ directive: d, reason: "A person confirms the suggested image or picks one from the gallery (Confirm or Gallery on the post).", blocker: "missing-asset" });
+      } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
+    } else if (d.kind === "publish") {
+      if (s.hold) {
+        unsupported.push({ directive: d, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
+      } else if (hooks.readBackPublish) {
+        const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
+        merge(patch);
+        const proof = (_r = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _r.publishProof;
+        if (proof) facts.publishProof = proof;
+        applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
+      } else unsupported.push(nohook(d, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
+    } else if (d.kind === "thumbnail") {
+      const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
+      const thumbUrl = typeof ((_s = post.aiMeta) == null ? void 0 : _s.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      if (hooks.fixThumbnail) {
+        merge(
+          await hooks.fixThumbnail(post, {
+            step: step != null ? step : void 0,
+            quality: typeof s.quality === "number" ? s.quality : void 0,
+            resize: typeof s.resize === "string" ? s.resize : void 0,
+            source: typeof s.source === "string" ? s.source : void 0,
+            aggressive: s.aggressive === true
+          })
+        );
+        applied.push(`thumbnail fixed by the desk (step ${step != null ? step : "?"})`);
+      } else if (!hooks.storeThumbnail || !step) {
+        unsupported.push(nohook(d, "thumbnail store (storeThumbnail) for the recompress / resize ladder"));
+      } else if (!thumbUrl) {
+        unsupported.push({ directive: d, reason: "The post has no thumbnail URL to re-encode.", blocker: "missing-asset" });
+      } else {
+        const src = hooks.loadThumbnail ? await hooks.loadThumbnail(post, thumbUrl) : await fetchThumbnail(thumbUrl);
+        let out;
+        try {
+          out = await remediateYouTubeThumbnail(src, step, { sharp: hooks.thumbnailEncoder });
+        } catch (err) {
+          unsupported.push({ directive: d, reason: err instanceof Error ? err.message : "Thumbnail re-encode failed.", blocker: "missing-generator-option" });
+          continue;
+        }
+        merge(await hooks.storeThumbnail(post, { bytes: out.bytes, contentType: out.contentType, note: out.note }));
+        facts.thumbnailBytes = out.bytes.byteLength;
+        applied.push(out.note);
+      }
+    }
+  }
+  if (videoDirs.length) {
+    if (!hooks.renderVideo) {
+      for (const d of videoDirs) unsupported.push(nohook(d, "Make video"));
+    } else {
+      const motion = {};
+      if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
+      if (videoSet.kenBurns === "off") motion.mode = "gentle";
+      if (videoSet.motion === "static") motion.mode = "static";
+      merge(
+        await hooks.renderVideo(post, {
+          motion: Object.keys(motion).length ? motion : void 0,
+          seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
+          freshScript: videoSet.regenerate === "script"
+        })
+      );
+      applied.push("video made again");
+    }
+  }
+  return { post, unsupported, applied, facts: Object.keys(facts).length ? facts : void 0 };
+}
+
 // src/preflight/checks.ts
 var ALL = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
@@ -2168,7 +2518,7 @@ function asSocialPost(post) {
 }
 function youtubeTitleOf(input) {
   var _a2;
-  const t = ((_a2 = input.brand) == null ? void 0 : _a2.captionTitle) ? captionTitleLine(input.post.caption) : input.post.title || "";
+  const t = input.post.title || (((_a2 = input.brand) == null ? void 0 : _a2.captionTitle) ? captionTitleLine(input.post.caption) : "");
   return String(t || "").replace(/\s+/g, " ").trim();
 }
 var channelPolicyCheck = {
@@ -2605,6 +2955,29 @@ function republishNoDuplicateRefusal(guard) {
   const c = publishNoDuplicateCheck;
   return `Preflight ${c.id} v${c.version}: ${guard.reason || "This post already has a live copy."} How to pass: ${c.howToPass}`;
 }
+var codeFixKeepsBodyCheck = {
+  id: "post.code-fix-keeps-body",
+  version: 1,
+  title: "A code fix keeps the post's body",
+  appliesTo: { kinds: ALL },
+  run(input) {
+    var _a2, _b;
+    const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
+    if (typeof before !== "string") return skip("No stored body given.");
+    const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
+      allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
+    });
+    if (!problem) return pass();
+    return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
+  manualFix: "Open the post, put the body back as it was (the post event has the before text), set the title in its own box, then preflight again.",
+  ladder: [
+    { label: "Put the stored body back (keep the title fix)", directives: [{ kind: "text", set: { restoreBody: true } }], blocker: "channel-or-brand-rule" },
+    { label: "Rewrite the copy with the channel rules in the prompt", directives: [{ kind: "text", set: { rewrite: "channel-rules" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to restore the body", directives: [{ kind: "post", set: { hold: "body-restore" } }], blocker: "channel-or-brand-rule" }
+  ]
+};
 function gbpHashtagReason(caption) {
   const r = gbpSendText(caption);
   return r.ok ? null : gbpHashtagMessage(r.tags);
@@ -2628,7 +3001,8 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   channelAspectCheck,
   thumbnailSizeCheck,
   publishPlatformIdCheck,
-  publishNoDuplicateCheck
+  publishNoDuplicateCheck,
+  codeFixKeepsBodyCheck
 ];
 var registry = null;
 function socialPreflightRegistry() {
@@ -2748,242 +3122,6 @@ function withPublishLog(meta, entry) {
   return base;
 }
 
-// src/preflight/apply.ts
-async function fetchThumbnail(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
-  if (!res.ok) throw new Error(`Thumbnail could not be read (HTTP ${res.status}).`);
-  return new Uint8Array(await res.arrayBuffer());
-}
-function truncateAtWord(text2, max) {
-  const t = String(text2 || "").replace(/\s+/g, " ").trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max + 1);
-  const at = cut.lastIndexOf(" ");
-  const base = (at > max * 0.5 ? cut.slice(0, at) : t.slice(0, max)).trim();
-  return base.replace(/[\s,;:\-–—|/]+$/, "").trim();
-}
-function stripHashtags(text2) {
-  return String(text2 || "").split(/(https?:\/\/\S+)/g).map((part) => /^https?:\/\//.test(part) ? part : part.replace(/(^|\s)[#＃][\p{L}\p{N}_]+/gu, "$1")).join("").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim();
-}
-function dropBannedSentences(text2) {
-  return String(text2 || "").split("\n").map(
-    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findBannedPavilionMarketingTerms(s).length).join(" ")
-  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
-}
-function dayKey(t, timeZone) {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
-  } catch (e) {
-    return new Date(t).toISOString().slice(0, 10);
-  }
-}
-function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York") {
-  const t = Date.parse(String(post.scheduledAt || ""));
-  if (!Number.isFinite(t)) return null;
-  const ch = socialChannelOf(post.channel) || post.channel;
-  const taken = new Set(
-    siblings.filter((s) => s.id !== post.id && ["scheduled", "publishing", "published"].includes(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt).map((s) => dayKey(Date.parse(String(s.scheduledAt)), timeZone))
-  );
-  for (let d = startDays; d < startDays + 60; d++) {
-    const next = t + d * 864e5;
-    if (!taken.has(dayKey(next, timeZone))) return new Date(next).toISOString();
-  }
-  return null;
-}
-var nohook = (directive, what) => ({
-  directive,
-  reason: `This desk has no ${what} option wired for preflight retries.`,
-  blocker: "missing-generator-option"
-});
-async function applySocialDirectives(input, directives, hooks = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
-  let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
-  const unsupported = [];
-  const applied = [];
-  const facts = {};
-  const merge = (p) => {
-    if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
-  };
-  const ch = socialChannelOf(post.channel) || post.channel;
-  const videoSet = {};
-  const videoDirs = [];
-  for (const d of directives) {
-    const s = d.set;
-    if (d.kind === "text") {
-      if (s.titleTruncate === "word") {
-        const max = Number(s.titleMax) || 70;
-        if (post.title) post.title = truncateAtWord(post.title, max);
-        else {
-          const lines = post.caption.split("\n");
-          const i = lines.findIndex((l) => l.trim());
-          if (i >= 0) lines[i] = truncateAtWord(lines[i], max);
-          post.caption = lines.join("\n");
-        }
-        applied.push("title truncated at a word boundary");
-      } else if (s.stripHashtags || s.trimToChannelMax) {
-        if (s.stripHashtags) post.caption = stripHashtags(post.caption);
-        const max = (_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.captionMax;
-        if (s.trimToChannelMax && max && post.caption.length > max) post.caption = truncateAtWord(post.caption, max);
-        applied.push("hashtags stripped and caption trimmed");
-      } else if (s.dropOffBrandSentences) {
-        const rules = { brandKey: (_b = input.brand) == null ? void 0 : _b.brandKey, ownTerms: (_c = input.brand) == null ? void 0 : _c.brandOwnTerms, otherBrands: (_d = input.brand) == null ? void 0 : _d.brandOtherBrands };
-        post.caption = dropOffBrandSentences(post.caption, rules);
-        if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
-        applied.push("sentences with another brand's terms dropped");
-      } else if (s.dropBannedSentences) {
-        post.caption = dropBannedSentences(post.caption);
-        if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
-        applied.push("sentences with banned names dropped");
-      } else if (hooks.rewriteText) {
-        const text2 = `${post.caption}
-${post.title || ""}`;
-        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_e = input.brand) == null ? void 0 : _e.brandKey, ownTerms: (_f = input.brand) == null ? void 0 : _f.brandOwnTerms, otherBrands: (_g = input.brand) == null ? void 0 : _g.brandOtherBrands }).map((h) => h.term) : void 0;
-        merge(
-          await hooks.rewriteText(post, {
-            field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
-            titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
-            titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
-            rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
-            avoidTerms
-          })
-        );
-        applied.push("copy regenerated");
-      } else unsupported.push(nohook(d, "copy rewrite (Write with limits)"));
-    } else if (d.kind === "link") {
-      const link = String(post.linkUrl || "").trim();
-      if (s.drop) {
-        post.linkUrl = "";
-        applied.push("link dropped");
-        continue;
-      }
-      let target = link;
-      if (s.replace === "brand-home") {
-        if (!((_h = input.brand) == null ? void 0 : _h.homeUrl)) {
-          unsupported.push({ directive: d, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
-          continue;
-        }
-        target = input.brand.homeUrl;
-      }
-      if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch, campaign: ((_i = input.brand) == null ? void 0 : _i.utmCampaign) || "staff", content: post.id });
-      }
-      post.linkUrl = target;
-      applied.push("link tagged");
-    } else if (d.kind === "schedule") {
-      const tz = ((_j = input.brand) == null ? void 0 : _j.timeZone) || "America/New_York";
-      if (s.clear) {
-        post.scheduledAt = null;
-        applied.push("time cleared");
-      } else {
-        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz);
-        if (!at) unsupported.push({ directive: d, reason: "No free day for this channel in the next 60 days.", blocker: "channel-or-brand-rule" });
-        else {
-          post.scheduledAt = at;
-          applied.push(`moved to ${at.slice(0, 10)}`);
-        }
-      }
-    } else if (d.kind === "post") {
-      if (s.format === "channel-default") {
-        if (hooks.conformFormat) merge(await hooks.conformFormat(post));
-        else {
-          const fmt = (_l = (_k = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _k.formats) == null ? void 0 : _l[0];
-          if (fmt && fmt !== post.format) post.format = fmt;
-          else unsupported.push({ directive: d, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
-        }
-      } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
-      else unsupported.push({ directive: d, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
-    } else if (d.kind === "video") {
-      if (s.promote || s.reupload) {
-        if (hooks.promoteMedia) merge(await hooks.promoteMedia(post, s.reupload ? "reupload" : "approved"));
-        else unsupported.push(nohook(d, s.reupload ? "media re-upload" : "move-to-approved-path"));
-      } else if (s.uniqueFile) {
-        if (hooks.copyVideo) merge(await hooks.copyVideo(post));
-        else unsupported.push(nohook(d, "copy-video-to-its-own-file"));
-      } else {
-        Object.assign(videoSet, s);
-        videoDirs.push(d);
-      }
-    } else if (d.kind === "image") {
-      if (s.source === "gallery") {
-        if (hooks.pickGalleryImage) merge(await hooks.pickGalleryImage(post, { exactSize: s.exactSize === true, avoid: typeof s.avoid === "string" ? s.avoid : void 0 }));
-        else unsupported.push(nohook(d, "gallery pick"));
-      } else if (s.source === "generate") {
-        if (hooks.generateImage) merge(await hooks.generateImage(post, { exactSize: s.exactSize === true, addCaption: s.addCaption === true }));
-        else unsupported.push({ directive: d, reason: "Generating a new image is off for this desk.", blocker: "missing-generator-option" });
-      } else if (s.addCaption) {
-        if (s.refit && hooks.refitImage) merge(await hooks.refitImage(post, "canvas"));
-        if (hooks.addCaption) merge(await hooks.addCaption(post, { refit: s.refit === "canvas" }));
-        else unsupported.push(nohook(d, "Add caption"));
-      } else if (s.refit) {
-        if (hooks.refitImage) merge(await hooks.refitImage(post, s.refit === "framed" ? "framed" : "canvas"));
-        else unsupported.push(nohook(d, "Refit to platform canvas"));
-      } else if (s.drop === "unconfirmed") {
-        unsupported.push({ directive: d, reason: "A person confirms the suggested image or picks one from the gallery (Confirm or Gallery on the post).", blocker: "missing-asset" });
-      } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
-    } else if (d.kind === "publish") {
-      if (s.hold) {
-        unsupported.push({ directive: d, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
-      } else if (hooks.readBackPublish) {
-        const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
-        merge(patch);
-        const proof = (_m = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _m.publishProof;
-        if (proof) facts.publishProof = proof;
-        applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
-      } else unsupported.push(nohook(d, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
-    } else if (d.kind === "thumbnail") {
-      const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_n = post.aiMeta) == null ? void 0 : _n.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
-      if (hooks.fixThumbnail) {
-        merge(
-          await hooks.fixThumbnail(post, {
-            step: step != null ? step : void 0,
-            quality: typeof s.quality === "number" ? s.quality : void 0,
-            resize: typeof s.resize === "string" ? s.resize : void 0,
-            source: typeof s.source === "string" ? s.source : void 0,
-            aggressive: s.aggressive === true
-          })
-        );
-        applied.push(`thumbnail fixed by the desk (step ${step != null ? step : "?"})`);
-      } else if (!hooks.storeThumbnail || !step) {
-        unsupported.push(nohook(d, "thumbnail store (storeThumbnail) for the recompress / resize ladder"));
-      } else if (!thumbUrl) {
-        unsupported.push({ directive: d, reason: "The post has no thumbnail URL to re-encode.", blocker: "missing-asset" });
-      } else {
-        const src = hooks.loadThumbnail ? await hooks.loadThumbnail(post, thumbUrl) : await fetchThumbnail(thumbUrl);
-        let out;
-        try {
-          out = await remediateYouTubeThumbnail(src, step, { sharp: hooks.thumbnailEncoder });
-        } catch (err) {
-          unsupported.push({ directive: d, reason: err instanceof Error ? err.message : "Thumbnail re-encode failed.", blocker: "missing-generator-option" });
-          continue;
-        }
-        merge(await hooks.storeThumbnail(post, { bytes: out.bytes, contentType: out.contentType, note: out.note }));
-        facts.thumbnailBytes = out.bytes.byteLength;
-        applied.push(out.note);
-      }
-    }
-  }
-  if (videoDirs.length) {
-    if (!hooks.renderVideo) {
-      for (const d of videoDirs) unsupported.push(nohook(d, "Make video"));
-    } else {
-      const motion = {};
-      if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
-      if (videoSet.kenBurns === "off") motion.mode = "gentle";
-      if (videoSet.motion === "static") motion.mode = "static";
-      merge(
-        await hooks.renderVideo(post, {
-          motion: Object.keys(motion).length ? motion : void 0,
-          seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
-          freshScript: videoSet.regenerate === "script"
-        })
-      );
-      applied.push("video made again");
-    }
-  }
-  return { post, unsupported, applied, facts: Object.keys(facts).length ? facts : void 0 };
-}
-
 // src/preflight/run.ts
 function socialPreflightFingerprint(post, stage) {
   const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
@@ -3025,8 +3163,9 @@ async function preflightSocialPost(opts) {
     target,
     now: opts.now,
     fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
+    supports: (d) => socialDirectiveSupport(d, opts.hooks),
     regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
-      const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
+      const r = await applySocialDirectives(ctx.input, directives, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
       const gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
       const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
       return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
@@ -3970,6 +4109,15 @@ export {
   nextOpenDailySlots,
   planBufferSwitchDryRun,
   toCatchUpQueuePost,
+  truncateAtWord,
+  youtubeTitleFromCaption,
+  socialCodeFixBodyProblem,
+  stripHashtags,
+  dropBannedSentences,
+  nextFreeDay,
+  socialDirectiveSupport,
+  formatMediaMisfit,
+  applySocialDirectives,
   socialPreflightKind,
   channelPolicyCheck,
   youtubeTitleCheck,
@@ -3992,6 +4140,7 @@ export {
   publishPlatformIdCheck,
   publishNoDuplicateCheck,
   republishNoDuplicateRefusal,
+  codeFixKeepsBodyCheck,
   gbpHashtagReason,
   SOCIAL_PREFLIGHT_CHECKS,
   socialPreflightRegistry,
@@ -4004,11 +4153,6 @@ export {
   brandPublishNowCheck,
   readPublishLog,
   withPublishLog,
-  truncateAtWord,
-  stripHashtags,
-  dropBannedSentences,
-  nextFreeDay,
-  applySocialDirectives,
   socialPreflightFingerprint,
   setPreflightCardSink,
   preflightCardSink,
