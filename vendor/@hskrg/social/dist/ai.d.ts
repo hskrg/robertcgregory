@@ -1322,6 +1322,123 @@ declare function runMonthlySocialSprintPlan(opts: {
     next: MonthlySprintChunkPlan | null;
 };
 
+/** Longest a skipped slot waits before Fill tries it again with nothing changed. */
+declare const FILL_SKIP_BACKOFF_MS: number;
+/** Most entries kept (nearest days first). The desk log caps meta at 4000 characters. */
+declare const FILL_SKIP_LEDGER_MAX = 30;
+type FillSkipCode = 
+/** Fill has no maker for this channel and format (Facebook or LinkedIn shorts, TikTok long). */
+'no_video_maker'
+/** The channel has no connected, healthy account. */
+ | 'no_account'
+/** Another post already holds the channel's day. */
+ | 'day_held'
+/** The brand kit gave no topic for the slot. */
+ | 'no_topic'
+/** The picked topic is already drafted that week. */
+ | 'duplicate'
+/** The writer (or its guard) refused the draft. This is the one that spends, so it backs off too. */
+ | 'draft_failed';
+declare const FILL_SKIP_CODES: readonly FillSkipCode[];
+/** One skipped slot. Short keys keep the ledger inside the desk event's meta. */
+type FillSkipEntry = {
+    /** fillSlotKey: `YYYY-MM-DD|channel|kind`. */
+    k: string;
+    c: FillSkipCode;
+    /** fillSkipState of what the reason depends on. */
+    s: string;
+    /** When it was tried (ms). */
+    a: number;
+    /** Short detail (the writer's error), only for draft_failed. */
+    d?: string;
+};
+type FillSlotLike = {
+    dayKey?: string;
+    scheduledAt?: Date | string | null;
+    channels: readonly string[];
+    kind?: string;
+};
+/** Stable key of a cadence slot: its New York day, channel(s) and kind. */
+declare function fillSlotKey(slot: FillSlotLike): string;
+/** Short stamp (FNV-1a, base36) of what a skip reason depends on. Same input, same stamp. */
+declare function fillSkipState(...parts: unknown[]): string;
+/** Ledger from a desk event's meta (or anything else). Bad rows are dropped. */
+declare function parseFillSkipLedger(raw: unknown): FillSkipEntry[];
+/** True while the slot waits: same state, tried less than a day ago. */
+declare function fillSkipActive(entry: FillSkipEntry, opts: {
+    now?: Date | number;
+    state: string;
+}): boolean;
+/**
+ * Split open slots into the ones to try now and the ones still backed off. Call it before slicing a
+ * sprint chunk, so a tick moves on to the next fillable slot instead of the same three.
+ */
+declare function partitionFillSlots<T>(slots: readonly T[], ledger: readonly FillSkipEntry[], opts: {
+    now?: Date | number;
+    keyOf: (slot: T) => string;
+    stateOf: (slot: T) => string;
+}): {
+    fresh: T[];
+    waiting: Array<{
+        slot: T;
+        entry: FillSkipEntry;
+    }>;
+};
+/**
+ * The ledger after a run. `attempted` is every slot key the run tried (filled or skipped); `skips`
+ * are the ones it skipped. Kept: earlier entries the run did not touch, still inside the backoff
+ * window and not for a past day. Dropped: slots the run filled, expired entries, past days, and
+ * (with `openKeys`) slots no longer open (a post took the day).
+ */
+declare function nextFillSkipLedger(prev: readonly FillSkipEntry[], opts: {
+    now?: Date | number;
+    attempted: readonly string[];
+    skips: readonly FillSkipEntry[];
+    /** Every open slot key this run planned (unfiltered). An entry whose slot is no longer open is dropped. */
+    openKeys?: ReadonlySet<string>;
+}): FillSkipEntry[];
+/** True when the ledger gained, lost or changed a slot (code or state). Same set means no new event. */
+declare function fillSkipLedgerChanged(prev: readonly FillSkipEntry[], next: readonly FillSkipEntry[]): boolean;
+/** Parts of a ledger key. */
+declare function parseFillSlotKey(key: string): {
+    dayKey: string;
+    channels: string[];
+    kind: string;
+};
+/** One line for one skipped slot, e.g. "Facebook short Tue Dec 1: Fill has no short maker for Facebook. …". */
+declare function fillSkipReason(entry: FillSkipEntry): string;
+/**
+ * The panel and desk note: one line per channel, kind and reason, with its days, e.g.
+ * "Facebook short (Tue Dec 1, Tue Dec 8): Fill has no short maker for Facebook. …".
+ */
+declare function fillSkipSummary(ledger: readonly FillSkipEntry[], opts?: {
+    max?: number;
+}): string[];
+/**
+ * Slot panel rows with the skip note (PLAT-652): `fillSkipped` slots waiting on a change and the one
+ * reason line, so the panel says why a row stays open instead of the desk logging it every tick.
+ */
+declare function withFillSkipRows<R extends {
+    channel: string;
+    kind: string;
+}>(rows: readonly R[], ledger: readonly FillSkipEntry[]): Array<R & {
+    fillSkipped?: number;
+    fillSkipNote?: string;
+}>;
+/**
+ * Whether a Fill run writes a desk event (PLAT-652): it drafted something, or the skip ledger
+ * changed, or a run-level note (no kit, no key) is new or a day old. Otherwise the tick is silent.
+ */
+declare function fillRunShouldLog(opts: {
+    drafted: number;
+    prevLedger: readonly FillSkipEntry[];
+    nextLedger: readonly FillSkipEntry[] | null;
+    note?: string;
+    prevNote?: string | null;
+    prevAt?: string | number | null;
+    now?: Date | number;
+}): boolean;
+
 /** WCAG contrast ratio of two #rrggbb colors (1 to 21). Non-hex input counts as 1. */
 declare function contrastRatio(a: string, b: string): number;
 /**
@@ -1996,4 +2113,4 @@ declare function needsGalleryConfirm(meta: unknown, opts?: {
     isVideo?: boolean;
 }): boolean;
 
-export { AI_META_MAX, type AddCaptionResult, type AiDraftInput, type AiDraftResult, type AiPostMeta, type AiStaffDraft, BLOG_INLINE_PICTURE_TARGET, BROLL_TOPICS, type BlogPicture, type BlogThemeGroup, type BlogTopic, type BrandKitInput, type BrandStyle, type BrandStyleFallback, type BrollTopic, type BrollTopicId, type BuildDefaultBeatSheetInput, type BurnCaptionResult, CALENDAR_DRAFT_SOURCE, CALENDAR_LONG_FORM_HOUR, CALENDAR_LONG_FORM_MINUTE, CALENDAR_SLOT_HOUR, CALENDAR_SLOT_MINUTE, CAPTION_DEFAULT_STYLE, CLIENT_PORTFOLIO_MIRROR_URLS, CLIENT_SITE_PROOF_IMAGES, CLIENT_SITE_PROOF_PATH, type CadenceOccupancy, type CadenceOccupancyRow, type CadencePostLike, type CaptionDesk, type ClientSiteProofImage, DEFAULT_CALENDAR_POSTS_PER_WEEK, DEFAULT_CALENDAR_WEEKDAYS, DEFAULT_CALENDAR_WEEKS, DEFAULT_IMAGE_MODELS, DEFAULT_VIDEO_LONG_FORM_PER_WEEK, DEFAULT_VIDEO_LONG_WEEKDAY, DEFAULT_VIDEO_SHORTS_PER_WEEK, DEFAULT_VIDEO_SHORT_WEEKDAYS, DRAFT_RESLOT_MAX_WEEKS, type DraftReslot, type DraftReslotPost, type ExpandLongFormVoiceoverInput, type ExpandLongFormVoiceoverResult, FEATURE_PROOF_GROUPS, FEATURE_PROOF_IMAGES, FEATURE_PROOF_PATH, FIELDLANE_RATIOS, type FeatureProofGroup, type FeatureProofImage, type FieldlaneRatio, type GalleryGroup, type GalleryItem, LedgerEntry, type LockedVisualContext, MAX_CALENDAR_POSTS, MAX_WAITING_AI_DRAFTS, MONTHLY_SPRINT_BRANDS, MONTHLY_SPRINT_BRAND_STAGGER_MS, MONTHLY_SPRINT_CHUNK_BUDGET_MS, MONTHLY_SPRINT_CHUNK_SLOTS, MONTHLY_SPRINT_SOURCE, MONTHLY_SPRINT_WAITING_DRAFT_LIMIT, MediaUse, type MonthlyCadenceRow, type MonthlySprintBrand, type MonthlySprintChunkPlan, type MonthlySprintChunkResult, type MonthlySprintMediaKind, type MonthlySprintProgress, type MonthlySprintScorecard, PAVILION_FEED_HASHTAGS, PAVILION_PRODUCT_GALLERY, POST_CANVAS, type PartialBlogDraft, type PickBlogPicturesInput, type PlanFillOpts, type PolishShortVideoStoryboardInput, type PolishShortVideoStoryboardResult, type PostImageResult, type ProductCapability, type ProductCapabilityBrand, type R2Config, type R2Object, type RefitDesk, type RefitResult, type RepairBlogInput, type RepairBlogResult, type RequiredCadenceSlot, type ResearchedHashtags, SAFE_ENVIRONMENT_SCENE, SCENE_VARIETY_HINT, SHORT_VIDEO_REPURPOSE_NETWORKS, SOCIAL_CADENCE_TIME_ZONE, type SiblingLink, type SiteImage, type SiteScene, type SlotAccountLike, type SocialAiConfig, type SocialCalendarSlot, type SocialGenerationInput, type SocialHashtagPlatform, type SocialHashtagPolicy, type SocialImageSource, SocialPostDraft, type SocialVideoCalendarSlot, type SocialVideoForm, SocialVisualSpec, type StoreImage, type StoredImage, type TopicIdea, type TopicScorable, type WriteBlogInput, type WriteBlogResult, type WritePostInput, type WritePostResult, addCaptionToImageUrl, addCaptionToSocialPost, applyChunkToProgress, applyClusterLinks, applyResearchedHashtags, assembleBlogCluster, bandTextColor, blogImageExcludeKey, brandCadencePlan, buildAiScenePrompt, buildDefaultBeatSheet, buildMonthlySprintScorecard, buildSocialWriterSystemPrompt, burnCaptionOnImage, cadenceChannelsEquivalent, cadenceChannelsWithHealthyAccounts, cadenceKindForFormat, cadenceSnapshotForBrand, cadenceWindowEnd, capabilitiesForBrand, capabilityBrandForWorkspace, capabilityTopic, captionAllowsStaffDeskPortal, captionHeadline, captionRatioFor, captionedAiMeta, channelCadencePlan, channelCadenceSnapshot, clientSiteProofForDomain, clientSiteProofForWorkspace, clientSiteProofPreferUrls, clusterBrief, clusterSiblingLinks, collectSiteImages, collectUsedBlogImageUrls, composePostImage, contrastRatio, countBlogInlineImages, countWaitingDrafts, detectHashtagPlatform, draftAiPost, dropBlockedHashtags, emptyMonthlySprintProgress, ensureBlogBodyPictures, ensureBlogInternalLinks, ensurePhraseInFirstSentence, ensurePhrasePlacement, ensureStoryboardBeats, expandLongFormVoiceover, featureHintsFromDraft, featureProofBrandForDomain, featureProofByGroup, featureProofForBrand, featureProofPreferUrls, feedChannelsForBrand, fieldlaneVariant, fillDraftSource, findCapabilityByTopic, fitHeadlineBand, freshBlogTopics, galleryCatalogFor, galleryCatalogSize, galleryGroupLabel, galleryGroups, galleryItemByUrl, gbpChannelsForBrand, generateBlogScene, generatePostImage, generationPromptSuffix, groupBlogThemes, hasAiPost, hashtagPolicyForPlatform, imagesInHtml, injectExactPhrase, isCalendarOrSprintSource, isClientSiteAssetUrl, isGalleryUrlAllowed, isLinkedInNarrativeNetwork, isMonthlySprintSource, isPageOrRouteLabel, isoWeekKey, limitDraftLinks, limitExactPhrase, listRequiredSlots, loadOfferUrls, lockedHashtagsForBrand, matchOfferUrl, monthlyCadenceGrid, needsGalleryConfirm, networkDisplayName, nextClientSiteProofImage, nextClusterPost, nextDistinctSource, nextFeatureProofImage, nextMonthlySprintChunk, nextPavilionGalleryImage, normalizeHashtag, normalizeWrittenBlog, normalizeWrittenPost, offerUrlKey, outlineBlogCluster, pageRouteCapabilityTitles, parseAiMeta, pavilionGalleryPreferUrls, pickAssetsForTopics, pickBlogPictures, pickBlogTopic, pickSiteImage, pickSocialTopics, pillarForDraft, planChannelForNetwork, planDraftReslots, planFillFromOpenSlots, planMonthlySprintChunks, planSocialCalendar, planSocialVideoCalendar, plannedClusterQueries, polishShortVideoStoryboard, portalRoutesForCaption, preferCapabilityOfferUrls, preferredAspectForNetwork, primaryShortVideoNetwork, r2CopyObject, r2DeleteObject, r2GetObject, r2ImageStore, r2KeyUnder, r2PresignedGetUrl, r2PutObject, redrawPostImage, refitAiMeta, refitSocialPostImage, repairBlogPost, replaceSocialPostImage, researchSocialHashtags, resolveBrandStyle, resolveLaneChannels, resolveSecondaryKeywords, runMonthlySocialSprintPlan, sceneHasBlankFacingScreen, sceneHasText, scenePrompt, sceneShape, scoreAssetForTopics, scrubFacingBlankScreens, selectBrollTopics, shortPackChannelsForBrand, shortVideoGroupId, shortVideoSeenKey, shouldPauseForWaitingDrafts, signV4, siteImageKey, sliceOpenSlotsForChunk, slotAccountHealthy, slotOccupancy, sprintSlotKey, staleDraftReason, stockVideoStills, storeNetworkForPlanChannel, synthesizeBeatSheetForLegacyStoryboard, titleWithPhraseAndBenefit, toAiStaffDraft, topicsForSocialCalendar, unsplashPoolPicks, videoCalendarSeenKey, videoFormForCadenceKind, waitingDraftLimitForSource, withBlogImages, withGalleryConfirmed, withImageFailure, withRedrawnImage, writeBlogPost, writeSocialPost };
+export { AI_META_MAX, type AddCaptionResult, type AiDraftInput, type AiDraftResult, type AiPostMeta, type AiStaffDraft, BLOG_INLINE_PICTURE_TARGET, BROLL_TOPICS, type BlogPicture, type BlogThemeGroup, type BlogTopic, type BrandKitInput, type BrandStyle, type BrandStyleFallback, type BrollTopic, type BrollTopicId, type BuildDefaultBeatSheetInput, type BurnCaptionResult, CALENDAR_DRAFT_SOURCE, CALENDAR_LONG_FORM_HOUR, CALENDAR_LONG_FORM_MINUTE, CALENDAR_SLOT_HOUR, CALENDAR_SLOT_MINUTE, CAPTION_DEFAULT_STYLE, CLIENT_PORTFOLIO_MIRROR_URLS, CLIENT_SITE_PROOF_IMAGES, CLIENT_SITE_PROOF_PATH, type CadenceOccupancy, type CadenceOccupancyRow, type CadencePostLike, type CaptionDesk, type ClientSiteProofImage, DEFAULT_CALENDAR_POSTS_PER_WEEK, DEFAULT_CALENDAR_WEEKDAYS, DEFAULT_CALENDAR_WEEKS, DEFAULT_IMAGE_MODELS, DEFAULT_VIDEO_LONG_FORM_PER_WEEK, DEFAULT_VIDEO_LONG_WEEKDAY, DEFAULT_VIDEO_SHORTS_PER_WEEK, DEFAULT_VIDEO_SHORT_WEEKDAYS, DRAFT_RESLOT_MAX_WEEKS, type DraftReslot, type DraftReslotPost, type ExpandLongFormVoiceoverInput, type ExpandLongFormVoiceoverResult, FEATURE_PROOF_GROUPS, FEATURE_PROOF_IMAGES, FEATURE_PROOF_PATH, FIELDLANE_RATIOS, FILL_SKIP_BACKOFF_MS, FILL_SKIP_CODES, FILL_SKIP_LEDGER_MAX, type FeatureProofGroup, type FeatureProofImage, type FieldlaneRatio, type FillSkipCode, type FillSkipEntry, type FillSlotLike, type GalleryGroup, type GalleryItem, LedgerEntry, type LockedVisualContext, MAX_CALENDAR_POSTS, MAX_WAITING_AI_DRAFTS, MONTHLY_SPRINT_BRANDS, MONTHLY_SPRINT_BRAND_STAGGER_MS, MONTHLY_SPRINT_CHUNK_BUDGET_MS, MONTHLY_SPRINT_CHUNK_SLOTS, MONTHLY_SPRINT_SOURCE, MONTHLY_SPRINT_WAITING_DRAFT_LIMIT, MediaUse, type MonthlyCadenceRow, type MonthlySprintBrand, type MonthlySprintChunkPlan, type MonthlySprintChunkResult, type MonthlySprintMediaKind, type MonthlySprintProgress, type MonthlySprintScorecard, PAVILION_FEED_HASHTAGS, PAVILION_PRODUCT_GALLERY, POST_CANVAS, type PartialBlogDraft, type PickBlogPicturesInput, type PlanFillOpts, type PolishShortVideoStoryboardInput, type PolishShortVideoStoryboardResult, type PostImageResult, type ProductCapability, type ProductCapabilityBrand, type R2Config, type R2Object, type RefitDesk, type RefitResult, type RepairBlogInput, type RepairBlogResult, type RequiredCadenceSlot, type ResearchedHashtags, SAFE_ENVIRONMENT_SCENE, SCENE_VARIETY_HINT, SHORT_VIDEO_REPURPOSE_NETWORKS, SOCIAL_CADENCE_TIME_ZONE, type SiblingLink, type SiteImage, type SiteScene, type SlotAccountLike, type SocialAiConfig, type SocialCalendarSlot, type SocialGenerationInput, type SocialHashtagPlatform, type SocialHashtagPolicy, type SocialImageSource, SocialPostDraft, type SocialVideoCalendarSlot, type SocialVideoForm, SocialVisualSpec, type StoreImage, type StoredImage, type TopicIdea, type TopicScorable, type WriteBlogInput, type WriteBlogResult, type WritePostInput, type WritePostResult, addCaptionToImageUrl, addCaptionToSocialPost, applyChunkToProgress, applyClusterLinks, applyResearchedHashtags, assembleBlogCluster, bandTextColor, blogImageExcludeKey, brandCadencePlan, buildAiScenePrompt, buildDefaultBeatSheet, buildMonthlySprintScorecard, buildSocialWriterSystemPrompt, burnCaptionOnImage, cadenceChannelsEquivalent, cadenceChannelsWithHealthyAccounts, cadenceKindForFormat, cadenceSnapshotForBrand, cadenceWindowEnd, capabilitiesForBrand, capabilityBrandForWorkspace, capabilityTopic, captionAllowsStaffDeskPortal, captionHeadline, captionRatioFor, captionedAiMeta, channelCadencePlan, channelCadenceSnapshot, clientSiteProofForDomain, clientSiteProofForWorkspace, clientSiteProofPreferUrls, clusterBrief, clusterSiblingLinks, collectSiteImages, collectUsedBlogImageUrls, composePostImage, contrastRatio, countBlogInlineImages, countWaitingDrafts, detectHashtagPlatform, draftAiPost, dropBlockedHashtags, emptyMonthlySprintProgress, ensureBlogBodyPictures, ensureBlogInternalLinks, ensurePhraseInFirstSentence, ensurePhrasePlacement, ensureStoryboardBeats, expandLongFormVoiceover, featureHintsFromDraft, featureProofBrandForDomain, featureProofByGroup, featureProofForBrand, featureProofPreferUrls, feedChannelsForBrand, fieldlaneVariant, fillDraftSource, fillRunShouldLog, fillSkipActive, fillSkipLedgerChanged, fillSkipReason, fillSkipState, fillSkipSummary, fillSlotKey, findCapabilityByTopic, fitHeadlineBand, freshBlogTopics, galleryCatalogFor, galleryCatalogSize, galleryGroupLabel, galleryGroups, galleryItemByUrl, gbpChannelsForBrand, generateBlogScene, generatePostImage, generationPromptSuffix, groupBlogThemes, hasAiPost, hashtagPolicyForPlatform, imagesInHtml, injectExactPhrase, isCalendarOrSprintSource, isClientSiteAssetUrl, isGalleryUrlAllowed, isLinkedInNarrativeNetwork, isMonthlySprintSource, isPageOrRouteLabel, isoWeekKey, limitDraftLinks, limitExactPhrase, listRequiredSlots, loadOfferUrls, lockedHashtagsForBrand, matchOfferUrl, monthlyCadenceGrid, needsGalleryConfirm, networkDisplayName, nextClientSiteProofImage, nextClusterPost, nextDistinctSource, nextFeatureProofImage, nextFillSkipLedger, nextMonthlySprintChunk, nextPavilionGalleryImage, normalizeHashtag, normalizeWrittenBlog, normalizeWrittenPost, offerUrlKey, outlineBlogCluster, pageRouteCapabilityTitles, parseAiMeta, parseFillSkipLedger, parseFillSlotKey, partitionFillSlots, pavilionGalleryPreferUrls, pickAssetsForTopics, pickBlogPictures, pickBlogTopic, pickSiteImage, pickSocialTopics, pillarForDraft, planChannelForNetwork, planDraftReslots, planFillFromOpenSlots, planMonthlySprintChunks, planSocialCalendar, planSocialVideoCalendar, plannedClusterQueries, polishShortVideoStoryboard, portalRoutesForCaption, preferCapabilityOfferUrls, preferredAspectForNetwork, primaryShortVideoNetwork, r2CopyObject, r2DeleteObject, r2GetObject, r2ImageStore, r2KeyUnder, r2PresignedGetUrl, r2PutObject, redrawPostImage, refitAiMeta, refitSocialPostImage, repairBlogPost, replaceSocialPostImage, researchSocialHashtags, resolveBrandStyle, resolveLaneChannels, resolveSecondaryKeywords, runMonthlySocialSprintPlan, sceneHasBlankFacingScreen, sceneHasText, scenePrompt, sceneShape, scoreAssetForTopics, scrubFacingBlankScreens, selectBrollTopics, shortPackChannelsForBrand, shortVideoGroupId, shortVideoSeenKey, shouldPauseForWaitingDrafts, signV4, siteImageKey, sliceOpenSlotsForChunk, slotAccountHealthy, slotOccupancy, sprintSlotKey, staleDraftReason, stockVideoStills, storeNetworkForPlanChannel, synthesizeBeatSheetForLegacyStoryboard, titleWithPhraseAndBenefit, toAiStaffDraft, topicsForSocialCalendar, unsplashPoolPicks, videoCalendarSeenKey, videoFormForCadenceKind, waitingDraftLimitForSource, withBlogImages, withFillSkipRows, withGalleryConfirmed, withImageFailure, withRedrawnImage, writeBlogPost, writeSocialPost };

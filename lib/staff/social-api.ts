@@ -5,7 +5,7 @@
  * Nothing here publishes: the hskrg.com cron sends approved posts when they are due.
  */
 import { NextResponse, type NextRequest } from 'next/server'
-import { ROB_REFERRAL_CHANNELS, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem } from '@hskrg/rcg'
+import { ROB_REFERRAL_CHANNELS, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
 import type { R2Config } from '@hskrg/social/ai'
 import type { SocialAccountsData } from '@hskrg/social-staff'
 import { staffApiGate } from './access'
@@ -13,8 +13,8 @@ import { connectingSoonMessage } from './connecting'
 import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } from './data/media-store'
 import type { Query } from './data/query'
 import { rcgBufferMap } from './data/buffer'
-import { accountRows, getRobPost, loadSocial } from './data/social'
-import { SocialActionError, approvePost, cancelPost, fillDrafts, writeDraft, type WriteInput } from './data/social-actions'
+import { accountRows, getRobPost, loadSocial, rcgHasTitleColumn } from './data/social'
+import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPreflight, writeDraft, type WriteInput } from './data/social-actions'
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -63,6 +63,19 @@ export async function accountsData(q: Query): Promise<SocialAccountsData> {
   }
 }
 
+/**
+ * PLAT-654: a YouTube row as the Write form's title box and body. With the title field, the body is
+ * the whole caption. Before it, the first caption line is split off only when it really is the title
+ * line (robYoutubeTitle); a one-paragraph caption is all body and is never dropped on save.
+ */
+export function rcgYoutubeEditFields(post: { caption: string; title?: string }, titleField: boolean): { title: string; body: string } {
+  if (titleField) return { title: robYoutubeTitle(post), body: post.caption }
+  const lineTitle = robYoutubeTitle({ caption: post.caption })
+  const [first, ...rest] = post.caption.split('\n')
+  const isTitleLine = Boolean(lineTitle) && first.replace(/\s+/g, ' ').trim() === lineTitle
+  return { title: lineTitle, body: isTitleLine ? rest.join('\n') : post.caption }
+}
+
 /** ISO time to the ET date and time fields the schedule check takes. */
 function etFields(iso: string | null | undefined): { date: string; time: string } {
   if (!iso) return { date: '', time: '' }
@@ -80,7 +93,9 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
     if (id) {
       const post = await getRobPost(g.q, id)
       if (!post) return NextResponse.json({ error: 'That post is not in the RCG queue.' }, { status: 404, headers: NO_STORE })
-      return NextResponse.json({ post, ...etFields(post.scheduledAt) }, { headers: NO_STORE })
+      // PLAT-654: the Write form's YouTube title box and body, split here so a body is never lost.
+      const youtube = post.network === 'youtube' ? rcgYoutubeEditFields(post, await rcgHasTitleColumn(g.q)) : null
+      return NextResponse.json({ post, ...etFields(post.scheduledAt), ...(youtube ? { youtube } : {}) }, { headers: NO_STORE })
     }
     return NextResponse.json(await loadSocial(g.q), { headers: NO_STORE })
   } catch (err) {
@@ -105,14 +120,16 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
         if (!post) return NextResponse.json({ error: 'That post is not in the RCG queue.' }, { status: 404, headers: NO_STORE })
         const lines = String(body.caption ?? post.caption)
         const youtube = post.network === 'youtube'
-        const [first, ...rest] = lines.split('\n')
+        const yt = youtube ? rcgYoutubeEditFields({ ...post, caption: lines }, await rcgHasTitleColumn(g.q)) : null
+        const ytTitle = String(body.title || yt?.title || '')
+        const ytBody = yt?.body ?? lines
         const r = await writeDraft(
           g.q,
           g.email,
           {
             postId: post.id,
             format: post.format,
-            ...(youtube ? { title: String(body.title || first || ''), caption: rest.join('\n') } : { caption: lines }),
+            ...(youtube ? { title: ytTitle, caption: ytBody } : { caption: lines }),
             // The disclosure is added when missing (never twice), same as Write.
             keepCaption: false,
             ...etFields(body.scheduledAt || post.scheduledAt),
@@ -134,6 +151,9 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
           },
           { headers: NO_STORE },
         )
+      case 'preflight':
+        // PLAT-650: Run preflight again (code-only fixes saved on the held draft).
+        return NextResponse.json({ ok: true, ...(await runPostPreflight(g.q, g.email, String(body.id || ''))) }, { headers: NO_STORE })
       case 'cancel':
         await cancelPost(g.q, g.email, String(body.id || ''), String(body.note || ''))
         return NextResponse.json({ ok: true }, { headers: NO_STORE })

@@ -5,7 +5,7 @@
  * Publishing stays with the platform cron; nothing here sends a post anywhere.
  */
 import { randomUUID } from 'node:crypto'
-import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFillWindowRows, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
+import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFillWindowRows, robFormatsFor, robYoutubeTitle, type RobSocialPostRow } from '@hskrg/rcg'
 import { storedLiveLink } from '@hskrg/social'
 import { rcgPreflight } from './preflight'
 import type { StaffCadenceSnapshot, StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
@@ -30,6 +30,8 @@ export function mapRow(r: Row): RobSocialPostRow {
     network: str(r.network) as RobSocialPostRow['network'],
     format: str(r.format) as RobSocialPostRow['format'],
     caption: str(r.caption),
+    // PLAT-654: the separate YouTube title ('' on older rows and until the column is in the view).
+    title: str(r.title),
     linkUrl: str(r.link_url),
     mediaUrls: Array.isArray(r.media_urls) ? (r.media_urls as unknown[]).map(str).filter(Boolean) : [],
     scheduledAt: iso(r.scheduled_at) || '',
@@ -56,7 +58,7 @@ export function mapRow(r: Row): RobSocialPostRow {
   }
 }
 
-/** The shared desk's post shape. YouTube's title is the first caption line (PLAT-563 / PLAT-581). */
+/** The shared desk's post shape. YouTube's title is its own field (PLAT-654; older rows: a short first caption line). */
 export function toStaffPost(p: RobSocialPostRow): StaffPost {
   const video = p.mediaUrls.find((u) => VIDEO.test(u))
   return {
@@ -64,7 +66,7 @@ export function toStaffPost(p: RobSocialPostRow): StaffPost {
     channel: p.network,
     format: p.format,
     caption: p.caption,
-    ...(p.network === 'youtube' ? { title: p.caption.split('\n')[0]?.trim() || '' } : {}),
+    ...(p.network === 'youtube' ? { title: robYoutubeTitle(p) } : {}),
     linkUrl: p.linkUrl || undefined,
     imageUrls: p.mediaUrls.filter((u) => !VIDEO.test(u)),
     videoUrl: video,
@@ -203,11 +205,51 @@ export async function cancelRobPost(q: Query, id: string): Promise<boolean> {
   return r.rows.length > 0
 }
 
-export async function recordPostEvent(q: Query, postId: string, action: string, actor: string, note = ''): Promise<void> {
-  await q(
-    `insert into rcg.social_post_events (id, post_id, owner_scope, action, actor, note) values ($1, $2, $3, $4, $5, $6)`,
-    [`spe_${randomUUID()}`, postId, WS, action, actor, note.slice(0, 500)],
-  ).catch(() => undefined)
+/**
+ * A post event. PLAT-654: `meta` (the before and after of a preflight fix) goes to meta_json, so a
+ * code fix can always be put back; without that column the event is still written without it.
+ */
+export async function recordPostEvent(q: Query, postId: string, action: string, actor: string, note = '', meta?: Record<string, unknown>): Promise<void> {
+  const args = [`spe_${randomUUID()}`, postId, WS, action, actor, note.slice(0, 500)]
+  if (meta) {
+    const ok = await q(
+      `insert into rcg.social_post_events (id, post_id, owner_scope, action, actor, note, meta_json) values ($1, $2, $3, $4, $5, $6, $7)`,
+      [...args, JSON.stringify(meta)],
+    ).then(() => true, () => false)
+    if (ok) return
+  }
+  await q(`insert into rcg.social_post_events (id, post_id, owner_scope, action, actor, note) values ($1, $2, $3, $4, $5, $6)`, args).catch(() => undefined)
+}
+
+let titleColumn: { at: number; has: boolean } | null = null
+
+/**
+ * PLAT-654: true once rcg.social_posts shows the title column (db/plat-654-social-post-title.sql).
+ * Until then Write keeps the title as the first caption line and preflight never saves a title.
+ * A yes is kept for the process; a no is checked again after a minute.
+ */
+export async function rcgHasTitleColumn(q: Query): Promise<boolean> {
+  if (titleColumn && (titleColumn.has || Date.now() - titleColumn.at < 60_000)) return titleColumn.has
+  const r = await q(
+    `select 1 from information_schema.columns where table_schema = 'rcg' and table_name = 'social_posts' and column_name = 'title'`,
+  ).catch(() => ({ rows: [] as Row[] }))
+  titleColumn = { at: Date.now(), has: r.rows.length > 0 }
+  return titleColumn.has
+}
+
+/** Test hook: forget the cached column check. */
+export function resetRcgTitleColumnCache(): void {
+  titleColumn = null
+}
+
+/** PLAT-654: save the YouTube title field on a row that can still be edited (needs the column). */
+export async function setRobTitle(q: Query, id: string, title: string): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set title = $2, updated_at = now()
+     where id = $1 and (status in ('held', 'scheduled') or (status = 'failed' and published_at is null)) returning id`,
+    [id, title.replace(/\s+/g, ' ').trim()],
+  )
+  return r.rows.length > 0
 }
 
 /** The shared Social desk's load(): posts, channels and the desk notice. */

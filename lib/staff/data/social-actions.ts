@@ -3,7 +3,9 @@
  * (platform /api/staff/social-schedule, Rob workspace: create-draft, edit-draft, approve, cancel,
  * fill) with the same rules, on the rcg_staff role. PLAT-601's channel-format rules come from
  * @hskrg/rcg robFormatProblem. PLAT-581: the link can be a referral asset, robertcgregory.com or
- * none, and the YouTube title is its own field (stored as the first caption line, 70 max).
+ * none, and the YouTube title is its own field (70 max). PLAT-654: it is stored in the title field
+ * (staff_social_posts.title through rcg.social_posts); until that column exists it is stored as the
+ * first caption line, as before.
  *
  * Nothing here publishes. Approve schedules LinkedIn, YouTube, Facebook and Instagram for the
  * platform cron's native publisher. TikTok goes to Buffer, whose key RCG Staff does not hold, so
@@ -42,6 +44,7 @@ import {
   robNativePost,
   robPostSource,
   robReferralsDeskInput,
+  robYoutubeTitle,
   robSourceCopyProblems,
   withPhotoCredit,
   type RobContentSource,
@@ -51,9 +54,9 @@ import {
   type RobReferralFormat,
   type RobSocialPostRow,
 } from '@hskrg/rcg'
-import { prePublishCheck, youtubeCaptionTitleProblem } from '@hskrg/social'
+import { prePublishCheck, youtubeCaptionTitleProblem, youtubeTitleBlocked } from '@hskrg/social'
 import { recordRcgDeskEvent } from './desk-log'
-import { rcgPreflight, rcgPreflightRefusal } from './preflight'
+import { rcgPreflight, rcgPreflightRefusal, type RcgPreflightFix } from './preflight'
 import type { Query } from './query'
 import {
   approveRobPost,
@@ -62,7 +65,9 @@ import {
   getRobPost,
   insertRobDraft,
   listRobPosts,
+  rcgHasTitleColumn,
   recordPostEvent,
+  setRobTitle,
   updateRobDraft,
 } from './social'
 
@@ -91,7 +96,7 @@ export type WriteInput = {
   /** A referral asset id, 'site' (robertcgregory.com), 'none', or empty to keep the current link on edit. */
   link?: string
   roleId?: string
-  /** YouTube only: the title, saved as the first caption line. */
+  /** YouTube only: the title (the title field; the first caption line before that column exists). */
   title?: string
   caption?: string
   keepCaption?: boolean
@@ -149,11 +154,17 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
   const source: RobContentSource = asset ? (isRobUgcAsset(asset) ? 'ugc' : 'referral') : existing ? robPostSource(existing) : 'referral'
 
   let text = String(input.caption || '')
+  // PLAT-654: the title is its own field once the column exists; the caption is then the body only.
+  const titleField = network === 'youtube' && (await rcgHasTitleColumn(q))
+  let youtubeTitle = ''
   if (network === 'youtube') {
-    const title = String(input.title ?? '').trim()
-    if (!title) fail('Add the YouTube title.')
-    if (title.length > RCG_YOUTUBE_TITLE_MAX) fail(`The YouTube title is ${title.length} characters. Keep it to ${RCG_YOUTUBE_TITLE_MAX}.`)
-    text = composeYoutubeCaption(title, text)
+    youtubeTitle = String(input.title ?? '').replace(/\s+/g, ' ').trim()
+    if (!youtubeTitle) fail('Add the YouTube title.')
+    if (youtubeTitle.length > RCG_YOUTUBE_TITLE_MAX) fail(`The YouTube title is ${youtubeTitle.length} characters. Keep it to ${RCG_YOUTUBE_TITLE_MAX}.`)
+    if (titleField) {
+      const blocked = youtubeTitleBlocked(youtubeTitle)
+      if (blocked) fail(`${blocked} Change the YouTube title.`)
+    } else text = composeYoutubeCaption(youtubeTitle, text)
   }
   const credit = readImageCredit(input.credit)
   const caption = withPhotoCredit(
@@ -170,7 +181,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
         : existing!.linkUrl
   const problems = robSourceCopyProblems(caption, { source, linkUrl: nextLink })
   if (problems.length) fail(problems[0])
-  if (network === 'youtube') {
+  if (network === 'youtube' && !titleField) {
     const titleProblem = youtubeCaptionTitleProblem(caption)
     if (titleProblem) fail(titleProblem)
   }
@@ -204,6 +215,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
       ...(credit ? { imageCredit: JSON.stringify(credit) } : input.credit === null ? { imageCredit: '' } : {}),
     })
     if (!saved) fail('That post changed while you were editing it. Reload and check it.', 409)
+    if (titleField) await setRobTitle(q, existing.id, youtubeTitle)
     await recordRcgDeskEvent(
       q,
       robReferralsDeskInput('drafted', { id: existing.id, network, scheduledAt }, { actor, request: `Edited ${network} ${format} draft for ${scheduledAt} (back to draft)` }),
@@ -235,6 +247,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
     }),
   )
   if (!row) fail('The draft was not written. Reload and try again.', 409)
+  if (titleField) await setRobTitle(q, row!.id, youtubeTitle)
   return { id: row!.id, ...(capWarning ? { warning: capWarning } : {}) }
 }
 
@@ -253,12 +266,18 @@ export async function approvePost(
     fail('TikTok goes out through Buffer. Approve TikTok on the hskrg.com Referrals desk until the Buffer handoff moves to RCG Staff.')
   }
   if (!note.trim()) fail('Add a review note before approving.')
+  // PLAT-650: the preflight code steps (title cut at a word boundary, LinkedIn Short to a feed post,
+  // next open day) run first. A post they changed is not approved in the same click: Rob checks it.
+  if (isRobNativeNetwork(p.network)) {
+    const fixed = await repairRobDraft(q, actor, p)
+    if (fixed.fix) fail(`Preflight fixed this post in code: ${fixed.changes.join('; ')}. Check it, then Approve again.`, 409)
+  }
   const problems = robSourceCopyProblems(p.caption, { source: robPostSource(p), linkUrl: p.linkUrl })
   if (problems.length) fail(problems[0])
   const formatProblem = robFormatProblem(p.network, p.format)
   if (formatProblem) fail(`Held: ${formatProblem}`)
   if (p.network === 'youtube') {
-    const titleProblem = youtubeCaptionTitleProblem(p.caption)
+    const titleProblem = rcgYoutubeTitleProblem(p)
     if (titleProblem) fail(`Held: ${titleProblem}`)
   }
   if (isRobNativeNetwork(p.network)) {
@@ -289,6 +308,68 @@ export async function approvePost(
   await recordPostEvent(q, p.id, 'approved', actor, note)
   const capWarning = robCapWarning(robCapState({ network: p.network, format: p.format, at: p.scheduledAt, posts: await listRobPosts(q), excludeId: p.id }))
   return capWarning ? { warning: capWarning } : {}
+}
+
+/** PLAT-654: the YouTube title problem for Approve (the title field, or a short first caption line on older rows). */
+export function rcgYoutubeTitleProblem(p: RobSocialPostRow): string | null {
+  const title = robYoutubeTitle(p)
+  if (!title) return 'YouTube needs a title. Set it in the YouTube title box (Run preflight again suggests one from the first sentence).'
+  if (title.length > RCG_YOUTUBE_TITLE_MAX) return `YouTube title is over ${RCG_YOUTUBE_TITLE_MAX} characters (${title.length}). Shorten the YouTube title.`
+  const blocked = youtubeTitleBlocked(title)
+  return blocked ? `${blocked} Change the YouTube title.` : null
+}
+
+/** What a preflight code repair changed on the row, in plain words. */
+export function describeRcgFix(before: RobSocialPostRow, fix: RcgPreflightFix): string[] {
+  const out: string[] = []
+  if (fix.format !== before.format) out.push(`format ${before.format} to ${fix.format}`)
+  if (fix.title !== String(before.title || '')) out.push(`YouTube title set to "${fix.title}" (${fix.title.length} characters; caption unchanged)`)
+  if (fix.caption !== before.caption) out.push('caption repaired')
+  if (Date.parse(fix.scheduledAt) !== Date.parse(before.scheduledAt)) out.push(`moved to ${fix.scheduledAt.slice(0, 10)}, the next open day on ${before.network}`)
+  return out
+}
+
+/**
+ * PLAT-650: run preflight on a held native draft with the code-only ladder steps and save the fix
+ * on the row (only while it is still the same held draft). RCG has no generator, so the steps that
+ * need one are skipped and recorded as a missing generator option. Logged as a post event.
+ */
+export async function repairRobDraft(
+  q: Query,
+  actor: string,
+  p: RobSocialPostRow,
+): Promise<{ record: Awaited<ReturnType<typeof rcgPreflight>>; fix: RcgPreflightFix | null; changes: string[] }> {
+  const { setRobPreflightFix } = await import('./preflight-hooks')
+  const withTitle = p.network === 'youtube' && (await rcgHasTitleColumn(q))
+  let saved: RcgPreflightFix | null = null
+  const record = await rcgPreflight(p, await listRobPosts(q), {
+    saveFix: async (fix, before) => {
+      const ok = await setRobPreflightFix(q, before.id, fix, { ...before, title: String(before.title || '') }, { withTitle })
+      if (ok) saved = fix
+      return ok
+    },
+  })
+  const fix = saved as RcgPreflightFix | null
+  const changes = fix ? describeRcgFix(p, fix) : []
+  // PLAT-654: the event keeps the before and after, so any code fix can be put back exactly.
+  if (fix) {
+    await recordPostEvent(q, p.id, 'preflight_fix', actor, changes.join('; '), {
+      before: { caption: p.caption, title: String(p.title || ''), format: p.format, scheduledAt: p.scheduledAt },
+      after: fix,
+    })
+  }
+  return { record, fix, changes }
+}
+
+/** PLAT-650: Run preflight again on one post (the desk's button). Never approves or publishes. */
+export async function runPostPreflight(q: Query, actor: string, id: string): Promise<{ status: string; changes: string[] }> {
+  const post = await getRobPost(q, id)
+  if (!post) fail('That post is not in the RCG queue.', 404)
+  const p = post as RobSocialPostRow
+  if (p.status !== 'held') fail('Only a draft runs preflight here. Approved posts were checked at Approve.')
+  if (!isRobNativeNetwork(p.network)) fail('TikTok goes out through Buffer; its preflight runs on the hskrg.com Referrals desk.')
+  const r = await repairRobDraft(q, actor, p)
+  return { status: r.record.status, changes: r.changes }
 }
 
 export async function cancelPost(q: Query, actor: string, id: string, note = ''): Promise<void> {
@@ -366,7 +447,12 @@ export async function fillDrafts(
       holdReason: d.holdReason,
       sourceRef: d.sourceRef,
     })
-    if (row) written++
+    if (row) {
+      written++
+      // PLAT-650: the preflight code steps run on each new draft (no generator; nothing is approved).
+      const saved = isRobNativeNetwork(d.network) ? await getRobPost(q, row.id) : null
+      if (saved) await repairRobDraft(q, actor, saved).catch(() => undefined)
+    }
   }
   for (const input of robFillDeskInputs({ actor, mode: mode!, networks, drafted: drafts, skipped })) await recordRcgDeskEvent(q, input)
   const warnings = [...new Set(drafts.map((d) => d.capWarning).filter(Boolean))]

@@ -105,6 +105,7 @@ import {
   checkSocialAllowlist,
   claimBufferSend,
   classifyBufferRemote,
+  codeFixKeepsBodyCheck,
   codeForStatus,
   connectionDirectoryRow,
   connectionExpiry,
@@ -134,6 +135,7 @@ import {
   fleetBrandKeyOf,
   fleetSetupNotifications,
   formatEt,
+  formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -209,10 +211,12 @@ import {
   sharedVideoCheck,
   socialAccountHealthMigrationSql,
   socialAlertKey,
+  socialCodeFixBodyProblem,
   socialConnectionFailing,
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
@@ -244,8 +248,9 @@ import {
   youtubeCaptionTitleProblem,
   youtubeThumbnailForUpload,
   youtubeTitleCheck,
-  youtubeTitleCount
-} from "./chunk-TY5HRTGC.js";
+  youtubeTitleCount,
+  youtubeTitleFromCaption
+} from "./chunk-UQX6E3SY.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -442,7 +447,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-SIIKNLRY.js";
+} from "./chunk-KXLKL3OT.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -4893,6 +4898,7 @@ export {
   claimBufferSend,
   classifyBufferRemote,
   clearReconnectReminders,
+  codeFixKeepsBodyCheck,
   codeForStatus,
   coerceNetworksForWorkspace,
   composeYoutubeDescription,
@@ -4963,6 +4969,7 @@ export {
   fleetSetupNotifications,
   formatDateEt,
   formatEt,
+  formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -5225,10 +5232,12 @@ export {
   socialAccountHealthMigrationSql,
   socialAlertKey,
   socialChannelOf,
+  socialCodeFixBodyProblem,
   socialConnectionFailing,
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
@@ -5330,5 +5339,6 @@ export {
   youtubeTitleBlocked,
   youtubeTitleCheck,
   youtubeTitleCount,
+  youtubeTitleFromCaption,
   youtubeVoiceoverFromMeta
 };

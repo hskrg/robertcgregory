@@ -821,6 +821,9 @@ __export(ai_exports, {
   FEATURE_PROOF_PATH: () => FEATURE_PROOF_PATH,
   FEED_WEIGHTS: () => FEED_WEIGHTS,
   FIELDLANE_RATIOS: () => FIELDLANE_RATIOS,
+  FILL_SKIP_BACKOFF_MS: () => FILL_SKIP_BACKOFF_MS,
+  FILL_SKIP_CODES: () => FILL_SKIP_CODES,
+  FILL_SKIP_LEDGER_MAX: () => FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS: () => IMAGE_WINDOW_DAYS,
   LINKEDIN_WEIGHTS: () => LINKEDIN_WEIGHTS,
   MAX_CALENDAR_POSTS: () => MAX_CALENDAR_POSTS,
@@ -909,6 +912,13 @@ __export(ai_exports, {
   feedChannelsForBrand: () => feedChannelsForBrand,
   fieldlaneVariant: () => fieldlaneVariant,
   fillDraftSource: () => fillDraftSource,
+  fillRunShouldLog: () => fillRunShouldLog,
+  fillSkipActive: () => fillSkipActive,
+  fillSkipLedgerChanged: () => fillSkipLedgerChanged,
+  fillSkipReason: () => fillSkipReason,
+  fillSkipState: () => fillSkipState,
+  fillSkipSummary: () => fillSkipSummary,
+  fillSlotKey: () => fillSlotKey,
   findCapabilityByTopic: () => findCapabilityByTopic,
   fitHeadlineBand: () => fitHeadlineBand,
   freshBlogTopics: () => freshBlogTopics,
@@ -950,6 +960,7 @@ __export(ai_exports, {
   nextClusterPost: () => nextClusterPost,
   nextDistinctSource: () => nextDistinctSource,
   nextFeatureProofImage: () => nextFeatureProofImage,
+  nextFillSkipLedger: () => nextFillSkipLedger,
   nextMonthlySprintChunk: () => nextMonthlySprintChunk,
   nextPavilionGalleryImage: () => nextPavilionGalleryImage,
   normalizeHashtag: () => normalizeHashtag2,
@@ -959,6 +970,9 @@ __export(ai_exports, {
   outlineBlogCluster: () => outlineBlogCluster,
   pageRouteCapabilityTitles: () => pageRouteCapabilityTitles,
   parseAiMeta: () => parseAiMeta,
+  parseFillSkipLedger: () => parseFillSkipLedger,
+  parseFillSlotKey: () => parseFillSlotKey,
+  partitionFillSlots: () => partitionFillSlots,
   pavilionGalleryPreferUrls: () => pavilionGalleryPreferUrls,
   pickAssetsForTopics: () => pickAssetsForTopics,
   pickBlogPictures: () => pickBlogPictures,
@@ -1029,6 +1043,7 @@ __export(ai_exports, {
   waitingDraftLimitForSource: () => waitingDraftLimitForSource,
   weightsForShare: () => weightsForShare,
   withBlogImages: () => withBlogImages,
+  withFillSkipRows: () => withFillSkipRows,
   withGalleryConfirmed: () => withGalleryConfirmed,
   withImageFailure: () => withImageFailure,
   withRedrawnImage: () => withRedrawnImage,
@@ -8059,6 +8074,173 @@ function runMonthlySocialSprintPlan(opts) {
   };
 }
 
+// src/ai/fill-backoff.ts
+var FILL_SKIP_BACKOFF_MS = 24 * 60 * 60 * 1e3;
+var FILL_SKIP_LEDGER_MAX = 30;
+var FILL_SKIP_CODES = [
+  "no_video_maker",
+  "no_account",
+  "day_held",
+  "no_topic",
+  "duplicate",
+  "draft_failed"
+];
+function fillSlotKey(slot) {
+  let day = slot.dayKey || "";
+  if (!day && slot.scheduledAt) {
+    const d2 = slot.scheduledAt instanceof Date ? slot.scheduledAt : new Date(slot.scheduledAt);
+    if (!Number.isNaN(d2.getTime())) day = dayKeyInTimeZone(d2, SOCIAL_CADENCE_TIME_ZONE);
+  }
+  return `${day}|${[...slot.channels].map(String).join("+")}|${slot.kind || "feed"}`;
+}
+function stableJson(value) {
+  if (value === void 0) return "null";
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  const obj = value;
+  return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${stableJson(obj[k])}`).join(",")}}`;
+}
+function fillSkipState(...parts) {
+  const text = stableJson(parts);
+  let h2 = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h2 ^= text.charCodeAt(i);
+    h2 = Math.imul(h2, 16777619) >>> 0;
+  }
+  return h2.toString(36);
+}
+function parseFillSkipLedger(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") continue;
+    const r = row;
+    const k = typeof r.k === "string" ? r.k : "";
+    const c = r.c;
+    const s = typeof r.s === "string" ? r.s : "";
+    const a = typeof r.a === "number" && Number.isFinite(r.a) ? r.a : NaN;
+    if (!k || !FILL_SKIP_CODES.includes(c) || !Number.isFinite(a)) continue;
+    out.push(__spreadValues({ k, c, s, a }, typeof r.d === "string" && r.d ? { d: r.d.slice(0, 80) } : {}));
+  }
+  return out;
+}
+function nowMs(now) {
+  if (typeof now === "number") return now;
+  return (now != null ? now : /* @__PURE__ */ new Date()).getTime();
+}
+function fillSkipActive(entry, opts) {
+  const age = nowMs(opts.now) - entry.a;
+  return entry.s === opts.state && age >= 0 && age < FILL_SKIP_BACKOFF_MS;
+}
+function partitionFillSlots(slots, ledger, opts) {
+  const byKey = new Map(ledger.map((e) => [e.k, e]));
+  const fresh = [];
+  const waiting = [];
+  for (const slot of slots) {
+    const entry = byKey.get(opts.keyOf(slot));
+    if (entry && fillSkipActive(entry, { now: opts.now, state: opts.stateOf(slot) })) waiting.push({ slot, entry });
+    else fresh.push(slot);
+  }
+  return { fresh, waiting };
+}
+function nextFillSkipLedger(prev, opts) {
+  const now = nowMs(opts.now);
+  const today = dayKeyInTimeZone(new Date(now), SOCIAL_CADENCE_TIME_ZONE);
+  const touched = /* @__PURE__ */ new Set([...opts.attempted, ...opts.skips.map((s) => s.k)]);
+  const out = /* @__PURE__ */ new Map();
+  for (const e of prev) {
+    if (touched.has(e.k)) continue;
+    if (now - e.a >= FILL_SKIP_BACKOFF_MS || now < e.a) continue;
+    if (opts.openKeys && !opts.openKeys.has(e.k)) continue;
+    out.set(e.k, e);
+  }
+  for (const s of opts.skips) out.set(s.k, s);
+  return [...out.values()].filter((e) => (e.k.split("|")[0] || "") >= today).sort((a, b) => a.k.localeCompare(b.k)).slice(0, FILL_SKIP_LEDGER_MAX);
+}
+function fillSkipLedgerChanged(prev, next) {
+  const sig = (list) => list.map((e) => `${e.k}#${e.c}#${e.s}`).sort().join(",");
+  return sig(prev) !== sig(next);
+}
+var CHANNEL_LABEL = {
+  facebook: "Facebook",
+  meta: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  google_business: "Google Business",
+  youtube: "YouTube",
+  tiktok: "TikTok"
+};
+function kindLabel2(kind) {
+  return kind === "video" ? "long video" : kind === "short" ? "short" : "post";
+}
+function dayLabel(dayKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!m) return dayKey || "no day";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12))).replace(",", "");
+}
+function parseFillSlotKey(key) {
+  const [dayKey = "", channels = "", kind = "feed"] = key.split("|");
+  return { dayKey, channels: channels.split("+").filter(Boolean), kind };
+}
+var REASON = {
+  no_video_maker: (c, k) => `Fill has no ${kindLabel2(k)} maker for ${c}. Post it by hand, or turn this lane off.`,
+  no_account: (c) => `${c} has no connected, healthy account. Connect it and Fill tries again.`,
+  day_held: (c) => `another ${c} post holds the day. Move or remove it and Fill tries again.`,
+  no_topic: () => "the brand kit gave no topic. Add audience pains, social angles or ad hooks.",
+  duplicate: () => "the topic is already drafted that week.",
+  draft_failed: () => "the writer refused the draft."
+};
+function fillSkipReason(entry) {
+  const { dayKey, channels, kind } = parseFillSlotKey(entry.k);
+  const channel = channels.map((c) => CHANNEL_LABEL[c] || c).join(" + ") || "This channel";
+  const why = REASON[entry.c](channel, kind);
+  const detail = entry.c === "draft_failed" && entry.d ? ` (${entry.d})` : "";
+  return `${channel} ${kindLabel2(kind)} ${dayLabel(dayKey)}: ${why}${detail}`;
+}
+function fillSkipSummary(ledger, opts) {
+  var _a, _b;
+  const groups = /* @__PURE__ */ new Map();
+  for (const e of ledger) {
+    const { dayKey, channels, kind } = parseFillSlotKey(e.k);
+    const channel = channels.map((c) => CHANNEL_LABEL[c] || c).join(" + ") || "This channel";
+    const key = `${channel}|${kind}|${e.c}`;
+    const g = (_a = groups.get(key)) != null ? _a : { channel, kind, code: e.c, days: [], detail: e.d };
+    g.days.push(dayKey);
+    groups.set(key, g);
+  }
+  const lines = [...groups.values()].map((g) => {
+    const days = [...new Set(g.days)].sort().map(dayLabel);
+    const shown = days.length > 3 ? `${days.slice(0, 3).join(", ")} +${days.length - 3}` : days.join(", ");
+    const detail = g.code === "draft_failed" && g.detail ? ` (${g.detail})` : "";
+    return `${g.channel} ${kindLabel2(g.kind)} (${shown}): ${REASON[g.code](g.channel, g.kind)}${detail}`;
+  });
+  const max = Math.max(1, (_b = opts == null ? void 0 : opts.max) != null ? _b : 6);
+  return lines.length > max ? [...lines.slice(0, max), `${lines.length - max} more.`] : lines;
+}
+function entriesForRow(ledger, channel, kind) {
+  return ledger.filter((e) => {
+    const p = parseFillSlotKey(e.k);
+    return p.kind === kind && p.channels.includes(channel);
+  });
+}
+function withFillSkipRows(rows, ledger) {
+  return rows.map((r) => {
+    const hits = entriesForRow(ledger, r.channel, r.kind);
+    if (!hits.length) return __spreadValues({}, r);
+    const note = fillSkipSummary(hits, { max: 1 })[0] || "";
+    return __spreadProps(__spreadValues({}, r), { fillSkipped: hits.length, fillSkipNote: note });
+  });
+}
+function fillRunShouldLog(opts) {
+  if (opts.drafted > 0) return true;
+  if (opts.nextLedger) return fillSkipLedgerChanged(opts.prevLedger, opts.nextLedger);
+  const prevAt = typeof opts.prevAt === "number" ? opts.prevAt : opts.prevAt ? Date.parse(opts.prevAt) : NaN;
+  if (!Number.isFinite(prevAt)) return true;
+  if (nowMs(opts.now) - prevAt >= FILL_SKIP_BACKOFF_MS) return true;
+  return (opts.note || "") !== (opts.prevNote || "");
+}
+
 // src/ai/draft.ts
 init_pavilion_marketing_ban();
 
@@ -8931,6 +9113,9 @@ function needsGalleryConfirm(meta, opts) {
   FEATURE_PROOF_PATH,
   FEED_WEIGHTS,
   FIELDLANE_RATIOS,
+  FILL_SKIP_BACKOFF_MS,
+  FILL_SKIP_CODES,
+  FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS,
   LINKEDIN_WEIGHTS,
   MAX_CALENDAR_POSTS,
@@ -9019,6 +9204,13 @@ function needsGalleryConfirm(meta, opts) {
   feedChannelsForBrand,
   fieldlaneVariant,
   fillDraftSource,
+  fillRunShouldLog,
+  fillSkipActive,
+  fillSkipLedgerChanged,
+  fillSkipReason,
+  fillSkipState,
+  fillSkipSummary,
+  fillSlotKey,
   findCapabilityByTopic,
   fitHeadlineBand,
   freshBlogTopics,
@@ -9060,6 +9252,7 @@ function needsGalleryConfirm(meta, opts) {
   nextClusterPost,
   nextDistinctSource,
   nextFeatureProofImage,
+  nextFillSkipLedger,
   nextMonthlySprintChunk,
   nextPavilionGalleryImage,
   normalizeHashtag,
@@ -9069,6 +9262,9 @@ function needsGalleryConfirm(meta, opts) {
   outlineBlogCluster,
   pageRouteCapabilityTitles,
   parseAiMeta,
+  parseFillSkipLedger,
+  parseFillSlotKey,
+  partitionFillSlots,
   pavilionGalleryPreferUrls,
   pickAssetsForTopics,
   pickBlogPictures,
@@ -9139,6 +9335,7 @@ function needsGalleryConfirm(meta, opts) {
   waitingDraftLimitForSource,
   weightsForShare,
   withBlogImages,
+  withFillSkipRows,
   withGalleryConfirmed,
   withImageFailure,
   withRedrawnImage,

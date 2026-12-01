@@ -3,7 +3,8 @@
 /**
  * RCG Write (PLAT-577 R5), moved from the hskrg.com Referrals desk Write tab with PLAT-581:
  * - Link: a referral link, robertcgregory.com, or None.
- * - YouTube: a separate title box (70 max, live count); it is saved as the first caption line.
+ * - YouTube: a separate title box (70 max, live count), saved in the title field (PLAT-654; the first
+ *   caption line until that column exists).
  * Formats follow PLAT-601's channel rules. Media uploads in parts and is conformed to the exact
  * channel size (Crop to fill or Pad to fit when the aspect differs). Saving makes a held draft;
  * nothing publishes from here.
@@ -69,15 +70,16 @@ export function RcgSocialWrite({ postId }: { postId?: string }) {
       .then(({ ok, body }) => {
         if (!ok) return setNotice(body.error || "Could not load that post.");
         const p = body.post as { network: string; format: string; caption: string; mediaUrls: string[]; coverUrl?: string };
-        const [first, ...rest] = p.caption.split("\n");
+        // PLAT-654: the server splits a YouTube row into its title and body (a one-paragraph caption is all body).
+        const yt = body.youtube as { title: string; body: string } | undefined;
         setD({
           ...EMPTY,
           postId,
           network: p.network,
           format: p.format,
           link: "",
-          title: p.network === "youtube" ? first : "",
-          caption: p.network === "youtube" ? rest.join("\n") : p.caption,
+          title: p.network === "youtube" ? yt?.title || "" : "",
+          caption: p.network === "youtube" ? (yt?.body ?? p.caption) : p.caption,
           keepCaption: true,
           date: body.date,
           time: body.time,
