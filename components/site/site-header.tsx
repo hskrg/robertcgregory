@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { NAV_LINKS } from "@/lib/site/pages";
 
-/** The robertcgregory.com header for inner pages: crest and name link home, plus the Blog link. */
+/** The robertcgregory.com header: crest and name link home, plus the hub nav (PLAT-553). */
 export function SiteHeader() {
   return (
     <header className="site-header">
@@ -10,7 +11,11 @@ export function SiteHeader() {
         <span className="brand-name">Rob Gregory</span>
       </Link>
       <nav className="site-nav" aria-label="Site">
-        <Link href="/blog">Blog</Link>
+        {NAV_LINKS.map((l) => (
+          <Link key={l.href} href={l.href}>
+            {l.label}
+          </Link>
+        ))}
       </nav>
     </header>
   );

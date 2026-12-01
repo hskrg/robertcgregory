@@ -267,3 +267,247 @@ main {
   text-align: left;
   vertical-align: top;
 }
+
+/* PLAT-553: hub pages (/stack, /ai-jobs, /ugc, /about), nav, CTAs and the footer disclosure. */
+.shell-wide {
+  width: min(58rem, calc(100% - 2.5rem));
+}
+
+.site-header {
+  flex-wrap: wrap;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  font-size: 1rem;
+}
+
+.lede {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.2rem;
+  color: var(--navy);
+}
+
+.hub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.hub-section h2,
+.note-box h2 {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.hub-section p {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.post-list h3 {
+  margin: 0.2rem 0 0.4rem;
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.post-list h3 a {
+  text-decoration: none;
+}
+
+.expectation {
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--gold);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.note-box {
+  padding: 1.1rem 1.3rem;
+  border: 1px solid rgba(26, 39, 68, 0.18);
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.note-box p {
+  margin: 0.5rem 0 0;
+}
+
+.triage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.65rem 1.15rem;
+  border-radius: 0.35rem;
+  background: var(--navy);
+  color: var(--cream);
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.button:hover {
+  background: #26375e;
+  color: var(--cream);
+}
+
+.text-link {
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tabs a {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(26, 39, 68, 0.3);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--cream);
+}
+
+.platform-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.platform-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid rgba(26, 39, 68, 0.18);
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.platform-card h3 {
+  margin: 0;
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  font-size: 1.25rem;
+}
+
+.platform-card p {
+  margin: 0;
+}
+
+.platform-category {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.platform-fit,
+.platform-fact {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.cta .button {
+  width: fit-content;
+}
+
+.cta-disclosure,
+.cta-pending {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.platform-table-wrap {
+  display: none;
+}
+
+.platform-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.platform-table th,
+.platform-table td {
+  padding: 0.75rem 0.8rem;
+  border-bottom: 1px solid rgba(26, 39, 68, 0.15);
+  text-align: left;
+  vertical-align: top;
+}
+
+.platform-table thead th {
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.platform-table .cta {
+  margin-top: 0;
+}
+
+@media (min-width: 52rem) {
+  .platform-cards {
+    display: none;
+  }
+
+  .platform-table-wrap {
+    display: block;
+  }
+}
+
+.checklist {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 40rem;
+}
+
+.post-next {
+  margin: 0;
+  font-weight: 600;
+}
+
+.footer-disclosure {
+  max-width: 40rem;
+}
+
+.site-footer p {
+  margin: 0 0 0.5rem;
+}
+
+.table-fit {
+  display: block;
+  margin-top: 0.35rem;
+}
