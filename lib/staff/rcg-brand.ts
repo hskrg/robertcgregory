@@ -28,6 +28,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
   'staff.brand': 'brand',
   'staff.help': 'help',
   analytics: 'analytics',
+  // PLAT-649: the shared Admin > Health desk (deploy and settings checks), RCG's own page.
+  'staff.health': 'admin',
   'staff.customers': 'customers',
   'staff.messages': 'messages',
   'staff.seo': 'seo',
@@ -42,7 +44,7 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
 /**
  * Rob's on/off list (accepted defaults, PLAT-577 11/29). To turn a desk off, delete its line.
  * Off by default: Customers, Messages, SEO, Ads, Partnerships, Marketing scorecard, Nurture,
- * Chat, SMS, Admin and Discounts.
+ * Chat, SMS and Discounts. PLAT-649 turned on Health (Admin group), which only reads settings.
  */
 export const RCG_STAFF_MODULES: readonly string[] = [
   'staff.social',
@@ -56,6 +58,7 @@ export const RCG_STAFF_MODULES: readonly string[] = [
   'rcg.roles',
   'rcg.community',
   'rcg.social_extras',
+  'staff.health',
 ]
 
 const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
@@ -64,7 +67,7 @@ const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on the site.', pages: [{ label: 'Roles', href: '/staff/roles' }] },
 ]
 
-const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'blog', 'brand', 'help']
+const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'blog', 'brand', 'admin', 'help']
 
 /** The RCG profile for a module list. Desks whose module is off are hidden from the bar, Home and More. */
 export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): StaffShellBrand {

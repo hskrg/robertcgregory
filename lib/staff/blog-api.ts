@@ -18,6 +18,7 @@ import { RCG_WORKSPACE, type Query } from './data/query'
 import { staffApiGate } from './access'
 import { connectingSoonMessage } from './connecting'
 import { recordRcgDeskEvent } from './data/desk-log'
+import { pingRcgIndexNow } from '@/lib/site/indexnow'
 import {
   BlogInputError,
   BlogStorageMissing,
@@ -92,6 +93,8 @@ async function logSave(q: Query, actor: string, post: RcgBlogPost, wasLive: bool
       platformUrl: step === 'published' ? canonicalUrl(post.slug) : '',
     }),
   )
+  // PLAT-649: a post that just went live or changed tells IndexNow (no-op without INDEXNOW_KEY).
+  if (step === 'published') await pingRcgIndexNow([canonicalUrl(post.slug), `${new URL(canonicalUrl(post.slug)).origin}/blog`])
 }
 
 /** Staff opens the desk: release any slot that has passed, so the log shows it went live. */
