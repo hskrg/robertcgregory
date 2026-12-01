@@ -14,12 +14,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 1,
     },
-    {
-      url: "https://robertcgregory.com/blog",
-      lastModified: posts[0]?.updatedAt ? new Date(posts[0].updatedAt) : new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+    // An empty /blog is thin content: list it only once a post is live.
+    ...(posts.length
+      ? [
+          {
+            url: "https://robertcgregory.com/blog",
+            lastModified: posts[0]?.updatedAt ? new Date(posts[0].updatedAt) : new Date(),
+            changeFrequency: "weekly" as const,
+            priority: 0.8,
+          },
+        ]
+      : []),
     ...posts.map((p) => ({
       url: canonicalUrl(p.slug),
       lastModified: new Date(p.updatedAt || p.dateModified || p.date),
