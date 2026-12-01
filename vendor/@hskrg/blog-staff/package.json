@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/blog-staff",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "The one HSKRG Blog Staff screen for every brand Staff. React client component; each app supplies the blog endpoint.",
   "license": "UNLICENSED",
   "type": "module",

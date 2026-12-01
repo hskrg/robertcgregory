@@ -275,8 +275,9 @@ export async function approvePost(
   const preflightOverride = String(opts.preflightOverride || '').trim()
   if (isRobNativeNetwork(p.network)) {
     // PLAT-609: Approve may fix an oversize YouTube thumbnail (the hook saves the new cover).
-    const { rcgPreflightHooks } = await import('./preflight-hooks')
-    const record = await rcgPreflight(p, await listRobPosts(q), { hooks: rcgPreflightHooks(q) })
+    const { rcgPreflightHooks, setRobCaption } = await import('./preflight-hooks')
+    // PLAT-618 P3b: the voice ladder rewrites we/our/us as I/my/me in code and saves the caption.
+    const record = await rcgPreflight(p, await listRobPosts(q), { hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
     if (record.status !== 'passed') {
       if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
       await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)

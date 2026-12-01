@@ -1,5 +1,4 @@
 import {
-  PREFLIGHT_OVERRIDE_REASON_MIN,
   SOCIAL_UNVERIFIED_CODE,
   announcePreflightOverride,
   applyRollback,
@@ -10,7 +9,6 @@ import {
   flagUnverifiedPublish,
   nextOpenDailySlots,
   openDeskDiscrepancies,
-  overridePreflight,
   planFalsePublishedRollback,
   platformPostProof,
   prePublishCheck,
@@ -22,34 +20,36 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-F5C7HCES.js";
+} from "./chunk-TY5HRTGC.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
 import {
-  OVERLAY_PNG_KEY,
-  STILL_CROPPED_MESSAGE,
-  STILL_UNVERIFIED_MESSAGE,
   imageOverlayFromMeta,
   isPublishAuthFailure,
-  isTextImagePost,
-  readPngText,
-  readStillFit,
-  stillFramingProblem
-} from "./chunk-7DVYD3YN.js";
+  isTextImagePost
+} from "./chunk-MFTPCEII.js";
 import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
 } from "./chunk-4YJTYG4G.js";
 import {
+  OVERLAY_PNG_KEY,
+  PREFLIGHT_OVERRIDE_REASON_MIN,
+  STILL_CROPPED_MESSAGE,
+  STILL_UNVERIFIED_MESSAGE,
   UNPUBLISHED_SOCIAL_WORKSPACES,
   applyGeoHashtagsToCaption,
   approveCreativeProblems,
   brandNameForGeoPolicy,
+  overridePreflight,
+  readPngText,
+  readStillFit,
   socialChannelOf,
+  stillFramingProblem,
   stripGbpHashtags,
   youtubeSeoFromAiMeta
-} from "./chunk-OS4DRORJ.js";
+} from "./chunk-SIIKNLRY.js";
 import "./chunk-WPTYTXJM.js";
 import {
   __spreadProps,

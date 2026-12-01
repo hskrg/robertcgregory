@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-JEJVRCTI.js";
+} from "./chunk-KHX4BCIX.js";
 import {
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
@@ -57,14 +57,10 @@ import {
   weightsForShare
 } from "./chunk-WG7OO7GM.js";
 import {
-  FIT_PNG_KEY,
-  OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
   accountNeedsReconnect,
-  postOverlayText,
-  readPngText,
-  withPngText
-} from "./chunk-7DVYD3YN.js";
+  postOverlayText
+} from "./chunk-MFTPCEII.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -89,7 +85,9 @@ import {
   DEFAULT_SHORT_PACKS_PER_WEEK,
   DEFAULT_SHORT_PACK_WEEKDAYS,
   FEED_SAFE_ZONE,
+  FIT_PNG_KEY,
   HOUSE_STYLE_SYSTEM_LINES,
+  OVERLAY_PNG_KEY,
   SHORT_FORM_SAFE_ZONE,
   SOCIAL_ASPECT_RATIOS,
   SOCIAL_CADENCE_CONTRACT_VERSION,
@@ -114,6 +112,7 @@ import {
   conformTargetFor,
   countWords,
   fitBlogTargetQuery,
+  galleryPickConfirmed,
   gbp4x3Enabled,
   geoHashtagPolicyForBrand,
   imagePostAllowedOnChannel,
@@ -126,11 +125,13 @@ import {
   monthlyLaneTarget,
   normalizeBlogPath,
   productRequiresBlogPillar,
+  readPngText,
   socialChannelDaysTaken,
   strictSizeProblem,
   validateBlogPostDraft,
-  validateSocialPostDraft
-} from "./chunk-OS4DRORJ.js";
+  validateSocialPostDraft,
+  withPngText
+} from "./chunk-SIIKNLRY.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -3861,11 +3862,7 @@ function withGalleryConfirmed(meta, image) {
 function needsGalleryConfirm(meta, opts) {
   if (opts == null ? void 0 : opts.isVideo) return false;
   if (!hasAiPost(meta)) return false;
-  const m = meta;
-  if (m.galleryConfirmed === true) return false;
-  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
-  if (attached.startsWith("https://")) return false;
-  return true;
+  return !galleryPickConfirmed(meta);
 }
 export {
   AI_META_MAX,

@@ -5294,12 +5294,12 @@ init_openai();
 // src/ai/topics.ts
 var MAX_WAITING_AI_DRAFTS = 4;
 function isoWeekKey(now = /* @__PURE__ */ new Date()) {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+  const d2 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = d2.getUTCDay() || 7;
+  d2.setUTCDate(d2.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d2.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d2.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
+  return `${d2.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 var norm2 = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
 function freshBlogTopics(opts) {
@@ -5744,6 +5744,171 @@ async function fetchSiteScene(cfg, url, hasOwnText) {
 var import_resvg_js = require("@resvg/resvg-js");
 var import_satori = __toESM(require("satori"), 1);
 
+// ../preflight/dist/index.js
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+var crcTable = null;
+function crc32(bytes) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c2 = n;
+      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+      crcTable[n] = c2 >>> 0;
+    }
+  }
+  let c = 4294967295;
+  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function latin1(text) {
+  const safe = text.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
+}
+function withPngText(png, key, value) {
+  if (!isPng(png)) return png;
+  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
+  const afterIhdr = 8 + 12 + ihdrLen;
+  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
+  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
+  const chunk = new Uint8Array(12 + data.length);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(type, 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
+  const out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, afterIhdr), 0);
+  out.set(chunk, afterIhdr);
+  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
+  return out;
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h2) => String.fromCharCode(parseInt(h2, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+function galleryPickConfirmed(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  if (m.galleryConfirmed === true) return true;
+  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
+  return attached.startsWith("https://");
+}
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label2, directives, blocker) => ({ label: label2, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
+
 // src/creative-specs.ts
 var MB = 1024 * 1024;
 var GB = 1024 * MB;
@@ -6079,111 +6244,9 @@ function logoBox(preset, width, height, markAspect = 1) {
   const clear = Math.round(h2 * 0.5);
   return { x: box.x + clear, y: box.y + box.h - h2 - clear, w, h: h2 };
 }
-function imageSizeFromBytes(buf) {
-  const u8 = buf;
-  const be16 = (i) => u8[i] << 8 | u8[i + 1];
-  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
-  const le16 = (i) => u8[i] | u8[i + 1] << 8;
-  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
-    return { width: be32(16), height: be32(20), mime: "image/png" };
-  }
-  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
-    return { width: le16(6), height: le16(8), mime: "image/gif" };
-  }
-  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
-    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
-    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
-    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
-    if (chunk === "VP8L") {
-      const b = (i) => u8[21 + i];
-      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
-    }
-    return null;
-  }
-  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
-    let i = 2;
-    while (i + 9 < u8.length) {
-      if (u8[i] !== 255) {
-        i += 1;
-        continue;
-      }
-      const marker = u8[i + 1];
-      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
-        i += 2;
-        continue;
-      }
-      const len = be16(i + 2);
-      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
-      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
-      i += 2 + len;
-    }
-    return null;
-  }
-  return null;
-}
 
 // src/image-overlay.ts
-var OVERLAY_PNG_KEY = "hskrg:overlay";
-var FIT_PNG_KEY = "hskrg:fit";
 var OVERLAY_TEXT_MAX = 48;
-var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
-var crcTable = null;
-function crc32(bytes) {
-  if (!crcTable) {
-    crcTable = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c2 = n;
-      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-      crcTable[n] = c2 >>> 0;
-    }
-  }
-  let c = 4294967295;
-  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
-  return (c ^ 4294967295) >>> 0;
-}
-function isPng(buf) {
-  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
-}
-function latin1(text) {
-  const safe = text.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
-}
-function withPngText(png, key, value) {
-  if (!isPng(png)) return png;
-  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
-  const afterIhdr = 8 + 12 + ihdrLen;
-  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
-  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
-  const chunk = new Uint8Array(12 + data.length);
-  const view = new DataView(chunk.buffer);
-  view.setUint32(0, data.length);
-  chunk.set(type, 4);
-  chunk.set(data, 8);
-  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
-  const out = new Uint8Array(png.length + chunk.length);
-  out.set(png.subarray(0, afterIhdr), 0);
-  out.set(chunk, afterIhdr);
-  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
-  return out;
-}
-function readPngText(png, key) {
-  if (!isPng(png)) return null;
-  let at = 8;
-  while (at + 8 <= png.length) {
-    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
-    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
-    if (type === "IDAT" || type === "IEND") return null;
-    if (type === "tEXt" && at + 8 + len <= png.length) {
-      const body = png.subarray(at + 8, at + 8 + len);
-      const zero = body.indexOf(0);
-      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
-        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h2) => String.fromCharCode(parseInt(h2, 16)));
-      }
-    }
-    at += 12 + len;
-  }
-  return null;
-}
 function postOverlayText(overlayText, fallback) {
   const pick = (raw) => {
     const text = String(raw || "").replace(/https?:\/\/\S+/g, "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
@@ -7123,7 +7186,7 @@ function planSocialCalendar(opts) {
   const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
   const weeks = Math.max(1, Math.min(12, (_b = opts.weeks) != null ? _b : DEFAULT_CALENDAR_WEEKS));
   const postsPerWeek = Math.max(1, Math.min(7, (_c = opts.postsPerWeek) != null ? _c : DEFAULT_CALENDAR_POSTS_PER_WEEK));
-  const weekdays = (((_d = opts.weekdays) == null ? void 0 : _d.length) ? opts.weekdays : [...DEFAULT_CALENDAR_WEEKDAYS]).map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, postsPerWeek);
+  const weekdays = (((_d = opts.weekdays) == null ? void 0 : _d.length) ? opts.weekdays : [...DEFAULT_CALENDAR_WEEKDAYS]).map((d2) => Math.max(1, Math.min(7, Math.floor(d2)))).slice(0, postsPerWeek);
   while (weekdays.length < postsPerWeek) {
     const next = (weekdays[weekdays.length - 1] || 0) + 1;
     weekdays.push(next > 7 ? 1 : next);
@@ -7161,7 +7224,7 @@ function planSocialVideoCalendar(opts) {
     0,
     Math.min(7, (_d = opts.longFormPerWeek) != null ? _d : DEFAULT_VIDEO_LONG_FORM_PER_WEEK)
   );
-  const shortWeekdays = (((_e = opts.shortWeekdays) == null ? void 0 : _e.length) ? opts.shortWeekdays : [...DEFAULT_VIDEO_SHORT_WEEKDAYS]).map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, Math.max(1, shortsPerWeek));
+  const shortWeekdays = (((_e = opts.shortWeekdays) == null ? void 0 : _e.length) ? opts.shortWeekdays : [...DEFAULT_VIDEO_SHORT_WEEKDAYS]).map((d2) => Math.max(1, Math.min(7, Math.floor(d2)))).slice(0, Math.max(1, shortsPerWeek));
   while (shortWeekdays.length < shortsPerWeek) {
     const next = (shortWeekdays[shortWeekdays.length - 1] || 0) + 1;
     shortWeekdays.push(next > 7 ? 1 : next);
@@ -7376,7 +7439,7 @@ function listRequiredSlots(plan, opts) {
       channels = channels.filter((c) => [...allow].some((a) => cadenceChannelsEquivalent(a, c)));
     }
     if (!channels.length) continue;
-    const weekdays = lane.weekdays.map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, lane.perWeek);
+    const weekdays = lane.weekdays.map((d2) => Math.max(1, Math.min(7, Math.floor(d2)))).slice(0, lane.perWeek);
     const pack = isShortPackRef(lane.channels);
     const every = Math.max(1, Math.floor((_c = lane.everyWeeks) != null ? _c : 1));
     for (let w = 0; w <= weeks; w++) {
@@ -7424,9 +7487,9 @@ function listRequiredSlots(plan, opts) {
 }
 function postDayKey(p) {
   if (!p.scheduledAt) return null;
-  const d = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
-  if (Number.isNaN(d.getTime())) return null;
-  return dayKeyInTimeZone(d, SOCIAL_CADENCE_TIME_ZONE);
+  const d2 = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
+  if (Number.isNaN(d2.getTime())) return null;
+  return dayKeyInTimeZone(d2, SOCIAL_CADENCE_TIME_ZONE);
 }
 function postCoversChannel(p, channel) {
   if (cadenceChannelsEquivalent(p.channel, channel)) return true;
@@ -7708,9 +7771,9 @@ function kindLabel(kind) {
   return kind === "video" ? "long video" : kind;
 }
 function shortDay(dayKey) {
-  const [y, m, d] = dayKey.split("-").map(Number);
+  const [y, m, d2] = dayKey.split("-").map(Number);
   return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(
-    new Date(Date.UTC(y, m - 1, d, 12))
+    new Date(Date.UTC(y, m - 1, d2, 12))
   ).replace(",", "");
 }
 var DRAFT_RESLOT_MAX_WEEKS = 12;
@@ -8835,11 +8898,7 @@ function withGalleryConfirmed(meta, image) {
 function needsGalleryConfirm(meta, opts) {
   if (opts == null ? void 0 : opts.isVideo) return false;
   if (!hasAiPost(meta)) return false;
-  const m = meta;
-  if (m.galleryConfirmed === true) return false;
-  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
-  if (attached.startsWith("https://")) return false;
-  return true;
+  return !galleryPickConfirmed(meta);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

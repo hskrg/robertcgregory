@@ -37,3 +37,26 @@ test('we/our/us fails, needs review, and says how to pass', async () => {
   assert.match(item!.whatItTakes.criteria, /I, my, me/)
   assert.equal(preflightGate(r, r.fingerprint).ok, false)
 })
+
+test('P3b: at Approve, retry 1 rewrites we/our/us as I/my/me in code, saves the caption, and passes', async () => {
+  const p = post('We found three referral programs. Our list is below; ask us anything.')
+  const out = await preflightSocialPost({ post: p, stage: 'draft', retry: false })
+  const saved: Array<{ caption: string; before: string }> = []
+  const r = await withRcgVoice(out.record, p, { saveCaption: async (caption, before) => (saved.push({ caption, before }), true), caption: p.caption })
+  // The voice check is fixed (the fixture's other social checks are not this test's concern).
+  assert.equal(r.status, out.record.status)
+  assert.ok(!r.review.some((x) => x.checkId === 'rcg.first-person-singular'))
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].before, p.caption)
+  assert.doesNotMatch(saved[0].caption, /\b(we|our|us)\b/i)
+  assert.match(saved[0].caption, /\bI found\b/)
+  assert.ok(r.attempts.some((a) => a.steps.some((s) => s.checkId === 'rcg.first-person-singular' && s.step === 1)))
+})
+
+test('P3b: when the row changed meanwhile the repair is not used and Approve still refuses', async () => {
+  const p = post('We found three referral programs.')
+  const out = await preflightSocialPost({ post: p, stage: 'draft', retry: false })
+  const r = await withRcgVoice(out.record, p, { saveCaption: async () => false, caption: p.caption })
+  assert.equal(r.status, 'needs_review')
+  assert.ok(r.review.some((x) => x.checkId === 'rcg.first-person-singular'))
+})

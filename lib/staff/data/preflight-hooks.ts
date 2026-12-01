@@ -32,6 +32,18 @@ export async function setRobCoverUrl(q: Query, id: string, coverUrl: string): Pr
   return r.rows.length > 0
 }
 
+/**
+ * PLAT-618 P3b: save the caption the RCG voice ladder repaired. Only a held draft whose caption is
+ * still the one that was checked (a person's edit wins), so a second Approve never repeats it.
+ */
+export async function setRobCaption(q: Query, id: string, caption: string, before: string): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set caption = $2, updated_at = now() where id = $1 and status = 'held' and caption = $3 returning id`,
+    [id, caption, before],
+  )
+  return r.rows.length > 0
+}
+
 export function rcgPreflightHooks(q: Query, deps: RcgThumbnailDeps = {}): SocialGeneratorHooks {
   const put = deps.put ?? putR2
   return {
