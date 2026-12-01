@@ -361,6 +361,7 @@ __export(src_exports, {
   fleetSetupNotifications: () => fleetSetupNotifications,
   formatDateEt: () => formatDateEt,
   formatEt: () => formatEt,
+  formatMediaMisfit: () => formatMediaMisfit,
   formatSocialConnectionsSection: () => formatSocialConnectionsSection,
   framedStillCheck: () => framedStillCheck,
   galleryConfirmedCheck: () => galleryConfirmedCheck,
@@ -627,6 +628,7 @@ __export(src_exports, {
   socialConnectionNotifications: () => socialConnectionNotifications,
   socialConnectionsBannerText: () => socialConnectionsBannerText,
   socialConnectionsDigest: () => socialConnectionsDigest,
+  socialDirectiveSupport: () => socialDirectiveSupport,
   socialErrorSuperseded: () => socialErrorSuperseded,
   socialFixFieldFor: () => socialFixFieldFor,
   socialHoldReason: () => socialHoldReason,
@@ -2667,29 +2669,36 @@ async function runOne(check, input) {
     };
   }
 }
-function nextDirectives(registry2, failures, n, tried, usedSteps) {
-  var _a2;
+function nextDirectives(registry2, failures, n, tried, usedSteps, skip22) {
+  var _a2, _b;
   for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
     const steps = [];
     const directives = [];
+    const skipped = [];
     for (const f of failures) {
       const check = registry2.get(f.checkId);
       if (!check) continue;
       const floor = ((_a2 = usedSteps.get(f.checkId)) != null ? _a2 : 0) + 1;
-      const idx = Math.max(n, floor) + bump;
+      let idx = Math.max(n, floor) + bump;
+      while (idx <= 3 && skip22) {
+        const why = skip22(f.checkId, idx, check.ladder[idx - 1]);
+        if (!why) break;
+        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: (_b = why.blocker) != null ? _b : "missing-generator-option" });
+        idx++;
+      }
       if (idx > 3) continue;
       const step3 = check.ladder[idx - 1];
       steps.push({ checkId: f.checkId, step: idx, label: step3.label });
       directives.push(...step3.directives);
     }
-    if (!directives.length) return null;
+    if (!directives.length) return skipped.length ? { directives, steps, key: "", skipped } : null;
     const key = directivesKey(directives);
-    if (!tried.has(key)) return { directives, steps, key };
+    if (!tried.has(key)) return { directives, steps, key, skipped };
   }
   return null;
 }
 async function runPreflightWithRetries(opts) {
-  var _a2, _b, _c;
+  var _a2, _b, _c, _d;
   const now = (_a2 = opts.now) != null ? _a2 : (() => /* @__PURE__ */ new Date());
   const max = Math.min((_b = opts.maxRetries) != null ? _b : PREFLIGHT_MAX_RETRIES, PREFLIGHT_MAX_RETRIES);
   let input = opts.input;
@@ -2697,16 +2706,28 @@ async function runPreflightWithRetries(opts) {
   const attempts = [{ n: 0, at: now().toISOString(), directives: [], steps: [], failures: run.failures }];
   const tried = /* @__PURE__ */ new Set();
   const usedSteps = /* @__PURE__ */ new Map();
+  const skipped = /* @__PURE__ */ new Map();
+  const skip22 = opts.regenerate && opts.supports ? (_checkId, _step, ladderStep) => {
+    var _a3;
+    const why = ladderStep.directives.map((d2) => opts.supports(d2, input));
+    if (why.some((w) => !w)) return null;
+    return { directive: ladderStep.directives[0], reason: why.map((w) => w.reason).join(" "), blocker: (_a3 = why[0].blocker) != null ? _a3 : "missing-generator-option" };
+  } : void 0;
   for (let n = 1; n <= max && !run.pass && opts.regenerate; n++) {
-    const pick3 = nextDirectives(opts.registry, run.failures, n, tried, usedSteps);
+    const pick3 = nextDirectives(opts.registry, run.failures, n, tried, usedSteps, skip22);
     if (!pick3) break;
+    for (const s of pick3.skipped) {
+      skipped.set(`${s.checkId}:${s.step}`, s);
+      usedSteps.set(s.checkId, Math.max((_c = usedSteps.get(s.checkId)) != null ? _c : 0, s.step));
+    }
+    if (!pick3.directives.length) break;
     tried.add(pick3.key);
     for (const s of pick3.steps) usedSteps.set(s.checkId, s.step);
     const attempt = { n, at: now().toISOString(), directives: pick3.directives, steps: pick3.steps, failures: [] };
     try {
       const out = await opts.regenerate(pick3.directives, run.failures, { attempt: n, input, steps: pick3.steps });
       input = out.input;
-      if ((_c = out.unsupported) == null ? void 0 : _c.length) {
+      if ((_d = out.unsupported) == null ? void 0 : _d.length) {
         attempt.unsupported = out.unsupported.map((u) => __spreadProps(__spreadValues({}, u), { reason: safePreflightText(u.reason, 300) }));
       }
       run = await runPreflight(opts.registry, input, opts.target);
@@ -2717,7 +2738,16 @@ async function runPreflightWithRetries(opts) {
     attempts.push(attempt);
   }
   const fingerprint = opts.fingerprint ? opts.fingerprint(input) : "";
-  const record = buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts, checks: run.checks, pass: run.pass, fingerprint, at: now() });
+  const record = buildPreflightRecord({
+    registry: opts.registry,
+    target: opts.target,
+    attempts,
+    checks: run.checks,
+    pass: run.pass,
+    fingerprint,
+    at: now(),
+    skipped: [...skipped.values()]
+  });
   return { record, input };
 }
 function plainValue(v) {
@@ -2732,7 +2762,7 @@ function whyFailedText(f) {
   if (m && reason.includes(m) || l && reason.includes(l)) return reason;
   return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
 }
-function reviewItem(registry2, last, attempts) {
+function reviewItem(registry2, last, attempts, allSkipped = []) {
   var _a2, _b, _c, _d, _e, _f;
   const check = registry2.get(last.checkId);
   const retries = [];
@@ -2760,8 +2790,10 @@ function reviewItem(registry2, last, attempts) {
     }
     retries.push({ n: a.n, changed: step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
-  const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
-  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
+  const skipped = allSkipped.filter((s) => s.checkId === last.checkId).sort((a, b) => a.step - b.step);
+  const blocker = retries.length ? retries[retries.length - 1].blocker : skipped.length ? skipped[skipped.length - 1].blocker : last.blocker;
+  const skippedText = skipped.length ? ` Skipped for a missing generator option: ${skipped.map((s) => `step ${s.step} (${s.label})`).join(", ")}.` : "";
+  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : skipped.length ? `No automatic retry could run: every remaining step needs a generator option this desk does not have.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
   return {
     checkId: last.checkId,
     version: last.version,
@@ -2769,15 +2801,15 @@ function reviewItem(registry2, last, attempts) {
     whyFailed: whyFailedText(last),
     measured: last.measured,
     limit: last.limit,
-    whyNotAutomatic: { blocker, summary, retries },
+    whyNotAutomatic: __spreadValues({ blocker, summary, retries }, skipped.length ? { skipped } : {}),
     whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
   };
 }
 function buildPreflightRecord(opts) {
-  var _a2;
+  var _a2, _b;
   const last = opts.attempts[opts.attempts.length - 1];
-  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts));
-  return {
+  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
+  return __spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -2787,7 +2819,7 @@ function buildPreflightRecord(opts) {
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
     at: ((_a2 = opts.at) != null ? _a2 : /* @__PURE__ */ new Date()).toISOString()
-  };
+  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 function preflightHash(text2) {
@@ -2804,7 +2836,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues({
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -2814,7 +2846,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function preflightGate(record, fingerprint) {
   if (!record) return { ok: false, reason: "No preflight record. Run preflight before approving or publishing.", stale: true };
@@ -5587,6 +5619,19 @@ function socialChannelDayClash(rows2, candidate, opts) {
     if (socialSlotDayKey(row2.scheduledAt, tz) === day) return row2;
   }
   return null;
+}
+function socialChannelDaysTaken(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  const out = /* @__PURE__ */ new Set();
+  for (const row2 of rows2) {
+    if (candidate.id && row2.id === candidate.id) continue;
+    if (!holds.has(String(row2.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row2.channel, candidate.channel)) continue;
+    const day = socialSlotDayKey(row2.scheduledAt, tz);
+    if (day) out.add(day);
+  }
+  return out;
 }
 var ENTERPRISE_ROLES = Object.freeze({
   CUSTOMER: "customer",
@@ -12764,33 +12809,68 @@ function dropBannedSentences(text2) {
     (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findBannedPavilionMarketingTerms(s).length).join(" ")
   ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
 }
-function dayKey(t, timeZone) {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
-  } catch (e) {
-    return new Date(t).toISOString().slice(0, 10);
-  }
-}
-function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York") {
+function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York", notBefore = Number.NEGATIVE_INFINITY) {
   const t = Date.parse(String(post.scheduledAt || ""));
   if (!Number.isFinite(t)) return null;
   const ch = socialChannelOf(post.channel) || post.channel;
-  const taken = new Set(
-    siblings.filter((s) => s.id !== post.id && ["scheduled", "publishing", "published"].includes(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt).map((s) => dayKey(Date.parse(String(s.scheduledAt)), timeZone))
-  );
+  const rows = siblings.map((s) => __spreadProps(__spreadValues({}, s), { channel: socialChannelOf(s.channel) || s.channel }));
+  const taken = socialChannelDaysTaken(rows, { id: post.id, channel: ch }, { timeZone });
   for (let d2 = startDays; d2 < startDays + 60; d2++) {
     const next = t + d2 * 864e5;
-    if (!taken.has(dayKey(next, timeZone))) return new Date(next).toISOString();
+    if (next <= notBefore) continue;
+    if (!taken.has(socialSlotDayKey(new Date(next), timeZone))) return new Date(next).toISOString();
   }
   return null;
+}
+function socialDirectiveSupport(d2, hooks = {}) {
+  const s = d2.set;
+  const need = (has, what) => has ? null : nohook(d2, what);
+  switch (d2.kind) {
+    case "text":
+      if (s.titleTruncate === "word" || s.stripHashtags || s.trimToChannelMax || s.dropOffBrandSentences || s.dropBannedSentences) return null;
+      return need(hooks.rewriteText, "copy rewrite (Write with limits)");
+    case "link":
+    case "schedule":
+      return null;
+    case "post":
+      return null;
+    case "video":
+      if (s.promote || s.reupload) return need(hooks.promoteMedia, s.reupload ? "media re-upload" : "move-to-approved-path");
+      if (s.uniqueFile) return need(hooks.copyVideo, "copy-video-to-its-own-file");
+      return need(hooks.renderVideo, "Make video");
+    case "image":
+      if (s.source === "gallery") return need(hooks.pickGalleryImage, "gallery pick");
+      if (s.source === "generate") return need(hooks.generateImage, "new image");
+      if (s.addCaption) return need(hooks.addCaption, "Add caption");
+      if (s.refit) return need(hooks.refitImage, "Refit to platform canvas");
+      return null;
+    case "publish":
+      if (s.hold) return null;
+      return need(hooks.readBackPublish, s.readBack === "channel-search" ? "channel search" : "publish read-back");
+    case "thumbnail":
+      return need(hooks.fixThumbnail || hooks.storeThumbnail, "thumbnail store (storeThumbnail) for the recompress / resize ladder");
+    default:
+      return null;
+  }
+}
+var VIDEO_FILE = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+var VIDEO_FORMATS = /* @__PURE__ */ new Set(["video", "short", "reel", "story"]);
+function formatMediaMisfit(post, format) {
+  var _a2;
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const label = ((_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.label) || String(post.channel);
+  if (VIDEO_FORMATS.has(format)) return "";
+  const hasVideo = Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => VIDEO_FILE.test(String(u)));
+  if (hasVideo) return `The attached video does not fit a ${label} ${format} post (text and an image). Attach an image instead, then run preflight again.`;
+  return "";
 }
 var nohook = (directive, what) => ({
   directive,
   reason: `This desk has no ${what} option wired for preflight retries.`,
   blocker: "missing-generator-option"
 });
-async function applySocialDirectives(input, directives, hooks = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported2 = [];
   const applied = [];
@@ -12815,7 +12895,7 @@ async function applySocialDirectives(input, directives, hooks = {}) {
         }
         applied.push("title truncated at a word boundary");
       } else if (s.stripHashtags || s.trimToChannelMax) {
-        if (s.stripHashtags) post.caption = stripHashtags(post.caption);
+        if (s.stripHashtags && ch === "google_business") post.caption = stripHashtags(post.caption);
         const max = (_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.captionMax;
         if (s.trimToChannelMax && max && post.caption.length > max) post.caption = truncateAtWord(post.caption, max);
         applied.push("hashtags stripped and caption trimmed");
@@ -12869,7 +12949,7 @@ ${post.title || ""}`;
         post.scheduledAt = null;
         applied.push("time cleared");
       } else {
-        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz);
+        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz, opts.now);
         if (!at) unsupported2.push({ directive: d2, reason: "No free day for this channel in the next 60 days.", blocker: "channel-or-brand-rule" });
         else {
           post.scheduledAt = at;
@@ -12878,11 +12958,26 @@ ${post.title || ""}`;
       }
     } else if (d2.kind === "post") {
       if (s.format === "channel-default") {
-        if (hooks.conformFormat) merge(await hooks.conformFormat(post));
-        else {
-          const fmt = (_l = (_k = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _k.formats) == null ? void 0 : _l[0];
-          if (fmt && fmt !== post.format) post.format = fmt;
-          else unsupported2.push({ directive: d2, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
+        if (hooks.conformFormat) {
+          const r = await hooks.conformFormat(post);
+          if (r && "unsupported" in r && typeof r.unsupported === "string") {
+            unsupported2.push({ directive: d2, reason: r.unsupported, blocker: (_k = r.blocker) != null ? _k : "missing-asset" });
+            continue;
+          }
+          merge(r);
+          applied.push("format converted");
+        } else {
+          const fmt = (_m = (_l = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _l.formats) == null ? void 0 : _m[0];
+          if ((_o = (_n = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _n.formats) == null ? void 0 : _o.includes(post.format)) {
+            unsupported2.push({ directive: d2, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
+            continue;
+          }
+          const misfit = fmt && fmt !== post.format ? formatMediaMisfit(post, fmt) : "";
+          if (misfit) unsupported2.push({ directive: d2, reason: misfit, blocker: "missing-asset" });
+          else if (fmt && fmt !== post.format) {
+            post.format = fmt;
+            applied.push(`format converted to ${fmt}`);
+          } else unsupported2.push({ directive: d2, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
         }
       } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
       else unsupported2.push({ directive: d2, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
@@ -12920,13 +13015,13 @@ ${post.title || ""}`;
       } else if (hooks.readBackPublish) {
         const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
         merge(patch);
-        const proof = (_m = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _m.publishProof;
+        const proof = (_p = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _p.publishProof;
         if (proof) facts.publishProof = proof;
         applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
       } else unsupported2.push(nohook(d2, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
     } else if (d2.kind === "thumbnail") {
       const step3 = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_n = post.aiMeta) == null ? void 0 : _n.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      const thumbUrl = typeof ((_q = post.aiMeta) == null ? void 0 : _q.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
@@ -13019,8 +13114,9 @@ async function preflightSocialPost(opts) {
     target,
     now: opts.now,
     fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
+    supports: (d2) => socialDirectiveSupport(d2, opts.hooks),
     regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
-      const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
+      const r = await applySocialDirectives(ctx.input, directives, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
       const gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
       const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
       return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
@@ -14197,6 +14293,7 @@ async function revokeGoogleGrantScoped(input) {
   fleetSetupNotifications,
   formatDateEt,
   formatEt,
+  formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -14463,6 +14560,7 @@ async function revokeGoogleGrantScoped(input) {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,

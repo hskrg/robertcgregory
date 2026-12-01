@@ -44,6 +44,26 @@ export async function setRobCaption(q: Query, id: string, caption: string, befor
   return r.rows.length > 0
 }
 
+/**
+ * PLAT-650: save a preflight code repair (title cut at a word boundary, format conversion, re-slot)
+ * on a held draft that still has exactly the content that was checked (a person's edit wins).
+ */
+export async function setRobPreflightFix(
+  q: Query,
+  id: string,
+  fix: { caption: string; format: string; scheduledAt: string },
+  before: { caption: string; format: string; scheduledAt: string },
+): Promise<boolean> {
+  const r = await q(
+    `update rcg.social_posts set caption = $2, format = $3, scheduled_at = $4::timestamptz, updated_at = now()
+     where id = $1 and status = 'held' and published_at is null
+       and caption = $5 and format = $6 and scheduled_at = $7::timestamptz
+     returning id`,
+    [id, fix.caption, fix.format, fix.scheduledAt, before.caption, before.format, before.scheduledAt],
+  )
+  return r.rows.length > 0
+}
+
 export function rcgPreflightHooks(q: Query, deps: RcgThumbnailDeps = {}): SocialGeneratorHooks {
   const put = deps.put ?? putR2
   return {
