@@ -46,6 +46,7 @@ __export(preflight_exports, {
   blogBodyLinks: () => blogBodyLinks,
   blogBrokenLinksCheck: () => blogBrokenLinksCheck,
   blogDuplicateTopicCheck: () => blogDuplicateTopicCheck,
+  blogLinkWarnings: () => blogLinkWarnings,
   blogPreflightFingerprint: () => blogPreflightFingerprint,
   blogPreflightGate: () => blogPreflightGate,
   blogPreflightJobWaiting: () => blogPreflightJobWaiting,
@@ -56,6 +57,7 @@ __export(preflight_exports, {
   checkBlogPreflight: () => checkBlogPreflight,
   findDuplicateBlogTopic: () => findDuplicateBlogTopic,
   fitBlogSnippet: () => fitBlogSnippet,
+  isDefiniteBrokenLink: () => isDefiniteBrokenLink,
   keepBlogPictures: () => keepBlogPictures,
   newBlogPreflightJob: () => newBlogPreflightJob,
   overrideBlogPreflight: () => overrideBlogPreflight,
@@ -2191,9 +2193,19 @@ var blogSiblingLinksCheck = {
     regenerateStep
   ]
 };
+function isDefiniteBrokenLink(status) {
+  return status === 404 || status === 410;
+}
+function blogLinkWarnings(input) {
+  var _a;
+  const broken = (_a = input.facts) == null ? void 0 : _a.brokenLinks;
+  if (!(broken == null ? void 0 : broken.length)) return [];
+  const linked = new Set(blogBodyLinks(input.post.bodyMarkdown));
+  return broken.filter((b) => linked.has(b.url) && !isDefiniteBrokenLink(b.status)).map((b) => ({ url: b.url, status: b.status }));
+}
 var blogBrokenLinksCheck = {
   id: "blog.broken-links",
-  version: 1,
+  version: 2,
   title: "No broken links",
   appliesTo: { kinds: ["blog"] },
   run: (input) => {
@@ -2201,24 +2213,39 @@ var blogBrokenLinksCheck = {
     const broken = (_a = input.facts) == null ? void 0 : _a.brokenLinks;
     if (!broken) return { pass: true, skipped: true, reason: "Links were not probed at this stage." };
     const linked = new Set(blogBodyLinks(input.post.bodyMarkdown));
-    const still = broken.filter((b) => linked.has(b.url));
-    if (!still.length) return { pass: true, reason: "Every link answered.", measured: 0, limit: 0 };
+    const gone = broken.filter((b) => linked.has(b.url) && isDefiniteBrokenLink(b.status));
+    const warn = blogLinkWarnings(input);
+    if (!gone.length) {
+      return {
+        pass: true,
+        measured: 0,
+        limit: 0,
+        reason: warn.length ? `No link is gone. ${warn.length} did not answer this time (warning only): ${warn.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.` : "Every link answered."
+      };
+    }
     return {
       pass: false,
-      measured: still.length,
+      measured: gone.length,
       limit: 0,
-      reason: `${still.length} broken link${still.length === 1 ? "" : "s"}: ${still.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.`,
+      reason: `${gone.length} link${gone.length === 1 ? " is" : "s are"} gone (404 or 410): ${gone.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.`,
       blocker: "source-material"
     };
   },
-  howToPass: "Every link in the body answers (no 404, 410, 5xx or unreachable host).",
-  manualFix: "Replace each broken link with a live source, or remove the link and keep the words.",
+  howToPass: "No link in the body answers 404 or 410 (the page is gone). A 5xx, a timeout or an unreachable host does not fail the check; it is shown as a warning to look at.",
+  manualFix: "Replace each gone link with a live source, or remove the link and keep the words.",
   ladder: [
-    { label: "Unlink the broken links in code (keep the words)", directives: [{ kind: "link", set: { repair: "unlink-broken" } }], blocker: "source-material" },
+    { label: "Unlink the gone (404 or 410) links in code (keep the words)", directives: [{ kind: "link", set: { repair: "unlink-broken" } }], blocker: "source-material" },
     fixGapsStep("the broken links"),
     regenerateStep
   ]
 };
+function withLinkWarnings(record, warnings) {
+  return warnings.length ? __spreadProps(__spreadValues({}, record), { warnings }) : record;
+}
+function rawWarnings(record) {
+  const w = record && typeof record === "object" ? record.warnings : void 0;
+  return Array.isArray(w) ? w.filter((x) => x && typeof x.url === "string").map((x) => ({ url: x.url, status: x.status })) : [];
+}
 var STOP = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
 function topicWords(text) {
   return new Set(
@@ -2311,7 +2338,10 @@ async function checkBlogPreflight(opts) {
   const input = { post: opts.post, stage: opts.stage, context: opts.context, facts: opts.facts };
   const run = await runPreflight(registry, input, { kind: "blog", channel: "blog" });
   const attempts = [{ n: 0, at: now().toISOString(), directives: [], steps: [], failures: run.failures }];
-  const record = buildPreflightRecord({ registry, target: { kind: "blog", channel: "blog" }, attempts, checks: run.checks, pass: run.pass, fingerprint, at: now() });
+  const record = withLinkWarnings(
+    buildPreflightRecord({ registry, target: { kind: "blog", channel: "blog" }, attempts, checks: run.checks, pass: run.pass, fingerprint, at: now() }),
+    blogLinkWarnings(input)
+  );
   if (run.pass) return { ok: true, via: "passed", record };
   const failing = run.failures.map((f) => ({
     id: f.checkId,
@@ -2499,7 +2529,7 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     } else if (r === "fit-snippet") {
       post = __spreadProps(__spreadValues({}, post), { seoDescription: fitBlogSnippet(post.seoDescription || "", post.excerpt) });
     } else if (r === "unlink-broken") {
-      const dead = (((_a = input.facts) == null ? void 0 : _a.brokenLinks) || []).map((b) => b.url);
+      const dead = (((_a = input.facts) == null ? void 0 : _a.brokenLinks) || []).filter((b) => isDefiniteBrokenLink(b.status)).map((b) => b.url);
       post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: unlinkBlogUrls(post.bodyMarkdown, dead) });
     }
   }
@@ -2581,7 +2611,10 @@ async function stepBlogPreflight(opts) {
   const finish = (pass) => ({
     job,
     post,
-    record: buildPreflightRecord({ registry, target, attempts: job.attempts, checks: job.checks, pass, fingerprint: blogPreflightFingerprint(post), at: now() })
+    record: withLinkWarnings(
+      buildPreflightRecord({ registry, target, attempts: job.attempts, checks: job.checks, pass, fingerprint: blogPreflightFingerprint(post), at: now() }),
+      blogLinkWarnings({ post, facts })
+    )
   });
   if (!job.attempts.length) {
     const run = await runPreflight(registry, input(), target);
@@ -2662,7 +2695,10 @@ async function announceBlogPreflightPassed(prior, post, notify, reason = "Passed
 async function overrideBlogPreflight(opts) {
   const record = readPreflightRecord(opts.record);
   if (!record) throw new Error("This post has no preflight record yet. Run preflight first.");
-  const next = overridePreflight(record, { by: opts.by, reason: opts.reason, fingerprint: blogPreflightFingerprint(opts.post), at: opts.now });
+  const next = withLinkWarnings(
+    overridePreflight(record, { by: opts.by, reason: opts.reason, fingerprint: blogPreflightFingerprint(opts.post), at: opts.now }),
+    rawWarnings(opts.record)
+  );
   await announce(opts.notify, opts.post, { event: "overridden", checkIds: next.review.map((r) => r.checkId), body: "", by: next.override.by, reason: next.override.reason });
   return next;
 }
@@ -2672,13 +2708,13 @@ function blogPreflightSummary(record, job, post) {
   if (j) return { status: j.status, at: j.startedAt, retries: Math.max(0, j.attempts.length - 1), review: [], howToPass: [] };
   if (!r) return { status: "none", retries: 0, review: [], howToPass: [] };
   const stale = Boolean(post && r.fingerprint && blogPreflightFingerprint(post) !== r.fingerprint);
-  return __spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues({
     status: r.status,
     at: r.at,
     retries: Math.max(0, r.attempts.length - 1),
     review: r.review,
     howToPass: r.howToPass
-  }, r.override ? { override: { by: r.override.by, at: r.override.at, reason: r.override.reason } } : {}), stale ? { stale } : {});
+  }, r.override ? { override: { by: r.override.by, at: r.override.at, reason: r.override.reason } } : {}), stale ? { stale } : {}), rawWarnings(record).length ? { warnings: rawWarnings(record) } : {});
 }
 var CHANGED_KEYS = ["title", "excerpt", "bodyMarkdown", "seoDescription", "targetQuery", "secondaryKeywords", "pillar", "featuredImage", "featuredImageAlt", "slug"];
 function diffPatch(before, after) {
@@ -2811,6 +2847,7 @@ async function probeBlogLinks(markdown, opts = {}) {
   blogBodyLinks,
   blogBrokenLinksCheck,
   blogDuplicateTopicCheck,
+  blogLinkWarnings,
   blogPreflightFingerprint,
   blogPreflightGate,
   blogPreflightJobWaiting,
@@ -2821,6 +2858,7 @@ async function probeBlogLinks(markdown, opts = {}) {
   checkBlogPreflight,
   findDuplicateBlogTopic,
   fitBlogSnippet,
+  isDefiniteBrokenLink,
   keepBlogPictures,
   newBlogPreflightJob,
   overrideBlogPreflight,

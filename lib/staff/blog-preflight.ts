@@ -141,7 +141,8 @@ async function rcgFacts(markdown: string): Promise<BlogPreflightFacts | undefine
   const go = [...markdown.matchAll(/\]\(((?:https?:\/\/(?:www\.)?robertcgregory\.com)?\/go\/[^)\s]*)\)/g)]
     .map((m) => m[1])
     .filter((url) => goLinkProblems(`[x](${url})`).length)
-    .map((url) => ({ url, status: 'not a saved /go link' }))
+    // An unknown /go link answers 404 on robertcgregory.com: a definite fail, not a warning.
+    .map((url) => ({ url, status: 404 }))
   if (!probed && !go.length) return undefined
   return { brokenLinks: [...(probed?.brokenLinks || []), ...go] }
 }

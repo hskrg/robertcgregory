@@ -1837,6 +1837,20 @@ var BLOCKER = {
   "missing-generator-option": "a missing generator option",
   unknown: "an unknown cause"
 };
+function LinkWarnings({ summary }) {
+  var _a3;
+  if (!((_a3 = summary.warnings) == null ? void 0 : _a3.length)) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-900", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold", children: "Link warnings (not a fail)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-0.5", children: "These links did not answer when checked. They may be down for a moment; look at them before publishing." }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "ml-4 mt-1 list-disc", children: summary.warnings.map((w) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+      w.url,
+      " (",
+      String(w.status),
+      ")"
+    ] }, w.url)) })
+  ] });
+}
 function BlogPreflightBadge({ summary }) {
   if (!summary || summary.status === "none") return null;
   const look = summary.status === "needs_review" ? summary.override ? ["bg-amber-50 text-amber-800", "Passed by owner override"] : ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
@@ -1868,7 +1882,8 @@ function BlogPreflightPanel({
   if (summary.status === "passed") {
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold", children: summary.stale ? "Preflight passed for an earlier version" : "Preflight passed" }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: summary.stale ? "The post changed since. Approve checks it again." : summary.retries ? `Passed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}.` : "Every check passed." })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: summary.stale ? "The post changed since. Approve checks it again." : summary.retries ? `Passed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}.` : "Every check passed." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinkWarnings, { summary })
     ] });
   }
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-950", children: [
@@ -1881,6 +1896,7 @@ function BlogPreflightPanel({
       summary.override.reason
     ] }) : null,
     summary.stale ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: "The post changed since this review. Run preflight again." }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinkWarnings, { summary }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "mt-2 space-y-3", children: summary.review.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { className: "space-y-1", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "font-semibold", children: [
         item.title,

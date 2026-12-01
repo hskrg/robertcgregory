@@ -255,7 +255,22 @@ declare const BLOG_STRICT_LIMITS = "Hard limits: title 60 characters or fewer wi
 declare function blogBodyLinks(markdown: string): string[];
 /** PLAT-461: every live same-theme post is linked from the body. */
 declare const blogSiblingLinksCheck: PreflightCheck<BlogPreflightInput>;
-/** No link in the body answers 404, 410, 5xx or fails to resolve (measured by probeBlogLinks). */
+/** A link answer that proves the page is gone. Anything else (5xx, timeout, DNS) may be transient. */
+declare function isDefiniteBrokenLink(status: number | string): boolean;
+/**
+ * Links in the body that did not answer but may be transient (5xx, timeout, DNS, unreachable).
+ * They never fail the check; they are kept on the record as warnings and shown on the desk.
+ */
+declare function blogLinkWarnings(input: Pick<BlogPreflightInput, 'post' | 'facts'>): BlogLinkWarning[];
+type BlogLinkWarning = {
+    url: string;
+    status: number | string;
+};
+/**
+ * PLAT-618 P2 (v2, QA 12/1): only a definite 404 or 410 fails. 5xx, timeouts, DNS errors and
+ * unreachable hosts pass and are recorded as warnings, so a flaky outside site can never hold a
+ * scheduled post at release.
+ */
 declare const blogBrokenLinksCheck: PreflightCheck<BlogPreflightInput>;
 /** The other post this one duplicates, if any: same slug, title or search phrase, or near-identical title. */
 declare function findDuplicateBlogTopic(post: BlogPreflightPost, others: BlogPreflightContext['otherPosts']): {
@@ -477,6 +492,8 @@ type BlogPreflightSummary = {
     };
     /** True when the content changed since the record was made. */
     stale?: boolean;
+    /** Links that did not answer but may be transient (5xx, timeout, DNS). Never a fail. */
+    warnings?: BlogLinkWarning[];
 };
 declare function blogPreflightSummary(record: unknown, job: unknown, post?: Partial<BlogPreflightPost>): BlogPreflightSummary;
 /** How a desk loads and saves one post's preflight state. Saves go to the same row, never a new one. */
@@ -545,4 +562,4 @@ declare function probeBlogLinks(markdown: string, opts?: {
     concurrency?: number;
 }): Promise<BlogPreflightFacts>;
 
-export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };
+export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogLinkWarnings, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };

@@ -190,6 +190,10 @@ declare function ensureBlogInternalLinkFloor(post: BlogRuleInput, candidateUrls?
  * Framework-neutral, no Node-only imports: desks pass their store, their repair and their sink.
  */
 
+type BlogLinkWarning = {
+    url: string;
+    status: number | string;
+};
 /** What the desk shows for a post: status, the three parts per failing check, and a running job. */
 type BlogPreflightSummary = {
     status: 'passed' | 'needs_review' | 'running' | 'queued' | 'none';
@@ -204,6 +208,8 @@ type BlogPreflightSummary = {
     };
     /** True when the content changed since the record was made. */
     stale?: boolean;
+    /** Links that did not answer but may be transient (5xx, timeout, DNS). Never a fail. */
+    warnings?: BlogLinkWarning[];
 };
 
 type BlogPost = {
