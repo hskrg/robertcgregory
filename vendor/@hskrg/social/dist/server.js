@@ -22,7 +22,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-ZDDQ7RFV.js";
+} from "./chunk-CVRAZMPJ.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -48,7 +48,7 @@ import {
   socialChannelOf,
   stripGbpHashtags,
   youtubeSeoFromAiMeta
-} from "./chunk-QVIPWDTG.js";
+} from "./chunk-HACLB4U5.js";
 import "./chunk-WPTYTXJM.js";
 import {
   __spreadProps,
@@ -1652,7 +1652,7 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async markSocialPostPublished(id, result) {
-      var _a2, _b, _c;
+      var _a2, _b, _c, _d, _e;
       const proof = platformPostProof(result);
       if (!proof.ok) {
         await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
@@ -1669,6 +1669,14 @@ function createSocialStore(opts) {
          where id = $1`,
         [id, result.externalId, url, result.visibility]
       );
+      const publishWarnings = ((_d = result.warnings) != null ? _d : []).filter(Boolean);
+      const publishNotes = ((_e = result.notes) != null ? _e : []).filter(Boolean);
+      if (publishWarnings.length || publishNotes.length) {
+        await q(
+          `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $2::jsonb, updated_at = now() where id = $1`,
+          [id, JSON.stringify({ publishWarnings, publishNotes })]
+        );
+      }
     },
     /**
      * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the

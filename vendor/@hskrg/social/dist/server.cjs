@@ -970,8 +970,7 @@ function validateCreative(input) {
   } else unchecked.push("mime");
   if (typeof media.bytes === "number") {
     if (cap.maxBytes && media.bytes > cap.maxBytes) {
-      const shrinkable = preset.id === "youtube-thumbnail" && (!media.mime || ["image/jpeg", "image/png"].includes(media.mime.toLowerCase().split(";")[0].trim()));
-      if (shrinkable) {
+      if (preset.id === "youtube-thumbnail") {
         warnings.push({ field: "bytes", code: "recompress_on_upload", message: `${preset.label} is ${mb(media.bytes)}. It is recompressed under ${mb(cap.maxBytes)} at upload.` });
       } else {
         errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
@@ -4517,7 +4516,7 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async markSocialPostPublished(id, result) {
-      var _a3, _b, _c;
+      var _a3, _b, _c, _d, _e;
       const proof = platformPostProof(result);
       if (!proof.ok) {
         await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
@@ -4534,6 +4533,14 @@ function createSocialStore(opts) {
          where id = $1`,
         [id, result.externalId, url, result.visibility]
       );
+      const publishWarnings = ((_d = result.warnings) != null ? _d : []).filter(Boolean);
+      const publishNotes = ((_e = result.notes) != null ? _e : []).filter(Boolean);
+      if (publishWarnings.length || publishNotes.length) {
+        await q(
+          `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $2::jsonb, updated_at = now() where id = $1`,
+          [id, JSON.stringify({ publishWarnings, publishNotes })]
+        );
+      }
     },
     /**
      * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
