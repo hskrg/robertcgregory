@@ -1,4 +1,4 @@
-import { b as SocialVideoMotion } from './compositor-Cq4mW5XT.js';
+import { b as SocialVideoMotion } from './compositor-Ck2CHusi.js';
 import { w as SocialChannel, s as SocialProvider, x as SocialFormat, H as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-DxJiau3Y.js';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
@@ -551,6 +551,74 @@ declare function buildConnectionDirectory(rows: readonly ConnectionDirectoryRow[
     windowMs?: number;
 }): ConnectionDirectory;
 
+declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;
+/** The slice of sharp this needs (`(await import('sharp')).default`). */
+type ThumbnailSharpLike = (input: Buffer, options?: {
+    failOn?: string;
+}) => {
+    rotate(): {
+        resize(o: {
+            width: number;
+            height: number;
+            fit: 'inside' | 'cover';
+            withoutEnlargement: boolean;
+            position?: string;
+        }): {
+            jpeg(o: {
+                quality: number;
+                mozjpeg?: boolean;
+            }): {
+                toBuffer(): Promise<Buffer>;
+            };
+        };
+    };
+};
+type FittedThumbnail = {
+    bytes: Uint8Array;
+    contentType: 'image/jpeg' | 'image/png';
+    /** Empty when the file was already under the limit. */
+    note: string;
+};
+/** Content type from the bytes, then the URL. */
+declare function thumbnailContentType(bytes: Uint8Array, url?: string): 'image/jpeg' | 'image/png';
+/**
+ * Bytes YouTube will take as a thumbnail (2 MB or less). Throws a plain message when the image
+ * cannot be brought under the limit (no image encoder, or still too big at 1280x720 quality 48).
+ */
+declare function fitYouTubeThumbnail(input: ArrayBuffer | Uint8Array, opts?: {
+    url?: string;
+    maxBytes?: number;
+    sharp?: ThumbnailSharpLike | null;
+}): Promise<FittedThumbnail>;
+/**
+ * PLAT-618: the preflight seed check's 3-step remediation ladder for media.youtube-thumbnail-size.
+ * Each step is a different change, tried on retries 1, 2 and 3; the check then re-measures the bytes.
+ *  1. recompress: re-encode as JPEG at the same size (quality 85, then 78).
+ *  2. resize: 16:9 at 1280x720 (YouTube's recommended size, never wider-than-source), quality 82, then 75.
+ *  3. aggressive: 1280x720 at quality 65 down to 35; only if that is still over, 960x540 (below the
+ *     1280 minimum we aim for, so the note says so).
+ */
+type YouTubeThumbnailStep = 1 | 2 | 3;
+declare const YOUTUBE_THUMBNAIL_MIN_WIDTH = 1280;
+type RemediatedThumbnail = {
+    bytes: Uint8Array;
+    contentType: 'image/jpeg';
+    /** True when the result is at or under the limit. */
+    fits: boolean;
+    width: number | null;
+    height: number | null;
+    /** Plain words for the attempt log. */
+    note: string;
+};
+/**
+ * Apply one ladder step to the thumbnail bytes. Returns the first encode that fits, or the smallest
+ * one (fits: false). Throws only when no image encoder (sharp) is available.
+ */
+declare function remediateYouTubeThumbnail(input: ArrayBuffer | Uint8Array, step: YouTubeThumbnailStep, opts?: {
+    maxBytes?: number;
+    sharp?: ThumbnailSharpLike | null;
+}): Promise<RemediatedThumbnail>;
+
 /**
  * Publish now / Republish now for the brand social queues (PLAT-481 brand part, decision A on the
  * card). The Rob Referrals desk has its own weekly caps (platform lib/referrals/rob-caps.ts).
@@ -1086,11 +1154,27 @@ type SocialGeneratorHooks = {
         exactSize?: boolean;
         addCaption?: boolean;
     }): Promise<Patch>;
+    /** Desk-owned thumbnail fix (takes the ladder step). When given, the package ladder below is not used. */
     fixThumbnail?(post: SocialPreflightPost, opts: {
+        step?: number;
         quality?: number;
         resize?: string;
         source?: string;
+        aggressive?: boolean;
     }): Promise<Patch>;
+    /**
+     * PLAT-618 thumbnail ladder: the package re-encodes the thumbnail (sharp) for the step, and the desk
+     * stores the new bytes and returns the patch (usually aiMeta with the new thumbnailUrl).
+     */
+    storeThumbnail?(post: SocialPreflightPost, file: {
+        bytes: Uint8Array;
+        contentType: 'image/jpeg';
+        note: string;
+    }): Promise<Patch>;
+    /** Read the current thumbnail. Default: fetch(url). */
+    loadThumbnail?(post: SocialPreflightPost, url: string): Promise<Uint8Array>;
+    /** The image encoder for the thumbnail ladder. Default: import('sharp'); null = none. */
+    thumbnailEncoder?: ThumbnailSharpLike | null;
     /** Move the post to another channel, or hold it by hand. */
     retarget?(post: SocialPreflightPost, mode: string): Promise<Patch>;
     /** Switch the post to the channel's default format. */
@@ -1100,6 +1184,8 @@ type SocialApplyResult = {
     post: SocialPreflightPost;
     unsupported: PreflightUnsupported[];
     applied: string[];
+    /** Facts the applier measured itself (the new thumbnail's byte size), merged over re-gathered facts. */
+    facts?: Partial<SocialPreflightFacts>;
 };
 /** Cut at the last word boundary at or under `max`, without trailing punctuation. */
 declare function truncateAtWord(text: string, max: number): string;
@@ -1464,4 +1550,4 @@ declare function verifyOnDeskOpen<T>(key: string, run: () => Promise<T>, opts?: 
 /** Tests only: forget the throttle state. */
 declare function resetVerifyOnDeskOpen(): void;
 
-export { type PreflightRegistry as $, AVERAGE_HASH_MAX_DISTANCE as A, PREFLIGHT_MAX_RETRIES as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, PREFLIGHT_OVERRIDE_REASON_MIN as E, FIT_PNG_KEY as F, PUBLISH_LOG_MAX as G, PUBLISH_REASON_MIN as H, IMAGE_OVERLAY_MESSAGE as I, type PlatformObservation as J, type PreflightAttempt as K, type PreflightBlocker as L, type PreflightCardSink as M, type PreflightCheck as N, OVERLAY_PNG_KEY as O, PREFLIGHT_BLOCKER_LABEL as P, type PreflightCheckResult as Q, type PreflightDirective as R, type PreflightFailure as S, type PreflightGate as T, type PreflightKind as U, type PreflightLadderStep as V, type PreflightOverride as W, type PreflightRecord as X, type YoutubeTitleContext as Y, type PreflightRegenerate as Z, type PreflightRegenerateResult as _, type ConnectionDirectory as a, YOUTUBE_TITLE_MAX as a$, type PreflightRetryOptions as a0, type PreflightRetryResult as a1, type PreflightReviewItem as a2, type PreflightRunResult as a3, type PreflightSocialPostOptions as a4, type PreflightSocialPostResult as a5, type PreflightStatus as a6, type PreflightStepApplied as a7, type PreflightTarget as a8, type PreflightUnsupported as a9, type SocialPreflightNotify as aA, type SocialPreflightPost as aB, type SocialPreflightSibling as aC, type SocialPreflightStage as aD, type SocialRunOptions as aE, type SocialRunSummary as aF, type SocialSchedulerStore as aG, type StillFitMark as aH, UNPUBLISHED_SOCIAL_WORKSPACES as aI, VERIFY_BACKFILL_DAYS as aJ, VERIFY_DEFAULT_WINDOW_HOURS as aK, VERIFY_GRACE_MINUTES as aL, VERIFY_ON_OPEN_MIN_INTERVAL_MS as aM, VERIFY_ON_OPEN_WAIT_MS as aN, VERIFY_ROLLBACK_CAP as aO, type VerifiablePost as aP, type VerifierStore as aQ, type VerifierSummary as aR, type VerifyLookupCreds as aS, type VerifyMedia as aT, type VerifyOnOpenResult as aU, type VerifyResult as aV, type VerifyState as aW, YOUTUBE_CATEGORY_SCIENCE_TECH as aX, YOUTUBE_INTERNAL_PAGE_NAMES as aY, YOUTUBE_PLATFORM_TITLE_MAX as aZ, YOUTUBE_STAFF_NAV_SECTION_LABELS as a_, type PublishLogEntry as aa, type PublishNowCheck as ab, type PublishNowKind as ac, type RepublishWhy as ad, type RollbackPlan as ae, SOCIAL_CHANNEL_RULES as af, SOCIAL_MAX_ATTEMPTS as ag, SOCIAL_PREFLIGHT_CHECKS as ah, SOCIAL_RUN_BUDGET_MS as ai, STILL_CROPPED_MESSAGE as aj, STILL_UNVERIFIED_MESSAGE as ak, type SocialAdapterMap as al, type SocialApplyResult as am, type SocialChannelRule as an, type SocialCheck as ao, type SocialCheckStage as ap, type SocialFailure as aq, type SocialFixField as ar, type SocialGeneratorHooks as as, type SocialMediaNeed as at, type SocialPrePublishFlag as au, type SocialPrePublishHold as av, type SocialPrePublishResult as aw, type SocialPreflightBrand as ax, type SocialPreflightFacts as ay, type SocialPreflightInput as az, type ConnectionDirectoryRow as b, prePublishCheck as b$, type YoutubeSeoDraftInput as b0, announceNeedsReview as b1, announcePreflightOverride as b2, appClientKeyName as b3, applyRollback as b4, applySocialDirectives as b5, assertPreflightCheck as b6, assessPublishedPost as b7, averageHash as b8, averageHashDistance as b9, gbpHashtagReason as bA, imageOverlayFromMeta as bB, isDemoSocialWorkspace as bC, isFalsePublished as bD, isForcedHandPostChannel as bE, isOverduePost as bF, isScreenshotStill as bG, isTextImagePost as bH, lateBy as bI, linkUtmCheck as bJ, loggedSchedulerStore as bK, lookupBufferPost as bL, lookupFacebookPost as bM, lookupInstagramMedia as bN, lookupYouTubeVideo as bO, marketingBanCheck as bP, mediaProblems as bQ, nextDirectives as bR, nextFreeDay as bS, normalizeCaption as bT, observePublishedPost as bU, onePerDayCheck as bV, openDeskDiscrepancies as bW, overridePreflight as bX, parseConnectionDirectoryRows as bY, planFalsePublishedRollback as bZ, postOverlayText as b_, brandPublishNowCheck as ba, buildConnectionDirectory as bb, buildDeskEvent as bc, buildPreflightRecord as bd, captionOverlap as be, captionRequiredCheck as bf, captionTitleLine as bg, channelAllowedCheck as bh, channelAspectCheck as bi, channelPolicyCheck as bj, connectionDirectoryRow as bk, connectionExpiry as bl, connectionInvalidated as bm, connectionInvalidationEvents as bn, createPreflightRegistry as bo, deskDailyCounts as bp, deskEventLabel as bq, deskLogSchemaSql as br, deskStep as bs, directivesKey as bt, draftYoutubeSeo as bu, dropBannedSentences as bv, duplicateHashtags as bw, filterDeskEvents as bx, findYoutubeInternalPageName as by, framedStillCheck as bz, type ConnectionInvalidationEvent as c, preflightCardSink as c0, preflightGate as c1, preflightHash as c2, preflightSocialPost as c3, publicPathCheck as c4, publishSocialPost as c5, readPngText as c6, readPreflightRecord as c7, readPublishLog as c8, readSocialPrePublishHold as c9, socialPreflightRegistry as cA, socialRetryDelayMinutes as cB, socialVideoQuietHours as cC, stillFramingProblem as cD, stripHashtags as cE, thumbnailSizeCheck as cF, truncateAtWord as cG, validateSocialPost as cH, verifyOnDeskOpen as cI, verifyTarget as cJ, whyFailedText as cK, withCaptionTitleLine as cL, withPngText as cM, withPreflightRecord as cN, withPublishLog as cO, withSocialUtm as cP, withoutBufferOwnedConnections as cQ, youtubeCaptionTitleProblem as cR, youtubeCategoryId as cS, youtubeChapterLines as cT, youtubeSeoFromAiMeta as cU, youtubeTags as cV, youtubeTitle as cW, youtubeTitleBlocked as cX, youtubeTitleCheck as cY, youtubeTitleCount as cZ, readStillFit as ca, redactDeskMeta as cb, redactDeskSecrets as cc, removeSocialPost as cd, renderPreflightMarkdown as ce, renderVersionCheck as cf, replaceYoutubeDescriptionHook as cg, republishEligibility as ch, resetVerifyOnDeskOpen as ci, reviewItemLines as cj, runDueSocialPosts as ck, runPreflight as cl, runPreflightWithRetries as cm, runPublishVerifier as cn, safeConnectionIdentity as co, safePreflightText as cp, setPreflightCardSink as cq, shakeCheck as cr, sharedVideoCheck as cs, socialFixFieldFor as ct, socialHoldReason as cu, socialPrePublishHold as cv, socialPreflightFingerprint as cw, socialPreflightGate as cx, socialPreflightKind as cy, socialPreflightRecordOf as cz, type ConnectionSourceStatus as d, DEFAULT_SOCIAL_ADAPTERS as e, DEMO_SOCIAL_WORKSPACES as f, DESK_LOG_ACTIONS as g, DESK_LOG_DESKS as h, DESK_LOG_OUTCOMES as i, DESK_LOG_PROBLEM_OUTCOMES as j, DESK_STEPS as k, type DeskDailyCount as l, type DeskDiscrepancy as m, type DeskLogAction as n, type DeskLogDesk as o, type DeskLogEvent as p, type DeskLogFilter as q, type DeskLogOutcome as r, type DeskLogWriter as s, type DeskStep as t, type DeskStepInput as u, type DeskWrite as v, type DueSocialPost as w, IMAGE_OVERLAY_WARNING as x, type ImageOverlayStamp as y, OVERLAY_TEXT_MAX as z };
+export { type PreflightRegenerateResult as $, AVERAGE_HASH_MAX_DISTANCE as A, OVERLAY_TEXT_MAX as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, PREFLIGHT_MAX_RETRIES as E, FIT_PNG_KEY as F, PREFLIGHT_OVERRIDE_REASON_MIN as G, PUBLISH_LOG_MAX as H, IMAGE_OVERLAY_MESSAGE as I, PUBLISH_REASON_MIN as J, type PlatformObservation as K, type PreflightAttempt as L, type PreflightBlocker as M, type PreflightCardSink as N, OVERLAY_PNG_KEY as O, PREFLIGHT_BLOCKER_LABEL as P, type PreflightCheck as Q, type PreflightCheckResult as R, type PreflightDirective as S, type PreflightFailure as T, type PreflightGate as U, type PreflightKind as V, type PreflightLadderStep as W, type PreflightOverride as X, type YoutubeTitleContext as Y, type PreflightRecord as Z, type PreflightRegenerate as _, type ConnectionDirectory as a, YOUTUBE_INTERNAL_PAGE_NAMES as a$, type PreflightRegistry as a0, type PreflightRetryOptions as a1, type PreflightRetryResult as a2, type PreflightReviewItem as a3, type PreflightRunResult as a4, type PreflightSocialPostOptions as a5, type PreflightSocialPostResult as a6, type PreflightStatus as a7, type PreflightStepApplied as a8, type PreflightTarget as a9, type SocialPreflightFacts as aA, type SocialPreflightInput as aB, type SocialPreflightNotify as aC, type SocialPreflightPost as aD, type SocialPreflightSibling as aE, type SocialPreflightStage as aF, type SocialRunOptions as aG, type SocialRunSummary as aH, type SocialSchedulerStore as aI, type StillFitMark as aJ, type ThumbnailSharpLike as aK, UNPUBLISHED_SOCIAL_WORKSPACES as aL, VERIFY_BACKFILL_DAYS as aM, VERIFY_DEFAULT_WINDOW_HOURS as aN, VERIFY_GRACE_MINUTES as aO, VERIFY_ON_OPEN_MIN_INTERVAL_MS as aP, VERIFY_ON_OPEN_WAIT_MS as aQ, VERIFY_ROLLBACK_CAP as aR, type VerifiablePost as aS, type VerifierStore as aT, type VerifierSummary as aU, type VerifyLookupCreds as aV, type VerifyMedia as aW, type VerifyOnOpenResult as aX, type VerifyResult as aY, type VerifyState as aZ, YOUTUBE_CATEGORY_SCIENCE_TECH as a_, type PreflightUnsupported as aa, type PublishLogEntry as ab, type PublishNowCheck as ac, type PublishNowKind as ad, type RemediatedThumbnail as ae, type RepublishWhy as af, type RollbackPlan as ag, SOCIAL_CHANNEL_RULES as ah, SOCIAL_MAX_ATTEMPTS as ai, SOCIAL_PREFLIGHT_CHECKS as aj, SOCIAL_RUN_BUDGET_MS as ak, STILL_CROPPED_MESSAGE as al, STILL_UNVERIFIED_MESSAGE as am, type SocialAdapterMap as an, type SocialApplyResult as ao, type SocialChannelRule as ap, type SocialCheck as aq, type SocialCheckStage as ar, type SocialFailure as as, type SocialFixField as at, type SocialGeneratorHooks as au, type SocialMediaNeed as av, type SocialPrePublishFlag as aw, type SocialPrePublishHold as ax, type SocialPrePublishResult as ay, type SocialPreflightBrand as az, type ConnectionDirectoryRow as b, observePublishedPost as b$, YOUTUBE_PLATFORM_TITLE_MAX as b0, YOUTUBE_STAFF_NAV_SECTION_LABELS as b1, YOUTUBE_THUMBNAIL_MAX_BYTES as b2, YOUTUBE_THUMBNAIL_MIN_WIDTH as b3, YOUTUBE_TITLE_MAX as b4, type YouTubeThumbnailStep as b5, type YoutubeSeoDraftInput as b6, announceNeedsReview as b7, announcePreflightOverride as b8, appClientKeyName as b9, draftYoutubeSeo as bA, dropBannedSentences as bB, duplicateHashtags as bC, filterDeskEvents as bD, findYoutubeInternalPageName as bE, fitYouTubeThumbnail as bF, framedStillCheck as bG, gbpHashtagReason as bH, imageOverlayFromMeta as bI, isDemoSocialWorkspace as bJ, isFalsePublished as bK, isForcedHandPostChannel as bL, isOverduePost as bM, isScreenshotStill as bN, isTextImagePost as bO, lateBy as bP, linkUtmCheck as bQ, loggedSchedulerStore as bR, lookupBufferPost as bS, lookupFacebookPost as bT, lookupInstagramMedia as bU, lookupYouTubeVideo as bV, marketingBanCheck as bW, mediaProblems as bX, nextDirectives as bY, nextFreeDay as bZ, normalizeCaption as b_, applyRollback as ba, applySocialDirectives as bb, assertPreflightCheck as bc, assessPublishedPost as bd, averageHash as be, averageHashDistance as bf, brandPublishNowCheck as bg, buildConnectionDirectory as bh, buildDeskEvent as bi, buildPreflightRecord as bj, captionOverlap as bk, captionRequiredCheck as bl, captionTitleLine as bm, channelAllowedCheck as bn, channelAspectCheck as bo, channelPolicyCheck as bp, connectionDirectoryRow as bq, connectionExpiry as br, connectionInvalidated as bs, connectionInvalidationEvents as bt, createPreflightRegistry as bu, deskDailyCounts as bv, deskEventLabel as bw, deskLogSchemaSql as bx, deskStep as by, directivesKey as bz, type ConnectionInvalidationEvent as c, youtubeCategoryId as c$, onePerDayCheck as c0, openDeskDiscrepancies as c1, overridePreflight as c2, parseConnectionDirectoryRows as c3, planFalsePublishedRollback as c4, postOverlayText as c5, prePublishCheck as c6, preflightCardSink as c7, preflightGate as c8, preflightHash as c9, sharedVideoCheck as cA, socialFixFieldFor as cB, socialHoldReason as cC, socialPrePublishHold as cD, socialPreflightFingerprint as cE, socialPreflightGate as cF, socialPreflightKind as cG, socialPreflightRecordOf as cH, socialPreflightRegistry as cI, socialRetryDelayMinutes as cJ, socialVideoQuietHours as cK, stillFramingProblem as cL, stripHashtags as cM, thumbnailContentType as cN, thumbnailSizeCheck as cO, truncateAtWord as cP, validateSocialPost as cQ, verifyOnDeskOpen as cR, verifyTarget as cS, whyFailedText as cT, withCaptionTitleLine as cU, withPngText as cV, withPreflightRecord as cW, withPublishLog as cX, withSocialUtm as cY, withoutBufferOwnedConnections as cZ, youtubeCaptionTitleProblem as c_, preflightSocialPost as ca, publicPathCheck as cb, publishSocialPost as cc, readPngText as cd, readPreflightRecord as ce, readPublishLog as cf, readSocialPrePublishHold as cg, readStillFit as ch, redactDeskMeta as ci, redactDeskSecrets as cj, remediateYouTubeThumbnail as ck, removeSocialPost as cl, renderPreflightMarkdown as cm, renderVersionCheck as cn, replaceYoutubeDescriptionHook as co, republishEligibility as cp, resetVerifyOnDeskOpen as cq, reviewItemLines as cr, runDueSocialPosts as cs, runPreflight as ct, runPreflightWithRetries as cu, runPublishVerifier as cv, safeConnectionIdentity as cw, safePreflightText as cx, setPreflightCardSink as cy, shakeCheck as cz, type ConnectionSourceStatus as d, youtubeChapterLines as d0, youtubeSeoFromAiMeta as d1, youtubeTags as d2, youtubeTitle as d3, youtubeTitleBlocked as d4, youtubeTitleCheck as d5, youtubeTitleCount as d6, DEFAULT_SOCIAL_ADAPTERS as e, DEMO_SOCIAL_WORKSPACES as f, DESK_LOG_ACTIONS as g, DESK_LOG_DESKS as h, DESK_LOG_OUTCOMES as i, DESK_LOG_PROBLEM_OUTCOMES as j, DESK_STEPS as k, type DeskDailyCount as l, type DeskDiscrepancy as m, type DeskLogAction as n, type DeskLogDesk as o, type DeskLogEvent as p, type DeskLogFilter as q, type DeskLogOutcome as r, type DeskLogWriter as s, type DeskStep as t, type DeskStepInput as u, type DeskWrite as v, type DueSocialPost as w, type FittedThumbnail as x, IMAGE_OVERLAY_WARNING as y, type ImageOverlayStamp as z };

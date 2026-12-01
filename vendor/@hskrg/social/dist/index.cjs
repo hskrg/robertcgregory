@@ -182,6 +182,7 @@ __export(src_exports, {
   YOUTUBE_SHORT_CAP: () => YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS: () => YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_THUMBNAIL_MAX_BYTES: () => YOUTUBE_THUMBNAIL_MAX_BYTES,
+  YOUTUBE_THUMBNAIL_MIN_WIDTH: () => YOUTUBE_THUMBNAIL_MIN_WIDTH,
   YOUTUBE_TITLE_MAX: () => YOUTUBE_TITLE_MAX,
   accessTokenFresh: () => accessTokenFresh,
   accountNeedsReconnect: () => accountNeedsReconnect,
@@ -490,6 +491,7 @@ __export(src_exports, {
   refreshMarginMs: () => refreshMarginMs,
   refreshTikTokAccessToken: () => refreshTikTokAccessToken,
   regenerateYoutubeField: () => regenerateYoutubeField,
+  remediateYouTubeThumbnail: () => remediateYouTubeThumbnail,
   reminderNetwork: () => reminderNetwork,
   removeSocialPost: () => removeSocialPost,
   renderPreflightMarkdown: () => renderPreflightMarkdown,
@@ -6359,6 +6361,46 @@ async function fitYouTubeThumbnail(input, opts = {}) {
   }
   throw new Error(`YouTube thumbnail is ${mb2(bytes.byteLength)} and could not be brought under ${mb2(maxBytes)} (best ${mb2(smallest)}).`);
 }
+var YOUTUBE_THUMBNAIL_MIN_WIDTH = 1280;
+function ladderPlan(step, src) {
+  const hd = { width: YOUTUBE_THUMBNAIL_MIN_WIDTH, height: 720 };
+  if (step === 1) {
+    const box = src ? { width: src.width, height: src.height } : { width: 3840, height: 2160 };
+    return [85, 78].map((quality) => ({ box, fit: "inside", quality }));
+  }
+  if (step === 2) return [82, 75].map((quality) => ({ box: hd, fit: "cover", quality }));
+  return [
+    ...[65, 55, 45, 35].map((quality) => ({ box: hd, fit: "cover", quality })),
+    ...[50, 35].map((quality) => ({ box: { width: 960, height: 540 }, fit: "cover", quality }))
+  ];
+}
+async function remediateYouTubeThumbnail(input, step, opts = {}) {
+  var _a2, _b, _c;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const maxBytes = (_a2 = opts.maxBytes) != null ? _a2 : YOUTUBE_THUMBNAIL_MAX_BYTES;
+  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
+  if (!sharp) throw new Error("No image encoder (sharp) is available on this host to re-encode the thumbnail.");
+  const src = imageSizeFromBytes(bytes);
+  const source = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let best = null;
+  for (const enc2 of ladderPlan(step, src)) {
+    const out2 = await sharp(source, { failOn: "none" }).rotate().resize({ width: enc2.box.width, height: enc2.box.height, fit: enc2.fit, withoutEnlargement: true, position: "centre" }).jpeg({ quality: enc2.quality, mozjpeg: true }).toBuffer();
+    if (!best || out2.byteLength < best.out.byteLength) best = { out: out2, enc: enc2 };
+    if (out2.byteLength <= maxBytes) {
+      best = { out: out2, enc: enc2 };
+      break;
+    }
+  }
+  const { out, enc } = best;
+  const size = imageSizeFromBytes(out);
+  const width = (_b = size == null ? void 0 : size.width) != null ? _b : src ? Math.min(src.width, enc.box.width) : enc.box.width;
+  const height = (_c = size == null ? void 0 : size.height) != null ? _c : src ? Math.min(src.height, enc.box.height) : enc.box.height;
+  const fits = out.byteLength <= maxBytes;
+  const what = step === 1 ? "Re-encoded" : step === 2 ? "Resized and re-encoded" : "Aggressively re-encoded";
+  const small = width < YOUTUBE_THUMBNAIL_MIN_WIDTH ? ` (under the ${YOUTUBE_THUMBNAIL_MIN_WIDTH} px width YouTube recommends)` : "";
+  const note = `${what} the thumbnail: ${mb2(bytes.byteLength)} to ${mb2(out.byteLength)} JPEG, quality ${enc.quality}, ${width}x${height}${small}${fits ? "" : `, still over ${mb2(maxBytes)}`}.`;
+  return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
+}
 
 // src/adapters/youtube.ts
 var API2 = "https://www.googleapis.com/youtube/v3";
@@ -10553,7 +10595,8 @@ var channelAspectCheck = {
 };
 var thumbnailSizeCheck = {
   id: "media.youtube-thumbnail-size",
-  version: 1,
+  // v2 (PLAT-618, Grok 11/30 22:44): recompress, then resize, then aggressive recompress + resize.
+  version: 2,
   title: "YouTube thumbnail 2 MB or less",
   appliesTo: { kinds: ["video"], channels: ["youtube"] },
   run(input) {
@@ -10564,12 +10607,24 @@ var thumbnailSizeCheck = {
     const mb3 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb3(bytes), limit: "2 MB", reason: `The thumbnail is ${mb3(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
-  howToPass: "The custom thumbnail is 2 MB or less (JPEG or PNG, 1280x720).",
-  manualFix: "Re-export the thumbnail as a 1280x720 JPEG.",
+  howToPass: "The custom thumbnail is 2 MB or less (JPEG or PNG, 16:9, ideally 1280x720).",
+  manualFix: "Re-export the thumbnail as a 1280x720 JPEG at quality 80 or lower (usually well under 1 MB), or pick a simpler cover frame.",
   ladder: [
-    { label: "Re-encode the thumbnail as JPEG quality 85", directives: [{ kind: "thumbnail", set: { recompress: "jpeg", quality: 85 } }], blocker: "missing-generator-option" },
-    { label: "Resize to 1280x720 at JPEG quality 75", directives: [{ kind: "thumbnail", set: { resize: "1280x720", quality: 75 } }], blocker: "missing-generator-option" },
-    { label: "Use the cover frame from the video", directives: [{ kind: "thumbnail", set: { source: "cover-frame" } }], blocker: "missing-asset" }
+    {
+      label: "Recompress the thumbnail as JPEG (quality 85, then 78), same size",
+      directives: [{ kind: "thumbnail", set: { step: 1, recompress: "jpeg", quality: 85 } }],
+      blocker: "missing-generator-option"
+    },
+    {
+      label: "Resize to 1280x720 (16:9) at JPEG quality 82, then 75",
+      directives: [{ kind: "thumbnail", set: { step: 2, resize: "1280x720", aspect: "16:9", quality: 82 } }],
+      blocker: "missing-generator-option"
+    },
+    {
+      label: "Aggressive: 1280x720 at JPEG quality 65 down to 35, then 960x540 as a last resort",
+      directives: [{ kind: "thumbnail", set: { step: 3, resize: "1280x720", aspect: "16:9", quality: 35, aggressive: true } }],
+      blocker: "source-material"
+    }
   ]
 };
 function gbpHashtagReason(caption) {
@@ -10599,6 +10654,11 @@ function socialPreflightRegistry() {
 }
 
 // src/preflight/apply.ts
+async function fetchThumbnail(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
+  if (!res.ok) throw new Error(`Thumbnail could not be read (HTTP ${res.status}).`);
+  return new Uint8Array(await res.arrayBuffer());
+}
 function truncateAtWord(text2, max) {
   const t = String(text2 || "").replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
@@ -10641,10 +10701,11 @@ var nohook = (directive, what) => ({
   blocker: "missing-generator-option"
 });
 async function applySocialDirectives(input, directives, hooks = {}) {
-  var _a2, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f, _g;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported = [];
   const applied = [];
+  const facts = {};
   const merge = (p) => {
     if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
   };
@@ -10757,15 +10818,36 @@ ${post.title || ""}`).map((h) => h.term) : void 0;
         else unsupported.push(nohook(d, "Refit to platform canvas"));
       } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
     } else if (d.kind === "thumbnail") {
+      const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
+      const thumbUrl = typeof ((_g = post.aiMeta) == null ? void 0 : _g.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
+            step: step != null ? step : void 0,
             quality: typeof s.quality === "number" ? s.quality : void 0,
             resize: typeof s.resize === "string" ? s.resize : void 0,
-            source: typeof s.source === "string" ? s.source : void 0
+            source: typeof s.source === "string" ? s.source : void 0,
+            aggressive: s.aggressive === true
           })
         );
-      } else unsupported.push(nohook(d, "thumbnail re-encode"));
+        applied.push(`thumbnail fixed by the desk (step ${step != null ? step : "?"})`);
+      } else if (!hooks.storeThumbnail || !step) {
+        unsupported.push(nohook(d, "thumbnail store (storeThumbnail) for the recompress / resize ladder"));
+      } else if (!thumbUrl) {
+        unsupported.push({ directive: d, reason: "The post has no thumbnail URL to re-encode.", blocker: "missing-asset" });
+      } else {
+        const src = hooks.loadThumbnail ? await hooks.loadThumbnail(post, thumbUrl) : await fetchThumbnail(thumbUrl);
+        let out;
+        try {
+          out = await remediateYouTubeThumbnail(src, step, { sharp: hooks.thumbnailEncoder });
+        } catch (err) {
+          unsupported.push({ directive: d, reason: err instanceof Error ? err.message : "Thumbnail re-encode failed.", blocker: "missing-generator-option" });
+          continue;
+        }
+        merge(await hooks.storeThumbnail(post, { bytes: out.bytes, contentType: out.contentType, note: out.note }));
+        facts.thumbnailBytes = out.bytes.byteLength;
+        applied.push(out.note);
+      }
     }
   }
   if (videoDirs.length) {
@@ -10786,7 +10868,7 @@ ${post.title || ""}`).map((h) => h.term) : void 0;
       applied.push("video made again");
     }
   }
-  return { post, unsupported, applied };
+  return { post, unsupported, applied, facts: Object.keys(facts).length ? facts : void 0 };
 }
 
 // src/preflight/run.ts
@@ -10832,7 +10914,8 @@ async function preflightSocialPost(opts) {
     fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
     regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
       const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
-      const facts = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      const gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
       return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
     }
   });
@@ -11806,6 +11889,7 @@ async function revokeGoogleGrantScoped(input) {
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_THUMBNAIL_MAX_BYTES,
+  YOUTUBE_THUMBNAIL_MIN_WIDTH,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
@@ -12114,6 +12198,7 @@ async function revokeGoogleGrantScoped(input) {
   refreshMarginMs,
   refreshTikTokAccessToken,
   regenerateYoutubeField,
+  remediateYouTubeThumbnail,
   reminderNetwork,
   removeSocialPost,
   renderPreflightMarkdown,

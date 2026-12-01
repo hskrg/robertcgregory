@@ -57,6 +57,7 @@ import {
   VERIFY_ROLLBACK_CAP,
   YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_THUMBNAIL_MAX_BYTES,
+  YOUTUBE_THUMBNAIL_MIN_WIDTH,
   accountNeedsReconnect,
   allowlistAlertBrand,
   announceNeedsReview,
@@ -194,6 +195,7 @@ import {
   reconnectDueNotification,
   redactDeskMeta,
   redactDeskSecrets,
+  remediateYouTubeThumbnail,
   renderPreflightMarkdown,
   renderVersionCheck,
   republishEligibility,
@@ -249,7 +251,7 @@ import {
   youtubeCaptionTitleProblem,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-AL4GCR5R.js";
+} from "./chunk-NNRTTWAP.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -4444,6 +4446,7 @@ export {
   YOUTUBE_SHORT_CAP,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_THUMBNAIL_MAX_BYTES,
+  YOUTUBE_THUMBNAIL_MIN_WIDTH,
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
@@ -4752,6 +4755,7 @@ export {
   refreshMarginMs,
   refreshTikTokAccessToken,
   regenerateYoutubeField,
+  remediateYouTubeThumbnail,
   reminderNetwork,
   removeSocialPost,
   renderPreflightMarkdown,
