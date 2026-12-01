@@ -1403,6 +1403,75 @@ function socialRowPublishVerdict(input) {
     reason: `Not verified: no platform post id or live link for ${missing.join(", ")}. Staff does not mark it Published until the platform confirms it.`
   };
 }
+var LIVE_LINK_GRACE_MINUTES = 30;
+function networkOf(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta" || c === "facebook_page") return "facebook";
+  if (c === "gbp" || c === "google") return "google_business";
+  return c;
+}
+function platformPostUrl(channel, externalId) {
+  const id = String(externalId != null ? externalId : "").trim();
+  if (!id) return "";
+  if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
+  if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
+  switch (networkOf(channel)) {
+    case "facebook":
+      return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
+    case "linkedin":
+      return /^urn:li:(share|ugcPost|activity):[0-9A-Za-z_-]+$/.test(id) ? `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}` : "";
+    case "youtube":
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://youtu.be/${id}` : "";
+    default:
+      return "";
+  }
+}
+function withPlatformPostUrl(channel, result) {
+  var _a2;
+  const url = String((_a2 = result.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result;
+  const built = platformPostUrl(channel, result.externalId);
+  return built ? __spreadProps(__spreadValues({}, result), { url: built }) : result;
+}
+function storedLiveLink(channel, stored) {
+  var _a2;
+  const url = String((_a2 = stored.externalUrl) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return url;
+  return platformPostUrl(channel, stored.externalId);
+}
+function liveLinkOverdue(since, now = /* @__PURE__ */ new Date(), graceMinutes = LIVE_LINK_GRACE_MINUTES) {
+  if (!since) return false;
+  const t = typeof since === "string" ? Date.parse(since) : since.getTime();
+  if (!Number.isFinite(t)) return false;
+  return now.getTime() - t >= graceMinutes * 6e4;
+}
+function bufferSentLinkState(opts) {
+  var _a2, _b;
+  const now = (_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const link = String((_b = opts.link) != null ? _b : "").trim();
+  if (link && isPlatformUrl(link)) return { state: "live", url: link };
+  const first = opts.firstSentAt && Number.isFinite(Date.parse(opts.firstSentAt)) ? opts.firstSentAt : now.toISOString();
+  if (!liveLinkOverdue(first, now)) return { state: "waiting", firstSentAt: first };
+  return {
+    state: "unverified",
+    firstSentAt: first,
+    reason: `Not verified: Buffer says the post was sent, but no live link came back within ${LIVE_LINK_GRACE_MINUTES} minutes. Open the channel to check it is live before sending again.`
+  };
+}
+function planLiveLinkBackfill(rows) {
+  const plan = { set: [], needsLookup: [], alreadyLinked: 0 };
+  for (const r of rows) {
+    if (r.status !== "published") continue;
+    if (String(r.externalUrl || "").trim() && isPlatformUrl(String(r.externalUrl).trim())) {
+      plan.alreadyLinked += 1;
+      continue;
+    }
+    const url = platformPostUrl(r.channel, r.externalId);
+    if (url) plan.set.push({ id: r.id, channel: r.channel, url });
+    else plan.needsLookup.push({ id: r.id, channel: r.channel, externalId: r.externalId });
+  }
+  return plan;
+}
 
 // src/buffer/model.ts
 var BUFFER_FREE_CHANNEL_CAP = 3;
@@ -4143,6 +4212,13 @@ export {
   SOCIAL_UNVERIFIED_CODE,
   platformPostProof,
   socialRowPublishVerdict,
+  LIVE_LINK_GRACE_MINUTES,
+  platformPostUrl,
+  withPlatformPostUrl,
+  storedLiveLink,
+  liveLinkOverdue,
+  bufferSentLinkState,
+  planLiveLinkBackfill,
   BUFFER_FREE_CHANNEL_CAP,
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,

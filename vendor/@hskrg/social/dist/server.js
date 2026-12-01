@@ -19,8 +19,10 @@ import {
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf,
+  storedLiveLink,
+  withPlatformPostUrl,
   withPublishLog
-} from "./chunk-UUNRJYYX.js";
+} from "./chunk-ZDDQ7RFV.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -657,7 +659,8 @@ function createSocialStore(opts) {
       status: String(r.status),
       attempts: Number(r.attempts) || 0,
       externalId: String(r.external_id || ""),
-      externalUrl: String(r.external_url || ""),
+      // PLAT-636: the saved link, else the one built from the platform id (View live in Staff).
+      externalUrl: storedLiveLink(String(r.channel), { externalId: String(r.external_id || ""), externalUrl: String(r.external_url || "") }),
       publishedVisibility: String(r.published_visibility || ""),
       errorCode: String(r.error_code || ""),
       lastError: String(r.last_error || ""),
@@ -1649,17 +1652,22 @@ function createSocialStore(opts) {
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
     async markSocialPostPublished(id, result) {
-      var _a2;
+      var _a2, _b, _c;
       const proof = platformPostProof(result);
       if (!proof.ok) {
         await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
         return;
       }
+      let url = String((_a2 = result.url) != null ? _a2 : "");
+      if (!url) {
+        const found = await q(`select channel from ${posts} where id = $1`, [id]);
+        url = (_c = withPlatformPostUrl(String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || ""), result).url) != null ? _c : "";
+      }
       await q(
         `update ${posts} set status = 'published', external_id = $2, external_url = $3,
            published_visibility = $4, error_code = '', last_error = '', published_at = now(), updated_at = now()
          where id = $1`,
-        [id, result.externalId, (_a2 = result.url) != null ? _a2 : "", result.visibility]
+        [id, result.externalId, url, result.visibility]
       );
     },
     /**
