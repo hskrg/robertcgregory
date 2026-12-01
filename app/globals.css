@@ -178,3 +178,92 @@ main {
     transform: translateY(0);
   }
 }
+
+/* PLAT-551: blog index and posts. */
+.site-home {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-decoration: none;
+}
+
+.site-nav {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.site-nav a {
+  text-decoration: none;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.post-list h2 {
+  margin: 0.2rem 0 0.4rem;
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+.post-list h2 a {
+  text-decoration: none;
+}
+
+.post-list p {
+  margin: 0;
+}
+
+.post-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.post .hero-title {
+  font-size: clamp(2rem, 6vw, 2.8rem);
+  margin: 0.4rem 0 1.5rem;
+}
+
+.post-hero,
+.post-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.35rem;
+}
+
+.post-body h2,
+.post-body h3 {
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  line-height: 1.3;
+  margin: 2rem 0 0.6rem;
+}
+
+.post-body blockquote {
+  margin: 1.25rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--gold);
+  color: var(--muted);
+}
+
+.post-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.post-body th,
+.post-body td {
+  border: 1px solid rgba(26, 39, 68, 0.2);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
