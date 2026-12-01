@@ -5,7 +5,7 @@
  * Nothing here publishes: the hskrg.com cron sends approved posts when they are due.
  */
 import { NextResponse, type NextRequest } from 'next/server'
-import { ROB_REFERRAL_CHANNELS, robBufferConnectPrompt, robBufferHandle, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
+import { ROB_REFERRAL_CHANNELS, robBufferConnectPrompt, robConnectStartUrl, robBufferHandle, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
 import type { R2Config } from '@hskrg/social/ai'
 import type { SocialAccountsData } from '@hskrg/social-staff'
 import { staffApiGate } from './access'
@@ -19,8 +19,12 @@ import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPrefligh
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
-/** Where Connect and Reconnect run until robertcgregory.com has its own OAuth redirect URIs. */
-export const RCG_CONNECT_ORIGIN = 'https://platform.hskrg.com'
+/**
+ * Where LinkedIn and YouTube Connect and Reconnect run until robertcgregory.com has its own OAuth
+ * redirect URIs. PLAT-651: hskrg.com (registered callbacks, Rob's HSKRG Staff session), not
+ * platform.hskrg.com, and the callback comes back to RCG Staff Accounts.
+ */
+export const RCG_CONNECT_ORIGIN = 'https://hskrg.com'
 
 function guard(req: NextRequest, env: Env, q: Query | null): { email: string; q: Query } | { response: NextResponse } {
   const g = staffApiGate(req, env)
@@ -40,7 +44,8 @@ export const RCG_BUFFER_CONNECT_URL = 'https://publish.buffer.com'
 
 export function connectUrlFor(channel: string): string {
   if (channel === 'facebook' || channel === 'instagram' || channel === 'tiktok') return RCG_BUFFER_CONNECT_URL
-  return `${RCG_CONNECT_ORIGIN}/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`
+  if (channel === 'linkedin' || channel === 'youtube') return robConnectStartUrl(channel)
+  return RCG_BUFFER_CONNECT_URL
 }
 
 export async function accountsData(q: Query, env: Env = process.env): Promise<SocialAccountsData> {
@@ -82,7 +87,7 @@ export async function accountsData(q: Query, env: Env = process.env): Promise<So
       }
     }),
     pending: [],
-    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here (LinkedIn and YouTube). TikTok, Facebook and Instagram send through RCG\'s own Buffer login: connect them in Buffer, then Refresh RCG Buffer map on hskrg.com (status below; the key is never shown). Nothing is posted by hand.',
+    help: 'LinkedIn and YouTube Connect and Reconnect run on hskrg.com (HSKRG Staff sign-in if needed), then come back here. TikTok, Facebook and Instagram send through RCG\'s own Buffer login: connect them in Buffer, then Refresh RCG Buffer map on hskrg.com (status below; the key is never shown). Nothing is posted by hand.',
   }
 }
 

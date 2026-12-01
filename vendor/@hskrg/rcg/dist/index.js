@@ -800,6 +800,31 @@ import {
 } from "@hskrg/social";
 var ROB_DESK_RETURN = "/staff?view=referrals";
 var ALLOWED_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com"]);
+var ROB_CONNECT_ORIGIN = "https://hskrg.com";
+var RCG_RETURN_ORIGIN = "https://robertcgregory.com";
+var RCG_RETURN_PATHS = ["/staff/social/accounts"];
+var RCG_ACCOUNTS_RETURN = `${RCG_RETURN_ORIGIN}/staff/social/accounts`;
+function rcgReturnUrl(raw) {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value || /[\u0000-\u001F\u007F\\]/.test(value)) return null;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.origin !== RCG_RETURN_ORIGIN || url.username || url.password || url.port) return null;
+  if (!RCG_RETURN_PATHS.includes(url.pathname) || url.search || url.hash) return null;
+  return `${RCG_RETURN_ORIGIN}${url.pathname}`;
+}
+function robSafeReturn(raw) {
+  return rcgReturnUrl(raw) ?? safeReturnPath(raw, ROB_DESK_RETURN);
+}
+function robConnectStartUrl(channel, returnTo = RCG_ACCOUNTS_RETURN) {
+  const url = new URL(`/api/staff/social/oauth/${channel}/start`, ROB_CONNECT_ORIGIN);
+  url.searchParams.set("returnPath", robSafeReturn(returnTo));
+  return url.toString();
+}
 function robConnectHostAllowed(host, env = process.env) {
   const h = host.trim().toLowerCase().split(":")[0];
   if (ALLOWED_HOSTS.has(h)) return true;
@@ -869,7 +894,7 @@ function signRobConnectState(input, secret, now = Date.now()) {
     workspace: ROB_REFERRALS_WORKSPACE,
     email: input.email.trim().toLowerCase(),
     host: input.host.trim().toLowerCase().split(":")[0],
-    returnPath: safeReturnPath(input.returnPath, ROB_DESK_RETURN)
+    returnPath: robSafeReturn(input.returnPath)
   };
   return signState(state, secret, now, OAUTH_STATE_TTL_MS);
 }
@@ -885,6 +910,12 @@ function checkRobConnectState(opts) {
   return { ok: true, state };
 }
 function robDeskUrl(origin, returnPath, params) {
+  const rcg = rcgReturnUrl(returnPath);
+  if (rcg) {
+    const url2 = new URL(rcg);
+    for (const [k, v] of Object.entries(params)) url2.searchParams.set(k, v);
+    return url2;
+  }
   const url = new URL(safeReturnPath(returnPath, ROB_DESK_RETURN), origin);
   if (!url.searchParams.has("view")) url.searchParams.set("view", "referrals");
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -1889,9 +1920,13 @@ export {
   POOL_TYPES,
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
+  RCG_ACCOUNTS_RETURN,
+  RCG_RETURN_ORIGIN,
+  RCG_RETURN_PATHS,
   ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER,
+  ROB_CONNECT_ORIGIN,
   ROB_CONTENT_SOURCES,
   ROB_DESK_RETURN,
   ROB_FILL_DEFAULT_UGC_PERCENT,
@@ -2029,6 +2064,7 @@ export {
   publicDirectories,
   publishApprovedRobPost,
   rankExperts,
+  rcgReturnUrl,
   readContentSource,
   readEnvAny,
   readImageCredit,
@@ -2052,6 +2088,7 @@ export {
   robConnectConfigProblem,
   robConnectEnvReport,
   robConnectHostAllowed,
+  robConnectStartUrl,
   robCoverProblem,
   robDeskUrl,
   robEnvState,
@@ -2085,6 +2122,7 @@ export {
   robReferralsDeskInput,
   robReferralsWarmupDay,
   robRepublishWhy,
+  robSafeReturn,
   robSendCapReason,
   robSourceCopyProblems,
   robStateSecret,

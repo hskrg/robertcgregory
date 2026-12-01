@@ -317,6 +317,33 @@ declare function robPoolContactsDeskInput(opts: {
 
 type RobNativeChannel = 'linkedin' | 'youtube';
 declare const ROB_DESK_RETURN = "/staff?view=referrals";
+/**
+ * PLAT-651: where LinkedIn and YouTube Connect/Reconnect start. hskrg.com is the host whose
+ * callback URIs are registered with LinkedIn and Google (PLAT-356, PLAT-546), and the host Rob's
+ * HSKRG Staff session is on, so a reconnect needs no second sign-in on platform.hskrg.com.
+ */
+declare const ROB_CONNECT_ORIGIN = "https://hskrg.com";
+/** PLAT-651: the only cross-site return a connect may end on: RCG Staff, exact origin. */
+declare const RCG_RETURN_ORIGIN = "https://robertcgregory.com";
+/** Exact RCG Staff paths a connect may return to. Nothing else on that origin. */
+declare const RCG_RETURN_PATHS: readonly string[];
+/** RCG Staff Social Accounts: where RCG's Connect and Reconnect come back to. */
+declare const RCG_ACCOUNTS_RETURN = "https://robertcgregory.com/staff/social/accounts";
+/**
+ * PLAT-651: an allowlisted RCG Staff return URL, or null. Exactly https://robertcgregory.com, an
+ * exact path from RCG_RETURN_PATHS, no credentials, port, query or hash. Never an open redirect.
+ */
+declare function rcgReturnUrl(raw: string | null | undefined): string | null;
+/**
+ * The return a connect state may carry: an allowlisted RCG Staff URL (rcgReturnUrl), else a
+ * same-site path, else the HSKRG desk.
+ */
+declare function robSafeReturn(raw: string | null | undefined): string;
+/**
+ * PLAT-651: the one LinkedIn/YouTube Connect and Reconnect link for RCG (RCG Staff Accounts and the
+ * hskrg.com reconnect reminders both use it). Starts on hskrg.com and comes back to RCG Accounts.
+ */
+declare function robConnectStartUrl(channel: RobNativeChannel, returnTo?: string): string;
 /** HSKRG hosts only. localhost is allowed outside production for dev. */
 declare function robConnectHostAllowed(host: string, env?: Record<string, string | undefined>): boolean;
 /**
@@ -383,6 +410,10 @@ declare function checkRobConnectState(opts: {
     secret: string;
     now?: number;
 }): RobStateCheck;
+/**
+ * Where a callback lands. An allowlisted RCG Staff return (PLAT-651) is used as is, with the status
+ * params; anything else is a same-site path on `origin` (the HSKRG desk by default).
+ */
 declare function robDeskUrl(origin: string, returnPath: string, params: Record<string, string>): URL;
 
 type FetchJson = (url: string, init?: {
@@ -883,4 +914,4 @@ declare function robNativePost(row: RobSocialPostRow): SocialPost;
 /** Runs only for an approved (scheduled, approvedBy set) LinkedIn or YouTube row with clean copy. */
 declare function publishApprovedRobPost(row: RobSocialPostRow, deps: RobNativeDeps): Promise<RobNativePublishResult>;
 
-export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, type ClusterQuery, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_QUERIES, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_QUERIES, ORCID_QUERIES, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_FILL_MEDIA_TRIES, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMedia, type RobFillMediaMaker, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, RobReferralAssetId, RobReferralFormat, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_KEY_ENVS, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, companyPostProblems, companyPostSchedule, completeRobFillMedia, countsAsPublished, courtListenerRecap, describeRobMedia, edgarCounsel, edgarDeregistrations, errorCode, etParts, etToIso, etWeekRange, inspectRobMedia, isRobCheckedNetwork, isRobNativeNetwork, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, parseCompanyPosts, parseRobMediaName, pickedPhoto, planRobFillSlots, publicDirectories, publishApprovedRobPost, readImageCredit, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillMediaHowToPass, robFillMediaProblem, robFillObjectId, robFillWindowRows, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralsCancelInput, robReferralsDeskInput, robRepublishWhy, robSendCapReason, robStateSecret, robYouTubeScopes, robYoutubeTitle, runCompanyImporters, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, toDiscoveryRows, toPoolInput, unsplashUtm, verifyProgramFor, withPhotoCredit };
+export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, type ClusterQuery, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_QUERIES, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_QUERIES, ORCID_QUERIES, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, RCG_ACCOUNTS_RETURN, RCG_RETURN_ORIGIN, RCG_RETURN_PATHS, ROB_CONNECT_ORIGIN, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_FILL_MEDIA_TRIES, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMedia, type RobFillMediaMaker, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, RobReferralAssetId, RobReferralFormat, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_KEY_ENVS, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, companyPostProblems, companyPostSchedule, completeRobFillMedia, countsAsPublished, courtListenerRecap, describeRobMedia, edgarCounsel, edgarDeregistrations, errorCode, etParts, etToIso, etWeekRange, inspectRobMedia, isRobCheckedNetwork, isRobNativeNetwork, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, parseCompanyPosts, parseRobMediaName, pickedPhoto, planRobFillSlots, publicDirectories, publishApprovedRobPost, rcgReturnUrl, readImageCredit, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robConnectStartUrl, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillMediaHowToPass, robFillMediaProblem, robFillObjectId, robFillWindowRows, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralsCancelInput, robReferralsDeskInput, robRepublishWhy, robSafeReturn, robSendCapReason, robStateSecret, robYouTubeScopes, robYoutubeTitle, runCompanyImporters, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, toDiscoveryRows, toPoolInput, unsplashUtm, verifyProgramFor, withPhotoCredit };
