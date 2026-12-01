@@ -1,0 +1,32 @@
+/** PLAT-576 test fixture: one approved micro1 role. Tests only. */
+import type { ReferralRole } from './catalog'
+
+export const role = (over: Partial<ReferralRole> = {}): ReferralRole => ({
+  id: 'r1',
+  type: 'data_training',
+  platform: 'micro1',
+  externalId: 'abc123',
+  title: 'Python Engineer for AI Training',
+  domain: 'Software Engineering',
+  candidatePay: '',
+  paySourceUrl: '',
+  summary: 'You review and write Python code that helps train AI models. It suits working developers who like careful review.',
+  highlights: ['Remote project work', 'Hours vary'],
+  sourceUrl: 'https://jobs.micro1.ai/post/abc123',
+  sourceDescription: '',
+  sourceChanged: false,
+  socialDraft: '',
+  linkKind: 'micro1_role',
+  linkRef: 'abc123',
+  status: 'approved',
+  archivedReason: '',
+  payoutText: '',
+  creatorFeeText: '',
+  productHandling: '',
+  lastSeenAt: null,
+  approvedAt: null,
+  approvedBy: '',
+  createdAt: '',
+  updatedAt: '',
+  ...over,
+})
