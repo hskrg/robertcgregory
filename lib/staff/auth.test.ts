@@ -114,7 +114,7 @@ test('Google callback: owner gets a session and lands on returnTo; non-owner and
   assert.match(bad.headers.get('location') || '', /error=state/)
 })
 
-test('sign-out clears the session; the password form says Google only', () => {
+test('sign-out clears the session; a stray password POST goes back to sign-in', () => {
   const out = signOut(req('/api/staff/auth/sign-out'))
   assert.equal(new URL(out.headers.get('location')!).pathname, '/staff/sign-in')
   assert.match(out.headers.get('set-cookie') || '', new RegExp(`${SESSION_COOKIE}=;`))
