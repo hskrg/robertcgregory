@@ -48,7 +48,7 @@ const posts = [
 test('llms.txt: Rob in the first person, hubs always, blog and roles only when live, top posts newest first', () => {
   const empty = rcgLlmsTxt([])
   assert.match(empty, /^# Rob Gregory/)
-  assert.match(empty, /https:\/\/robertcgregory\.com\/stack/)
+  assert.match(empty, /https:\/\/robertcgregory\.com\/platforms\n/)
   assert.doesNotMatch(empty, /\/blog|\/roles/)
   const full = rcgLlmsTxt(posts, { rolesLive: true })
   assert.match(full, /- Blog: https:\/\/robertcgregory\.com\/blog\n/)
