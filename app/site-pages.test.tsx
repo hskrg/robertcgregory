@@ -238,3 +238,69 @@ test('PLAT-647: responsive CSS stacks platform rows on phones and lays them out 
   assert.doesNotMatch(css, /\.platform-table/)
   assert.match(css, /\.button:focus-visible \{[^}]*outline: 2px solid/)
 })
+
+// PLAT-647 part 2: /stack filters and label, /about anchors, disclosure and contact.
+test('PLAT-647: /stack is labelled "Platforms" in the nav and H1, while URL, title and canonical stay /stack', async () => {
+  assert.equal(HUB_PAGES.stack.path, '/stack')
+  assert.equal(HUB_PAGES.stack.h1, 'Platforms')
+  const stack = html(createElement(StackView, { category: null }))
+  assert.match(stack, /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/stack">Platforms<\/a>/)
+  assert.doesNotMatch(text(stack), /\bStack\b/)
+  assert.match(text(stack), /Filter by track, then click through to a platform to see its listings and apply\./)
+  const md = (await import('./stack/page')).metadata!
+  assert.equal(md.alternates?.canonical, `${SITE_ORIGIN}/stack`)
+  assert.equal(md.title, 'Platform Stack')
+})
+
+test('PLAT-647: /stack filter pills are links that keep URL state and mark exactly one active pill with aria-current', () => {
+  const cases: [Parameters<typeof StackView>[0]['category'], string, number][] = [
+    [null, 'All platforms', 4],
+    ['ai-jobs', 'AI data training', 2],
+    ['ugc', 'UGC creator work', 2],
+  ]
+  for (const [category, active, n] of cases) {
+    const markup = html(createElement(StackView, { category }))
+    const nav = markup.match(/<nav class="tabs" aria-label="Filter platforms by track">([\s\S]*?)<\/nav>/)![1]
+    const pills = [...nav.matchAll(/<a\b([^>]*)>([^<]+)<\/a>/g)]
+    assert.deepEqual(pills.map((p) => p[2]), ['All platforms', 'AI data training', 'UGC creator work'])
+    assert.deepEqual(pills.map((p) => /href="([^"]+)"/.exec(p[1])![1]), ['/stack', '/stack?category=ai-jobs', '/stack?category=ugc'])
+    const current = pills.filter((p) => /aria-current="page"/.test(p[1])).map((p) => p[2])
+    assert.deepEqual(current, [active], String(category))
+    assert.match(markup, new RegExp(`role="status">Showing ${n} platforms${category ? ` for ${active}` : ''}\\.<`))
+    // Every row carries its category tag, also when filtered.
+    assert.equal(count(markup, /class="platform-category"/g), n)
+  }
+})
+
+test('PLAT-647: filter pills do not shift layout: active and inactive share border, padding and weight', () => {
+  const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8')
+  const activeRules = [...css.matchAll(/\.tabs a\[aria-current="page"\] \{([^}]*)\}/g)].map((m) => m[1]).join('')
+  assert.doesNotMatch(activeRules, /padding|border-width|font-weight|font-size|margin/)
+  assert.match(css, /\.tabs a:focus-visible \{[^}]*outline: 2px solid/)
+})
+
+test('PLAT-647: /about anchors land below the top, sections are separated, and contact actions are buttons', () => {
+  const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8')
+  assert.match(css, /\.hub-section\[id\] \{[^}]*scroll-margin-top: 1\.5rem/)
+  assert.match(css, /\.about-main \.hub-section \+ \.hub-section \{[^}]*border-top/)
+  const about = html(createElement(AboutView))
+  assert.match(about, /<section class="hub-section" id="vetting">/)
+  assert.match(about, /<section class="hub-section" id="disclosure">/)
+  const contact = about.slice(about.indexOf('id="contact"'))
+  assert.match(contact, /<a class="button button-secondary" href="mailto:rob@robertcgregory.com">/)
+  assert.match(contact, /<a class="button" href="\/stack">See the platforms I use<\/a>/)
+  assert.match(text(about), /I spent more than ten years at GoDaddy and Media Temple/)
+})
+
+test('PLAT-647: /about disclosure states the rule once, then one line per platform group', () => {
+  const about = html(createElement(AboutView))
+  const section = about.slice(about.indexOf('id="disclosure"'), about.indexOf('id="contact"'))
+  const t = text(section)
+  assert.equal(count(t, /may earn a (referral )?bonus/g), 2, 'the rule plus the micro1 partner line only')
+  assert.equal(count(t, /cannot influence who they accept/g), 1)
+  assert.ok(t.includes(ROB_REFERRALS_DISCLOSURE))
+  assert.equal(count(section, /<li>/g), 2)
+  assert.match(t, /micro1 and Mercor:/)
+  assert.match(t, /SideShift and Launchpoint:/)
+  assert.match(text(about), /Full disclosure/)
+})

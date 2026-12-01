@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE } from "@hskrg/rcg";
+import { ROB_REFERRALS_DISCLOSURE } from "@hskrg/rcg";
 import { VETTING_RULES } from "@/lib/site/copy";
 import { HUB_PAGES } from "@/lib/site/pages";
 import { SiteFooter } from "../site-footer";
@@ -11,12 +11,12 @@ export function AboutView() {
   return (
     <div className="shell">
       <SiteHeader />
-      <main>
+      <main className="about-main">
         <h1 className="hero-title">{page.h1}</h1>
         <p className="role">Founder</p>
         <p className="bio">
-          More than ten years at GoDaddy and Media Temple, including VP of Customer Support. Now
-          runs HSKRG and Business Rocket.
+          I spent more than ten years at GoDaddy and Media Temple, including as VP of Customer
+          Support. Now I run HSKRG and Business Rocket.
         </p>
         <p>
           I also do AI training work myself, a few hours a day, and I am documenting my own start
@@ -40,18 +40,27 @@ export function AboutView() {
             through one, I may earn a referral bonus. I do not work for these platforms and cannot
             influence who they accept or what they offer you.
           </p>
-          <p>For micro1 and Mercor: {ROB_REFERRALS_DISCLOSURE}</p>
-          <p>For SideShift and Launchpoint: {ROB_REFERRALS_UGC_DISCLOSURE}</p>
+          <ul className="disclosure-groups">
+            <li>
+              <strong>micro1 and Mercor:</strong> {ROB_REFERRALS_DISCLOSURE}
+            </li>
+            <li>
+              <strong>SideShift and Launchpoint:</strong> creator app referral links, covered by
+              the rule above.
+            </li>
+          </ul>
         </section>
 
-        <section className="hub-section">
+        <section className="hub-section" id="contact">
           <h2>Contact</h2>
-          <p>
-            <a href="mailto:rob@robertcgregory.com">rob@robertcgregory.com</a>
-          </p>
-          <p>
-            <Link href={HUB_PAGES.stack.path}>See the platforms I use</Link>
-          </p>
+          <div className="triage">
+            <a className="button button-secondary" href="mailto:rob@robertcgregory.com">
+              Email rob@robertcgregory.com
+            </a>
+            <Link className="button" href={HUB_PAGES.stack.path}>
+              See the platforms I use
+            </Link>
+          </div>
         </section>
       </main>
       <SiteFooter />

@@ -21,10 +21,11 @@ export const HUB_PAGES = {
   stack: {
     path: '/stack',
     title: 'Platform Stack',
-    h1: 'The platforms I use',
+    // PLAT-647: plain label instead of "Stack". The URL, <title> and canonical stay /stack.
+    h1: 'Platforms',
     description:
       'The AI data-training and UGC creator platforms Rob Gregory uses, with plain notes on each and every referral link clearly marked.',
-    nav: 'Stack',
+    nav: 'Platforms',
   },
   aiJobs: {
     path: '/ai-jobs',
