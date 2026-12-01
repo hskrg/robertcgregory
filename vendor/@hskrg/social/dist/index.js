@@ -134,6 +134,7 @@ import {
   fleetBrandKeyOf,
   fleetSetupNotifications,
   formatEt,
+  formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -213,6 +214,7 @@ import {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
@@ -245,7 +247,7 @@ import {
   youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-TY5HRTGC.js";
+} from "./chunk-LB2PD2QN.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -442,7 +444,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-SIIKNLRY.js";
+} from "./chunk-KXLKL3OT.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -4963,6 +4965,7 @@ export {
   fleetSetupNotifications,
   formatDateEt,
   formatEt,
+  formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -5229,6 +5232,7 @@ export {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
