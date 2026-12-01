@@ -28,7 +28,7 @@ var PREFLIGHT_BLOCKER_LABEL = {
   unknown: "an unknown cause"
 };
 function directivesKey(directives) {
-  const one = (d) => `${d.kind}{${Object.keys(d.set).sort().map((k) => `${k}=${JSON.stringify(d.set[k])}`).join(",")}}`;
+  const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
 }
 function assertPreflightCheck(check) {
@@ -124,9 +124,9 @@ function nextDirectives(registry, failures, n, tried, usedSteps) {
       const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
       const idx = Math.max(n, floor) + bump;
       if (idx > 3) continue;
-      const step = check.ladder[idx - 1];
-      steps.push({ checkId: f.checkId, step: idx, label: step.label });
-      directives.push(...step.directives);
+      const step2 = check.ladder[idx - 1];
+      steps.push({ checkId: f.checkId, step: idx, label: step2.label });
+      directives.push(...step2.directives);
     }
     if (!directives.length) return null;
     const key = directivesKey(directives);
@@ -152,27 +152,27 @@ function reviewItem(registry, last, attempts) {
   const retries = [];
   for (const a of attempts) {
     if (a.n === 0) continue;
-    const step = a.steps.find((s) => s.checkId === last.checkId);
+    const step2 = a.steps.find((s) => s.checkId === last.checkId);
     const stillFailing = a.failures.find((f) => f.checkId === last.checkId);
-    const unsupported = (a.unsupported || []).filter((u) => {
+    const unsupported2 = (a.unsupported || []).filter((u) => {
       var _a2;
-      return !step || ((_a2 = check == null ? void 0 : check.ladder[step.step - 1]) == null ? void 0 : _a2.directives.some((d) => directivesKey([d]) === directivesKey([u.directive])));
+      return !step2 || ((_a2 = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
     });
     let blocker2 = (_a = stillFailing == null ? void 0 : stillFailing.blocker) != null ? _a : last.blocker;
     let stillFailed;
     if (a.error) {
       blocker2 = "unknown";
       stillFailed = `The retry errored: ${a.error}`;
-    } else if (unsupported.length) {
-      blocker2 = (_b = unsupported[0].blocker) != null ? _b : "missing-generator-option";
-      stillFailed = unsupported.map((u) => u.reason).join(" ");
+    } else if (unsupported2.length) {
+      blocker2 = (_b = unsupported2[0].blocker) != null ? _b : "missing-generator-option";
+      stillFailed = unsupported2.map((u) => u.reason).join(" ");
     } else if (stillFailing) {
-      blocker2 = step ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
+      blocker2 = step2 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
       stillFailed = whyFailedText(stillFailing);
     } else {
       stillFailed = "Passed on this retry, but a later retry for another check brought it back.";
     }
-    retries.push({ n: a.n, changed: step ? `Step ${step.step}: ${step.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
+    retries.push({ n: a.n, changed: step2 ? `Step ${step2.step}: ${step2.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
   const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
   const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
@@ -273,6 +273,81 @@ function renderPreflightMarkdown(record, item) {
   }
   return lines.join("\n").trim();
 }
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  return text.slice(start, index + len + 30).replace(/\s+/g, " ").trim();
+}
+var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+var URLISH = /\]\([^)]*\)|https?:\/\/[^\s<>"')\]]+|\b[\w.-]+@[\w.-]+\.[a-z]{2,}\b/gi;
+function maskUrls(text) {
+  return String(text || "").replace(URLISH, (m) => " ".repeat(m.length));
+}
+function findFirstPersonPlural(text) {
+  var _a;
+  const hits = [];
+  const src = String(text || "");
+  for (const m of maskUrls(src).matchAll(PLURAL)) {
+    if (m[0] === "US") continue;
+    hits.push({ term: m[0], excerpt: excerptAround(src, (_a = m.index) != null ? _a : 0, m[0].length) });
+  }
+  return hits;
+}
+var SINGULAR = {
+  "we're": "I'm",
+  "we've": "I've",
+  "we'll": "I'll",
+  "we'd": "I'd",
+  "we are": "I am",
+  "we were": "I was",
+  we: "I",
+  our: "my",
+  ours: "mine",
+  ourselves: "myself",
+  us: "me"
+};
+function toFirstPersonSingular(text) {
+  var _a;
+  const src = String(text || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(URLISH)) {
+    parts.push(singularOf(src.slice(last, m.index)), m[0]);
+    last = ((_a = m.index) != null ? _a : 0) + m[0].length;
+  }
+  parts.push(singularOf(src.slice(last)));
+  return parts.join("");
+}
+function singularOf(text) {
+  return String(text || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    var _a;
+    if (word === "US") return word;
+    const lower = word.toLowerCase().replace(/\s+/g, " ");
+    const next = (_a = SINGULAR[lower]) != null ? _a : word;
+    const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
+    if (next.startsWith("I")) return next;
+    return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
+  });
+}
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
@@ -2242,11 +2317,39 @@ var blogDuplicateTopicCheck = {
     { label: "Regenerate on a new topic", directives: [{ kind: "text", set: { repair: "regenerate", strict: true, newTopic: true } }], blocker: "source-material" }
   ]
 };
+var blogFirstPersonCheck = {
+  id: "blog.first-person-singular",
+  version: 1,
+  title: "First person singular (I, never we/our/us)",
+  appliesTo: { kinds: ["blog"] },
+  run: (i) => {
+    var _a;
+    if (((_a = i.context) == null ? void 0 : _a.voice) !== "i") return { pass: true, reason: "Not a rule on this desk." };
+    const p = i.post;
+    const hits = findFirstPersonPlural([p.title, p.excerpt, p.seoDescription || "", p.bodyMarkdown].join("\n"));
+    if (!hits.length) return { pass: true, reason: "First person singular throughout." };
+    return {
+      pass: false,
+      measured: [...new Set(hits.map((h) => h.term.toLowerCase()))].join(", "),
+      limit: "I, my, me",
+      reason: `The post says ${hits.slice(0, 3).map((h) => `"${h.excerpt}"`).join("; ")}. It must be first person singular.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "Title, excerpt, snippet and body are first person singular: I, my, me. Never we, our, ours, ourselves or us.",
+  manualFix: "Rewrite each we/our/us as I/my/me.",
+  ladder: [
+    { label: "Rewrite we/our/us as I/my/me in code", directives: [{ kind: "text", set: { repair: "first-person-singular" } }], blocker: "source-material" },
+    rewriteStep("voice", "the sentences that say we, our or us"),
+    regenerateStep
+  ]
+};
 var BLOG_PREFLIGHT_CHECKS = [
   ...ROW_SPECS.map(rowCheck),
   blogSiblingLinksCheck,
   blogBrokenLinksCheck,
-  blogDuplicateTopicCheck
+  blogDuplicateTopicCheck,
+  blogFirstPersonCheck
 ];
 function blogPreflightRegistry(extra = []) {
   return createPreflightRegistry([...BLOG_PREFLIGHT_CHECKS, ...extra]);
@@ -2318,7 +2421,8 @@ var TARGET_LABEL = {
   faq: "the FAQ",
   length: "the shortest sections",
   cta: "the closing call to action",
-  angle: "the title, search phrase and angle"
+  angle: "the title, search phrase and angle",
+  voice: "the sentences that say we, our or us (write I, my, me)"
 };
 function blogRepairProblems(mode, failures, opts = {}) {
   const reasons = failures.map((f) => f.reason);
@@ -2419,24 +2523,24 @@ ${img}`;
   });
   return out.join("\n\n");
 }
-function repairOf(d) {
-  return String(d.set.repair || "");
+function repairOf(d2) {
+  return String(d2.set.repair || "");
 }
 async function applyBlogDirectives(input, directives, failures, hooks = {}, attempt = 1) {
   var _a, _b, _c, _d, _e;
   let post = __spreadValues({}, input.post);
   const unsupported = [];
-  const regen = directives.find((d) => repairOf(d) === "regenerate");
-  const rewrites = directives.filter((d) => repairOf(d) === "rewrite-section");
-  const fix = directives.find((d) => repairOf(d) === "fix-gaps");
+  const regen = directives.find((d2) => repairOf(d2) === "regenerate");
+  const rewrites = directives.filter((d2) => repairOf(d2) === "rewrite-section");
+  const fix = directives.find((d2) => repairOf(d2) === "fix-gaps");
   const writerDirectives = [regen, ...rewrites, fix].filter(Boolean);
   if (writerDirectives.length) {
     const mode = regen ? "regenerate" : rewrites.length ? "rewrite-section" : "fix-gaps";
-    const targets = rewrites.map((d) => String(d.set.target || "")).filter(Boolean);
+    const targets = rewrites.map((d2) => String(d2.set.target || "")).filter(Boolean);
     const newTopic = Boolean(regen == null ? void 0 : regen.set.newTopic);
     if (!hooks.repair) {
-      for (const d of writerDirectives) {
-        unsupported.push({ directive: d, reason: "This desk has no blog writer, so a Fix gaps repair, rewrite or regenerate cannot run here.", blocker: "missing-generator-option" });
+      for (const d2 of writerDirectives) {
+        unsupported.push({ directive: d2, reason: "This desk has no blog writer, so a Fix gaps repair, rewrite or regenerate cannot run here.", blocker: "missing-generator-option" });
       }
     } else {
       const patch = await hooks.repair({
@@ -2452,12 +2556,12 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
         const body = patch.bodyMarkdown !== void 0 ? keepBlogPictures(post.bodyMarkdown, patch.bodyMarkdown) : post.bodyMarkdown;
         post = __spreadProps(__spreadValues(__spreadValues({}, post), patch), { bodyMarkdown: body });
       } else {
-        for (const d of writerDirectives) unsupported.push({ directive: d, reason: "The writer returned no repaired draft.", blocker: "unknown" });
+        for (const d2 of writerDirectives) unsupported.push({ directive: d2, reason: "The writer returned no repaired draft.", blocker: "unknown" });
       }
     }
   }
-  for (const d of directives) {
-    const r = repairOf(d);
+  for (const d2 of directives) {
+    const r = repairOf(d2);
     if (r === "strip-h1") post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: stripLeadingBlogH1(post.bodyMarkdown) });
     else if (r === "replace-dashes") {
       post = __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, post), {
@@ -2466,8 +2570,15 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
       }), post.seoDescription !== void 0 ? { seoDescription: replaceBlogDashes(post.seoDescription) } : {}), {
         bodyMarkdown: replaceBlogDashes(post.bodyMarkdown)
       });
+    } else if (r === "first-person-singular") {
+      post = __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, post), {
+        title: toFirstPersonSingular(post.title),
+        excerpt: toFirstPersonSingular(post.excerpt)
+      }), post.seoDescription !== void 0 ? { seoDescription: toFirstPersonSingular(post.seoDescription) } : {}), {
+        bodyMarkdown: toFirstPersonSingular(post.bodyMarkdown)
+      });
     } else if (r === "truncate") {
-      const max = Number(d.set.max) || 60;
+      const max = Number(d2.set.max) || 60;
       post = __spreadProps(__spreadValues({}, post), { title: truncateAtWord(post.title, max) });
     } else if (r === "fit-snippet") {
       post = __spreadProps(__spreadValues({}, post), { seoDescription: fitBlogSnippet(post.seoDescription || "", post.excerpt) });
@@ -2476,7 +2587,7 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
       post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: unlinkBlogUrls(post.bodyMarkdown, dead) });
     }
   }
-  if (directives.some((d) => repairOf(d) === "sibling-links")) {
+  if (directives.some((d2) => repairOf(d2) === "sibling-links")) {
     const siblings = ((_b = input.context) == null ? void 0 : _b.siblingUrls) || [];
     const out = addBlogSiblingLinks(post, siblings);
     if (!out.added.length && siblings.length) {
@@ -2484,7 +2595,7 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     }
     post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: out.bodyMarkdown });
   }
-  if (directives.some((d) => repairOf(d) === "link-floor")) {
+  if (directives.some((d2) => repairOf(d2) === "link-floor")) {
     const candidates = [...((_c = input.context) == null ? void 0 : _c.siblingUrls) || [], ...((_d = input.context) == null ? void 0 : _d.relatedUrls) || []];
     const out = ensureBlogInternalLinkFloor(post, candidates);
     if (((_e = input.context) == null ? void 0 : _e.voice) === "i") out.bodyMarkdown = out.bodyMarkdown.replace(/\bSee our \[/g, "See my [");
@@ -2497,15 +2608,15 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     }
     post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: out.bodyMarkdown });
   }
-  for (const d of directives.filter((x) => repairOf(x) === "pictures")) {
-    const mode = String(d.set.mode || "attach");
+  for (const d2 of directives.filter((x) => repairOf(x) === "pictures")) {
+    const mode = String(d2.set.mode || "attach");
     if (!hooks.pictures) {
-      unsupported.push({ directive: d, reason: "This desk cannot pick or make pictures on its own.", blocker: "missing-generator-option" });
+      unsupported.push({ directive: d2, reason: "This desk cannot pick or make pictures on its own.", blocker: "missing-generator-option" });
       continue;
     }
     const patch = await hooks.pictures({ post, mode, attempt });
     if (patch) post = __spreadValues(__spreadValues({}, post), patch);
-    else unsupported.push({ directive: d, reason: `No ${mode === "hero" ? "header image" : "picture"} was found or made.`, blocker: "missing-asset" });
+    else unsupported.push({ directive: d2, reason: `No ${mode === "hero" ? "header image" : "picture"} was found or made.`, blocker: "missing-asset" });
   }
   return { post, unsupported };
 }
@@ -2789,6 +2900,7 @@ export {
   blogBodyLinks,
   blogBrokenLinksCheck,
   blogDuplicateTopicCheck,
+  blogFirstPersonCheck,
   blogLinkWarnings,
   blogPreflightFingerprint,
   blogPreflightGate,

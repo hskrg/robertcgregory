@@ -20,6 +20,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -38,6 +50,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var src_exports = {};
 __export(src_exports, {
   BRAND_IMAGE_SOURCES: () => BRAND_IMAGE_SOURCES,
+  BRAND_KIT_PREFLIGHT_CHECKS: () => BRAND_KIT_PREFLIGHT_CHECKS,
+  BRAND_KIT_PREFLIGHT_TARGET: () => BRAND_KIT_PREFLIGHT_TARGET,
   BRAND_PALETTES: () => BRAND_PALETTES,
   BRAND_VIBES: () => BRAND_VIBES,
   CLASS_BRAND_VIBES: () => CLASS_BRAND_VIBES,
@@ -47,11 +61,19 @@ __export(src_exports, {
   GENERIC_PHRASES: () => GENERIC_PHRASES,
   LOGO_IMAGE_MODELS: () => LOGO_IMAGE_MODELS,
   RESERVED_KIT_WORKSPACES: () => RESERVED_KIT_WORKSPACES,
+  applyBrandKitDirectives: () => applyBrandKitDirectives,
   applySiteTokens: () => applySiteTokens,
   approveBrandKit: () => approveBrandKit,
   approvedKitVoiceIds: () => approvedKitVoiceIds,
   assertClientKitWorkspace: () => assertClientKitWorkspace,
   blogDirectionBlock: () => blogDirectionBlock,
+  brandKitColorsCheck: () => brandKitColorsCheck,
+  brandKitFontsCheck: () => brandKitFontsCheck,
+  brandKitLogoCheck: () => brandKitLogoCheck,
+  brandKitPreflightFingerprint: () => brandKitPreflightFingerprint,
+  brandKitPreflightRecord: () => brandKitPreflightRecord,
+  brandKitPreflightRegistry: () => brandKitPreflightRegistry,
+  brandKitRequiredFieldsCheck: () => brandKitRequiredFieldsCheck,
   brandSystemPrompt: () => brandSystemPrompt,
   buildCanvaLogoBrief: () => buildCanvaLogoBrief,
   buildGenerationInput: () => buildGenerationInput,
@@ -59,6 +81,7 @@ __export(src_exports, {
   buildYamlTokens: () => buildYamlTokens,
   canvaBriefFromKit: () => canvaBriefFromKit,
   checkGenerationGuards: () => checkGenerationGuards,
+  cleanFontName: () => cleanFontName,
   clientKitTargets: () => clientKitTargets,
   cloneBrandKit: () => cloneBrandKit,
   colorsFromCustom: () => colorsFromCustom,
@@ -72,6 +95,8 @@ __export(src_exports, {
   directionPromptLines: () => directionPromptLines,
   exportGuidelinesFile: () => exportGuidelinesFile,
   fetchWebsiteContext: () => fetchWebsiteContext,
+  findFirstPersonPlural: () => findFirstPersonPlural,
+  findWritingTermHits: () => findWritingTermHits,
   fontsFromHtml: () => fontsFromHtml,
   generateFollowups: () => generateFollowups,
   generateLogoConcepts: () => generateLogoConcepts,
@@ -83,6 +108,8 @@ __export(src_exports, {
   intakeFromSite: () => intakeFromSite,
   isDirectionEmpty: () => isDirectionEmpty,
   isReservedKitWorkspace: () => isReservedKitWorkspace,
+  isValidFontName: () => isValidFontName,
+  isValidHexColor: () => isValidHexColor,
   kitBelongsTo: () => kitBelongsTo,
   kitCtaUrls: () => kitCtaUrls,
   kitLockedColors: () => kitLockedColors,
@@ -93,16 +120,20 @@ __export(src_exports, {
   mergeDirection: () => mergeDirection,
   normalizeDirection: () => normalizeDirection,
   normalizeGenerationProfile: () => normalizeGenerationProfile,
+  normalizeHexColor: () => normalizeHexColor,
   normalizeImageSources: () => normalizeImageSources,
   normalizePreset: () => normalizePreset,
   normalizePresets: () => normalizePresets,
   normalizeStrategy: () => normalizeStrategy,
   offerUrlsWithDirection: () => offerUrlsWithDirection,
+  overrideBrandKitPreflight: () => overrideBrandKitPreflight,
   paletteById: () => paletteById,
   paletteToVibeNotes: () => paletteToVibeNotes,
   palettesForVibe: () => palettesForVibe,
   parseBrandColorsFromNotes: () => parseBrandColorsFromNotes,
+  preflightBrandKit: () => preflightBrandKit,
   presetsForDesk: () => presetsForDesk,
+  probeBrandKitLogo: () => probeBrandKitLogo,
   profilePromptLines: () => profilePromptLines,
   readGenerationAudit: () => readGenerationAudit,
   renderMarkdown: () => renderMarkdown,
@@ -116,8 +147,10 @@ __export(src_exports, {
   socialWriterFields: () => socialWriterFields,
   tenantBrandIntake: () => tenantBrandIntake,
   tenantWorkspaceId: () => tenantWorkspaceId,
+  toFirstPersonSingular: () => toFirstPersonSingular,
   topicWithDirection: () => topicWithDirection,
   upsertPreset: () => upsertPreset,
+  voiceDontTerms: () => voiceDontTerms,
   withLogoConcepts: () => withLogoConcepts,
   workspaceBrandKitApi: () => workspaceBrandKitApi
 });
@@ -381,10 +414,10 @@ function buildYamlTokens(s, inputs) {
     ""
   ].join("\n");
 }
-function exportGuidelinesFile(kit) {
-  const strategy = kit.outputJson ? normalizeStrategy(kit.outputJson) : null;
-  const yaml = kit.yamlTokens || (strategy ? buildYamlTokens(strategy, kit.inputs) : "---\n---\n");
-  const body = kit.outputMd || (strategy ? renderMarkdown(strategy, kit.inputs) : "# Brand guidelines\n");
+function exportGuidelinesFile(kit2) {
+  const strategy = kit2.outputJson ? normalizeStrategy(kit2.outputJson) : null;
+  const yaml = kit2.yamlTokens || (strategy ? buildYamlTokens(strategy, kit2.inputs) : "---\n---\n");
+  const body = kit2.outputMd || (strategy ? renderMarkdown(strategy, kit2.inputs) : "# Brand guidelines\n");
   return body.trimStart().startsWith("---") ? body : `${yaml}${body}`;
 }
 
@@ -892,8 +925,8 @@ function normalizeDirection(v) {
   if (r.sourceMode === "referrals" || r.sourceMode === "ugc") out.sourceMode = r.sourceMode;
   return out;
 }
-function isDirectionEmpty(d) {
-  return !d || Object.keys(normalizeDirection(d)).length === 0;
+function isDirectionEmpty(d2) {
+  return !d2 || Object.keys(normalizeDirection(d2)).length === 0;
 }
 function mergeDirection(base, typed) {
   const a = normalizeDirection(base);
@@ -917,28 +950,28 @@ function upsertPreset(presets, raw) {
 function presetsForDesk(profile, desk) {
   return ((profile == null ? void 0 : profile.presets) || []).filter((p) => p.desk === "any" || p.desk === desk || desk === "social" && p.desk === "fill");
 }
-function kitCtaUrls(kit) {
+function kitCtaUrls(kit2) {
   var _a, _b;
   const urls = [];
   const push = (u) => {
     const s = httpUrl(u);
     if (s && !urls.some((x) => sameUrl(x, s))) urls.push(s);
   };
-  const offer = kit == null ? void 0 : kit.offerUrl;
+  const offer = kit2 == null ? void 0 : kit2.offerUrl;
   if (typeof offer === "string") push(offer);
   else if (offer) Object.values(offer).forEach(push);
-  for (const l of ((_a = kit == null ? void 0 : kit.generation) == null ? void 0 : _a.ctaLinks) || []) push(l.url);
-  for (const o of ((_b = kit == null ? void 0 : kit.generation) == null ? void 0 : _b.offers) || []) push(o.url);
+  for (const l of ((_a = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _a.ctaLinks) || []) push(l.url);
+  for (const o of ((_b = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _b.offers) || []) push(o.url);
   return urls;
 }
 function buildGenerationInput(opts) {
   var _a, _b, _c, _d, _e, _f, _g;
-  const kit = normalizeStrategy(((_a = opts.kit) == null ? void 0 : _a.outputJson) || {});
+  const kit2 = normalizeStrategy(((_a = opts.kit) == null ? void 0 : _a.outputJson) || {});
   const stored = normalizeGenerationProfile((_c = (_b = opts.kit) == null ? void 0 : _b.outputJson) == null ? void 0 : _c.generation);
-  kit.generation = stored;
+  kit2.generation = stored;
   const profile = __spreadProps(__spreadValues({}, stored), {
-    audience: stored.audience || kit.icp.summary || void 0,
-    visualStyle: stored.visualStyle || kit.archetype.visual || void 0,
+    audience: stored.audience || kit2.icp.summary || void 0,
+    visualStyle: stored.visualStyle || kit2.archetype.visual || void 0,
     imageSources: ((_d = stored.imageSources) == null ? void 0 : _d.length) ? stored.imageSources : void 0
   });
   if (!profile.audience) delete profile.audience;
@@ -948,7 +981,7 @@ function buildGenerationInput(opts) {
   const direction = mergeDirection(preset == null ? void 0 : preset.direction, normalizeDirection(opts.direction));
   const dropped = [];
   if (direction.ctaUrl) {
-    const allowed = kitCtaUrls(kit);
+    const allowed = kitCtaUrls(kit2);
     if (!allowed.some((u) => sameUrl(u, direction.ctaUrl))) {
       dropped.push(`CTA link ${direction.ctaUrl} is not one of the kit's CTA links or offers, so it was not used.`);
       delete direction.ctaUrl;
@@ -971,7 +1004,7 @@ function buildGenerationInput(opts) {
     brandName: clean(opts.brandName, 120) || clean((_e = opts.kit) == null ? void 0 : _e.title, 120) || "Brand",
     kitId: ((_f = opts.kit) == null ? void 0 : _f.id) || null,
     kitUpdatedAt: ((_g = opts.kit) == null ? void 0 : _g.updatedAt) || null,
-    kit,
+    kit: kit2,
     profile,
     direction,
     presetId: (preset == null ? void 0 : preset.id) || null,
@@ -997,21 +1030,21 @@ function profilePromptLines(input) {
 }
 function directionPromptLines(direction) {
   var _a, _b, _c;
-  const d = normalizeDirection(direction);
+  const d2 = normalizeDirection(direction);
   return [
-    d.goal ? `Goal: ${d.goal}` : "",
-    d.topic ? `Topic: ${d.topic}` : "",
-    d.theme ? `Theme: ${d.theme}` : "",
-    d.angle ? `Angle: ${d.angle}` : "",
-    d.audienceSegment ? `Audience segment: ${d.audienceSegment}` : "",
-    d.channel ? `Channel: ${d.channel}` : "",
-    d.length ? `Length: ${d.length}` : "",
-    d.format ? `Format: ${d.format}` : "",
-    ((_a = d.references) == null ? void 0 : _a.length) ? `References to follow: ${d.references.join("; ")}` : "",
-    ((_b = d.mustSay) == null ? void 0 : _b.length) ? `Must say: ${d.mustSay.join("; ")}` : "",
-    ((_c = d.mustAvoid) == null ? void 0 : _c.length) ? `Must avoid: ${d.mustAvoid.join("; ")}` : "",
-    d.cta ? `CTA: ${d.cta}${d.ctaUrl ? ` (${d.ctaUrl})` : ""}` : d.ctaUrl ? `CTA link: ${d.ctaUrl}` : "",
-    d.sourceMode ? `Content source: ${d.sourceMode === "ugc" ? "UGC" : "Referrals"}` : ""
+    d2.goal ? `Goal: ${d2.goal}` : "",
+    d2.topic ? `Topic: ${d2.topic}` : "",
+    d2.theme ? `Theme: ${d2.theme}` : "",
+    d2.angle ? `Angle: ${d2.angle}` : "",
+    d2.audienceSegment ? `Audience segment: ${d2.audienceSegment}` : "",
+    d2.channel ? `Channel: ${d2.channel}` : "",
+    d2.length ? `Length: ${d2.length}` : "",
+    d2.format ? `Format: ${d2.format}` : "",
+    ((_a = d2.references) == null ? void 0 : _a.length) ? `References to follow: ${d2.references.join("; ")}` : "",
+    ((_b = d2.mustSay) == null ? void 0 : _b.length) ? `Must say: ${d2.mustSay.join("; ")}` : "",
+    ((_c = d2.mustAvoid) == null ? void 0 : _c.length) ? `Must avoid: ${d2.mustAvoid.join("; ")}` : "",
+    d2.cta ? `CTA: ${d2.cta}${d2.ctaUrl ? ` (${d2.ctaUrl})` : ""}` : d2.ctaUrl ? `CTA link: ${d2.ctaUrl}` : "",
+    d2.sourceMode ? `Content source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}` : ""
   ].filter(Boolean);
 }
 function generationPromptBlock(input) {
@@ -1026,21 +1059,21 @@ function generationPromptBlock(input) {
 }
 function kitWithDirection(input) {
   const k = input.kit;
-  const d = input.direction;
+  const d2 = input.direction;
   const p = input.profile;
   const donts = cleanList(
     [
       ...k.voice.donts,
       ...(p.bannedTerms || []).map((t) => `Never write "${t}"`),
-      ...(d.mustAvoid || []).map((t) => `Avoid: ${t}`),
+      ...(d2.mustAvoid || []).map((t) => `Avoid: ${t}`),
       "Never invent stats, prices, reviews, or offers"
     ],
     40
   );
-  const dos = cleanList([...k.voice.dos, ...(d.mustSay || []).map((t) => `Say: ${t}`)], 30);
-  const angles = cleanList([...d.angle ? [d.angle] : [], ...k.growth.smm.angles], 20);
-  const summary = [d.audienceSegment ? `Segment: ${d.audienceSegment}.` : "", p.audience || k.icp.summary].filter(Boolean).join(" ");
-  const visual = [p.visualStyle || k.archetype.visual, ...(d.references || []).map((r) => `Reference: ${r}`)].filter(Boolean).join(". ");
+  const dos = cleanList([...k.voice.dos, ...(d2.mustSay || []).map((t) => `Say: ${t}`)], 30);
+  const angles = cleanList([...d2.angle ? [d2.angle] : [], ...k.growth.smm.angles], 20);
+  const summary = [d2.audienceSegment ? `Segment: ${d2.audienceSegment}.` : "", p.audience || k.icp.summary].filter(Boolean).join(" ");
+  const visual = [p.visualStyle || k.archetype.visual, ...(d2.references || []).map((r) => `Reference: ${r}`)].filter(Boolean).join(". ");
   return __spreadProps(__spreadValues({}, k), {
     archetype: __spreadProps(__spreadValues({}, k.archetype), { visual }),
     icp: __spreadProps(__spreadValues({}, k.icp), { summary }),
@@ -1050,20 +1083,20 @@ function kitWithDirection(input) {
 }
 function topicWithDirection(baseTopic, direction, opts = {}) {
   var _a, _b;
-  const d = normalizeDirection(direction);
+  const d2 = normalizeDirection(direction);
   const keep = opts.keepBase && clean(baseTopic, 600);
-  const topic = keep || d.topic || clean(baseTopic, 600);
+  const topic = keep || d2.topic || clean(baseTopic, 600);
   const extras = [
-    keep && d.topic && `Focus: ${d.topic}`,
-    d.theme && `Theme: ${d.theme}`,
-    d.goal && `Goal: ${d.goal}`,
-    d.angle && `Angle: ${d.angle}`,
-    d.format && `Format: ${d.format}`,
-    d.length && `Length: ${d.length}`,
-    ((_a = d.mustSay) == null ? void 0 : _a.length) && `Must say: ${d.mustSay.join("; ")}`,
-    ((_b = d.mustAvoid) == null ? void 0 : _b.length) && `Must avoid: ${d.mustAvoid.join("; ")}`,
-    d.cta && `CTA: ${d.cta}`,
-    d.sourceMode && `Source: ${d.sourceMode === "ugc" ? "UGC" : "Referrals"}`
+    keep && d2.topic && `Focus: ${d2.topic}`,
+    d2.theme && `Theme: ${d2.theme}`,
+    d2.goal && `Goal: ${d2.goal}`,
+    d2.angle && `Angle: ${d2.angle}`,
+    d2.format && `Format: ${d2.format}`,
+    d2.length && `Length: ${d2.length}`,
+    ((_a = d2.mustSay) == null ? void 0 : _a.length) && `Must say: ${d2.mustSay.join("; ")}`,
+    ((_b = d2.mustAvoid) == null ? void 0 : _b.length) && `Must avoid: ${d2.mustAvoid.join("; ")}`,
+    d2.cta && `CTA: ${d2.cta}`,
+    d2.sourceMode && `Source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}`
   ].filter(Boolean);
   return extras.length ? `${topic}
 ${extras.join("\n")}` : topic;
@@ -1195,6 +1228,665 @@ function approvedKitVoiceIds(input, approved) {
   return list2.includes(id) ? [id] : [];
 }
 
+// ../preflight/dist/index.js
+var PREFLIGHT_BLOCKER_LABEL = {
+  "source-material": "source material",
+  "missing-asset": "missing asset",
+  "channel-or-brand-rule": "a channel or brand rule",
+  "account-or-connection": "an account or connection problem",
+  "missing-generator-option": "a missing generator option",
+  unknown: "an unknown cause"
+};
+function directivesKey(directives) {
+  const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
+  return [...new Set(directives.map(one))].sort().join(";");
+}
+function assertPreflightCheck(check) {
+  var _a, _b, _c, _d, _e;
+  const where = `Preflight check ${(check == null ? void 0 : check.id) || "(no id)"}`;
+  if (!check || typeof check.id !== "string" || !/^[a-z0-9][a-z0-9.-]*$/.test(check.id)) throw new Error(`${where}: id must be lowercase dotted words.`);
+  if (!Number.isInteger(check.version) || check.version < 1) throw new Error(`${where}: version must be a positive integer.`);
+  if (!((_a = check.title) == null ? void 0 : _a.trim())) throw new Error(`${where}: needs a title.`);
+  if (!((_b = check.howToPass) == null ? void 0 : _b.trim())) throw new Error(`${where}: needs a plain-language howToPass.`);
+  if (!((_c = check.manualFix) == null ? void 0 : _c.trim())) throw new Error(`${where}: needs a suggested manualFix.`);
+  if (!((_e = (_d = check.appliesTo) == null ? void 0 : _d.kinds) == null ? void 0 : _e.length)) throw new Error(`${where}: appliesTo.kinds is empty.`);
+  if (typeof check.run !== "function") throw new Error(`${where}: run is not a function.`);
+  if (!Array.isArray(check.ladder) || check.ladder.length !== 3) throw new Error(`${where}: the ladder needs exactly 3 steps.`);
+  const keys = check.ladder.map((s, i) => {
+    var _a2, _b2;
+    if (!((_a2 = s.label) == null ? void 0 : _a2.trim())) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
+    if (!((_b2 = s.directives) == null ? void 0 : _b2.length)) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
+    return directivesKey(s.directives);
+  });
+  if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
+}
+function createPreflightRegistry(checks = []) {
+  const byId = /* @__PURE__ */ new Map();
+  const registry = {
+    register(check) {
+      assertPreflightCheck(check);
+      if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
+      byId.set(check.id, check);
+      return registry;
+    },
+    get: (id) => byId.get(id),
+    all: () => [...byId.values()],
+    forTarget(kind, channel) {
+      const ch = String(channel || "").toLowerCase();
+      return [...byId.values()].filter(
+        (c) => {
+          var _a;
+          return c.appliesTo.kinds.includes(kind) && (!((_a = c.appliesTo.channels) == null ? void 0 : _a.length) || ch && c.appliesTo.channels.includes(ch));
+        }
+      );
+    }
+  };
+  for (const c of checks) registry.register(c);
+  return registry;
+}
+var PREFLIGHT_MAX_RETRIES = 3;
+function safePreflightText(text2, max = 500) {
+  return String(text2 || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").slice(0, max);
+}
+async function runPreflight(registry, input, target) {
+  const checks = registry.forTarget(target.kind, target.channel);
+  const failures = [];
+  for (const check of checks) {
+    const f = await runOne(check, input);
+    if (f) failures.push(f);
+  }
+  return { pass: failures.length === 0, checks: checks.map((c) => `${c.id}@${c.version}`), failures };
+}
+async function runOne(check, input) {
+  var _a, _b, _c;
+  try {
+    const r = await check.run(input);
+    if (r.pass || r.skipped) return null;
+    return {
+      checkId: check.id,
+      version: check.version,
+      title: check.title,
+      measured: (_a = r.measured) != null ? _a : null,
+      limit: (_b = r.limit) != null ? _b : null,
+      reason: r.reason || `${check.title} failed.`,
+      blocker: (_c = r.blocker) != null ? _c : check.ladder[0].blocker
+    };
+  } catch (err) {
+    return {
+      checkId: check.id,
+      version: check.version,
+      title: check.title,
+      measured: null,
+      limit: null,
+      reason: `The check itself errored: ${safePreflightText(err instanceof Error ? err.message : String(err), 300)}`,
+      blocker: "unknown"
+    };
+  }
+}
+function nextDirectives(registry, failures, n, tried, usedSteps) {
+  var _a;
+  for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
+    const steps = [];
+    const directives = [];
+    for (const f of failures) {
+      const check = registry.get(f.checkId);
+      if (!check) continue;
+      const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
+      const idx = Math.max(n, floor) + bump;
+      if (idx > 3) continue;
+      const step2 = check.ladder[idx - 1];
+      steps.push({ checkId: f.checkId, step: idx, label: step2.label });
+      directives.push(...step2.directives);
+    }
+    if (!directives.length) return null;
+    const key = directivesKey(directives);
+    if (!tried.has(key)) return { directives, steps, key };
+  }
+  return null;
+}
+function plainValue(v) {
+  if (v === null || v === void 0 || v === "") return "";
+  return typeof v === "number" ? String(Math.round(v * 100) / 100) : String(v);
+}
+function whyFailedText(f) {
+  const m = plainValue(f.measured);
+  const l = plainValue(f.limit);
+  const reason = f.reason.trim();
+  if (!m && !l) return reason;
+  if (m && reason.includes(m) || l && reason.includes(l)) return reason;
+  return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
+}
+function reviewItem(registry, last, attempts) {
+  var _a, _b, _c, _d, _e, _f;
+  const check = registry.get(last.checkId);
+  const retries = [];
+  for (const a of attempts) {
+    if (a.n === 0) continue;
+    const step2 = a.steps.find((s) => s.checkId === last.checkId);
+    const stillFailing = a.failures.find((f) => f.checkId === last.checkId);
+    const unsupported2 = (a.unsupported || []).filter((u) => {
+      var _a2;
+      return !step2 || ((_a2 = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
+    });
+    let blocker2 = (_a = stillFailing == null ? void 0 : stillFailing.blocker) != null ? _a : last.blocker;
+    let stillFailed;
+    if (a.error) {
+      blocker2 = "unknown";
+      stillFailed = `The retry errored: ${a.error}`;
+    } else if (unsupported2.length) {
+      blocker2 = (_b = unsupported2[0].blocker) != null ? _b : "missing-generator-option";
+      stillFailed = unsupported2.map((u) => u.reason).join(" ");
+    } else if (stillFailing) {
+      blocker2 = step2 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
+      stillFailed = whyFailedText(stillFailing);
+    } else {
+      stillFailed = "Passed on this retry, but a later retry for another check brought it back.";
+    }
+    retries.push({ n: a.n, changed: step2 ? `Step ${step2.step}: ${step2.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
+  }
+  const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
+  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
+  return {
+    checkId: last.checkId,
+    version: last.version,
+    title: last.title,
+    whyFailed: whyFailedText(last),
+    measured: last.measured,
+    limit: last.limit,
+    whyNotAutomatic: { blocker, summary, retries },
+    whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
+  };
+}
+function buildPreflightRecord(opts) {
+  var _a;
+  const last = opts.attempts[opts.attempts.length - 1];
+  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts));
+  return {
+    schema: 1,
+    status: opts.pass ? "passed" : "needs_review",
+    target: opts.target,
+    fingerprint: opts.fingerprint,
+    checks: opts.checks,
+    attempts: opts.attempts,
+    review,
+    howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
+    at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
+  };
+}
+var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
+function preflightHash(text2) {
+  let h = 2166136261;
+  for (let i = 0; i < text2.length; i++) {
+    h ^= text2.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+function readPreflightRecord(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw;
+  if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
+  const arr = (v) => Array.isArray(v) ? v : [];
+  const o = r.override && typeof r.override === "object" ? r.override : null;
+  return __spreadValues({
+    schema: 1,
+    status: r.status,
+    target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
+    fingerprint: String(r.fingerprint || ""),
+    checks: arr(r.checks).map(String),
+    attempts: arr(r.attempts),
+    review: arr(r.review),
+    howToPass: arr(r.howToPass).map(String),
+    at: String(r.at || "")
+  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+}
+function overridePreflight(record, input) {
+  var _a;
+  const reason = String(input.reason || "").trim();
+  const by = String(input.by || "").trim();
+  if (!by) throw new Error("An override needs the owner who made it.");
+  if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) throw new Error(`Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).`);
+  if (record.status === "passed") throw new Error("This item already passed preflight; there is nothing to override.");
+  return __spreadProps(__spreadValues({}, record), { override: { by, reason: reason.slice(0, 1e3), at: ((_a = input.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } });
+}
+function renderPreflightMarkdown(record, item) {
+  var _a;
+  const lines = [
+    `Preflight needs review: **${item.title || item.id}**${item.brand ? ` (${item.brand}${item.desk ? `, ${item.desk}` : ""})` : ""}.`,
+    "",
+    item.url ? `Item: ${item.url} (post id ${item.id})` : `Item: post id ${item.id}`,
+    `Target: ${record.target.kind}${record.target.channel ? ` on ${record.target.channel}` : ""}. Attempts: ${record.attempts.length} (1 check + ${Math.max(0, record.attempts.length - 1)} retries).`,
+    ""
+  ];
+  for (const r of record.review) {
+    lines.push(`### ${r.title} (${r.checkId} v${r.version})`, "");
+    lines.push(`**1. Why it failed:** ${r.whyFailed}`, "");
+    lines.push(`**2. Why it can't pass automatically:** ${r.whyNotAutomatic.summary}`);
+    for (const t of r.whyNotAutomatic.retries) {
+      lines.push(`- Retry ${t.n}: ${t.changed}. Still failed: ${t.stillFailed} Blocker: ${(_a = PREFLIGHT_BLOCKER_LABEL[t.blocker]) != null ? _a : t.blocker}.`);
+    }
+    lines.push("", `**3. What it takes to pass:** ${r.whatItTakes.criteria}`);
+    if (r.whatItTakes.manualFix) lines.push(`Suggested manual fix: ${r.whatItTakes.manualFix}`);
+    lines.push("");
+  }
+  return lines.join("\n").trim();
+}
+function newPreflightJob(itemId, opts = {}) {
+  var _a, _b;
+  const at = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  return __spreadValues({
+    schema: 1,
+    key: `${itemId}@${at}`,
+    stage: (_b = opts.stage) != null ? _b : "draft",
+    status: "queued",
+    startedAt: at,
+    attempts: [],
+    tried: [],
+    usedSteps: {},
+    checks: []
+  }, opts.reason ? { reason: opts.reason } : {});
+}
+async function stepPreflightJob(opts) {
+  var _a, _b;
+  const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
+  const job = __spreadProps(__spreadValues({}, opts.job), { status: "running", attempts: [...opts.job.attempts], tried: [...opts.job.tried], usedSteps: __spreadValues({}, opts.job.usedSteps) });
+  let input = opts.input;
+  const finish = (pass2) => ({
+    job,
+    input,
+    record: buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts: job.attempts, checks: job.checks, pass: pass2, fingerprint: opts.fingerprint(input), at: now() })
+  });
+  if (!job.attempts.length) {
+    const run = await runPreflight(opts.registry, input, opts.target);
+    job.checks = run.checks;
+    job.attempts.push({ n: 0, at: now().toISOString(), directives: [], steps: [], failures: run.failures });
+    return run.pass ? finish(true) : { job, input, record: null };
+  }
+  const last = job.attempts[job.attempts.length - 1];
+  const max = Math.min((_b = opts.maxRetries) != null ? _b : PREFLIGHT_MAX_RETRIES, PREFLIGHT_MAX_RETRIES);
+  if (!last.failures.length) return finish(true);
+  const n = job.attempts.length;
+  if (n > max) return finish(false);
+  const pick = nextDirectives(opts.registry, last.failures, n, new Set(job.tried), new Map(Object.entries(job.usedSteps)));
+  if (!pick) return finish(false);
+  job.tried.push(pick.key);
+  for (const s of pick.steps) job.usedSteps[s.checkId] = s.step;
+  const attempt = { n, at: now().toISOString(), directives: pick.directives, steps: pick.steps, failures: last.failures };
+  try {
+    const applied = await opts.apply(input, pick.directives, last.failures, n);
+    input = applied.input;
+    if (applied.unsupported.length) attempt.unsupported = applied.unsupported.map((u) => __spreadProps(__spreadValues({}, u), { reason: safePreflightText(u.reason, 300) }));
+    if (opts.refresh) input = await opts.refresh(input).catch(() => input);
+    const run = await runPreflight(opts.registry, input, opts.target);
+    job.checks = run.checks;
+    attempt.failures = run.failures;
+  } catch (err) {
+    attempt.error = safePreflightText(err instanceof Error ? err.message : String(err));
+  }
+  job.attempts.push(attempt);
+  if (!attempt.failures.length) return finish(true);
+  if (job.attempts.length > max) return finish(false);
+  return { job, input, record: null };
+}
+async function preflightNow(opts) {
+  var _a;
+  let job = newPreflightJob(opts.itemId, { stage: opts.stage, now: (_a = opts.now) == null ? void 0 : _a.call(opts) });
+  let input = opts.input;
+  for (let i = 0; i <= PREFLIGHT_MAX_RETRIES + 1; i++) {
+    const out = await stepPreflightJob(__spreadProps(__spreadValues({}, opts), { job, input, maxRetries: opts.retry === false ? 0 : opts.maxRetries }));
+    job = out.job;
+    input = out.input;
+    if (out.record) return { record: out.record, input };
+  }
+  throw new Error("Preflight did not finish.");
+}
+async function announcePreflight(notify, item, e) {
+  if (!(notify == null ? void 0 : notify.sink)) return;
+  const body = e.event === "failed" ? renderPreflightMarkdown(e.record, { id: item.id, title: item.title, url: notify.itemUrl, brand: notify.brandLabel || notify.brand, desk: notify.desk }) : e.event === "passed" ? "Preflight passed." : "";
+  try {
+    await notify.sink(__spreadValues(__spreadValues({
+      brand: notify.brand,
+      brandLabel: notify.brandLabel,
+      desk: notify.desk,
+      itemId: item.id,
+      itemTitle: String(item.title || item.id).replace(/\s+/g, " ").slice(0, 80),
+      itemUrl: notify.itemUrl || "",
+      checkIds: e.record.review.map((r) => r.checkId),
+      body,
+      event: e.event
+    }, e.by ? { by: e.by } : {}), e.reason ? { reason: e.reason } : {}));
+  } catch (err) {
+    console.error("[preflight] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+  }
+}
+var ESC = /[.*+?^${}()|[\]\\]/g;
+function excerptAround(text2, index, len) {
+  const start = Math.max(0, index - 30);
+  return text2.slice(start, index + len + 30).replace(/\s+/g, " ").trim();
+}
+function findWritingTermHits(text2, terms) {
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of terms || []) {
+    const term = String(raw || "").trim();
+    if (term.length < 3 || seen.has(term.toLowerCase())) continue;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}-])(${term.replace(ESC, "\\$&").replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}-])`, "iu");
+    const m = re.exec(text2);
+    if (m) {
+      seen.add(term.toLowerCase());
+      hits.push({ term, excerpt: excerptAround(text2, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+function voiceDontTerms(donts) {
+  const out = [];
+  for (const d2 of donts || []) {
+    for (const m of String(d2 || "").matchAll(/["“”']([^"“”']{3,40})["“”']/g)) out.push(m[1].trim());
+  }
+  return [...new Set(out)];
+}
+var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+function findFirstPersonPlural(text2) {
+  var _a;
+  const hits = [];
+  for (const m of String(text2 || "").matchAll(PLURAL)) {
+    if (m[0] === "US") continue;
+    hits.push({ term: m[0], excerpt: excerptAround(text2, (_a = m.index) != null ? _a : 0, m[0].length) });
+  }
+  return hits;
+}
+var SINGULAR = {
+  "we're": "I'm",
+  "we've": "I've",
+  "we'll": "I'll",
+  "we'd": "I'd",
+  "we are": "I am",
+  "we were": "I was",
+  we: "I",
+  our: "my",
+  ours: "mine",
+  ourselves: "myself",
+  us: "me"
+};
+function toFirstPersonSingular(text2) {
+  return String(text2 || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    var _a;
+    if (word === "US") return word;
+    const lower = word.toLowerCase().replace(/\s+/g, " ");
+    const next = (_a = SINGULAR[lower]) != null ? _a : word;
+    const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
+    if (next.startsWith("I")) return next;
+    return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
+  });
+}
+function isGoneLink(status) {
+  return status === 404 || status === 410;
+}
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
+
+// src/preflight.ts
+var BRAND_KIT_PREFLIGHT_TARGET = { kind: "brand-kit", channel: "brand-kit" };
+var pass = (reason = "Passed.") => ({ pass: true, reason });
+var kit = (set) => ({ kind: "kit", set });
+function isValidHexColor(v) {
+  return typeof v === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
+}
+function normalizeHexColor(v) {
+  const s = String(v != null ? v : "").trim();
+  if (!s) return null;
+  if (/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return `#${s.replace(/^#/, "").toLowerCase()}`;
+  const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(s);
+  if (m && [m[1], m[2], m[3]].every((n) => Number(n) <= 255)) return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+  return null;
+}
+var GENERIC_FONTS = /* @__PURE__ */ new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "inherit", "initial", "unset", "ui-sans-serif", "ui-serif", "-apple-system", "blinkmacsystemfont"]);
+function isValidFontName(v) {
+  if (typeof v !== "string") return false;
+  const s = v.trim();
+  return s.length >= 2 && s.length <= 60 && /^[\p{L}\p{N} .'-]+$/u.test(s) && !GENERIC_FONTS.has(s.toLowerCase());
+}
+function cleanFontName(v) {
+  for (const part of String(v != null ? v : "").split(",")) {
+    const name = part.replace(/var\([^)]*\)/g, "").replace(/["']/g, "").trim();
+    if (isValidFontName(name)) return name;
+  }
+  return null;
+}
+var COLOR_KEYS = ["primary", "secondary", "accent"];
+var FONT_KEYS = ["display", "body"];
+function requiredMissing(k) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  const o = k.outputJson;
+  const missing = [];
+  if (!String(((_a = k.inputs) == null ? void 0 : _a.brandName) || k.title || "").trim()) missing.push("brand name");
+  if (!o) return [...missing, "the strategy"];
+  if (!((_c = (_b = o.positioning) == null ? void 0 : _b.statement) == null ? void 0 : _c.trim())) missing.push("positioning statement");
+  if (!((_e = (_d = o.positioning) == null ? void 0 : _d.uvp) == null ? void 0 : _e.trim())) missing.push("UVP");
+  if (!((_g = (_f = o.icp) == null ? void 0 : _f.summary) == null ? void 0 : _g.trim())) missing.push("ICP summary");
+  if (!((_i = (_h = o.voice) == null ? void 0 : _h.dos) == null ? void 0 : _i.filter((x) => x == null ? void 0 : x.trim()).length)) missing.push("voice do's");
+  if (!((_k = (_j = o.voice) == null ? void 0 : _j.donts) == null ? void 0 : _k.filter((x) => x == null ? void 0 : x.trim()).length)) missing.push("voice don'ts");
+  if (!((_m = (_l = o.tokens) == null ? void 0 : _l.toneKeywords) == null ? void 0 : _m.filter((x) => x == null ? void 0 : x.trim()).length)) missing.push("tone keywords");
+  return missing;
+}
+var brandKitRequiredFieldsCheck = {
+  id: "brand-kit.required-fields",
+  version: 1,
+  title: "Required kit fields",
+  appliesTo: { kinds: ["brand-kit"] },
+  run(i) {
+    const missing = requiredMissing(i.kit);
+    if (!missing.length) return pass();
+    return { pass: false, measured: `missing ${missing.join(", ")}`, limit: "all present", reason: `The kit is missing: ${missing.join(", ")}.`, blocker: "source-material" };
+  },
+  howToPass: "The kit has a brand name, a positioning statement, a UVP, an ICP summary, at least one voice do and one voice don't, and at least one tone keyword.",
+  manualFix: "Fill the missing fields on the Brand desk (Edit), or Regenerate the strategy, then Approve.",
+  ladder: [
+    { label: "Fill the blanks from the kit's own inputs (pitch, brand name, vibe) in code", directives: [kit({ repair: "fill-from-inputs" })], blocker: "source-material" },
+    { label: "Regenerate the strategy (the desk writer)", directives: [kit({ repair: "regenerate" })], blocker: "missing-generator-option" },
+    { label: "Hold the kit for a person to fill the fields", directives: [{ kind: "publish", set: { hold: "kit-fields" } }], blocker: "source-material" }
+  ]
+};
+var brandKitColorsCheck = {
+  id: "brand-kit.colors",
+  version: 1,
+  title: "Brand colors are valid hex",
+  appliesTo: { kinds: ["brand-kit"] },
+  run(i) {
+    var _a, _b;
+    const colors = ((_b = (_a = i.kit.outputJson) == null ? void 0 : _a.tokens) == null ? void 0 : _b.colors) || {};
+    const bad = COLOR_KEYS.filter((k) => colors[k] !== void 0 && colors[k] !== null && colors[k] !== "" && !isValidHexColor(colors[k]));
+    if (!bad.length) return pass();
+    return { pass: false, measured: bad.map((k) => `${k} ${JSON.stringify(colors[k])}`).join(", "), limit: "#RRGGBB", reason: `Not a valid hex color: ${bad.map((k) => `${k} ${JSON.stringify(colors[k])}`).join(", ")}.`, blocker: "source-material" };
+  },
+  howToPass: "Every kit color that is set (primary, secondary, accent) is a hex color like #1a2b3c.",
+  manualFix: "Type the hex value from the live site or the logo file, or Refresh colors from the site.",
+  ladder: [
+    { label: "Normalize the colors in code (add #, lower case, rgb() to hex)", directives: [kit({ repair: "normalize-colors" })], blocker: "source-material" },
+    { label: "Use the colors read from the live site", directives: [kit({ repair: "site-colors" })], blocker: "missing-asset" },
+    { label: "Clear the invalid colors (writers fall back to the house palette)", directives: [kit({ repair: "clear-invalid-colors" })], blocker: "source-material" }
+  ]
+};
+var brandKitFontsCheck = {
+  id: "brand-kit.fonts",
+  version: 1,
+  title: "Brand fonts are real family names",
+  appliesTo: { kinds: ["brand-kit"] },
+  run(i) {
+    var _a, _b;
+    const fonts = ((_b = (_a = i.kit.outputJson) == null ? void 0 : _a.tokens) == null ? void 0 : _b.fonts) || {};
+    const bad = FONT_KEYS.filter((k) => fonts[k] !== void 0 && fonts[k] !== null && fonts[k] !== "" && !isValidFontName(fonts[k]));
+    if (!bad.length) return pass();
+    return { pass: false, measured: bad.map((k) => `${k} ${JSON.stringify(fonts[k])}`).join(", "), limit: "a family name", reason: `Not a usable font family: ${bad.map((k) => `${k} ${JSON.stringify(fonts[k])}`).join(", ")}.`, blocker: "source-material" };
+  },
+  howToPass: 'Each kit font that is set (display, body) is one family name like "Inter", not a CSS stack, a variable or a generic like sans-serif.',
+  manualFix: "Type the family name used on the live site.",
+  ladder: [
+    { label: "Clean the font names in code (first family of the stack, no quotes)", directives: [kit({ repair: "clean-fonts" })], blocker: "source-material" },
+    { label: "Use the fonts read from the live site", directives: [kit({ repair: "site-fonts" })], blocker: "missing-asset" },
+    { label: "Clear the invalid fonts (writers fall back to the house font)", directives: [kit({ repair: "clear-invalid-fonts" })], blocker: "source-material" }
+  ]
+};
+var brandKitLogoCheck = {
+  id: "brand-kit.logo-url",
+  version: 1,
+  title: "Logo URL reachable",
+  appliesTo: { kinds: ["brand-kit"] },
+  run(i) {
+    var _a, _b, _c;
+    const url = String(((_b = (_a = i.kit.outputJson) == null ? void 0 : _a.generation) == null ? void 0 : _b.logoUrl) || "").trim();
+    if (!url) return pass("No logo URL set.");
+    if (!/^https:\/\//i.test(url)) return { pass: false, measured: url.slice(0, 80), limit: "an https URL", reason: `The logo URL is not an https link (${url.slice(0, 80)}).`, blocker: "missing-asset" };
+    const probe = (_c = i.facts) == null ? void 0 : _c.logo;
+    if (!probe || probe.url !== url) return { pass: true, skipped: true, reason: "The logo was not probed." };
+    if (isGoneLink(probe.status)) return { pass: false, measured: probe.status, limit: "200", reason: `The logo URL answers ${probe.status} (gone): ${url.slice(0, 80)}.`, blocker: "missing-asset" };
+    return pass(typeof probe.status === "number" && probe.status < 400 ? "The logo answered." : `The logo did not answer this time (${probe.status}); warning only.`);
+  },
+  howToPass: "The logo URL is https and does not answer 404 or 410. A timeout or a 5xx is a warning, not a fail.",
+  manualFix: "Upload the logo again (Brand desk, Logo) and paste its new link, or clear the field.",
+  ladder: [
+    { label: "Use the newest logo concept on the kit", directives: [kit({ logo: "concept" })], blocker: "missing-asset" },
+    { label: "Use the https version of the link", directives: [kit({ logo: "https" })], blocker: "missing-asset" },
+    { label: "Clear the logo URL (generators use no logo)", directives: [kit({ logo: "clear" })], blocker: "missing-asset" }
+  ]
+};
+var BRAND_KIT_PREFLIGHT_CHECKS = [brandKitRequiredFieldsCheck, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck];
+function brandKitPreflightRegistry(extra = []) {
+  return createPreflightRegistry([...BRAND_KIT_PREFLIGHT_CHECKS, ...extra]);
+}
+function brandKitPreflightFingerprint(k) {
+  var _b;
+  const _a = k.outputJson || {}, { preflight: _p } = _a, rest = __objRest(_a, ["preflight"]);
+  return preflightHash(JSON.stringify([k.title || "", ((_b = k.inputs) == null ? void 0 : _b.brandName) || "", rest]));
+}
+function brandKitPreflightRecord(k) {
+  var _a;
+  return readPreflightRecord((_a = k.outputJson) == null ? void 0 : _a.preflight);
+}
+async function probeBrandKitLogo(url, f, timeoutMs = 6e3) {
+  const u = String(url || "").trim();
+  const fetcher = f != null ? f : typeof fetch === "function" ? fetch : null;
+  if (!u || !/^https?:\/\//i.test(u) || !fetcher) return {};
+  const go = async (method) => {
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      return (await fetcher(u, __spreadValues({ method, redirect: "follow" }, ctl ? { signal: ctl.signal } : {}))).status;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+  try {
+    let status = await go("HEAD");
+    if (status === 405 || status === 501 || status === 400 || status === 403) status = await go("GET");
+    return { logo: { url: u, status } };
+  } catch (err) {
+    return { logo: { url: u, status: err instanceof Error && err.name === "AbortError" ? "timeout" : "unreachable" } };
+  }
+}
+async function applyBrandKitDirectives(input, directives, hooks = {}) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const unsupported = [];
+  const k = input.kit;
+  const out = JSON.parse(JSON.stringify(k.outputJson || {}));
+  (_a = out.tokens) != null ? _a : out.tokens = { toneKeywords: [] };
+  let logoChanged = false;
+  for (const d2 of directives) {
+    const s = d2.set;
+    if (d2.kind === "publish") {
+      unsupported.push({ directive: d2, reason: "Held for a person: the kit inputs do not hold these fields.", blocker: "source-material" });
+    } else if (s.repair === "regenerate") {
+      unsupported.push({ directive: d2, reason: "Regenerate runs from the Brand desk (it is a long writer call, never inside Approve).", blocker: "missing-generator-option" });
+    } else if (s.repair === "fill-from-inputs") {
+      const pitch = String(((_b = k.inputs) == null ? void 0 : _b.pitch) || "").trim();
+      out.positioning = Object.assign({ statement: "", uvp: "", are: [], areNot: [] }, out.positioning || {});
+      if (!((_c = out.positioning.statement) == null ? void 0 : _c.trim()) && pitch) out.positioning.statement = pitch;
+      if (!((_d = out.tokens.toneKeywords) == null ? void 0 : _d.filter((x) => x == null ? void 0 : x.trim()).length) && ((_e = k.inputs) == null ? void 0 : _e.vibePreset)) {
+        out.tokens.toneKeywords = k.inputs.vibePreset.split(/\s*&\s*|,\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+      }
+    } else if (s.repair === "normalize-colors" || s.repair === "site-colors" || s.repair === "clear-invalid-colors") {
+      const colors = __spreadValues({}, out.tokens.colors || {});
+      for (const key of COLOR_KEYS) {
+        if (colors[key] === void 0 || colors[key] === "" || isValidHexColor(colors[key])) continue;
+        const site = (_g = (_f = k.inputs) == null ? void 0 : _f.siteColors) == null ? void 0 : _g[key];
+        const next2 = s.repair === "normalize-colors" ? normalizeHexColor(colors[key]) : s.repair === "site-colors" ? isValidHexColor(site) ? String(site).toLowerCase() : null : void 0;
+        if (next2) colors[key] = next2;
+        else if (s.repair === "clear-invalid-colors") delete colors[key];
+        else if (s.repair === "site-colors") unsupported.push({ directive: d2, reason: `The live site gave no valid ${key} color.`, blocker: "missing-asset" });
+      }
+      out.tokens.colors = colors;
+    } else if (s.repair === "clean-fonts" || s.repair === "site-fonts" || s.repair === "clear-invalid-fonts") {
+      const fonts = __spreadValues({}, out.tokens.fonts || {});
+      for (const key of FONT_KEYS) {
+        if (fonts[key] === void 0 || fonts[key] === "" || isValidFontName(fonts[key])) continue;
+        const site = (_i = (_h = k.inputs) == null ? void 0 : _h.siteFonts) == null ? void 0 : _i[key];
+        const next2 = s.repair === "clean-fonts" ? cleanFontName(fonts[key]) : s.repair === "site-fonts" ? cleanFontName(site) : void 0;
+        if (next2) fonts[key] = next2;
+        else if (s.repair === "clear-invalid-fonts") delete fonts[key];
+        else if (s.repair === "site-fonts") unsupported.push({ directive: d2, reason: `The live site gave no usable ${key} font.`, blocker: "missing-asset" });
+      }
+      out.tokens.fonts = fonts;
+    } else if (s.logo) {
+      const gen = __spreadValues({}, out.generation || {});
+      const cur = String(gen.logoUrl || "");
+      if (s.logo === "concept") {
+        const concept = [...((_j = k.inputs) == null ? void 0 : _j.logoConcepts) || []].reverse().find((c) => /^https:\/\//i.test(c.url) && c.url !== cur);
+        if (concept) gen.logoUrl = concept.url;
+        else unsupported.push({ directive: d2, reason: "The kit has no other logo concept.", blocker: "missing-asset" });
+      } else if (s.logo === "https") {
+        if (/^http:\/\//i.test(cur)) gen.logoUrl = cur.replace(/^http:/i, "https:");
+        else unsupported.push({ directive: d2, reason: "The link is already https (or not a link).", blocker: "missing-asset" });
+      } else if (s.logo === "clear") {
+        delete gen.logoUrl;
+      }
+      logoChanged = gen.logoUrl !== ((_k = out.generation) == null ? void 0 : _k.logoUrl);
+      out.generation = gen;
+    }
+  }
+  const next = __spreadProps(__spreadValues({}, input), { kit: __spreadProps(__spreadValues({}, k), { outputJson: out }) });
+  if (logoChanged) next.facts = __spreadValues(__spreadValues({}, input.facts || {}), await probeBrandKitLogo((_l = out.generation) == null ? void 0 : _l.logoUrl, hooks.fetch));
+  return { input: next, unsupported };
+}
+async function preflightBrandKit(k, opts = {}) {
+  var _a, _b, _c;
+  const f = opts.fetch === false ? void 0 : opts.fetch;
+  const facts = opts.fetch === false ? {} : await probeBrandKitLogo((_b = (_a = k.outputJson) == null ? void 0 : _a.generation) == null ? void 0 : _b.logoUrl, f);
+  const out = await preflightNow({
+    itemId: k.id,
+    input: { kit: k, facts },
+    registry: (_c = opts.registry) != null ? _c : brandKitPreflightRegistry(),
+    target: BRAND_KIT_PREFLIGHT_TARGET,
+    apply: (i, d2) => applyBrandKitDirectives(i, d2, { fetch: f }),
+    fingerprint: (i) => brandKitPreflightFingerprint(i.kit),
+    stage: "approve",
+    now: opts.now
+  });
+  const outputJson = out.input.kit.outputJson;
+  return { record: out.record, outputJson, changed: brandKitPreflightFingerprint(out.input.kit) !== brandKitPreflightFingerprint(k) };
+}
+function overrideBrandKitPreflight(record, by, reason, k) {
+  return overridePreflight(record, { by, reason, fingerprint: brandKitPreflightFingerprint(k) });
+}
+
 // src/service.ts
 function cleanInputs(inputs) {
   return __spreadProps(__spreadValues({}, inputs), {
@@ -1217,13 +1909,13 @@ async function runBrandKitStep(deps, req) {
   const base = cleanInputs(req.inputs);
   const websiteContext = base.websiteContext || await fetchWebsiteContext(base.websiteUrl, { userAgent: deps.userAgent, fetch: deps.fetch });
   const inputs = __spreadProps(__spreadValues({}, base), { websiteContext: websiteContext || void 0 });
-  let kit = req.kitId ? await deps.store.getKit(req.workspaceId, req.kitId) : null;
-  if (req.kitId && !kit) return { ok: false, error: "Kit not found.", status: 404 };
+  let kit2 = req.kitId ? await deps.store.getKit(req.workspaceId, req.kitId) : null;
+  if (req.kitId && !kit2) return { ok: false, error: "Kit not found.", status: 404 };
   if (req.phase === "followups") {
     const result2 = await generateFollowups(deps.ai, inputs, deps.product);
     if (!result2.ok) return { ok: false, error: result2.error, status: 502 };
-    kit != null ? kit : kit = await deps.store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
-    const saved2 = await deps.store.updateKit(req.workspaceId, kit.id, {
+    kit2 != null ? kit2 : kit2 = await deps.store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
+    const saved2 = await deps.store.updateKit(req.workspaceId, kit2.id, {
       inputs,
       title: inputs.brandName,
       followups: result2.followups,
@@ -1233,15 +1925,15 @@ async function runBrandKitStep(deps, req) {
     });
     return saved2 ? { ok: true, kit: saved2 } : { ok: false, error: "Could not save the kit.", status: 500 };
   }
-  const followups = (_f = (_e = req.followups) != null ? _e : kit == null ? void 0 : kit.followups) != null ? _f : [];
+  const followups = (_f = (_e = req.followups) != null ? _e : kit2 == null ? void 0 : kit2.followups) != null ? _f : [];
   const result = await generateStrategy(deps.ai, { inputs, followups, product: deps.product });
   if (!result.ok) return { ok: false, error: result.error, status: 502 };
-  kit != null ? kit : kit = await deps.store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
-  const kept = kit == null ? void 0 : kit.outputJson;
+  kit2 != null ? kit2 : kit2 = await deps.store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
+  const kept = kit2 == null ? void 0 : kit2.outputJson;
   const outputJson = __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, result.outputJson), (kept == null ? void 0 : kept.generation) ? { generation: kept.generation } : {}), (kept == null ? void 0 : kept.offerUrl) && !result.outputJson.offerUrl ? { offerUrl: kept.offerUrl } : {}), (kept == null ? void 0 : kept.creative) && !result.outputJson.creative ? { creative: kept.creative } : {});
   const saved = await deps.store.updateKit(
     req.workspaceId,
-    kit.id,
+    kit2.id,
     {
       inputs,
       title: inputs.brandName,
@@ -1258,16 +1950,35 @@ async function runBrandKitStep(deps, req) {
   return saved ? { ok: true, kit: saved, warning: result.warning } : { ok: false, error: "Could not save the kit.", status: 500 };
 }
 async function approveBrandKit(store, req) {
-  const kit = await store.getKit(req.workspaceId, req.kitId);
-  if (!kit) return { ok: false, error: "Kit not found.", status: 404 };
-  if (!kit.outputJson && !kit.outputMd) return { ok: false, error: "Generate a strategy before approving.", status: 409 };
+  var _a;
+  const kit2 = await store.getKit(req.workspaceId, req.kitId);
+  if (!kit2) return { ok: false, error: "Kit not found.", status: 404 };
+  if (!kit2.outputJson && !kit2.outputMd) return { ok: false, error: "Generate a strategy before approving.", status: 409 };
+  const pf = await preflightBrandKit(kit2, { fetch: req.fetch });
+  let record = pf.record;
+  const outputJson = pf.outputJson && kit2.outputJson ? pf.outputJson : kit2.outputJson;
+  if (record.status === "needs_review") {
+    if ((_a = req.override) == null ? void 0 : _a.reason) {
+      try {
+        record = overrideBrandKitPreflight(record, req.createdBy || "owner", req.override.reason, __spreadProps(__spreadValues({}, kit2), { outputJson }));
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Override needs a written reason.", status: 400, preflight: record };
+      }
+      await announcePreflight(req.notify, { id: kit2.id, title: kit2.title || kit2.inputs.brandName }, { event: "overridden", record, by: record.override.by, reason: record.override.reason });
+    } else {
+      if (outputJson) await store.updateKit(req.workspaceId, req.kitId, { outputJson: __spreadProps(__spreadValues({}, outputJson), { preflight: record }) });
+      await announcePreflight(req.notify, { id: kit2.id, title: kit2.title || kit2.inputs.brandName }, { event: "failed", record });
+      const problems = record.review.map((r) => `${r.title}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
+      return { ok: false, error: `Preflight blocks Approve until these pass. ${problems.join(" ")}`.trim(), status: 422, problems, preflight: record };
+    }
+  }
   const saved = await store.updateKit(
     req.workspaceId,
     req.kitId,
-    { status: "approved", approvedAt: (/* @__PURE__ */ new Date()).toISOString() },
+    __spreadValues({ status: "approved", approvedAt: (/* @__PURE__ */ new Date()).toISOString() }, outputJson ? { outputJson: __spreadProps(__spreadValues({}, outputJson), { preflight: record }) } : {}),
     { snapshotNote: "approved", createdBy: req.createdBy }
   );
-  return saved ? { ok: true, kit: saved } : { ok: false, error: "Approve failed.", status: 500 };
+  return saved ? { ok: true, kit: saved, preflight: record } : { ok: false, error: "Approve failed.", status: 500 };
 }
 async function cloneBrandKit(store, req) {
   var _a, _b, _c;
@@ -1320,32 +2031,32 @@ function patchedStrategy(base, f) {
   return __spreadValues(__spreadValues({}, clean3), Object.keys(generation).length ? { generation } : {});
 }
 async function saveBrandKitFields(store, req) {
-  const kit = await store.getKit(req.workspaceId, req.kitId);
-  if (!kit) return { ok: false, error: "Kit not found.", status: 404 };
-  const outputJson = patchedStrategy(kit.outputJson || normalizeStrategy({}), req.fields || {});
+  const kit2 = await store.getKit(req.workspaceId, req.kitId);
+  if (!kit2) return { ok: false, error: "Kit not found.", status: 404 };
+  const outputJson = patchedStrategy(kit2.outputJson || normalizeStrategy({}), req.fields || {});
   const saved = await store.updateKit(
     req.workspaceId,
     req.kitId,
     __spreadValues({
       outputJson,
-      outputMd: renderMarkdown(outputJson, kit.inputs),
-      yamlTokens: buildYamlTokens(outputJson, kit.inputs)
-    }, kit.status === "draft" ? { status: "refining" } : {}),
+      outputMd: renderMarkdown(outputJson, kit2.inputs),
+      yamlTokens: buildYamlTokens(outputJson, kit2.inputs)
+    }, kit2.status === "draft" ? { status: "refining" } : {}),
     { snapshotNote: "fields edited", createdBy: req.createdBy }
   );
   return saved ? { ok: true, kit: saved } : { ok: false, error: "Could not save the kit.", status: 500 };
 }
 async function saveDirectionPresets(store, req) {
-  const kit = await store.getKit(req.workspaceId, req.kitId);
-  if (!kit) return { ok: false, error: "Kit not found.", status: 404 };
-  if (!kit.outputJson) return { ok: false, error: "Generate or fill in the kit before saving presets.", status: 409 };
+  const kit2 = await store.getKit(req.workspaceId, req.kitId);
+  if (!kit2) return { ok: false, error: "Kit not found.", status: 404 };
+  if (!kit2.outputJson) return { ok: false, error: "Generate or fill in the kit before saving presets.", status: 409 };
   const presets = normalizePresets(req.presets);
-  const generation = __spreadProps(__spreadValues({}, normalizeGenerationProfile(kit.outputJson.generation)), { presets });
+  const generation = __spreadProps(__spreadValues({}, normalizeGenerationProfile(kit2.outputJson.generation)), { presets });
   if (!presets.length) delete generation.presets;
   const saved = await store.updateKit(
     req.workspaceId,
     req.kitId,
-    { outputJson: __spreadProps(__spreadValues({}, kit.outputJson), { generation }) },
+    { outputJson: __spreadProps(__spreadValues({}, kit2.outputJson), { generation }) },
     { snapshotNote: "presets saved", createdBy: req.createdBy }
   );
   return saved ? { ok: true, kit: saved } : { ok: false, error: "Could not save presets.", status: 500 };
@@ -1354,9 +2065,9 @@ async function createBrandKitDraft(store, req) {
   var _a, _b;
   if (!((_b = (_a = req.inputs) == null ? void 0 : _a.brandName) == null ? void 0 : _b.trim())) return { ok: false, error: "Brand name is required.", status: 400 };
   const inputs = cleanInputs(__spreadProps(__spreadValues({}, req.inputs), { pitch: req.inputs.pitch || "" }));
-  const kit = await store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
-  const saved = await store.updateKit(req.workspaceId, kit.id, { title: inputs.brandName, status: "draft" });
-  return { ok: true, kit: saved || kit };
+  const kit2 = await store.createKit({ workspaceId: req.workspaceId, inputs, createdBy: req.createdBy });
+  const saved = await store.updateKit(req.workspaceId, kit2.id, { title: inputs.brandName, status: "draft" });
+  return { ok: true, kit: saved || kit2 };
 }
 
 // src/known.ts
@@ -1628,9 +2339,9 @@ function imageModelChain(preferred) {
   if (!first || RETIRED.has(first)) return [...LOGO_IMAGE_MODELS];
   return [first, ...LOGO_IMAGE_MODELS.filter((m) => m !== first)];
 }
-function kitLockedColors(kit) {
+function kitLockedColors(kit2) {
   var _a, _b;
-  const fromTokens = (_b = (_a = kit.outputJson) == null ? void 0 : _a.tokens) == null ? void 0 : _b.colors;
+  const fromTokens = (_b = (_a = kit2.outputJson) == null ? void 0 : _a.tokens) == null ? void 0 : _b.colors;
   if ((fromTokens == null ? void 0 : fromTokens.primary) && /^#[0-9a-f]{6}$/i.test(fromTokens.primary)) {
     return {
       primary: fromTokens.primary.toUpperCase(),
@@ -1638,7 +2349,7 @@ function kitLockedColors(kit) {
       accent: (fromTokens.accent || "#F5A623").toUpperCase()
     };
   }
-  const site = kit.inputs.siteColors;
+  const site = kit2.inputs.siteColors;
   if ((site == null ? void 0 : site.primary) && /^#[0-9a-f]{6}$/i.test(site.primary)) {
     return {
       primary: site.primary.toUpperCase(),
@@ -1646,7 +2357,7 @@ function kitLockedColors(kit) {
       accent: (site.accent || "#F5A623").toUpperCase()
     };
   }
-  return parseBrandColorsFromNotes(kit.inputs.vibeNotes) || parseBrandColorsFromNotes(kit.inputs.websiteContext);
+  return parseBrandColorsFromNotes(kit2.inputs.vibeNotes) || parseBrandColorsFromNotes(kit2.inputs.websiteContext);
 }
 function buildLogoPrompt(input, variant) {
   const { brandName, colors, vibe, pitch } = input;
@@ -1782,14 +2493,14 @@ function buildCanvaLogoBrief(input) {
     createUrl: "https://www.canva.com/create/logos/"
   };
 }
-function canvaBriefFromKit(kit) {
-  const colors = kitLockedColors(kit);
+function canvaBriefFromKit(kit2) {
+  const colors = kitLockedColors(kit2);
   if (!colors) return { error: "Lock brand colors before opening Canva." };
   return buildCanvaLogoBrief({
-    brandName: kit.inputs.brandName,
+    brandName: kit2.inputs.brandName,
     colors,
-    vibe: kit.inputs.vibePreset,
-    pitch: kit.inputs.pitch
+    vibe: kit2.inputs.vibePreset,
+    pitch: kit2.inputs.pitch
   });
 }
 function withLogoConcepts(inputs, concepts) {
@@ -1838,8 +2549,8 @@ function clientKitTargets(targets, opts = {}) {
   }
   return out;
 }
-function kitBelongsTo(kit, workspaceId) {
-  return Boolean(kit && clean2(String(kit.workspaceId || "")) === clean2(workspaceId));
+function kitBelongsTo(kit2, workspaceId) {
+  return Boolean(kit2 && clean2(String(kit2.workspaceId || "")) === clean2(workspaceId));
 }
 
 // src/workspace-api.ts
@@ -1855,9 +2566,9 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     return data;
   }
-  const own = (kit) => {
-    if (!kitBelongsTo(kit, ws)) throw new Error("That kit belongs to another workspace.");
-    return kit;
+  const own = (kit2) => {
+    if (!kitBelongsTo(kit2, ws)) throw new Error("That kit belongs to another workspace.");
+    return kit2;
   };
   const edit = async (body) => own((await call(`${base}/edit`, __spreadProps(__spreadValues({}, body), { workspaceId: ws }))).kit);
   return __spreadProps(__spreadValues({
@@ -1867,7 +2578,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
       own(out.kit);
       return out;
     },
-    approve: async (kitId) => own((await call(`${kitPath(kitId)}/approve`, { workspaceId: ws })).kit),
+    approve: async (kitId, overrideReason) => own((await call(`${kitPath(kitId)}/approve`, __spreadValues({ workspaceId: ws }, overrideReason ? { overrideReason } : {}))).kit),
     exportUrl: (kitId) => `${kitPath(kitId)}/export?${q}`
   }, opts.docx ? { exportDocxUrl: (kitId) => `${kitPath(kitId)}/export?${q}&format=docx` } : {}), {
     generateLogos: async (kitId) => {
@@ -1885,6 +2596,8 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BRAND_IMAGE_SOURCES,
+  BRAND_KIT_PREFLIGHT_CHECKS,
+  BRAND_KIT_PREFLIGHT_TARGET,
   BRAND_PALETTES,
   BRAND_VIBES,
   CLASS_BRAND_VIBES,
@@ -1894,11 +2607,19 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   GENERIC_PHRASES,
   LOGO_IMAGE_MODELS,
   RESERVED_KIT_WORKSPACES,
+  applyBrandKitDirectives,
   applySiteTokens,
   approveBrandKit,
   approvedKitVoiceIds,
   assertClientKitWorkspace,
   blogDirectionBlock,
+  brandKitColorsCheck,
+  brandKitFontsCheck,
+  brandKitLogoCheck,
+  brandKitPreflightFingerprint,
+  brandKitPreflightRecord,
+  brandKitPreflightRegistry,
+  brandKitRequiredFieldsCheck,
   brandSystemPrompt,
   buildCanvaLogoBrief,
   buildGenerationInput,
@@ -1906,6 +2627,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   buildYamlTokens,
   canvaBriefFromKit,
   checkGenerationGuards,
+  cleanFontName,
   clientKitTargets,
   cloneBrandKit,
   colorsFromCustom,
@@ -1919,6 +2641,8 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   directionPromptLines,
   exportGuidelinesFile,
   fetchWebsiteContext,
+  findFirstPersonPlural,
+  findWritingTermHits,
   fontsFromHtml,
   generateFollowups,
   generateLogoConcepts,
@@ -1930,6 +2654,8 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   intakeFromSite,
   isDirectionEmpty,
   isReservedKitWorkspace,
+  isValidFontName,
+  isValidHexColor,
   kitBelongsTo,
   kitCtaUrls,
   kitLockedColors,
@@ -1940,16 +2666,20 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   mergeDirection,
   normalizeDirection,
   normalizeGenerationProfile,
+  normalizeHexColor,
   normalizeImageSources,
   normalizePreset,
   normalizePresets,
   normalizeStrategy,
   offerUrlsWithDirection,
+  overrideBrandKitPreflight,
   paletteById,
   paletteToVibeNotes,
   palettesForVibe,
   parseBrandColorsFromNotes,
+  preflightBrandKit,
   presetsForDesk,
+  probeBrandKitLogo,
   profilePromptLines,
   readGenerationAudit,
   renderMarkdown,
@@ -1963,8 +2693,10 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   socialWriterFields,
   tenantBrandIntake,
   tenantWorkspaceId,
+  toFirstPersonSingular,
   topicWithDirection,
   upsertPreset,
+  voiceDontTerms,
   withLogoConcepts,
   workspaceBrandKitApi
 });

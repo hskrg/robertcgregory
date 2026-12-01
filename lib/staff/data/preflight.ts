@@ -8,10 +8,15 @@
  * 2 MB check runs without a network call. At Approve, when that is the only failing check, preflight
  * retries the recompress / resize ladder and the hook saves the smaller JPEG as the row's cover.
  */
+import { findFirstPersonPlural } from '@hskrg/brand-kit'
 import { parseRobMediaName, robMediaNameFromUrl, robNativePost, type RobSocialPostRow } from '@hskrg/rcg'
 import {
+  buildPreflightRecord,
+  createPreflightRegistry,
+  runPreflight,
   preflightSocialPost,
   renderPreflightMarkdown,
+  type PreflightCheck,
   type PreflightRecord,
   type SocialGeneratorHooks,
   type SocialPreflightPost,
@@ -80,10 +85,55 @@ export async function rcgPreflight(
     ...(thumbnailBytes !== undefined ? { facts: { thumbnailBytes } } : {}),
   }
   const out = await preflightSocialPost({ ...base, retry: false })
-  if (opts.hooks && rcgOnlyThumbnailFails(out.record)) {
-    return (await preflightSocialPost({ ...base, retry: true, hooks: opts.hooks })).record
+  const record = opts.hooks && rcgOnlyThumbnailFails(out.record) ? (await preflightSocialPost({ ...base, retry: true, hooks: opts.hooks })).record : out.record
+  return withRcgVoice(record, post)
+}
+
+/**
+ * PLAT-618 P3 (Rob 12/1): RCG-facing copy is first person singular, never we/our/us. The social
+ * engine has no extra-check slot, so this check runs beside it and its failure is merged into the
+ * same record (Approve refuses it; an owner can pass it with a written reason).
+ */
+export const rcgVoiceCheck: PreflightCheck<{ post: SocialPreflightPost }> = {
+  id: 'rcg.first-person-singular',
+  version: 1,
+  title: 'First person singular (I, never we/our/us)',
+  appliesTo: { kinds: ['post-text', 'image', 'video'] },
+  run: ({ post }) => {
+    const hits = findFirstPersonPlural([post.title || '', post.caption].join('\n'))
+    if (!hits.length) return { pass: true, reason: 'First person singular throughout.' }
+    return {
+      pass: false,
+      measured: [...new Set(hits.map((h) => h.term.toLowerCase()))].join(', '),
+      limit: 'I, my, me',
+      reason: `The post says ${hits.slice(0, 3).map((h) => `"${h.excerpt}"`).join('; ')}. RCG copy is first person singular.`,
+      blocker: 'channel-or-brand-rule',
+    }
+  },
+  howToPass: 'The caption and title are first person singular: I, my, me. Never we, our, ours, ourselves or us.',
+  manualFix: 'Edit the caption: write each we/our/us as I/my/me.',
+  ladder: [
+    { label: 'Rewrite we/our/us as I/my/me in the caption', directives: [{ kind: 'text', set: { repair: 'first-person-singular' } }], blocker: 'source-material' },
+    { label: 'Targeted rewrite of the sentences that say we, our or us', directives: [{ kind: 'text', set: { repair: 'rewrite', target: 'voice' } }], blocker: 'missing-generator-option' },
+    { label: 'Drop the sentences that still say we, our or us', directives: [{ kind: 'text', set: { repair: 'drop-sentences', target: 'voice' } }], blocker: 'source-material' },
+  ],
+}
+
+export async function withRcgVoice(record: PreflightRecord, post: SocialPreflightPost): Promise<PreflightRecord> {
+  const registry = createPreflightRegistry([rcgVoiceCheck])
+  const target = { kind: record.target.kind, channel: record.target.channel }
+  const run = await runPreflight(registry, { post }, target)
+  if (run.pass) return { ...record, checks: [...record.checks, ...run.checks] }
+  const attempts = record.attempts.map((a, i) => (i === record.attempts.length - 1 ? { ...a, failures: [...a.failures, ...run.failures] } : a))
+  const voice = buildPreflightRecord({ registry, target, attempts: [{ n: 0, at: record.at, directives: [], steps: [], failures: run.failures }], checks: run.checks, pass: false, fingerprint: record.fingerprint })
+  return {
+    ...record,
+    status: 'needs_review',
+    checks: [...record.checks, ...run.checks],
+    attempts,
+    review: [...record.review, ...voice.review],
+    howToPass: [...record.howToPass, ...voice.howToPass],
   }
-  return out.record
 }
 
 /** Plain refusal text: the three parts per failing check. */
