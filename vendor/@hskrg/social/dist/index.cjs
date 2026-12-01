@@ -622,7 +622,12 @@ __export(src_exports, {
   shakeCheck: () => shakeCheck,
   sharedVideoCheck: () => sharedVideoCheck,
   signState: () => signState,
+  socialAccountChannels: () => socialAccountChannels,
   socialAccountHealthMigrationSql: () => socialAccountHealthMigrationSql,
+  socialAccountNetwork: () => socialAccountNetwork,
+  socialAccountRef: () => socialAccountRef,
+  socialAccountUsability: () => socialAccountUsability,
+  socialAccountUsable: () => socialAccountUsable,
   socialAlertKey: () => socialAlertKey,
   socialChannelOf: () => socialChannelOf,
   socialCodeFixBodyProblem: () => socialCodeFixBodyProblem,
@@ -683,6 +688,7 @@ __export(src_exports, {
   unsplashSearch: () => unsplashSearch,
   unsplashSearchUrl: () => unsplashSearchUrl,
   unsplashUtm: () => unsplashUtm,
+  usableSocialChannels: () => usableSocialChannels,
   validateCreative: () => validateCreative,
   validateSocialPost: () => validateSocialPost,
   verifyMetaPageAlias: () => verifyMetaPageAlias,
@@ -755,8 +761,8 @@ function stableAlertFingerprint(fingerprint, workspaceId) {
   const slug = String(workspaceId || "").trim();
   let fp = String(fingerprint || "").trim().toLowerCase();
   if (slug) {
-    const lower = slug.toLowerCase();
-    fp = fp.split(lower).join(normalizeAlertSlug(slug));
+    const lower2 = slug.toLowerCase();
+    fp = fp.split(lower2).join(normalizeAlertSlug(slug));
   }
   return fp;
 }
@@ -1721,13 +1727,13 @@ var YOUTUBE_STAFF_NAV_SECTION_LABELS = [
   "staff home"
 ];
 function findYoutubeInternalPageName(text2) {
-  const lower = String(text2 || "").toLowerCase();
-  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower.includes(name));
+  const lower2 = String(text2 || "").toLowerCase();
+  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower2.includes(name));
   if (direct) return direct;
   const hits = [];
   for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
     if (label.includes(" ")) {
-      if (lower.includes(label)) hits.push(label);
+      if (lower2.includes(label)) hits.push(label);
     } else if (new RegExp(`\\b${label}\\b`, "i").test(text2)) {
       hits.push(label);
     }
@@ -2399,8 +2405,8 @@ var OAUTH_STATE_TTL_MS = 15 * 60 * 1e3;
 function safeReturnPath(raw, fallback = "/staff") {
   const path = typeof raw === "string" ? raw.trim() : "";
   if (!path.startsWith("/") || path.startsWith("//")) return fallback;
-  const lower = path.toLowerCase();
-  if (lower.includes("\\") || lower.includes("://") || lower.includes("%5c") || lower.includes("%2f%2f")) return fallback;
+  const lower2 = path.toLowerCase();
+  if (lower2.includes("\\") || lower2.includes("://") || lower2.includes("%5c") || lower2.includes("%2f%2f")) return fallback;
   if (path.includes("\n") || path.includes("\r")) return fallback;
   return path;
 }
@@ -3582,8 +3588,8 @@ function singularOf(text2) {
   return String(text2 || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
     var _a2;
     if (word === "US") return word;
-    const lower = word.toLowerCase().replace(/\s+/g, " ");
-    const next = (_a2 = SINGULAR[lower]) != null ? _a2 : word;
+    const lower2 = word.toLowerCase().replace(/\s+/g, " ");
+    const next = (_a2 = SINGULAR[lower2]) != null ? _a2 : word;
     const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
     if (next.startsWith("I")) return next;
     return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
@@ -4220,7 +4226,7 @@ async function runWritingJobs(db, ids, opts) {
     try {
       const row2 = await loadRow(db, id);
       const origin = (row2 == null ? void 0 : row2.origin) || "";
-      const result2 = await runPreflightJob(id, {
+      const result3 = await runPreflightJob(id, {
         store: storeFor(db, opts.brand),
         registry: opts.registry,
         target: opts.target,
@@ -4236,7 +4242,7 @@ async function runWritingJobs(db, ids, opts) {
         leaseMs: opts.leaseMs,
         now
       });
-      out.push(result2);
+      out.push(result3);
     } catch (err) {
       console.error("[preflight] writer job failed", id, err instanceof Error ? err.message.slice(0, 200) : err);
       out.push({ id, status: "pending", retries: 0, note: "The run errored; the next sweep tries again." });
@@ -4401,8 +4407,8 @@ function prePublishCheck(post, opts = {}) {
   }
   return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
 }
-function socialPrePublishHold(result2, stage, at = /* @__PURE__ */ new Date()) {
-  return { reason: result2.reason, flags: result2.flags, stage, at: at.toISOString() };
+function socialPrePublishHold(result3, stage, at = /* @__PURE__ */ new Date()) {
+  return { reason: result3.reason, flags: result3.flags, stage, at: at.toISOString() };
 }
 function readSocialPrePublishHold(aiMeta) {
   const raw = aiMeta && typeof aiMeta === "object" ? aiMeta.prePublishHold : null;
@@ -6648,10 +6654,23 @@ create table if not exists ${alerts} (
 }
 function socialConnectionFailing(c) {
   var _a2;
-  if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") return true;
   if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") return true;
   if (c.status === "error" || c.health === "revoked" || c.health === "expired" || c.health === "error") return true;
+  if (c.failingClass && c.failingClass !== "transient" && c.failingClass !== "not_pinned" && c.failingClass !== "expiring") {
+    if ((c.failingClass === "auth" || c.failingClass === "wrong_page") && alertSupersededByOk(c)) return false;
+    return true;
+  }
   return false;
+}
+function alertSupersededByOk(c) {
+  var _a2, _b;
+  const ok = c.lastOkAt ? Date.parse(c.lastOkAt) : NaN;
+  const since = c.failingSince ? Date.parse(c.failingSince) : NaN;
+  const err = c.lastErrorAt ? Date.parse(c.lastErrorAt) : NaN;
+  if (!Number.isFinite(ok) || !Number.isFinite(since) || ok <= since) return false;
+  if (Number.isFinite(err) && err >= ok) return false;
+  if (c.failingClass === "wrong_page" && ((_a2 = c.allowlist) == null ? void 0 : _a2.state) !== "ok" && ((_b = c.allowlist) == null ? void 0 : _b.state) !== "not_set") return false;
+  return true;
 }
 function parseSocialConnections(raw) {
   var _a2, _b, _c, _d, _e, _f;
@@ -8748,10 +8767,10 @@ function isPlatformUrl(url) {
     return false;
   }
 }
-function platformPostProof(result2) {
+function platformPostProof(result3) {
   var _a2, _b;
-  const id = String((_a2 = result2 == null ? void 0 : result2.externalId) != null ? _a2 : "").trim();
-  const url = String((_b = result2 == null ? void 0 : result2.url) != null ? _b : "").trim();
+  const id = String((_a2 = result3 == null ? void 0 : result3.externalId) != null ? _a2 : "").trim();
+  const url = String((_b = result3 == null ? void 0 : result3.url) != null ? _b : "").trim();
   const idOk = Boolean(id) && !PLACEHOLDERS.has(id.toLowerCase()) && !/^buffer[:_]/i.test(id);
   const urlOk = Boolean(url) && isPlatformUrl(url);
   if (idOk || urlOk) return { ok: true, externalId: idOk ? id : "", url: urlOk ? url : "" };
@@ -8803,12 +8822,12 @@ function platformPostUrl(channel, externalId) {
       return "";
   }
 }
-function withPlatformPostUrl(channel, result2) {
+function withPlatformPostUrl(channel, result3) {
   var _a2;
-  const url = String((_a2 = result2.url) != null ? _a2 : "").trim();
-  if (url && isPlatformUrl(url)) return result2;
-  const built = platformPostUrl(channel, result2.externalId);
-  return built ? __spreadProps(__spreadValues({}, result2), { url: built }) : result2;
+  const url = String((_a2 = result3.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result3;
+  const built = platformPostUrl(channel, result3.externalId);
+  return built ? __spreadProps(__spreadValues({}, result3), { url: built }) : result3;
 }
 function storedLiveLink(channel, stored) {
   var _a2;
@@ -9035,8 +9054,8 @@ async function runDueSocialPosts(store2, opts = {}) {
         const label = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
-      const result2 = await publishSocialPost(post, creds, opts);
-      const proof = platformPostProof(result2);
+      const result3 = await publishSocialPost(post, creds, opts);
+      const proof = platformPostProof(result3);
       if (!proof.ok) {
         const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
         await store2.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
@@ -9044,9 +9063,9 @@ async function runDueSocialPosts(store2, opts = {}) {
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
-      await store2.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
+      await store2.markPublished(post.id, withPlatformPostUrl(post.channel, result3));
       summary.published.push(post.id);
-      for (const warning of (_k = result2.warnings) != null ? _k : []) ((_l = summary.warnings) != null ? _l : summary.warnings = []).push({ id: post.id, warning });
+      for (const warning of (_k = result3.warnings) != null ? _k : []) ((_l = summary.warnings) != null ? _l : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -10263,9 +10282,9 @@ var BUFFER_ACCOUNTS = [
     // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
     // Rob switches them (Decision needed on PLAT-612).
     channels: [
-      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" },
-      { workspaceId: "rob-referrals", channel: "facebook", label: "Rob Referrals Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
-      { workspaceId: "rob-referrals", channel: "instagram", label: "Rob Referrals Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "RCG TikTok" },
+      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
     ]
   }
 ];
@@ -10391,7 +10410,7 @@ function bufferConnectionSteps() {
     "Create four Free Buffer logins: Business Rocket, Pavilion, AuraFlux, and RCG. Do not buy a plan.",
     "On Business Rocket connect only BR TikTok, BR Google Business, and CFJC Google Business. The Google user must be a Manager of the CFJC profile. Do not invite CFJC as a Buffer user.",
     "On Pavilion connect Pavilion TikTok and Pavilion Google Business.",
-    "On RCG connect Rob Referrals TikTok (@robertcgregory). Its key is BUFFER_API_KEY_RCG. Remove @robertcgregory from the Pavilion login.",
+    "On RCG connect RCG TikTok (@robertcgregory). Its key is BUFFER_API_KEY_RCG. Remove @robertcgregory from the Pavilion login.",
     "On AuraFlux connect AuraFlux Google Business and AuraFlux TikTok (@auafluxco). Move TikTok off the unaudited native app.",
     "Do not connect Flooring Clearance Google Business.",
     "A TikTok Business account is not required. Turn off Enable Notifications by default on each TikTok channel so Buffer does not store a Notify Me reminder.",
@@ -10418,6 +10437,89 @@ function withoutBufferOwnedRows(rows, keyOf, opts = {}) {
     const k = keyOf(row2);
     return !bufferOwnsChannel(k.workspaceId, k.channel, opts);
   });
+}
+
+// src/account-usable.ts
+function lower(v) {
+  return String(v != null ? v : "").trim().toLowerCase();
+}
+function normalNetwork(n) {
+  const v = lower(n);
+  return v === "meta" ? "facebook" : v;
+}
+function socialAccountNetwork(row2) {
+  return normalNetwork(String(row2.network || row2.channel || row2.platform || ""));
+}
+function socialAccountChannels(row2) {
+  var _a2;
+  const own = lower(row2.platform || row2.channel || row2.network);
+  if (!own) return [];
+  if (own === "meta") {
+    const ig = String((_a2 = (row2.meta || {}).igUserId) != null ? _a2 : "").trim();
+    return ig ? ["facebook", "instagram"] : ["facebook"];
+  }
+  return [normalNetwork(own)];
+}
+function socialAccountRef(row2, network) {
+  const net = normalNetwork(network || socialAccountNetwork(row2));
+  const meta = row2.meta || {};
+  const pick3 = (...v) => {
+    var _a2;
+    return String((_a2 = v.find((x) => String(x != null ? x : "").trim() && !/^pending/i.test(String(x)))) != null ? _a2 : "").trim();
+  };
+  if (net === "facebook") return pick3(meta.pageId, row2.accountRef, row2.externalAccountId, row2.externalId);
+  if (net === "instagram") return pick3(meta.igUserId, row2.accountRef);
+  if (net === "linkedin") return pick3(meta.organizationUrn, row2.accountRef, row2.externalAccountId, row2.externalId);
+  return pick3(row2.accountRef, row2.externalAccountId, row2.externalId);
+}
+var LABEL = {
+  connected: "Connected",
+  checking: "Check failed, retrying",
+  needs_reconnect: "Needs reconnect",
+  expired: "Expired",
+  wrong_page: "Wrong Page",
+  disconnected: "Not connected"
+};
+function result2(state, reason = "") {
+  return { usable: state === "connected" || state === "checking", state, label: LABEL[state], reason };
+}
+function socialAccountUsability(row2, opts = {}) {
+  var _a2, _b, _c, _d, _e, _f;
+  if (!row2) return result2("disconnected");
+  if (row2.connected === false) return result2("disconnected");
+  const status = lower((_a2 = row2.status) != null ? _a2 : row2.connected ? "connected" : "");
+  const ext = String((_c = (_b = row2.externalAccountId) != null ? _b : row2.externalId) != null ? _c : "");
+  if (/^pending/i.test(ext)) return result2("disconnected", "Signed in; waiting for a Page pick.");
+  const health = lower(row2.health);
+  if (status === "error") return result2(health === "expired" ? "expired" : "needs_reconnect", "The last check failed. Reconnect.");
+  if (status !== "connected") return result2("disconnected");
+  if (health === "expired") return result2("expired", "The token expired. Reconnect.");
+  if (accountNeedsReconnect(health)) return result2("needs_reconnect", "The token no longer works. Reconnect.");
+  const ws = String((_e = (_d = opts.workspaceId) != null ? _d : row2.workspaceId) != null ? _e : "").trim();
+  const network = normalNetwork(opts.network || socialAccountNetwork(row2));
+  if (ws && (network === "facebook" || network === "linkedin" || network === "youtube")) {
+    const ref = socialAccountRef(row2, network);
+    if (ref) {
+      const pin = checkSocialAllowlist({ workspaceId: ws, network, accountRef: ref, allowlist: opts.allowlist, aliases: (_f = opts.aliases) != null ? _f : META_PAGE_ID_ALIASES });
+      if (pin.state === "mismatch") {
+        return result2("wrong_page", `Connected to ${ref}, not the pinned ${pin.expected.join(" or ")}. Reconnect and pick the right Page.`);
+      }
+    }
+  }
+  if (health === "degraded") return result2("checking", "A check failed; it is retried on the next run.");
+  return result2("connected");
+}
+function socialAccountUsable(row2, opts = {}) {
+  return socialAccountUsability(row2, opts).usable;
+}
+function usableSocialChannels(rows, opts = {}) {
+  const out = /* @__PURE__ */ new Set();
+  for (const row2 of rows) {
+    for (const network of socialAccountChannels(row2)) {
+      if (socialAccountUsable(row2, __spreadProps(__spreadValues({}, opts), { network }))) out.add(network);
+    }
+  }
+  return [...out];
 }
 
 // src/connection-directory.ts
@@ -10554,7 +10656,10 @@ function withoutBufferOwnedConnections(rows, opts = {}) {
 }
 function buildConnectionDirectory(rows, opts = {}) {
   var _a2, _b;
-  const clean2 = withoutBufferOwnedConnections(rows).map((r) => __spreadValues({}, r));
+  const clean2 = withoutBufferOwnedConnections(rows).map((r) => {
+    const u = socialAccountUsability({ status: r.status, health: r.health, workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef });
+    return __spreadProps(__spreadValues({}, r), { usable: u.usable, state: u.state, statusText: u.label });
+  });
   const events = connectionInvalidationEvents(clean2, { windowMs: opts.windowMs });
   for (const e of events) {
     for (const er of e.rows) {
@@ -10687,8 +10792,8 @@ async function resolveBufferApiKey(input) {
 }
 async function loadBufferConnectionPublic(query, owner) {
   await ensureBufferConnectionsTable(query);
-  const result2 = await query(`${BUFFER_CONNECTION_PUBLIC_SQL} where owner = $1 limit 1`, [owner]);
-  return parseBufferConnectionPublic(result2.rows[0]);
+  const result3 = await query(`${BUFFER_CONNECTION_PUBLIC_SQL} where owner = $1 limit 1`, [owner]);
+  return parseBufferConnectionPublic(result3.rows[0]);
 }
 async function preservedBufferCutover(query, owner) {
   const prior = await loadBufferConnectionPublic(query, owner).catch(() => null);
@@ -10798,8 +10903,8 @@ function matchDiscoveredSave(input) {
 async function loadBufferSecretEnc(query, owner) {
   var _a2;
   await ensureBufferConnectionsTable(query);
-  const result2 = await query(BUFFER_CONNECTION_SECRET_SQL, [owner]);
-  const enc = (_a2 = result2.rows[0]) == null ? void 0 : _a2.secret_enc;
+  const result3 = await query(BUFFER_CONNECTION_SECRET_SQL, [owner]);
+  const enc = (_a2 = result3.rows[0]) == null ? void 0 : _a2.secret_enc;
   return typeof enc === "string" && enc ? enc : null;
 }
 var MIN_KEY_LENGTH = 20;
@@ -11192,12 +11297,12 @@ function claimBufferSend(post) {
   if (post.inFlight) return { ok: false, reason: "in_flight" };
   return { ok: true, post: __spreadProps(__spreadValues({}, post), { inFlight: true }) };
 }
-function applyBufferCreateResult(post, result2, nowIso) {
+function applyBufferCreateResult(post, result3, nowIso) {
   if (post.bufferPostId) return post;
-  if (result2.ok) {
+  if (result3.ok) {
     return __spreadProps(__spreadValues({}, post), {
       inFlight: false,
-      bufferPostId: result2.id,
+      bufferPostId: result3.id,
       handoff: "queued",
       attempts: post.attempts + 1,
       lastAttemptAt: nowIso,
@@ -11209,7 +11314,7 @@ function applyBufferCreateResult(post, result2, nowIso) {
     handoff: "failed",
     attempts: post.attempts + 1,
     lastAttemptAt: nowIso,
-    retryable: result2.retryable
+    retryable: result3.retryable
   });
 }
 function classifyBufferRemote(remote) {
@@ -11494,7 +11599,7 @@ function matchDiscoveredChannels(owner, found) {
       if (!pick3) blockers.push("CFJC Google Business was not found on the Business Rocket login.");
     } else if (slot.workspaceId === "rob-referrals" && slot.channel === "tiktok") {
       pick3 = candidates.find(looksLikeRobReferralsTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
-      if (!pick3) blockers.push("Rob Referrals TikTok (@robertcgregory) was not found on the RCG login.");
+      if (!pick3) blockers.push("RCG TikTok (@robertcgregory) was not found on the RCG login.");
     } else if (slot.workspaceId === "pavilion" && slot.channel === "tiktok" && owner === "pavilion") {
       pick3 = candidates.find(looksLikePavilionTikTok) || (candidates.length === 1 ? candidates[0] : void 0);
       if (!pick3) blockers.push("Pavilion TikTok needs a matching pavilion55 channel.");
@@ -11963,9 +12068,9 @@ function unsplashPhotoUrl(id) {
 function pickedUnsplashPhoto(json, utmSource) {
   var _a2, _b;
   const r = json;
-  const [result2] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
-  if (!result2 || !((_a2 = r == null ? void 0 : r.urls) == null ? void 0 : _a2.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
-  return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result2 };
+  const [result3] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
+  if (!result3 || !((_a2 = r == null ? void 0 : r.urls) == null ? void 0 : _a2.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
+  return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result3 };
 }
 function unsplashErrorMessage(status) {
   if (status === 401) return UNSPLASH_NOT_CONFIGURED;
@@ -13615,8 +13720,8 @@ function assessPublishedPost(post, observed) {
 function isNotFoundCode(code) {
   return code === 404 || code === 410 || code === 100;
 }
-function isFalsePublished(result2) {
-  return result2.state === "no_link" || result2.state === "not_found";
+function isFalsePublished(result3) {
+  return result3.state === "no_link" || result3.state === "not_found";
 }
 var VERIFY_ROLLBACK_CAP = 3;
 function nyDay(iso3) {
@@ -13735,10 +13840,10 @@ async function observePublishedPost(post, creds, fetchImpl = fetch) {
 var VERIFY_DEFAULT_WINDOW_HOURS = 48;
 var VERIFY_BACKFILL_DAYS = 14;
 var VERIFY_GRACE_MINUTES = 10;
-function outcomeFor(result2) {
-  if (result2.state === "verified") return "verified";
-  if (result2.state === "mismatch") return "mismatch";
-  if (result2.state === "no_link" || result2.state === "not_found") return "unverified";
+function outcomeFor(result3) {
+  if (result3.state === "verified") return "verified";
+  if (result3.state === "mismatch") return "mismatch";
+  if (result3.state === "no_link" || result3.state === "not_found") return "unverified";
   return "info";
 }
 async function runPublishVerifier(opts) {
@@ -13774,32 +13879,32 @@ async function runPublishVerifier(opts) {
     const creds = await opts.store.credsFor(post).catch(() => null);
     let observed = await observePublishedPost(post, creds, (_d = opts.fetch) != null ? _d : fetch);
     if (observed && opts.store.enrichObservation) observed = await opts.store.enrichObservation(observed).catch(() => observed);
-    const result2 = assessPublishedPost(post, observed);
-    await opts.store.saveVerify(post, result2);
-    if (result2.state === "pending") {
+    const result3 = assessPublishedPost(post, observed);
+    await opts.store.saveVerify(post, result3);
+    if (result3.state === "pending") {
       sum.pending += 1;
       continue;
     }
-    if (result2.state === "unverifiable") sum.unverifiable += 1;
-    if (result2.state === "verified") sum.verified += 1;
-    if (result2.state === "mismatch") sum.mismatch += 1;
-    const falsePublished = isFalsePublished(result2);
+    if (result3.state === "unverifiable") sum.unverifiable += 1;
+    if (result3.state === "verified") sum.verified += 1;
+    if (result3.state === "mismatch") sum.mismatch += 1;
+    const falsePublished = isFalsePublished(result3);
     if (falsePublished) sum.falsePublished += 1;
-    if (post.lastVerifyState === result2.state && !falsePublished) continue;
+    if (post.lastVerifyState === result3.state && !falsePublished) continue;
     const verifyEvent = await write({
       action: "verify",
-      outcome: outcomeFor(result2),
+      outcome: outcomeFor(result3),
       workspaceId: post.workspaceId,
       objectId: post.id,
       channel: post.channel,
       request: `Verify ${post.channel} post scheduled ${(_e = post.scheduledAt) != null ? _e : "unknown"}`,
       responseCode: (_f = observed == null ? void 0 : observed.code) != null ? _f : null,
       platformPostId: post.externalId,
-      platformUrl: result2.permalink || post.externalUrl,
-      error: result2.state === "verified" ? "" : result2.reasons.join(" "),
+      platformUrl: result3.permalink || post.externalUrl,
+      error: result3.state === "verified" ? "" : result3.reasons.join(" "),
       meta: {
-        state: result2.state,
-        reasons: result2.reasons,
+        state: result3.state,
+        reasons: result3.reasons,
         bufferStatus: (_g = observed == null ? void 0 : observed.bufferStatus) != null ? _g : "",
         observedCaption: (_i = (_h = observed == null ? void 0 : observed.caption) == null ? void 0 : _h.slice(0, 600)) != null ? _i : "",
         observedMedia: (_j = observed == null ? void 0 : observed.media) != null ? _j : []
@@ -13910,9 +14015,9 @@ function loggedSchedulerStore(store2, log, ctx) {
       return due;
     },
     resolveCredentials: (post) => store2.resolveCredentials(post),
-    async markPublished(id, result2) {
+    async markPublished(id, result3) {
       var _a2, _b, _c, _d;
-      await store2.markPublished(id, result2);
+      await store2.markPublished(id, result3);
       const p = claimed.get(id);
       await write({
         action: "platform_response",
@@ -13922,11 +14027,11 @@ function loggedSchedulerStore(store2, log, ctx) {
         channel: (_a2 = p == null ? void 0 : p.channel) != null ? _a2 : "",
         request: "Platform accepted the post (not Verified until the verifier finds it live)",
         responseCode: 200,
-        platformPostId: result2.externalId,
-        platformUrl: (_b = result2.url) != null ? _b : "",
+        platformPostId: result3.externalId,
+        platformUrl: (_b = result3.url) != null ? _b : "",
         meta: __spreadValues(__spreadValues({
-          visibility: result2.visibility
-        }, ((_c = result2.warnings) == null ? void 0 : _c.length) ? { warnings: result2.warnings } : {}), ((_d = result2.notes) == null ? void 0 : _d.length) ? { notes: result2.notes } : {})
+          visibility: result3.visibility
+        }, ((_c = result3.warnings) == null ? void 0 : _c.length) ? { warnings: result3.warnings } : {}), ((_d = result3.notes) == null ? void 0 : _d.length) ? { notes: result3.notes } : {})
       });
     },
     async markFailed(id, failure2) {
@@ -14643,7 +14748,12 @@ async function revokeGoogleGrantScoped(input) {
   shakeCheck,
   sharedVideoCheck,
   signState,
+  socialAccountChannels,
   socialAccountHealthMigrationSql,
+  socialAccountNetwork,
+  socialAccountRef,
+  socialAccountUsability,
+  socialAccountUsable,
   socialAlertKey,
   socialChannelOf,
   socialCodeFixBodyProblem,
@@ -14704,6 +14814,7 @@ async function revokeGoogleGrantScoped(input) {
   unsplashSearch,
   unsplashSearchUrl,
   unsplashUtm,
+  usableSocialChannels,
   validateCreative,
   validateSocialPost,
   verifyMetaPageAlias,

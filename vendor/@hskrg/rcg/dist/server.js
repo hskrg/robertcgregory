@@ -18,7 +18,7 @@ import {
   subjectIsAllowed,
   validateJobLink,
   withReferralDisclosure
-} from "./chunk-5QKYBZDE.js";
+} from "./chunk-5H3XLQHS.js";
 
 // src/pool-upsert.ts
 import { randomUUID } from "crypto";
@@ -288,7 +288,7 @@ async function runRobOutboundTick(deps) {
     }
     const prospect = await deps.prospectFor(row.toEmail);
     if (!prospect) {
-      await deps.markSkipped(row.id, "Address is not in the Rob Referrals pool.");
+      await deps.markSkipped(row.id, "Address is not in the RCG pool.");
       result.skipped++;
       continue;
     }

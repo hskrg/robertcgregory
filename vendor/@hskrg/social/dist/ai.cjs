@@ -4681,12 +4681,12 @@ function limitExactPhrase(text, phrase, state) {
   const needle = phrase.trim();
   if (needle.length < 3) return text;
   const lowerNeedle = needle.toLowerCase();
-  const lower = text.toLowerCase();
+  const lower2 = text.toLowerCase();
   let swapped = 0;
   let out = "";
   let index = 0;
   while (index < text.length) {
-    const at = lower.indexOf(lowerNeedle, index);
+    const at = lower2.indexOf(lowerNeedle, index);
     if (at === -1) {
       out += text.slice(index);
       break;
@@ -7747,20 +7747,152 @@ function accountNeedsReconnect(health) {
   return health === "expired" || health === "revoked" || health === "error";
 }
 
-// src/ai/slot-hygiene.ts
-function slotAccountHealthy(account) {
-  var _a;
-  if (account.connected === false) return false;
-  const status = String((_a = account.status) != null ? _a : account.connected ? "connected" : "").trim().toLowerCase();
-  if (status !== "connected") return false;
-  return !accountNeedsReconnect(account.health ? String(account.health) : null);
+// src/social-connections.ts
+var BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
+var FCW_FACEBOOK_PAGE_ID = "111096942077668";
+var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
+var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
+var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+var AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID = "1458796920643434";
+var PAVILION_FACEBOOK_CLASSIC_PAGE_ID = "1470708326116228";
+var META_PAGE_ID_ALIASES = {
+  [AURAFLUX_FACEBOOK_PAGE_ID]: [AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID],
+  [PAVILION_FACEBOOK_PAGE_ID]: [PAVILION_FACEBOOK_CLASSIC_PAGE_ID]
+};
+var ROB_REFERRALS_YOUTUBE_CHANNEL_ID = "UCDTFPlg5-_DneemxRCDuBmQ";
+var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
+var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
+var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
+var PERSONAL_LINKEDIN_WORKSPACES = /* @__PURE__ */ new Set(["rob-referrals"]);
+function defaultSocialAllowlist(overrides = {}) {
+  const ids = (...v) => v.map((x) => x.trim()).filter(Boolean);
+  const base = {
+    br: { facebook: ids(BUSINESS_ROCKET_FACEBOOK_PAGE_ID), linkedin: ids(BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT) },
+    flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
+    pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
+    auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
+    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID), youtube: ids(ROB_REFERRALS_YOUTUBE_CHANNEL_ID) }
+  };
+  for (const [ws, nets] of Object.entries(overrides)) {
+    base[ws] = __spreadValues({}, base[ws] || {});
+    for (const [net, list] of Object.entries(nets)) {
+      const next = ids(...list || []);
+      if (next.length) base[ws][net] = next;
+    }
+  }
+  return base;
 }
-function accountChannel(account) {
-  return planChannelForNetwork(String(account.platform || account.channel || account.network || ""));
+function normalizeRef(network, ref) {
+  const v = String(ref || "").trim();
+  if (network === "linkedin" && /^\d+$/.test(v)) return `urn:li:organization:${v}`;
+  return v;
+}
+function checkSocialAllowlist(input) {
+  var _a, _b, _c;
+  const list = (_a = input.allowlist) != null ? _a : defaultSocialAllowlist();
+  const net = input.network === "meta" ? "facebook" : input.network;
+  const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
+  const actual = normalizeRef(net, input.accountRef || "");
+  if (net === "linkedin" && PERSONAL_LINKEDIN_WORKSPACES.has(input.workspaceId)) {
+    return { state: "skipped", expected: [], actual };
+  }
+  if (!actual) return { state: "not_connected", expected, actual: "" };
+  if (!expected.length) return { state: "not_set", expected, actual };
+  if (expected.includes(actual)) return { state: "ok", expected, actual };
+  if (net === "facebook") {
+    const aliases = (_c = input.aliases) != null ? _c : META_PAGE_ID_ALIASES;
+    const aliasOf = expected.find((id) => (aliases[id] || []).some((a) => String(a).trim() === actual));
+    if (aliasOf) return { state: "ok", expected, actual, aliasOf };
+  }
+  return { state: "mismatch", expected, actual };
+}
+
+// src/account-usable.ts
+function lower(v) {
+  return String(v != null ? v : "").trim().toLowerCase();
+}
+function normalNetwork(n) {
+  const v = lower(n);
+  return v === "meta" ? "facebook" : v;
+}
+function socialAccountNetwork(row) {
+  return normalNetwork(String(row.network || row.channel || row.platform || ""));
+}
+function socialAccountChannels(row) {
+  var _a;
+  const own = lower(row.platform || row.channel || row.network);
+  if (!own) return [];
+  if (own === "meta") {
+    const ig = String((_a = (row.meta || {}).igUserId) != null ? _a : "").trim();
+    return ig ? ["facebook", "instagram"] : ["facebook"];
+  }
+  return [normalNetwork(own)];
+}
+function socialAccountRef(row, network) {
+  const net = normalNetwork(network || socialAccountNetwork(row));
+  const meta = row.meta || {};
+  const pick = (...v) => {
+    var _a;
+    return String((_a = v.find((x) => String(x != null ? x : "").trim() && !/^pending/i.test(String(x)))) != null ? _a : "").trim();
+  };
+  if (net === "facebook") return pick(meta.pageId, row.accountRef, row.externalAccountId, row.externalId);
+  if (net === "instagram") return pick(meta.igUserId, row.accountRef);
+  if (net === "linkedin") return pick(meta.organizationUrn, row.accountRef, row.externalAccountId, row.externalId);
+  return pick(row.accountRef, row.externalAccountId, row.externalId);
+}
+var LABEL = {
+  connected: "Connected",
+  checking: "Check failed, retrying",
+  needs_reconnect: "Needs reconnect",
+  expired: "Expired",
+  wrong_page: "Wrong Page",
+  disconnected: "Not connected"
+};
+function result(state, reason = "") {
+  return { usable: state === "connected" || state === "checking", state, label: LABEL[state], reason };
+}
+function socialAccountUsability(row, opts = {}) {
+  var _a, _b, _c, _d, _e, _f;
+  if (!row) return result("disconnected");
+  if (row.connected === false) return result("disconnected");
+  const status = lower((_a = row.status) != null ? _a : row.connected ? "connected" : "");
+  const ext = String((_c = (_b = row.externalAccountId) != null ? _b : row.externalId) != null ? _c : "");
+  if (/^pending/i.test(ext)) return result("disconnected", "Signed in; waiting for a Page pick.");
+  const health = lower(row.health);
+  if (status === "error") return result(health === "expired" ? "expired" : "needs_reconnect", "The last check failed. Reconnect.");
+  if (status !== "connected") return result("disconnected");
+  if (health === "expired") return result("expired", "The token expired. Reconnect.");
+  if (accountNeedsReconnect(health)) return result("needs_reconnect", "The token no longer works. Reconnect.");
+  const ws = String((_e = (_d = opts.workspaceId) != null ? _d : row.workspaceId) != null ? _e : "").trim();
+  const network = normalNetwork(opts.network || socialAccountNetwork(row));
+  if (ws && (network === "facebook" || network === "linkedin" || network === "youtube")) {
+    const ref = socialAccountRef(row, network);
+    if (ref) {
+      const pin = checkSocialAllowlist({ workspaceId: ws, network, accountRef: ref, allowlist: opts.allowlist, aliases: (_f = opts.aliases) != null ? _f : META_PAGE_ID_ALIASES });
+      if (pin.state === "mismatch") {
+        return result("wrong_page", `Connected to ${ref}, not the pinned ${pin.expected.join(" or ")}. Reconnect and pick the right Page.`);
+      }
+    }
+  }
+  if (health === "degraded") return result("checking", "A check failed; it is retried on the next run.");
+  return result("connected");
+}
+function socialAccountUsable(row, opts = {}) {
+  return socialAccountUsability(row, opts).usable;
+}
+
+// src/ai/slot-hygiene.ts
+function slotAccountHealthy(account, opts) {
+  return socialAccountUsable(account, opts);
 }
 function cadenceChannelsWithHealthyAccounts(channels, accounts, opts) {
   const hand = ((opts == null ? void 0 : opts.byHand) || []).map((c) => planChannelForNetwork(c));
-  const healthy = accounts.filter(slotAccountHealthy).map(accountChannel).filter(Boolean);
+  const healthy = [];
+  for (const a of accounts) {
+    for (const network of socialAccountChannels(a)) {
+      if (socialAccountUsable(a, { workspaceId: opts == null ? void 0 : opts.workspaceId, network })) healthy.push(planChannelForNetwork(network));
+    }
+  }
   const live = [];
   const notConnected = [];
   for (const raw of channels) {
@@ -7771,7 +7903,7 @@ function cadenceChannelsWithHealthyAccounts(channels, accounts, opts) {
   }
   return { live, notConnected };
 }
-var LABEL = {
+var LABEL2 = {
   facebook: "Facebook",
   instagram: "Instagram",
   linkedin: "LinkedIn",
@@ -7780,7 +7912,7 @@ var LABEL = {
   tiktok: "TikTok"
 };
 function label(channels) {
-  return channels.map((c) => LABEL[c] || c).join(" + ");
+  return channels.map((c) => LABEL2[c] || c).join(" + ");
 }
 function kindLabel(kind) {
   return kind === "video" ? "long video" : kind;

@@ -75,7 +75,7 @@ async function syncAndLog(q: Query, actor: string, f: FetchLike) {
     desk: 'referrals',
     action: 'note',
     outcome: out.platforms.some((p) => p.error) ? 'failed' : 'info',
-    brand: 'Rob Referrals',
+    brand: 'RCG',
     workspaceId: 'rob-referrals',
     objectId: 'rob-roles-sync',
     actor,

@@ -4,7 +4,7 @@
  * settings, reports, and sending reputation.
  */
 declare const ROB_REFERRALS_WORKSPACE = "rob-referrals";
-declare const ROB_REFERRALS_LABEL = "Rob Referrals";
+declare const ROB_REFERRALS_LABEL = "RCG";
 declare const ROB_REFERRALS_DISCLOSURE = "I'm an independent micro1/Mercor referral partner and may earn a referral bonus.";
 declare const ROB_REFERRALS_MAILBOX = "rob@robertcgregory.com";
 declare const ROB_REFERRALS_VOICE_NAME = "Rob-HSKRG";

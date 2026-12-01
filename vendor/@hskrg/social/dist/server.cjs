@@ -608,7 +608,11 @@ function businessRocketQueueSql() {
     (select coalesce(json_agg(i), '[]'::json) from (
       -- PLAT-631: token health too, so the slot panel counts only healthy accounts. Read through
       -- to_jsonb so a database without the health column still answers (health is then null).
-      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health
+      -- PLAT-653: workspace, Page id and linked Instagram too, so the panel judges the row with the
+      -- shared socialAccountUsable (Page pin, a Meta row's Instagram) exactly like Admin.
+      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health,
+             s.workspace_id, s.external_account_id,
+             s.meta ->> 'pageId' as page_id, s.meta ->> 'igUserId' as ig_user_id
       from social_integrations s
       where s.workspace_id = $1
     ) i) as connections`;
@@ -1939,13 +1943,13 @@ var YOUTUBE_STAFF_NAV_SECTION_LABELS = [
   "staff home"
 ];
 function findYoutubeInternalPageName(text2) {
-  const lower = String(text2 || "").toLowerCase();
-  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower.includes(name));
+  const lower2 = String(text2 || "").toLowerCase();
+  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower2.includes(name));
   if (direct) return direct;
   const hits = [];
   for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
     if (label.includes(" ")) {
-      if (lower.includes(label)) hits.push(label);
+      if (lower2.includes(label)) hits.push(label);
     } else if (new RegExp(`\\b${label}\\b`, "i").test(text2)) {
       hits.push(label);
     }
@@ -4494,10 +4498,10 @@ function isPlatformUrl(url) {
     return false;
   }
 }
-function platformPostProof(result) {
+function platformPostProof(result2) {
   var _a2, _b;
-  const id = String((_a2 = result == null ? void 0 : result.externalId) != null ? _a2 : "").trim();
-  const url = String((_b = result == null ? void 0 : result.url) != null ? _b : "").trim();
+  const id = String((_a2 = result2 == null ? void 0 : result2.externalId) != null ? _a2 : "").trim();
+  const url = String((_b = result2 == null ? void 0 : result2.url) != null ? _b : "").trim();
   const idOk = Boolean(id) && !PLACEHOLDERS.has(id.toLowerCase()) && !/^buffer[:_]/i.test(id);
   const urlOk = Boolean(url) && isPlatformUrl(url);
   if (idOk || urlOk) return { ok: true, externalId: idOk ? id : "", url: urlOk ? url : "" };
@@ -4527,12 +4531,12 @@ function platformPostUrl(channel, externalId) {
       return "";
   }
 }
-function withPlatformPostUrl(channel, result) {
+function withPlatformPostUrl(channel, result2) {
   var _a2;
-  const url = String((_a2 = result.url) != null ? _a2 : "").trim();
-  if (url && isPlatformUrl(url)) return result;
-  const built = platformPostUrl(channel, result.externalId);
-  return built ? __spreadProps(__spreadValues({}, result), { url: built }) : result;
+  const url = String((_a2 = result2.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result2;
+  const built = platformPostUrl(channel, result2.externalId);
+  return built ? __spreadProps(__spreadValues({}, result2), { url: built }) : result2;
 }
 function storedLiveLink(channel, stored) {
   var _a2;
@@ -4568,6 +4572,9 @@ init_video_shake_policy();
 // src/token-health.ts
 var EXPIRING_MS = 24 * 60 * 60 * 1e3;
 var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
+function accountNeedsReconnect(health) {
+  return health === "expired" || health === "revoked" || health === "error";
+}
 var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
 function isMetaAuthErrorCode(code) {
   if (code == null || code === "") return false;
@@ -5099,7 +5106,12 @@ function createSocialStore(opts) {
       appScope: String(r.app_scope || ""),
       expiresAt: iso(r.expires_at),
       lastCheckedAt: iso(r.last_checked_at),
-      health: String(r.health || "ok")
+      health: String(r.health || "ok"),
+      /** PLAT-653: when a Staff connect last saved this row (meta.connectedAt), never updated_at. */
+      connectedAt: (() => {
+        const m = r.meta && typeof r.meta === "object" ? r.meta : {};
+        return typeof m.connectedAt === "string" && m.connectedAt ? m.connectedAt : null;
+      })()
     };
   }
   function toPost(r) {
@@ -5458,7 +5470,8 @@ function createSocialStore(opts) {
           input.externalId,
           input.label,
           opts.encrypt(input.creds),
-          JSON.stringify(input.meta),
+          // PLAT-653: the connect stamp Admin's "connected at" reads (health checks never write it).
+          JSON.stringify(__spreadProps(__spreadValues({}, input.meta), { connectedAt: (/* @__PURE__ */ new Date()).toISOString() })),
           input.connectedBy,
           appKey,
           appScope,
@@ -6111,26 +6124,26 @@ function createSocialStore(opts) {
       );
       return res.rows[0] ? toPost(res.rows[0]) : null;
     },
-    async markSocialPostPublished(id, result) {
+    async markSocialPostPublished(id, result2) {
       var _a3, _b, _c, _d, _e;
-      const proof = platformPostProof(result);
+      const proof = platformPostProof(result2);
       if (!proof.ok) {
         await markUnverified(id, `Not verified: ${proof.reason} Check the channel before sending again.`);
         return;
       }
-      let url = String((_a3 = result.url) != null ? _a3 : "");
+      let url = String((_a3 = result2.url) != null ? _a3 : "");
       if (!url) {
         const found = await q(`select channel from ${posts} where id = $1`, [id]);
-        url = (_c = withPlatformPostUrl(String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || ""), result).url) != null ? _c : "";
+        url = (_c = withPlatformPostUrl(String(((_b = found.rows[0]) == null ? void 0 : _b.channel) || ""), result2).url) != null ? _c : "";
       }
       await q(
         `update ${posts} set status = 'published', external_id = $2, external_url = $3,
            published_visibility = $4, error_code = '', last_error = '', published_at = now(), updated_at = now()
          where id = $1`,
-        [id, result.externalId, url, result.visibility]
+        [id, result2.externalId, url, result2.visibility]
       );
-      const publishWarnings = ((_d = result.warnings) != null ? _d : []).filter(Boolean);
-      const publishNotes = ((_e = result.notes) != null ? _e : []).filter(Boolean);
+      const publishWarnings = ((_d = result2.warnings) != null ? _d : []).filter(Boolean);
+      const publishNotes = ((_e = result2.notes) != null ? _e : []).filter(Boolean);
       if (publishWarnings.length || publishNotes.length) {
         await q(
           `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $2::jsonb, updated_at = now() where id = $1`,
@@ -6724,9 +6737,9 @@ var BUFFER_ACCOUNTS = [
     // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
     // Rob switches them (Decision needed on PLAT-612).
     channels: [
-      { workspaceId: "rob-referrals", channel: "tiktok", label: "Rob Referrals TikTok" },
-      { workspaceId: "rob-referrals", channel: "facebook", label: "Rob Referrals Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
-      { workspaceId: "rob-referrals", channel: "instagram", label: "Rob Referrals Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+      { workspaceId: "rob-referrals", channel: "tiktok", label: "RCG TikTok" },
+      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
     ]
   }
 ];
@@ -6830,19 +6843,19 @@ function createDeskVerifierStore(opts) {
       if (!((_a3 = observed.media) == null ? void 0 : _a3.length) || !opts.mediaFingerprint) return observed;
       return __spreadProps(__spreadValues({}, observed), { media: await Promise.all(observed.media.map(fp)) });
     },
-    async saveVerify(post, result) {
+    async saveVerify(post, result2) {
       var _a3, _b, _c, _d, _e, _f;
       await opts.store.saveSocialPostVerify(post.id, {
-        state: result.state,
-        reasons: result.reasons,
-        permalink: result.permalink,
+        state: result2.state,
+        reasons: result2.reasons,
+        permalink: result2.permalink,
         checkedAt: now().toISOString(),
-        observed: result.observed ? {
-          permalink: (_a3 = result.observed.permalink) != null ? _a3 : "",
-          caption: (_c = (_b = result.observed.caption) == null ? void 0 : _b.slice(0, 600)) != null ? _c : "",
-          media: (_d = result.observed.media) != null ? _d : [],
-          bufferStatus: (_e = result.observed.bufferStatus) != null ? _e : "",
-          code: (_f = result.observed.code) != null ? _f : null
+        observed: result2.observed ? {
+          permalink: (_a3 = result2.observed.permalink) != null ? _a3 : "",
+          caption: (_c = (_b = result2.observed.caption) == null ? void 0 : _b.slice(0, 600)) != null ? _c : "",
+          media: (_d = result2.observed.media) != null ? _d : [],
+          bufferStatus: (_e = result2.observed.bufferStatus) != null ? _e : "",
+          code: (_f = result2.observed.code) != null ? _f : null
         } : null
       });
     },
@@ -6939,14 +6952,125 @@ function formatEt(iso3) {
   }).format(new Date(t));
   return `${s.replace(",", "")} ET`;
 }
+var BUSINESS_ROCKET_FACEBOOK_PAGE_ID = "710540378819368";
+var FCW_FACEBOOK_PAGE_ID = "111096942077668";
 var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
 var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
+var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
 var AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID = "1458796920643434";
 var PAVILION_FACEBOOK_CLASSIC_PAGE_ID = "1470708326116228";
 var META_PAGE_ID_ALIASES = {
   [AURAFLUX_FACEBOOK_PAGE_ID]: [AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID],
   [PAVILION_FACEBOOK_PAGE_ID]: [PAVILION_FACEBOOK_CLASSIC_PAGE_ID]
 };
+var ROB_REFERRALS_YOUTUBE_CHANNEL_ID = "UCDTFPlg5-_DneemxRCDuBmQ";
+var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
+var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
+var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
+var PERSONAL_LINKEDIN_WORKSPACES = /* @__PURE__ */ new Set(["rob-referrals"]);
+function defaultSocialAllowlist(overrides = {}) {
+  const ids = (...v) => v.map((x) => x.trim()).filter(Boolean);
+  const base = {
+    br: { facebook: ids(BUSINESS_ROCKET_FACEBOOK_PAGE_ID), linkedin: ids(BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT) },
+    flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
+    pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
+    auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
+    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID), youtube: ids(ROB_REFERRALS_YOUTUBE_CHANNEL_ID) }
+  };
+  for (const [ws, nets] of Object.entries(overrides)) {
+    base[ws] = __spreadValues({}, base[ws] || {});
+    for (const [net, list] of Object.entries(nets)) {
+      const next = ids(...list || []);
+      if (next.length) base[ws][net] = next;
+    }
+  }
+  return base;
+}
+function normalizeRef(network, ref) {
+  const v = String(ref || "").trim();
+  if (network === "linkedin" && /^\d+$/.test(v)) return `urn:li:organization:${v}`;
+  return v;
+}
+function checkSocialAllowlist(input) {
+  var _a2, _b, _c;
+  const list = (_a2 = input.allowlist) != null ? _a2 : defaultSocialAllowlist();
+  const net = input.network === "meta" ? "facebook" : input.network;
+  const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
+  const actual = normalizeRef(net, input.accountRef || "");
+  if (net === "linkedin" && PERSONAL_LINKEDIN_WORKSPACES.has(input.workspaceId)) {
+    return { state: "skipped", expected: [], actual };
+  }
+  if (!actual) return { state: "not_connected", expected, actual: "" };
+  if (!expected.length) return { state: "not_set", expected, actual };
+  if (expected.includes(actual)) return { state: "ok", expected, actual };
+  if (net === "facebook") {
+    const aliases = (_c = input.aliases) != null ? _c : META_PAGE_ID_ALIASES;
+    const aliasOf = expected.find((id) => (aliases[id] || []).some((a) => String(a).trim() === actual));
+    if (aliasOf) return { state: "ok", expected, actual, aliasOf };
+  }
+  return { state: "mismatch", expected, actual };
+}
+
+// src/account-usable.ts
+function lower(v) {
+  return String(v != null ? v : "").trim().toLowerCase();
+}
+function normalNetwork(n) {
+  const v = lower(n);
+  return v === "meta" ? "facebook" : v;
+}
+function socialAccountNetwork(row) {
+  return normalNetwork(String(row.network || row.channel || row.platform || ""));
+}
+function socialAccountRef(row, network) {
+  const net = normalNetwork(network || socialAccountNetwork(row));
+  const meta = row.meta || {};
+  const pick2 = (...v) => {
+    var _a2;
+    return String((_a2 = v.find((x) => String(x != null ? x : "").trim() && !/^pending/i.test(String(x)))) != null ? _a2 : "").trim();
+  };
+  if (net === "facebook") return pick2(meta.pageId, row.accountRef, row.externalAccountId, row.externalId);
+  if (net === "instagram") return pick2(meta.igUserId, row.accountRef);
+  if (net === "linkedin") return pick2(meta.organizationUrn, row.accountRef, row.externalAccountId, row.externalId);
+  return pick2(row.accountRef, row.externalAccountId, row.externalId);
+}
+var LABEL = {
+  connected: "Connected",
+  checking: "Check failed, retrying",
+  needs_reconnect: "Needs reconnect",
+  expired: "Expired",
+  wrong_page: "Wrong Page",
+  disconnected: "Not connected"
+};
+function result(state, reason = "") {
+  return { usable: state === "connected" || state === "checking", state, label: LABEL[state], reason };
+}
+function socialAccountUsability(row, opts = {}) {
+  var _a2, _b, _c, _d, _e, _f;
+  if (!row) return result("disconnected");
+  if (row.connected === false) return result("disconnected");
+  const status = lower((_a2 = row.status) != null ? _a2 : row.connected ? "connected" : "");
+  const ext = String((_c = (_b = row.externalAccountId) != null ? _b : row.externalId) != null ? _c : "");
+  if (/^pending/i.test(ext)) return result("disconnected", "Signed in; waiting for a Page pick.");
+  const health = lower(row.health);
+  if (status === "error") return result(health === "expired" ? "expired" : "needs_reconnect", "The last check failed. Reconnect.");
+  if (status !== "connected") return result("disconnected");
+  if (health === "expired") return result("expired", "The token expired. Reconnect.");
+  if (accountNeedsReconnect(health)) return result("needs_reconnect", "The token no longer works. Reconnect.");
+  const ws = String((_e = (_d = opts.workspaceId) != null ? _d : row.workspaceId) != null ? _e : "").trim();
+  const network = normalNetwork(opts.network || socialAccountNetwork(row));
+  if (ws && (network === "facebook" || network === "linkedin" || network === "youtube")) {
+    const ref = socialAccountRef(row, network);
+    if (ref) {
+      const pin = checkSocialAllowlist({ workspaceId: ws, network, accountRef: ref, allowlist: opts.allowlist, aliases: (_f = opts.aliases) != null ? _f : META_PAGE_ID_ALIASES });
+      if (pin.state === "mismatch") {
+        return result("wrong_page", `Connected to ${ref}, not the pinned ${pin.expected.join(" or ")}. Reconnect and pick the right Page.`);
+      }
+    }
+  }
+  if (health === "degraded") return result("checking", "A check failed; it is retried on the next run.");
+  return result("connected");
+}
 
 // src/connection-directory.ts
 function connectionInvalidated(r) {
@@ -7021,7 +7145,10 @@ function withoutBufferOwnedConnections(rows, opts = {}) {
 }
 function buildConnectionDirectory(rows, opts = {}) {
   var _a2, _b;
-  const clean = withoutBufferOwnedConnections(rows).map((r) => __spreadValues({}, r));
+  const clean = withoutBufferOwnedConnections(rows).map((r) => {
+    const u = socialAccountUsability({ status: r.status, health: r.health, workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef });
+    return __spreadProps(__spreadValues({}, r), { usable: u.usable, state: u.state, statusText: u.label });
+  });
   const events = connectionInvalidationEvents(clean, { windowMs: opts.windowMs });
   for (const e of events) {
     for (const er of e.rows) {

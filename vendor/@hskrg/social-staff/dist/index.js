@@ -1253,7 +1253,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues({
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -1263,8 +1263,63 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
 
 // src/preflight-review.ts
 function preflightRecordOf(post) {
@@ -1289,7 +1344,7 @@ function blockerLabel(b) {
 }
 function directivesText(directives) {
   if (!directives.length) return "first check (nothing changed)";
-  return directives.map((d) => `${d.kind}: ${Object.entries(d.set).map(([k, v]) => `${k}=${String(v)}`).join(", ")}`).join("; ");
+  return directives.map((d2) => `${d2.kind}: ${Object.entries(d2.set).map(([k, v]) => `${k}=${String(v)}`).join(", ")}`).join("; ");
 }
 var OVERRIDE_REASON_MIN = 10;
 
@@ -1330,22 +1385,22 @@ function normalizeCadenceFormat(format) {
   return "feed";
 }
 function toLocalInput(value) {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d2 = typeof value === "string" ? new Date(value) : value;
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}T${pad(d2.getHours())}:${pad(d2.getMinutes())}`;
 }
-function isoWeekday(d) {
-  return d.getDay() || 7;
+function isoWeekday(d2) {
+  return d2.getDay() || 7;
 }
 function nextSlotForPolicy(policy, now = /* @__PURE__ */ new Date()) {
   const start = new Date(now);
   start.setSeconds(0, 0);
   for (let add = 0; add < 21; add++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + add);
-    d.setHours(policy.hour, policy.minute, 0, 0);
-    if (d.getTime() <= now.getTime()) continue;
-    if (policy.weekdays.includes(isoWeekday(d))) return toLocalInput(d);
+    const d2 = new Date(start);
+    d2.setDate(start.getDate() + add);
+    d2.setHours(policy.hour, policy.minute, 0, 0);
+    if (d2.getTime() <= now.getTime()) continue;
+    if (policy.weekdays.includes(isoWeekday(d2))) return toLocalInput(d2);
   }
   const fallback = new Date(now);
   fallback.setDate(fallback.getDate() + 1);
@@ -1372,9 +1427,9 @@ function snapToCadenceSlot(localValue, now = /* @__PURE__ */ new Date(), format)
 function dayKeyFromLocal(localValue) {
   return localValue.slice(0, 10);
 }
-function slotLabel(d) {
-  const day = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function slotLabel(d2) {
+  const day = d2.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const time = d2.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return `${day} \xB7 ${time}`;
 }
 function listCadenceSlots(count = 12, now = /* @__PURE__ */ new Date(), format) {
@@ -1383,13 +1438,13 @@ function listCadenceSlots(count = 12, now = /* @__PURE__ */ new Date(), format) 
   const cursor = new Date(now);
   cursor.setSeconds(0, 0);
   for (let add = 0; add < 90 && out.length < count; add++) {
-    const d = new Date(cursor);
-    d.setDate(cursor.getDate() + add);
-    d.setHours(policy.hour, policy.minute, 0, 0);
-    if (d.getTime() <= now.getTime()) continue;
-    if (!policy.weekdays.includes(isoWeekday(d))) continue;
-    const value = toLocalInput(d);
-    out.push({ value, dayKey: dayKeyFromLocal(value), label: slotLabel(d) });
+    const d2 = new Date(cursor);
+    d2.setDate(cursor.getDate() + add);
+    d2.setHours(policy.hour, policy.minute, 0, 0);
+    if (d2.getTime() <= now.getTime()) continue;
+    if (!policy.weekdays.includes(isoWeekday(d2))) continue;
+    const value = toLocalInput(d2);
+    out.push({ value, dayKey: dayKeyFromLocal(value), label: slotLabel(d2) });
   }
   return out;
 }
@@ -1446,8 +1501,8 @@ function pickCadenceSlot(posts, opts) {
 }
 function formatWhen(iso) {
   if (!iso) return "No time set";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "No time set" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const d2 = new Date(iso);
+  return Number.isNaN(d2.getTime()) ? "No time set" : d2.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 var QUEUE_VIEWS = [
   ["draft", "Drafts"],
@@ -1679,16 +1734,16 @@ var FORMAT_LABEL = {
 function postDateKey(post, view) {
   const iso = (view === "published" ? post.publishedAt : null) || post.scheduledAt;
   if (!iso) return "no-date";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "no-date";
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return "no-date";
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`;
 }
 function formatDateHeading(key) {
   if (key === "no-date") return "No date set";
   const [y, m, day] = key.split("-").map(Number);
-  const d = new Date(y, m - 1, day);
-  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const d2 = new Date(y, m - 1, day);
+  return d2.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 function groupPostsByDate(posts, view) {
   const order = [];
@@ -1752,10 +1807,10 @@ function videoReadyStaffMessage(out) {
 }
 var DAY_NAMES = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 function describeCadencePolicy(policy) {
-  const days = policy.weekdays.map((d2) => DAY_NAMES[d2 - 1]).filter(Boolean);
+  const days = policy.weekdays.map((d3) => DAY_NAMES[d3 - 1]).filter(Boolean);
   const list = days.length <= 1 ? days.join("") : `${days.slice(0, -1).join(", ")}${days.length > 2 ? "," : ""} and ${days[days.length - 1]}`;
-  const d = new Date(2e3, 0, 1, policy.hour, policy.minute);
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const d2 = new Date(2e3, 0, 1, policy.hour, policy.minute);
+  const time = d2.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return `${list} at ${time}`;
 }
 var CADENCE_KIND_LABEL = {
@@ -1807,6 +1862,7 @@ function cadenceRowStatus(r) {
     r.pastDrafts ? `${r.pastDrafts} past-dated draft${r.pastDrafts === 1 ? "" : "s"}` : "",
     r.undatedDrafts ? `${r.undatedDrafts} undated draft${r.undatedDrafts === 1 ? "" : "s"}` : ""
   ].filter(Boolean);
+  if (r.fillSkipped) stale.push(`${r.fillSkipped} waiting`);
   const tail = stale.length ? ` \xB7 ${stale.join(" \xB7 ")}` : "";
   if (r.notConnected) return `not connected${tail}`;
   return `${r.filled}/${r.required}${r.open > 0 ? ` \xB7 ${r.open} open` : " \xB7 full"}${r.blocked ? ` \xB7 ${r.blocked} same-day` : ""}${tail}`;
@@ -1857,16 +1913,16 @@ function summarizeByChannel(posts, labelOf) {
 }
 function formatChipTime(iso) {
   if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return "";
+  return d2.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
-function localDayKey(d) {
+function localDayKey(d2) {
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`;
 }
-function startOfLocalDay(d) {
-  const out = new Date(d);
+function startOfLocalDay(d2) {
+  const out = new Date(d2);
   out.setHours(0, 0, 0, 0);
   return out;
 }
@@ -1876,9 +1932,9 @@ function postCalendarIso(post) {
 function postCalendarDayKey(post) {
   const iso = postCalendarIso(post);
   if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return localDayKey(d);
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return null;
+  return localDayKey(d2);
 }
 
 // src/account-health.ts
@@ -1932,14 +1988,14 @@ function accountExpiryText(channel, a, now = Date.now()) {
   if (GOOGLE_CHANNELS.has(channel)) return null;
   if (channel === "linkedin" || channel === "tiktok") {
     const by = accountReconnectBy(channel, a);
-    const d2 = formatDateEtShort(by);
-    if (!d2) return "Reconnect date not on file";
-    return ms(by) <= now ? `Reconnect needed (ended ${d2})` : `Reconnect by ${d2}`;
+    const d3 = formatDateEtShort(by);
+    if (!d3) return "Reconnect date not on file";
+    return ms(by) <= now ? `Reconnect needed (ended ${d3})` : `Reconnect by ${d3}`;
   }
-  const d = formatDateEtShort(a.expiresAt);
-  if (!d) return null;
-  if (ms(a.expiresAt) <= now) return `Expired ${d}`;
-  return ms(a.expiresAt) - now <= 14 * 864e5 ? `Reconnect by ${d}` : `Expires ${d}`;
+  const d2 = formatDateEtShort(a.expiresAt);
+  if (!d2) return null;
+  if (ms(a.expiresAt) <= now) return `Expired ${d2}`;
+  return ms(a.expiresAt) - now <= 14 * 864e5 ? `Reconnect by ${d2}` : `Expires ${d2}`;
 }
 function accountVerifiedText(a) {
   const when3 = formatEtShort(a.lastOkAt);
@@ -2613,12 +2669,12 @@ function PublishNowControl({ post, state, channelLabel }) {
           className: ui.primary,
           disabled: busy || !ready,
           onClick: () => void run(async () => {
-            const d = await api.publishNow(post.id, { reason: reason.trim() });
+            const d2 = await api.publishNow(post.id, { reason: reason.trim() });
             setOpen(false);
             setReason("");
-            if (d.ok) return d.note || "Published.";
-            return d.retryInMinutes ? `${d.error}
-Retrying in ${d.retryInMinutes} minutes.` : d.error || "Publish failed.";
+            if (d2.ok) return d2.note || "Published.";
+            return d2.retryInMinutes ? `${d2.error}
+Retrying in ${d2.retryInMinutes} minutes.` : d2.error || "Publish failed.";
           }),
           children: label
         }
@@ -2765,8 +2821,8 @@ function CadenceSlotPicker({
     const today = socialSlotDayKey(/* @__PURE__ */ new Date());
     const keys = [...occupiedCadenceDayKeys(posts, { excludeId, channel, format: cadenceFormat })].filter((key) => key >= today).sort().slice(0, 12);
     return keys.map((key) => {
-      const [y, m, d] = key.split("-").map(Number);
-      const date = new Date(y, m - 1, d, policy.hour, policy.minute);
+      const [y, m, d2] = key.split("-").map(Number);
+      const date = new Date(y, m - 1, d2, policy.hour, policy.minute);
       return date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
     });
   }, [posts, excludeId, channel, cadenceFormat, policy.hour, policy.minute]);
@@ -5531,6 +5587,19 @@ Times are set. Approve each on Drafts when ready.`;
           },
           `${r.channel}-${r.kind}`
         )) }),
+        (() => {
+          const notes = [
+            ...new Set(
+              data.cadence.rows.filter(
+                (r) => mediaKind === "video" ? r.kind === "short" || r.kind === "video" : r.kind === "feed"
+              ).map((r) => r.fillSkipNote || "").filter(Boolean)
+            )
+          ];
+          return notes.length ? /* @__PURE__ */ jsxs16("div", { className: `text-[11px] ${ui.muted}`, children: [
+            /* @__PURE__ */ jsx17("p", { children: "Fill skipped these and waits until the reason changes (or a day passes):" }),
+            /* @__PURE__ */ jsx17("ul", { className: "list-disc pl-4", children: notes.map((n) => /* @__PURE__ */ jsx17("li", { children: n }, n)) })
+          ] }) : null;
+        })(),
         data.cadence.rows.some((r) => r.pastDrafts || r.undatedDrafts) ? /* @__PURE__ */ jsx17("p", { className: `text-[11px] ${ui.muted}`, children: "Fill first moves past-dated and undated drafts to the earliest open days. A draft with no open day is flagged on the draft." }) : null
       ] }) : null,
       ((_k = (_j = data.cadence) == null ? void 0 : _j.monthly) == null ? void 0 : _k.length) ? /* @__PURE__ */ jsxs16("div", { className: "space-y-1", children: [
@@ -5887,9 +5956,9 @@ function SocialWrite({
     if (post) setDraft(fromPost(post, (_a2 = data == null ? void 0 : data.posts) != null ? _a2 : []));
   }, [post, data == null ? void 0 : data.posts]);
   useEffect6(() => {
-    if (!draft.channel && usable[0]) setDraft((d) => {
+    if (!draft.channel && usable[0]) setDraft((d2) => {
       var _a2;
-      return __spreadProps(__spreadValues({}, d), { channel: usable[0].id, format: (_a2 = usable[0].formats[0]) != null ? _a2 : "feed" });
+      return __spreadProps(__spreadValues({}, d2), { channel: usable[0].id, format: (_a2 = usable[0].formats[0]) != null ? _a2 : "feed" });
     });
   }, [usable, draft.channel]);
   useEffect6(() => {
@@ -5898,8 +5967,8 @@ function SocialWrite({
     if (draft.when) return;
     const channelId = draft.channel || ((_a2 = usable[0]) == null ? void 0 : _a2.id);
     if (!channelId) return;
-    setDraft((d) => __spreadProps(__spreadValues({}, d), {
-      when: pickCadenceSlot(data.posts, { channel: channelId, format: d.format })
+    setDraft((d2) => __spreadProps(__spreadValues({}, d2), {
+      when: pickCadenceSlot(data.posts, { channel: channelId, format: d2.format })
     }));
   }, [data, post, draft.when, draft.channel, usable]);
   if (!data) {
@@ -5912,7 +5981,7 @@ function SocialWrite({
   }
   if (!usable.length) return /* @__PURE__ */ jsx18("div", { className: `${ui.card} text-sm ${ui.muted}`, children: "No channels are available yet." });
   const channel = (_a = usable.find((c) => c.id === draft.channel)) != null ? _a : usable[0];
-  const set = (k, v) => setDraft((d) => __spreadProps(__spreadValues({}, d), { [k]: v }));
+  const set = (k, v) => setDraft((d2) => __spreadProps(__spreadValues({}, d2), { [k]: v }));
   const imageUrls = draft.images.split("\n").map((s) => s.trim()).filter(Boolean);
   const ready = draft.caption.trim().length > 0 && Boolean(draft.when);
   const canUpload = Boolean(api.uploadPostImage || api.uploadLibraryFile);
@@ -5930,13 +5999,13 @@ function SocialWrite({
   const credit = ((_c = draft.ai) == null ? void 0 : _c.imageCredit) || null;
   const creditOn = Boolean((_d = draft.ai) == null ? void 0 : _d.addPhotoCredit);
   function attachUrl(url, assetId, extraAi) {
-    setDraft((d) => {
-      const lines = d.images.split("\n").map((s) => s.trim()).filter(Boolean);
+    setDraft((d2) => {
+      const lines = d2.images.split("\n").map((s) => s.trim()).filter(Boolean);
       const next = [url, ...lines.filter((u) => u !== url)];
-      return __spreadValues(__spreadProps(__spreadValues({}, d), {
+      return __spreadValues(__spreadProps(__spreadValues({}, d2), {
         images: next.join("\n"),
-        mediaAssetIds: assetId ? [assetId, ...d.mediaAssetIds.filter((id) => id !== assetId)] : d.mediaAssetIds
-      }), extraAi ? { ai: __spreadValues(__spreadValues({}, d.ai || {}), extraAi) } : {});
+        mediaAssetIds: assetId ? [assetId, ...d2.mediaAssetIds.filter((id) => id !== assetId)] : d2.mediaAssetIds
+      }), extraAi ? { ai: __spreadValues(__spreadValues({}, d2.ai || {}), extraAi) } : {});
     });
   }
   async function conformAttached(url, mode = "auto") {
@@ -5945,9 +6014,9 @@ function SocialWrite({
     state.setMsg("");
     try {
       const out = await api.conformImage(__spreadProps(__spreadValues({}, target(mode)), { url }));
-      setDraft((d) => __spreadProps(__spreadValues({}, d), {
-        images: d.images.split("\n").map((s) => s.trim() === url ? out.url : s).join("\n"),
-        mediaAssetIds: out.assetId ? [out.assetId, ...d.mediaAssetIds] : d.mediaAssetIds
+      setDraft((d2) => __spreadProps(__spreadValues({}, d2), {
+        images: d2.images.split("\n").map((s) => s.trim() === url ? out.url : s).join("\n"),
+        mediaAssetIds: out.assetId ? [out.assetId, ...d2.mediaAssetIds] : d2.mediaAssetIds
       }));
       setMismatch(null);
       state.setMsg(out.note ? `${out.note} Check the publish preview, then save.` : "The image already matches the spec.");
@@ -5998,11 +6067,11 @@ function SocialWrite({
     }
   }
   function setVariant(network, text) {
-    setDraft((d) => {
+    setDraft((d2) => {
       var _a2;
-      return __spreadProps(__spreadValues({}, d), {
-        ai: __spreadProps(__spreadValues({}, d.ai || {}), {
-          captionVariants: __spreadProps(__spreadValues({}, ((_a2 = d.ai) == null ? void 0 : _a2.captionVariants) || {}), { [network]: text })
+      return __spreadProps(__spreadValues({}, d2), {
+        ai: __spreadProps(__spreadValues({}, d2.ai || {}), {
+          captionVariants: __spreadProps(__spreadValues({}, ((_a2 = d2.ai) == null ? void 0 : _a2.captionVariants) || {}), { [network]: text })
         })
       });
     });
@@ -6040,9 +6109,9 @@ function SocialWrite({
     state.setMsg("");
     try {
       const out = await api.aiWrite({ topic: topic.trim(), channel: channel.id });
-      setDraft((d) => {
+      setDraft((d2) => {
         var _a2;
-        return __spreadProps(__spreadValues({}, d), {
+        return __spreadProps(__spreadValues({}, d2), {
           caption: out.caption,
           linkUrl: out.linkUrl,
           images: out.imageUrls.join("\n"),
@@ -6109,11 +6178,11 @@ function SocialWrite({
                 const next = usable.find((c) => c.id === e.target.value);
                 if (!next) return;
                 const nextFormat = (_a2 = next.formats[0]) != null ? _a2 : draft.format;
-                setDraft((d) => __spreadProps(__spreadValues({}, d), {
+                setDraft((d2) => __spreadProps(__spreadValues({}, d2), {
                   channel: next.id,
                   format: nextFormat,
                   when: pickCadenceSlot(data.posts, {
-                    excludeId: d.id,
+                    excludeId: d2.id,
                     channel: next.id,
                     format: nextFormat
                   })
@@ -6226,8 +6295,8 @@ function SocialWrite({
           {
             type: "checkbox",
             checked: Boolean((_e = draft.ai) == null ? void 0 : _e.ceoGates),
-            onChange: (e) => setDraft((d) => __spreadProps(__spreadValues({}, d), {
-              ai: __spreadProps(__spreadValues({}, d.ai || {}), { ceoGates: e.target.checked })
+            onChange: (e) => setDraft((d2) => __spreadProps(__spreadValues({}, d2), {
+              ai: __spreadProps(__spreadValues({}, d2.ai || {}), { ceoGates: e.target.checked })
             }))
           }
         ),
@@ -6317,12 +6386,12 @@ function SocialWrite({
                     disabled: busy || uploading,
                     onClick: () => {
                       setMismatch(null);
-                      setDraft((d) => {
-                        if (!d.ai) return __spreadProps(__spreadValues({}, d), { images: "", mediaAssetIds: [] });
-                        const rest = __spreadValues({}, d.ai);
+                      setDraft((d2) => {
+                        if (!d2.ai) return __spreadProps(__spreadValues({}, d2), { images: "", mediaAssetIds: [] });
+                        const rest = __spreadValues({}, d2.ai);
                         delete rest.imageCredit;
                         delete rest.addPhotoCredit;
-                        return __spreadProps(__spreadValues({}, d), { images: "", mediaAssetIds: [], ai: rest });
+                        return __spreadProps(__spreadValues({}, d2), { images: "", mediaAssetIds: [], ai: rest });
                       });
                     },
                     children: "Remove image"
@@ -6371,12 +6440,12 @@ function SocialWrite({
             suggested: suggestedCaption(null, draft.caption.split("\n").find((l) => l.trim()) || ""),
             disabled: busy || uploading,
             onSaved: (out) => {
-              setDraft((d) => {
-                const lines = d.images.split("\n").map((x) => x.trim()).filter(Boolean);
+              setDraft((d2) => {
+                const lines = d2.images.split("\n").map((x) => x.trim()).filter(Boolean);
                 const next = lines.map((u) => u === out.originalUrl ? out.url : u);
-                return __spreadProps(__spreadValues({}, d), {
+                return __spreadProps(__spreadValues({}, d2), {
                   images: next.join("\n"),
-                  ai: __spreadProps(__spreadValues({}, d.ai || {}), { imageOverlay: { text: out.overlayText, url: out.url }, imageOriginalUrl: out.originalUrl })
+                  ai: __spreadProps(__spreadValues({}, d2.ai || {}), { imageOverlay: { text: out.overlayText, url: out.url }, imageOriginalUrl: out.originalUrl })
                 });
               });
               state.setMsg("Caption added. The original image is kept.");
@@ -6401,9 +6470,9 @@ function SocialWrite({
               {
                 type: "checkbox",
                 checked: creditOn,
-                onChange: (e) => setDraft((d) => __spreadProps(__spreadValues({}, d), {
-                  caption: captionWithCredit(d.caption, credit, e.target.checked),
-                  ai: __spreadProps(__spreadValues({}, d.ai || {}), { addPhotoCredit: e.target.checked })
+                onChange: (e) => setDraft((d2) => __spreadProps(__spreadValues({}, d2), {
+                  caption: captionWithCredit(d2.caption, credit, e.target.checked),
+                  ai: __spreadProps(__spreadValues({}, d2.ai || {}), { addPhotoCredit: e.target.checked })
                 }))
               }
             ),
@@ -6426,7 +6495,7 @@ function SocialWrite({
             {
               className: `${ui.input} min-h-16`,
               value: draft.images,
-              onChange: (e) => setDraft((d) => __spreadProps(__spreadValues({}, d), { images: e.target.value, mediaAssetIds: [] }))
+              onChange: (e) => setDraft((d2) => __spreadProps(__spreadValues({}, d2), { images: e.target.value, mediaAssetIds: [] }))
             }
           )
         ] }) : null
@@ -6521,18 +6590,18 @@ function NativePreview({
 import { useMemo as useMemo6, useState as useState15 } from "react";
 import { jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
 var WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-function addDays(d, n) {
-  const out = new Date(d);
+function addDays(d2, n) {
+  const out = new Date(d2);
   out.setDate(out.getDate() + n);
   return out;
 }
-function startOfWeekMonday(d) {
-  const day = startOfLocalDay(d);
+function startOfWeekMonday(d2) {
+  const day = startOfLocalDay(d2);
   const wd = day.getDay() || 7;
   return addDays(day, 1 - wd);
 }
-function monthLabel(d) {
-  return d.toLocaleDateString([], { month: "long", year: "numeric" });
+function monthLabel(d2) {
+  return d2.toLocaleDateString([], { month: "long", year: "numeric" });
 }
 function weekLabel(start) {
   const end = addDays(start, 6);
@@ -6575,7 +6644,7 @@ function SocialCalendar({
   }, [data]);
   const cells = mode === "month" ? monthCells(cursor) : weekCells(cursor);
   const inspect = inspectId ? (_a = data == null ? void 0 : data.posts.find((p) => p.id === inspectId)) != null ? _a : null : null;
-  const inMonth = (d) => d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear();
+  const inMonth = (d2) => d2.getMonth() === cursor.getMonth() && d2.getFullYear() === cursor.getFullYear();
   const todayKey = localDayKey(/* @__PURE__ */ new Date());
   function shift(dir) {
     if (mode === "month") {
@@ -6637,13 +6706,13 @@ function SocialCalendar({
       {
         className: `grid gap-px overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[var(--social-line,#e5e7eb)] ${mode === "month" ? "grid-cols-7" : "grid-cols-7"}`,
         children: [
-          WEEKDAYS.map((d) => /* @__PURE__ */ jsx19(
+          WEEKDAYS.map((d2) => /* @__PURE__ */ jsx19(
             "div",
             {
               className: "bg-[var(--social-soft,#f3f4f6)] px-2 py-1 text-center text-[11px] font-semibold text-[var(--social-muted,#5a6070)]",
-              children: d
+              children: d2
             },
-            d
+            d2
           )),
           cells.map((day) => {
             const key = localDayKey(day);
@@ -6750,9 +6819,9 @@ var BUFFER_LOGIN_PLANS = [
     owner: "rcg",
     label: "RCG Buffer",
     channels: [
-      { label: "Rob Referrals TikTok", workspaceId: "rob-referrals", channel: "tiktok" },
-      { label: "Rob Referrals Facebook", workspaceId: "rob-referrals", channel: "facebook" },
-      { label: "Rob Referrals Instagram", workspaceId: "rob-referrals", channel: "instagram" }
+      { label: "RCG TikTok", workspaceId: "rob-referrals", channel: "tiktok" },
+      { label: "RCG Facebook", workspaceId: "rob-referrals", channel: "facebook" },
+      { label: "RCG Instagram", workspaceId: "rob-referrals", channel: "instagram" }
     ]
   }
 ];
@@ -7182,8 +7251,8 @@ function SocialAccounts({ state, admin = false }) {
             className: ui.primary,
             disabled: busy,
             onClick: () => void act(async () => {
-              const d = await api.pick(p.id, o.id);
-              return `Connected: ${d.connected.join(", ")}.`;
+              const d2 = await api.pick(p.id, o.id);
+              return `Connected: ${d2.connected.join(", ")}.`;
             }),
             children: "Use this"
           }
@@ -7282,10 +7351,10 @@ function SocialAccounts({ state, admin = false }) {
             className: ui.primary,
             disabled: busy || !token.trim(),
             onClick: () => void act(async () => {
-              const d = await api.connectMetaToken(token);
+              const d2 = await api.connectMetaToken(token);
               setToken("");
-              if (d.pendingId) return "Pick which Page to use above.";
-              return [`Connected: ${d.connected.join(", ") || "none"}.`, d.note].filter(Boolean).join("\n");
+              if (d2.pendingId) return "Pick which Page to use above.";
+              return [`Connected: ${d2.connected.join(", ") || "none"}.`, d2.note].filter(Boolean).join("\n");
             }),
             children: "Connect"
           }
@@ -7422,9 +7491,9 @@ function summarizeGallery(m, now, recentlyUsed = []) {
 import { jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
 function formatLibraryWhen(iso) {
   if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(void 0, {
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return "";
+  return d2.toLocaleString(void 0, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -7811,6 +7880,7 @@ function when(iso) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
 }
 function connectionStatusText(r) {
+  if (r.statusText) return r.usable === false && r.eventId ? `${r.statusText} (see event)` : r.statusText;
   if (r.health === "revoked" || r.status === "error") return r.eventId ? "Needs reconnect (see event)" : "Needs reconnect";
   if (r.health === "degraded") return "Check failed, retrying";
   if (r.health === "expired") return "Expired";
@@ -7880,7 +7950,7 @@ function AdminConnections({ data }) {
           /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2 whitespace-nowrap", children: r.lastVerifiedAt ? `${when(r.lastVerifiedAt)} ET` : "Never" }),
           /* @__PURE__ */ jsx28("td", { className: "py-1 pr-2", children: connectionExpiryText(r) }),
           /* @__PURE__ */ jsxs26("td", { className: "py-1", children: [
-            /* @__PURE__ */ jsx28("span", { className: r.health === "revoked" || r.status === "error" ? "font-semibold text-red-700" : "", children: connectionStatusText(r) }),
+            /* @__PURE__ */ jsx28("span", { className: r.usable === false || r.health === "revoked" || r.status === "error" ? "font-semibold text-red-700" : "", children: connectionStatusText(r) }),
             r.lastError && (r.health === "revoked" || r.status === "error" || r.health === "degraded") ? /* @__PURE__ */ jsxs26("span", { className: `block ${ui.muted}`, children: [
               r.lastErrorAt ? `${when(r.lastErrorAt)} ET: ` : "",
               r.lastError.slice(0, 140)
@@ -7965,7 +8035,7 @@ function AdminDesk(props) {
   }
   const focus = useMemo8(() => {
     var _a2, _b2;
-    return (_b2 = data == null ? void 0 : data.events.find((e) => e.id === open)) != null ? _b2 : (_a2 = data == null ? void 0 : data.discrepancies.find((d) => d.event.id === open)) == null ? void 0 : _a2.event;
+    return (_b2 = data == null ? void 0 : data.events.find((e) => e.id === open)) != null ? _b2 : (_a2 = data == null ? void 0 : data.discrepancies.find((d2) => d2.event.id === open)) == null ? void 0 : _a2.event;
   }, [data, open]);
   const today = data == null ? void 0 : data.counts[0];
   return /* @__PURE__ */ jsxs27("div", { className: "space-y-4", children: [
@@ -7982,15 +8052,15 @@ function AdminDesk(props) {
         (_d = data == null ? void 0 : data.discrepancies.length) != null ? _d : 0,
         ")"
       ] }),
-      !(data == null ? void 0 : data.discrepancies.length) ? /* @__PURE__ */ jsx29("p", { className: `text-sm ${ui.muted}`, children: loading ? "Loading..." : "Nothing open. Every checked post matches the platform." }) : /* @__PURE__ */ jsx29("ul", { className: "divide-y divide-[var(--social-line,#e5e7eb)]", children: data.discrepancies.map((d) => {
+      !(data == null ? void 0 : data.discrepancies.length) ? /* @__PURE__ */ jsx29("p", { className: `text-sm ${ui.muted}`, children: loading ? "Loading..." : "Nothing open. Every checked post matches the platform." }) : /* @__PURE__ */ jsx29("ul", { className: "divide-y divide-[var(--social-line,#e5e7eb)]", children: data.discrepancies.map((d2) => {
         var _a2;
-        const e = d.event;
+        const e = d2.event;
         const note = (_a2 = notes[e.id]) != null ? _a2 : "";
         const social = e.desk === "social" || e.desk === "referrals";
         return /* @__PURE__ */ jsxs27("li", { className: "space-y-2 py-3", children: [
           /* @__PURE__ */ jsxs27("div", { className: "flex flex-wrap items-center gap-2 text-sm", children: [
             /* @__PURE__ */ jsx29(OutcomePill, { outcome: e.outcome }),
-            /* @__PURE__ */ jsx29("span", { className: `font-semibold ${ui.ink}`, children: KIND_LABEL[d.kind] }),
+            /* @__PURE__ */ jsx29("span", { className: `font-semibold ${ui.ink}`, children: KIND_LABEL[d2.kind] }),
             /* @__PURE__ */ jsxs27("span", { className: ui.muted, children: [
               e.brand,
               " \xB7 ",
@@ -7998,7 +8068,7 @@ function AdminDesk(props) {
               e.channel ? ` \xB7 ${e.channel}` : "",
               " \xB7 ",
               when2(e.at),
-              d.attempts > 1 ? ` \xB7 ${d.attempts} times` : ""
+              d2.attempts > 1 ? ` \xB7 ${d2.attempts} times` : ""
             ] })
           ] }),
           /* @__PURE__ */ jsx29("p", { className: `text-sm ${ui.ink}`, children: e.error || e.request }),
@@ -8009,7 +8079,7 @@ function AdminDesk(props) {
           /* @__PURE__ */ jsxs27("div", { className: "flex flex-wrap items-center gap-2", children: [
             e.platformUrl ? /* @__PURE__ */ jsx29("a", { className: ui.secondary, href: e.platformUrl, target: "_blank", rel: "noreferrer", children: "Open on platform" }) : null,
             /* @__PURE__ */ jsx29("button", { type: "button", className: ui.secondary, onClick: () => void act({ action: "retry", eventId: e.id }), children: "Retry" }),
-            social && d.kind === "unverified" ? /* @__PURE__ */ jsx29("button", { type: "button", className: ui.primary, onClick: () => void act({ action: "rollback", eventId: e.id, note }), children: "Roll back and republish" }) : null,
+            social && d2.kind === "unverified" ? /* @__PURE__ */ jsx29("button", { type: "button", className: ui.primary, onClick: () => void act({ action: "rollback", eventId: e.id, note }), children: "Roll back and republish" }) : null,
             /* @__PURE__ */ jsx29(
               "input",
               {
@@ -8071,7 +8141,7 @@ function AdminDesk(props) {
         ] }) : null,
         /* @__PURE__ */ jsxs27("label", { className: ui.label, children: [
           "Desk",
-          /* @__PURE__ */ jsx29("select", { className: ui.input, value: desk, onChange: (e) => setDesk(e.target.value), children: DESKS.map((d) => /* @__PURE__ */ jsx29("option", { value: d, children: d || "All desks" }, d)) })
+          /* @__PURE__ */ jsx29("select", { className: ui.input, value: desk, onChange: (e) => setDesk(e.target.value), children: DESKS.map((d2) => /* @__PURE__ */ jsx29("option", { value: d2, children: d2 || "All desks" }, d2)) })
         ] }),
         /* @__PURE__ */ jsxs27("label", { className: ui.label, children: [
           "Outcome",

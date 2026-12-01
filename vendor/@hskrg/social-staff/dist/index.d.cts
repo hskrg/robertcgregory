@@ -305,6 +305,10 @@ type StaffCadenceRow = {
     pastDrafts?: number;
     /** PLAT-631: drafts on this channel with no date (Fill gives them open days first). */
     undatedDrafts?: number;
+    /** PLAT-652: open slots Fill skipped and is waiting on (backed off until the reason changes). */
+    fillSkipped?: number;
+    /** PLAT-652: why, in one line (shown once under the panel, not logged every tick). */
+    fillSkipNote?: string;
 };
 /** This month's target versus booked for one channel and format (PLAT-422). */
 type StaffCadenceMonthRow = {
@@ -951,6 +955,7 @@ declare function cadenceRowStatus(r: {
     notConnected?: boolean;
     pastDrafts?: number;
     undatedDrafts?: number;
+    fillSkipped?: number;
 }): string;
 
 /** Short platform label for compact rows and calendar chips. */
@@ -1434,6 +1439,10 @@ type AdminConnectionRow = {
     lastErrorAt: string | null;
     lastErrorHttp: number | null;
     eventId?: string;
+    /** PLAT-653: from @hskrg/social socialAccountUsability on the server (same rule as the desks). */
+    usable?: boolean;
+    state?: string;
+    statusText?: string;
 };
 type AdminConnectionEvent = {
     id: string;
@@ -1468,7 +1477,10 @@ type AdminConnectionsPayload = {
     }>;
 };
 /** Status cell text (pure, exported for tests). */
-declare function connectionStatusText(r: Pick<AdminConnectionRow, 'status' | 'health' | 'eventId'>): string;
+declare function connectionStatusText(r: Pick<AdminConnectionRow, 'status' | 'health' | 'eventId'> & {
+    statusText?: string;
+    usable?: boolean;
+}): string;
 /** Expiry cell text (pure). */
 declare function connectionExpiryText(r: Pick<AdminConnectionRow, 'expiresAt' | 'expiryNote'>): string;
 declare function AdminConnections({ data }: {
@@ -1654,8 +1666,11 @@ declare function PreflightReviewPanel(props: {
  * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
  * and what it takes to pass.
  */
-/** What was produced. P1 covers social (post-text, image, video); blog and email come in P2/P3. */
-type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
+/**
+ * What was produced. P1 covers social (post-text, image, video), P2 blog, P3 writing (email for
+ * outbound, newsletter for drips and broadcasts, page for page copy) and the brand kit.
+ */
+type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email' | 'newsletter' | 'page' | 'brand-kit';
 /**
  * Why an item cannot pass on its own (Rob, 11/30). Every failing check and every ladder step that
  * did not fix it names one of these.
@@ -1663,10 +1678,11 @@ type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
 type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
 /**
  * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
- * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish).
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish,
+ * email headers and footer, brand kit fields).
  */
 type PreflightDirective = {
-    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish';
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish' | 'email' | 'kit';
     set: Record<string, string | number | boolean>;
 };
 /** What the item is and where it goes. */
@@ -1708,6 +1724,18 @@ type PreflightAttempt = {
     /** The raw error when regenerate threw (secrets stripped). */
     error?: string;
 };
+/**
+ * PLAT-650: a ladder step the engine skipped because the desk has no generator option for it (a
+ * desk with no hooks still runs the code-only steps: truncate, convert format, re-slot, strip). A
+ * skipped step is not a retry; it is recorded here as a missing generator option.
+ */
+type PreflightSkippedStep = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+    reason: string;
+    blocker: PreflightBlocker;
+};
 /** Rob's three parts, per failing check. */
 type PreflightReviewItem = {
     checkId: string;
@@ -1727,6 +1755,8 @@ type PreflightReviewItem = {
             stillFailed: string;
             blocker: PreflightBlocker;
         }>;
+        /** PLAT-650: steps skipped for a missing generator option (not counted as retries). */
+        skipped?: PreflightSkippedStep[];
     };
     /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
     whatItTakes: {
@@ -1758,6 +1788,8 @@ type PreflightRecord = {
     at: string;
     /** An owner passed it from review with a written reason (audited). */
     override?: PreflightOverride;
+    /** PLAT-650: ladder steps skipped for a missing generator option. */
+    skipped?: PreflightSkippedStep[];
 };
 
 /** PLAT-618: the post's stored preflight record (ai.preflight), or null. */

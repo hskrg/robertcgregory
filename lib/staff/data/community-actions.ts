@@ -42,7 +42,7 @@ async function log(q: Query, actor: string, objectId: string, request: string, s
     desk: 'referrals',
     action: 'note',
     outcome: 'info',
-    brand: 'Rob Referrals',
+    brand: 'RCG',
     workspaceId: 'rob-referrals',
     objectId,
     actor,

@@ -120,7 +120,7 @@ import {
   weeklyCapBlock,
   withReferralDisclosure,
   writeContact
-} from "./chunk-5QKYBZDE.js";
+} from "./chunk-5H3XLQHS.js";
 
 // src/rob-schedule.ts
 var ET = "America/New_York";
@@ -166,7 +166,7 @@ function checkRobSchedule(opts) {
     return { ok: false, error: "Pick a time in the future (Eastern time)." };
   }
   if (opts.format !== "image" && referralVideoQuietHours(new Date(scheduledAt))) {
-    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Pick another time." };
+    return { ok: false, error: "RCG video does not run from 11 PM to 3 AM Eastern. Pick another time." };
   }
   return { ok: true, scheduledAt };
 }
@@ -256,7 +256,7 @@ function robPublishNowCheck(opts) {
   if (!opts.reason.trim()) return { ok: false, error: "Add a reason for publishing now." };
   if (!p.approvedBy) return { ok: false, error: "Approve this post first (with a review note), then publish it." };
   if (p.format !== "image" && referralVideoQuietHours(now)) {
-    return { ok: false, error: "Video for Rob Referrals does not run from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+    return { ok: false, error: "RCG video does not run from 11 PM to 3 AM Eastern. Try again after 3 AM." };
   }
   const note = (opts.overrideNote || "").trim();
   if (opts.overrideNote !== void 0 && note.length < ROB_OVERRIDE_NOTE_MIN) {
@@ -676,7 +676,7 @@ function toDiscoveryRows(prospects) {
 import { deskStep } from "@hskrg/social";
 function robReferralsDeskInput(step, post, opts) {
   return deskStep("referrals", step, {
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     objectId: post.id,
     channel: post.network,
@@ -701,7 +701,7 @@ function robFillObjectId(network) {
   return `rob-fill:${network || "all"}`;
 }
 function robFillDeskInputs(opts) {
-  const base = { brand: "Rob Referrals", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
+  const base = { brand: "RCG", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
   const out = opts.skipped.map(
     (s) => deskStep("fill", "skipped", {
       ...base,
@@ -746,7 +746,7 @@ function robFillDeskInputs(opts) {
 }
 function robFillBlockedInput(opts) {
   return deskStep("fill", "skipped", {
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     actor: opts.actor,
     objectId: robFillObjectId(""),
@@ -763,7 +763,7 @@ function robPoolContactsDeskInput(opts) {
     desk: "referrals",
     action: "note",
     outcome: "info",
-    brand: "Rob Referrals",
+    brand: "RCG",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     objectId: `rob-pool:${opts.kind}`,
     actor: opts.actor,
