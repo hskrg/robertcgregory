@@ -5,10 +5,10 @@
  * Publishing stays with the platform cron; nothing here sends a post anywhere.
  */
 import { randomUUID } from 'node:crypto'
-import { ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
+import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFillWindowRows, robFormatsFor, type RobSocialPostRow } from '@hskrg/rcg'
 import { storedLiveLink } from '@hskrg/social'
 import { rcgPreflight } from './preflight'
-import type { StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
+import type { StaffCadenceSnapshot, StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
 import { iso, RCG_WORKSPACE, str, type Query, type Row } from './query'
 
 const VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)/i
@@ -211,11 +211,22 @@ export async function recordPostEvent(q: Query, postId: string, action: string, 
 }
 
 /** The shared Social desk's load(): posts, channels and the desk notice. */
-export async function loadSocial(q: Query): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string }> {
+/** Channels RCG Fill plans (TikTok rides Buffer and fills on hskrg.com until R6). */
+export const RCG_FILL_NETWORKS = ['linkedin', 'facebook', 'instagram', 'youtube'] as const
+
+export async function loadSocial(
+  q: Query,
+): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string; cadence: StaffCadenceSnapshot }> {
   const [posts, connected] = await Promise.all([listRobPosts(q), connectedNetworks(q)])
   return {
     workspaceId: WS,
     channels: staffChannels(connected),
+    // PLAT-631: the slot panel other desks show (open days in Fill's window per channel and lane).
+    cadence: robFillWindowRows({
+      networks: RCG_FILL_NETWORKS.filter((n) => connected.has(n)),
+      posts,
+      weeks: ROB_FILL_DEFAULT_WEEKS,
+    }),
     // PLAT-618: held native posts carry their preflight record (computed, not stored) so the desk
     // shows Needs review with how to pass before anyone presses Approve.
     posts: await Promise.all(

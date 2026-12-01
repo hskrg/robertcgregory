@@ -1603,6 +1603,83 @@ function robFill(opts) {
   });
   return { drafts, skipped };
 }
+var ROB_FILL_MEDIA_TRIES = 3;
+var ROB_VIDEO_FILE = /\.(mp4|mov|webm|m4v)(\?|$)/i;
+var LANE_LABEL = { image: "image", short: "Short", long: "long video" };
+function robFillMediaProblem(draft, media) {
+  const urls = (media?.mediaUrls || []).map((u) => String(u || "").trim()).filter(Boolean);
+  if (draft.format === "image") {
+    return urls.some((u) => !ROB_VIDEO_FILE.test(u)) ? null : `Missing image (${mediaSpec(draft.network, draft.format)})`;
+  }
+  if (!urls.some((u) => ROB_VIDEO_FILE.test(u))) return `Missing video (${mediaSpec(draft.network, draft.format)})`;
+  const voice = String(media?.voiceId || "").trim();
+  if (voice !== ROB_REFERRALS_VOICE_ID) {
+    return `Voice fail: ${voice || "missing"}. Need ${ROB_REFERRALS_VOICE_ID} (${ROB_REFERRALS_VOICE_NAME})`;
+  }
+  return null;
+}
+async function completeRobFillMedia(drafts, maker, opts) {
+  const tries = Math.max(1, Math.min(ROB_FILL_MEDIA_TRIES, Math.floor(opts?.tries ?? ROB_FILL_MEDIA_TRIES)));
+  const ready = [];
+  const flagged = [];
+  for (const draft of drafts) {
+    const slot = { network: draft.network, format: draft.format, scheduledAt: draft.scheduledAt, date: draft.date };
+    const lane = `${draft.date} ${draft.network} ${LANE_LABEL[draft.format] || draft.format}`;
+    if (!maker) {
+      const missing = robFillMediaProblem(draft, null) || "Missing media";
+      flagged.push({
+        slot,
+        reason: `${lane}: ${missing}. RCG Fill cannot make ${draft.format === "image" ? "images" : `video in ${ROB_REFERRALS_VOICE_NAME}'s voice`} yet, so no draft was written.`
+      });
+      continue;
+    }
+    const log = [];
+    let done = null;
+    let problem = "";
+    for (let attempt = 1; attempt <= tries; attempt++) {
+      try {
+        const media = await maker(draft, attempt, problem);
+        problem = robFillMediaProblem(draft, media) || "";
+        if (!problem) {
+          done = media;
+          break;
+        }
+      } catch (err) {
+        problem = err instanceof Error ? err.message.slice(0, 200) : "Media maker failed";
+      }
+      log.push(`try ${attempt}: ${problem}`);
+    }
+    if (done) ready.push({ ...draft, media: done });
+    else flagged.push({ slot, reason: `${lane}: ${problem} after ${tries} tries (${log.join("; ")}). No draft was written.` });
+  }
+  return { ready, flagged };
+}
+var LANE_KIND = { image: "feed", short: "short", long: "video" };
+function robFillWindowRows(opts) {
+  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(ROB_FILL_MAX_WEEKS, Math.floor(opts.weeks ?? ROB_FILL_DEFAULT_WEEKS)));
+  const open = planRobFillSlots({ networks: opts.networks, posts: opts.posts, weeks, now });
+  const monday0 = etParts(new Date(etWeekRange(now.toISOString()).start)).date;
+  const rows = /* @__PURE__ */ new Map();
+  for (const lane of ROB_FILL_LANES) {
+    if (!opts.networks.includes(lane.network)) continue;
+    if (robFormatProblem(lane.network, lane.format)) continue;
+    const kind = LANE_KIND[lane.format] || "feed";
+    const key = `${lane.network}|${kind}`;
+    const row = rows.get(key) ?? { channel: lane.network, kind, required: 0, filled: 0, open: 0 };
+    for (let w = 0; w < weeks; w++) {
+      for (const weekday of lane.weekdays) {
+        const date = ymdAdd(monday0, w * 7 + weekday - 1);
+        if (!checkRobSchedule({ date, time: lane.time, format: lane.format, now }).ok) continue;
+        row.required += 1;
+      }
+    }
+    row.open = open.filter((s) => s.network === lane.network && LANE_KIND[s.format] === kind).length;
+    row.filled = Math.max(0, row.required - row.open);
+    rows.set(key, row);
+  }
+  return { windowWeeks: weeks, rows: [...rows.values()] };
+}
 
 // src/rob-native-publish.ts
 import {
@@ -1733,6 +1810,7 @@ export {
   ROB_FILL_DEFAULT_WEEKS,
   ROB_FILL_LANES,
   ROB_FILL_MAX_WEEKS,
+  ROB_FILL_MEDIA_TRIES,
   ROB_KIT_FILE,
   ROB_MEDIA_MAX_COVER_BYTES,
   ROB_MEDIA_MAX_IMAGE_BYTES,
@@ -1792,6 +1870,7 @@ export {
   coldEmailDecision,
   companyPostProblems,
   companyPostSchedule,
+  completeRobFillMedia,
   countsAsPublished,
   courtListenerRecap,
   csvCell,
@@ -1871,7 +1950,9 @@ export {
   robFillBlockedInput,
   robFillCaption,
   robFillDeskInputs,
+  robFillMediaProblem,
   robFillObjectId,
+  robFillWindowRows,
   robFormatProblem,
   robFormatsFor,
   robImageSpec,

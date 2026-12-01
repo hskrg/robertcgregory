@@ -19,6 +19,7 @@ import {
   ROB_REFERRALS_VOICE_NAME,
   ROB_UGC_KIT_MARKDOWN,
   checkRobSchedule,
+  completeRobFillMedia,
   isRobNativeNetwork,
   isRobReferralChannel,
   isRobUgcAsset,
@@ -307,7 +308,13 @@ export async function fillDrafts(
   q: Query,
   actor: string,
   opts: { mode?: string; ugcPercent?: number; weeks?: number; channel?: string },
-): Promise<{ drafted: number; skipped: number; skippedSlots: { network: string; format: string; scheduledAt: string; reason: string }[]; warning?: string }> {
+): Promise<{
+  drafted: number
+  skipped: number
+  flagged: string[]
+  skippedSlots: { network: string; format: string; scheduledAt: string; reason: string }[]
+  warning?: string
+}> {
   const raw = String(opts.mode || 'mix').toLowerCase()
   const mode = (raw === 'referral' || raw === 'ugc' || raw === 'mix' ? raw : null) as RobFillMode | null
   if (!mode) fail('Pick a content source: Referrals, UGC, or Mix.')
@@ -326,7 +333,7 @@ export async function fillDrafts(
     fail(reason)
   }
   const posts = await listRobPosts(q)
-  const { drafts, skipped } = robFill({
+  const planned = robFill({
     mode: mode!,
     ugcPercent,
     weeks,
@@ -335,6 +342,12 @@ export async function fillDrafts(
     kits: bundledKits(),
     companyPosts: parseCompanyPosts(COMPANY_POSTS_MARKDOWN),
   })
+  // PLAT-631: no draft without its media. Each slot gets up to 3 media tries; one still missing
+  // its image, video or Rob's voice is flagged by name (desk log + the Fill message), not written.
+  // RCG has no media maker yet, so every slot is flagged until one is wired.
+  const media = await completeRobFillMedia(planned.drafts, null)
+  const drafts = media.ready
+  const skipped = [...planned.skipped, ...media.flagged]
   let written = 0
   for (const d of drafts) {
     const row = await insertRobDraft(q, actor, {
@@ -342,8 +355,8 @@ export async function fillDrafts(
       format: d.format,
       caption: d.caption,
       linkUrl: d.linkUrl,
-      mediaUrls: [],
-      coverUrl: '',
+      mediaUrls: d.media.mediaUrls,
+      coverUrl: d.media.coverUrl || '',
       scheduledAt: d.scheduledAt,
       imageCredit: '',
       contentSource: d.source,
@@ -357,6 +370,7 @@ export async function fillDrafts(
   return {
     drafted: written,
     skipped: skipped.length,
+    flagged: media.flagged.map((f) => f.reason),
     skippedSlots: skipped.map((s) => ({ network: s.slot.network, format: s.slot.format, scheduledAt: s.slot.scheduledAt, reason: s.reason })),
     ...(warnings.length ? { warning: warnings.join('\n') } : {}),
   }

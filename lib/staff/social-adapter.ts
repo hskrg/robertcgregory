@@ -10,6 +10,28 @@ type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
 export const RCG_QUEUE_APPROVE_NOTE = 'Approved in RCG Staff'
 
+/**
+ * The Fill result line (PLAT-631): complete drafts written, then every flagged slot by name (no
+ * draft was written for it) so nothing incomplete is silent.
+ */
+export function rcgFillNote(r: { drafted: number; skipped: number; flagged?: string[]; warning?: string }): string {
+  const flagged = r.flagged ?? []
+  const other = Math.max(0, r.skipped - flagged.length)
+  const lines = [
+    r.drafted
+      ? `Fill wrote ${r.drafted} complete draft${r.drafted === 1 ? '' : 's'}. Check each one, then Approve.`
+      : 'Fill wrote no drafts.',
+  ]
+  if (flagged.length) {
+    lines.push(`Flagged ${flagged.length} slot${flagged.length === 1 ? '' : 's'} (no draft written):`)
+    lines.push(...flagged.slice(0, 6).map((f) => `- ${f}`))
+    if (flagged.length > 6) lines.push(`- and ${flagged.length - 6} more on the desk log.`)
+  }
+  if (other) lines.push(`Skipped ${other} other slot${other === 1 ? '' : 's'} (reasons on the desk log).`)
+  if (r.warning) lines.push(r.warning)
+  return lines.join('\n')
+}
+
 export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): SocialStaffApi {
   const call = async <T>(path: string, body?: Record<string, unknown>): Promise<T> => {
     const res = await fetcher(path, {
@@ -44,18 +66,13 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     // RCG Fill writes held drafts for every lane (image and video) on the connected channels.
     // Sprint this month fills 4 weeks in one call. TikTok fills on hskrg.com until R6.
     fillCalendar: async (input) => {
-      const r = await post<{ drafted: number; skipped: number; warning?: string }>({
+      const r = await post<{ drafted: number; skipped: number; flagged?: string[]; warning?: string }>({
         action: 'fill',
         mode: 'mix',
         weeks: input?.sprint ? 4 : 2,
         ...(input?.channel ? { channel: input.channel } : {}),
       })
-      return {
-        drafted: r.drafted,
-        skipped: r.skipped,
-        note: `Fill wrote ${r.drafted} held draft${r.drafted === 1 ? '' : 's'}${r.skipped ? `, skipped ${r.skipped} slot${r.skipped === 1 ? '' : 's'}` : ''}. Check each one, then Approve.${r.warning ? ` ${r.warning}` : ''}`,
-        done: true,
-      }
+      return { drafted: r.drafted, skipped: r.skipped, note: rcgFillNote(r), done: true }
     },
     accounts: () => call('/api/staff/social?view=accounts'),
     // PLAT-612: status only for RCG's own Buffer login. No saveBufferConnection: the key never passes here.

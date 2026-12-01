@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/rcg",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "RCG desk logic (programs, copy and send rules, pool, email checks, importers, outbound decisions, desk log events). Framework-neutral; DB code takes an injected query function. Node-only helpers in ./server.",
   "license": "UNLICENSED",
   "type": "module",
