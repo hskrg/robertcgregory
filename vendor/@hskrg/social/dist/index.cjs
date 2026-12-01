@@ -3873,6 +3873,46 @@ var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
   "crawl_blocked"
 ];
 var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
+var SOCIAL_DAY_SLOT_STATUSES = ["scheduled", "publishing", "published"];
+function socialSlotDayKey(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+  } catch (e) {
+    return new Date(t).toISOString().slice(0, 10);
+  }
+}
+function networkOf(value) {
+  const n = value.trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  return n;
+}
+function socialSlotNetworks(channel2) {
+  return String(channel2 || "").split("+").map(networkOf).filter(Boolean);
+}
+function socialSlotChannelsOverlap(a, b) {
+  const left = socialSlotNetworks(a);
+  if (!left.length) return false;
+  const right = new Set(socialSlotNetworks(b));
+  return left.some((n) => right.has(n));
+}
+function socialChannelDayClash(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const day = socialSlotDayKey(candidate.scheduledAt, tz);
+  if (!day) return null;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  for (const row2 of rows2) {
+    if (candidate.id && row2.id === candidate.id) continue;
+    if (!holds.has(String(row2.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row2.channel, candidate.channel)) continue;
+    if (socialSlotDayKey(row2.scheduledAt, tz) === day) return row2;
+  }
+  return null;
+}
 var ENTERPRISE_ROLES = Object.freeze({
   CUSTOMER: "customer",
   STAFF: "staff",
@@ -4060,10 +4100,9 @@ function mediaKey(value) {
 function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new Date()).toISOString()) {
   const others = queue.filter((row2) => row2.id !== candidate.id && row2.status !== "cancelled" && row2.status !== "removed");
   const week = grokIsoWeek(candidate.scheduledAt);
-  const day = grokDayKey(candidate.scheduledAt);
   const sameChannel = others.filter((row2) => row2.channel === candidate.channel && occupies(row2));
   const weekRows = sameChannel.filter((row2) => grokIsoWeek(row2.scheduledAt) === week);
-  const dayTaken = sameChannel.some((row2) => grokDayKey(row2.scheduledAt) === day);
+  const dayTaken = Boolean(socialChannelDayClash(others, candidate));
   let cap = GROK_WEEKLY_CAP[candidate.channel];
   if (candidate.channel === "youtube") {
     const shorts = weekRows.filter(isShort).length + (isShort(candidate) ? 1 : 0);
@@ -7061,7 +7100,7 @@ function socialRowPublishVerdict(input) {
   };
 }
 var LIVE_LINK_GRACE_MINUTES = 30;
-function networkOf(channel) {
+function networkOf2(channel) {
   const c = String(channel || "").trim().toLowerCase();
   if (c === "meta" || c === "facebook_page") return "facebook";
   if (c === "gbp" || c === "google") return "google_business";
@@ -7072,7 +7111,7 @@ function platformPostUrl(channel, externalId) {
   if (!id) return "";
   if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
   if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
-  switch (networkOf(channel)) {
+  switch (networkOf2(channel)) {
     case "facebook":
       return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
     case "linkedin":
@@ -7153,7 +7192,7 @@ function republishDuplicateGuard(input) {
   const unknown = [];
   const send = [];
   for (const raw of input.networks) {
-    const network = networkOf(raw);
+    const network = networkOf2(raw);
     const keys = [.../* @__PURE__ */ new Set([raw, network, network === "facebook" ? "meta" : network])];
     const storedId = pick(input.externalPostIds, keys);
     const externalId = /^manual/i.test(storedId) ? "" : storedId;
@@ -10719,7 +10758,6 @@ var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
 // src/preflight/checks.ts
 var ALL2 = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var OCCUPYING = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
 var pass = (reason = "OK") => ({ pass: true, reason });
 var skip = (reason) => ({ pass: true, skipped: true, reason });
 function channelOf(post) {
@@ -10899,7 +10937,7 @@ var onePerDayCheck = {
     const ch = channelOf(input.post);
     const fmt = String(input.post.format || "");
     const clash = (input.siblings || []).filter(
-      (s) => s.id !== input.post.id && OCCUPYING.has(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt && dayIn(s.scheduledAt, tz) === day
+      (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch, scheduledAt: at }, { timeZone: tz }))
     );
     if (!clash.length) return pass();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };

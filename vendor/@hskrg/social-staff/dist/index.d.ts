@@ -742,12 +742,33 @@ declare function listCadenceSlots(count?: number, now?: Date, format?: string | 
 type CadenceOccupyOpts = {
     excludeId?: string;
     channel?: string;
-    /** When set, only posts with this normalized format occupy the day. */
+    /** Picks the cadence days and time. It does not change occupancy: any format holds the day. */
     format?: string | null;
 };
+/**
+ * Cadence days (YYYY-MM-DD, New York) this channel already has a post on: PLAT-642 shared rule
+ * (@hskrg/contracts socialChannelDaysTaken, the same one Approve uses), any format, plus drafts.
+ */
 declare function occupiedCadenceDayKeys(posts: StaffPost[], opts?: CadenceOccupyOpts): Set<string>;
-/** Open cadence slots for this channel+format; keepLocal stays listed even if otherwise taken. */
+/**
+ * PLAT-642: would Approve refuse this slot ("That channel already has a post that day.")? The same
+ * function reviewGrokApproval calls, so the picker cannot drift from Approve.
+ */
+declare function approveRefusesSlot(posts: StaffPost[], localValue: string, opts?: CadenceOccupyOpts): boolean;
+/**
+ * Open cadence slots for this channel. A day is open when Approve would accept it and no draft on
+ * the channel holds it; keepLocal (the post's current day) may override a draft, never Approve.
+ */
 declare function openCadenceSlots(posts: StaffPost[], opts?: CadenceOccupyOpts & {
+    count?: number;
+    now?: Date;
+    keepLocal?: string;
+}): CadenceSlot[];
+/**
+ * PLAT-642 health check: slots the picker offers that Approve would refuse. Always empty unless
+ * the picker and Approve drift apart again; tests and the desk assert it.
+ */
+declare function pickerApproveDrift(posts: StaffPost[], opts?: CadenceOccupyOpts & {
     count?: number;
     now?: Date;
     keepLocal?: string;
@@ -1221,7 +1242,11 @@ declare function ScheduledPostRow({ post, channelLabel, onOpen, }: {
     onOpen: () => void;
 }): react_jsx_runtime.JSX.Element;
 
-/** Select open cadence slots for this channel+format. Other platforms may share the day. */
+/**
+ * Select open cadence slots. PLAT-642: a day is open only when Approve accepts it (one post per
+ * channel per day, any format, New York day: the shared @hskrg/contracts rule). Other platforms may
+ * share the day. The cadence days and time still come from the format.
+ */
 declare function CadenceSlotPicker({ value, onChange, posts, channel, excludeId, byHand, format, }: {
     value: string;
     onChange: (localValue: string) => void;
@@ -1719,10 +1744,18 @@ type PreflightRecord = {
 declare function preflightRecordOf(post: Pick<StaffPost, 'ai'>): PreflightRecord | null;
 /** A draft or failed post whose preflight ended needs_review with no owner override yet. */
 declare function needsPreflightReview(post: Pick<StaffPost, 'ai' | 'status'>): boolean;
+/**
+ * PLAT-642: the Run preflight action on a card outside Needs review. A Failed post always gets it
+ * ("Run preflight again" when it has a record, which may be stale after an edit), and an approved
+ * (scheduled) post gets it when it has no record (approved before PLAT-618), since Republish now
+ * and the publisher refuse a post without a passing record. Drafts need none: Approve runs it.
+ * Needs review cards already have Run preflight again in their panel. Null = no button.
+ */
+declare function runPreflightLabel(post: Pick<StaffPost, 'ai' | 'status'>): 'Run preflight' | 'Run preflight again' | null;
 declare function blockerLabel(b: string): string;
 /** "video: supersample=8" style text for one attempt's directives. */
 declare function directivesText(directives: PreflightRecord['attempts'][number]['directives']): string;
 /** The written reason an override needs (same floor as @hskrg/preflight). */
 declare const OVERRIDE_REASON_MIN = 10;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

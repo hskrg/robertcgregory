@@ -1234,19 +1234,6 @@ declare function renderPreflightMarkdown(record: PreflightRecord, item: {
     desk?: string;
 }): string;
 
-/**
- * PLAT-618: the social preflight checks. Every check that already existed on the desks (PLAT-545
- * shake, PLAT-597 render version, PLAT-548 caption, PLAT-556 framed stills, PLAT-476 channel
- * aspect, PLAT-563 YouTube title and channel policy, PLAT-609 public path and Pavilion GBP off,
- * PLAT-597b shared video, YouTube thumbnail cap, one post per channel per day, UTM links, the
- * Pavilion marketing ban) is wrapped here as a registry entry with a version, a pass test, a
- * plain-language "how to pass" and a 3-step remediation ladder of generator directives.
- *
- * Checks are pure: anything that needs the network or ffmpeg (shake, PNG markers, image sizes,
- * thumbnail bytes) is measured first into `facts` (see facts.ts). A fact that could not be
- * measured skips that check rather than failing it, exactly as the desks did before.
- */
-
 /** The post as the desk stores it (createSocialStore toPost shape; extra fields are ignored). */
 type SocialPreflightPost = {
     id: string;
