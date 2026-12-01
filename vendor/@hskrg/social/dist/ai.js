@@ -29,7 +29,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-YG664S26.js";
+} from "./chunk-KHX4BCIX.js";
 import {
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
@@ -131,7 +131,7 @@ import {
   validateBlogPostDraft,
   validateSocialPostDraft,
   withPngText
-} from "./chunk-KXLKL3OT.js";
+} from "./chunk-SIIKNLRY.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
