@@ -13,7 +13,6 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  trailingSlash: false,
   /**
    * PLAT-667: Next's built-in "strip the trailing slash" redirect runs before ours, so /roles/ would
    * go /roles/ -> /roles -> /find-projects (a chain). We skip it and do the same strip ourselves as
