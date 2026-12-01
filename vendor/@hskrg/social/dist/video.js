@@ -13,8 +13,8 @@ import {
 } from "./chunk-4GV2CHHK.js";
 import {
   expandLongFormVoiceover
-} from "./chunk-DO56DCNB.js";
-import "./chunk-EH4KMHUS.js";
+} from "./chunk-7TNPRIAW.js";
+import "./chunk-UN5KCNYE.js";
 import {
   APPROVED_VIDEO_PREFIX,
   SOCIAL_VIDEO_RENDER_VERSION,
