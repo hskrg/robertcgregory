@@ -8,7 +8,7 @@
  */
 import {
   ROB_REFERRALS_DISCLOSURE,
-  ROB_REFERRALS_UGC_DISCLOSURE,
+  ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
   referralLink,
   type RobReferralAssetId,
 } from '@hskrg/rcg'
@@ -18,7 +18,10 @@ export type GoLink = {
   asset: RobReferralAssetId
   /** Button text next to the link. */
   label: string
-  /** The disclosure shown next to every CTA for this link. */
+  /**
+   * The one-line disclosure shown right under every CTA for this link. PLAT-647: UGC rows use the
+   * kit's short line; the full wording stays on /about#disclosure and the footer summary.
+   */
   disclosure: string
 }
 
@@ -31,12 +34,12 @@ export const GO_LINKS = {
   sideshift: {
     asset: 'sideshift-creator',
     label: 'Join SideShift',
-    disclosure: ROB_REFERRALS_UGC_DISCLOSURE,
+    disclosure: ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
   },
   launchpoint: {
     asset: 'launchpoint-creator-ios',
     label: 'Get Launchpoint (iOS)',
-    disclosure: ROB_REFERRALS_UGC_DISCLOSURE,
+    disclosure: ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
   },
 } as const satisfies Record<string, GoLink>
 

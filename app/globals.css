@@ -419,7 +419,7 @@ main {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: #7a5a33;
 }
 
 .platform-fit,
@@ -446,45 +446,6 @@ main {
   color: var(--muted);
 }
 
-.platform-table-wrap {
-  display: none;
-}
-
-.platform-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 1rem;
-}
-
-.platform-table th,
-.platform-table td {
-  padding: 0.75rem 0.8rem;
-  border-bottom: 1px solid rgba(26, 39, 68, 0.15);
-  text-align: left;
-  vertical-align: top;
-}
-
-.platform-table thead th {
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.platform-table .cta {
-  margin-top: 0;
-}
-
-@media (min-width: 52rem) {
-  .platform-cards {
-    display: none;
-  }
-
-  .platform-table-wrap {
-    display: block;
-  }
-}
-
 .checklist {
   margin: 0;
   padding-left: 1.4rem;
@@ -507,10 +468,6 @@ main {
   margin: 0 0 0.5rem;
 }
 
-.table-fit {
-  display: block;
-  margin-top: 0.35rem;
-}
 
 /* PLAT-576: /roles */
 .role-filters {
@@ -586,4 +543,95 @@ main {
 .roles-disclosure {
   max-width: 40rem;
   font-size: 0.95rem;
+}
+
+/* PLAT-647: homepage hero, CTA hierarchy, platform rows, checklist lead-ins. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.site-header h1.brand-name {
+  line-height: 1.2;
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--navy);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.button-secondary:hover {
+  background: rgba(26, 39, 68, 0.08);
+  color: var(--navy);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.platform-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.platform-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.platform-fit {
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(26, 39, 68, 0.18);
+}
+
+.fit-label {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid #8a6a43;
+  border-radius: 999px;
+  background: rgba(184, 149, 106, 0.16);
+  color: #5c4326;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (min-width: 52rem) {
+  .platform-card {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) minmax(12rem, 15rem);
+    align-items: start;
+    gap: 0.5rem 1.75rem;
+  }
+
+  .platform-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .platform-action .cta {
+    margin-top: 0;
+  }
+}
+
+.checklist-lead {
+  color: var(--navy);
+}
+
+.next-step {
+  margin: 0.5rem 0 0;
 }

@@ -3,6 +3,7 @@ import { AI_SCREENING_CHECKLIST, PROJECT_EXPECTATIONS } from "@/lib/site/copy";
 import { HUB_PAGES } from "@/lib/site/pages";
 import { activePlatforms } from "@/lib/site/platforms";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
+import { Checklist } from "../checklist";
 import { PlatformList } from "../platform-list";
 import { PostLinks } from "../post-links";
 import { SiteFooter } from "../site-footer";
@@ -42,17 +43,15 @@ export function AiJobsView({ posts }: Props) {
 
         <section className="hub-section">
           <h2>How to prepare for an AI-led screening</h2>
-          <ol className="checklist">
-            {AI_SCREENING_CHECKLIST.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
+          <Checklist items={AI_SCREENING_CHECKLIST} />
+          <p className="next-step">
+            <Link className="button button-secondary" href="/stack?category=ai-jobs">
+              Compare the AI training platforms
+            </Link>
+          </p>
         </section>
 
         <PostLinks posts={posts} heading="Guides on AI training work" />
-        <p>
-          <Link href="/stack?category=ai-jobs">Compare the AI training platforms</Link>
-        </p>
       </main>
       <SiteFooter />
     </div>

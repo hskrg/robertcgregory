@@ -3,6 +3,7 @@ import { PROJECT_EXPECTATIONS, UGC_PORTFOLIO_CHECKLIST } from "@/lib/site/copy";
 import { HUB_PAGES } from "@/lib/site/pages";
 import { activePlatforms } from "@/lib/site/platforms";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
+import { Checklist } from "../checklist";
 import { PlatformList } from "../platform-list";
 import { PostLinks } from "../post-links";
 import { SiteFooter } from "../site-footer";
@@ -43,17 +44,15 @@ export function UgcView({ posts }: Props) {
 
         <section className="hub-section">
           <h2>Portfolio and brief checklist</h2>
-          <ol className="checklist">
-            {UGC_PORTFOLIO_CHECKLIST.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
+          <Checklist items={UGC_PORTFOLIO_CHECKLIST} />
+          <p className="next-step">
+            <Link className="button button-secondary" href="/stack?category=ugc">
+              Compare the UGC creator apps
+            </Link>
+          </p>
         </section>
 
         <PostLinks posts={posts} heading="Guides on UGC creator work" />
-        <p>
-          <Link href="/stack?category=ugc">Compare the UGC creator apps</Link>
-        </p>
       </main>
       <SiteFooter />
     </div>

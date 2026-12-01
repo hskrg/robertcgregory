@@ -16,26 +16,29 @@ export const HOME_POSITIONING =
 export const PROJECT_EXPECTATIONS =
   'These are project roles, not long-term jobs. A project can run for weeks or months, hours vary, and work starts and stops. Plan for that.'
 
+/** A checklist step: a short bold takeaway, then the detail (PLAT-647: scannable lead-ins). */
+export type ChecklistItem = { lead: string; detail: string }
+
 /** /ai-jobs checklist (needs Rob). */
-export const AI_SCREENING_CHECKLIST: readonly string[] = [
-  'Read the whole listing first: the project, the expected hours, and whether it pays hourly or per task.',
-  'Set up a quiet room, good light, a working camera and a microphone before any AI or video interview.',
-  'Expect a skills check in your field. Review the basics you would explain to a new colleague.',
-  'Answer in your own words. Short, specific examples from real work beat long general answers.',
-  'Use your real name and documents. Many platforms verify identity before work starts.',
-  'Never pay to apply. If anyone asks for a fee or for you to buy equipment, stop.',
-  'Once you are in, follow the project guidelines exactly and keep your own log of tasks and hours.',
+export const AI_SCREENING_CHECKLIST: readonly ChecklistItem[] = [
+  { lead: 'Read the whole listing first', detail: 'the project, the expected hours, and whether it pays hourly or per task.' },
+  { lead: 'Set up your space', detail: 'a quiet room, good light, a working camera and a microphone before any AI or video interview.' },
+  { lead: 'Expect a skills check', detail: 'it will be in your field. Review the basics you would explain to a new colleague.' },
+  { lead: 'Answer in your own words', detail: 'short, specific examples from real work beat long general answers.' },
+  { lead: 'Use your real name and documents', detail: 'many platforms verify identity before work starts.' },
+  { lead: 'Never pay to apply', detail: 'if anyone asks for a fee or for you to buy equipment, stop.' },
+  { lead: 'Follow the guidelines exactly', detail: 'once you are in, stick to the project guidelines and keep your own log of tasks and hours.' },
 ]
 
 /** /ugc checklist (needs Rob). */
-export const UGC_PORTFOLIO_CHECKLIST: readonly string[] = [
-  'Shoot three to five short sample clips on your phone, using products you already own.',
-  'Show range: a talking-head review, an unboxing, and a screen recording of an app.',
-  'Put the clips behind one simple portfolio link you can paste into any application.',
-  'Read each brief before you apply: flat fee or pay that starts after views, how many videos a month, and who owns the posting account.',
-  'Check for warm-up periods and non-competes in the contract.',
-  'Skip crypto and betting campaigns.',
-  'Read the contract before you sign, and keep a copy.',
+export const UGC_PORTFOLIO_CHECKLIST: readonly ChecklistItem[] = [
+  { lead: 'Shoot three to five sample clips', detail: 'short ones on your phone, using products you already own.' },
+  { lead: 'Show range', detail: 'a talking-head review, an unboxing, and a screen recording of an app.' },
+  { lead: 'Keep one portfolio link', detail: 'put the clips behind one simple link you can paste into any application.' },
+  { lead: 'Read each brief before you apply', detail: 'flat fee or pay that starts after views, how many videos a month, and who owns the posting account.' },
+  { lead: 'Check the contract terms', detail: 'look for warm-up periods and non-competes.' },
+  { lead: 'Skip risky campaigns', detail: 'I pass on crypto and betting campaigns.' },
+  { lead: 'Keep a copy', detail: 'read the contract before you sign, and save a copy for yourself.' },
 ]
 
 /** /about: how platforms get onto this site (needs Rob). */
