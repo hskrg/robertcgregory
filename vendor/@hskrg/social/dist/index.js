@@ -202,6 +202,7 @@ import {
   preflightSocialPost,
   publicPathCheck,
   publishFailureInfo,
+  publishNoDuplicateCheck,
   publishPlatformIdCheck,
   raiseSocialAlert,
   readPreflightRecord,
@@ -213,7 +214,9 @@ import {
   remediateYouTubeThumbnail,
   renderPreflightMarkdown,
   renderVersionCheck,
+  republishDuplicateGuard,
   republishEligibility,
+  republishNoDuplicateRefusal,
   requestJson,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
@@ -270,7 +273,7 @@ import {
   youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-CVRAZMPJ.js";
+} from "./chunk-YK3FGE2L.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -4847,6 +4850,7 @@ export {
   publicViewHasSecret,
   publishCreativeProblems,
   publishFailureInfo,
+  publishNoDuplicateCheck,
   publishPlatformIdCheck,
   publishSocialPost,
   pullBufferLogin,
@@ -4890,7 +4894,9 @@ export {
   renderedByDesk,
   replaceYoutubeDescriptionHook,
   reportSocialStaffAlert,
+  republishDuplicateGuard,
   republishEligibility,
+  republishNoDuplicateRefusal,
   requestJson,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,

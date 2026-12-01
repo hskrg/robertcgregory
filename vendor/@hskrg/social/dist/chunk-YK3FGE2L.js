@@ -1495,6 +1495,55 @@ function planLiveLinkBackfill(rows) {
   }
   return plan;
 }
+var NETWORK_LABEL = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  youtube: "YouTube",
+  tiktok: "TikTok",
+  google_business: "Google Business"
+};
+function networkLabel(network) {
+  return NETWORK_LABEL[network] || (network === "post" ? "the platform" : network);
+}
+function pick(map, keys) {
+  if (!map) return "";
+  for (const k of keys) {
+    const v = map[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "";
+}
+function republishDuplicateGuard(input) {
+  const live = [];
+  const unknown = [];
+  const send = [];
+  for (const raw of input.networks) {
+    const network = networkOf(raw);
+    const keys = [.../* @__PURE__ */ new Set([raw, network, network === "facebook" ? "meta" : network])];
+    const storedId = pick(input.externalPostIds, keys);
+    const externalId = /^manual/i.test(storedId) ? "" : storedId;
+    const link = pick(input.liveLinks, keys);
+    const proof = platformPostProof({ externalId, url: link || (/^https:\/\//i.test(externalId) ? externalId : "") });
+    if (proof.ok) {
+      live.push({ network, externalId: proof.externalId, url: proof.url || platformPostUrl(network, proof.externalId) });
+      continue;
+    }
+    const startedAt = pick(input.inflight, keys);
+    if (startedAt) {
+      unknown.push({ network, startedAt });
+      continue;
+    }
+    send.push(raw);
+  }
+  let reason = "";
+  if (unknown.length) {
+    reason = `Republish refused: ${unknown.map((u) => `a ${networkLabel(u.network)} upload started at ${u.startedAt} and its result was never saved`).join("; ")}, so it may already be live. Sending again could post it twice. Open the channel first; if the post is there, record its link instead of republishing.`;
+  } else if (!send.length && live.length) {
+    reason = `Republish refused: this post is already live on ${live.map((l) => `${networkLabel(l.network)}${l.url ? ` (${l.url})` : ""}`).join(" and ")}. Sending it again would post it twice. Open the live link to check it.`;
+  }
+  return { ok: !reason, live, unknown, send, reason };
+}
 
 // src/buffer/model.ts
 var BUFFER_FREE_CHANNEL_CAP = 3;
@@ -2187,106 +2236,6 @@ function toCatchUpQueuePost(post) {
   };
 }
 
-// src/publish-now.ts
-var PUBLISH_REASON_MIN = 3;
-var PUBLISH_LOG_MAX = 50;
-function etHour(now) {
-  const h = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(now);
-  return Number(h) % 24;
-}
-function socialVideoQuietHours(now = /* @__PURE__ */ new Date()) {
-  const h = etHour(now);
-  return h >= 23 || h < 3;
-}
-function isOverduePost(p, now = /* @__PURE__ */ new Date()) {
-  if (p.status !== "scheduled" || !p.scheduledAt) return false;
-  const t = Date.parse(p.scheduledAt);
-  return Number.isFinite(t) && t <= now.getTime();
-}
-function lateBy(scheduledAt, now = /* @__PURE__ */ new Date()) {
-  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(scheduledAt)) / 6e4));
-  if (mins < 60) return `${mins}m late`;
-  const h = Math.floor(mins / 60);
-  if (h < 48) return `${h}h ${mins % 60}m late`;
-  return `${Math.floor(h / 24)}d late`;
-}
-var NOT_LIVE_STATES = /* @__PURE__ */ new Set(["no_link", "not_found"]);
-function realPlatformId(id) {
-  const v = String(id || "").trim();
-  return Boolean(v) && v !== "manual" && !v.startsWith("manual:");
-}
-function republishEligibility(p, now = /* @__PURE__ */ new Date()) {
-  var _a2;
-  const status = String(p.status || "");
-  if (status === "failed") return { eligible: true, why: "failed", rollbackFirst: false };
-  if (isOverduePost({ status, scheduledAt: (_a2 = p.scheduledAt) != null ? _a2 : null }, now)) return { eligible: true, why: "overdue", rollbackFirst: false };
-  if (status !== "published" && status !== "partial") return { eligible: false };
-  if (NOT_LIVE_STATES.has(String(p.verifyState || ""))) return { eligible: true, why: "not_live", rollbackFirst: true };
-  if (p.verifyState === "verified" || p.verifyState === "mismatch" || p.postedByHand) return { eligible: false };
-  if (p.externalId !== void 0 && !realPlatformId(p.externalId) && !String(p.externalUrl || "").trim()) {
-    return { eligible: true, why: "no_link", rollbackFirst: true };
-  }
-  return { eligible: false };
-}
-function brandPublishNowCheck(input) {
-  var _a2, _b;
-  const now = (_a2 = input.now) != null ? _a2 : /* @__PURE__ */ new Date();
-  if (input.preflight && !input.preflight.ok) {
-    return { ok: false, error: `Preflight: ${input.preflight.reason}` };
-  }
-  const status = String(input.status || "");
-  if (input.byHand) {
-    return { ok: false, byHand: true, error: "This channel posts through Buffer or by hand. Use Mark as posted, or Retry the handoff." };
-  }
-  const elig = republishEligibility(input, now);
-  if (elig.eligible && elig.rollbackFirst) {
-    if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
-      return { ok: false, error: "Approve this post first, then publish it." };
-    }
-    const reason2 = String(input.reason || "").trim().slice(0, 500);
-    if (reason2.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
-    if (input.isVideo && socialVideoQuietHours(now)) {
-      return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
-    }
-    return { ok: true, kind: "republish_now", reason: reason2, why: elig.why, rollbackFirst: true };
-  }
-  const overdue = isOverduePost({ status, scheduledAt: (_b = input.scheduledAt) != null ? _b : null }, now);
-  if (status === "draft") return { ok: false, error: "Approve this post first. Publish now is for a failed post or one whose time has passed without publishing." };
-  if (status === "scheduled" && !overdue) {
-    return { ok: false, error: "This post is scheduled and not due yet. It publishes at its time, or reschedule it." };
-  }
-  if (status !== "failed" && !overdue) {
-    return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
-  }
-  if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
-    return { ok: false, error: "Approve this post first, then publish it." };
-  }
-  const reason = String(input.reason || "").trim().slice(0, 500);
-  if (reason.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
-  if (input.isVideo && socialVideoQuietHours(now)) {
-    return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
-  }
-  return { ok: true, kind: "republish_now", reason };
-}
-function readPublishLog(meta) {
-  const raw = meta && Array.isArray(meta.publishLog) ? meta.publishLog : [];
-  return raw.filter((e) => Boolean(e) && typeof e === "object").map((e) => __spreadValues(__spreadValues(__spreadValues({
-    at: String(e.at || ""),
-    actor: String(e.actor || ""),
-    action: String(e.action || "")
-  }, typeof e.reason === "string" ? { reason: e.reason } : {}), e.result === "ok" || e.result === "failed" || e.result === "refused" ? { result: e.result } : {}), typeof e.detail === "string" ? { detail: e.detail } : {})).filter((e) => e.at && e.action);
-}
-function withPublishLog(meta, entry) {
-  const base = __spreadValues({}, meta || {});
-  const next = __spreadValues(__spreadValues(__spreadValues({
-    at: entry.at || (/* @__PURE__ */ new Date()).toISOString(),
-    actor: String(entry.actor || "").slice(0, 200),
-    action: entry.action
-  }, entry.reason ? { reason: String(entry.reason).slice(0, 500) } : {}), entry.result ? { result: entry.result } : {}), entry.detail ? { detail: String(entry.detail).slice(0, 500) } : {});
-  base.publishLog = [...readPublishLog(base), next].slice(-PUBLISH_LOG_MAX);
-  return base;
-}
-
 // ../preflight/dist/index.js
 var PREFLIGHT_BLOCKER_LABEL = {
   "source-material": "source material",
@@ -2413,13 +2362,13 @@ async function runPreflightWithRetries(opts) {
   const tried = /* @__PURE__ */ new Set();
   const usedSteps = /* @__PURE__ */ new Map();
   for (let n = 1; n <= max && !run.pass && opts.regenerate; n++) {
-    const pick2 = nextDirectives(opts.registry, run.failures, n, tried, usedSteps);
-    if (!pick2) break;
-    tried.add(pick2.key);
-    for (const s of pick2.steps) usedSteps.set(s.checkId, s.step);
-    const attempt = { n, at: now().toISOString(), directives: pick2.directives, steps: pick2.steps, failures: [] };
+    const pick3 = nextDirectives(opts.registry, run.failures, n, tried, usedSteps);
+    if (!pick3) break;
+    tried.add(pick3.key);
+    for (const s of pick3.steps) usedSteps.set(s.checkId, s.step);
+    const attempt = { n, at: now().toISOString(), directives: pick3.directives, steps: pick3.steps, failures: [] };
     try {
-      const out = await opts.regenerate(pick2.directives, run.failures, { attempt: n, input, steps: pick2.steps });
+      const out = await opts.regenerate(pick3.directives, run.failures, { attempt: n, input, steps: pick3.steps });
       input = out.input;
       if ((_c = out.unsupported) == null ? void 0 : _c.length) {
         attempt.unsupported = out.unsupported.map((u) => __spreadProps(__spreadValues({}, u), { reason: safePreflightText(u.reason, 300) }));
@@ -3045,6 +2994,37 @@ var publishPlatformIdCheck = {
     { label: "Hold the post as Not verified for a person to check the channel (no second send)", directives: [{ kind: "publish", set: { hold: "unverified" } }], blocker: "account-or-connection" }
   ]
 };
+var publishNoDuplicateCheck = {
+  id: "publish.no-duplicate",
+  version: 1,
+  title: "Republish never sends a post that is already live",
+  appliesTo: { kinds: ALL },
+  run(input) {
+    var _a2;
+    const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
+    if (!guard) return skip("Not a republish.");
+    if (guard.ok) return pass();
+    return {
+      pass: false,
+      measured: "live copy or upload in doubt",
+      limit: "no platform id, live link or unsaved upload on the networks to send",
+      reason: guard.reason || "This post already has a live copy on the platform.",
+      blocker: "account-or-connection"
+    };
+  },
+  howToPass: "Republish only a network with no platform post id, no live link and no upload in doubt. When the post is already live, record its link on the post (Mark posted, or the repair script) instead of sending it again.",
+  manualFix: "Open the live link (or the channel) and confirm the post. If it is live, record its link so Staff shows Published. Only if the platform has no copy, clear the stale id with a person and then republish.",
+  ladder: [
+    { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
+    { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
+    { label: "Hold the post for a person to record the live link (no second send)", directives: [{ kind: "publish", set: { hold: "live-copy" } }], blocker: "account-or-connection" }
+  ]
+};
+function republishNoDuplicateRefusal(guard) {
+  if (!guard || guard.ok) return null;
+  const c = publishNoDuplicateCheck;
+  return `Preflight ${c.id} v${c.version}: ${guard.reason || "This post already has a live copy."} How to pass: ${c.howToPass}`;
+}
 function gbpHashtagReason(caption) {
   const r = gbpSendText(caption);
   return r.ok ? null : gbpHashtagMessage(r.tags);
@@ -3066,12 +3046,125 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   instagramFramingCheck,
   channelAspectCheck,
   thumbnailSizeCheck,
-  publishPlatformIdCheck
+  publishPlatformIdCheck,
+  publishNoDuplicateCheck
 ];
 var registry = null;
 function socialPreflightRegistry() {
   if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
   return registry;
+}
+
+// src/publish-now.ts
+var PUBLISH_REASON_MIN = 3;
+var PUBLISH_LOG_MAX = 50;
+function etHour(now) {
+  const h = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(now);
+  return Number(h) % 24;
+}
+function socialVideoQuietHours(now = /* @__PURE__ */ new Date()) {
+  const h = etHour(now);
+  return h >= 23 || h < 3;
+}
+function isOverduePost(p, now = /* @__PURE__ */ new Date()) {
+  if (p.status !== "scheduled" || !p.scheduledAt) return false;
+  const t = Date.parse(p.scheduledAt);
+  return Number.isFinite(t) && t <= now.getTime();
+}
+function lateBy(scheduledAt, now = /* @__PURE__ */ new Date()) {
+  const mins = Math.max(0, Math.round((now.getTime() - Date.parse(scheduledAt)) / 6e4));
+  if (mins < 60) return `${mins}m late`;
+  const h = Math.floor(mins / 60);
+  if (h < 48) return `${h}h ${mins % 60}m late`;
+  return `${Math.floor(h / 24)}d late`;
+}
+var NOT_LIVE_STATES = /* @__PURE__ */ new Set(["no_link", "not_found"]);
+function realPlatformId(id) {
+  const v = String(id || "").trim();
+  return Boolean(v) && v !== "manual" && !v.startsWith("manual:");
+}
+function republishEligibility(p, now = /* @__PURE__ */ new Date()) {
+  var _a2;
+  const status = String(p.status || "");
+  if (status === "failed") return { eligible: true, why: "failed", rollbackFirst: false };
+  if (isOverduePost({ status, scheduledAt: (_a2 = p.scheduledAt) != null ? _a2 : null }, now)) return { eligible: true, why: "overdue", rollbackFirst: false };
+  if (status !== "published" && status !== "partial") return { eligible: false };
+  if (NOT_LIVE_STATES.has(String(p.verifyState || ""))) return { eligible: true, why: "not_live", rollbackFirst: true };
+  if (p.verifyState === "verified" || p.verifyState === "mismatch" || p.postedByHand) return { eligible: false };
+  if (p.externalId !== void 0 && !realPlatformId(p.externalId) && !String(p.externalUrl || "").trim()) {
+    return { eligible: true, why: "no_link", rollbackFirst: true };
+  }
+  return { eligible: false };
+}
+function brandPublishNowCheck(input) {
+  var _a2, _b, _c, _d;
+  const now = (_a2 = input.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  if (input.preflight && !input.preflight.ok) {
+    return { ok: false, error: `Preflight: ${input.preflight.reason}` };
+  }
+  const dup = republishNoDuplicateRefusal(input.duplicate);
+  if (dup) return { ok: false, error: dup };
+  const status = String(input.status || "");
+  if (input.byHand) {
+    return { ok: false, byHand: true, error: "This channel posts through Buffer or by hand. Use Mark as posted, or Retry the handoff." };
+  }
+  const elig = republishEligibility(input, now);
+  if (elig.eligible && elig.rollbackFirst) {
+    if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
+      return { ok: false, error: "Approve this post first, then publish it." };
+    }
+    const reason2 = String(input.reason || "").trim().slice(0, 500);
+    if (reason2.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
+    if (input.isVideo && socialVideoQuietHours(now)) {
+      return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+    }
+    return { ok: true, kind: "republish_now", reason: reason2, why: elig.why, rollbackFirst: true };
+  }
+  const overdue = isOverduePost({ status, scheduledAt: (_b = input.scheduledAt) != null ? _b : null }, now);
+  if ((status === "failed" || overdue) && (input.externalId !== void 0 || input.externalUrl !== void 0)) {
+    const single = republishNoDuplicateRefusal(
+      republishDuplicateGuard({
+        networks: ["post"],
+        externalPostIds: { post: String((_c = input.externalId) != null ? _c : "") },
+        liveLinks: { post: String((_d = input.externalUrl) != null ? _d : "") }
+      })
+    );
+    if (single) return { ok: false, error: single };
+  }
+  if (status === "draft") return { ok: false, error: "Approve this post first. Publish now is for a failed post or one whose time has passed without publishing." };
+  if (status === "scheduled" && !overdue) {
+    return { ok: false, error: "This post is scheduled and not due yet. It publishes at its time, or reschedule it." };
+  }
+  if (status !== "failed" && !overdue) {
+    return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
+  }
+  if (input.approvedBy !== void 0 && !String(input.approvedBy || "").trim()) {
+    return { ok: false, error: "Approve this post first, then publish it." };
+  }
+  const reason = String(input.reason || "").trim().slice(0, 500);
+  if (reason.length < PUBLISH_REASON_MIN) return { ok: false, error: "Add a short reason for publishing now." };
+  if (input.isVideo && socialVideoQuietHours(now)) {
+    return { ok: false, error: "Video does not go out from 11 PM to 3 AM Eastern. Try again after 3 AM." };
+  }
+  return { ok: true, kind: "republish_now", reason };
+}
+function readPublishLog(meta) {
+  const raw = meta && Array.isArray(meta.publishLog) ? meta.publishLog : [];
+  return raw.filter((e) => Boolean(e) && typeof e === "object").map((e) => __spreadValues(__spreadValues(__spreadValues({
+    at: String(e.at || ""),
+    actor: String(e.actor || ""),
+    action: String(e.action || "")
+  }, typeof e.reason === "string" ? { reason: e.reason } : {}), e.result === "ok" || e.result === "failed" || e.result === "refused" ? { result: e.result } : {}), typeof e.detail === "string" ? { detail: e.detail } : {})).filter((e) => e.at && e.action);
+}
+function withPublishLog(meta, entry) {
+  const base = __spreadValues({}, meta || {});
+  const next = __spreadValues(__spreadValues(__spreadValues({
+    at: entry.at || (/* @__PURE__ */ new Date()).toISOString(),
+    actor: String(entry.actor || "").slice(0, 200),
+    action: entry.action
+  }, entry.reason ? { reason: String(entry.reason).slice(0, 500) } : {}), entry.result ? { result: entry.result } : {}), entry.detail ? { detail: String(entry.detail).slice(0, 500) } : {});
+  base.publishLog = [...readPublishLog(base), next].slice(-PUBLISH_LOG_MAX);
+  return base;
 }
 
 // src/preflight/apply.ts
@@ -3485,7 +3578,7 @@ function redactValue(v, depth) {
 function text(v, max = MAX_TEXT) {
   return redactDeskSecrets(String(v != null ? v : "")).slice(0, max);
 }
-function pick(value, allowed, fallback) {
+function pick2(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 var seq = 0;
@@ -3507,9 +3600,9 @@ function buildDeskEvent(input, now = /* @__PURE__ */ new Date()) {
     actor: text(input.actor || "system", 200),
     brand: text(input.brand, 120),
     workspaceId: text(input.workspaceId, 120),
-    desk: pick(input.desk, DESK_LOG_DESKS, "admin"),
-    action: pick(input.action, DESK_LOG_ACTIONS, "note"),
-    outcome: pick(input.outcome, DESK_LOG_OUTCOMES, "info"),
+    desk: pick2(input.desk, DESK_LOG_DESKS, "admin"),
+    action: pick2(input.action, DESK_LOG_ACTIONS, "note"),
+    outcome: pick2(input.outcome, DESK_LOG_OUTCOMES, "info"),
     objectId: text(objectId, 200),
     channel: text(input.channel, 60),
     request: text(input.request, 500),
@@ -4245,6 +4338,7 @@ export {
   liveLinkOverdue,
   bufferSentLinkState,
   planLiveLinkBackfill,
+  republishDuplicateGuard,
   BUFFER_FREE_CHANNEL_CAP,
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
@@ -4304,15 +4398,6 @@ export {
   nextOpenDailySlots,
   planBufferSwitchDryRun,
   toCatchUpQueuePost,
-  PUBLISH_REASON_MIN,
-  PUBLISH_LOG_MAX,
-  socialVideoQuietHours,
-  isOverduePost,
-  lateBy,
-  republishEligibility,
-  brandPublishNowCheck,
-  readPublishLog,
-  withPublishLog,
   PREFLIGHT_BLOCKER_LABEL,
   directivesKey,
   assertPreflightCheck,
@@ -4349,9 +4434,20 @@ export {
   brandFitCheck,
   instagramFramingCheck,
   publishPlatformIdCheck,
+  publishNoDuplicateCheck,
+  republishNoDuplicateRefusal,
   gbpHashtagReason,
   SOCIAL_PREFLIGHT_CHECKS,
   socialPreflightRegistry,
+  PUBLISH_REASON_MIN,
+  PUBLISH_LOG_MAX,
+  socialVideoQuietHours,
+  isOverduePost,
+  lateBy,
+  republishEligibility,
+  brandPublishNowCheck,
+  readPublishLog,
+  withPublishLog,
   truncateAtWord,
   stripHashtags,
   dropBannedSentences,

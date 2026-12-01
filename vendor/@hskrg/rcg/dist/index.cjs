@@ -92,7 +92,7 @@ __export(src_exports, {
   SPECIALIST_CLUSTERS: () => SPECIALIST_CLUSTERS,
   SPECIALIST_IMPORTERS: () => SPECIALIST_IMPORTERS,
   UNCOVERED_SOURCES: () => UNCOVERED_SOURCES,
-  UNSPLASH_NOT_CONFIGURED: () => import_social3.UNSPLASH_NOT_CONFIGURED,
+  UNSPLASH_NOT_CONFIGURED: () => import_social4.UNSPLASH_NOT_CONFIGURED,
   UNSPLASH_UTM_SOURCE: () => UNSPLASH_UTM_SOURCE,
   VOLUME_CLUSTERS: () => VOLUME_CLUSTERS,
   WESTERN_COUNTRIES: () => WESTERN_COUNTRIES,
@@ -233,10 +233,10 @@ __export(src_exports, {
   toPoolInput: () => toPoolInput,
   ugcAssetForUrl: () => ugcAssetForUrl,
   ugcDisclosed: () => ugcDisclosed,
-  unsplashCropUrl: () => import_social3.unsplashCropUrl,
-  unsplashErrorMessage: () => import_social3.unsplashErrorMessage,
-  unsplashPhotoUrl: () => import_social3.unsplashPhotoUrl,
-  unsplashSearchUrl: () => import_social3.unsplashSearchUrl,
+  unsplashCropUrl: () => import_social4.unsplashCropUrl,
+  unsplashErrorMessage: () => import_social4.unsplashErrorMessage,
+  unsplashPhotoUrl: () => import_social4.unsplashPhotoUrl,
+  unsplashSearchUrl: () => import_social4.unsplashSearchUrl,
   unsplashUtm: () => unsplashUtm,
   validateContact: () => validateContact,
   verifyProgramFor: () => verifyProgramFor,
@@ -621,6 +621,7 @@ function checkRobSchedule(opts) {
 }
 
 // src/rob-caps.ts
+var import_social = require("@hskrg/social");
 function countsAsPublished(p) {
   if (p.status !== "published") return false;
   if (p.verifyState === "no_link" || p.verifyState === "not_found") return false;
@@ -694,6 +695,12 @@ function robPublishNowCheck(opts) {
   const why = robRepublishWhy(p, now);
   if (!why) {
     return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
+  }
+  if ((why === "failed" || why === "overdue") && (p.externalId !== void 0 || p.externalUrl !== void 0)) {
+    const dup = (0, import_social.republishNoDuplicateRefusal)(
+      (0, import_social.republishDuplicateGuard)({ networks: [p.network], externalPostIds: { [p.network]: p.externalId ?? "" }, liveLinks: { [p.network]: p.externalUrl ?? "" } })
+    );
+    if (dup) return { ok: false, error: dup };
   }
   if (!opts.reason.trim()) return { ok: false, error: "Add a reason for publishing now." };
   if (!p.approvedBy) return { ok: false, error: "Approve this post first (with a review note), then publish it." };
@@ -802,7 +809,7 @@ function robMediaLabel(url) {
 }
 
 // src/rob-media.ts
-var import_social = require("@hskrg/social");
+var import_social2 = require("@hskrg/social");
 function boxes(buf, start, end) {
   const out = [];
   let at = start;
@@ -881,7 +888,7 @@ function mp4Info(buf) {
   return null;
 }
 function inspectRobMedia(buf) {
-  const image = (0, import_social.imageSizeFromBytes)(buf);
+  const image = (0, import_social2.imageSizeFromBytes)(buf);
   if (image) {
     if (image.mime !== "image/png" && image.mime !== "image/jpeg") return null;
     return { kind: "image", mime: image.mime, width: image.width, height: image.height, durationMs: 0, bytes: buf.length };
@@ -1030,8 +1037,8 @@ function robAttachedMediaProblem(post) {
 }
 
 // src/rob-unsplash.ts
-var import_social2 = require("@hskrg/social");
 var import_social3 = require("@hskrg/social");
+var import_social4 = require("@hskrg/social");
 var UNSPLASH_UTM_SOURCE = "hskrg_staff";
 function robImageSpec(network, format, opts = {}) {
   if (format === "image") {
@@ -1050,19 +1057,19 @@ function robImageSpec(network, format, opts = {}) {
   return null;
 }
 function unsplashUtm(url) {
-  return (0, import_social2.unsplashUtm)(url, UNSPLASH_UTM_SOURCE);
+  return (0, import_social3.unsplashUtm)(url, UNSPLASH_UTM_SOURCE);
 }
 function mapUnsplashResults(json) {
-  return (0, import_social2.mapUnsplashResults)(json, UNSPLASH_UTM_SOURCE);
+  return (0, import_social3.mapUnsplashResults)(json, UNSPLASH_UTM_SOURCE);
 }
 function pickedPhoto(json) {
-  return (0, import_social2.pickedUnsplashPhoto)(json, UNSPLASH_UTM_SOURCE);
+  return (0, import_social3.pickedUnsplashPhoto)(json, UNSPLASH_UTM_SOURCE);
 }
 function readImageCredit(value) {
-  return (0, import_social2.readImageCredit)(value);
+  return (0, import_social3.readImageCredit)(value);
 }
 function withPhotoCredit(caption, credit, add) {
-  return (0, import_social2.withPhotoCredit)(caption, credit, add);
+  return (0, import_social3.withPhotoCredit)(caption, credit, add);
 }
 
 // src/rob-referrals-pool.ts
@@ -1630,9 +1637,9 @@ function toDiscoveryRows(prospects) {
 }
 
 // src/rob-desk-log.ts
-var import_social4 = require("@hskrg/social");
+var import_social5 = require("@hskrg/social");
 function robReferralsDeskInput(step, post, opts) {
-  return (0, import_social4.deskStep)("referrals", step, {
+  return (0, import_social5.deskStep)("referrals", step, {
     brand: "Rob Referrals",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     objectId: post.id,
@@ -1660,7 +1667,7 @@ function robFillObjectId(network) {
 function robFillDeskInputs(opts) {
   const base = { brand: "Rob Referrals", workspaceId: ROB_REFERRALS_WORKSPACE, actor: opts.actor };
   const out = opts.skipped.map(
-    (s) => (0, import_social4.deskStep)("fill", "skipped", {
+    (s) => (0, import_social5.deskStep)("fill", "skipped", {
       ...base,
       objectId: robFillObjectId(s.slot.network),
       channel: s.slot.network,
@@ -1675,7 +1682,7 @@ function robFillDeskInputs(opts) {
     if (skippedNets.has(network)) continue;
     const mine = opts.drafted.filter((d) => d.network === network);
     out.push(
-      (0, import_social4.deskStep)("fill", "drafted", {
+      (0, import_social5.deskStep)("fill", "drafted", {
         ...base,
         objectId: robFillObjectId(network),
         channel: network,
@@ -1691,7 +1698,7 @@ function robFillDeskInputs(opts) {
   }
   if (!opts.skipped.length) {
     out.push(
-      (0, import_social4.deskStep)("fill", "drafted", {
+      (0, import_social5.deskStep)("fill", "drafted", {
         ...base,
         objectId: robFillObjectId(""),
         request: `Fill (${opts.mode}) ran cleanly: ${opts.drafted.length} held draft${opts.drafted.length === 1 ? "" : "s"}`,
@@ -1702,7 +1709,7 @@ function robFillDeskInputs(opts) {
   return out;
 }
 function robFillBlockedInput(opts) {
-  return (0, import_social4.deskStep)("fill", "skipped", {
+  return (0, import_social5.deskStep)("fill", "skipped", {
     brand: "Rob Referrals",
     workspaceId: ROB_REFERRALS_WORKSPACE,
     actor: opts.actor,
@@ -1730,7 +1737,7 @@ function robPoolContactsDeskInput(opts) {
 }
 
 // src/rob-native-connect.ts
-var import_social5 = require("@hskrg/social");
+var import_social6 = require("@hskrg/social");
 var ROB_DESK_RETURN = "/staff?view=referrals";
 var ALLOWED_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com"]);
 function robConnectHostAllowed(host, env = process.env) {
@@ -1787,13 +1794,13 @@ function robCallbackUri(channel, origin) {
   return `${origin}/api/staff/social/oauth/${channel}/callback`;
 }
 function robLinkedInScopes() {
-  return import_social5.LINKEDIN_HSKRGCO_SCOPES;
+  return import_social6.LINKEDIN_HSKRGCO_SCOPES;
 }
 function robYouTubeScopes(env = process.env) {
-  return (0, import_social5.youtubeConnectScopes)(env);
+  return (0, import_social6.youtubeConnectScopes)(env);
 }
 function robAppCredentials(channel, env = process.env) {
-  return (0, import_social5.resolveAppCredentials)(channel === "linkedin" ? "linkedin_main" : "google_youtube", env);
+  return (0, import_social6.resolveAppCredentials)(channel === "linkedin" ? "linkedin_main" : "google_youtube", env);
 }
 function signRobConnectState(input, secret, now = Date.now()) {
   const state = {
@@ -1802,13 +1809,13 @@ function signRobConnectState(input, secret, now = Date.now()) {
     workspace: ROB_REFERRALS_WORKSPACE,
     email: input.email.trim().toLowerCase(),
     host: input.host.trim().toLowerCase().split(":")[0],
-    returnPath: (0, import_social5.safeReturnPath)(input.returnPath, ROB_DESK_RETURN)
+    returnPath: (0, import_social6.safeReturnPath)(input.returnPath, ROB_DESK_RETURN)
   };
-  return (0, import_social5.signState)(state, secret, now, import_social5.OAUTH_STATE_TTL_MS);
+  return (0, import_social6.signState)(state, secret, now, import_social6.OAUTH_STATE_TTL_MS);
 }
 function checkRobConnectState(opts) {
   if (!opts.sessionEmail) return { ok: false, reason: "signed_out" };
-  const state = (0, import_social5.verifyState)(opts.token, opts.secret, opts.now);
+  const state = (0, import_social6.verifyState)(opts.token, opts.secret, opts.now);
   if (!state || state.kind !== "rob-native" || state.channel !== opts.channel || state.workspace !== ROB_REFERRALS_WORKSPACE) {
     return { ok: false, reason: "invalid_state" };
   }
@@ -1818,7 +1825,7 @@ function checkRobConnectState(opts) {
   return { ok: true, state };
 }
 function robDeskUrl(origin, returnPath, params) {
-  const url = new URL((0, import_social5.safeReturnPath)(returnPath, ROB_DESK_RETURN), origin);
+  const url = new URL((0, import_social6.safeReturnPath)(returnPath, ROB_DESK_RETURN), origin);
   if (!url.searchParams.has("view")) url.searchParams.set("view", "referrals");
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   return url;
@@ -2698,7 +2705,7 @@ No post or send was made from this file.
 `;
 
 // src/rob-fill.ts
-var import_social6 = require("@hskrg/social");
+var import_social7 = require("@hskrg/social");
 var ROB_FILL_MAX_WEEKS = 4;
 var ROB_FILL_DEFAULT_WEEKS = 2;
 var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
@@ -2961,7 +2968,7 @@ function robFill(opts) {
       return;
     }
     if (slot.network === "youtube") {
-      const titleProblem = (0, import_social6.youtubeCaptionTitleProblem)(caption);
+      const titleProblem = (0, import_social7.youtubeCaptionTitleProblem)(caption);
       if (titleProblem) {
         skipped.push({ slot, reason: titleProblem });
         return;
@@ -3064,7 +3071,7 @@ function robFillWindowRows(opts) {
 }
 
 // src/rob-native-publish.ts
-var import_social7 = require("@hskrg/social");
+var import_social8 = require("@hskrg/social");
 var ROB_NATIVE_NETWORKS = ["linkedin", "youtube", "facebook", "instagram"];
 function isRobNativeNetwork(network) {
   return ROB_NATIVE_NETWORKS.includes(network);
@@ -3089,7 +3096,7 @@ function linkedInImagePost(row) {
 }
 function robNativePost(row) {
   const network = row.network;
-  const first = (0, import_social7.captionTitleLine)(row.caption);
+  const first = (0, import_social8.captionTitleLine)(row.caption);
   if (network === "facebook" || network === "instagram") {
     const video = row.format === "short";
     return {
@@ -3128,7 +3135,7 @@ async function publishApprovedRobPost(row, deps) {
     if (deps.hold) await deps.hold(row, reason);
     return { handled: true, published: false, reason };
   }
-  const check = (0, import_social7.prePublishCheck)(robNativePost(row), { stage: "publish" });
+  const check = (0, import_social8.prePublishCheck)(robNativePost(row), { stage: "publish" });
   if (!check.ok) {
     if (deps.hold) await deps.hold(row, check.reason);
     return { handled: true, published: false, reason: check.reason };
