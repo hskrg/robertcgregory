@@ -408,6 +408,7 @@ type SocialConnectionStatus = {
         state: SocialAllowlistState;
         expected?: string[];
         actual?: string;
+        aliasOf?: string;
     } | null;
     /** PLAT-527 / PLAT-546 #4: open reconnect reminder deadline (ISO), LinkedIn / TikTok / Meta. */
     reconnectBy?: string | null;
@@ -569,6 +570,14 @@ declare function findNotificationForMute<N extends {
 }): Promise<N | null>;
 /** "Nov 28 3:16 PM ET". */
 declare function formatEt(iso: string | null | undefined): string;
+/** PLAT-606: true when a later OK (probe, refresh or publish) supersedes the last error. */
+declare function socialErrorSuperseded(c: Pick<SocialConnectionStatus, 'lastErrorAt' | 'lastOkAt'>): boolean;
+/**
+ * PLAT-606: "failing since <first failure>". The open alert's first_failed_at is the first failure;
+ * with no alert the last error time is the best known, and it is labelled as such. A row failing
+ * on the allowlist alone (wrong Page, no error and no alert yet) never says "since never".
+ */
+declare function failingSinceText(c: Pick<SocialConnectionStatus, 'failingSince' | 'lastErrorAt' | 'allowlist'>): string;
 /** "## Social connections" section for the Fleet morning report: one line per brand + network. */
 declare function formatSocialConnectionsSection(connections: readonly SocialConnectionStatus[], opts?: {
     missing?: string[];
@@ -592,6 +601,25 @@ declare const FCW_FACEBOOK_PAGE_ID = "111096942077668";
 declare const PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
 declare const AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
 declare const ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+/**
+ * PLAT-606: New Pages Experience Pages have two ids for the same Page: the profile id Rob copied
+ * from the address bar (615..., pinned above) and the classic Page id the Graph API returns for the
+ * Page token (14...). Brands store the classic id, so a pin on the profile id alone raised a false
+ * WRONG PAGE every day (AuraFlux saw 1458796920643434, Pavilion 1470708326116228, both posting OK).
+ * The token-health pass re-checks each pair with the Graph API on every run
+ * ({@link verifyMetaPageAlias}); a pair that turns out to be two different Pages is reported as a
+ * wrong Page again, never silently accepted.
+ */
+declare const AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID = "1458796920643434";
+declare const PAVILION_FACEBOOK_CLASSIC_PAGE_ID = "1470708326116228";
+/** Pinned id -> other ids of the same Page (PLAT-606). Facebook only. */
+declare const META_PAGE_ID_ALIASES: Readonly<Record<string, readonly string[]>>;
+/**
+ * PLAT-606: Rob Referrals YouTube (@robertcgregory). Read from the public channel page
+ * (youtube.com/@robertcgregory canonical link /channel/UCDTFPlg5-_DneemxRCDuBmQ, title
+ * "RobertCGregory") on 11/30; no credential was used.
+ */
+declare const ROB_REFERRALS_YOUTUBE_CHANNEL_ID = "UCDTFPlg5-_DneemxRCDuBmQ";
 declare const PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
 declare const AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
 /** Business Rocket LinkedIn org (Rob, 11/28). BR may still pass its PLAT-526 constant as an override. */
@@ -615,11 +643,19 @@ declare function checkSocialAllowlist(input: {
     /** Page id or org urn the row publishes to. Empty when not connected. */
     accountRef?: string | null;
     allowlist?: SocialAllowlist;
+    /** PLAT-606: pinned Facebook id -> other ids of the same Page. Default {@link META_PAGE_ID_ALIASES}. */
+    aliases?: Readonly<Record<string, readonly string[]>>;
 }): {
     state: SocialAllowlistState;
     expected: string[];
     actual: string;
+    aliasOf?: string;
 };
+/**
+ * PLAT-606: true when `ref` is the pinned Page / org / channel for this workspace, or a known alias
+ * of it (New Pages Experience classic id). Use instead of `ref === SOME_PAGE_ID`.
+ */
+declare function isPinnedSocialRef(workspaceId: string, network: string, ref: string | null | undefined, allowlist?: SocialAllowlist): boolean;
 /**
  * PLAT-541: alert label for a wrong-Page row. The brand alone for its own workspace ("Pavilion",
  * "AuraFlux", "Business Rocket"); "<Brand> <workspace>" only for another workspace on that brand's
@@ -1221,6 +1257,78 @@ declare function probeLinkedInToken(opts: ProbeCommon & {
     kind?: 'member' | 'org';
     ownerUrn?: string;
 }): Promise<TokenProbeResult>;
+/** PLAT-606: what one LinkedIn token introspection says about a stored token. */
+type LinkedInIntrospection = {
+    /** active: LinkedIn says the token works; revoked / expired: definitive; unknown: no usable answer. */
+    state: 'active' | 'revoked' | 'expired' | 'unknown';
+    scopes: string[];
+    httpStatus: number | null;
+    expiresAt: string | null;
+    message: string;
+};
+/**
+ * PLAT-606: LinkedIn token introspection (POST /oauth/v2/introspectToken with the app's client id
+ * and secret). It is the only call that says a token was REVOKED, which is what happens to every
+ * older token for Rob's login on the shared hskrgco app when a connect asks for a different
+ * permission set (PLAT-546 B1): on Nov 29 the RCG token went dead and the old /v2/userinfo probe
+ * only saw a 403 ("Not enough permissions to access: userinfo.GET.NO_VERSION"), which never alerts.
+ *
+ * Only `status: revoked | expired` is definitive. Any other answer (the app does not own the
+ * token, a 4xx/5xx, a network error, active:false with no status) is `unknown`, so a wrong app
+ * key can never cause a false disconnect (PLAT-527). The token and the secret are never returned.
+ */
+declare function introspectLinkedInToken(opts: ProbeCommon & {
+    accessToken: string;
+    app: {
+        clientId: string;
+        clientSecret: string;
+    };
+}): Promise<LinkedInIntrospection>;
+/** PLAT-606: scopes a LinkedIn token needs to post: member (Rob Referrals) or org (brand Page). */
+declare function linkedinMissingPostingScopes(kind: 'member' | 'org', scopes: readonly string[]): string[];
+/**
+ * PLAT-606: introspection first (when the app credentials are known), then the usual read probe.
+ * A revoked or expired token is `auth` straight away with a message that names the likely cause.
+ * An active token missing a posting scope is `unknown` (degraded, never a disconnect) with the
+ * missing scope named. Anything else falls through to {@link probeLinkedInToken}.
+ */
+declare function probeLinkedInTokenWithIntrospection(opts: ProbeCommon & {
+    accessToken: string;
+    kind?: 'member' | 'org';
+    ownerUrn?: string;
+    app?: {
+        clientId: string;
+        clientSecret: string;
+    } | null;
+}): Promise<TokenProbeResult>;
+type MetaPageAliasCheck = {
+    /** same: the pinned id resolves to the connected Page; different: another Page; unresolved: no answer. */
+    state: 'same' | 'different' | 'unresolved';
+    pinned: string;
+    actual: string;
+    /** Page id and name the Graph API returned for each id, when it answered. */
+    pinnedPage: {
+        id: string;
+        name: string;
+    } | null;
+    actualPage: {
+        id: string;
+        name: string;
+    } | null;
+    message: string;
+};
+/**
+ * PLAT-606: is the pinned Facebook id (a New Pages Experience profile id, 615...) the same Page
+ * as the connected one (classic Page id, 14...)? GET /{id}?fields=id,name for both with the
+ * connected Page token; the same `id` back means the same Page. Read-only, two Graph calls, never
+ * publishes. Any error is `unresolved` (the daily allowlist check then stays as it was).
+ */
+declare function verifyMetaPageAlias(opts: ProbeCommon & {
+    accessToken: string;
+    pinned: string;
+    actual: string;
+    graphVersion?: string;
+}): Promise<MetaPageAliasCheck>;
 /**
  * PLAT-592: the LinkedIn image step without publishing. POST /rest/images?action=initializeUpload
  * with the stored token as `ownerUrn` (the org Page for brands, the person for Rob Referrals),
@@ -1303,6 +1411,14 @@ type SocialProbeInput = ProbeCommon & {
     linkedinKind?: 'member' | 'org';
     /** PLAT-592: LinkedIn urn the row posts as. Set: the image-upload step is checked too. */
     linkedinOwnerUrn?: string;
+    /**
+     * PLAT-606: LinkedIn app for token introspection (wins over appKey). null turns introspection
+     * off; undefined resolves the app from appKey + env.
+     */
+    linkedinApp?: {
+        clientId: string;
+        clientSecret: string;
+    } | null;
 };
 /** Probe one account by network. Unknown networks are `unknown` (never auth). */
 declare function probeSocialToken(input: SocialProbeInput): Promise<TokenProbeResult>;
@@ -1652,6 +1768,15 @@ type TokenHealthCronDeps = {
      */
     linkedinImageCheck?: boolean;
     /**
+     * PLAT-606: Facebook rows connected to an alias of the pinned Page (or to an unpinned id) get
+     * {@link verifyMetaPageAlias} with their own Page token after a passing probe (two read-only
+     * Graph calls). An alias that turns out to be another Page makes the row degraded with a WRONG
+     * PAGE last error (never a disconnect). Default on; off with false.
+     */
+    pageAliasCheck?: boolean;
+    /** Allowlist for the Page alias check. Default defaultSocialAllowlist(). */
+    allowlist?: SocialAllowlist;
+    /**
      * PLAT-527 item 7: reconnect reminders (LinkedIn 14/7/2 days before access expiry with no
      * refresh token, or 30/7 before refresh expiry; TikTok 14/3 before refresh expiry), run in the
      * same job. Deduped per offset in the PLAT-529 alert store.
@@ -1676,7 +1801,19 @@ type TokenHealthCronSummary = {
     ok: number;
     /** Reconnect reminders sent this run. */
     reminders: number;
+    /** PLAT-606: Facebook Page alias checks this run (same / different / unresolved). */
+    pageAliases?: Array<MetaPageAliasCheck & {
+        workspaceId: string;
+    }>;
 };
+/**
+ * PLAT-606: the Page alias check for one Facebook row after its probe. Returns the probe to record
+ * (a different Page turns an ok probe into `unknown` with a WRONG PAGE message) and the check.
+ */
+declare function checkRowPageAlias(row: Pick<TokenHealthAccountRow, 'channel' | 'workspaceId' | 'accountRef' | 'accessToken'>, probe: TokenProbeResult, deps: Pick<TokenHealthCronDeps, 'fetch' | 'allowlist' | 'pageAliasCheck'>): Promise<{
+    probe: TokenProbeResult;
+    check: MetaPageAliasCheck | null;
+}>;
 /** A failed refresh hook as a probe result. invalid_grant (Google's documented code) is auth. */
 declare function refreshFailureProbe(network: string, r: TokenHealthRefreshResult): TokenProbeResult;
 /** PLAT-592: the urn a LinkedIn row posts as, when the image-upload check should run for it. */
@@ -2757,4 +2894,4 @@ declare function revokeGoogleGrantScoped(input: {
     fetch?: typeof fetch;
 }): Promise<ScopedRevokeResult>;
 
-export { AF_TIKTOK_SKIP_IDS, AURAFLUX_FACEBOOK_PAGE_ID, AURAFLUX_LINKEDIN_ORG_URN, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_ACCOUNTS, BUFFER_API_URL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_FREE_15_MIN_REQUESTS, BUFFER_FREE_CHANNEL_CAP, BUFFER_FREE_DAILY_REQUESTS, BUFFER_FREE_LIFETIME_PER_NETWORK, BUFFER_FREE_QUEUE_CAP, BUFFER_FREE_USER_CAP, BUFFER_MAX_SEND_ATTEMPTS, BUFFER_OWNER_WORKSPACE, BUFFER_POLL_INTERVAL_MS, BUFFER_POLL_STATUSES, BUFFER_RETRY_BASE_MS, BUSINESS_ROCKET_FACEBOOK_PAGE_ID, BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, type BufferAccountPlan, type BufferChannelKind, type BufferChannelMapping, type BufferChannelSlot, type BufferConnectionPublic, type BufferCreateInput, type BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, type BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferHandoffState, type BufferKeySource, type BufferMatchResult, type BufferOwner, type BufferPollUpdate, type BufferQueuePost, type BufferRemotePost, type BufferSecretVault, BufferSentLinkState, DeskLogInput, type ErrorClassifier, FCW_FACEBOOK_PAGE_ID, GBP_API_ACCESS_MESSAGE, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, type ImageCredit, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, type LinkedInApp, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, PAVILION_FACEBOOK_PAGE_ID, PAVILION_LINKEDIN_ORG_URN, PERSONAL_LINKEDIN_WORKSPACES, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type ProbeCommon, type ProviderTokenGrant, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, ROB_REFERRALS_FACEBOOK_PAGE_ID, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, ResolvedSocialContext, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, type SocialAccountHealthColumns, SocialAdapter, type SocialAlertRecord, type SocialAlertSend, type SocialAlertStore, type SocialAllowlist, type SocialAllowlistState, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, type SocialConnectionStatus, SocialContext, SocialCredentials, SocialErrorCode, type SocialFailureClass, SocialFormat, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, type SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, UNSPLASH_NOT_CONFIGURED, type UnsplashCallError, type UnsplashImageSpec, type UnsplashOrientation, type UnsplashResult, type UnsplashSpecResult, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, allowlistAlertBrand, applyBufferCreateResult, applyBufferEnvKeyFallback, applyBufferPollNodes, applyBufferPollStatus, applyProbeResult, applyYoutubeStaffEdit, assertBufferAccountsFitFree, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferAccount, bufferConnectionForViewer, bufferConnectionSteps, bufferCreatePost, bufferCutoverKey, bufferCutoverOn, bufferDeskRow, bufferDueAtForSend, bufferFleetCounts, bufferFleetReportLines, bufferHandoffLabel, bufferKeyMissingMessage, bufferListChannels, bufferListOrganizations, bufferMediaProblem, bufferOwnerForWorkspace, bufferOwnsChannel, bufferPilotPreview, bufferPollNodes, bufferPollPlan, bufferPollRequestsPerDay, bufferPollVariables, bufferQueueRoom, bufferReadPost, bufferReadPostLink, bufferRequestHasSecret, bufferRetryDelayMs, bufferRollback, bufferSlot, bufferWarnings, bufferWorkspaceChannel, buildBufferCreateInput, canManageBufferConnection, checkMetaPageToken, checkSocialAllowlist, claimBufferSend, classifyBufferRemote, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, createTimedCache, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, defaultSocialAllowlist, differenceHash, draftNetworksForWorkspace, ensureBufferConnectionsTable, errorText, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, findNotificationForMute, fleetReportLines, fleetSetupNotifications, formatDateEt, formatEt, formatSocialConnectionsSection, googleBusinessAdapter, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, instagramAdapter, isBufferChannelKind, isBufferOwner, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, lastErrorLine, lastOkLine, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, mapUnsplashResults, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memorySocialAlertStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeBufferWorkspace, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseSocialConnections, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pickedUnsplashPhoto, planBufferConnectionSave, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, preservedBufferCutover, probeGoogleToken, probeHealth, probeLinkedInImageUpload, probeLinkedInToken, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, publishFailureInfo, pullBufferLogin, raiseSocialAlert, readBufferEnvKey, readImageCredit, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectDueNotification, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, redactBufferSecret, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialAlert, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runSocialAllowlistCheck, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, selectBufferSends, setBoardAlertSink, setBufferCutoverFlags, signState, socialAccountHealthMigrationSql, socialAlertKey, socialConnectionFailing, socialConnectionNotifications, socialConnectionsBannerText, socialConnectionsDigest, socialLogLine, socialNetworkLabel, socialRenderVersionOf, socialVideoRenderOutdated, sqlSocialAlertStore, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unsplashCropUrl, unsplashErrorMessage, unsplashImageSpec, unsplashOrientation, unsplashPhotoUrl, unsplashPick, unsplashSearch, unsplashSearchUrl, unsplashUtm, verifyState, visibleBufferChannels, withPhotoCredit, withoutBufferOwnedRows, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };
+export { AF_TIKTOK_SKIP_IDS, AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID, AURAFLUX_FACEBOOK_PAGE_ID, AURAFLUX_LINKEDIN_ORG_URN, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_ACCOUNTS, BUFFER_API_URL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_FREE_15_MIN_REQUESTS, BUFFER_FREE_CHANNEL_CAP, BUFFER_FREE_DAILY_REQUESTS, BUFFER_FREE_LIFETIME_PER_NETWORK, BUFFER_FREE_QUEUE_CAP, BUFFER_FREE_USER_CAP, BUFFER_MAX_SEND_ATTEMPTS, BUFFER_OWNER_WORKSPACE, BUFFER_POLL_INTERVAL_MS, BUFFER_POLL_STATUSES, BUFFER_RETRY_BASE_MS, BUSINESS_ROCKET_FACEBOOK_PAGE_ID, BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, type BufferAccountPlan, type BufferChannelKind, type BufferChannelMapping, type BufferChannelSlot, type BufferConnectionPublic, type BufferCreateInput, type BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, type BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferHandoffState, type BufferKeySource, type BufferMatchResult, type BufferOwner, type BufferPollUpdate, type BufferQueuePost, type BufferRemotePost, type BufferSecretVault, BufferSentLinkState, DeskLogInput, type ErrorClassifier, FCW_FACEBOOK_PAGE_ID, GBP_API_ACCESS_MESSAGE, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, type ImageCredit, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, type LinkedInApp, type LinkedInIntrospection, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PAGE_ID_ALIASES, META_PUBLISH_SCOPES, type MetaApp, type MetaPageAliasCheck, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, PAVILION_FACEBOOK_CLASSIC_PAGE_ID, PAVILION_FACEBOOK_PAGE_ID, PAVILION_LINKEDIN_ORG_URN, PERSONAL_LINKEDIN_WORKSPACES, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type ProbeCommon, type ProviderTokenGrant, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, ROB_REFERRALS_FACEBOOK_PAGE_ID, ROB_REFERRALS_YOUTUBE_CHANNEL_ID, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, ResolvedSocialContext, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, type SocialAccountHealthColumns, SocialAdapter, type SocialAlertRecord, type SocialAlertSend, type SocialAlertStore, type SocialAllowlist, type SocialAllowlistState, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, type SocialConnectionStatus, SocialContext, SocialCredentials, SocialErrorCode, type SocialFailureClass, SocialFormat, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, type SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, UNSPLASH_NOT_CONFIGURED, type UnsplashCallError, type UnsplashImageSpec, type UnsplashOrientation, type UnsplashResult, type UnsplashSpecResult, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, allowlistAlertBrand, applyBufferCreateResult, applyBufferEnvKeyFallback, applyBufferPollNodes, applyBufferPollStatus, applyProbeResult, applyYoutubeStaffEdit, assertBufferAccountsFitFree, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferAccount, bufferConnectionForViewer, bufferConnectionSteps, bufferCreatePost, bufferCutoverKey, bufferCutoverOn, bufferDeskRow, bufferDueAtForSend, bufferFleetCounts, bufferFleetReportLines, bufferHandoffLabel, bufferKeyMissingMessage, bufferListChannels, bufferListOrganizations, bufferMediaProblem, bufferOwnerForWorkspace, bufferOwnsChannel, bufferPilotPreview, bufferPollNodes, bufferPollPlan, bufferPollRequestsPerDay, bufferPollVariables, bufferQueueRoom, bufferReadPost, bufferReadPostLink, bufferRequestHasSecret, bufferRetryDelayMs, bufferRollback, bufferSlot, bufferWarnings, bufferWorkspaceChannel, buildBufferCreateInput, canManageBufferConnection, checkMetaPageToken, checkRowPageAlias, checkSocialAllowlist, claimBufferSend, classifyBufferRemote, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, createTimedCache, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, defaultSocialAllowlist, differenceHash, draftNetworksForWorkspace, ensureBufferConnectionsTable, errorText, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, facebookAdapter, failingSinceText, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, findNotificationForMute, fleetReportLines, fleetSetupNotifications, formatDateEt, formatEt, formatSocialConnectionsSection, googleBusinessAdapter, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, instagramAdapter, introspectLinkedInToken, isBufferChannelKind, isBufferOwner, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPinnedSocialRef, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, lastErrorLine, lastOkLine, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinMissingPostingScopes, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, mapUnsplashResults, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memorySocialAlertStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeBufferWorkspace, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseSocialConnections, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pickedUnsplashPhoto, planBufferConnectionSave, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, preservedBufferCutover, probeGoogleToken, probeHealth, probeLinkedInImageUpload, probeLinkedInToken, probeLinkedInTokenWithIntrospection, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, publishFailureInfo, pullBufferLogin, raiseSocialAlert, readBufferEnvKey, readImageCredit, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectDueNotification, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, redactBufferSecret, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialAlert, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runSocialAllowlistCheck, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, selectBufferSends, setBoardAlertSink, setBufferCutoverFlags, signState, socialAccountHealthMigrationSql, socialAlertKey, socialConnectionFailing, socialConnectionNotifications, socialConnectionsBannerText, socialConnectionsDigest, socialErrorSuperseded, socialLogLine, socialNetworkLabel, socialRenderVersionOf, socialVideoRenderOutdated, sqlSocialAlertStore, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unsplashCropUrl, unsplashErrorMessage, unsplashImageSpec, unsplashOrientation, unsplashPhotoUrl, unsplashPick, unsplashSearch, unsplashSearchUrl, unsplashUtm, verifyMetaPageAlias, verifyState, visibleBufferChannels, withPhotoCredit, withoutBufferOwnedRows, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };

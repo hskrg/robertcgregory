@@ -755,11 +755,11 @@ function parseSocialConnections(raw) {
       lastErrorHttp: typeof o.lastErrorHttp === "number" ? o.lastErrorHttp : null,
       reconnectBy: str(o.reconnectBy),
       reconnectUrl: str(o.reconnectUrl),
-      allowlist: allow && typeof allow.state === "string" ? {
+      allowlist: allow && typeof allow.state === "string" ? __spreadValues({
         state: allow.state,
         expected: Array.isArray(allow.expected) ? allow.expected.map(String) : void 0,
         actual: (_f = str(allow.actual)) != null ? _f : void 0
-      } : null
+      }, str(allow.aliasOf) ? { aliasOf: str(allow.aliasOf) } : {}) : null
     });
   }
   return out;
@@ -1031,23 +1031,37 @@ function formatEt(iso2) {
   }).format(new Date(t));
   return `${s.replace(",", "")} ET`;
 }
+function socialErrorSuperseded(c) {
+  const err = c.lastErrorAt ? Date.parse(c.lastErrorAt) : NaN;
+  const ok = c.lastOkAt ? Date.parse(c.lastOkAt) : NaN;
+  return Number.isFinite(err) && Number.isFinite(ok) && ok > err;
+}
+function failingSinceText(c) {
+  var _a2;
+  if (c.failingSince && Number.isFinite(Date.parse(c.failingSince))) return `failing since ${formatEt(c.failingSince)}`;
+  if (c.lastErrorAt && Number.isFinite(Date.parse(c.lastErrorAt))) return `failing (first failure not recorded; last failure ${formatEt(c.lastErrorAt)})`;
+  if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") return "failing (wrong Page found by the daily check; no alert recorded yet)";
+  return "failing (first failure time not recorded)";
+}
 function connectionLine(c) {
   var _a2, _b, _c;
   const net = socialNetworkLabel(c.network);
   const who = c.accountLabel ? ` (${c.accountLabel})` : "";
   const parts = [];
   if (!c.connected && !socialConnectionFailing(c)) parts.push("not connected");
-  else if (socialConnectionFailing(c)) parts.push(`failing since ${formatEt((_a2 = c.failingSince) != null ? _a2 : c.lastErrorAt)}`);
+  else if (socialConnectionFailing(c)) parts.push(failingSinceText(c));
   else if (c.health === "degraded") parts.push("connected, last check could not reach the provider (retrying)");
   else parts.push("connected");
-  if (((_b = c.allowlist) == null ? void 0 : _b.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
-  if (((_c = c.allowlist) == null ? void 0 : _c.state) === "not_set") parts.push("Page id not pinned (allowlist not set)");
+  if (((_a2 = c.allowlist) == null ? void 0 : _a2.state) === "mismatch") parts.push(`WRONG PAGE: ${c.allowlist.actual || "?"} (expected ${(c.allowlist.expected || []).join(" or ") || "?"})`);
+  if (((_b = c.allowlist) == null ? void 0 : _b.state) === "not_set") parts.push("Page id not pinned (allowlist not set)");
+  if (((_c = c.allowlist) == null ? void 0 : _c.state) === "ok" && c.allowlist.aliasOf) parts.push(`Page id ${c.allowlist.actual} is the same Page as pinned ${c.allowlist.aliasOf}`);
   if (c.reconnectBy) {
     const left = Math.ceil((Date.parse(c.reconnectBy) - Date.now()) / 864e5);
     const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(c.reconnectBy));
     parts.push(`RECONNECT BY ${day}${Number.isFinite(left) ? ` (${Math.max(0, left)} day${left === 1 ? "" : "s"})` : ""}${c.reconnectUrl ? `: ${c.reconnectUrl}` : ""}`);
   }
-  if (c.lastErrorAt || c.lastError) parts.push(`last error ${formatEt(c.lastErrorAt)}${c.lastErrorHttp ? ` HTTP ${c.lastErrorHttp}` : ""}${c.lastError ? `: ${clip(c.lastError.replace(/\s+/g, " "), 200)}` : ""}`);
+  const stale = !socialConnectionFailing(c) && socialErrorSuperseded(c);
+  if (!stale && (c.lastErrorAt || c.lastError)) parts.push(`last error ${formatEt(c.lastErrorAt)}${c.lastErrorHttp ? ` HTTP ${c.lastErrorHttp}` : ""}${c.lastError ? `: ${clip(c.lastError.replace(/\s+/g, " "), 200)}` : ""}`);
   parts.push(`last OK ${formatEt(c.lastOkAt)}`);
   return `- ${c.brand} ${net}${who}: ${parts.join(" \xB7 ")}`;
 }
@@ -1080,6 +1094,13 @@ var FCW_FACEBOOK_PAGE_ID = "111096942077668";
 var PAVILION_FACEBOOK_PAGE_ID = "61595750031480";
 var AURAFLUX_FACEBOOK_PAGE_ID = "61596156366076";
 var ROB_REFERRALS_FACEBOOK_PAGE_ID = "61596463282936";
+var AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID = "1458796920643434";
+var PAVILION_FACEBOOK_CLASSIC_PAGE_ID = "1470708326116228";
+var META_PAGE_ID_ALIASES = {
+  [AURAFLUX_FACEBOOK_PAGE_ID]: [AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID],
+  [PAVILION_FACEBOOK_PAGE_ID]: [PAVILION_FACEBOOK_CLASSIC_PAGE_ID]
+};
+var ROB_REFERRALS_YOUTUBE_CHANNEL_ID = "UCDTFPlg5-_DneemxRCDuBmQ";
 var PAVILION_LINKEDIN_ORG_URN = "urn:li:organization:146912470";
 var AURAFLUX_LINKEDIN_ORG_URN = "urn:li:organization:146922266";
 var BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT = "urn:li:organization:110676170";
@@ -1091,7 +1112,7 @@ function defaultSocialAllowlist(overrides = {}) {
     flooringclearancewarehouse: { facebook: ids(FCW_FACEBOOK_PAGE_ID) },
     pavilion: { facebook: ids(PAVILION_FACEBOOK_PAGE_ID), linkedin: ids(PAVILION_LINKEDIN_ORG_URN) },
     auraflux: { facebook: ids(AURAFLUX_FACEBOOK_PAGE_ID), linkedin: ids(AURAFLUX_LINKEDIN_ORG_URN) },
-    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID) }
+    "rob-referrals": { facebook: ids(ROB_REFERRALS_FACEBOOK_PAGE_ID), youtube: ids(ROB_REFERRALS_YOUTUBE_CHANNEL_ID) }
   };
   for (const [ws, nets] of Object.entries(overrides)) {
     base[ws] = __spreadValues({}, base[ws] || {});
@@ -1108,7 +1129,7 @@ function normalizeRef(network, ref) {
   return v;
 }
 function checkSocialAllowlist(input) {
-  var _a2, _b;
+  var _a2, _b, _c;
   const list = (_a2 = input.allowlist) != null ? _a2 : defaultSocialAllowlist();
   const net = input.network === "meta" ? "facebook" : input.network;
   const expected = (((_b = list[input.workspaceId]) == null ? void 0 : _b[net]) || []).map((x) => normalizeRef(net, x));
@@ -1118,7 +1139,16 @@ function checkSocialAllowlist(input) {
   }
   if (!actual) return { state: "not_connected", expected, actual: "" };
   if (!expected.length) return { state: "not_set", expected, actual };
-  return { state: expected.includes(actual) ? "ok" : "mismatch", expected, actual };
+  if (expected.includes(actual)) return { state: "ok", expected, actual };
+  if (net === "facebook") {
+    const aliases = (_c = input.aliases) != null ? _c : META_PAGE_ID_ALIASES;
+    const aliasOf = expected.find((id) => (aliases[id] || []).some((a) => String(a).trim() === actual));
+    if (aliasOf) return { state: "ok", expected, actual, aliasOf };
+  }
+  return { state: "mismatch", expected, actual };
+}
+function isPinnedSocialRef(workspaceId, network, ref, allowlist) {
+  return checkSocialAllowlist({ workspaceId, network, accountRef: ref, allowlist }).state === "ok";
 }
 function squash(s) {
   return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -4302,6 +4332,8 @@ export {
   createTimedCache,
   findNotificationForMute,
   formatEt,
+  socialErrorSuperseded,
+  failingSinceText,
   formatSocialConnectionsSection,
   socialConnectionsDigest,
   BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
@@ -4309,12 +4341,17 @@ export {
   PAVILION_FACEBOOK_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
+  PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
+  META_PAGE_ID_ALIASES,
+  ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   PAVILION_LINKEDIN_ORG_URN,
   AURAFLUX_LINKEDIN_ORG_URN,
   BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
   PERSONAL_LINKEDIN_WORKSPACES,
   defaultSocialAllowlist,
   checkSocialAllowlist,
+  isPinnedSocialRef,
   allowlistAlertBrand,
   runSocialAllowlistCheck,
   publishFailureInfo,
