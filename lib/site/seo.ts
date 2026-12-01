@@ -8,7 +8,7 @@ import type { MetadataRoute } from 'next'
 import { buildLlmsFullTxt, buildLlmsTxt, buildMarketingRobots, defaultMarketingDisallow, type LlmsTxtInput } from '@hskrg/seo'
 import type { BlogPost } from '@hskrg/blog-staff'
 import { HOME_POSITIONING, PROJECT_EXPECTATIONS, SITE_DISCLOSURE, VETTING_RULES } from './copy'
-import { HUB_PAGES, SITE_ORIGIN, absoluteUrl } from './pages'
+import { FIND_PROJECTS_PATH, HUB_PAGES, SITE_ORIGIN, absoluteUrl } from './pages'
 
 /** Paths no crawler needs: Staff, APIs (shared list) and the /go referral redirects. */
 export const RCG_DISALLOW: readonly string[] = defaultMarketingDisallow(['/go/'])
@@ -44,11 +44,12 @@ export const RCG_LLMS_OFFER =
   PROJECT_EXPECTATIONS
 
 /**
- * llms.txt / llms-full.txt input. /roles and /blog are listed only when they have live content,
- * the same rule the sitemap uses.
+ * llms.txt / llms-full.txt input, the same pages as the sitemap (PLAT-676): home, the nav pages
+ * and /find-projects always; /blog only when a post is live.
  */
-export function rcgLlmsInput(posts: readonly PostRef[] = [], opts: { rolesLive?: boolean } = {}): LlmsTxtInput {
-  const hubs = Object.values(HUB_PAGES).map((p) => ({ label: p.title, href: p.path }))
+export function rcgLlmsInput(posts: readonly PostRef[] = []): LlmsTxtInput {
+  const hubs = [HUB_PAGES.aiTraining, HUB_PAGES.ugc].map((p) => ({ label: p.title, href: p.path }))
+  const rest = [HUB_PAGES.stack, HUB_PAGES.about].map((p) => ({ label: p.title, href: p.path }))
   return {
     name: 'Rob Gregory',
     siteUrl: SITE_ORIGIN,
@@ -57,7 +58,8 @@ export function rcgLlmsInput(posts: readonly PostRef[] = [], opts: { rolesLive?:
     urls: [
       { label: 'Home', href: '/' },
       ...hubs,
-      ...(opts.rolesLive ? [{ label: 'Open referral roles', href: '/roles' }] : []),
+      { label: 'Find projects', href: FIND_PROJECTS_PATH },
+      ...rest,
       ...(posts.length ? [{ label: 'Blog', href: '/blog' }] : []),
     ],
     sections: [{ heading: 'Top posts', urls: topPostsForLlms(posts).map((p) => ({ label: p.title, href: `/blog/${p.slug}` })) }],
@@ -68,8 +70,8 @@ export function rcgLlmsInput(posts: readonly PostRef[] = [], opts: { rolesLive?:
   }
 }
 
-export const rcgLlmsTxt = (posts: readonly PostRef[] = [], opts: { rolesLive?: boolean } = {}) => buildLlmsTxt(rcgLlmsInput(posts, opts))
-export const rcgLlmsFullTxt = (posts: readonly PostRef[] = [], opts: { rolesLive?: boolean } = {}) => buildLlmsFullTxt(rcgLlmsInput(posts, opts))
+export const rcgLlmsTxt = (posts: readonly PostRef[] = []) => buildLlmsTxt(rcgLlmsInput(posts))
+export const rcgLlmsFullTxt = (posts: readonly PostRef[] = []) => buildLlmsFullTxt(rcgLlmsInput(posts))
 
 /** Person: Rob, with only the facts the site states (layout description and /about). */
 export function personJsonLd(): Record<string, unknown> {

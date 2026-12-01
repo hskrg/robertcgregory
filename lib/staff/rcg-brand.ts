@@ -64,7 +64,7 @@ export const RCG_STAFF_MODULES: readonly string[] = [
 const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'pool', label: 'Pool', moduleId: 'rcg.pool', onBar: true, blurb: 'Company and expert prospects, contacts and the free email check.', pages: [{ label: 'Pool', href: '/staff/pool' }] },
   { id: 'community', label: 'By hand', moduleId: 'rcg.community', blurb: 'Community posts Rob makes by hand, with the rules checked.', pages: [{ label: 'By hand', href: '/staff/community' }] },
-  { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on the site.', pages: [{ label: 'Roles', href: '/staff/roles' }] },
+  { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on Find projects (/find-projects).', pages: [{ label: 'Roles', href: '/staff/roles' }] },
 ]
 
 const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'blog', 'brand', 'admin', 'help']

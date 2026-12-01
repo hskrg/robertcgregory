@@ -1,22 +1,24 @@
 import Link from "next/link";
-import { AI_SCREENING_CHECKLIST, PROJECT_EXPECTATIONS } from "@/lib/site/copy";
-import { HUB_PAGES } from "@/lib/site/pages";
-import { activePlatforms } from "@/lib/site/platforms";
+import { AI_SCREENING_CHECKLIST } from "@/lib/site/copy";
+import { FIND_PROJECTS_PATH, HUB_PAGES, type ChromeProps } from "@/lib/site/pages";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
 import { Checklist } from "../checklist";
-import { PlatformList } from "../platform-list";
 import { PostLinks } from "../post-links";
+import { ProjectNotice } from "../project-notice";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 
-type Props = { posts: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] };
+type Props = { posts: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] } & ChromeProps;
 
-/** /ai-jobs: the AI data-training pillar. */
-export function AiJobsView({ posts }: Props) {
-  const page = HUB_PAGES.aiJobs;
+/**
+ * /ai-training (PLAT-670, was /ai-jobs): the AI data-training pillar. The platform cards live on
+ * /platforms only (PLAT-672), so this page links there with ?category=ai-jobs.
+ */
+export function AiTrainingView({ posts, blogLive = false }: Props) {
+  const page = HUB_PAGES.aiTraining;
   return (
     <div className="shell shell-wide">
-      <SiteHeader />
+      <SiteHeader blogLive={blogLive} />
       <main>
         <h1 className="hero-title">{page.h1}</h1>
         <p className="lede">
@@ -26,34 +28,40 @@ export function AiJobsView({ posts }: Props) {
         </p>
 
         <section className="hub-section">
-          <h2>How AI training roles work</h2>
+          <h2>How AI training projects work</h2>
           <p>
-            Most roles are short-term, remote contract projects. You might rate model answers,
+            Most projects are short-term, remote contract work. You might rate model answers,
             write example prompts and responses, or check work in your own field, such as code,
             law, medicine or finance. Some projects start with an AI interview. Some pay hourly and
             some pay per task. Each listing states its own terms, so read it before you apply.
           </p>
-          <p className="expectation">{PROJECT_EXPECTATIONS}</p>
+          <ProjectNotice />
         </section>
 
         <section className="hub-section">
-          <h2>Platforms I use for AI training work</h2>
-          <PlatformList platforms={activePlatforms("ai-jobs")} />
+          <h2>Where to start</h2>
+          <p>
+            I keep the platforms I use, with notes and referral links, on one page, and the open
+            projects I have checked on another.
+          </p>
+          <p className="next-step">
+            <Link className="button button-secondary" href="/platforms?category=ai-jobs">
+              Compare the AI training platforms
+            </Link>{" "}
+            <Link className="button button-secondary" href={`${FIND_PROJECTS_PATH}?type=data_training`}>
+              Find AI training projects
+            </Link>
+          </p>
         </section>
 
         <section className="hub-section">
           <h2>How to prepare for an AI-led screening</h2>
           <Checklist items={AI_SCREENING_CHECKLIST} />
-          <p className="next-step">
-            <Link className="button button-secondary" href="/platforms?category=ai-jobs">
-              Compare the AI training platforms
-            </Link>
-          </p>
         </section>
 
         <PostLinks posts={posts} heading="Guides on AI training work" />
       </main>
-      <SiteFooter />
+      <SiteFooter blogLive={blogLive} />
     </div>
   );
 }

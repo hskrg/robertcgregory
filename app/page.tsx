@@ -9,7 +9,7 @@ export default async function HomePage() {
   const posts = await livePosts();
   return (
     <>
-      <HomeView latest={posts.slice(0, 3)} />
+      <HomeView latest={posts.slice(0, 3)} blogLive={posts.length > 0} />
       {/* PLAT-649: who runs this site, for search and AI answers. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript([personJsonLd(), websiteJsonLd()]) }} />
     </>

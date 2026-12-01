@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { NAV_LINKS } from "@/lib/site/pages";
+import { navLinks, type ChromeProps } from "@/lib/site/pages";
 
 /**
- * The robertcgregory.com header: crest and name, plus the hub nav (PLAT-553). On the homepage the
- * name in the lockup is the page's one H1, so "Rob Gregory" is not repeated under it (PLAT-647).
+ * The robertcgregory.com header: crest and name, plus the 6-item nav (PLAT-667). Blog is left out
+ * until a post is live. On the homepage the name in the lockup is the page's one H1 (PLAT-647).
+ * On phones the nav drops to its own full-width row of large tap targets (globals.css).
  */
-export function SiteHeader({ home = false }: { home?: boolean }) {
+export function SiteHeader({ home = false, blogLive = false }: { home?: boolean } & ChromeProps) {
   return (
     <header className="site-header">
       {home ? (
@@ -21,7 +22,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         </Link>
       )}
       <nav className="site-nav" aria-label="Site">
-        {NAV_LINKS.map((l) => (
+        {navLinks(blogLive).map((l) => (
           <Link key={l.href} href={l.href}>
             {l.label}
           </Link>

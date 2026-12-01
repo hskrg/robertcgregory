@@ -211,7 +211,7 @@ test('PLAT-618 P2: Run preflight repairs in code (first person, never we/our/us)
   const ready = readyRcgPost()
   const body = ready.bodyMarkdown
     .replace(', [my home page](https://robertcgregory.com/)', '')
-    .replace('[roles](https://robertcgregory.com/roles), ', '')
+    .replace('[find projects](https://robertcgregory.com/find-projects), ', '')
     .replace('## Frequently asked questions', 'Start with [the signup page](/go/not-a-real-link).\n\n## Frequently asked questions')
   const saved = await blogPost(req('/api/staff/blog', 'POST', ROB, { ...ready, bodyMarkdown: body, active: false }), env, db.q)
   const id = ((await json(saved)).post as { id: string }).id

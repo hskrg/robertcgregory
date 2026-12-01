@@ -5,9 +5,13 @@
  *
  * GET /api/cron/sync-roles runs the same sync on a schedule, with `Authorization: Bearer
  * $CRON_SECRET`. No CRON_SECRET: 503, so the route does nothing until Rob sets it.
+ *
+ * PLAT-677: a successful save or sync revalidates the public pages at their new slug
+ * (/find-projects, see lib/roles/revalidate.ts). Synced roles still wait for Staff approval.
  */
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { revalidatePublicRoles, type Revalidate } from '@/lib/roles/revalidate'
 import { runRoleSync } from '@/lib/roles/sync'
 import type { FetchLike } from '@/lib/roles/sources'
 import { staffApiGate } from './access'
@@ -60,14 +64,16 @@ export async function rolesSave(req: NextRequest, env: Env, q: Query | null) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
   try {
     const out = await saveRole(g.q, g.email, body)
+    if (out.ok) revalidatePublicRoles()
     return NextResponse.json(out, { status: out.ok ? 200 : 400, headers: NO_STORE })
   } catch (err) {
     return failed(err)
   }
 }
 
-async function syncAndLog(q: Query, actor: string, f: FetchLike) {
+export async function syncAndLog(q: Query, actor: string, f: FetchLike, revalidate?: Revalidate) {
   const out = await runRoleSync({ q, fetch: f, actor })
+  revalidatePublicRoles(revalidate)
   const line = out.platforms
     .map(
       (p) =>

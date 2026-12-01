@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * RCG Roles desk (PLAT-576). The approval queue for robertcgregory.com/roles.
+ * RCG Roles desk (PLAT-576). The approval queue for robertcgregory.com/find-projects (was /roles, PLAT-677).
  * Tabs: Needs link, Pending approval, Live, Archived. Rob edits the title, field, own-words summary,
  * bullets, official pay (with its source) and social draft, picks a saved link, and Approves.
  * Nothing shows on the site until Approve. Links are picked from saved links only, never typed.
@@ -335,8 +335,8 @@ export function RcgRolesDesk() {
         <Button size="sm" variant="outline" disabled={syncing || !data.ready} onClick={() => void sync()}>
           {syncing ? "Syncing…" : "Run sync now"}
         </Button>
-        <a className="text-sm underline" href="/roles" target="_blank" rel="noreferrer">
-          View /roles
+        <a className="text-sm underline" href="/find-projects" target="_blank" rel="noreferrer">
+          View Find projects (/find-projects)
         </a>
       </div>
       {syncNote ? <p className="text-xs text-[#5A6070]">{syncNote}</p> : null}

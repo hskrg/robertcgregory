@@ -79,5 +79,5 @@ test('PLAT-553: blog preflight flags /go links that are not on the map', () => {
   assert.equal(problems.length, 2)
   assert.match(problems[0], /\/go\/mercor/)
   assert.match(problems[1], /\/go\/nope/)
-  assert.deepEqual(goLinkProblems('Read [the stack](/stack).'), [])
+  assert.deepEqual(goLinkProblems('Read [the platforms](/platforms).'), [])
 })

@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { ROB_REFERRALS_DISCLOSURE } from "@hskrg/rcg";
 import { VETTING_RULES } from "@/lib/site/copy";
-import { HUB_PAGES } from "@/lib/site/pages";
+import { HUB_PAGES, type ChromeProps } from "@/lib/site/pages";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 
-/** /about: full bio, how platforms get listed, and the referral disclosure. */
-export function AboutView() {
+/**
+ * /about: the full bio (Home no longer repeats it, PLAT-674), how I pick platforms (moved here from
+ * /platforms), the referral disclosure and contact.
+ */
+export function AboutView({ blogLive = false }: ChromeProps = {}) {
   const page = HUB_PAGES.about;
   return (
     <div className="shell">
-      <SiteHeader />
+      <SiteHeader blogLive={blogLive} />
       <main className="about-main">
         <h1 className="hero-title">{page.h1}</h1>
         <p className="role">Founder</p>
@@ -25,7 +28,12 @@ export function AboutView() {
         </p>
 
         <section className="hub-section" id="vetting">
-          <h2>How I vet platforms</h2>
+          <h2>How I pick platforms</h2>
+          <p>
+            I list a platform only after I have joined or applied to it myself. Pay, payout and
+            screening details appear only once I have confirmed them on the platform&apos;s own
+            page.
+          </p>
           <ul className="checklist">
             {VETTING_RULES.map((line) => (
               <li key={line}>{line}</li>
@@ -63,7 +71,7 @@ export function AboutView() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter blogLive={blogLive} />
     </div>
   );
 }

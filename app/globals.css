@@ -268,7 +268,7 @@ main {
   vertical-align: top;
 }
 
-/* PLAT-553: hub pages (/stack, /ai-jobs, /ugc, /about), nav, CTAs and the footer disclosure. */
+/* PLAT-553: hub pages (/platforms, /ai-training, /ugc, /about), nav, CTAs and the footer disclosure. */
 .shell-wide {
   width: min(58rem, calc(100% - 2.5rem));
 }
@@ -469,7 +469,7 @@ main {
 }
 
 
-/* PLAT-576: /roles */
+/* PLAT-576: /find-projects (was /roles, PLAT-669) */
 .role-filters {
   display: flex;
   flex-wrap: wrap;
@@ -636,7 +636,7 @@ main {
   margin: 0.5rem 0 0;
 }
 
-/* PLAT-647 part 2: /stack filters, /about anchors, rhythm and contact. */
+/* PLAT-647 part 2: /platforms filters, /about anchors, rhythm and contact. */
 .tabs a {
   display: inline-flex;
   align-items: center;
@@ -683,4 +683,54 @@ main {
   flex-direction: column;
   gap: 0.4rem;
   max-width: 40rem;
+}
+
+/* PLAT-667: 6-item nav. On phones it drops under the crest as its own full-width row of 44px tap targets. */
+.site-nav a,
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+@media (max-width: 51.99rem) {
+  .site-header {
+    margin-bottom: 2rem;
+  }
+
+  .site-nav {
+    flex-basis: 100%;
+    margin-left: 0;
+    gap: 0 1.1rem;
+  }
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+.footer-nav a {
+  text-decoration: none;
+}
+
+.short-disclosure {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.pick-link {
+  margin: 0;
+  font-weight: 600;
+}
+
+.empty-state h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display), "Libre Baskerville", Georgia, serif;
+  font-size: 1.25rem;
 }

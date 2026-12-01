@@ -7,8 +7,8 @@ export const RCG_BLOG_HOSTS_CLIENT = ['robertcgregory.com', 'www.robertcgregory.
  */
 export const RCG_BLOG_OFFER_URLS_CLIENT = [
   'https://robertcgregory.com/',
-  'https://robertcgregory.com/roles',
-  'https://robertcgregory.com/ai-jobs',
+  'https://robertcgregory.com/find-projects',
+  'https://robertcgregory.com/ai-training',
   'https://robertcgregory.com/ugc',
   'https://robertcgregory.com/platforms',
   'https://robertcgregory.com/about',

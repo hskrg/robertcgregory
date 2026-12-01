@@ -1,5 +1,5 @@
 /**
- * PLAT-576: the referral roles catalog for robertcgregory.com/roles and the RCG Staff Roles desk.
+ * PLAT-576: the referral roles catalog for robertcgregory.com/find-projects and the RCG Staff Roles desk.
  * Platforms, role types, fields (domains) and statuses, as typed lists. The migration
  * (db/plat-576-referral-roles.sql) checks the same values.
  *
