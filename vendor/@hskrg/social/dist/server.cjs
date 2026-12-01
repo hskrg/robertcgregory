@@ -1558,182 +1558,6 @@ function withSocialUtm(url, opts) {
   return u.toString();
 }
 
-// src/publish-now.ts
-var PUBLISH_LOG_MAX = 50;
-function readPublishLog(meta) {
-  const raw = meta && Array.isArray(meta.publishLog) ? meta.publishLog : [];
-  return raw.filter((e) => Boolean(e) && typeof e === "object").map((e) => __spreadValues(__spreadValues(__spreadValues({
-    at: String(e.at || ""),
-    actor: String(e.actor || ""),
-    action: String(e.action || "")
-  }, typeof e.reason === "string" ? { reason: e.reason } : {}), e.result === "ok" || e.result === "failed" || e.result === "refused" ? { result: e.result } : {}), typeof e.detail === "string" ? { detail: e.detail } : {})).filter((e) => e.at && e.action);
-}
-function withPublishLog(meta, entry) {
-  const base = __spreadValues({}, meta || {});
-  const next = __spreadValues(__spreadValues(__spreadValues({
-    at: entry.at || (/* @__PURE__ */ new Date()).toISOString(),
-    actor: String(entry.actor || "").slice(0, 200),
-    action: entry.action
-  }, entry.reason ? { reason: String(entry.reason).slice(0, 500) } : {}), entry.result ? { result: entry.result } : {}), entry.detail ? { detail: String(entry.detail).slice(0, 500) } : {});
-  base.publishLog = [...readPublishLog(base), next].slice(-PUBLISH_LOG_MAX);
-  return base;
-}
-
-// src/image-overlay.ts
-var OVERLAY_PNG_KEY = "hskrg:overlay";
-var FIT_PNG_KEY = "hskrg:fit";
-var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
-function isPng(buf) {
-  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
-}
-function readPngText(png, key) {
-  if (!isPng(png)) return null;
-  let at = 8;
-  while (at + 8 <= png.length) {
-    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
-    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
-    if (type === "IDAT" || type === "IEND") return null;
-    if (type === "tEXt" && at + 8 + len <= png.length) {
-      const body = png.subarray(at + 8, at + 8 + len);
-      const zero = body.indexOf(0);
-      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
-        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-      }
-    }
-    at += 12 + len;
-  }
-  return null;
-}
-function isTextImagePost(post) {
-  const fmt = String(post.format || "");
-  if (String(post.videoUrl || "").trim()) return false;
-  if (["video", "short", "reel", "long"].includes(fmt)) return false;
-  return (post.imageUrls || []).some((u) => String(u || "").trim());
-}
-function imageOverlayFromMeta(aiMeta, imageUrl) {
-  var _a2, _b;
-  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
-  if (meta.imageOverlayConfirmed === true) return true;
-  const url = String(imageUrl || "").trim();
-  const stamp = meta.imageOverlay;
-  if (stamp && typeof stamp === "object" && stamp.text && url && stamp.url === url) return true;
-  const post = meta.post;
-  if (meta.imageSource === "ai" && ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.type) !== "video" && String(((_b = post == null ? void 0 : post.visual) == null ? void 0 : _b.overlayText) || "").trim()) return true;
-  return null;
-}
-var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
-function readStillFit(png) {
-  const raw = readPngText(png, FIT_PNG_KEY);
-  if (!raw) return null;
-  try {
-    const j = JSON.parse(raw);
-    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
-  } catch (e) {
-    return null;
-  }
-}
-function isScreenshotStill(aiMeta) {
-  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
-  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
-}
-var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
-var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
-function stillFramingProblem(input) {
-  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
-  const fitRec = meta.imageFit;
-  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
-  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
-  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
-}
-
-// src/pre-publish.ts
-init_video_shake_policy();
-function socialFixFieldFor(message) {
-  const m = message.toLowerCase();
-  if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
-  if (m.includes("thumbnail")) return "thumbnail";
-  if (m.includes("publishing is not available")) return "channel";
-  if (m.includes("does not support") || m.includes("post as a reel")) return "format";
-  if (m.includes("private posts")) return "visibility";
-  if (m.includes("not a public https url")) return "media";
-  if (m.includes("needs a video") || m.includes("needs an image") || m.includes("take a video") || m.includes("at most") || m.includes("carousel") || m.includes("reel needs") || m.includes("story takes")) {
-    return "media";
-  }
-  return "caption";
-}
-var MEDIA_FIELDS = ["media", "thumbnail"];
-function socialHoldReason(flags, post) {
-  if (!flags.length) return "";
-  const parts = flags.map((f) => {
-    if (f.message === "YouTube title is over 70 characters.") {
-      const n = ((post == null ? void 0 : post.title) || "").replace(/\s+/g, " ").trim().length;
-      return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters${n ? ` (${n})` : ""}. Shorten the title.`;
-    }
-    return f.message;
-  });
-  return `Held: ${parts.join(" ")}`;
-}
-function prePublishCheck(post, opts = {}) {
-  var _a2, _b, _c;
-  const stage = (_a2 = opts.stage) != null ? _a2 : "publish";
-  const link = ((_b = post.linkUrl) == null ? void 0 : _b.trim()) || "";
-  let flags = validateSocialPost(post).map((message) => ({
-    field: link && message === `${post.linkUrl} is not a public https URL.` ? "link" : socialFixFieldFor(message),
-    message
-  }));
-  if (stage !== "publish") flags = flags.filter((f) => !MEDIA_FIELDS.includes(f.field));
-  if (post.videoUrl && ((_c = post.videoShake) == null ? void 0 : _c.shaky)) flags.push({ field: "media", message: videoShakeMessage(post.videoShake) });
-  if (post.imageOverlay === false && isTextImagePost(post)) flags.push({ field: "media", message: IMAGE_OVERLAY_MESSAGE });
-  if (post.stillProblem && isTextImagePost(post)) flags.push({ field: "media", message: post.stillProblem });
-  if (post.channel === "google_business") {
-    const gbp = gbpSendText(post.caption);
-    if (!gbp.ok) flags.push({ field: "caption", message: gbpHashtagMessage(gbp.tags) });
-  }
-  return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
-}
-function captionTitleLine(caption) {
-  return caption.split("\n").map((l) => l.trim()).find(Boolean) || "";
-}
-var _a;
-var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
-
-// src/server/store.ts
-init_video_shake_policy();
-
-// src/token-health.ts
-var EXPIRING_MS = 24 * 60 * 60 * 1e3;
-var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
-var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
-function isMetaAuthErrorCode(code) {
-  if (code == null || code === "") return false;
-  const n = typeof code === "number" ? code : Number(code);
-  if (!Number.isFinite(n)) return false;
-  return META_AUTH_ERROR_CODES.has(n);
-}
-function isPublishAuthFailure(opts) {
-  var _a2;
-  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
-    return isMetaAuthErrorCode(opts.metaCode);
-  }
-  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
-  if (status === 401) return true;
-  if (status && status !== 401) return false;
-  return opts.code === "auth";
-}
-
-// src/ai/media-pick.ts
-var import_node_crypto = require("crypto");
-function ledgerEntriesFromUse(use, network, account, usedAt) {
-  return use.assetKeys.filter(Boolean).map((assetKey) => __spreadValues(__spreadValues({
-    assetKey,
-    brand: use.brand,
-    network,
-    account,
-    usedAt,
-    kind: use.kind
-  }, use.aiSubject ? { aiSubject: use.aiSubject } : {}), use.source ? { source: use.source } : {}));
-}
-
 // ../preflight/dist/index.js
 var PREFLIGHT_BLOCKER_LABEL = {
   "source-material": "source material",
@@ -2022,150 +1846,71 @@ function renderPreflightMarkdown(record, item) {
   return lines.join("\n").trim();
 }
 
-// ../board-notify/dist/index.js
-var import_crypto = require("crypto");
-var PREFLIGHT_CARDS_PER_BRAND_PER_DAY = 20;
-var TEST_BRAND = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
-function slug(v) {
-  return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// src/image-overlay.ts
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
 }
-function oneLine(v, max) {
-  return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
-}
-function preflightItemMarker(brand, desk, itemId) {
-  return `<!-- preflight-item:${alertKey(`${slug(brand)}:${slug(desk)}:${itemId}`)} -->`;
-}
-function preflightDayMarker(brand, day) {
-  return `<!-- preflight-day:${slug(brand)}:${day} -->`;
-}
-function preflightOverflowMarker(brand, day) {
-  return `<!-- preflight-overflow:${slug(brand)}:${day} -->`;
-}
-function preflightCardTitle(e) {
-  const item = oneLine(e.itemTitle || e.itemId, 80);
-  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk}: ${item} failed ${e.checkIds.join(", ")}`, 180);
-}
-function preflightCardLabels(e) {
-  return ["preflight", `brand:${slug(e.brand)}`, `desk:${slug(e.desk)}`, "owner:claude"];
-}
-function redact(text2, apiKey) {
-  const out = String(text2 || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|token)=([^&\s]+)/gi, "$1=[redacted]");
-  return apiKey ? out.split(apiKey).join("[redacted]") : out;
-}
-function preflightBoardClient(cfg) {
-  const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
-  const call = async (method, path, body) => {
-    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
-    if (!res.ok) throw new Error(`board ${method} ${path.split("?")[0]} -> ${res.status}`);
-    return res.json().catch(() => ({}));
-  };
-  return {
-    async search(text2, opts) {
-      const q = encodeURIComponent(text2.replace(/<!-- | -->/g, ""));
-      const data = await call("GET", `/api/issues?includeDone=${(opts == null ? void 0 : opts.includeDone) ? "true" : "false"}&q=${q}`);
-      const issues = Array.isArray(data == null ? void 0 : data.issues) ? data.issues : [];
-      const out = [];
-      for (const i of issues) {
-        if (String(i.description || "").includes(text2)) {
-          out.push(i);
-          continue;
-        }
-        const full = await call("GET", `/api/issues/${encodeURIComponent(i.id)}`);
-        if ((full == null ? void 0 : full.issue) && String(full.issue.description || "").includes(text2)) out.push(full.issue);
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
       }
-      return out;
-    },
-    async create(card) {
-      var _a2;
-      const made = await call("POST", "/api/issues", __spreadProps(__spreadValues({}, card), { status: "new" }));
-      if (!((_a2 = made == null ? void 0 : made.issue) == null ? void 0 : _a2.id)) throw new Error("board create returned no id");
-      return { id: made.issue.id };
-    },
-    async comment(id, body) {
-      await call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body });
     }
-  };
+    at += 12 + len;
+  }
+  return null;
 }
-async function filePreflightCard(e, opts = {}) {
-  var _a2, _b, _c, _d;
-  const config = opts.config || {};
-  const apiKey = ((_b = (_a2 = config.apiKey) != null ? _a2 : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
-  if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
-  if (!opts.client && !apiKey) return { status: "skipped", reason: "no-key" };
-  const client = opts.client || preflightBoardClient({
-    apiKey,
-    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
-    org: config.org || "hskrg",
-    fetchImpl: config.fetchImpl || fetch
-  });
-  const now = (_c = opts.now) != null ? _c : /* @__PURE__ */ new Date();
-  const day = now.toISOString().slice(0, 10);
-  const stamp = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const body = redact(e.body, apiKey).slice(0, 12e3);
+function isTextImagePost(post) {
+  const fmt = String(post.format || "");
+  if (String(post.videoUrl || "").trim()) return false;
+  if (["video", "short", "reel", "long"].includes(fmt)) return false;
+  return (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function imageOverlayFromMeta(aiMeta, imageUrl) {
+  var _a2, _b;
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  if (meta.imageOverlayConfirmed === true) return true;
+  const url = String(imageUrl || "").trim();
+  const stamp = meta.imageOverlay;
+  if (stamp && typeof stamp === "object" && stamp.text && url && stamp.url === url) return true;
+  const post = meta.post;
+  if (meta.imageSource === "ai" && ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.type) !== "video" && String(((_b = post == null ? void 0 : post.visual) == null ? void 0 : _b.overlayText) || "").trim()) return true;
+  return null;
+}
+var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
+function readStillFit(png) {
+  const raw = readPngText(png, FIT_PNG_KEY);
+  if (!raw) return null;
   try {
-    const marker = preflightItemMarker(e.brand, e.desk, e.itemId);
-    const open = (await client.search(marker)).filter((c) => c.status !== "done");
-    const card = open[0];
-    if (card) {
-      if (e.event === "failed") {
-        await client.comment(card.id, `Failed preflight again (${stamp}): ${e.checkIds.join(", ")}.
-
-${body}`);
-      } else {
-        const who = oneLine(e.by || "unknown", 120);
-        const why = oneLine(redact(e.reason || "", apiKey), 1e3);
-        await client.comment(
-          card.id,
-          e.event === "overridden" ? `Overridden by ${who} (${stamp}). Reason: ${why || "(none given)"}` : `Passed preflight (${stamp})${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`
-        );
-      }
-      return { status: "commented", cardId: card.id };
-    }
-    if (e.event !== "failed") return { status: "skipped", reason: "no-card" };
-    const dayMarker = preflightDayMarker(e.brand, day);
-    const today = await client.search(dayMarker, { includeDone: true });
-    const cap = (_d = opts.dailyCap) != null ? _d : PREFLIGHT_CARDS_PER_BRAND_PER_DAY;
-    if (today.length >= cap) {
-      const overflowMarker = preflightOverflowMarker(e.brand, day);
-      let overflow = (await client.search(overflowMarker)).find((c) => c.status !== "done");
-      if (!overflow) {
-        overflow = await client.create({
-          title: `[Preflight] overflow ${e.brandLabel || e.brand} ${day}`,
-          description: `More than ${cap} items failed preflight for ${e.brandLabel || e.brand} on ${day} (UTC). Each one after the first ${cap} is a comment below.
-
-${overflowMarker}`,
-          labels: ["preflight", `brand:${slug(e.brand)}`, "owner:claude"]
-        });
-      }
-      await client.comment(overflow.id, `${preflightCardTitle(e)}
-
-${body}`);
-      return { status: "overflow", cardId: overflow.id };
-    }
-    const made = await client.create({
-      title: preflightCardTitle(e),
-      description: `${body}
-
-Staff: ${e.itemUrl}
-
-${marker}
-${dayMarker}`,
-      labels: preflightCardLabels(e)
-    });
-    return { status: "created", cardId: made.id };
-  } catch (err) {
-    return { status: "failed", error: redact(err instanceof Error ? err.message : "board call failed", apiKey).slice(0, 200) };
+    const j = JSON.parse(raw);
+    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
+  } catch (e) {
+    return null;
   }
 }
-function createPreflightCardFiler(config = {}) {
-  return (e) => filePreflightCard(e, { config });
+function isScreenshotStill(aiMeta) {
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
 }
-var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
-function alertKey(id) {
-  const raw = String(id || "").trim().toLowerCase();
-  const plain = raw.replace(/[^a-z0-9:._-]/g, "-").replace(/-{2,}/g, "-");
-  if (plain && plain.length <= 80 && plain === raw) return plain;
-  return `h:${(0, import_crypto.createHash)("sha256").update(raw).digest("hex").slice(0, 20)}`;
+var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
+var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
+function stillFramingProblem(input) {
+  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
+  const fitRec = meta.imageFit;
+  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
+  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
+  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
 }
 
 // src/media-conform.ts
@@ -2177,182 +1922,6 @@ function socialChannelOf(network) {
   return null;
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
-
-// src/preflight/facts.ts
-init_video_shake_policy();
-async function head(url, fetchImpl, bytes = 65535) {
-  var _a2;
-  try {
-    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, signal: AbortSignal.timeout(12e3) });
-    const total = (_a2 = res.headers.get("content-range")) == null ? void 0 : _a2.split("/")[1];
-    const length = Number(total || res.headers.get("content-length"));
-    const body = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null };
-  } catch (e) {
-    return { status: 0, body: null, length: null };
-  }
-}
-async function measureShake(url, probes) {
-  try {
-    if (probes.measureVideoShake) {
-      const m2 = await probes.measureVideoShake(url);
-      return m2 ? { score: m2.score } : null;
-    }
-    const { resolveFfmpegPath: resolveFfmpegPath2 } = await Promise.resolve().then(() => (init_ffmpeg_path(), ffmpeg_path_exports));
-    const { measureVideoShake: measureVideoShake2 } = await Promise.resolve().then(() => (init_shake(), shake_exports));
-    let ffmpegPath = "";
-    try {
-      ffmpegPath = resolveFfmpegPath2();
-    } catch (e) {
-      return null;
-    }
-    const m = await measureVideoShake2(url, { ffmpegPath, signal: AbortSignal.timeout(6e4), maxSeconds: 95 });
-    return m ? { score: m.score } : null;
-  } catch (e) {
-    return null;
-  }
-}
-async function gatherInstagramFraming(post, probes = {}) {
-  var _a2;
-  const image = String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
-  if (!image || !isTextImagePost(post)) return void 0;
-  if ((socialChannelOf(post.channel) || String(post.channel || "").toLowerCase()) !== "instagram") return void 0;
-  const meta = post.aiMeta || {};
-  let mark = null;
-  if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
-  else if (probes.network !== false && /^https:\/\//i.test(image)) {
-    const h = await head(image, probes.fetchImpl || fetch);
-    if (!h.body && !imageFramedFromMeta(meta, image)) return null;
-    mark = h.body ? readStillFit(h.body) : null;
-  }
-  return instagramFramingProblem(meta, image, mark);
-}
-function instagramFramingProblem(meta, image, mark) {
-  if (imageFramedFromMeta(meta, image)) return "";
-  if (mark) return mark.screenshot && mark.fit === "cover" ? `Instagram: ${STILL_CROPPED_MESSAGE}` : "";
-  if (meta.screenshot === true || meta.imageSource === "site") return `Instagram: ${STILL_UNVERIFIED_MESSAGE}`;
-  return "";
-}
-function imageFramedFromMeta(meta, image) {
-  const rec = meta.imageFit;
-  return Boolean((rec == null ? void 0 : rec.url) && rec.url === image);
-}
-async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
-  var _a2, _b;
-  const facts = {};
-  const fetchImpl = probes.fetchImpl || fetch;
-  const network = probes.network !== false;
-  const video = String(post.videoUrl || "").trim();
-  const image = String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
-  const meta = post.aiMeta || {};
-  if (video) {
-    const stored = videoShakeFor(meta, video);
-    if (stored) facts.videoShake = { score: stored.score };
-    else if (network && /^https:\/\//i.test(video)) facts.videoShake = await measureShake(video, probes);
-  }
-  if (brand.requireImageCaption && isTextImagePost(post) && image) {
-    const known = imageOverlayFromMeta(meta, image);
-    if (known !== null) facts.imageOverlay = known;
-    else if (probes.probeImageOverlay) facts.imageOverlay = await probes.probeImageOverlay(image);
-    else if (network && /^https:\/\//i.test(image)) {
-      const h = await head(image, fetchImpl);
-      facts.imageOverlay = h.body ? h.body[0] === 137 && h.body[1] === 80 ? Boolean(readPngText(h.body, OVERLAY_PNG_KEY)) : false : null;
-    }
-  }
-  if (brand.requireFramedStills && isTextImagePost(post) && image) {
-    let mark = null;
-    if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
-    else if (network && /^https:\/\//i.test(image)) {
-      const h = await head(image, fetchImpl);
-      mark = h.body ? readStillFit(h.body) : null;
-    }
-    facts.stillProblem = stillFramingProblem({ aiMeta: meta, imageUrl: image, mark }) || "";
-  }
-  const igFraming = await gatherInstagramFraming(post, __spreadProps(__spreadValues({}, probes), { fetchImpl }));
-  if (igFraming !== void 0) facts.instagramFraming = igFraming;
-  const thumb = typeof meta.thumbnailUrl === "string" ? meta.thumbnailUrl : "";
-  if (network && (video || ((_b = post.imageUrls) == null ? void 0 : _b.length))) {
-    try {
-      const creative = await approveCreativeProblems(
-        { channel: post.channel, format: post.format, imageUrls: post.imageUrls, videoUrl: video || null, linkUrl: post.linkUrl || null, thumbnailUrl: thumb || null, aiMeta: meta },
-        fetchImpl,
-        { strict: probes.strictMedia !== false }
-      );
-      facts.creativeErrors = creative.errors.filter((e) => !/thumbnail/i.test(e.message)).map((e) => ({ message: e.message }));
-    } catch (e) {
-      facts.creativeErrors = null;
-    }
-    const status = {};
-    for (const url of [video, ...post.imageUrls || []].filter((u) => /^https:\/\//i.test(String(u)))) {
-      const h = await head(url, fetchImpl, 1);
-      if (h.status) status[url] = h.status;
-    }
-    facts.mediaStatus = status;
-  }
-  if (network && thumb && /^https:\/\//i.test(thumb)) {
-    const h = await head(thumb, fetchImpl, 1);
-    facts.thumbnailBytes = h.length;
-  }
-  return facts;
-}
-
-// src/publish-proof.ts
-var SOCIAL_UNVERIFIED_CODE = "unverified";
-var PLACEHOLDERS = /* @__PURE__ */ new Set(["", "manual", "manual_pending", "manual-pending", "pending", "gbp_manual_pending", "null", "undefined"]);
-function isPlatformUrl(url) {
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" && !/(^|\.)buffer\.com$/i.test(u.hostname);
-  } catch (e) {
-    return false;
-  }
-}
-function platformPostProof(result) {
-  var _a2, _b;
-  const id = String((_a2 = result == null ? void 0 : result.externalId) != null ? _a2 : "").trim();
-  const url = String((_b = result == null ? void 0 : result.url) != null ? _b : "").trim();
-  const idOk = Boolean(id) && !PLACEHOLDERS.has(id.toLowerCase()) && !/^buffer[:_]/i.test(id);
-  const urlOk = Boolean(url) && isPlatformUrl(url);
-  if (idOk || urlOk) return { ok: true, externalId: idOk ? id : "", url: urlOk ? url : "" };
-  if (/^buffer[:_]/i.test(id)) return { ok: false, reason: "Buffer took the post, but no platform post id or live link came back." };
-  if (id && PLACEHOLDERS.has(id.toLowerCase())) return { ok: false, reason: `The publish step stored a placeholder ("${id}") instead of the platform post id.` };
-  return { ok: false, reason: "The platform returned no post id or live link, so the post cannot be confirmed live." };
-}
-function networkOf(channel) {
-  const c = String(channel || "").trim().toLowerCase();
-  if (c === "meta" || c === "facebook_page") return "facebook";
-  if (c === "gbp" || c === "google") return "google_business";
-  return c;
-}
-function platformPostUrl(channel, externalId) {
-  const id = String(externalId != null ? externalId : "").trim();
-  if (!id) return "";
-  if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
-  if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
-  switch (networkOf(channel)) {
-    case "facebook":
-      return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
-    case "linkedin":
-      return /^urn:li:(share|ugcPost|activity):[0-9A-Za-z_-]+$/.test(id) ? `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}` : "";
-    case "youtube":
-      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://youtu.be/${id}` : "";
-    default:
-      return "";
-  }
-}
-function withPlatformPostUrl(channel, result) {
-  var _a2;
-  const url = String((_a2 = result.url) != null ? _a2 : "").trim();
-  if (url && isPlatformUrl(url)) return result;
-  const built = platformPostUrl(channel, result.externalId);
-  return built ? __spreadProps(__spreadValues({}, result), { url: built }) : result;
-}
-function storedLiveLink(channel, stored) {
-  var _a2;
-  const url = String((_a2 = stored.externalUrl) != null ? _a2 : "").trim();
-  if (url && isPlatformUrl(url)) return url;
-  return platformPostUrl(channel, stored.externalId);
-}
 
 // src/pavilion-marketing-ban.ts
 var PAVILION_MARKETING_BANNED_TERMS = [
@@ -2485,6 +2054,93 @@ function dropOffBrandSentences(text2, rules) {
   ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
 }
 
+// src/pre-publish.ts
+init_video_shake_policy();
+function socialFixFieldFor(message) {
+  const m = message.toLowerCase();
+  if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
+  if (m.includes("thumbnail")) return "thumbnail";
+  if (m.includes("publishing is not available")) return "channel";
+  if (m.includes("does not support") || m.includes("post as a reel")) return "format";
+  if (m.includes("private posts")) return "visibility";
+  if (m.includes("not a public https url")) return "media";
+  if (m.includes("needs a video") || m.includes("needs an image") || m.includes("take a video") || m.includes("at most") || m.includes("carousel") || m.includes("reel needs") || m.includes("story takes")) {
+    return "media";
+  }
+  return "caption";
+}
+var MEDIA_FIELDS = ["media", "thumbnail"];
+function socialHoldReason(flags, post) {
+  if (!flags.length) return "";
+  const parts = flags.map((f) => {
+    if (f.message === "YouTube title is over 70 characters.") {
+      const n = ((post == null ? void 0 : post.title) || "").replace(/\s+/g, " ").trim().length;
+      return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters${n ? ` (${n})` : ""}. Shorten the title.`;
+    }
+    return f.message;
+  });
+  return `Held: ${parts.join(" ")}`;
+}
+function prePublishCheck(post, opts = {}) {
+  var _a2, _b, _c;
+  const stage = (_a2 = opts.stage) != null ? _a2 : "publish";
+  const link = ((_b = post.linkUrl) == null ? void 0 : _b.trim()) || "";
+  let flags = validateSocialPost(post).map((message) => ({
+    field: link && message === `${post.linkUrl} is not a public https URL.` ? "link" : socialFixFieldFor(message),
+    message
+  }));
+  if (stage !== "publish") flags = flags.filter((f) => !MEDIA_FIELDS.includes(f.field));
+  if (post.videoUrl && ((_c = post.videoShake) == null ? void 0 : _c.shaky)) flags.push({ field: "media", message: videoShakeMessage(post.videoShake) });
+  if (post.imageOverlay === false && isTextImagePost(post)) flags.push({ field: "media", message: IMAGE_OVERLAY_MESSAGE });
+  if (post.stillProblem && isTextImagePost(post)) flags.push({ field: "media", message: post.stillProblem });
+  if (post.channel === "google_business") {
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) flags.push({ field: "caption", message: gbpHashtagMessage(gbp.tags) });
+  }
+  return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
+}
+function captionTitleLine(caption) {
+  return caption.split("\n").map((l) => l.trim()).find(Boolean) || "";
+}
+var _a;
+var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
+
+// src/render-version.ts
+var SOCIAL_VIDEO_RENDER_VERSION = 2;
+var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
+var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
+function currentSocialRenderVersion(env = envOf()) {
+  const n = Number(env.SOCIAL_VIDEO_RENDER_VERSION);
+  return Number.isInteger(n) && n > 0 ? n : SOCIAL_VIDEO_RENDER_VERSION;
+}
+function cutoffMs(env) {
+  const t = Date.parse(String(env.SOCIAL_VIDEO_RENDER_CUTOFF || SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF));
+  return Number.isFinite(t) ? t : Date.parse(SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF);
+}
+function renderedByDesk(meta) {
+  return Boolean(meta && (meta.videoCompositor || meta.videoGeneratedAt || meta.videoRenderVersion != null || meta.videoBeatManifest));
+}
+function socialRenderVersionOf(meta, env = envOf()) {
+  const v = Number(meta == null ? void 0 : meta.videoRenderVersion);
+  if (Number.isInteger(v) && v > 0) return v;
+  const at = Date.parse(String((meta == null ? void 0 : meta.videoGeneratedAt) || ""));
+  if (Number.isFinite(at)) return at >= cutoffMs(env) ? 2 : 1;
+  return 1;
+}
+function socialVideoRenderOutdated(post, env = envOf()) {
+  if (!(post == null ? void 0 : post.videoUrl)) return false;
+  const meta = post.aiMeta && typeof post.aiMeta === "object" ? post.aiMeta : {};
+  if (!renderedByDesk(meta)) return false;
+  return socialRenderVersionOf(meta, env) < currentSocialRenderVersion(env);
+}
+
+// src/video/retention.ts
+var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
+var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+
+// src/preflight/checks.ts
+init_video_shake_policy();
+
 // src/youtube-thumbnail.ts
 var YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
 function mb2(n) {
@@ -2540,275 +2196,7 @@ async function remediateYouTubeThumbnail(input, step, opts = {}) {
   return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
 }
 
-// src/preflight/apply.ts
-async function fetchThumbnail(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
-  if (!res.ok) throw new Error(`Thumbnail could not be read (HTTP ${res.status}).`);
-  return new Uint8Array(await res.arrayBuffer());
-}
-function truncateAtWord(text2, max) {
-  const t = String(text2 || "").replace(/\s+/g, " ").trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max + 1);
-  const at = cut.lastIndexOf(" ");
-  const base = (at > max * 0.5 ? cut.slice(0, at) : t.slice(0, max)).trim();
-  return base.replace(/[\s,;:\-–—|/]+$/, "").trim();
-}
-function stripHashtags(text2) {
-  return String(text2 || "").split(/(https?:\/\/\S+)/g).map((part) => /^https?:\/\//.test(part) ? part : part.replace(/(^|\s)[#＃][\p{L}\p{N}_]+/gu, "$1")).join("").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim();
-}
-function dropBannedSentences(text2) {
-  return String(text2 || "").split("\n").map(
-    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findBannedPavilionMarketingTerms(s).length).join(" ")
-  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
-}
-function dayKey(t, timeZone) {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
-  } catch (e) {
-    return new Date(t).toISOString().slice(0, 10);
-  }
-}
-function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York") {
-  const t = Date.parse(String(post.scheduledAt || ""));
-  if (!Number.isFinite(t)) return null;
-  const ch = socialChannelOf(post.channel) || post.channel;
-  const taken = new Set(
-    siblings.filter((s) => s.id !== post.id && ["scheduled", "publishing", "published"].includes(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt).map((s) => dayKey(Date.parse(String(s.scheduledAt)), timeZone))
-  );
-  for (let d = startDays; d < startDays + 60; d++) {
-    const next = t + d * 864e5;
-    if (!taken.has(dayKey(next, timeZone))) return new Date(next).toISOString();
-  }
-  return null;
-}
-var nohook = (directive, what) => ({
-  directive,
-  reason: `This desk has no ${what} option wired for preflight retries.`,
-  blocker: "missing-generator-option"
-});
-async function applySocialDirectives(input, directives, hooks = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
-  let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
-  const unsupported = [];
-  const applied = [];
-  const facts = {};
-  const merge = (p) => {
-    if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
-  };
-  const ch = socialChannelOf(post.channel) || post.channel;
-  const videoSet = {};
-  const videoDirs = [];
-  for (const d of directives) {
-    const s = d.set;
-    if (d.kind === "text") {
-      if (s.titleTruncate === "word") {
-        const max = Number(s.titleMax) || 70;
-        if (post.title) post.title = truncateAtWord(post.title, max);
-        else {
-          const lines = post.caption.split("\n");
-          const i = lines.findIndex((l) => l.trim());
-          if (i >= 0) lines[i] = truncateAtWord(lines[i], max);
-          post.caption = lines.join("\n");
-        }
-        applied.push("title truncated at a word boundary");
-      } else if (s.stripHashtags || s.trimToChannelMax) {
-        if (s.stripHashtags) post.caption = stripHashtags(post.caption);
-        const max = (_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.captionMax;
-        if (s.trimToChannelMax && max && post.caption.length > max) post.caption = truncateAtWord(post.caption, max);
-        applied.push("hashtags stripped and caption trimmed");
-      } else if (s.dropOffBrandSentences) {
-        const rules = { brandKey: (_b = input.brand) == null ? void 0 : _b.brandKey, ownTerms: (_c = input.brand) == null ? void 0 : _c.brandOwnTerms, otherBrands: (_d = input.brand) == null ? void 0 : _d.brandOtherBrands };
-        post.caption = dropOffBrandSentences(post.caption, rules);
-        if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
-        applied.push("sentences with another brand's terms dropped");
-      } else if (s.dropBannedSentences) {
-        post.caption = dropBannedSentences(post.caption);
-        if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
-        applied.push("sentences with banned names dropped");
-      } else if (hooks.rewriteText) {
-        const text2 = `${post.caption}
-${post.title || ""}`;
-        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_e = input.brand) == null ? void 0 : _e.brandKey, ownTerms: (_f = input.brand) == null ? void 0 : _f.brandOwnTerms, otherBrands: (_g = input.brand) == null ? void 0 : _g.brandOtherBrands }).map((h) => h.term) : void 0;
-        merge(
-          await hooks.rewriteText(post, {
-            field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
-            titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
-            titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
-            rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
-            avoidTerms
-          })
-        );
-        applied.push("copy regenerated");
-      } else unsupported.push(nohook(d, "copy rewrite (Write with limits)"));
-    } else if (d.kind === "link") {
-      const link = String(post.linkUrl || "").trim();
-      if (s.drop) {
-        post.linkUrl = "";
-        applied.push("link dropped");
-        continue;
-      }
-      let target = link;
-      if (s.replace === "brand-home") {
-        if (!((_h = input.brand) == null ? void 0 : _h.homeUrl)) {
-          unsupported.push({ directive: d, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
-          continue;
-        }
-        target = input.brand.homeUrl;
-      }
-      if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch, campaign: ((_i = input.brand) == null ? void 0 : _i.utmCampaign) || "staff", content: post.id });
-      }
-      post.linkUrl = target;
-      applied.push("link tagged");
-    } else if (d.kind === "schedule") {
-      const tz = ((_j = input.brand) == null ? void 0 : _j.timeZone) || "America/New_York";
-      if (s.clear) {
-        post.scheduledAt = null;
-        applied.push("time cleared");
-      } else {
-        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz);
-        if (!at) unsupported.push({ directive: d, reason: "No free day for this channel in the next 60 days.", blocker: "channel-or-brand-rule" });
-        else {
-          post.scheduledAt = at;
-          applied.push(`moved to ${at.slice(0, 10)}`);
-        }
-      }
-    } else if (d.kind === "post") {
-      if (s.format === "channel-default") {
-        if (hooks.conformFormat) merge(await hooks.conformFormat(post));
-        else {
-          const fmt = (_l = (_k = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _k.formats) == null ? void 0 : _l[0];
-          if (fmt && fmt !== post.format) post.format = fmt;
-          else unsupported.push({ directive: d, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
-        }
-      } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
-      else unsupported.push({ directive: d, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
-    } else if (d.kind === "video") {
-      if (s.promote || s.reupload) {
-        if (hooks.promoteMedia) merge(await hooks.promoteMedia(post, s.reupload ? "reupload" : "approved"));
-        else unsupported.push(nohook(d, s.reupload ? "media re-upload" : "move-to-approved-path"));
-      } else if (s.uniqueFile) {
-        if (hooks.copyVideo) merge(await hooks.copyVideo(post));
-        else unsupported.push(nohook(d, "copy-video-to-its-own-file"));
-      } else {
-        Object.assign(videoSet, s);
-        videoDirs.push(d);
-      }
-    } else if (d.kind === "image") {
-      if (s.source === "gallery") {
-        if (hooks.pickGalleryImage) merge(await hooks.pickGalleryImage(post, { exactSize: s.exactSize === true, avoid: typeof s.avoid === "string" ? s.avoid : void 0 }));
-        else unsupported.push(nohook(d, "gallery pick"));
-      } else if (s.source === "generate") {
-        if (hooks.generateImage) merge(await hooks.generateImage(post, { exactSize: s.exactSize === true, addCaption: s.addCaption === true }));
-        else unsupported.push({ directive: d, reason: "Generating a new image is off for this desk.", blocker: "missing-generator-option" });
-      } else if (s.addCaption) {
-        if (s.refit && hooks.refitImage) merge(await hooks.refitImage(post, "canvas"));
-        if (hooks.addCaption) merge(await hooks.addCaption(post, { refit: s.refit === "canvas" }));
-        else unsupported.push(nohook(d, "Add caption"));
-      } else if (s.refit) {
-        if (hooks.refitImage) merge(await hooks.refitImage(post, s.refit === "framed" ? "framed" : "canvas"));
-        else unsupported.push(nohook(d, "Refit to platform canvas"));
-      } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
-    } else if (d.kind === "publish") {
-      if (s.hold) {
-        unsupported.push({ directive: d, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
-      } else if (hooks.readBackPublish) {
-        const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
-        merge(patch);
-        const proof = (_m = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _m.publishProof;
-        if (proof) facts.publishProof = proof;
-        applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
-      } else unsupported.push(nohook(d, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
-    } else if (d.kind === "thumbnail") {
-      const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_n = post.aiMeta) == null ? void 0 : _n.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
-      if (hooks.fixThumbnail) {
-        merge(
-          await hooks.fixThumbnail(post, {
-            step: step != null ? step : void 0,
-            quality: typeof s.quality === "number" ? s.quality : void 0,
-            resize: typeof s.resize === "string" ? s.resize : void 0,
-            source: typeof s.source === "string" ? s.source : void 0,
-            aggressive: s.aggressive === true
-          })
-        );
-        applied.push(`thumbnail fixed by the desk (step ${step != null ? step : "?"})`);
-      } else if (!hooks.storeThumbnail || !step) {
-        unsupported.push(nohook(d, "thumbnail store (storeThumbnail) for the recompress / resize ladder"));
-      } else if (!thumbUrl) {
-        unsupported.push({ directive: d, reason: "The post has no thumbnail URL to re-encode.", blocker: "missing-asset" });
-      } else {
-        const src = hooks.loadThumbnail ? await hooks.loadThumbnail(post, thumbUrl) : await fetchThumbnail(thumbUrl);
-        let out;
-        try {
-          out = await remediateYouTubeThumbnail(src, step, { sharp: hooks.thumbnailEncoder });
-        } catch (err) {
-          unsupported.push({ directive: d, reason: err instanceof Error ? err.message : "Thumbnail re-encode failed.", blocker: "missing-generator-option" });
-          continue;
-        }
-        merge(await hooks.storeThumbnail(post, { bytes: out.bytes, contentType: out.contentType, note: out.note }));
-        facts.thumbnailBytes = out.bytes.byteLength;
-        applied.push(out.note);
-      }
-    }
-  }
-  if (videoDirs.length) {
-    if (!hooks.renderVideo) {
-      for (const d of videoDirs) unsupported.push(nohook(d, "Make video"));
-    } else {
-      const motion = {};
-      if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
-      if (videoSet.kenBurns === "off") motion.mode = "gentle";
-      if (videoSet.motion === "static") motion.mode = "static";
-      merge(
-        await hooks.renderVideo(post, {
-          motion: Object.keys(motion).length ? motion : void 0,
-          seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
-          freshScript: videoSet.regenerate === "script"
-        })
-      );
-      applied.push("video made again");
-    }
-  }
-  return { post, unsupported, applied, facts: Object.keys(facts).length ? facts : void 0 };
-}
-
-// src/render-version.ts
-var SOCIAL_VIDEO_RENDER_VERSION = 2;
-var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
-var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
-function currentSocialRenderVersion(env = envOf()) {
-  const n = Number(env.SOCIAL_VIDEO_RENDER_VERSION);
-  return Number.isInteger(n) && n > 0 ? n : SOCIAL_VIDEO_RENDER_VERSION;
-}
-function cutoffMs(env) {
-  const t = Date.parse(String(env.SOCIAL_VIDEO_RENDER_CUTOFF || SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF));
-  return Number.isFinite(t) ? t : Date.parse(SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF);
-}
-function renderedByDesk(meta) {
-  return Boolean(meta && (meta.videoCompositor || meta.videoGeneratedAt || meta.videoRenderVersion != null || meta.videoBeatManifest));
-}
-function socialRenderVersionOf(meta, env = envOf()) {
-  const v = Number(meta == null ? void 0 : meta.videoRenderVersion);
-  if (Number.isInteger(v) && v > 0) return v;
-  const at = Date.parse(String((meta == null ? void 0 : meta.videoGeneratedAt) || ""));
-  if (Number.isFinite(at)) return at >= cutoffMs(env) ? 2 : 1;
-  return 1;
-}
-function socialVideoRenderOutdated(post, env = envOf()) {
-  if (!(post == null ? void 0 : post.videoUrl)) return false;
-  const meta = post.aiMeta && typeof post.aiMeta === "object" ? post.aiMeta : {};
-  if (!renderedByDesk(meta)) return false;
-  return socialRenderVersionOf(meta, env) < currentSocialRenderVersion(env);
-}
-
-// src/video/retention.ts
-var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
-var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
-
 // src/preflight/checks.ts
-init_video_shake_policy();
 var ALL = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
 var OCCUPYING = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
@@ -3265,6 +2653,32 @@ var publishPlatformIdCheck = {
     { label: "Hold the post as Not verified for a person to check the channel (no second send)", directives: [{ kind: "publish", set: { hold: "unverified" } }], blocker: "account-or-connection" }
   ]
 };
+var publishNoDuplicateCheck = {
+  id: "publish.no-duplicate",
+  version: 1,
+  title: "Republish never sends a post that is already live",
+  appliesTo: { kinds: ALL },
+  run(input) {
+    var _a2;
+    const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
+    if (!guard) return skip("Not a republish.");
+    if (guard.ok) return pass();
+    return {
+      pass: false,
+      measured: "live copy or upload in doubt",
+      limit: "no platform id, live link or unsaved upload on the networks to send",
+      reason: guard.reason || "This post already has a live copy on the platform.",
+      blocker: "account-or-connection"
+    };
+  },
+  howToPass: "Republish only a network with no platform post id, no live link and no upload in doubt. When the post is already live, record its link on the post (Mark posted, or the repair script) instead of sending it again.",
+  manualFix: "Open the live link (or the channel) and confirm the post. If it is live, record its link so Staff shows Published. Only if the platform has no copy, clear the stale id with a person and then republish.",
+  ladder: [
+    { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
+    { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
+    { label: "Hold the post for a person to record the live link (no second send)", directives: [{ kind: "publish", set: { hold: "live-copy" } }], blocker: "account-or-connection" }
+  ]
+};
 var SOCIAL_PREFLIGHT_CHECKS = [
   channelAllowedCheck,
   channelPolicyCheck,
@@ -3282,12 +2696,627 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   instagramFramingCheck,
   channelAspectCheck,
   thumbnailSizeCheck,
-  publishPlatformIdCheck
+  publishPlatformIdCheck,
+  publishNoDuplicateCheck
 ];
 var registry = null;
 function socialPreflightRegistry() {
   if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
   return registry;
+}
+
+// src/publish-proof.ts
+var SOCIAL_UNVERIFIED_CODE = "unverified";
+var PLACEHOLDERS = /* @__PURE__ */ new Set(["", "manual", "manual_pending", "manual-pending", "pending", "gbp_manual_pending", "null", "undefined"]);
+function isPlatformUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !/(^|\.)buffer\.com$/i.test(u.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+function platformPostProof(result) {
+  var _a2, _b;
+  const id = String((_a2 = result == null ? void 0 : result.externalId) != null ? _a2 : "").trim();
+  const url = String((_b = result == null ? void 0 : result.url) != null ? _b : "").trim();
+  const idOk = Boolean(id) && !PLACEHOLDERS.has(id.toLowerCase()) && !/^buffer[:_]/i.test(id);
+  const urlOk = Boolean(url) && isPlatformUrl(url);
+  if (idOk || urlOk) return { ok: true, externalId: idOk ? id : "", url: urlOk ? url : "" };
+  if (/^buffer[:_]/i.test(id)) return { ok: false, reason: "Buffer took the post, but no platform post id or live link came back." };
+  if (id && PLACEHOLDERS.has(id.toLowerCase())) return { ok: false, reason: `The publish step stored a placeholder ("${id}") instead of the platform post id.` };
+  return { ok: false, reason: "The platform returned no post id or live link, so the post cannot be confirmed live." };
+}
+function networkOf(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta" || c === "facebook_page") return "facebook";
+  if (c === "gbp" || c === "google") return "google_business";
+  return c;
+}
+function platformPostUrl(channel, externalId) {
+  const id = String(externalId != null ? externalId : "").trim();
+  if (!id) return "";
+  if (/^https:\/\//i.test(id)) return isPlatformUrl(id) ? id : "";
+  if (PLACEHOLDERS.has(id.toLowerCase()) || /^buffer[:_]/i.test(id) || /^manual/i.test(id)) return "";
+  switch (networkOf(channel)) {
+    case "facebook":
+      return /^[0-9]+(_[0-9]+)?$/.test(id) ? `https://www.facebook.com/${id}` : "";
+    case "linkedin":
+      return /^urn:li:(share|ugcPost|activity):[0-9A-Za-z_-]+$/.test(id) ? `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}` : "";
+    case "youtube":
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://youtu.be/${id}` : "";
+    default:
+      return "";
+  }
+}
+function withPlatformPostUrl(channel, result) {
+  var _a2;
+  const url = String((_a2 = result.url) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return result;
+  const built = platformPostUrl(channel, result.externalId);
+  return built ? __spreadProps(__spreadValues({}, result), { url: built }) : result;
+}
+function storedLiveLink(channel, stored) {
+  var _a2;
+  const url = String((_a2 = stored.externalUrl) != null ? _a2 : "").trim();
+  if (url && isPlatformUrl(url)) return url;
+  return platformPostUrl(channel, stored.externalId);
+}
+
+// src/publish-now.ts
+var PUBLISH_LOG_MAX = 50;
+function readPublishLog(meta) {
+  const raw = meta && Array.isArray(meta.publishLog) ? meta.publishLog : [];
+  return raw.filter((e) => Boolean(e) && typeof e === "object").map((e) => __spreadValues(__spreadValues(__spreadValues({
+    at: String(e.at || ""),
+    actor: String(e.actor || ""),
+    action: String(e.action || "")
+  }, typeof e.reason === "string" ? { reason: e.reason } : {}), e.result === "ok" || e.result === "failed" || e.result === "refused" ? { result: e.result } : {}), typeof e.detail === "string" ? { detail: e.detail } : {})).filter((e) => e.at && e.action);
+}
+function withPublishLog(meta, entry) {
+  const base = __spreadValues({}, meta || {});
+  const next = __spreadValues(__spreadValues(__spreadValues({
+    at: entry.at || (/* @__PURE__ */ new Date()).toISOString(),
+    actor: String(entry.actor || "").slice(0, 200),
+    action: entry.action
+  }, entry.reason ? { reason: String(entry.reason).slice(0, 500) } : {}), entry.result ? { result: entry.result } : {}), entry.detail ? { detail: String(entry.detail).slice(0, 500) } : {});
+  base.publishLog = [...readPublishLog(base), next].slice(-PUBLISH_LOG_MAX);
+  return base;
+}
+
+// src/server/store.ts
+init_video_shake_policy();
+
+// src/token-health.ts
+var EXPIRING_MS = 24 * 60 * 60 * 1e3;
+var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
+var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
+function isMetaAuthErrorCode(code) {
+  if (code == null || code === "") return false;
+  const n = typeof code === "number" ? code : Number(code);
+  if (!Number.isFinite(n)) return false;
+  return META_AUTH_ERROR_CODES.has(n);
+}
+function isPublishAuthFailure(opts) {
+  var _a2;
+  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
+    return isMetaAuthErrorCode(opts.metaCode);
+  }
+  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
+  if (status === 401) return true;
+  if (status && status !== 401) return false;
+  return opts.code === "auth";
+}
+
+// src/ai/media-pick.ts
+var import_node_crypto = require("crypto");
+function ledgerEntriesFromUse(use, network, account, usedAt) {
+  return use.assetKeys.filter(Boolean).map((assetKey) => __spreadValues(__spreadValues({
+    assetKey,
+    brand: use.brand,
+    network,
+    account,
+    usedAt,
+    kind: use.kind
+  }, use.aiSubject ? { aiSubject: use.aiSubject } : {}), use.source ? { source: use.source } : {}));
+}
+
+// ../board-notify/dist/index.js
+var import_crypto = require("crypto");
+var PREFLIGHT_CARDS_PER_BRAND_PER_DAY = 20;
+var TEST_BRAND = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
+function slug(v) {
+  return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function oneLine(v, max) {
+  return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
+}
+function preflightItemMarker(brand, desk, itemId) {
+  return `<!-- preflight-item:${alertKey(`${slug(brand)}:${slug(desk)}:${itemId}`)} -->`;
+}
+function preflightDayMarker(brand, day) {
+  return `<!-- preflight-day:${slug(brand)}:${day} -->`;
+}
+function preflightOverflowMarker(brand, day) {
+  return `<!-- preflight-overflow:${slug(brand)}:${day} -->`;
+}
+function preflightCardTitle(e) {
+  const item = oneLine(e.itemTitle || e.itemId, 80);
+  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk}: ${item} failed ${e.checkIds.join(", ")}`, 180);
+}
+function preflightCardLabels(e) {
+  return ["preflight", `brand:${slug(e.brand)}`, `desk:${slug(e.desk)}`, "owner:claude"];
+}
+function redact(text2, apiKey) {
+  const out = String(text2 || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|token)=([^&\s]+)/gi, "$1=[redacted]");
+  return apiKey ? out.split(apiKey).join("[redacted]") : out;
+}
+function preflightBoardClient(cfg) {
+  const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  const call = async (method, path, body) => {
+    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
+    if (!res.ok) throw new Error(`board ${method} ${path.split("?")[0]} -> ${res.status}`);
+    return res.json().catch(() => ({}));
+  };
+  return {
+    async search(text2, opts) {
+      const q = encodeURIComponent(text2.replace(/<!-- | -->/g, ""));
+      const data = await call("GET", `/api/issues?includeDone=${(opts == null ? void 0 : opts.includeDone) ? "true" : "false"}&q=${q}`);
+      const issues = Array.isArray(data == null ? void 0 : data.issues) ? data.issues : [];
+      const out = [];
+      for (const i of issues) {
+        if (String(i.description || "").includes(text2)) {
+          out.push(i);
+          continue;
+        }
+        const full = await call("GET", `/api/issues/${encodeURIComponent(i.id)}`);
+        if ((full == null ? void 0 : full.issue) && String(full.issue.description || "").includes(text2)) out.push(full.issue);
+      }
+      return out;
+    },
+    async create(card) {
+      var _a2;
+      const made = await call("POST", "/api/issues", __spreadProps(__spreadValues({}, card), { status: "new" }));
+      if (!((_a2 = made == null ? void 0 : made.issue) == null ? void 0 : _a2.id)) throw new Error("board create returned no id");
+      return { id: made.issue.id };
+    },
+    async comment(id, body) {
+      await call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body });
+    }
+  };
+}
+async function filePreflightCard(e, opts = {}) {
+  var _a2, _b, _c, _d;
+  const config = opts.config || {};
+  const apiKey = ((_b = (_a2 = config.apiKey) != null ? _a2 : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
+  if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
+  if (!opts.client && !apiKey) return { status: "skipped", reason: "no-key" };
+  const client = opts.client || preflightBoardClient({
+    apiKey,
+    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
+    org: config.org || "hskrg",
+    fetchImpl: config.fetchImpl || fetch
+  });
+  const now = (_c = opts.now) != null ? _c : /* @__PURE__ */ new Date();
+  const day = now.toISOString().slice(0, 10);
+  const stamp = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const body = redact(e.body, apiKey).slice(0, 12e3);
+  try {
+    const marker = preflightItemMarker(e.brand, e.desk, e.itemId);
+    const open = (await client.search(marker)).filter((c) => c.status !== "done");
+    const card = open[0];
+    if (card) {
+      if (e.event === "failed") {
+        await client.comment(card.id, `Failed preflight again (${stamp}): ${e.checkIds.join(", ")}.
+
+${body}`);
+      } else {
+        const who = oneLine(e.by || "unknown", 120);
+        const why = oneLine(redact(e.reason || "", apiKey), 1e3);
+        await client.comment(
+          card.id,
+          e.event === "overridden" ? `Overridden by ${who} (${stamp}). Reason: ${why || "(none given)"}` : `Passed preflight (${stamp})${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`
+        );
+      }
+      return { status: "commented", cardId: card.id };
+    }
+    if (e.event !== "failed") return { status: "skipped", reason: "no-card" };
+    const dayMarker = preflightDayMarker(e.brand, day);
+    const today = await client.search(dayMarker, { includeDone: true });
+    const cap = (_d = opts.dailyCap) != null ? _d : PREFLIGHT_CARDS_PER_BRAND_PER_DAY;
+    if (today.length >= cap) {
+      const overflowMarker = preflightOverflowMarker(e.brand, day);
+      let overflow = (await client.search(overflowMarker)).find((c) => c.status !== "done");
+      if (!overflow) {
+        overflow = await client.create({
+          title: `[Preflight] overflow ${e.brandLabel || e.brand} ${day}`,
+          description: `More than ${cap} items failed preflight for ${e.brandLabel || e.brand} on ${day} (UTC). Each one after the first ${cap} is a comment below.
+
+${overflowMarker}`,
+          labels: ["preflight", `brand:${slug(e.brand)}`, "owner:claude"]
+        });
+      }
+      await client.comment(overflow.id, `${preflightCardTitle(e)}
+
+${body}`);
+      return { status: "overflow", cardId: overflow.id };
+    }
+    const made = await client.create({
+      title: preflightCardTitle(e),
+      description: `${body}
+
+Staff: ${e.itemUrl}
+
+${marker}
+${dayMarker}`,
+      labels: preflightCardLabels(e)
+    });
+    return { status: "created", cardId: made.id };
+  } catch (err) {
+    return { status: "failed", error: redact(err instanceof Error ? err.message : "board call failed", apiKey).slice(0, 200) };
+  }
+}
+function createPreflightCardFiler(config = {}) {
+  return (e) => filePreflightCard(e, { config });
+}
+var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
+function alertKey(id) {
+  const raw = String(id || "").trim().toLowerCase();
+  const plain = raw.replace(/[^a-z0-9:._-]/g, "-").replace(/-{2,}/g, "-");
+  if (plain && plain.length <= 80 && plain === raw) return plain;
+  return `h:${(0, import_crypto.createHash)("sha256").update(raw).digest("hex").slice(0, 20)}`;
+}
+
+// src/preflight/facts.ts
+init_video_shake_policy();
+async function head(url, fetchImpl, bytes = 65535) {
+  var _a2;
+  try {
+    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, signal: AbortSignal.timeout(12e3) });
+    const total = (_a2 = res.headers.get("content-range")) == null ? void 0 : _a2.split("/")[1];
+    const length = Number(total || res.headers.get("content-length"));
+    const body = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null };
+  } catch (e) {
+    return { status: 0, body: null, length: null };
+  }
+}
+async function measureShake(url, probes) {
+  try {
+    if (probes.measureVideoShake) {
+      const m2 = await probes.measureVideoShake(url);
+      return m2 ? { score: m2.score } : null;
+    }
+    const { resolveFfmpegPath: resolveFfmpegPath2 } = await Promise.resolve().then(() => (init_ffmpeg_path(), ffmpeg_path_exports));
+    const { measureVideoShake: measureVideoShake2 } = await Promise.resolve().then(() => (init_shake(), shake_exports));
+    let ffmpegPath = "";
+    try {
+      ffmpegPath = resolveFfmpegPath2();
+    } catch (e) {
+      return null;
+    }
+    const m = await measureVideoShake2(url, { ffmpegPath, signal: AbortSignal.timeout(6e4), maxSeconds: 95 });
+    return m ? { score: m.score } : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function gatherInstagramFraming(post, probes = {}) {
+  var _a2;
+  const image = String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+  if (!image || !isTextImagePost(post)) return void 0;
+  if ((socialChannelOf(post.channel) || String(post.channel || "").toLowerCase()) !== "instagram") return void 0;
+  const meta = post.aiMeta || {};
+  let mark = null;
+  if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
+  else if (probes.network !== false && /^https:\/\//i.test(image)) {
+    const h = await head(image, probes.fetchImpl || fetch);
+    if (!h.body && !imageFramedFromMeta(meta, image)) return null;
+    mark = h.body ? readStillFit(h.body) : null;
+  }
+  return instagramFramingProblem(meta, image, mark);
+}
+function instagramFramingProblem(meta, image, mark) {
+  if (imageFramedFromMeta(meta, image)) return "";
+  if (mark) return mark.screenshot && mark.fit === "cover" ? `Instagram: ${STILL_CROPPED_MESSAGE}` : "";
+  if (meta.screenshot === true || meta.imageSource === "site") return `Instagram: ${STILL_UNVERIFIED_MESSAGE}`;
+  return "";
+}
+function imageFramedFromMeta(meta, image) {
+  const rec = meta.imageFit;
+  return Boolean((rec == null ? void 0 : rec.url) && rec.url === image);
+}
+async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
+  var _a2, _b;
+  const facts = {};
+  const fetchImpl = probes.fetchImpl || fetch;
+  const network = probes.network !== false;
+  const video = String(post.videoUrl || "").trim();
+  const image = String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+  const meta = post.aiMeta || {};
+  if (video) {
+    const stored = videoShakeFor(meta, video);
+    if (stored) facts.videoShake = { score: stored.score };
+    else if (network && /^https:\/\//i.test(video)) facts.videoShake = await measureShake(video, probes);
+  }
+  if (brand.requireImageCaption && isTextImagePost(post) && image) {
+    const known = imageOverlayFromMeta(meta, image);
+    if (known !== null) facts.imageOverlay = known;
+    else if (probes.probeImageOverlay) facts.imageOverlay = await probes.probeImageOverlay(image);
+    else if (network && /^https:\/\//i.test(image)) {
+      const h = await head(image, fetchImpl);
+      facts.imageOverlay = h.body ? h.body[0] === 137 && h.body[1] === 80 ? Boolean(readPngText(h.body, OVERLAY_PNG_KEY)) : false : null;
+    }
+  }
+  if (brand.requireFramedStills && isTextImagePost(post) && image) {
+    let mark = null;
+    if (probes.probeStillFit) mark = await probes.probeStillFit(image).catch(() => null);
+    else if (network && /^https:\/\//i.test(image)) {
+      const h = await head(image, fetchImpl);
+      mark = h.body ? readStillFit(h.body) : null;
+    }
+    facts.stillProblem = stillFramingProblem({ aiMeta: meta, imageUrl: image, mark }) || "";
+  }
+  const igFraming = await gatherInstagramFraming(post, __spreadProps(__spreadValues({}, probes), { fetchImpl }));
+  if (igFraming !== void 0) facts.instagramFraming = igFraming;
+  const thumb = typeof meta.thumbnailUrl === "string" ? meta.thumbnailUrl : "";
+  if (network && (video || ((_b = post.imageUrls) == null ? void 0 : _b.length))) {
+    try {
+      const creative = await approveCreativeProblems(
+        { channel: post.channel, format: post.format, imageUrls: post.imageUrls, videoUrl: video || null, linkUrl: post.linkUrl || null, thumbnailUrl: thumb || null, aiMeta: meta },
+        fetchImpl,
+        { strict: probes.strictMedia !== false }
+      );
+      facts.creativeErrors = creative.errors.filter((e) => !/thumbnail/i.test(e.message)).map((e) => ({ message: e.message }));
+    } catch (e) {
+      facts.creativeErrors = null;
+    }
+    const status = {};
+    for (const url of [video, ...post.imageUrls || []].filter((u) => /^https:\/\//i.test(String(u)))) {
+      const h = await head(url, fetchImpl, 1);
+      if (h.status) status[url] = h.status;
+    }
+    facts.mediaStatus = status;
+  }
+  if (network && thumb && /^https:\/\//i.test(thumb)) {
+    const h = await head(thumb, fetchImpl, 1);
+    facts.thumbnailBytes = h.length;
+  }
+  return facts;
+}
+
+// src/preflight/apply.ts
+async function fetchThumbnail(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
+  if (!res.ok) throw new Error(`Thumbnail could not be read (HTTP ${res.status}).`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+function truncateAtWord(text2, max) {
+  const t = String(text2 || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const at = cut.lastIndexOf(" ");
+  const base = (at > max * 0.5 ? cut.slice(0, at) : t.slice(0, max)).trim();
+  return base.replace(/[\s,;:\-–—|/]+$/, "").trim();
+}
+function stripHashtags(text2) {
+  return String(text2 || "").split(/(https?:\/\/\S+)/g).map((part) => /^https?:\/\//.test(part) ? part : part.replace(/(^|\s)[#＃][\p{L}\p{N}_]+/gu, "$1")).join("").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim();
+}
+function dropBannedSentences(text2) {
+  return String(text2 || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findBannedPavilionMarketingTerms(s).length).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+function dayKey(t, timeZone) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+  } catch (e) {
+    return new Date(t).toISOString().slice(0, 10);
+  }
+}
+function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York") {
+  const t = Date.parse(String(post.scheduledAt || ""));
+  if (!Number.isFinite(t)) return null;
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const taken = new Set(
+    siblings.filter((s) => s.id !== post.id && ["scheduled", "publishing", "published"].includes(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt).map((s) => dayKey(Date.parse(String(s.scheduledAt)), timeZone))
+  );
+  for (let d = startDays; d < startDays + 60; d++) {
+    const next = t + d * 864e5;
+    if (!taken.has(dayKey(next, timeZone))) return new Date(next).toISOString();
+  }
+  return null;
+}
+var nohook = (directive, what) => ({
+  directive,
+  reason: `This desk has no ${what} option wired for preflight retries.`,
+  blocker: "missing-generator-option"
+});
+async function applySocialDirectives(input, directives, hooks = {}) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+  let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
+  const unsupported = [];
+  const applied = [];
+  const facts = {};
+  const merge = (p) => {
+    if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
+  };
+  const ch = socialChannelOf(post.channel) || post.channel;
+  const videoSet = {};
+  const videoDirs = [];
+  for (const d of directives) {
+    const s = d.set;
+    if (d.kind === "text") {
+      if (s.titleTruncate === "word") {
+        const max = Number(s.titleMax) || 70;
+        if (post.title) post.title = truncateAtWord(post.title, max);
+        else {
+          const lines = post.caption.split("\n");
+          const i = lines.findIndex((l) => l.trim());
+          if (i >= 0) lines[i] = truncateAtWord(lines[i], max);
+          post.caption = lines.join("\n");
+        }
+        applied.push("title truncated at a word boundary");
+      } else if (s.stripHashtags || s.trimToChannelMax) {
+        if (s.stripHashtags) post.caption = stripHashtags(post.caption);
+        const max = (_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.captionMax;
+        if (s.trimToChannelMax && max && post.caption.length > max) post.caption = truncateAtWord(post.caption, max);
+        applied.push("hashtags stripped and caption trimmed");
+      } else if (s.dropOffBrandSentences) {
+        const rules = { brandKey: (_b = input.brand) == null ? void 0 : _b.brandKey, ownTerms: (_c = input.brand) == null ? void 0 : _c.brandOwnTerms, otherBrands: (_d = input.brand) == null ? void 0 : _d.brandOtherBrands };
+        post.caption = dropOffBrandSentences(post.caption, rules);
+        if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
+        applied.push("sentences with another brand's terms dropped");
+      } else if (s.dropBannedSentences) {
+        post.caption = dropBannedSentences(post.caption);
+        if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
+        applied.push("sentences with banned names dropped");
+      } else if (hooks.rewriteText) {
+        const text2 = `${post.caption}
+${post.title || ""}`;
+        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_e = input.brand) == null ? void 0 : _e.brandKey, ownTerms: (_f = input.brand) == null ? void 0 : _f.brandOwnTerms, otherBrands: (_g = input.brand) == null ? void 0 : _g.brandOtherBrands }).map((h) => h.term) : void 0;
+        merge(
+          await hooks.rewriteText(post, {
+            field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
+            titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
+            titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
+            rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
+            avoidTerms
+          })
+        );
+        applied.push("copy regenerated");
+      } else unsupported.push(nohook(d, "copy rewrite (Write with limits)"));
+    } else if (d.kind === "link") {
+      const link = String(post.linkUrl || "").trim();
+      if (s.drop) {
+        post.linkUrl = "";
+        applied.push("link dropped");
+        continue;
+      }
+      let target = link;
+      if (s.replace === "brand-home") {
+        if (!((_h = input.brand) == null ? void 0 : _h.homeUrl)) {
+          unsupported.push({ directive: d, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
+          continue;
+        }
+        target = input.brand.homeUrl;
+      }
+      if (s.addUtm && target) {
+        target = withSocialUtm(target, { channel: ch, campaign: ((_i = input.brand) == null ? void 0 : _i.utmCampaign) || "staff", content: post.id });
+      }
+      post.linkUrl = target;
+      applied.push("link tagged");
+    } else if (d.kind === "schedule") {
+      const tz = ((_j = input.brand) == null ? void 0 : _j.timeZone) || "America/New_York";
+      if (s.clear) {
+        post.scheduledAt = null;
+        applied.push("time cleared");
+      } else {
+        const at = nextFreeDay(post, input.siblings || [], s.shift === "next-free-week" ? 7 : 1, tz);
+        if (!at) unsupported.push({ directive: d, reason: "No free day for this channel in the next 60 days.", blocker: "channel-or-brand-rule" });
+        else {
+          post.scheduledAt = at;
+          applied.push(`moved to ${at.slice(0, 10)}`);
+        }
+      }
+    } else if (d.kind === "post") {
+      if (s.format === "channel-default") {
+        if (hooks.conformFormat) merge(await hooks.conformFormat(post));
+        else {
+          const fmt = (_l = (_k = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _k.formats) == null ? void 0 : _l[0];
+          if (fmt && fmt !== post.format) post.format = fmt;
+          else unsupported.push({ directive: d, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
+        }
+      } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
+      else unsupported.push({ directive: d, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
+    } else if (d.kind === "video") {
+      if (s.promote || s.reupload) {
+        if (hooks.promoteMedia) merge(await hooks.promoteMedia(post, s.reupload ? "reupload" : "approved"));
+        else unsupported.push(nohook(d, s.reupload ? "media re-upload" : "move-to-approved-path"));
+      } else if (s.uniqueFile) {
+        if (hooks.copyVideo) merge(await hooks.copyVideo(post));
+        else unsupported.push(nohook(d, "copy-video-to-its-own-file"));
+      } else {
+        Object.assign(videoSet, s);
+        videoDirs.push(d);
+      }
+    } else if (d.kind === "image") {
+      if (s.source === "gallery") {
+        if (hooks.pickGalleryImage) merge(await hooks.pickGalleryImage(post, { exactSize: s.exactSize === true, avoid: typeof s.avoid === "string" ? s.avoid : void 0 }));
+        else unsupported.push(nohook(d, "gallery pick"));
+      } else if (s.source === "generate") {
+        if (hooks.generateImage) merge(await hooks.generateImage(post, { exactSize: s.exactSize === true, addCaption: s.addCaption === true }));
+        else unsupported.push({ directive: d, reason: "Generating a new image is off for this desk.", blocker: "missing-generator-option" });
+      } else if (s.addCaption) {
+        if (s.refit && hooks.refitImage) merge(await hooks.refitImage(post, "canvas"));
+        if (hooks.addCaption) merge(await hooks.addCaption(post, { refit: s.refit === "canvas" }));
+        else unsupported.push(nohook(d, "Add caption"));
+      } else if (s.refit) {
+        if (hooks.refitImage) merge(await hooks.refitImage(post, s.refit === "framed" ? "framed" : "canvas"));
+        else unsupported.push(nohook(d, "Refit to platform canvas"));
+      } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
+    } else if (d.kind === "publish") {
+      if (s.hold) {
+        unsupported.push({ directive: d, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
+      } else if (hooks.readBackPublish) {
+        const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
+        merge(patch);
+        const proof = (_m = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _m.publishProof;
+        if (proof) facts.publishProof = proof;
+        applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
+      } else unsupported.push(nohook(d, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
+    } else if (d.kind === "thumbnail") {
+      const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
+      const thumbUrl = typeof ((_n = post.aiMeta) == null ? void 0 : _n.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      if (hooks.fixThumbnail) {
+        merge(
+          await hooks.fixThumbnail(post, {
+            step: step != null ? step : void 0,
+            quality: typeof s.quality === "number" ? s.quality : void 0,
+            resize: typeof s.resize === "string" ? s.resize : void 0,
+            source: typeof s.source === "string" ? s.source : void 0,
+            aggressive: s.aggressive === true
+          })
+        );
+        applied.push(`thumbnail fixed by the desk (step ${step != null ? step : "?"})`);
+      } else if (!hooks.storeThumbnail || !step) {
+        unsupported.push(nohook(d, "thumbnail store (storeThumbnail) for the recompress / resize ladder"));
+      } else if (!thumbUrl) {
+        unsupported.push({ directive: d, reason: "The post has no thumbnail URL to re-encode.", blocker: "missing-asset" });
+      } else {
+        const src = hooks.loadThumbnail ? await hooks.loadThumbnail(post, thumbUrl) : await fetchThumbnail(thumbUrl);
+        let out;
+        try {
+          out = await remediateYouTubeThumbnail(src, step, { sharp: hooks.thumbnailEncoder });
+        } catch (err) {
+          unsupported.push({ directive: d, reason: err instanceof Error ? err.message : "Thumbnail re-encode failed.", blocker: "missing-generator-option" });
+          continue;
+        }
+        merge(await hooks.storeThumbnail(post, { bytes: out.bytes, contentType: out.contentType, note: out.note }));
+        facts.thumbnailBytes = out.bytes.byteLength;
+        applied.push(out.note);
+      }
+    }
+  }
+  if (videoDirs.length) {
+    if (!hooks.renderVideo) {
+      for (const d of videoDirs) unsupported.push(nohook(d, "Make video"));
+    } else {
+      const motion = {};
+      if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
+      if (videoSet.kenBurns === "off") motion.mode = "gentle";
+      if (videoSet.motion === "static") motion.mode = "static";
+      merge(
+        await hooks.renderVideo(post, {
+          motion: Object.keys(motion).length ? motion : void 0,
+          seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
+          freshScript: videoSet.regenerate === "script"
+        })
+      );
+      applied.push("video made again");
+    }
+  }
+  return { post, unsupported, applied, facts: Object.keys(facts).length ? facts : void 0 };
 }
 
 // src/preflight/run.ts

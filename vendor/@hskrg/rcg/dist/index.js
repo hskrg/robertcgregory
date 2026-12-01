@@ -149,6 +149,7 @@ function checkRobSchedule(opts) {
 }
 
 // src/rob-caps.ts
+import { republishDuplicateGuard, republishNoDuplicateRefusal } from "@hskrg/social";
 function countsAsPublished(p) {
   if (p.status !== "published") return false;
   if (p.verifyState === "no_link" || p.verifyState === "not_found") return false;
@@ -222,6 +223,12 @@ function robPublishNowCheck(opts) {
   const why = robRepublishWhy(p, now);
   if (!why) {
     return { ok: false, error: "Republish now is for a post that did not publish: failed, overdue, published with no link, or not live on the platform." };
+  }
+  if ((why === "failed" || why === "overdue") && (p.externalId !== void 0 || p.externalUrl !== void 0)) {
+    const dup = republishNoDuplicateRefusal(
+      republishDuplicateGuard({ networks: [p.network], externalPostIds: { [p.network]: p.externalId ?? "" }, liveLinks: { [p.network]: p.externalUrl ?? "" } })
+    );
+    if (dup) return { ok: false, error: dup };
   }
   if (!opts.reason.trim()) return { ok: false, error: "Add a reason for publishing now." };
   if (!p.approvedBy) return { ok: false, error: "Approve this post first (with a review note), then publish it." };
