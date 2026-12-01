@@ -21,7 +21,8 @@ export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; 
   // Referral email is fully live since R4 (its own route, /api/staff/referral-email).
   'referral-email': { label: 'Referral email', step: 'R4', reads: true },
   outbound: { label: 'Outbound sequences', step: 'R4', reads: false },
-  blog: { label: 'Blog', step: 'R8', reads: false },
+  // Blog is live since PLAT-551 (its own route, /api/staff/blog); this entry covers the stub.
+  blog: { label: 'Blog', step: 'R6', reads: false },
   analytics: { label: 'Analytics', step: 'H2', reads: false },
   community: { label: 'By hand', step: 'R10', reads: false },
   roles: { label: 'Roles', step: 'R11', reads: false },
