@@ -7,8 +7,11 @@
  * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
  * and what it takes to pass.
  */
-/** What was produced. P1 covers social (post-text, image, video); blog and email come in P2/P3. */
-type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
+/**
+ * What was produced. P1 covers social (post-text, image, video), P2 blog, P3 writing (email for
+ * outbound, newsletter for drips and broadcasts, page for page copy) and the brand kit.
+ */
+type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email' | 'newsletter' | 'page' | 'brand-kit';
 /**
  * Why an item cannot pass on its own (Rob, 11/30). Every failing check and every ladder step that
  * did not fix it names one of these.
@@ -16,10 +19,11 @@ type PreflightKind = 'post-text' | 'image' | 'video' | 'blog' | 'email';
 type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
 /**
  * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
- * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish).
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish,
+ * email headers and footer, brand kit fields).
  */
 type PreflightDirective = {
-    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish';
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish' | 'email' | 'kit';
     set: Record<string, string | number | boolean>;
 };
 /** What the item is and where it goes. */
@@ -279,6 +283,11 @@ declare function findDuplicateBlogTopic(post: BlogPreflightPost, others: BlogPre
     why: string;
 } | null;
 declare const blogDuplicateTopicCheck: PreflightCheck<BlogPreflightInput>;
+/**
+ * PLAT-618 P3 (Rob 12/1): a desk whose voice is first person singular (RCG: context.voice 'i')
+ * never says we, our or us. Links are not read. Other desks pass.
+ */
+declare const blogFirstPersonCheck: PreflightCheck<BlogPreflightInput>;
 /** Every blog check, in the order the desk lists them. */
 declare const BLOG_PREFLIGHT_CHECKS: readonly PreflightCheck<BlogPreflightInput>[];
 /** The blog registry. Brands add their own checks (RCG referral copy rules) through `extra`. */
@@ -562,4 +571,4 @@ declare function probeBlogLinks(markdown: string, opts?: {
     concurrency?: number;
 }): Promise<BlogPreflightFacts>;
 
-export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogLinkWarnings, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };
+export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogFirstPersonCheck, blogLinkWarnings, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };
