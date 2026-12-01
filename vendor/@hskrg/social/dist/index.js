@@ -28,6 +28,7 @@ import {
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID,
+  FLEET_BRAND_FIT,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -48,6 +49,7 @@ import {
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   SOCIAL_APP_REGISTRY,
   SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_UNVERIFIED_CODE,
   SocialPublishError,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -77,6 +79,7 @@ import {
   averageHashDistance,
   backfillAppKeySql,
   bearer,
+  brandFitCheck,
   brandPublishNowCheck,
   bufferAccount,
   bufferConnectionSteps,
@@ -127,6 +130,7 @@ import {
   deskStep,
   directivesKey,
   dropBannedSentences,
+  dropOffBrandSentences,
   duplicateHashtags,
   errorText,
   exchangeMetaCode,
@@ -136,7 +140,10 @@ import {
   fetchMediaBytes,
   filterDeskEvents,
   findNotificationForMute,
+  findOffBrandTerms,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
   fleetSetupNotifications,
   formatEt,
   formatSocialConnectionsSection,
@@ -144,6 +151,7 @@ import {
   gbpHashtagReason,
   healthFromExpiresAt,
   instagramAdapter,
+  instagramFramingCheck,
   isBufferChannelKind,
   isBufferOwner,
   isFalsePublished,
@@ -181,6 +189,7 @@ import {
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
   planPastDueCatchUp,
+  platformPostProof,
   prePublishCheck,
   preflightCardSink,
   preflightGate,
@@ -188,6 +197,7 @@ import {
   preflightSocialPost,
   publicPathCheck,
   publishFailureInfo,
+  publishPlatformIdCheck,
   raiseSocialAlert,
   readPreflightRecord,
   readPublishLog,
@@ -230,6 +240,7 @@ import {
   socialPreflightKind,
   socialPreflightRecordOf,
   socialPreflightRegistry,
+  socialRowPublishVerdict,
   socialVideoQuietHours,
   sqlSocialAlertStore,
   stripHashtags,
@@ -251,7 +262,7 @@ import {
   youtubeCaptionTitleProblem,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-NNRTTWAP.js";
+} from "./chunk-UUNRJYYX.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -2103,6 +2114,22 @@ async function linkedinBrandPageOptions(accessToken, context) {
   const orgs = await listLinkedInOrganizations(accessToken, context);
   return orgs.map((o) => ({ id: o.organizationUrn, label: o.name }));
 }
+function linkedinCommentaryWithLink(caption, linkUrl) {
+  const text = String(caption || "").trimEnd();
+  const link = String(linkUrl || "").trim();
+  if (!link) return text;
+  const bare2 = link.replace(/[?#].*$/, "");
+  if (text.includes(link) || bare2 && text.includes(bare2)) return text;
+  return text ? `${text}
+
+${link}` : link;
+}
+function linkedinPostShape(post) {
+  var _a;
+  if ((_a = post.imageUrls) == null ? void 0 : _a.some((u) => String(u || "").trim())) return "image";
+  if (String(post.linkUrl || "").trim()) return "article";
+  return "text";
+}
 function articleTitle(post) {
   const line = post.caption.split("\n").map((part) => part.trim()).find(Boolean) || "";
   try {
@@ -2173,16 +2200,17 @@ var linkedinAdapter = {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false
     };
-    if (post.linkUrl) {
+    if (imageUrn) {
+      body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
+      body.content = { media: { id: imageUrn } };
+    } else if (post.linkUrl) {
       body.content = {
-        article: __spreadValues({
+        article: {
           source: post.linkUrl,
           title: articleTitle(post),
           description: post.caption.slice(0, 300)
-        }, imageUrn ? { thumbnail: imageUrn } : {})
+        }
       };
-    } else if (imageUrn) {
-      body.content = { media: { id: imageUrn } };
     }
     const { headers } = await requestJson(ctx, "LinkedIn post", `${API3}/posts`, {
       method: "POST",
@@ -2276,9 +2304,15 @@ async function removeSocialPost(channel, externalId, creds, opts = {}) {
     throw normalizeSocialError(err);
   }
 }
+function brandFitHoldReason(post, rules) {
+  if (!(rules == null ? void 0 : rules.brandKey)) return null;
+  const hits = findOffBrandTerms([post.caption, post.title].filter(Boolean).join("\n"), rules);
+  if (!hits.length) return null;
+  return `Brand fit: the copy uses another brand's terms (${hits.map((h) => `${h.brand}: "${h.term}"`).join(", ")}). Rewrite it for this brand before it publishes.`;
+}
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -2306,13 +2340,33 @@ async function runDueSocialPosts(store, opts = {}) {
       ((_d = summary.held) != null ? _d : summary.held = []).push({ id: post.id, reason: check.reason });
       continue;
     }
+    const offBrand = brandFitHoldReason(post, (_e = opts.brandFit) == null ? void 0 : _e.call(opts, post));
+    if (offBrand) {
+      const failure2 = {
+        message: offBrand,
+        code: "validation",
+        retryInMinutes: null,
+        hold: { reason: offBrand, flags: [{ field: "caption", message: offBrand }], stage: "publish", at: new Date(now()).toISOString() }
+      };
+      await store.markFailed(post.id, failure2);
+      ((_f = summary.held) != null ? _f : summary.held = []).push({ id: post.id, reason: offBrand });
+      continue;
+    }
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label = (_f = (_e = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _e.label) != null ? _f : post.channel;
+        const label = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
+      const proof = platformPostProof(result2);
+      if (!proof.ok) {
+        const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
+        await store.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
+        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
+        continue;
+      }
       await store.markPublished(post.id, result2);
       summary.published.push(post.id);
     } catch (err) {
@@ -3814,6 +3868,26 @@ async function bufferReadPost(args) {
     }
   };
 }
+var POST_LINK_QUERY = `query PostLink($id: PostId!) {
+  post(input: { id: $id }) {
+    id
+    status
+    externalLink
+  }
+}`;
+async function bufferReadPostLink(args) {
+  var _a, _b, _c;
+  try {
+    const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: POST_LINK_QUERY, variables: { id: args.id } });
+    if (!sent.ok) return "";
+    const root = sent.data;
+    if ((_a = root.errors) == null ? void 0 : _a.length) return "";
+    const link = String(((_c = (_b = root.data) == null ? void 0 : _b.post) == null ? void 0 : _c.externalLink) || "").trim();
+    return /^https:\/\//i.test(link) ? link : "";
+  } catch (e) {
+    return "";
+  }
+}
 async function bufferCreatePost(args) {
   var _a, _b, _c, _d, _e, _f, _g;
   const variables = {
@@ -4365,6 +4439,7 @@ export {
   FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
+  FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
@@ -4421,6 +4496,7 @@ export {
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_UNVERIFIED_CODE,
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
@@ -4477,6 +4553,8 @@ export {
   bearer,
   blobExpiryIso,
   boardAlertSinkInput,
+  brandFitCheck,
+  brandFitHoldReason,
   brandNameForGeoPolicy,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
@@ -4505,6 +4583,7 @@ export {
   bufferPollVariables,
   bufferQueueRoom,
   bufferReadPost,
+  bufferReadPostLink,
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
@@ -4559,6 +4638,7 @@ export {
   draftNetworksForWorkspace,
   draftYoutubeSeo,
   dropBannedSentences,
+  dropOffBrandSentences,
   duplicateHashtags,
   ensureBufferConnectionsTable,
   errorText,
@@ -4579,8 +4659,11 @@ export {
   filterDeskEvents,
   findBannedPavilionMarketingTerms,
   findNotificationForMute,
+  findOffBrandTerms,
   findYoutubeInternalPageName,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
   fleetReportLines,
   fleetSetupNotifications,
   formatDateEt,
@@ -4609,6 +4692,7 @@ export {
   imageOverlayFromMeta,
   imageSizeFromBytes,
   instagramAdapter,
+  instagramFramingCheck,
   isBannedPavilionMarketingSource,
   isBufferChannelKind,
   isBufferOwner,
@@ -4637,10 +4721,12 @@ export {
   linkUtmCheck,
   linkedinAdapter,
   linkedinBrandPageOptions,
+  linkedinCommentaryWithLink,
   linkedinErrorClassifier,
   linkedinImageCheckOwner,
   linkedinMember,
   linkedinOAuthUrl,
+  linkedinPostShape,
   linkedinScopeDrift,
   linkedinScopeLogText,
   listGoogleBusinessLocations,
@@ -4700,6 +4786,7 @@ export {
   planGrokPublish,
   planPastDueCatchUp,
   planSeoApply,
+  platformPostProof,
   pollBufferPost,
   postOverlayText,
   prePublishCheck,
@@ -4721,6 +4808,7 @@ export {
   publicViewHasSecret,
   publishCreativeProblems,
   publishFailureInfo,
+  publishPlatformIdCheck,
   publishSocialPost,
   pullBufferLogin,
   raiseSocialAlert,
@@ -4816,6 +4904,7 @@ export {
   socialPreflightRegistry,
   socialRenderVersionOf,
   socialRetryDelayMinutes,
+  socialRowPublishVerdict,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
   sqlSocialAlertStore,

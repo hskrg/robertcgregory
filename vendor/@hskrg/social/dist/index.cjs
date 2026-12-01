@@ -101,6 +101,7 @@ __export(src_exports, {
   FCW_FACEBOOK_PAGE_ID: () => FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE: () => FEED_SAFE_ZONE,
   FIT_PNG_KEY: () => FIT_PNG_KEY,
+  FLEET_BRAND_FIT: () => FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE: () => GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
@@ -157,6 +158,7 @@ __export(src_exports, {
   SOCIAL_MAX_ATTEMPTS: () => SOCIAL_MAX_ATTEMPTS,
   SOCIAL_PREFLIGHT_CHECKS: () => SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_RUN_BUDGET_MS: () => SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_UNVERIFIED_CODE: () => SOCIAL_UNVERIFIED_CODE,
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF: () => SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION: () => SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE: () => STILL_CROPPED_MESSAGE,
@@ -213,6 +215,8 @@ __export(src_exports, {
   bearer: () => bearer,
   blobExpiryIso: () => blobExpiryIso,
   boardAlertSinkInput: () => boardAlertSinkInput,
+  brandFitCheck: () => brandFitCheck,
+  brandFitHoldReason: () => brandFitHoldReason,
   brandNameForGeoPolicy: () => brandNameForGeoPolicy,
   brandPublishNowCheck: () => brandPublishNowCheck,
   broadcastGoogleBusinessPost: () => broadcastGoogleBusinessPost,
@@ -241,6 +245,7 @@ __export(src_exports, {
   bufferPollVariables: () => bufferPollVariables,
   bufferQueueRoom: () => bufferQueueRoom,
   bufferReadPost: () => bufferReadPost,
+  bufferReadPostLink: () => bufferReadPostLink,
   bufferRequestHasSecret: () => bufferRequestHasSecret,
   bufferRetryDelayMs: () => bufferRetryDelayMs,
   bufferRollback: () => bufferRollback,
@@ -295,6 +300,7 @@ __export(src_exports, {
   draftNetworksForWorkspace: () => draftNetworksForWorkspace,
   draftYoutubeSeo: () => draftYoutubeSeo,
   dropBannedSentences: () => dropBannedSentences,
+  dropOffBrandSentences: () => dropOffBrandSentences,
   duplicateHashtags: () => duplicateHashtags,
   ensureBufferConnectionsTable: () => ensureBufferConnectionsTable,
   errorText: () => errorText,
@@ -315,8 +321,11 @@ __export(src_exports, {
   filterDeskEvents: () => filterDeskEvents,
   findBannedPavilionMarketingTerms: () => findBannedPavilionMarketingTerms,
   findNotificationForMute: () => findNotificationForMute,
+  findOffBrandTerms: () => findOffBrandTerms,
   findYoutubeInternalPageName: () => findYoutubeInternalPageName,
   fitYouTubeThumbnail: () => fitYouTubeThumbnail,
+  flagUnverifiedPublish: () => flagUnverifiedPublish,
+  fleetBrandKeyOf: () => fleetBrandKeyOf,
   fleetReportLines: () => fleetReportLines,
   fleetSetupNotifications: () => fleetSetupNotifications,
   formatDateEt: () => formatDateEt,
@@ -345,6 +354,7 @@ __export(src_exports, {
   imageOverlayFromMeta: () => imageOverlayFromMeta,
   imageSizeFromBytes: () => imageSizeFromBytes,
   instagramAdapter: () => instagramAdapter,
+  instagramFramingCheck: () => instagramFramingCheck,
   isBannedPavilionMarketingSource: () => isBannedPavilionMarketingSource,
   isBufferChannelKind: () => isBufferChannelKind,
   isBufferOwner: () => isBufferOwner,
@@ -373,10 +383,12 @@ __export(src_exports, {
   linkUtmCheck: () => linkUtmCheck,
   linkedinAdapter: () => linkedinAdapter,
   linkedinBrandPageOptions: () => linkedinBrandPageOptions,
+  linkedinCommentaryWithLink: () => linkedinCommentaryWithLink,
   linkedinErrorClassifier: () => linkedinErrorClassifier,
   linkedinImageCheckOwner: () => linkedinImageCheckOwner,
   linkedinMember: () => linkedinMember,
   linkedinOAuthUrl: () => linkedinOAuthUrl,
+  linkedinPostShape: () => linkedinPostShape,
   linkedinScopeDrift: () => linkedinScopeDrift,
   linkedinScopeLogText: () => linkedinScopeLogText,
   listGoogleBusinessLocations: () => listGoogleBusinessLocations,
@@ -436,6 +448,7 @@ __export(src_exports, {
   planGrokPublish: () => planGrokPublish,
   planPastDueCatchUp: () => planPastDueCatchUp,
   planSeoApply: () => planSeoApply,
+  platformPostProof: () => platformPostProof,
   pollBufferPost: () => pollBufferPost,
   postOverlayText: () => postOverlayText,
   prePublishCheck: () => prePublishCheck,
@@ -457,6 +470,7 @@ __export(src_exports, {
   publicViewHasSecret: () => publicViewHasSecret,
   publishCreativeProblems: () => publishCreativeProblems,
   publishFailureInfo: () => publishFailureInfo,
+  publishPlatformIdCheck: () => publishPlatformIdCheck,
   publishSocialPost: () => publishSocialPost,
   pullBufferLogin: () => pullBufferLogin,
   raiseSocialAlert: () => raiseSocialAlert,
@@ -552,6 +566,7 @@ __export(src_exports, {
   socialPreflightRegistry: () => socialPreflightRegistry,
   socialRenderVersionOf: () => socialRenderVersionOf,
   socialRetryDelayMinutes: () => socialRetryDelayMinutes,
+  socialRowPublishVerdict: () => socialRowPublishVerdict,
   socialVideoQuietHours: () => socialVideoQuietHours,
   socialVideoRenderOutdated: () => socialVideoRenderOutdated,
   sqlSocialAlertStore: () => sqlSocialAlertStore,
@@ -6707,6 +6722,22 @@ async function linkedinBrandPageOptions(accessToken, context) {
   const orgs = await listLinkedInOrganizations(accessToken, context);
   return orgs.map((o) => ({ id: o.organizationUrn, label: o.name }));
 }
+function linkedinCommentaryWithLink(caption, linkUrl) {
+  const text2 = String(caption || "").trimEnd();
+  const link = String(linkUrl || "").trim();
+  if (!link) return text2;
+  const bare2 = link.replace(/[?#].*$/, "");
+  if (text2.includes(link) || bare2 && text2.includes(bare2)) return text2;
+  return text2 ? `${text2}
+
+${link}` : link;
+}
+function linkedinPostShape(post) {
+  var _a2;
+  if ((_a2 = post.imageUrls) == null ? void 0 : _a2.some((u) => String(u || "").trim())) return "image";
+  if (String(post.linkUrl || "").trim()) return "article";
+  return "text";
+}
 function articleTitle(post) {
   const line = post.caption.split("\n").map((part) => part.trim()).find(Boolean) || "";
   try {
@@ -6777,16 +6808,17 @@ var linkedinAdapter = {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false
     };
-    if (post.linkUrl) {
+    if (imageUrn) {
+      body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
+      body.content = { media: { id: imageUrn } };
+    } else if (post.linkUrl) {
       body.content = {
-        article: __spreadValues({
+        article: {
           source: post.linkUrl,
           title: articleTitle(post),
           description: post.caption.slice(0, 300)
-        }, imageUrn ? { thumbnail: imageUrn } : {})
+        }
       };
-    } else if (imageUrn) {
-      body.content = { media: { id: imageUrn } };
     }
     const { headers } = await requestJson(ctx, "LinkedIn post", `${API3}/posts`, {
       method: "POST",
@@ -6809,6 +6841,134 @@ var linkedinAdapter = {
     });
   }
 };
+
+// src/brand-fit.ts
+var FLEET_BRAND_FIT = {
+  pavilion: {
+    label: "Pavilion",
+    names: ["Pavilion", "onpavilion", "onpavilion.com"],
+    terms: [
+      "PTO",
+      "PTOs",
+      "PTA",
+      "PTAs",
+      "booster club",
+      "booster clubs",
+      "class roster",
+      "class rosters",
+      "room parent",
+      "room parents",
+      "school families",
+      "school organization",
+      "school organizations",
+      "parent volunteers",
+      "school year"
+    ]
+  },
+  businessrocket: {
+    label: "Business Rocket",
+    names: ["Business Rocket", "businessrocket", "businessrocket.ai"],
+    terms: ["trade contractor", "trade contractors", "home service contractors", "job tracking", "staff dispatch", "dispatch board", "service calls"]
+  },
+  auraflux: {
+    label: "AuraFlux",
+    names: ["AuraFlux", "auraflux.co"],
+    terms: ["streamer", "streamers", "live viewers", "Twitch", "Kick streamers", "stream clips", "your stream", "livestream peaks"]
+  }
+};
+function fleetBrandKeyOf(id) {
+  const k = String(id || "").trim().toLowerCase();
+  if (!k) return null;
+  if (k === "br" || k === "businessrocket" || k === "business-rocket") return "businessrocket";
+  if (k === "pavilion" || k === "onpavilion") return "pavilion";
+  if (k === "auraflux" || k === "af") return "auraflux";
+  return null;
+}
+function escape(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRe(term) {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])(${escape(term).replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}])`, "iu");
+}
+function excerptAround(text2, index, len) {
+  const start = Math.max(0, index - 30);
+  const end = Math.min(text2.length, index + len + 30);
+  return `${start > 0 ? "..." : ""}${text2.slice(start, end).replace(/\s+/g, " ").trim()}${end < text2.length ? "..." : ""}`;
+}
+function findOffBrandTerms(text2, rules) {
+  const key = String(rules.brandKey || "").trim().toLowerCase();
+  const own = FLEET_BRAND_FIT[key];
+  if (!own) return [];
+  const hay = String(text2 || "");
+  if (!hay.trim()) return [];
+  const allowed = new Set([...own.names, ...own.terms, ...rules.ownTerms || []].map((t) => t.toLowerCase()));
+  const others = [
+    ...Object.entries(FLEET_BRAND_FIT).filter(([k]) => k !== key).map(([, b]) => ({ brand: b.label, terms: [...b.names, ...b.terms] })),
+    ...rules.otherBrands || []
+  ];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const other of others) {
+    for (const term of other.terms) {
+      const t = String(term || "").trim();
+      if (!t || allowed.has(t.toLowerCase()) || seen.has(t.toLowerCase())) continue;
+      const m = termRe(t).exec(hay);
+      if (!m) continue;
+      seen.add(t.toLowerCase());
+      hits.push({ brand: other.brand, term: t, excerpt: excerptAround(hay, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+function dropOffBrandSentences(text2, rules) {
+  return String(text2 || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findOffBrandTerms(s, rules).length).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+
+// src/publish-proof.ts
+var SOCIAL_UNVERIFIED_CODE = "unverified";
+var PLACEHOLDERS = /* @__PURE__ */ new Set(["", "manual", "manual_pending", "manual-pending", "pending", "gbp_manual_pending", "null", "undefined"]);
+function isPlatformUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !/(^|\.)buffer\.com$/i.test(u.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+function platformPostProof(result2) {
+  var _a2, _b;
+  const id = String((_a2 = result2 == null ? void 0 : result2.externalId) != null ? _a2 : "").trim();
+  const url = String((_b = result2 == null ? void 0 : result2.url) != null ? _b : "").trim();
+  const idOk = Boolean(id) && !PLACEHOLDERS.has(id.toLowerCase()) && !/^buffer[:_]/i.test(id);
+  const urlOk = Boolean(url) && isPlatformUrl(url);
+  if (idOk || urlOk) return { ok: true, externalId: idOk ? id : "", url: urlOk ? url : "" };
+  if (/^buffer[:_]/i.test(id)) return { ok: false, reason: "Buffer took the post, but no platform post id or live link came back." };
+  if (id && PLACEHOLDERS.has(id.toLowerCase())) return { ok: false, reason: `The publish step stored a placeholder ("${id}") instead of the platform post id.` };
+  return { ok: false, reason: "The platform returned no post id or live link, so the post cannot be confirmed live." };
+}
+function socialRowPublishVerdict(input) {
+  var _a2, _b;
+  const ids = input.externalPostIds || {};
+  const links = input.liveLinks || {};
+  const waiting = new Set(input.waiting || []);
+  const missing = [];
+  let anyWaiting = false;
+  for (const n of input.networks) {
+    const proof = platformPostProof({ externalId: (_a2 = ids[n]) != null ? _a2 : "", url: (_b = links[n]) != null ? _b : "" });
+    if (proof.ok) continue;
+    if (waiting.has(n)) anyWaiting = true;
+    missing.push(n);
+  }
+  if (!missing.length) return { state: "published", missing, reason: "" };
+  if (anyWaiting && missing.every((n) => waiting.has(n))) return { state: "pending", missing, reason: `Waiting on ${missing.join(", ")}.` };
+  return {
+    state: "unverified",
+    missing,
+    reason: `Not verified: no platform post id or live link for ${missing.join(", ")}. Staff does not mark it Published until the platform confirms it.`
+  };
+}
 
 // src/scheduler.ts
 var DEFAULT_SOCIAL_ADAPTERS = {
@@ -6880,9 +7040,15 @@ async function removeSocialPost(channel, externalId, creds, opts = {}) {
     throw normalizeSocialError(err);
   }
 }
+function brandFitHoldReason(post, rules) {
+  if (!(rules == null ? void 0 : rules.brandKey)) return null;
+  const hits = findOffBrandTerms([post.caption, post.title].filter(Boolean).join("\n"), rules);
+  if (!hits.length) return null;
+  return `Brand fit: the copy uses another brand's terms (${hits.map((h) => `${h.brand}: "${h.term}"`).join(", ")}). Rewrite it for this brand before it publishes.`;
+}
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store2, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
   const now = (_a2 = opts.now) != null ? _a2 : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -6910,13 +7076,33 @@ async function runDueSocialPosts(store2, opts = {}) {
       ((_d = summary.held) != null ? _d : summary.held = []).push({ id: post.id, reason: check.reason });
       continue;
     }
+    const offBrand = brandFitHoldReason(post, (_e = opts.brandFit) == null ? void 0 : _e.call(opts, post));
+    if (offBrand) {
+      const failure2 = {
+        message: offBrand,
+        code: "validation",
+        retryInMinutes: null,
+        hold: { reason: offBrand, flags: [{ field: "caption", message: offBrand }], stage: "publish", at: new Date(now()).toISOString() }
+      };
+      await store2.markFailed(post.id, failure2);
+      ((_f = summary.held) != null ? _f : summary.held = []).push({ id: post.id, reason: offBrand });
+      continue;
+    }
     try {
       const creds = await store2.resolveCredentials(post);
       if (!creds) {
-        const label = (_f = (_e = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _e.label) != null ? _f : post.channel;
+        const label = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
+      const proof = platformPostProof(result2);
+      if (!proof.ok) {
+        const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
+        await store2.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
+        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
+        continue;
+      }
       await store2.markPublished(post.id, result2);
       summary.published.push(post.id);
     } catch (err) {
@@ -8767,6 +8953,26 @@ async function bufferReadPost(args) {
       error: String(((_d = post.error) == null ? void 0 : _d.message) || "")
     }
   };
+}
+var POST_LINK_QUERY = `query PostLink($id: PostId!) {
+  post(input: { id: $id }) {
+    id
+    status
+    externalLink
+  }
+}`;
+async function bufferReadPostLink(args) {
+  var _a2, _b, _c;
+  try {
+    const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: POST_LINK_QUERY, variables: { id: args.id } });
+    if (!sent.ok) return "";
+    const root = sent.data;
+    if ((_a2 = root.errors) == null ? void 0 : _a2.length) return "";
+    const link = String(((_c = (_b = root.data) == null ? void 0 : _b.post) == null ? void 0 : _c.externalLink) || "").trim();
+    return /^https:\/\//i.test(link) ? link : "";
+  } catch (e) {
+    return "";
+  }
 }
 async function bufferCreatePost(args) {
   var _a2, _b, _c, _d, _e, _f, _g;
@@ -10627,6 +10833,79 @@ var thumbnailSizeCheck = {
     }
   ]
 };
+function readerText(post) {
+  const meta = post.aiMeta || {};
+  return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : "", typeof meta.title === "string" ? meta.title : ""].filter(Boolean).join("\n");
+}
+var brandFitCheck = {
+  id: "text.brand-fit",
+  version: 1,
+  title: "Copy fits this brand (no other brand's names or audience)",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const b = input.brand;
+    const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
+    if (!key || !FLEET_BRAND_FIT[key]) return pass("No brand-fit rules for this desk.");
+    const hits = findOffBrandTerms(readerText(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
+    if (!hits.length) return pass();
+    const label = FLEET_BRAND_FIT[key].label;
+    return {
+      pass: false,
+      measured: hits.map((h) => `${h.term} (${h.brand})`).join(", "),
+      limit: `${label} terms only`,
+      reason: `This is a ${label} post, but it uses ${hits.map((h) => `${h.brand}'s "${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "The caption, title and on-image text speak to this brand's own audience and never name or target another fleet brand (for example no PTO or class-roster copy on Business Rocket, no contractor copy on Pavilion).",
+  manualFix: "Rewrite the post from this brand's own brief, or cancel it and write a new one. Check the image too: it must come from this brand's gallery.",
+  ladder: [
+    { label: "Rewrite the copy for this brand, avoiding the other brand's terms", directives: [{ kind: "text", set: { rewrite: "brand-fit" } }], blocker: "source-material" },
+    { label: "Drop every sentence that uses another brand's name or term", directives: [{ kind: "text", set: { dropOffBrandSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from this brand's own brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+var instagramFramingCheck = {
+  id: "image.instagram-framing",
+  version: 1,
+  title: "Instagram image framed, nothing clipped",
+  appliesTo: { kinds: ["image"], channels: ["instagram"] },
+  run(input) {
+    var _a2;
+    if (!isTextImagePost(input.post)) return pass("Not an image post.");
+    const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
+    if (p === null || p === void 0) return skip("Framing not measured.");
+    if (!p) return pass();
+    return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
+  },
+  howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
+  manualFix: "Use Refit to platform canvas (framed) on the post, or pick a gallery image already framed at 1080x1350.",
+  ladder: [
+    { label: "Refit the still to the Instagram canvas, framed (whole screenshot on the brand background)", directives: [{ kind: "image", set: { refit: "framed" } }], blocker: "source-material" },
+    { label: "Pick another gallery image already framed at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "cover-cropped" } }], blocker: "missing-asset" },
+    { label: "Make a new framed still at exactly 1080x1350", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var publishPlatformIdCheck = {
+  id: "publish.platform-id",
+  version: 1,
+  title: "Published only with a platform post id",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    var _a2;
+    const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
+    if (!proof) return skip("Not published yet.");
+    if (proof.ok) return pass();
+    return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
+  },
+  howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
+  manualFix: "Open the channel and look for the post. If it is live, use Mark posted with its link; if it is not, fix the account and publish again (never twice: check the channel first).",
+  ladder: [
+    { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
+    { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
+    { label: "Hold the post as Not verified for a person to check the channel (no second send)", directives: [{ kind: "publish", set: { hold: "unverified" } }], blocker: "account-or-connection" }
+  ]
+};
 function gbpHashtagReason(caption) {
   const r = gbpSendText(caption);
   return r.ok ? null : gbpHashtagMessage(r.tags);
@@ -10637,6 +10916,7 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   youtubeTitleCheck,
   linkUtmCheck,
   marketingBanCheck,
+  brandFitCheck,
   onePerDayCheck,
   publicPathCheck,
   sharedVideoCheck,
@@ -10644,8 +10924,10 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   shakeCheck,
   captionRequiredCheck,
   framedStillCheck,
+  instagramFramingCheck,
   channelAspectCheck,
-  thumbnailSizeCheck
+  thumbnailSizeCheck,
+  publishPlatformIdCheck
 ];
 var registry = null;
 function socialPreflightRegistry() {
@@ -10701,7 +10983,7 @@ var nohook = (directive, what) => ({
   blocker: "missing-generator-option"
 });
 async function applySocialDirectives(input, directives, hooks = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported = [];
   const applied = [];
@@ -10730,13 +11012,19 @@ async function applySocialDirectives(input, directives, hooks = {}) {
         const max = (_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.captionMax;
         if (s.trimToChannelMax && max && post.caption.length > max) post.caption = truncateAtWord(post.caption, max);
         applied.push("hashtags stripped and caption trimmed");
+      } else if (s.dropOffBrandSentences) {
+        const rules = { brandKey: (_b = input.brand) == null ? void 0 : _b.brandKey, ownTerms: (_c = input.brand) == null ? void 0 : _c.brandOwnTerms, otherBrands: (_d = input.brand) == null ? void 0 : _d.brandOtherBrands };
+        post.caption = dropOffBrandSentences(post.caption, rules);
+        if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
+        applied.push("sentences with another brand's terms dropped");
       } else if (s.dropBannedSentences) {
         post.caption = dropBannedSentences(post.caption);
         if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
         applied.push("sentences with banned names dropped");
       } else if (hooks.rewriteText) {
-        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(`${post.caption}
-${post.title || ""}`).map((h) => h.term) : void 0;
+        const text2 = `${post.caption}
+${post.title || ""}`;
+        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_e = input.brand) == null ? void 0 : _e.brandKey, ownTerms: (_f = input.brand) == null ? void 0 : _f.brandOwnTerms, otherBrands: (_g = input.brand) == null ? void 0 : _g.brandOtherBrands }).map((h) => h.term) : void 0;
         merge(
           await hooks.rewriteText(post, {
             field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
@@ -10757,19 +11045,19 @@ ${post.title || ""}`).map((h) => h.term) : void 0;
       }
       let target = link;
       if (s.replace === "brand-home") {
-        if (!((_b = input.brand) == null ? void 0 : _b.homeUrl)) {
+        if (!((_h = input.brand) == null ? void 0 : _h.homeUrl)) {
           unsupported.push({ directive: d, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
           continue;
         }
         target = input.brand.homeUrl;
       }
       if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch, campaign: ((_c = input.brand) == null ? void 0 : _c.utmCampaign) || "staff", content: post.id });
+        target = withSocialUtm(target, { channel: ch, campaign: ((_i = input.brand) == null ? void 0 : _i.utmCampaign) || "staff", content: post.id });
       }
       post.linkUrl = target;
       applied.push("link tagged");
     } else if (d.kind === "schedule") {
-      const tz = ((_d = input.brand) == null ? void 0 : _d.timeZone) || "America/New_York";
+      const tz = ((_j = input.brand) == null ? void 0 : _j.timeZone) || "America/New_York";
       if (s.clear) {
         post.scheduledAt = null;
         applied.push("time cleared");
@@ -10785,7 +11073,7 @@ ${post.title || ""}`).map((h) => h.term) : void 0;
       if (s.format === "channel-default") {
         if (hooks.conformFormat) merge(await hooks.conformFormat(post));
         else {
-          const fmt = (_f = (_e = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _e.formats) == null ? void 0 : _f[0];
+          const fmt = (_l = (_k = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _k.formats) == null ? void 0 : _l[0];
           if (fmt && fmt !== post.format) post.format = fmt;
           else unsupported.push({ directive: d, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
         }
@@ -10817,9 +11105,19 @@ ${post.title || ""}`).map((h) => h.term) : void 0;
         if (hooks.refitImage) merge(await hooks.refitImage(post, s.refit === "framed" ? "framed" : "canvas"));
         else unsupported.push(nohook(d, "Refit to platform canvas"));
       } else unsupported.push(nohook(d, `image ${JSON.stringify(s)}`));
+    } else if (d.kind === "publish") {
+      if (s.hold) {
+        unsupported.push({ directive: d, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
+      } else if (hooks.readBackPublish) {
+        const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
+        merge(patch);
+        const proof = (_m = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _m.publishProof;
+        if (proof) facts.publishProof = proof;
+        applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
+      } else unsupported.push(nohook(d, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
     } else if (d.kind === "thumbnail") {
       const step = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_g = post.aiMeta) == null ? void 0 : _g.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      const thumbUrl = typeof ((_n = post.aiMeta) == null ? void 0 : _n.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
@@ -10971,6 +11269,26 @@ function socialPreflightGate(post) {
 }
 function withPreflightRecord(aiMeta, record) {
   return __spreadProps(__spreadValues({}, aiMeta || {}), { preflight: record });
+}
+async function flagUnverifiedPublish(opts) {
+  var _a2;
+  const registry2 = createPreflightRegistry([publishPlatformIdCheck]);
+  const input = { post: opts.post, stage: "publish", facts: { publishProof: { ok: false, reason: opts.reason } } };
+  const out = await runPreflightWithRetries({
+    registry: registry2,
+    input,
+    target: { kind: socialPreflightKind(opts.post, "publish"), channel: String(opts.post.channel || "").toLowerCase() },
+    now: opts.now,
+    fingerprint: (i) => socialPreflightFingerprint(i.post, "publish"),
+    regenerate: async (directives, _failures, ctx) => {
+      const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
+      const facts = __spreadValues(__spreadValues({}, ctx.input.facts || {}), r.facts || {});
+      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
+    }
+  });
+  const proof = ((_a2 = out.input.facts) == null ? void 0 : _a2.publishProof) || { ok: false, reason: opts.reason };
+  if (out.record.status === "needs_review" && opts.notify) await announceNeedsReview(out.record, out.input.post, opts.notify);
+  return { record: out.record, post: out.input.post, changed: JSON.stringify(out.input.post) !== JSON.stringify(opts.post), proof };
 }
 
 // src/desk-log.ts
@@ -11808,6 +12126,7 @@ async function revokeGoogleGrantScoped(input) {
   FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
+  FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
@@ -11864,6 +12183,7 @@ async function revokeGoogleGrantScoped(input) {
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_UNVERIFIED_CODE,
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
@@ -11920,6 +12240,8 @@ async function revokeGoogleGrantScoped(input) {
   bearer,
   blobExpiryIso,
   boardAlertSinkInput,
+  brandFitCheck,
+  brandFitHoldReason,
   brandNameForGeoPolicy,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
@@ -11948,6 +12270,7 @@ async function revokeGoogleGrantScoped(input) {
   bufferPollVariables,
   bufferQueueRoom,
   bufferReadPost,
+  bufferReadPostLink,
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
@@ -12002,6 +12325,7 @@ async function revokeGoogleGrantScoped(input) {
   draftNetworksForWorkspace,
   draftYoutubeSeo,
   dropBannedSentences,
+  dropOffBrandSentences,
   duplicateHashtags,
   ensureBufferConnectionsTable,
   errorText,
@@ -12022,8 +12346,11 @@ async function revokeGoogleGrantScoped(input) {
   filterDeskEvents,
   findBannedPavilionMarketingTerms,
   findNotificationForMute,
+  findOffBrandTerms,
   findYoutubeInternalPageName,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
   fleetReportLines,
   fleetSetupNotifications,
   formatDateEt,
@@ -12052,6 +12379,7 @@ async function revokeGoogleGrantScoped(input) {
   imageOverlayFromMeta,
   imageSizeFromBytes,
   instagramAdapter,
+  instagramFramingCheck,
   isBannedPavilionMarketingSource,
   isBufferChannelKind,
   isBufferOwner,
@@ -12080,10 +12408,12 @@ async function revokeGoogleGrantScoped(input) {
   linkUtmCheck,
   linkedinAdapter,
   linkedinBrandPageOptions,
+  linkedinCommentaryWithLink,
   linkedinErrorClassifier,
   linkedinImageCheckOwner,
   linkedinMember,
   linkedinOAuthUrl,
+  linkedinPostShape,
   linkedinScopeDrift,
   linkedinScopeLogText,
   listGoogleBusinessLocations,
@@ -12143,6 +12473,7 @@ async function revokeGoogleGrantScoped(input) {
   planGrokPublish,
   planPastDueCatchUp,
   planSeoApply,
+  platformPostProof,
   pollBufferPost,
   postOverlayText,
   prePublishCheck,
@@ -12164,6 +12495,7 @@ async function revokeGoogleGrantScoped(input) {
   publicViewHasSecret,
   publishCreativeProblems,
   publishFailureInfo,
+  publishPlatformIdCheck,
   publishSocialPost,
   pullBufferLogin,
   raiseSocialAlert,
@@ -12259,6 +12591,7 @@ async function revokeGoogleGrantScoped(input) {
   socialPreflightRegistry,
   socialRenderVersionOf,
   socialRetryDelayMinutes,
+  socialRowPublishVerdict,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
   sqlSocialAlertStore,
