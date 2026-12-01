@@ -1,5 +1,5 @@
-import { b as SocialVideoMotion } from './compositor-Ck2CHusi.js';
-import { w as SocialChannel, s as SocialProvider, x as SocialFormat, H as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-DxJiau3Y.js';
+import { b as SocialVideoMotion } from './compositor-goVHHdoK.js';
+import { w as SocialChannel, s as SocialProvider, x as SocialFormat, z as SocialPost, y as SocialAdapter, r as SocialErrorCode, u as SocialContext, t as SocialCredentials, I as SocialPublishResult, S as SocialFetch } from './types-M_n6LGBi.js';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
 type SocialChannelRule = {
@@ -240,6 +240,49 @@ declare function stillFramingProblem(input: {
     mark: StillFitMark | null;
 }): string | null;
 
+/**
+ * PLAT-638: brand fit. A post must not name or target another fleet brand. On 11/30 the Business
+ * Rocket LinkedIn page posted "Your class rosters are a mess, and it's costing you." (Pavilion PTO
+ * copy). This is deterministic: each fleet brand has its names and a short list of distinctive
+ * audience terms, and a post fails when it uses another brand's name or term that its own brand
+ * does not also use. No LLM call.
+ *
+ * Terms are matched whole-word and case-insensitively. Keep the lists short and distinctive: a term
+ * that a second brand could say in its own voice does not belong here (that brand can also list it
+ * in its own `ownTerms`, which always wins).
+ */
+type FleetBrandFit = {
+    label: string;
+    /** Brand names and domains. Never in another brand's post. */
+    names: readonly string[];
+    /** Distinctive audience and product terms (who the brand sells to, and its jargon). */
+    terms: readonly string[];
+};
+/** The fleet brands whose copy must not cross over. Keys are the SocialPreflightBrand.brandKey values. */
+declare const FLEET_BRAND_FIT: Readonly<Record<string, FleetBrandFit>>;
+/** Workspace id or alias to a fleet brand key ('br' is Business Rocket's short id). */
+declare function fleetBrandKeyOf(id: string | null | undefined): string | null;
+type BrandFitRules = {
+    /** This post's brand (a FLEET_BRAND_FIT key). Unknown or empty: the check is off. */
+    brandKey?: string | null;
+    /** Terms this brand uses too, so they never count against it. */
+    ownTerms?: readonly string[];
+    /** More brands (for example a client's competitors) whose names must not appear. */
+    otherBrands?: ReadonlyArray<{
+        brand: string;
+        terms: readonly string[];
+    }>;
+};
+type BrandFitHit = {
+    brand: string;
+    term: string;
+    excerpt: string;
+};
+/** Every other-brand name or term in the text (one hit per term). [] when it fits or the check is off. */
+declare function findOffBrandTerms(text: string, rules: BrandFitRules): BrandFitHit[];
+/** Drop every sentence (or line) that uses another brand's name or term. */
+declare function dropOffBrandSentences(text: string, rules: BrandFitRules): string;
+
 type SocialAdapterMap = Partial<Record<SocialChannel, SocialAdapter>>;
 declare const DEFAULT_SOCIAL_ADAPTERS: SocialAdapterMap;
 type SocialRunOptions = SocialContext & {
@@ -248,6 +291,11 @@ type SocialRunOptions = SocialContext & {
     probeFetch?: typeof fetch;
     /** Set false only in tests that stub adapters with fake media URLs. */
     creativeCheck?: boolean;
+    /**
+     * PLAT-638: the brand-fit rules for a due post (its fleet brand). A post whose copy names or
+     * targets another brand is held before it is sent. Omit for no check (RCG).
+     */
+    brandFit?: (post: DueSocialPost) => BrandFitRules | null | undefined;
 };
 /** Validate, dispatch to the channel adapter, and normalize any failure to a SocialPublishError. */
 declare function publishSocialPost(post: SocialPost, creds: SocialCredentials, opts?: SocialRunOptions): Promise<SocialPublishResult>;
@@ -268,6 +316,11 @@ type SocialFailure = {
      * A store that ignores this field fails the row with the hold reason, as before.
      */
     hold?: SocialPrePublishHold;
+    /**
+     * PLAT-638: the platform took the call but gave no post id or live link. The row is failed as
+     * Not verified (code 'unverified', never Published, never retried: a resend could post twice).
+     */
+    unverified?: boolean;
 };
 interface SocialSchedulerStore {
     claimDue(limit: number): Promise<DueSocialPost[]>;
@@ -297,7 +350,19 @@ type SocialRunSummary = {
         id: string;
         reason: string;
     }>;
+    /** PLAT-638: sent, but no platform post id or link came back. Failed as Not verified, never Published. */
+    unverified?: Array<{
+        id: string;
+        reason: string;
+    }>;
+    /** PLAT-609: published, with a warning on the result (for example no custom YouTube thumbnail). */
+    warnings?: Array<{
+        id: string;
+        warning: string;
+    }>;
 };
+/** PLAT-638: the hold reason when a due post's copy belongs to another brand, or null. */
+declare function brandFitHoldReason(post: Pick<SocialPost, 'caption' | 'title'>, rules: BrandFitRules | null | undefined): string | null;
 /**
  * Default time budget for one scheduler run (PLAT-501). A run that sends several videos can take
  * minutes; Vercel stops a 300s function mid-send, which strands claimed rows in publishing. After
@@ -551,6 +616,166 @@ declare function buildConnectionDirectory(rows: readonly ConnectionDirectoryRow[
     windowMs?: number;
 }): ConnectionDirectory;
 
+/**
+ * PLAT-638: Published needs a platform id. A post is shown as Published only when the publish
+ * response (direct adapter, or Buffer's sent post) gave the platform's own post id or live URL.
+ * Anything else (an empty id, a placeholder, a Buffer id with no live link, a row whose other
+ * networks never went out) is "Not verified": it is failed, flagged through the preflight review
+ * path (check publish.platform-id) and never counted as Published.
+ *
+ * 11/30 example: the Business Rocket YouTube Short "Live Job Tracking Customers Can Open" showed
+ * Published in Staff with nothing on @businessrocket_ai.
+ */
+/** error_code / ai_meta marker for a post the platform never confirmed. */
+declare const SOCIAL_UNVERIFIED_CODE = "unverified";
+type PlatformPostProof = {
+    ok: true;
+    externalId: string;
+    url: string;
+} | {
+    ok: false;
+    reason: string;
+};
+/**
+ * Is this publish result proof that the post is live? It needs the platform's own post id (not a
+ * Buffer id, not a placeholder) or a live https URL on the platform.
+ */
+declare function platformPostProof(result: {
+    externalId?: string | null;
+    url?: string | null;
+} | null | undefined): PlatformPostProof;
+type RowPublishVerdict = {
+    /** published: every network has proof. pending: some still waiting on a send. unverified: sent but no proof. */
+    state: 'published' | 'pending' | 'unverified';
+    /** Networks with no proof yet. */
+    missing: string[];
+    reason: string;
+};
+/**
+ * Multi-network rows (Business Rocket: one post, several networks). The row is Published only when
+ * every network has a platform id or live link. A Buffer "sent" counts for its network only with a
+ * live link; it never makes the whole row Published while another network (YouTube) has no id.
+ */
+declare function socialRowPublishVerdict(input: {
+    networks: readonly string[];
+    /** Platform ids per network key (as the desk stores them). */
+    externalPostIds?: Record<string, string | null | undefined> | null;
+    /** Live links per network key (Buffer's sent post link, or a platform URL). */
+    liveLinks?: Record<string, string | null | undefined> | null;
+    /** Networks that are still waiting to be sent (scheduled with Buffer, not yet due). */
+    waiting?: readonly string[];
+}): RowPublishVerdict;
+/** PLAT-636: a sent post with no live link this long after it went out is flagged (PLAT-616/618). */
+declare const LIVE_LINK_GRACE_MINUTES = 30;
+/**
+ * PLAT-636: the live URL for a platform post id, for networks whose API gives an id but no link.
+ * Facebook (page_post id), LinkedIn (share / ugcPost URN) and YouTube (video id) can be built from the
+ * id. Instagram media ids, TikTok publish ids and Google Business names cannot (they need the
+ * platform's own permalink), so they give ''. A Buffer id, a placeholder or a "manual" marker gives ''.
+ * An id that is already a live https platform URL is returned as it is.
+ */
+declare function platformPostUrl(channel: string, externalId: string | null | undefined): string;
+/** PLAT-636: the publish result with its live URL filled from the id when the API gave none. */
+declare function withPlatformPostUrl<T extends {
+    externalId?: string | null;
+    url?: string | null;
+}>(channel: string, result: T): T;
+/** PLAT-636: the live link Staff shows for a stored post (saved link first, else built from the id). */
+declare function storedLiveLink(channel: string, stored: {
+    externalId?: string | null;
+    externalUrl?: string | null;
+}): string;
+/** PLAT-636: no link this long after the post went out (or Buffer first said "sent")? */
+declare function liveLinkOverdue(since: string | Date | null | undefined, now?: Date, graceMinutes?: number): boolean;
+type BufferSentLinkState = {
+    state: 'live';
+    url: string;
+}
+/** Buffer says sent, no link yet: keep polling; firstSentAt is stored on the row. */
+ | {
+    state: 'waiting';
+    firstSentAt: string;
+}
+/** Still no link LIVE_LINK_GRACE_MINUTES after Buffer first said sent: Not verified, flag it. */
+ | {
+    state: 'unverified';
+    firstSentAt: string;
+    reason: string;
+};
+/**
+ * PLAT-636: what to do with a Buffer post that Buffer reports as sent. With a live link it is
+ * Published with that link. Without one it stays on the poll list (Buffer can fill externalLink a
+ * few minutes late) until LIVE_LINK_GRACE_MINUTES after it was first seen sent, then it is Not
+ * verified and flagged through the publish.platform-id review.
+ */
+declare function bufferSentLinkState(opts: {
+    link: string | null | undefined;
+    firstSentAt?: string | null;
+    now?: Date;
+}): BufferSentLinkState;
+/** PLAT-636 backfill: one stored post and the live URL the backfill would save for it. */
+type LiveLinkBackfillRow = {
+    id: string;
+    channel: string;
+    externalId: string;
+    externalUrl: string;
+    status: string;
+    publishedAt?: string | null;
+};
+type LiveLinkBackfillPlan = {
+    set: Array<{
+        id: string;
+        channel: string;
+        url: string;
+    }>;
+    /** Published, no link, and the id cannot be turned into one (Instagram, TikTok, Buffer): the verifier or Buffer read must supply it. */
+    needsLookup: Array<{
+        id: string;
+        channel: string;
+        externalId: string;
+    }>;
+    alreadyLinked: number;
+};
+/** PLAT-636: dry-run plan for the 30-day backfill. Pure; the script applies `set` only with --apply. */
+declare function planLiveLinkBackfill(rows: readonly LiveLinkBackfillRow[]): LiveLinkBackfillPlan;
+/** One network of a post that is already out (or may be). */
+type RepublishLiveCopy = {
+    network: string;
+    externalId: string;
+    url: string;
+};
+type RepublishDuplicateGuard = {
+    ok: boolean;
+    /** Networks with a platform post id or live link already: never sent again. */
+    live: RepublishLiveCopy[];
+    /** Networks whose last upload started but whose result was never saved (may be live). */
+    unknown: Array<{
+        network: string;
+        startedAt: string;
+    }>;
+    /** Networks Republish may send (no id, no link, no upload in doubt). */
+    send: string[];
+    /** Why Republish is refused ('' when ok). */
+    reason: string;
+};
+/**
+ * PLAT-636 (check publish.no-duplicate): may Republish now send this post again? 11/30: the BR
+ * YouTube + TikTok Short "Live Job Tracking Customers Can Open" went live on YouTube, Staff lost the
+ * id and failed the post, and a second Republish would have uploaded the Short twice.
+ *
+ * A network that already has a platform post id or a live link is live and is never sent again. A
+ * network whose upload started (`inflight[network]`, stamped before the upload) but whose result
+ * was never saved may be live too. Republish is refused when any network is in doubt, or when every
+ * network is already live (there is nothing left to send). Keys may be desk keys ('meta' for
+ * Facebook); they are matched to their network. Pure.
+ */
+declare function republishDuplicateGuard(input: {
+    networks: readonly string[];
+    externalPostIds?: Record<string, unknown> | null;
+    liveLinks?: Record<string, unknown> | null;
+    inflight?: Record<string, unknown> | null;
+}): RepublishDuplicateGuard;
+
 declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;
 /** The slice of sharp this needs (`(await import('sharp')).default`). */
 type ThumbnailSharpLike = (input: Buffer, options?: {
@@ -618,14 +843,25 @@ declare function remediateYouTubeThumbnail(input: ArrayBuffer | Uint8Array, step
     maxBytes?: number;
     sharp?: ThumbnailSharpLike | null;
 }): Promise<RemediatedThumbnail>;
-
+type UploadReadyThumbnail = {
+    /** The bytes to send to thumbnails.set, or null: publish the video without a custom thumbnail. */
+    thumb: FittedThumbnail | null;
+    /** Plain words for the publish result when the thumbnail was skipped (a warning, never an error). */
+    warning?: string;
+};
 /**
- * Publish now / Republish now for the brand social queues (PLAT-481 brand part, decision A on the
- * card). The Rob Referrals desk has its own weekly caps (platform lib/referrals/rob-caps.ts).
- * Brand queues have no weekly publish cap, so this covers what they share: a required reason,
- * the approval rule, video quiet hours (11 PM to 3 AM Eastern), Overdue, and a history kept in
- * the post's ai_meta.publishLog. Pure.
+ * PLAT-609 (reopen): the publish-time thumbnail fix, for every brand, with no desk hook. Under the
+ * limit the bytes go out untouched. Over it, the PLAT-618 ladder runs in memory (step 1 recompress,
+ * step 2 resize to 1280x720, step 3 aggressive) and the first result under the limit is sent. When
+ * nothing gets under (or no encoder is available), the result says so and the caller publishes the
+ * video without the custom thumbnail. Never throws.
  */
+declare function youtubeThumbnailForUpload(input: ArrayBuffer | Uint8Array, opts?: {
+    url?: string;
+    maxBytes?: number;
+    sharp?: ThumbnailSharpLike | null;
+}): Promise<UploadReadyThumbnail>;
+
 declare const PUBLISH_REASON_MIN = 3;
 /** History entries kept on a post. */
 declare const PUBLISH_LOG_MAX = 50;
@@ -705,6 +941,12 @@ declare function brandPublishNowCheck(input: {
         ok: false;
         reason: string;
     };
+    /**
+     * PLAT-636 (check publish.no-duplicate): a multi-network desk (Business Rocket) passes its
+     * republishDuplicateGuard result. Single-network desks need not: a failed or overdue post that
+     * already has a platform id or live link (externalId / externalUrl) is refused the same way.
+     */
+    duplicate?: Pick<RepublishDuplicateGuard, 'ok' | 'reason'> | null;
 }): PublishNowCheck;
 type PublishLogEntry = {
     at: string;
@@ -740,10 +982,10 @@ type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-
 declare const PREFLIGHT_BLOCKER_LABEL: Record<PreflightBlocker, string>;
 /**
  * One machine-readable instruction for the generator, e.g. { kind: 'video', set: { kenBurns: 'off' } }.
- * `kind` names the part of the item it changes (video, image, text, link, schedule, post).
+ * `kind` names the part of the item it changes (video, image, text, link, schedule, post, thumbnail, publish).
  */
 type PreflightDirective = {
-    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail';
+    kind: 'video' | 'image' | 'text' | 'link' | 'schedule' | 'post' | 'thumbnail' | 'publish';
     set: Record<string, string | number | boolean>;
 };
 /** What the item is and where it goes. */
@@ -1051,6 +1293,18 @@ type SocialPreflightBrand = {
     homeUrl?: string;
     /** UTM campaign (default 'staff'). */
     utmCampaign?: string;
+    /**
+     * PLAT-638 brand fit: this post's fleet brand ('pavilion' | 'businessrocket' | 'auraflux'). The
+     * copy must not name or target another fleet brand. Omit to turn the check off (RCG).
+     */
+    brandKey?: string | null;
+    /** Terms this brand also uses, so they never count against it. */
+    brandOwnTerms?: readonly string[];
+    /** More names that must not appear (a client's competitors). */
+    brandOtherBrands?: ReadonlyArray<{
+        brand: string;
+        terms: readonly string[];
+    }>;
 };
 /** Measured before the checks run. undefined / null = not measured (the check is skipped). */
 type SocialPreflightFacts = {
@@ -1070,6 +1324,30 @@ type SocialPreflightFacts = {
     thumbnailBytes?: number | null;
     /** HTTP status of each media URL (PLAT-609 public, readable). */
     mediaStatus?: Record<string, number> | null;
+    /**
+     * PLAT-638: why an Instagram still is clipped ('' when framed). Measured for every Instagram
+     * image post, whatever the brand's framed-still switch says.
+     */
+    instagramFraming?: string | null;
+    /**
+     * PLAT-638: set only after a publish call. ok false = the platform gave no post id or live link
+     * (the post must not show as Published). Undefined before publish (the check skips).
+     */
+    publishProof?: {
+        ok: boolean;
+        reason?: string;
+        externalId?: string;
+        url?: string;
+    } | null;
+    /**
+     * PLAT-636: set only for Republish now (republishDuplicateGuard). ok false = a network of the post
+     * already has a platform id or live link, or an upload whose result was never saved. Undefined
+     * otherwise (the check skips).
+     */
+    republishGuard?: {
+        ok: boolean;
+        reason?: string;
+    } | null;
 };
 /**
  * - draft: right after Write / Fill. Copy and schedule checks only; media comes later.
@@ -1102,6 +1380,23 @@ declare const captionRequiredCheck: SocialCheck;
 declare const framedStillCheck: SocialCheck;
 declare const channelAspectCheck: SocialCheck;
 declare const thumbnailSizeCheck: SocialCheck;
+declare const brandFitCheck: SocialCheck;
+declare const instagramFramingCheck: SocialCheck;
+declare const publishPlatformIdCheck: SocialCheck;
+/**
+ * PLAT-636: Republish now never sends a network that is already live (or may be). The 11/30 BR
+ * YouTube + TikTok Short went live on YouTube, Staff lost the id, and a second Republish would have
+ * uploaded it twice. Every brand's Republish runs this before anything is queued.
+ */
+declare const publishNoDuplicateCheck: SocialCheck;
+/**
+ * PLAT-636: the refusal text for Republish now when publish.no-duplicate fails: the check id and
+ * version, why, and how to pass. null when the guard passes.
+ */
+declare function republishNoDuplicateRefusal(guard: {
+    ok: boolean;
+    reason?: string;
+} | null | undefined): string | null;
 /** GBP hashtags are part of post.channel-policy (prePublishCheck); exported for the desk wording. */
 declare function gbpHashtagReason(caption: string): string | null;
 declare const SOCIAL_PREFLIGHT_CHECKS: readonly SocialCheck[];
@@ -1179,6 +1474,12 @@ type SocialGeneratorHooks = {
     retarget?(post: SocialPreflightPost, mode: string): Promise<Patch>;
     /** Switch the post to the channel's default format. */
     conformFormat?(post: SocialPreflightPost): Promise<Patch>;
+    /**
+     * PLAT-638: find the platform post id / live link of a post that was sent ('platform' reads the
+     * publish or Buffer post back, 'channel-search' looks for it on the channel). Never sends again.
+     * Return aiMeta.publishProof ({ ok, externalId, url }) in the patch when found.
+     */
+    readBackPublish?(post: SocialPreflightPost, mode: 'platform' | 'channel-search'): Promise<Patch>;
 };
 type SocialApplyResult = {
     post: SocialPreflightPost;
@@ -1276,6 +1577,26 @@ declare function socialPreflightRecordOf(aiMeta: Record<string, unknown> | null 
 declare function socialPreflightGate(post: SocialPreflightPost): PreflightGate;
 /** ai_meta with the record set (and the audit line for an override). */
 declare function withPreflightRecord(aiMeta: Record<string, unknown> | null | undefined, record: PreflightRecord): Record<string, unknown>;
+/**
+ * PLAT-638: a publish that came back without a platform post id or live link. Runs the
+ * publish.platform-id check through the preflight review path: up to 3 different retries (read the
+ * post back, search the channel, hold), never a second send. Returns the record; needs_review files
+ * the board card like any other preflight failure.
+ */
+declare function flagUnverifiedPublish(opts: {
+    post: SocialPreflightPost;
+    reason: string;
+    hooks?: SocialGeneratorHooks;
+    notify?: SocialPreflightNotify;
+    now?: () => Date;
+}): Promise<PreflightSocialPostResult & {
+    proof: {
+        ok: boolean;
+        reason?: string;
+        externalId?: string;
+        url?: string;
+    };
+}>;
 
 type VerifyState = 'verified' | 'no_link' | 'not_found' | 'mismatch' | 'pending' | 'unverifiable';
 type VerifyMedia = {
@@ -1550,4 +1871,4 @@ declare function verifyOnDeskOpen<T>(key: string, run: () => Promise<T>, opts?: 
 /** Tests only: forget the throttle state. */
 declare function resetVerifyOnDeskOpen(): void;
 
-export { type PreflightRegenerateResult as $, AVERAGE_HASH_MAX_DISTANCE as A, OVERLAY_TEXT_MAX as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, PREFLIGHT_MAX_RETRIES as E, FIT_PNG_KEY as F, PREFLIGHT_OVERRIDE_REASON_MIN as G, PUBLISH_LOG_MAX as H, IMAGE_OVERLAY_MESSAGE as I, PUBLISH_REASON_MIN as J, type PlatformObservation as K, type PreflightAttempt as L, type PreflightBlocker as M, type PreflightCardSink as N, OVERLAY_PNG_KEY as O, PREFLIGHT_BLOCKER_LABEL as P, type PreflightCheck as Q, type PreflightCheckResult as R, type PreflightDirective as S, type PreflightFailure as T, type PreflightGate as U, type PreflightKind as V, type PreflightLadderStep as W, type PreflightOverride as X, type YoutubeTitleContext as Y, type PreflightRecord as Z, type PreflightRegenerate as _, type ConnectionDirectory as a, YOUTUBE_INTERNAL_PAGE_NAMES as a$, type PreflightRegistry as a0, type PreflightRetryOptions as a1, type PreflightRetryResult as a2, type PreflightReviewItem as a3, type PreflightRunResult as a4, type PreflightSocialPostOptions as a5, type PreflightSocialPostResult as a6, type PreflightStatus as a7, type PreflightStepApplied as a8, type PreflightTarget as a9, type SocialPreflightFacts as aA, type SocialPreflightInput as aB, type SocialPreflightNotify as aC, type SocialPreflightPost as aD, type SocialPreflightSibling as aE, type SocialPreflightStage as aF, type SocialRunOptions as aG, type SocialRunSummary as aH, type SocialSchedulerStore as aI, type StillFitMark as aJ, type ThumbnailSharpLike as aK, UNPUBLISHED_SOCIAL_WORKSPACES as aL, VERIFY_BACKFILL_DAYS as aM, VERIFY_DEFAULT_WINDOW_HOURS as aN, VERIFY_GRACE_MINUTES as aO, VERIFY_ON_OPEN_MIN_INTERVAL_MS as aP, VERIFY_ON_OPEN_WAIT_MS as aQ, VERIFY_ROLLBACK_CAP as aR, type VerifiablePost as aS, type VerifierStore as aT, type VerifierSummary as aU, type VerifyLookupCreds as aV, type VerifyMedia as aW, type VerifyOnOpenResult as aX, type VerifyResult as aY, type VerifyState as aZ, YOUTUBE_CATEGORY_SCIENCE_TECH as a_, type PreflightUnsupported as aa, type PublishLogEntry as ab, type PublishNowCheck as ac, type PublishNowKind as ad, type RemediatedThumbnail as ae, type RepublishWhy as af, type RollbackPlan as ag, SOCIAL_CHANNEL_RULES as ah, SOCIAL_MAX_ATTEMPTS as ai, SOCIAL_PREFLIGHT_CHECKS as aj, SOCIAL_RUN_BUDGET_MS as ak, STILL_CROPPED_MESSAGE as al, STILL_UNVERIFIED_MESSAGE as am, type SocialAdapterMap as an, type SocialApplyResult as ao, type SocialChannelRule as ap, type SocialCheck as aq, type SocialCheckStage as ar, type SocialFailure as as, type SocialFixField as at, type SocialGeneratorHooks as au, type SocialMediaNeed as av, type SocialPrePublishFlag as aw, type SocialPrePublishHold as ax, type SocialPrePublishResult as ay, type SocialPreflightBrand as az, type ConnectionDirectoryRow as b, observePublishedPost as b$, YOUTUBE_PLATFORM_TITLE_MAX as b0, YOUTUBE_STAFF_NAV_SECTION_LABELS as b1, YOUTUBE_THUMBNAIL_MAX_BYTES as b2, YOUTUBE_THUMBNAIL_MIN_WIDTH as b3, YOUTUBE_TITLE_MAX as b4, type YouTubeThumbnailStep as b5, type YoutubeSeoDraftInput as b6, announceNeedsReview as b7, announcePreflightOverride as b8, appClientKeyName as b9, draftYoutubeSeo as bA, dropBannedSentences as bB, duplicateHashtags as bC, filterDeskEvents as bD, findYoutubeInternalPageName as bE, fitYouTubeThumbnail as bF, framedStillCheck as bG, gbpHashtagReason as bH, imageOverlayFromMeta as bI, isDemoSocialWorkspace as bJ, isFalsePublished as bK, isForcedHandPostChannel as bL, isOverduePost as bM, isScreenshotStill as bN, isTextImagePost as bO, lateBy as bP, linkUtmCheck as bQ, loggedSchedulerStore as bR, lookupBufferPost as bS, lookupFacebookPost as bT, lookupInstagramMedia as bU, lookupYouTubeVideo as bV, marketingBanCheck as bW, mediaProblems as bX, nextDirectives as bY, nextFreeDay as bZ, normalizeCaption as b_, applyRollback as ba, applySocialDirectives as bb, assertPreflightCheck as bc, assessPublishedPost as bd, averageHash as be, averageHashDistance as bf, brandPublishNowCheck as bg, buildConnectionDirectory as bh, buildDeskEvent as bi, buildPreflightRecord as bj, captionOverlap as bk, captionRequiredCheck as bl, captionTitleLine as bm, channelAllowedCheck as bn, channelAspectCheck as bo, channelPolicyCheck as bp, connectionDirectoryRow as bq, connectionExpiry as br, connectionInvalidated as bs, connectionInvalidationEvents as bt, createPreflightRegistry as bu, deskDailyCounts as bv, deskEventLabel as bw, deskLogSchemaSql as bx, deskStep as by, directivesKey as bz, type ConnectionInvalidationEvent as c, youtubeCategoryId as c$, onePerDayCheck as c0, openDeskDiscrepancies as c1, overridePreflight as c2, parseConnectionDirectoryRows as c3, planFalsePublishedRollback as c4, postOverlayText as c5, prePublishCheck as c6, preflightCardSink as c7, preflightGate as c8, preflightHash as c9, sharedVideoCheck as cA, socialFixFieldFor as cB, socialHoldReason as cC, socialPrePublishHold as cD, socialPreflightFingerprint as cE, socialPreflightGate as cF, socialPreflightKind as cG, socialPreflightRecordOf as cH, socialPreflightRegistry as cI, socialRetryDelayMinutes as cJ, socialVideoQuietHours as cK, stillFramingProblem as cL, stripHashtags as cM, thumbnailContentType as cN, thumbnailSizeCheck as cO, truncateAtWord as cP, validateSocialPost as cQ, verifyOnDeskOpen as cR, verifyTarget as cS, whyFailedText as cT, withCaptionTitleLine as cU, withPngText as cV, withPreflightRecord as cW, withPublishLog as cX, withSocialUtm as cY, withoutBufferOwnedConnections as cZ, youtubeCaptionTitleProblem as c_, preflightSocialPost as ca, publicPathCheck as cb, publishSocialPost as cc, readPngText as cd, readPreflightRecord as ce, readPublishLog as cf, readSocialPrePublishHold as cg, readStillFit as ch, redactDeskMeta as ci, redactDeskSecrets as cj, remediateYouTubeThumbnail as ck, removeSocialPost as cl, renderPreflightMarkdown as cm, renderVersionCheck as cn, replaceYoutubeDescriptionHook as co, republishEligibility as cp, resetVerifyOnDeskOpen as cq, reviewItemLines as cr, runDueSocialPosts as cs, runPreflight as ct, runPreflightWithRetries as cu, runPublishVerifier as cv, safeConnectionIdentity as cw, safePreflightText as cx, setPreflightCardSink as cy, shakeCheck as cz, type ConnectionSourceStatus as d, youtubeChapterLines as d0, youtubeSeoFromAiMeta as d1, youtubeTags as d2, youtubeTitle as d3, youtubeTitleBlocked as d4, youtubeTitleCheck as d5, youtubeTitleCount as d6, DEFAULT_SOCIAL_ADAPTERS as e, DEMO_SOCIAL_WORKSPACES as f, DESK_LOG_ACTIONS as g, DESK_LOG_DESKS as h, DESK_LOG_OUTCOMES as i, DESK_LOG_PROBLEM_OUTCOMES as j, DESK_STEPS as k, type DeskDailyCount as l, type DeskDiscrepancy as m, type DeskLogAction as n, type DeskLogDesk as o, type DeskLogEvent as p, type DeskLogFilter as q, type DeskLogOutcome as r, type DeskLogWriter as s, type DeskStep as t, type DeskStepInput as u, type DeskWrite as v, type DueSocialPost as w, type FittedThumbnail as x, IMAGE_OVERLAY_WARNING as y, type ImageOverlayStamp as z };
+export { type PreflightCheckResult as $, AVERAGE_HASH_MAX_DISTANCE as A, type BufferSentLinkState as B, CAPTION_MATCH_MIN as C, type DeskLogInput as D, type FittedThumbnail as E, FIT_PNG_KEY as F, type FleetBrandFit as G, IMAGE_OVERLAY_WARNING as H, IMAGE_OVERLAY_MESSAGE as I, type ImageOverlayStamp as J, type LiveLinkBackfillPlan as K, LIVE_LINK_GRACE_MINUTES as L, type LiveLinkBackfillRow as M, OVERLAY_TEXT_MAX as N, OVERLAY_PNG_KEY as O, PREFLIGHT_BLOCKER_LABEL as P, PREFLIGHT_MAX_RETRIES as Q, PREFLIGHT_OVERRIDE_REASON_MIN as R, PUBLISH_LOG_MAX as S, PUBLISH_REASON_MIN as T, type PlatformObservation as U, type PlatformPostProof as V, type PreflightAttempt as W, type PreflightBlocker as X, type YoutubeTitleContext as Y, type PreflightCardSink as Z, type PreflightCheck as _, type BrandFitHit as a, VERIFY_DEFAULT_WINDOW_HOURS as a$, type PreflightDirective as a0, type PreflightFailure as a1, type PreflightGate as a2, type PreflightKind as a3, type PreflightLadderStep as a4, type PreflightOverride as a5, type PreflightRecord as a6, type PreflightRegenerate as a7, type PreflightRegenerateResult as a8, type PreflightRegistry as a9, type SocialAdapterMap as aA, type SocialApplyResult as aB, type SocialChannelRule as aC, type SocialCheck as aD, type SocialCheckStage as aE, type SocialFailure as aF, type SocialFixField as aG, type SocialGeneratorHooks as aH, type SocialMediaNeed as aI, type SocialPrePublishFlag as aJ, type SocialPrePublishHold as aK, type SocialPrePublishResult as aL, type SocialPreflightBrand as aM, type SocialPreflightFacts as aN, type SocialPreflightInput as aO, type SocialPreflightNotify as aP, type SocialPreflightPost as aQ, type SocialPreflightSibling as aR, type SocialPreflightStage as aS, type SocialRunOptions as aT, type SocialRunSummary as aU, type SocialSchedulerStore as aV, type StillFitMark as aW, type ThumbnailSharpLike as aX, UNPUBLISHED_SOCIAL_WORKSPACES as aY, type UploadReadyThumbnail as aZ, VERIFY_BACKFILL_DAYS as a_, type PreflightRetryOptions as aa, type PreflightRetryResult as ab, type PreflightReviewItem as ac, type PreflightRunResult as ad, type PreflightSocialPostOptions as ae, type PreflightSocialPostResult as af, type PreflightStatus as ag, type PreflightStepApplied as ah, type PreflightTarget as ai, type PreflightUnsupported as aj, type PublishLogEntry as ak, type PublishNowCheck as al, type PublishNowKind as am, type RemediatedThumbnail as an, type RepublishDuplicateGuard as ao, type RepublishLiveCopy as ap, type RepublishWhy as aq, type RollbackPlan as ar, type RowPublishVerdict as as, SOCIAL_CHANNEL_RULES as at, SOCIAL_MAX_ATTEMPTS as au, SOCIAL_PREFLIGHT_CHECKS as av, SOCIAL_RUN_BUDGET_MS as aw, SOCIAL_UNVERIFIED_CODE as ax, STILL_CROPPED_MESSAGE as ay, STILL_UNVERIFIED_MESSAGE as az, type BrandFitRules as b, framedStillCheck as b$, VERIFY_GRACE_MINUTES as b0, VERIFY_ON_OPEN_MIN_INTERVAL_MS as b1, VERIFY_ON_OPEN_WAIT_MS as b2, VERIFY_ROLLBACK_CAP as b3, type VerifiablePost as b4, type VerifierStore as b5, type VerifierSummary as b6, type VerifyLookupCreds as b7, type VerifyMedia as b8, type VerifyOnOpenResult as b9, buildPreflightRecord as bA, captionOverlap as bB, captionRequiredCheck as bC, captionTitleLine as bD, channelAllowedCheck as bE, channelAspectCheck as bF, channelPolicyCheck as bG, connectionDirectoryRow as bH, connectionExpiry as bI, connectionInvalidated as bJ, connectionInvalidationEvents as bK, createPreflightRegistry as bL, deskDailyCounts as bM, deskEventLabel as bN, deskLogSchemaSql as bO, deskStep as bP, directivesKey as bQ, draftYoutubeSeo as bR, dropBannedSentences as bS, dropOffBrandSentences as bT, duplicateHashtags as bU, filterDeskEvents as bV, findOffBrandTerms as bW, findYoutubeInternalPageName as bX, fitYouTubeThumbnail as bY, flagUnverifiedPublish as bZ, fleetBrandKeyOf as b_, type VerifyResult as ba, type VerifyState as bb, YOUTUBE_CATEGORY_SCIENCE_TECH as bc, YOUTUBE_INTERNAL_PAGE_NAMES as bd, YOUTUBE_PLATFORM_TITLE_MAX as be, YOUTUBE_STAFF_NAV_SECTION_LABELS as bf, YOUTUBE_THUMBNAIL_MAX_BYTES as bg, YOUTUBE_THUMBNAIL_MIN_WIDTH as bh, YOUTUBE_TITLE_MAX as bi, type YouTubeThumbnailStep as bj, type YoutubeSeoDraftInput as bk, announceNeedsReview as bl, announcePreflightOverride as bm, appClientKeyName as bn, applyRollback as bo, applySocialDirectives as bp, assertPreflightCheck as bq, assessPublishedPost as br, averageHash as bs, averageHashDistance as bt, brandFitCheck as bu, brandFitHoldReason as bv, brandPublishNowCheck as bw, bufferSentLinkState as bx, buildConnectionDirectory as by, buildDeskEvent as bz, type ConnectionDirectory as c, safePreflightText as c$, gbpHashtagReason as c0, imageOverlayFromMeta as c1, instagramFramingCheck as c2, isDemoSocialWorkspace as c3, isFalsePublished as c4, isForcedHandPostChannel as c5, isOverduePost as c6, isScreenshotStill as c7, isTextImagePost as c8, lateBy as c9, preflightSocialPost as cA, publicPathCheck as cB, publishNoDuplicateCheck as cC, publishPlatformIdCheck as cD, publishSocialPost as cE, readPngText as cF, readPreflightRecord as cG, readPublishLog as cH, readSocialPrePublishHold as cI, readStillFit as cJ, redactDeskMeta as cK, redactDeskSecrets as cL, remediateYouTubeThumbnail as cM, removeSocialPost as cN, renderPreflightMarkdown as cO, renderVersionCheck as cP, replaceYoutubeDescriptionHook as cQ, republishDuplicateGuard as cR, republishEligibility as cS, republishNoDuplicateRefusal as cT, resetVerifyOnDeskOpen as cU, reviewItemLines as cV, runDueSocialPosts as cW, runPreflight as cX, runPreflightWithRetries as cY, runPublishVerifier as cZ, safeConnectionIdentity as c_, linkUtmCheck as ca, liveLinkOverdue as cb, loggedSchedulerStore as cc, lookupBufferPost as cd, lookupFacebookPost as ce, lookupInstagramMedia as cf, lookupYouTubeVideo as cg, marketingBanCheck as ch, mediaProblems as ci, nextDirectives as cj, nextFreeDay as ck, normalizeCaption as cl, observePublishedPost as cm, onePerDayCheck as cn, openDeskDiscrepancies as co, overridePreflight as cp, parseConnectionDirectoryRows as cq, planFalsePublishedRollback as cr, planLiveLinkBackfill as cs, platformPostProof as ct, platformPostUrl as cu, postOverlayText as cv, prePublishCheck as cw, preflightCardSink as cx, preflightGate as cy, preflightHash as cz, type ConnectionDirectoryRow as d, setPreflightCardSink as d0, shakeCheck as d1, sharedVideoCheck as d2, socialFixFieldFor as d3, socialHoldReason as d4, socialPrePublishHold as d5, socialPreflightFingerprint as d6, socialPreflightGate as d7, socialPreflightKind as d8, socialPreflightRecordOf as d9, youtubeTags as dA, youtubeThumbnailForUpload as dB, youtubeTitle as dC, youtubeTitleBlocked as dD, youtubeTitleCheck as dE, youtubeTitleCount as dF, socialPreflightRegistry as da, socialRetryDelayMinutes as db, socialRowPublishVerdict as dc, socialVideoQuietHours as dd, stillFramingProblem as de, storedLiveLink as df, stripHashtags as dg, thumbnailContentType as dh, thumbnailSizeCheck as di, truncateAtWord as dj, validateSocialPost as dk, verifyOnDeskOpen as dl, verifyTarget as dm, whyFailedText as dn, withCaptionTitleLine as dp, withPlatformPostUrl as dq, withPngText as dr, withPreflightRecord as ds, withPublishLog as dt, withSocialUtm as du, withoutBufferOwnedConnections as dv, youtubeCaptionTitleProblem as dw, youtubeCategoryId as dx, youtubeChapterLines as dy, youtubeSeoFromAiMeta as dz, type ConnectionInvalidationEvent as e, type ConnectionSourceStatus as f, DEFAULT_SOCIAL_ADAPTERS as g, DEMO_SOCIAL_WORKSPACES as h, DESK_LOG_ACTIONS as i, DESK_LOG_DESKS as j, DESK_LOG_OUTCOMES as k, DESK_LOG_PROBLEM_OUTCOMES as l, DESK_STEPS as m, type DeskDailyCount as n, type DeskDiscrepancy as o, type DeskLogAction as p, type DeskLogDesk as q, type DeskLogEvent as r, type DeskLogFilter as s, type DeskLogOutcome as t, type DeskLogWriter as u, type DeskStep as v, type DeskStepInput as w, type DeskWrite as x, type DueSocialPost as y, FLEET_BRAND_FIT as z };

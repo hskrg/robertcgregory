@@ -1,4 +1,4 @@
-import { w as SocialChannel, x as SocialFormat } from './types-DxJiau3Y.js';
+import { w as SocialChannel, x as SocialFormat } from './types-M_n6LGBi.cjs';
 
 /**
  * Per-platform creative presets, safe zones, and the pre-publish creative validator.

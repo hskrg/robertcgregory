@@ -4,6 +4,7 @@ import {
 } from "./chunk-EH4KMHUS.js";
 import {
   AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
   AURAFLUX_LINKEDIN_ORG_URN,
   AVERAGE_HASH_MAX_DISTANCE,
@@ -28,6 +29,8 @@ import {
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
   FCW_FACEBOOK_PAGE_ID,
+  FLEET_BRAND_FIT,
+  LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -35,8 +38,10 @@ import {
   META_INSTAGRAM_WEBHOOK_FIELDS,
   META_MESSENGER_SCOPES,
   META_MESSENGER_WEBHOOK_FIELDS,
+  META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
   NON_REFRESHABLE_EXPIRING_MS,
+  PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
   PAVILION_FACEBOOK_PAGE_ID,
   PAVILION_LINKEDIN_ORG_URN,
   PERSONAL_LINKEDIN_WORKSPACES,
@@ -46,8 +51,10 @@ import {
   PUBLISH_LOG_MAX,
   PUBLISH_REASON_MIN,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SOCIAL_APP_REGISTRY,
   SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_UNVERIFIED_CODE,
   SocialPublishError,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -77,6 +84,7 @@ import {
   averageHashDistance,
   backfillAppKeySql,
   bearer,
+  brandFitCheck,
   brandPublishNowCheck,
   bufferAccount,
   bufferConnectionSteps,
@@ -94,6 +102,7 @@ import {
   bufferQueueRoom,
   bufferRetryDelayMs,
   bufferRollback,
+  bufferSentLinkState,
   bufferSlot,
   bufferWorkspaceChannel,
   buildBufferCreateInput,
@@ -127,16 +136,21 @@ import {
   deskStep,
   directivesKey,
   dropBannedSentences,
+  dropOffBrandSentences,
   duplicateHashtags,
   errorText,
   exchangeMetaCode,
   expectProvider,
   expiringWindowMs,
   facebookAdapter,
+  failingSinceText,
   fetchMediaBytes,
   filterDeskEvents,
   findNotificationForMute,
+  findOffBrandTerms,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
   fleetSetupNotifications,
   formatEt,
   formatSocialConnectionsSection,
@@ -144,17 +158,20 @@ import {
   gbpHashtagReason,
   healthFromExpiresAt,
   instagramAdapter,
+  instagramFramingCheck,
   isBufferChannelKind,
   isBufferOwner,
   isFalsePublished,
   isMetaAuthErrorCode,
   isOverduePost,
+  isPinnedSocialRef,
   isPublishAuthFailure,
   lastErrorLine,
   lastOkLine,
   lateBy,
   linkUtmCheck,
   listMetaPages,
+  liveLinkOverdue,
   loggedSchedulerStore,
   lookupBufferPost,
   lookupFacebookPost,
@@ -180,7 +197,10 @@ import {
   parseSocialConnections,
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
+  planLiveLinkBackfill,
   planPastDueCatchUp,
+  platformPostProof,
+  platformPostUrl,
   prePublishCheck,
   preflightCardSink,
   preflightGate,
@@ -188,6 +208,8 @@ import {
   preflightSocialPost,
   publicPathCheck,
   publishFailureInfo,
+  publishNoDuplicateCheck,
+  publishPlatformIdCheck,
   raiseSocialAlert,
   readPreflightRecord,
   readPublishLog,
@@ -198,7 +220,9 @@ import {
   remediateYouTubeThumbnail,
   renderPreflightMarkdown,
   renderVersionCheck,
+  republishDuplicateGuard,
   republishEligibility,
+  republishNoDuplicateRefusal,
   requestJson,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
@@ -221,6 +245,7 @@ import {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
   socialNetworkLabel,
@@ -230,8 +255,10 @@ import {
   socialPreflightKind,
   socialPreflightRecordOf,
   socialPreflightRegistry,
+  socialRowPublishVerdict,
   socialVideoQuietHours,
   sqlSocialAlertStore,
+  storedLiveLink,
   stripHashtags,
   thumbnailContentType,
   thumbnailSizeCheck,
@@ -244,14 +271,16 @@ import {
   visibleBufferChannels,
   whyFailedText,
   withCaptionTitleLine,
+  withPlatformPostUrl,
   withPreflightRecord,
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
+  youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-NNRTTWAP.js";
+} from "./chunk-HZXTKTGQ.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -343,7 +372,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-QVIPWDTG.js";
+} from "./chunk-HACLB4U5.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1863,12 +1892,14 @@ function youtubeDescription(post) {
 }
 async function prepareYouTubeThumbnail(ctx, imageUrl) {
   const resolved = resolveSocialContext(ctx);
-  const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
+  let image;
   try {
-    return await fitYouTubeThumbnail(image, { url: imageUrl });
+    image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
   } catch (err) {
-    throw new SocialPublishError("validation", err instanceof Error ? err.message : "YouTube thumbnail is over 2 MB.");
+    const why = err instanceof Error ? err.message : "it could not be downloaded";
+    return { thumb: null, warning: `Published without the custom thumbnail: ${why.replace(/\.$/, "")}. Set it in YouTube Studio.` };
   }
+  return youtubeThumbnailForUpload(image, { url: imageUrl });
 }
 async function setYouTubeThumbnail(ctx, accessToken, videoId, thumb) {
   const resolved = resolveSocialContext(ctx);
@@ -1899,11 +1930,15 @@ async function assertTokenChannel(ctx, accessToken, channelId) {
 var youtubeAdapter = {
   channel: "youtube",
   async publish(post, creds, ctx) {
+    var _a;
     const c = expectProvider(creds, "youtube");
     await assertTokenChannel(ctx, c.accessToken, c.channelId);
     const visibility = post.visibility === "private" ? "private" : "public";
     const still = (post.thumbnailUrl || "").trim();
-    const thumb = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const prepared = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const thumb = (_a = prepared == null ? void 0 : prepared.thumb) != null ? _a : null;
+    const warnings = (prepared == null ? void 0 : prepared.warning) ? [prepared.warning] : [];
+    const notes = [];
     const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
     const tags = youtubeTags(post.tags, post.caption);
     const metadata = {
@@ -1946,12 +1981,13 @@ var youtubeAdapter = {
     if (thumb) {
       try {
         await setYouTubeThumbnail(ctx, c.accessToken, data.id, thumb);
+        if (thumb.note) notes.push(thumb.note);
       } catch (err) {
-        const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
-        throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
+        const message = err instanceof Error ? err.message : "thumbnails.set failed.";
+        warnings.push(`Published without the custom thumbnail: YouTube refused it (${message.replace(/\.$/, "")}). Set it in YouTube Studio.`);
       }
     }
-    return { externalId: data.id, url: `https://youtu.be/${data.id}`, visibility };
+    return __spreadValues(__spreadValues({ externalId: data.id, url: `https://youtu.be/${data.id}`, visibility }, warnings.length ? { warnings } : {}), notes.length ? { notes } : {});
   }
   // No remove(): videos.delete needs the broad `youtube` scope, which this client no longer requests.
   // removeSocialPost() then fails with a config error telling the user to delete it in YouTube Studio.
@@ -2103,6 +2139,22 @@ async function linkedinBrandPageOptions(accessToken, context) {
   const orgs = await listLinkedInOrganizations(accessToken, context);
   return orgs.map((o) => ({ id: o.organizationUrn, label: o.name }));
 }
+function linkedinCommentaryWithLink(caption, linkUrl) {
+  const text = String(caption || "").trimEnd();
+  const link = String(linkUrl || "").trim();
+  if (!link) return text;
+  const bare2 = link.replace(/[?#].*$/, "");
+  if (text.includes(link) || bare2 && text.includes(bare2)) return text;
+  return text ? `${text}
+
+${link}` : link;
+}
+function linkedinPostShape(post) {
+  var _a;
+  if ((_a = post.imageUrls) == null ? void 0 : _a.some((u) => String(u || "").trim())) return "image";
+  if (String(post.linkUrl || "").trim()) return "article";
+  return "text";
+}
 function articleTitle(post) {
   const line = post.caption.split("\n").map((part) => part.trim()).find(Boolean) || "";
   try {
@@ -2173,16 +2225,17 @@ var linkedinAdapter = {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false
     };
-    if (post.linkUrl) {
+    if (imageUrn) {
+      body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
+      body.content = { media: { id: imageUrn } };
+    } else if (post.linkUrl) {
       body.content = {
-        article: __spreadValues({
+        article: {
           source: post.linkUrl,
           title: articleTitle(post),
           description: post.caption.slice(0, 300)
-        }, imageUrn ? { thumbnail: imageUrn } : {})
+        }
       };
-    } else if (imageUrn) {
-      body.content = { media: { id: imageUrn } };
     }
     const { headers } = await requestJson(ctx, "LinkedIn post", `${API3}/posts`, {
       method: "POST",
@@ -2276,9 +2329,15 @@ async function removeSocialPost(channel, externalId, creds, opts = {}) {
     throw normalizeSocialError(err);
   }
 }
+function brandFitHoldReason(post, rules) {
+  if (!(rules == null ? void 0 : rules.brandKey)) return null;
+  const hits = findOffBrandTerms([post.caption, post.title].filter(Boolean).join("\n"), rules);
+  if (!hits.length) return null;
+  return `Brand fit: the copy uses another brand's terms (${hits.map((h) => `${h.brand}: "${h.term}"`).join(", ")}). Rewrite it for this brand before it publishes.`;
+}
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -2306,15 +2365,36 @@ async function runDueSocialPosts(store, opts = {}) {
       ((_d = summary.held) != null ? _d : summary.held = []).push({ id: post.id, reason: check.reason });
       continue;
     }
+    const offBrand = brandFitHoldReason(post, (_e = opts.brandFit) == null ? void 0 : _e.call(opts, post));
+    if (offBrand) {
+      const failure2 = {
+        message: offBrand,
+        code: "validation",
+        retryInMinutes: null,
+        hold: { reason: offBrand, flags: [{ field: "caption", message: offBrand }], stage: "publish", at: new Date(now()).toISOString() }
+      };
+      await store.markFailed(post.id, failure2);
+      ((_f = summary.held) != null ? _f : summary.held = []).push({ id: post.id, reason: offBrand });
+      continue;
+    }
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label = (_f = (_e = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _e.label) != null ? _f : post.channel;
+        const label = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
-      await store.markPublished(post.id, result2);
+      const proof = platformPostProof(result2);
+      if (!proof.ok) {
+        const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
+        await store.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
+        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
+        continue;
+      }
+      await store.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
+      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -2627,6 +2707,100 @@ async function probeLinkedInToken(opts) {
   if (LINKEDIN_AUTH_CODES.test(code || "")) outcome = "auth";
   return failure(network, outcome, raw, code, b.message || "", secrets);
 }
+async function introspectLinkedInToken(opts) {
+  var _a, _b;
+  const secrets = [opts.accessToken, opts.app.clientSecret];
+  const blank = (message, httpStatus = null) => ({ state: "unknown", scopes: [], httpStatus, expiresAt: null, message });
+  if (!opts.accessToken || !((_a = opts.app) == null ? void 0 : _a.clientId) || !((_b = opts.app) == null ? void 0 : _b.clientSecret)) return blank("LinkedIn introspection skipped: no token or app credentials.");
+  const raw = await call("linkedin", "https://www.linkedin.com/oauth/v2/introspectToken", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: opts.app.clientId, client_secret: opts.app.clientSecret, token: opts.accessToken }).toString()
+  }, opts, secrets);
+  if (isResult(raw)) return blank(raw.message);
+  if (raw.status < 200 || raw.status >= 300) return blank(`LinkedIn introspection HTTP ${raw.status}.`, raw.status);
+  const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+  const scopes = String(b.scope || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+  const expiresAt = typeof b.expires_at === "number" && b.expires_at > 0 ? new Date(b.expires_at * 1e3).toISOString() : null;
+  const status = String(b.status || "").toLowerCase();
+  if (status === "revoked" || status === "expired") {
+    return { state: status, scopes, httpStatus: raw.status, expiresAt, message: `LinkedIn says this token is ${status}.` };
+  }
+  if (b.active === true) return { state: "active", scopes, httpStatus: raw.status, expiresAt, message: "" };
+  return { state: "unknown", scopes, httpStatus: raw.status, expiresAt, message: "LinkedIn introspection gave no definitive status." };
+}
+function linkedinMissingPostingScopes(kind, scopes) {
+  const need = kind === "member" ? ["r_basicprofile", "w_member_social"] : ["w_organization_social"];
+  const have = new Set(scopes);
+  return need.filter((s) => !have.has(s));
+}
+async function probeLinkedInTokenWithIntrospection(opts) {
+  var _a;
+  if (opts.app && opts.accessToken) {
+    const intro = await introspectLinkedInToken(__spreadProps(__spreadValues({}, opts), { app: opts.app }));
+    if (intro.state === "revoked" || intro.state === "expired") {
+      const cause = intro.state === "revoked" ? " A connect on the same LinkedIn app with a different permission set, or a sign-out on LinkedIn, revokes older tokens (PLAT-546)." : "";
+      return result("linkedin", "auth", {
+        httpStatus: intro.httpStatus,
+        providerCode: intro.state.toUpperCase(),
+        message: `LinkedIn token ${intro.state} (introspection).${cause} Reconnect.`,
+        expiresAt: intro.expiresAt,
+        scopes: intro.scopes
+      });
+    }
+    if (intro.state === "active") {
+      const missing = linkedinMissingPostingScopes(opts.kind === "member" ? "member" : "org", intro.scopes);
+      if (intro.scopes.length && missing.length) {
+        return result("linkedin", "unknown", {
+          httpStatus: intro.httpStatus,
+          providerCode: "MISSING_SCOPE",
+          message: `LinkedIn token is active but lacks ${missing.join(", ")} (granted: ${intro.scopes.join(" ")}). Posts will fail until a reconnect with the shared hskrgco permission set.`,
+          expiresAt: intro.expiresAt,
+          scopes: intro.scopes
+        });
+      }
+      const probe = await probeLinkedInToken(opts);
+      return __spreadValues(__spreadProps(__spreadValues({}, probe), { expiresAt: (_a = probe.expiresAt) != null ? _a : intro.expiresAt }), intro.scopes.length ? { scopes: intro.scopes } : {});
+    }
+  }
+  return probeLinkedInToken(opts);
+}
+async function verifyMetaPageAlias(opts) {
+  const pinned = String(opts.pinned || "").trim();
+  const actual = String(opts.actual || "").trim();
+  const base = { pinned, actual, pinnedPage: null, actualPage: null };
+  if (!opts.accessToken || !pinned || !actual) return __spreadProps(__spreadValues({}, base), { state: "unresolved", message: "Page alias check skipped: no token or id." });
+  if (pinned === actual) return __spreadProps(__spreadValues({}, base), { state: "same", message: "" });
+  const secrets = [opts.accessToken];
+  const look = async (id) => {
+    var _a;
+    if (!/^\d+$/.test(id)) return `id ${id} is not numeric`;
+    const url = `https://graph.facebook.com/${opts.graphVersion || META_GRAPH_VERSION}/${id}?fields=id,name`;
+    const raw = await call("facebook", url, { method: "GET", headers: { Authorization: `Bearer ${opts.accessToken}` } }, opts, secrets);
+    if (isResult(raw)) return raw.message;
+    const b = raw.body && typeof raw.body === "object" ? raw.body : {};
+    if (raw.status >= 200 && raw.status < 300 && b.id) return { id: String(b.id), name: String(b.name || "") };
+    return redactSecrets(`HTTP ${raw.status}${((_a = b.error) == null ? void 0 : _a.message) ? `: ${b.error.message}` : ""}`, secrets).slice(0, 200);
+  };
+  const [p, a] = [await look(pinned), await look(actual)];
+  const pinnedPage = typeof p === "string" ? null : p;
+  const actualPage = typeof a === "string" ? null : a;
+  if (!pinnedPage || !actualPage) {
+    const why = [typeof p === "string" ? `${pinned}: ${p}` : "", typeof a === "string" ? `${actual}: ${a}` : ""].filter(Boolean).join("; ");
+    return { pinned, actual, pinnedPage, actualPage, state: "unresolved", message: `Page alias check could not resolve ${why}.` };
+  }
+  if (pinnedPage.id === actualPage.id || pinnedPage.id === actual || actualPage.id === pinned) {
+    return { pinned, actual, pinnedPage, actualPage, state: "same", message: `${actual} and ${pinned} are the same Page (${actualPage.name || pinnedPage.name}).` };
+  }
+  return {
+    pinned,
+    actual,
+    pinnedPage,
+    actualPage,
+    state: "different",
+    message: `WRONG PAGE: connected Page ${actual} (${actualPage.name}) is not the pinned Page ${pinned} (${pinnedPage.name}). Reconnect and pick the pinned Page.`
+  };
+}
 async function probeLinkedInImageUpload(opts) {
   var _a, _b, _c;
   const network = "linkedin";
@@ -2774,7 +2948,13 @@ async function probeSocialToken(input) {
     return probeMetaToken(__spreadProps(__spreadValues({}, common), { network: n === "meta" ? "facebook" : n, accessToken: input.accessToken || "", appKey: input.appKey, app: input.metaApp, env: input.env }));
   }
   if (n === "linkedin") {
-    return probeLinkedInToken(__spreadProps(__spreadValues({}, common), { accessToken: input.accessToken || "", kind: input.linkedinKind, ownerUrn: input.linkedinOwnerUrn }));
+    const app = input.linkedinApp !== void 0 ? input.linkedinApp : input.appKey ? resolveAppCredentials(input.appKey, input.env) : null;
+    return probeLinkedInTokenWithIntrospection(__spreadProps(__spreadValues({}, common), {
+      accessToken: input.accessToken || "",
+      kind: input.linkedinKind,
+      ownerUrn: input.linkedinOwnerUrn,
+      app: app ? { clientId: app.clientId, clientSecret: app.clientSecret } : null
+    }));
   }
   if (n === "youtube" || n === "google_business" || n === "gbp") {
     const app = input.googleApp || (input.appKey ? (() => {
@@ -3162,6 +3342,24 @@ function reconnectByFromRecords(records, brand, network) {
 }
 
 // src/token-health-cron.ts
+async function checkRowPageAlias(row2, probe, deps) {
+  if (deps.pageAliasCheck === false || probe.outcome !== "ok") return { probe, check: null };
+  if (row2.channel !== "facebook" || !row2.accessToken || !row2.accountRef) return { probe, check: null };
+  const allow = checkSocialAllowlist({ workspaceId: row2.workspaceId, network: "facebook", accountRef: row2.accountRef, allowlist: deps.allowlist });
+  const pinned = allow.state === "ok" ? allow.aliasOf : allow.state === "mismatch" ? allow.expected[0] : void 0;
+  if (!pinned) return { probe, check: null };
+  let check;
+  try {
+    check = await verifyMetaPageAlias({ fetch: deps.fetch, accessToken: row2.accessToken, pinned, actual: allow.actual });
+  } catch (err) {
+    check = { state: "unresolved", pinned, actual: allow.actual, pinnedPage: null, actualPage: null, message: err instanceof Error ? err.message.slice(0, 200) : "Page alias check failed." };
+  }
+  if (check.state === "different" && allow.state === "ok") {
+    return { probe: __spreadProps(__spreadValues({}, probe), { outcome: "unknown", providerCode: "WRONG_PAGE", message: check.message }), check };
+  }
+  const note = check.state === "same" && allow.state === "mismatch" ? `${check.message} Add ${allow.actual} to META_PAGE_ID_ALIASES in @hskrg/social to clear the wrong-Page alert.` : check.message;
+  return { probe: note ? __spreadProps(__spreadValues({}, probe), { message: [probe.message, `Page alias: ${note}`].filter(Boolean).join(" ") }) : probe, check };
+}
 var DAY_MS2 = 24 * 60 * 60 * 1e3;
 function asAppKey(raw, product, channel, env) {
   const key = String(raw || "").trim();
@@ -3243,7 +3441,7 @@ async function runTokenHealthCron(deps) {
   await runWithConcurrency(
     rows,
     async (row2) => {
-      var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j;
+      var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j, _k;
       summary.checked += 1;
       const appKey = asAppKey(row2.appKey, deps.product, row2.channel, deps.env);
       let probe;
@@ -3263,6 +3461,9 @@ async function runTokenHealthCron(deps) {
       } catch (err) {
         probe = bare(row2.channel, "unknown", err instanceof Error ? err.message.slice(0, 300) : "Token health check failed.");
       }
+      const alias = await checkRowPageAlias(__spreadProps(__spreadValues({}, row2), { accessToken: row2.accessToken }), probe, deps);
+      probe = alias.probe;
+      if (alias.check) ((_a2 = summary.pageAliases) != null ? _a2 : summary.pageAliases = []).push(__spreadProps(__spreadValues({}, alias.check), { workspaceId: row2.workspaceId }));
       if (refreshed) summary.refreshed += 1;
       const patch = applyProbeResult({ status: row2.status, health: row2.health }, probe, now);
       const unverified = probe.outcome === "unknown" && /^Not verified/.test(probe.message);
@@ -3279,8 +3480,8 @@ async function runTokenHealthCron(deps) {
         await deps.updateHealth({
           id: row2.id,
           health,
-          expiresAt: (_b2 = (_a2 = probe.expiresAt) != null ? _a2 : row2.expiresAt) != null ? _b2 : null,
-          lastError: unverified ? "" : (_c2 = patch.lastError) != null ? _c2 : "",
+          expiresAt: (_c2 = (_b2 = probe.expiresAt) != null ? _b2 : row2.expiresAt) != null ? _c2 : null,
+          lastError: unverified ? "" : (_d2 = patch.lastError) != null ? _d2 : "",
           status: patch.status,
           lastErrorAt: unverified ? null : patch.lastErrorAt,
           lastErrorHttp: patch.lastErrorHttp,
@@ -3298,7 +3499,7 @@ async function runTokenHealthCron(deps) {
           network: row2.channel,
           workspace: row2.workspaceId,
           accountLabel: row2.accountLabel
-        }, ((_d2 = row2.accountRef) == null ? void 0 : _d2.startsWith("urn:")) ? { accountUrn: row2.accountRef } : row2.accountRef ? { pageId: row2.accountRef } : {}), {
+        }, ((_e = row2.accountRef) == null ? void 0 : _e.startsWith("urn:")) ? { accountUrn: row2.accountRef } : row2.accountRef ? { pageId: row2.accountRef } : {}), {
           httpStatus: probe.httpStatus,
           providerCode: probe.providerCode,
           providerBody: probe.providerBody,
@@ -3315,12 +3516,12 @@ async function runTokenHealthCron(deps) {
           console.error("[social.token-health] onResult failed", err instanceof Error ? err.message : "failed");
         }
       }
-      if (((_e = deps.reminders) == null ? void 0 : _e.store) && patch.outcome !== "auth") {
+      if (((_f = deps.reminders) == null ? void 0 : _f.store) && patch.outcome !== "auth") {
         try {
           const deadline = reconnectDeadline({
             network: row2.channel,
-            accessExpiresAt: (_h = (_g = (_f = probe.expiresAt) != null ? _f : fresh == null ? void 0 : fresh.expiresAt) != null ? _g : row2.expiresAt) != null ? _h : null,
-            refreshExpiresAt: (_j = (_i = fresh == null ? void 0 : fresh.refreshExpiresAt) != null ? _i : row2.refreshExpiresAt) != null ? _j : null,
+            accessExpiresAt: (_i = (_h = (_g = probe.expiresAt) != null ? _g : fresh == null ? void 0 : fresh.expiresAt) != null ? _h : row2.expiresAt) != null ? _i : null,
+            refreshExpiresAt: (_k = (_j = fresh == null ? void 0 : fresh.refreshExpiresAt) != null ? _j : row2.refreshExpiresAt) != null ? _k : null,
             hasRefreshToken: Boolean((fresh == null ? void 0 : fresh.refreshToken) || row2.refreshToken)
           });
           const r = await syncReconnectReminder({
@@ -3814,6 +4015,26 @@ async function bufferReadPost(args) {
     }
   };
 }
+var POST_LINK_QUERY = `query PostLink($id: PostId!) {
+  post(input: { id: $id }) {
+    id
+    status
+    externalLink
+  }
+}`;
+async function bufferReadPostLink(args) {
+  var _a, _b, _c;
+  try {
+    const sent = await postGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: POST_LINK_QUERY, variables: { id: args.id } });
+    if (!sent.ok) return "";
+    const root = sent.data;
+    if ((_a = root.errors) == null ? void 0 : _a.length) return "";
+    const link = String(((_c = (_b = root.data) == null ? void 0 : _b.post) == null ? void 0 : _c.externalLink) || "").trim();
+    return /^https:\/\//i.test(link) ? link : "";
+  } catch (e) {
+    return "";
+  }
+}
 async function bufferCreatePost(args) {
   var _a, _b, _c, _d, _e, _f, _g;
   const variables = {
@@ -4044,6 +4265,23 @@ async function pollBufferPost(args) {
   return {
     ok: true,
     update: { id: args.id, handoff, error: classified.error, notifyMe: classified.notifyMe }
+  };
+}
+async function pollBufferPostWithLink(args) {
+  const polled = await pollBufferPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id }).catch((err) => ({
+    ok: false,
+    error: err instanceof Error ? err.message : String(err)
+  }));
+  if (!polled.ok) return polled;
+  const u = polled.update;
+  if (u.handoff !== "published") return { ok: true, handoff: u.handoff === "failed" ? "failed" : "queued", error: u.error, notifyMe: u.notifyMe };
+  const url = await bufferReadPostLink({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: args.id });
+  return {
+    ok: true,
+    handoff: "published",
+    error: u.error,
+    notifyMe: u.notifyMe,
+    link: bufferSentLinkState({ link: url, firstSentAt: args.firstSentAt, now: args.now })
   };
 }
 
@@ -4324,6 +4562,7 @@ async function revokeGoogleGrantScoped(input) {
 }
 export {
   AF_TIKTOK_SKIP_IDS,
+  AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
   AURAFLUX_LINKEDIN_ORG_URN,
   AVERAGE_HASH_MAX_DISTANCE,
@@ -4365,6 +4604,7 @@ export {
   FCW_FACEBOOK_PAGE_ID,
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
+  FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
@@ -4383,6 +4623,7 @@ export {
   LINKEDIN_ORG_SCOPES,
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
+  LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -4390,6 +4631,7 @@ export {
   META_INSTAGRAM_WEBHOOK_FIELDS,
   META_MESSENGER_SCOPES,
   META_MESSENGER_WEBHOOK_FIELDS,
+  META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
@@ -4397,6 +4639,7 @@ export {
   OVERLAY_TEXT_MAX,
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
   PAVILION_FACEBOOK_PAGE_ID,
   PAVILION_INTERNAL_CAPTURE_RE,
   PAVILION_LINKEDIN_ORG_URN,
@@ -4411,6 +4654,7 @@ export {
   RECONNECT_REMINDER_OFFSETS,
   REFRESH_MARGIN_MS,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
+  ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SHORT_FORM_SAFE_ZONE,
   SOCIAL_APP_REGISTRY,
   SOCIAL_CHANNELS,
@@ -4421,6 +4665,7 @@ export {
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_UNVERIFIED_CODE,
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
@@ -4477,6 +4722,8 @@ export {
   bearer,
   blobExpiryIso,
   boardAlertSinkInput,
+  brandFitCheck,
+  brandFitHoldReason,
   brandNameForGeoPolicy,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
@@ -4505,9 +4752,11 @@ export {
   bufferPollVariables,
   bufferQueueRoom,
   bufferReadPost,
+  bufferReadPostLink,
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
+  bufferSentLinkState,
   bufferSlot,
   bufferWarnings,
   bufferWorkspaceChannel,
@@ -4523,6 +4772,7 @@ export {
   channelAspectCheck,
   channelPolicyCheck,
   checkMetaPageToken,
+  checkRowPageAlias,
   checkSocialAllowlist,
   claimBufferSend,
   classifyBufferRemote,
@@ -4559,6 +4809,7 @@ export {
   draftNetworksForWorkspace,
   draftYoutubeSeo,
   dropBannedSentences,
+  dropOffBrandSentences,
   duplicateHashtags,
   ensureBufferConnectionsTable,
   errorText,
@@ -4571,6 +4822,7 @@ export {
   expiryIsoFromSeconds,
   expiryMsFromSeconds,
   facebookAdapter,
+  failingSinceText,
   fetchGoogleUserEmail,
   fetchMediaBytes,
   ffmpegConformArgs,
@@ -4579,8 +4831,11 @@ export {
   filterDeskEvents,
   findBannedPavilionMarketingTerms,
   findNotificationForMute,
+  findOffBrandTerms,
   findYoutubeInternalPageName,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
   fleetReportLines,
   fleetSetupNotifications,
   formatDateEt,
@@ -4609,6 +4864,8 @@ export {
   imageOverlayFromMeta,
   imageSizeFromBytes,
   instagramAdapter,
+  instagramFramingCheck,
+  introspectLinkedInToken,
   isBannedPavilionMarketingSource,
   isBufferChannelKind,
   isBufferOwner,
@@ -4626,6 +4883,7 @@ export {
   isMetaAuthErrorCode,
   isOverduePost,
   isPavilionDemoTenantHost,
+  isPinnedSocialRef,
   isPublishAuthFailure,
   isScreenshotStill,
   isSocialLogFailure,
@@ -4637,16 +4895,20 @@ export {
   linkUtmCheck,
   linkedinAdapter,
   linkedinBrandPageOptions,
+  linkedinCommentaryWithLink,
   linkedinErrorClassifier,
   linkedinImageCheckOwner,
   linkedinMember,
+  linkedinMissingPostingScopes,
   linkedinOAuthUrl,
+  linkedinPostShape,
   linkedinScopeDrift,
   linkedinScopeLogText,
   listGoogleBusinessLocations,
   listLinkedInOrganizations,
   listMetaPages,
   listYouTubeChannels,
+  liveLinkOverdue,
   loadBufferConnectionPublic,
   loadBufferConnectionPublicWithEnv,
   loadBufferSecretEnc,
@@ -4698,9 +4960,13 @@ export {
   planFalsePublishedRollback,
   planGoogleRevoke,
   planGrokPublish,
+  planLiveLinkBackfill,
   planPastDueCatchUp,
   planSeoApply,
+  platformPostProof,
+  platformPostUrl,
   pollBufferPost,
+  pollBufferPostWithLink,
   postOverlayText,
   prePublishCheck,
   preflightCardSink,
@@ -4712,6 +4978,7 @@ export {
   probeHealth,
   probeLinkedInImageUpload,
   probeLinkedInToken,
+  probeLinkedInTokenWithIntrospection,
   probeMetaToken,
   probeOutcomeForStatus,
   probeRemoteMedia,
@@ -4721,6 +4988,8 @@ export {
   publicViewHasSecret,
   publishCreativeProblems,
   publishFailureInfo,
+  publishNoDuplicateCheck,
+  publishPlatformIdCheck,
   publishSocialPost,
   pullBufferLogin,
   raiseSocialAlert,
@@ -4763,7 +5032,9 @@ export {
   renderedByDesk,
   replaceYoutubeDescriptionHook,
   reportSocialStaffAlert,
+  republishDuplicateGuard,
   republishEligibility,
+  republishNoDuplicateRefusal,
   requestJson,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
@@ -4804,6 +5075,7 @@ export {
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
   socialLogLine,
@@ -4816,6 +5088,7 @@ export {
   socialPreflightRegistry,
   socialRenderVersionOf,
   socialRetryDelayMinutes,
+  socialRowPublishVerdict,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
   sqlSocialAlertStore,
@@ -4825,6 +5098,7 @@ export {
   stampToSeconds,
   stillFramingProblem,
   storeBufferMapFromEnv,
+  storedLiveLink,
   strictSizeProblem,
   stripGbpHashtags,
   stripHashtags,
@@ -4851,6 +5125,7 @@ export {
   unsplashUtm,
   validateCreative,
   validateSocialPost,
+  verifyMetaPageAlias,
   verifyOnDeskOpen,
   verifyState,
   verifyTarget,
@@ -4860,6 +5135,7 @@ export {
   whyFailedText,
   withCaptionTitleLine,
   withPhotoCredit,
+  withPlatformPostUrl,
   withPngText,
   withPreflightRecord,
   withPublishLog,
@@ -4878,6 +5154,7 @@ export {
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,
+  youtubeThumbnailForUpload,
   youtubeTitle,
   youtubeTitleBlocked,
   youtubeTitleCheck,

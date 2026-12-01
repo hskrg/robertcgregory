@@ -305,6 +305,13 @@ type SocialPublishResult = {
     externalId: string;
     url?: string;
     visibility: SocialVisibility;
+    /**
+     * PLAT-609: the post went out, but something optional did not (for example the YouTube custom
+     * thumbnail could not be brought under 2 MB). Plain words; never a failed post.
+     */
+    warnings?: string[];
+    /** PLAT-609: what the adapter changed on the way out (for example a recompressed thumbnail). */
+    notes?: string[];
 };
 type SocialErrorCode = 'auth' | 'config' | 'validation' | 'rate_limit' | 'transient' | 'platform';
 type SocialFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -319,4 +326,4 @@ interface SocialAdapter {
     remove?(externalId: string, creds: SocialCredentials, ctx: ResolvedSocialContext): Promise<void>;
 }
 
-export { type MetaCredentials as A, type BlogPostDraft as B, SOCIAL_CHANNELS as C, DEFAULT_CADENCE_WINDOW_WEEKS as D, SOCIAL_CONTRACT_VERSION as E, SOCIAL_FORMATS as F, type GoogleBusinessCredentials as G, type SocialPost as H, type SocialPublishResult as I, type SocialVisibility as J, type SocialVideoTransition as K, type LinkedInCredentials as L, type MarketingWriteGateInput as M, type SocialVideoCameraMotion as N, type ResolvedSocialContext as R, type SocialFetch as S, type TikTokCredentials as T, WEAK_CTA_PATTERNS as W, type YouTubeCredentials as Y, type SocialPostDraft as a, type SocialAspectRatio as b, type SocialVideoBeatSheet as c, type SocialVideoSceneSource as d, type BlogPillarId as e, type BlogPostCluster as f, type BlogCluster as g, type BlogClusterPost as h, type SocialCadenceKind as i, type SocialCadencePlan as j, type SocialVisualSpec as k, SOCIAL_ASPECT_RATIOS as l, SOCIAL_POST_CONTRACT_VERSION as m, SOCIAL_VISUAL_TYPES as n, blogFaqJsonLd as o, composeBlogHtml as p, composeSocialPostText as q, type SocialErrorCode as r, type SocialProvider as s, type SocialCredentials as t, type SocialContext as u, validateSocialPostDraft as v, type SocialChannel as w, type SocialFormat as x, type SocialAdapter as y, type BufferSurfaceState as z };
+export { type BufferSurfaceState as A, type BlogPostDraft as B, type MetaCredentials as C, DEFAULT_CADENCE_WINDOW_WEEKS as D, SOCIAL_CHANNELS as E, SOCIAL_CONTRACT_VERSION as F, type GoogleBusinessCredentials as G, SOCIAL_FORMATS as H, type SocialPublishResult as I, type SocialVisibility as J, type SocialVideoTransition as K, type LinkedInCredentials as L, type MarketingWriteGateInput as M, type SocialVideoCameraMotion as N, type ResolvedSocialContext as R, type SocialFetch as S, type TikTokCredentials as T, WEAK_CTA_PATTERNS as W, type YouTubeCredentials as Y, type SocialPostDraft as a, type SocialAspectRatio as b, type SocialVideoBeatSheet as c, type SocialVideoSceneSource as d, type BlogPillarId as e, type BlogPostCluster as f, type BlogCluster as g, type BlogClusterPost as h, type SocialCadenceKind as i, type SocialCadencePlan as j, type SocialVisualSpec as k, SOCIAL_ASPECT_RATIOS as l, SOCIAL_POST_CONTRACT_VERSION as m, SOCIAL_VISUAL_TYPES as n, blogFaqJsonLd as o, composeBlogHtml as p, composeSocialPostText as q, type SocialErrorCode as r, type SocialProvider as s, type SocialCredentials as t, type SocialContext as u, validateSocialPostDraft as v, type SocialChannel as w, type SocialFormat as x, type SocialAdapter as y, type SocialPost as z };

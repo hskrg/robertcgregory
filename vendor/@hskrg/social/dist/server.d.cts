@@ -1,7 +1,7 @@
-import { aJ as StillFitMark, ax as SocialPrePublishHold, az as SocialPreflightBrand, aC as SocialPreflightNotify, N as PreflightCardSink, aF as SocialPreflightStage, au as SocialGeneratorHooks, Z as PreflightRecord, U as PreflightGate, ab as PublishLogEntry, p as DeskLogEvent, D as DeskLogInput, q as DeskLogFilter, m as DeskDiscrepancy, l as DeskDailyCount, aS as VerifiablePost, aV as VerifyLookupCreds, aW as VerifyMedia, aT as VerifierStore, b as ConnectionDirectoryRow, d as ConnectionSourceStatus, a as ConnectionDirectory, aD as SocialPreflightPost, aA as SocialPreflightFacts } from './verify-run-BY5jdmm5.cjs';
-import { S as StoredVideoShake } from './compositor-D5Yp-fFm.cjs';
+import { aW as StillFitMark, aK as SocialPrePublishHold, aM as SocialPreflightBrand, aP as SocialPreflightNotify, Z as PreflightCardSink, aS as SocialPreflightStage, aH as SocialGeneratorHooks, a6 as PreflightRecord, a2 as PreflightGate, ak as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, b4 as VerifiablePost, b7 as VerifyLookupCreds, b8 as VerifyMedia, b5 as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, aQ as SocialPreflightPost, aN as SocialPreflightFacts } from './verify-run-BBMaNjo-.cjs';
+import { S as StoredVideoShake } from './compositor-CMtilE13.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
-import './types-DxJiau3Y.cjs';
+import './types-M_n6LGBi.cjs';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -720,6 +720,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         externalId: string;
         url?: string;
         visibility: string;
+        warnings?: string[];
+        notes?: string[];
     }): Promise<void>;
     /**
      * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the
@@ -736,6 +738,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         metaCode?: number | null;
         /** PLAT-563: pre-publish hold. The row is held for an operator fix, not failed. */
         hold?: SocialPrePublishHold;
+        /** PLAT-638: sent but no platform post id or link: failed as Not verified, flagged for review. */
+        unverified?: boolean;
     }): Promise<void>;
     /**
      * PLAT-502 verifier: published rows whose scheduled (or published) time is in the window and
@@ -920,6 +924,19 @@ type SocialFactProbes = {
     /** PLAT-476 strict exact size (default true). */
     strictMedia?: boolean;
 };
+/**
+ * PLAT-638: is this Instagram still clipped? Every Instagram image post is measured (not only on
+ * desks with the framed-still switch on): the PLAT-556 fit marker in the PNG, or the stored framed
+ * refit record, says whether a screenshot was cover-cropped. undefined = not an Instagram image post.
+ */
+declare function gatherInstagramFraming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<string | null | undefined>;
+/**
+ * The Instagram framing rule (pure). A framed refit of this exact image passes; a fit marker says
+ * whether a screenshot was cover-cropped; with no marker, a Staff screenshot (screenshot: true or
+ * imageSource 'site') is unverified and fails, while a gallery photo passes (PLAT-556 keeps the
+ * stricter gallery rule behind its own switch).
+ */
+declare function instagramFramingProblem(meta: Record<string, unknown>, image: string, mark: StillFitMark | null): string;
 /** Measure every fact the checks for this post need. */
 declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
 
@@ -990,4 +1007,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherSocialPreflightFacts, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };

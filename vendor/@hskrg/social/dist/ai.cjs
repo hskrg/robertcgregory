@@ -865,6 +865,7 @@ __export(ai_exports, {
   burnCaptionOnImage: () => burnCaptionOnImage,
   cadenceChannelsEquivalent: () => cadenceChannelsEquivalent,
   cadenceSnapshotForBrand: () => cadenceSnapshotForBrand,
+  cadenceWindowEnd: () => cadenceWindowEnd,
   capabilitiesForBrand: () => capabilitiesForBrand,
   capabilityBrandForWorkspace: () => capabilityBrandForWorkspace,
   capabilityTopic: () => capabilityTopic,
@@ -1005,6 +1006,7 @@ __export(ai_exports, {
   siteImageKey: () => siteImageKey,
   sliceOpenSlotsForChunk: () => sliceOpenSlotsForChunk,
   slotOccupancy: () => slotOccupancy,
+  sprintSlotKey: () => sprintSlotKey,
   stockVideoStills: () => stockVideoStills,
   storeNetworkForPlanChannel: () => storeNetworkForPlanChannel,
   synthesizeBeatSheetForLegacyStoryboard: () => synthesizeBeatSheetForLegacyStoryboard,
@@ -7283,9 +7285,23 @@ function channelCadencePlan(channels) {
   planChannels.set(plan, list);
   return plan;
 }
-function isoWeekNumber(year, month, day) {
-  const key = isoWeekKey(new Date(Date.UTC(year, month - 1, day, 12)));
-  return Number(key.split("-W")[1]) || 1;
+var EVERY_N_EPOCH_MONDAY_UTC = Date.UTC(2025, 11, 29);
+function weeksSinceEpoch(year, month, day) {
+  return Math.round((Date.UTC(year, month - 1, day) - EVERY_N_EPOCH_MONDAY_UTC) / (7 * 864e5));
+}
+function cadenceWindowEnd(opts) {
+  var _a, _b;
+  const now = (_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS));
+  let end = now.getTime() + weeks * 7 * 864e5;
+  const through = typeof (opts == null ? void 0 : opts.through) === "string" ? opts.through.trim() : "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(through);
+  if (m) {
+    const next = addCalendarDays(Number(m[1]), Number(m[2]), Number(m[3]), 1);
+    const lastMs = zonedWallTime(next.year, next.month, next.day, 0, 0, SOCIAL_CADENCE_TIME_ZONE).getTime() - 1;
+    if (Number.isFinite(lastMs)) end = Math.min(end, lastMs);
+  }
+  return new Date(end);
 }
 function resolveLaneChannels(plan, lane) {
   if (isShortPackRef(lane.channels)) return shortPackChannelsForBrand(planChannels.get(plan) || []);
@@ -7295,6 +7311,7 @@ function listRequiredSlots(plan, opts) {
   var _a, _b, _c;
   const now = (_a = opts == null ? void 0 : opts.now) != null ? _a : /* @__PURE__ */ new Date();
   const weeks = Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS));
+  const end = cadenceWindowEnd({ weeks, now, through: opts == null ? void 0 : opts.through }).getTime();
   const monday0 = startOfIsoWeekYmd(now, SOCIAL_CADENCE_TIME_ZONE);
   const allow = (opts == null ? void 0 : opts.channels) && opts.channels.length ? new Set(opts.channels.map((c) => planChannelForNetwork(c))) : null;
   const out = [];
@@ -7307,13 +7324,10 @@ function listRequiredSlots(plan, opts) {
     const weekdays = lane.weekdays.map((d) => Math.max(1, Math.min(7, Math.floor(d)))).slice(0, lane.perWeek);
     const pack = isShortPackRef(lane.channels);
     const every = Math.max(1, Math.floor((_c = lane.everyWeeks) != null ? _c : 1));
-    let placed = 0;
-    const target = Math.ceil(weeks * lane.perWeek / every);
-    for (let w = 0; placed < target && w < 52; w++) {
+    for (let w = 0; w <= weeks; w++) {
       const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
-      if (every > 1 && (isoWeekNumber(monday.year, monday.month, monday.day) - 1) % every !== 0) continue;
+      if (every > 1 && (weeksSinceEpoch(monday.year, monday.month, monday.day) % every + every) % every !== 0) continue;
       for (const weekday of weekdays) {
-        if (placed >= target) break;
         const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
         const when = zonedWallTime(
           ymd.year,
@@ -7323,7 +7337,7 @@ function listRequiredSlots(plan, opts) {
           lane.minute,
           SOCIAL_CADENCE_TIME_ZONE
         );
-        if (when.getTime() <= now.getTime()) continue;
+        if (when.getTime() <= now.getTime() || when.getTime() > end) continue;
         const dayKey = dayKeyInTimeZone(when, SOCIAL_CADENCE_TIME_ZONE);
         const week = isoWeekKey(when);
         if (pack) {
@@ -7347,7 +7361,6 @@ function listRequiredSlots(plan, opts) {
             });
           }
         }
-        placed += 1;
       }
     }
   }
@@ -7405,10 +7418,10 @@ function weeklyTargetMet(required, posts) {
   }
   const have = /* @__PURE__ */ new Map();
   for (const p of posts) {
-    if (!OCCUPIES.has(String(p.status || "draft")) || !p.scheduledAt) continue;
-    const when = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
-    if (Number.isNaN(when.getTime())) continue;
-    const week = isoWeekKey(when);
+    if (!OCCUPIES.has(String(p.status || "draft"))) continue;
+    const day = postDayKey(p);
+    if (!day) continue;
+    const week = isoWeekKey(/* @__PURE__ */ new Date(`${day}T12:00:00Z`));
     for (const key of need.keys()) {
       const [channel, kind, w] = key.split("|");
       if (w !== week || !kindMatchesPost(kind, p.format) || !postCoversChannel(p, channel)) continue;
@@ -7426,9 +7439,9 @@ function channelDayTaken(posts) {
   return (channel, dayKey) => Boolean(channel) && posts.some((p) => OCCUPIES.has(String(p.status || "draft")) && postDayKey(p) === dayKey && postCoversChannel(p, channel));
 }
 function slotOccupancy(posts, plan, opts) {
-  var _a, _b;
+  var _a, _b, _c;
   const weeks = Math.max(1, Math.min(12, (_a = opts == null ? void 0 : opts.weeks) != null ? _a : DEFAULT_CADENCE_WINDOW_WEEKS));
-  const required = listRequiredSlots(plan, { weeks, now: opts == null ? void 0 : opts.now, channels: opts == null ? void 0 : opts.channels });
+  const required = listRequiredSlots(plan, { weeks, now: opts == null ? void 0 : opts.now, channels: opts == null ? void 0 : opts.channels, through: opts == null ? void 0 : opts.through });
   const weekFull = weeklyTargetMet(required, posts);
   const isFilled = (s) => slotIsFilled(s, posts) || weekFull(s);
   const dayTaken = channelDayTaken(posts);
@@ -7457,7 +7470,7 @@ function slotOccupancy(posts, plan, opts) {
     }
   }
   for (const row of rowMap.values()) {
-    row.open = Math.max(0, row.required - row.filled);
+    row.open = Math.max(0, row.required - row.filled - ((_c = row.blocked) != null ? _c : 0));
   }
   return {
     windowWeeks: weeks,
@@ -7473,7 +7486,8 @@ function planFillFromOpenSlots(posts, plan, opts) {
   const occ = slotOccupancy(posts, plan, {
     weeks: opts == null ? void 0 : opts.weeks,
     now: opts == null ? void 0 : opts.now,
-    channels: opts == null ? void 0 : opts.channels
+    channels: opts == null ? void 0 : opts.channels,
+    through: opts == null ? void 0 : opts.through
   });
   const media = opts == null ? void 0 : opts.mediaKind;
   const channel = (_a = opts == null ? void 0 : opts.channel) == null ? void 0 : _a.trim();
@@ -7614,6 +7628,10 @@ function sliceOpenSlotsForChunk(openSlots, opts) {
     Math.max(1, (_a = opts == null ? void 0 : opts.max) != null ? _a : MAX_CALENDAR_POSTS)
   );
   const list = openSlots.slice(0, planned);
+  if ((opts == null ? void 0 : opts.sprint) && list.length && list.every(isKeyedSlot)) {
+    const out = sliceKeyedSlots(list, opts);
+    return __spreadProps(__spreadValues({}, out), { slots: out.slots });
+  }
   if (!(opts == null ? void 0 : opts.sprint)) {
     return {
       slots: [...list],
@@ -7645,6 +7663,39 @@ function sliceOpenSlotsForChunk(openSlots, opts) {
     nextCursor,
     remaining: Math.max(0, list.length - nextCursor),
     done: nextCursor >= list.length,
+    planned: list.length
+  };
+}
+function isKeyedSlot(slot) {
+  const s = slot;
+  return Boolean(s && s.scheduledAt instanceof Date && !Number.isNaN(s.scheduledAt.getTime()) && Array.isArray(s.channels));
+}
+var SLOT_KEY_CHANNELS = ["facebook", "meta", "instagram", "linkedin", "google_business", "youtube", "tiktok", "threads", "x"];
+var SLOT_KEY_KINDS = ["feed", "short", "video"];
+var SLOT_KEY_MIN = 1e12;
+function sprintSlotKey(slot) {
+  const channel = slot.channels.length > 1 ? 0 : SLOT_KEY_CHANNELS.indexOf(String(slot.channels[0] || "").toLowerCase());
+  const kind = Math.max(0, SLOT_KEY_KINDS.indexOf(String(slot.kind || "feed")));
+  const rank = (channel < 0 ? SLOT_KEY_CHANNELS.length : channel) * 3 + kind;
+  return slot.scheduledAt.getTime() * 64 + Math.min(63, rank);
+}
+function sliceKeyedSlots(list, opts) {
+  var _a, _b;
+  const chunkSize = Math.max(1, Math.min(8, (_a = opts.chunkSize) != null ? _a : MONTHLY_SPRINT_CHUNK_SLOTS));
+  const raw = Number((_b = opts.cursor) != null ? _b : 0);
+  const after = Number.isFinite(raw) && raw >= SLOT_KEY_MIN ? raw : -Infinity;
+  const keyed = list.map((slot) => ({ slot, key: sprintSlotKey(slot) })).sort((a, b) => a.key - b.key);
+  const ahead = keyed.filter((k) => k.key > after);
+  const take = ahead.slice(0, chunkSize);
+  const cursor = after === -Infinity ? 0 : after;
+  const nextCursor = take.length ? take[take.length - 1].key : cursor;
+  const remaining = ahead.length - take.length;
+  return {
+    slots: take.map((k) => k.slot),
+    cursor,
+    nextCursor,
+    remaining,
+    done: remaining <= 0,
     planned: list.length
   };
 }
@@ -8628,6 +8679,7 @@ function needsGalleryConfirm(meta, opts) {
   burnCaptionOnImage,
   cadenceChannelsEquivalent,
   cadenceSnapshotForBrand,
+  cadenceWindowEnd,
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
   capabilityTopic,
@@ -8768,6 +8820,7 @@ function needsGalleryConfirm(meta, opts) {
   siteImageKey,
   sliceOpenSlotsForChunk,
   slotOccupancy,
+  sprintSlotKey,
   stockVideoStills,
   storeNetworkForPlanChannel,
   synthesizeBeatSheetForLegacyStoryboard,

@@ -5,19 +5,24 @@
  * RCG adapter (rcg_staff). Write is the RCG form (link choices and YouTube title, PLAT-581).
  */
 import { useMemo } from "react";
-import { SocialAccounts, SocialQueue, useSocialStaff } from "@hskrg/social-staff";
+import { SocialAccounts, SocialNotice, SocialQueue, useSocialStaff } from "@hskrg/social-staff";
 import { rcgSocialApi } from "@/lib/staff/social-adapter";
 
 export function RcgSocialDesk({ page }: { page: "queue" | "accounts" }) {
   const api = useMemo(() => rcgSocialApi(), []);
   const state = useSocialStaff(api);
   if (page === "accounts") return <SocialAccounts state={state} admin />;
+  // PLAT-631: SocialNotice shows the Fill result and action errors (RCG mounted the Queue without
+  // it, so Fill finished with no message at all).
   return (
-    <SocialQueue
-      state={state}
-      onEditAll={(post) => {
-        window.location.assign(`/staff/social/write?post=${encodeURIComponent(post.id)}`);
-      }}
-    />
+    <>
+      <SocialNotice state={state} />
+      <SocialQueue
+        state={state}
+        onEditAll={(post) => {
+          window.location.assign(`/staff/social/write?post=${encodeURIComponent(post.id)}`);
+        }}
+      />
+    </>
   );
 }
