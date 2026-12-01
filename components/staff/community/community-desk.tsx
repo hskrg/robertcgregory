@@ -9,6 +9,7 @@
  * Each draft is rule-checked (writing.* and community.* preflight) before Approve. Nothing posts:
  * Rob copies the text, opens the community, posts by hand, then Marks posted with the live link.
  * Links are picked from the /go map or saved links only, never typed.
+ * Suggestions (PLAT-658): read-only Reddit keyword alerts; Make a draft adds a comment draft.
  */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -27,6 +28,7 @@ import {
   type EffectiveRules,
 } from "@/lib/community/catalog";
 import { Button } from "../pool/button";
+import { RedditAlertsPanel } from "./reddit-alerts-panel";
 
 type Failure = { checkId: string; title: string; reason: string };
 type DeskDraft = CommunityDraft & {
@@ -45,7 +47,7 @@ type DeskData = {
   drafts: DeskDraft[];
   today: string[];
 };
-type Tab = "today" | "draft" | "posted" | "skipped" | "communities";
+type Tab = "today" | "draft" | "posted" | "skipped" | "communities" | "alerts";
 
 const input = "w-full rounded-lg border px-2 py-1 text-sm";
 
@@ -386,9 +388,9 @@ export function RcgCommunityDesk() {
   if (!data) return <p>Loading By hand…</p>;
   const byId = new Map(data.communities.map((c) => [c.id, c]));
   const drafts =
-    tab === "today" ? data.drafts.filter((d) => data.today.includes(d.id)) : tab === "communities" ? [] : data.drafts.filter((d) => (tab === "draft" ? d.status === "draft" || d.status === "approved" : d.status === tab));
-  const count = (t: Tab) => (t === "today" ? data.today.length : t === "communities" ? data.communities.length : data.drafts.filter((d) => (t === "draft" ? d.status === "draft" || d.status === "approved" : d.status === t)).length);
-  const label: Record<Tab, string> = { today: "Today", draft: "Drafts", posted: "Posted", skipped: "Skipped", communities: "Communities" };
+    tab === "today" ? data.drafts.filter((d) => data.today.includes(d.id)) : tab === "communities" || tab === "alerts" ? [] : data.drafts.filter((d) => (tab === "draft" ? d.status === "draft" || d.status === "approved" : d.status === tab));
+  const count = (t: Tab) => (t === "today" ? data.today.length : t === "communities" ? data.communities.length : t === "alerts" ? null : data.drafts.filter((d) => (t === "draft" ? d.status === "draft" || d.status === "approved" : d.status === t)).length);
+  const label: Record<Tab, string> = { today: "Today", draft: "Drafts", posted: "Posted", skipped: "Skipped", communities: "Communities", alerts: "Suggestions" };
   const done = () => {
     setOpen(null);
     void load();
@@ -403,11 +405,14 @@ export function RcgCommunityDesk() {
       <div className="flex flex-wrap items-center gap-2">
         {(Object.keys(label) as Tab[]).map((t) => (
           <Button key={t} size="sm" variant={tab === t ? "default" : "outline"} onClick={() => setTab(t)}>
-            {label[t]} ({count(t)})
+            {label[t]}
+            {count(t) === null ? "" : ` (${count(t)})`}
           </Button>
         ))}
       </div>
-      {tab === "communities" ? (
+      {tab === "alerts" ? (
+        <RedditAlertsPanel onDrafted={() => void load()} />
+      ) : tab === "communities" ? (
         <>
           <details className="rounded-lg border bg-white">
             <summary className="cursor-pointer p-2 text-sm font-semibold">Add a community</summary>
