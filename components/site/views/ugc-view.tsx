@@ -46,7 +46,7 @@ export function UgcView({ posts }: Props) {
           <h2>Portfolio and brief checklist</h2>
           <Checklist items={UGC_PORTFOLIO_CHECKLIST} />
           <p className="next-step">
-            <Link className="button button-secondary" href="/stack?category=ugc">
+            <Link className="button button-secondary" href="/platforms?category=ugc">
               Compare the UGC creator apps
             </Link>
           </p>

@@ -1,5 +1,5 @@
 /**
- * PLAT-553: the platforms on robertcgregory.com (/stack, /ai-jobs, /ugc and the homepage cards).
+ * PLAT-553: the platforms on robertcgregory.com (/platforms, /ai-jobs, /ugc and the homepage cards).
  * One typed list, the single source of truth for those pages.
  *
  * Rules from the card (Grok QA notes, Rob 11/29):

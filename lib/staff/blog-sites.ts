@@ -10,6 +10,6 @@ export const RCG_BLOG_OFFER_URLS_CLIENT = [
   'https://robertcgregory.com/roles',
   'https://robertcgregory.com/ai-jobs',
   'https://robertcgregory.com/ugc',
-  'https://robertcgregory.com/stack',
+  'https://robertcgregory.com/platforms',
   'https://robertcgregory.com/about',
 ]
