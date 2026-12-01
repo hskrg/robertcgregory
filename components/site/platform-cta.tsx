@@ -1,5 +1,6 @@
 import { GO_LINKS, goPath } from "@/lib/site/go-links";
 import type { Platform } from "@/lib/site/platforms";
+import { Disclosure } from "./disclosure";
 
 /** Shown on a platform with no saved referral link yet (PLAT-647: a clear status, not a dead end). */
 export const PENDING_LINK_BADGE = "Referral link coming soon";
@@ -26,7 +27,7 @@ export function PlatformCta({ platform }: { platform: Platform }) {
       <a className="button" href={goPath(platform.goSlug)} rel="sponsored nofollow">
         {link.label}
       </a>
-      <p className="cta-disclosure">{link.disclosure}</p>
+      <Disclosure kind="link" text={link.disclosure} />
     </div>
   );
 }

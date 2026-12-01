@@ -1,5 +1,5 @@
 /**
- * PLAT-576: what robertcgregory.com/roles may show. Only rows Rob approved in RCG Staff, and only
+ * PLAT-576: what robertcgregory.com/find-projects (was /roles, PLAT-669) may show. Only rows Rob approved in RCG Staff, and only
  * while their saved link still resolves. No database, no table yet, or a read error: the page
  * lists nothing. Never made-up roles.
  */
@@ -7,6 +7,9 @@ import { listJobLinks } from '@hskrg/rcg/server'
 import { rcgQuery } from '@/lib/staff/data/db'
 import { listApprovedRoles } from '@/lib/staff/data/roles'
 import {
+  ROLE_DOMAINS,
+  ROLE_PLATFORMS,
+  ROLE_TYPES,
   isRoleDomain,
   isRolePlatform,
   isRoleType,
@@ -77,6 +80,18 @@ export function filterRoles(roles: readonly PublicRole[], f: RoleFilters): Publi
     }
     return true
   })
+}
+
+/**
+ * PLAT-675: the filter choices, from live approved roles only, in catalog order. A platform with
+ * no live role (Alignerr, Turing, Outlier and so on today) is never offered.
+ */
+export function filterOptions(roles: readonly PublicRole[]): { types: RoleType[]; platforms: RolePlatform[]; domains: RoleDomain[] } {
+  return {
+    types: ROLE_TYPES.filter((t) => roles.some((r) => r.type === t)),
+    platforms: ROLE_PLATFORMS.filter((p) => roles.some((r) => r.platform === p)),
+    domains: ROLE_DOMAINS.filter((d) => roles.some((r) => r.domain === d)),
+  }
 }
 
 export async function liveRoles(): Promise<PublicRole[]> {

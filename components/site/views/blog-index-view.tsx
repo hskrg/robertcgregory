@@ -19,7 +19,7 @@ export function BlogIndexView({ posts, pillar }: Props) {
   const shown = pillar ? posts.filter((p) => postPillar(p) === pillar) : posts;
   return (
     <div className="shell">
-      <SiteHeader />
+      <SiteHeader blogLive={posts.length > 0} />
       <main>
         <h1 className="hero-title">Blog</h1>
         <p className="lede">
@@ -53,7 +53,7 @@ export function BlogIndexView({ posts, pillar }: Props) {
           <p className="bio">No posts yet.</p>
         )}
       </main>
-      <SiteFooter />
+      <SiteFooter blogLive={posts.length > 0} />
     </div>
   );
 }

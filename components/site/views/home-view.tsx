@@ -1,46 +1,48 @@
 import Link from "next/link";
 import { HOME_POSITIONING } from "@/lib/site/copy";
-import { HUB_PAGES } from "@/lib/site/pages";
-import { featuredPlatforms } from "@/lib/site/platforms";
+import { FIND_PROJECTS_PATH, HUB_PAGES, type ChromeProps } from "@/lib/site/pages";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
-import { PlatformList } from "../platform-list";
+import { Disclosure } from "../disclosure";
 import { PostLinks } from "../post-links";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 
-type Props = { latest: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] };
+type Props = { latest: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] } & ChromeProps;
 
-/** robertcgregory.com home: the header lockup is the H1 (PLAT-647), then the bio, the hub CTAs, featured platforms and latest posts. */
-export function HomeView({ latest }: Props) {
+/**
+ * robertcgregory.com home (PLAT-673): the header lockup is the H1 (PLAT-647), then one hero with the
+ * three CTAs that match the nav and the short disclosure. The platform cards live only on
+ * /platforms, so the home page has one "Compare platforms" link. The bio lives on /about.
+ * Email and phone stay public (PLAT-680, Rob 12/1).
+ */
+export function HomeView({ latest, blogLive = false }: Props) {
   return (
     <div className="shell shell-wide">
-      <SiteHeader home />
+      <SiteHeader home blogLive={blogLive} />
 
       <main>
         <div className="hero">
-          <p className="role">Founder, HSKRG and Business Rocket</p>
-          <p className="bio">
-            I spent more than ten years at GoDaddy and Media Temple, including as VP of Customer
-            Support.
-          </p>
           <p className="lede">{HOME_POSITIONING}</p>
+          <nav className="triage" aria-label="Start here">
+            <Link className="button" href={HUB_PAGES.aiTraining.path}>
+              {HUB_PAGES.aiTraining.nav}
+            </Link>
+            <Link className="button" href={HUB_PAGES.ugc.path}>
+              {HUB_PAGES.ugc.nav}
+            </Link>
+            <Link className="button" href={FIND_PROJECTS_PATH}>
+              Find projects
+            </Link>
+          </nav>
+          <Disclosure kind="short" />
         </div>
-        <nav className="triage" aria-label="Start here">
-          <Link className="button" href={HUB_PAGES.aiJobs.path}>
-            Explore AI data-training roles
-          </Link>
-          <Link className="button" href={HUB_PAGES.ugc.path}>
-            Explore UGC creator work
-          </Link>
-          <Link className="button button-secondary" href={HUB_PAGES.stack.path}>
-            See every platform I use
-          </Link>
-        </nav>
 
-        <section className="hub-section">
-          <h2>Platforms I use</h2>
-          <PlatformList platforms={featuredPlatforms()} showCategory />
-        </section>
+        <p className="next-step">
+          <Link className="button button-secondary" href={HUB_PAGES.stack.path}>
+            Compare platforms
+          </Link>{" "}
+          <Link href={HUB_PAGES.about.path}>About me</Link>
+        </p>
 
         <PostLinks posts={latest.slice(0, 3)} heading="Latest guides" />
 
@@ -50,7 +52,7 @@ export function HomeView({ latest }: Props) {
         </div>
       </main>
 
-      <SiteFooter />
+      <SiteFooter blogLive={blogLive} />
     </div>
   );
 }

@@ -71,7 +71,7 @@ export async function listRoles(q: Query): Promise<{ ready: boolean; roles: Refe
   }
 }
 
-/** Only approved rows, for robertcgregory.com/roles. The page still drops any row whose link no longer resolves. */
+/** Only approved rows, for robertcgregory.com/find-projects. The page still drops any row whose link no longer resolves. */
 export async function listApprovedRoles(q: Query): Promise<ReferralRole[]> {
   try {
     const r = await q(

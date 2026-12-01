@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { rcgRedirects } from "./lib/site/redirects";
 import { rcgHeaderRules } from "./lib/site/security-headers";
 
 /**
@@ -13,11 +14,17 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   trailingSlash: false,
+  /**
+   * PLAT-667: Next's built-in "strip the trailing slash" redirect runs before ours, so /roles/ would
+   * go /roles/ -> /roles -> /find-projects (a chain). We skip it and do the same strip ourselves as
+   * the last rule in lib/site/redirects.ts, after the old paths are sent straight to their new home.
+   */
+  skipTrailingSlashRedirect: true,
   outputFileTracingRoot: path.join(__dirname),
   serverExternalPackages: ["@resvg/resvg-js", "pg"],
-  /** Rob 12/1: the platforms page lives at /platforms. Old /stack links (and ?category=) 308 there. */
+  /** Old paths 308 in one hop (lib/site/redirects.ts). Next carries the query string. */
   async redirects() {
-    return [{ source: "/stack", destination: "/platforms", permanent: true }];
+    return rcgRedirects();
   },
   async headers() {
     return rcgHeaderRules(process.env.NODE_ENV === "development");

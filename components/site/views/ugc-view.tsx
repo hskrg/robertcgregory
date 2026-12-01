@@ -1,22 +1,21 @@
 import Link from "next/link";
-import { PROJECT_EXPECTATIONS, UGC_PORTFOLIO_CHECKLIST } from "@/lib/site/copy";
-import { HUB_PAGES } from "@/lib/site/pages";
-import { activePlatforms } from "@/lib/site/platforms";
+import { UGC_PORTFOLIO_CHECKLIST } from "@/lib/site/copy";
+import { FIND_PROJECTS_PATH, HUB_PAGES, type ChromeProps } from "@/lib/site/pages";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
 import { Checklist } from "../checklist";
-import { PlatformList } from "../platform-list";
 import { PostLinks } from "../post-links";
+import { ProjectNotice } from "../project-notice";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 
-type Props = { posts: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] };
+type Props = { posts: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] } & ChromeProps;
 
-/** /ugc: the UGC creator pillar. */
-export function UgcView({ posts }: Props) {
+/** /ugc: the UGC creator pillar. The creator app cards live on /platforms only (PLAT-672). */
+export function UgcView({ posts, blogLive = false }: Props) {
   const page = HUB_PAGES.ugc;
   return (
     <div className="shell shell-wide">
-      <SiteHeader />
+      <SiteHeader blogLive={blogLive} />
       <main>
         <h1 className="hero-title">{page.h1}</h1>
         <p className="lede">
@@ -34,27 +33,33 @@ export function UgcView({ posts }: Props) {
             base fee plus a view bonus, and some pay only after a video passes a view minimum.
             Some briefs ask you to post on your own accounts; others only want the video file.
           </p>
-          <p className="expectation">{PROJECT_EXPECTATIONS}</p>
+          <ProjectNotice />
         </section>
 
         <section className="hub-section">
-          <h2>Creator apps I use</h2>
-          <PlatformList platforms={activePlatforms("ugc")} />
+          <h2>Where to start</h2>
+          <p>
+            I keep the creator apps I use, with notes and referral links, on one page, and the open
+            projects I have checked on another.
+          </p>
+          <p className="next-step">
+            <Link className="button button-secondary" href="/platforms?category=ugc">
+              Compare the UGC creator apps
+            </Link>{" "}
+            <Link className="button button-secondary" href={`${FIND_PROJECTS_PATH}?type=ugc`}>
+              Find UGC projects
+            </Link>
+          </p>
         </section>
 
         <section className="hub-section">
           <h2>Portfolio and brief checklist</h2>
           <Checklist items={UGC_PORTFOLIO_CHECKLIST} />
-          <p className="next-step">
-            <Link className="button button-secondary" href="/platforms?category=ugc">
-              Compare the UGC creator apps
-            </Link>
-          </p>
         </section>
 
         <PostLinks posts={posts} heading="Guides on UGC creator work" />
       </main>
-      <SiteFooter />
+      <SiteFooter blogLive={blogLive} />
     </div>
   );
 }

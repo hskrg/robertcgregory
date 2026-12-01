@@ -69,7 +69,7 @@ export async function saveRole(q: Query, actor: string, body: Record<string, unk
       if (problems.length) return { ok: false, error: 'Fix these before Approve.', problems }
       const role = await updateRole(q, id, e.edit, { status: 'approved', archived_reason: '', approved_at: new Date(), approved_by: actor, source_changed: false })
       if (!role) return { ok: false, error: 'That role was not found.' }
-      await log(q, actor, role, `Approved role for robertcgregory.com/roles: ${role.title}`, 'role_approve')
+      await log(q, actor, role, `Approved role for robertcgregory.com/find-projects: ${role.title}`, 'role_approve')
       return { ok: true, role }
     }
     if (action === 'archive') {

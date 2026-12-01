@@ -45,7 +45,7 @@ export const FORBIDDEN_HOSTS = [
 /** The robots.txt product token the sync answers to (plus `*`). */
 export const SYNC_UA_TOKEN = 'RobGregoryRoles'
 /** Honest, names the site, no personal email. */
-export const SYNC_USER_AGENT = `${SYNC_UA_TOKEN}/1.1 (+https://robertcgregory.com/roles; public sitemap and JobPosting only; honors robots.txt)`
+export const SYNC_USER_AGENT = `${SYNC_UA_TOKEN}/1.1 (+https://robertcgregory.com/find-projects; public sitemap and JobPosting only; honors robots.txt)`
 
 export type SourceCheck =
   | { ok: true; platform: SyncPlatform; kind: 'sitemap' | 'job_page' | 'robots'; externalId: string | null }

@@ -12,14 +12,20 @@ export const SITE_DISCLOSURE =
 export const HOME_POSITIONING =
   'Plain guides to AI data-training and UGC creator project work, and the platforms I use myself. No hype.'
 
-/** The project-work expectation Rob asked every hub to state (Rob, 11/29). */
+/** Short disclosure under the homepage hero (PLAT-673). The full rule is on /about#disclosure. */
+export const SHORT_DISCLOSURE = 'Some links on this site are referral links, and I may earn a referral bonus if you join through one.'
+
+/**
+ * The project-work expectation Rob asked every hub to state (Rob, 11/29). PLAT-674: one line, shown
+ * by the one <ProjectNotice /> component on /ai-training, /ugc and /find-projects.
+ */
 export const PROJECT_EXPECTATIONS =
-  'These are project roles, not long-term jobs. A project can run for weeks or months, hours vary, and work starts and stops. Plan for that.'
+  'These are project roles, not long-term jobs. A project can run for weeks or months, hours vary, and work can start and stop. Read the full listing on the platform before you apply.'
 
 /** A checklist step: a short bold takeaway, then the detail (PLAT-647: scannable lead-ins). */
 export type ChecklistItem = { lead: string; detail: string }
 
-/** /ai-jobs checklist (needs Rob). */
+/** /ai-training checklist (needs Rob). */
 export const AI_SCREENING_CHECKLIST: readonly ChecklistItem[] = [
   { lead: 'Read the whole listing first', detail: 'the project, the expected hours, and whether it pays hourly or per task.' },
   { lead: 'Set up your space', detail: 'a quiet room, good light, a working camera and a microphone before any AI or video interview.' },

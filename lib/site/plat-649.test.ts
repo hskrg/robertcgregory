@@ -45,14 +45,15 @@ const posts = [
   { slug: 'new', title: 'New post', date: '2026-11-20', updatedAt: '2026-11-21T00:00:00Z' },
 ]
 
-test('llms.txt: Rob in the first person, hubs always, blog and roles only when live, top posts newest first', () => {
+test('llms.txt: Rob in the first person, the sitemap pages (Find projects always, blog only when live), top posts newest first', () => {
   const empty = rcgLlmsTxt([])
   assert.match(empty, /^# Rob Gregory/)
   assert.match(empty, /https:\/\/robertcgregory\.com\/platforms\n/)
-  assert.doesNotMatch(empty, /\/blog|\/roles/)
-  const full = rcgLlmsTxt(posts, { rolesLive: true })
+  assert.match(empty, /- Find projects: https:\/\/robertcgregory\.com\/find-projects\n/)
+  assert.match(empty, /https:\/\/robertcgregory\.com\/ai-training\n/)
+  assert.doesNotMatch(empty, /\/blog|\/roles|\/ai-jobs|\/stack/)
+  const full = rcgLlmsTxt(posts)
   assert.match(full, /- Blog: https:\/\/robertcgregory\.com\/blog\n/)
-  assert.match(full, /- Open referral roles: https:\/\/robertcgregory\.com\/roles/)
   assert.deepEqual(topPostsForLlms(posts).map((p) => p.slug), ['new', 'old'])
   assert.ok(full.indexOf('New post') < full.indexOf('Old post'))
   assert.match(rcgLlmsFullTxt(posts), /# Referral disclosure/)

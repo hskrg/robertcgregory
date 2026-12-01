@@ -4,7 +4,7 @@ import { rcgDbConfigured } from "@/lib/staff/data/db";
 
 export const dynamic = "force-dynamic";
 
-/** RCG Roles desk (@hskrg/rcg module rcg.roles), PLAT-576: the approval queue for robertcgregory.com/roles. */
+/** RCG Roles desk (@hskrg/rcg module rcg.roles), PLAT-576: the approval queue for robertcgregory.com/find-projects. */
 export default function RolesPage() {
   const connected = rcgDbConfigured();
   return (

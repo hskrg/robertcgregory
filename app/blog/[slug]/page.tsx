@@ -38,7 +38,7 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound();
   const url = canonicalUrl(post.slug);
   const pillar = postPillar(post);
-  const hub = pillar === "ugc" ? HUB_PAGES.ugc : pillar === "ai-jobs" ? HUB_PAGES.aiJobs : HUB_PAGES.stack;
+  const hub = pillar === "ugc" ? HUB_PAGES.ugc : pillar === "ai-jobs" ? HUB_PAGES.aiTraining : HUB_PAGES.stack;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -53,7 +53,7 @@ export default async function BlogPostPage({ params }: Props) {
   };
   return (
     <div className="shell">
-      <SiteHeader />
+      <SiteHeader blogLive />
       <main>
         <article className="post">
           <p className="post-meta">
@@ -70,7 +70,7 @@ export default async function BlogPostPage({ params }: Props) {
           More: <Link href={hub.path}>{hub.h1}</Link> · <Link href="/blog">All posts</Link>
         </p>
       </main>
-      <SiteFooter />
+      <SiteFooter blogLive />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </div>
   );

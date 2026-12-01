@@ -9,7 +9,7 @@ import type { PlatformCategory } from './platforms'
 export const SITE_ORIGIN = 'https://robertcgregory.com'
 
 export type HubPage = {
-  path: '/platforms' | '/ai-jobs' | '/ugc' | '/about'
+  path: '/platforms' | '/ai-training' | '/ugc' | '/about'
   /** <title>, before the " · Rob Gregory" template. */
   title: string
   h1: string
@@ -27,13 +27,14 @@ export const HUB_PAGES = {
       'The AI data-training and UGC creator platforms Rob Gregory uses, with plain notes on each and every referral link clearly marked.',
     nav: 'Platforms',
   },
-  aiJobs: {
-    path: '/ai-jobs',
-    title: 'AI Data-Training Roles',
-    h1: 'AI data-training project roles',
+  // PLAT-670: /ai-jobs moved here (308). No "jobs" wording in the title, H1 or description.
+  aiTraining: {
+    path: '/ai-training',
+    title: 'AI Training Work',
+    h1: 'AI training work',
     description:
-      'What AI data-training and annotation roles are, how screening works, and what to expect: project work for weeks or months, with hours that vary.',
-    nav: 'AI roles',
+      'What AI data-training and annotation project work is, how screening works, and what to expect: projects run for weeks or months, with hours that vary.',
+    nav: 'AI training work',
   },
   ugc: {
     path: '/ugc',
@@ -41,7 +42,7 @@ export const HUB_PAGES = {
     h1: 'UGC creator work',
     description:
       'How UGC creator apps work, how to read a brief, and a simple portfolio checklist, from Rob Gregory documenting his own start in paid creator work.',
-    nav: 'UGC',
+    nav: 'UGC creator work',
   },
   about: {
     path: '/about',
@@ -53,15 +54,33 @@ export const HUB_PAGES = {
   },
 } as const satisfies Record<string, HubPage>
 
-/** Header links, in order. /roles (PLAT-576) and /blog sit between the hubs and About. */
-export const NAV_LINKS: { href: string; label: string }[] = [
-  { href: HUB_PAGES.stack.path, label: HUB_PAGES.stack.nav },
-  { href: HUB_PAGES.aiJobs.path, label: HUB_PAGES.aiJobs.nav },
+/** PLAT-669: the public project board (was /roles; /roles and /roles/* 308 here). */
+export const FIND_PROJECTS_PATH = '/find-projects'
+
+export type NavLink = { href: string; label: string }
+
+/** PLAT-667: the approved 6-item nav, in order (Rob, 12/1). Blog shows only once a post is live. */
+export const NAV_LINKS: readonly NavLink[] = [
+  { href: HUB_PAGES.aiTraining.path, label: HUB_PAGES.aiTraining.nav },
   { href: HUB_PAGES.ugc.path, label: HUB_PAGES.ugc.nav },
-  { href: '/roles', label: 'Roles' },
+  { href: FIND_PROJECTS_PATH, label: 'Find projects' },
+  { href: HUB_PAGES.stack.path, label: HUB_PAGES.stack.nav },
   { href: '/blog', label: 'Blog' },
   { href: HUB_PAGES.about.path, label: HUB_PAGES.about.nav },
 ]
+
+/** Header links for a page. /blog stays reachable but is hidden from the nav until a post is live. */
+export function navLinks(blogLive: boolean): NavLink[] {
+  return NAV_LINKS.filter((l) => blogLive || l.href !== '/blog')
+}
+
+/** PLAT-671: the footer repeats the nav, then Full disclosure and Contact. */
+export function footerLinks(blogLive: boolean): NavLink[] {
+  return [...navLinks(blogLive), { href: '/about#disclosure', label: 'Full disclosure' }, { href: '/about#contact', label: 'Contact' }]
+}
+
+/** Header and footer input every public page passes down. */
+export type ChromeProps = { blogLive?: boolean }
 
 export function absoluteUrl(path: string): string {
   return path === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${path}`
