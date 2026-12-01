@@ -305,6 +305,13 @@ type SocialPublishResult = {
     externalId: string;
     url?: string;
     visibility: SocialVisibility;
+    /**
+     * PLAT-609: the post went out, but something optional did not (for example the YouTube custom
+     * thumbnail could not be brought under 2 MB). Plain words; never a failed post.
+     */
+    warnings?: string[];
+    /** PLAT-609: what the adapter changed on the way out (for example a recompressed thumbnail). */
+    notes?: string[];
 };
 type SocialErrorCode = 'auth' | 'config' | 'validation' | 'rate_limit' | 'transient' | 'platform';
 type SocialFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;

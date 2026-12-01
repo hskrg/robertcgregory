@@ -1,7 +1,7 @@
-import { aN as StillFitMark, aB as SocialPrePublishHold, aD as SocialPreflightBrand, aG as SocialPreflightNotify, T as PreflightCardSink, aJ as SocialPreflightStage, ay as SocialGeneratorHooks, a1 as PreflightRecord, Z as PreflightGate, af as PublishLogEntry, q as DeskLogEvent, D as DeskLogInput, r as DeskLogFilter, n as DeskDiscrepancy, m as DeskDailyCount, aW as VerifiablePost, aZ as VerifyLookupCreds, a_ as VerifyMedia, aX as VerifierStore, c as ConnectionDirectoryRow, e as ConnectionSourceStatus, b as ConnectionDirectory, aH as SocialPreflightPost, aE as SocialPreflightFacts } from './verify-run-CYLKuHql.js';
-import { S as StoredVideoShake } from './compositor-DrQ4W-Jc.js';
+import { aN as StillFitMark, aB as SocialPrePublishHold, aD as SocialPreflightBrand, aG as SocialPreflightNotify, T as PreflightCardSink, aJ as SocialPreflightStage, ay as SocialGeneratorHooks, a1 as PreflightRecord, Z as PreflightGate, af as PublishLogEntry, q as DeskLogEvent, D as DeskLogInput, r as DeskLogFilter, n as DeskDiscrepancy, m as DeskDailyCount, aX as VerifiablePost, a_ as VerifyLookupCreds, a$ as VerifyMedia, aY as VerifierStore, c as ConnectionDirectoryRow, e as ConnectionSourceStatus, b as ConnectionDirectory, aH as SocialPreflightPost, aE as SocialPreflightFacts } from './verify-run-C4mcY4qP.js';
+import { S as StoredVideoShake } from './compositor-goVHHdoK.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import './types-BJYExuh1.js';
+import './types-M_n6LGBi.js';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -720,6 +720,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         externalId: string;
         url?: string;
         visibility: string;
+        warnings?: string[];
+        notes?: string[];
     }): Promise<void>;
     /**
      * PLAT-563: hold a scheduled (or claimed, unsent) post for an operator fix. Back to draft with the

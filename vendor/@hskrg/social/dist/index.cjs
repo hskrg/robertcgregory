@@ -637,6 +637,7 @@ __export(src_exports, {
   youtubeSeoFromAiMeta: () => youtubeSeoFromAiMeta,
   youtubeStaffProblems: () => youtubeStaffProblems,
   youtubeTags: () => youtubeTags,
+  youtubeThumbnailForUpload: () => youtubeThumbnailForUpload,
   youtubeTitle: () => youtubeTitle,
   youtubeTitleBlocked: () => youtubeTitleBlocked,
   youtubeTitleCheck: () => youtubeTitleCheck,
@@ -5768,8 +5769,7 @@ function validateCreative(input) {
   } else unchecked.push("mime");
   if (typeof media.bytes === "number") {
     if (cap.maxBytes && media.bytes > cap.maxBytes) {
-      const shrinkable = preset.id === "youtube-thumbnail" && (!media.mime || ["image/jpeg", "image/png"].includes(media.mime.toLowerCase().split(";")[0].trim()));
-      if (shrinkable) {
+      if (preset.id === "youtube-thumbnail") {
         warnings.push({ field: "bytes", code: "recompress_on_upload", message: `${preset.label} is ${mb(media.bytes)}. It is recompressed under ${mb(cap.maxBytes)} at upload.` });
       } else {
         errors.push({ field: "bytes", code: "too_large", message: `${preset.label} is ${mb(media.bytes)}. The limit is ${mb(cap.maxBytes)}.` });
@@ -5927,7 +5927,8 @@ async function publishCreativeProblems(post, fetchImpl = fetch) {
       stage: "publish",
       media: __spreadValues({ kind, url }, probed)
     });
-    errors.push(...check.errors);
+    if (thumbnail) warnings.push(...check.errors);
+    else errors.push(...check.errors);
     warnings.push(...check.warnings);
   };
   if (post.videoUrl) await run(post.videoUrl, "video");
@@ -6424,6 +6425,29 @@ async function remediateYouTubeThumbnail(input, step, opts = {}) {
   const note = `${what} the thumbnail: ${mb2(bytes.byteLength)} to ${mb2(out.byteLength)} JPEG, quality ${enc.quality}, ${width}x${height}${small}${fits ? "" : `, still over ${mb2(maxBytes)}`}.`;
   return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
 }
+async function youtubeThumbnailForUpload(input, opts = {}) {
+  var _a2;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const maxBytes = (_a2 = opts.maxBytes) != null ? _a2 : YOUTUBE_THUMBNAIL_MAX_BYTES;
+  if (bytes.byteLength <= maxBytes) {
+    return { thumb: { bytes, contentType: thumbnailContentType(bytes, opts.url), note: "" } };
+  }
+  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
+  const skipped = (why) => `Published without the custom thumbnail: it is ${mb2(bytes.byteLength)} (limit ${mb2(maxBytes)}) and ${why} Set a smaller thumbnail in YouTube Studio.`;
+  if (!sharp) return { thumb: null, warning: skipped("no image encoder (sharp) was available to shrink it.") };
+  let smallest = bytes.byteLength;
+  for (const step of [1, 2, 3]) {
+    try {
+      const out = await remediateYouTubeThumbnail(bytes, step, { maxBytes, sharp });
+      smallest = Math.min(smallest, out.bytes.byteLength);
+      if (out.fits) return { thumb: { bytes: out.bytes, contentType: "image/jpeg", note: out.note } };
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      return { thumb: null, warning: skipped(`it could not be re-encoded (${why.replace(/\.$/, "")}).`) };
+    }
+  }
+  return { thumb: null, warning: skipped(`recompress, resize and aggressive re-encode could not get it under (best ${mb2(smallest)}).`) };
+}
 
 // src/adapters/youtube.ts
 var API2 = "https://www.googleapis.com/youtube/v3";
@@ -6490,12 +6514,14 @@ function youtubeDescription(post) {
 }
 async function prepareYouTubeThumbnail(ctx, imageUrl) {
   const resolved = resolveSocialContext(ctx);
-  const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
+  let image;
   try {
-    return await fitYouTubeThumbnail(image, { url: imageUrl });
+    image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
   } catch (err) {
-    throw new SocialPublishError("validation", err instanceof Error ? err.message : "YouTube thumbnail is over 2 MB.");
+    const why = err instanceof Error ? err.message : "it could not be downloaded";
+    return { thumb: null, warning: `Published without the custom thumbnail: ${why.replace(/\.$/, "")}. Set it in YouTube Studio.` };
   }
+  return youtubeThumbnailForUpload(image, { url: imageUrl });
 }
 async function setYouTubeThumbnail(ctx, accessToken, videoId, thumb) {
   const resolved = resolveSocialContext(ctx);
@@ -6526,11 +6552,15 @@ async function assertTokenChannel(ctx, accessToken, channelId) {
 var youtubeAdapter = {
   channel: "youtube",
   async publish(post, creds, ctx) {
+    var _a2;
     const c = expectProvider(creds, "youtube");
     await assertTokenChannel(ctx, c.accessToken, c.channelId);
     const visibility = post.visibility === "private" ? "private" : "public";
     const still = (post.thumbnailUrl || "").trim();
-    const thumb = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const prepared = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const thumb = (_a2 = prepared == null ? void 0 : prepared.thumb) != null ? _a2 : null;
+    const warnings = (prepared == null ? void 0 : prepared.warning) ? [prepared.warning] : [];
+    const notes = [];
     const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
     const tags = youtubeTags(post.tags, post.caption);
     const metadata = {
@@ -6573,12 +6603,13 @@ var youtubeAdapter = {
     if (thumb) {
       try {
         await setYouTubeThumbnail(ctx, c.accessToken, data.id, thumb);
+        if (thumb.note) notes.push(thumb.note);
       } catch (err) {
-        const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
-        throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
+        const message = err instanceof Error ? err.message : "thumbnails.set failed.";
+        warnings.push(`Published without the custom thumbnail: YouTube refused it (${message.replace(/\.$/, "")}). Set it in YouTube Studio.`);
       }
     }
-    return { externalId: data.id, url: `https://youtu.be/${data.id}`, visibility };
+    return __spreadValues(__spreadValues({ externalId: data.id, url: `https://youtu.be/${data.id}`, visibility }, warnings.length ? { warnings } : {}), notes.length ? { notes } : {});
   }
   // No remove(): videos.delete needs the broad `youtube` scope, which this client no longer requests.
   // removeSocialPost() then fails with a config error telling the user to delete it in YouTube Studio.
@@ -7125,7 +7156,7 @@ function brandFitHoldReason(post, rules) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store2, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const now = (_a2 = opts.now) != null ? _a2 : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -7182,6 +7213,7 @@ async function runDueSocialPosts(store2, opts = {}) {
       }
       await store2.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
+      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -12011,7 +12043,7 @@ function loggedSchedulerStore(store2, log, ctx) {
     },
     resolveCredentials: (post) => store2.resolveCredentials(post),
     async markPublished(id, result2) {
-      var _a2, _b;
+      var _a2, _b, _c, _d;
       await store2.markPublished(id, result2);
       const p = claimed.get(id);
       await write({
@@ -12024,7 +12056,9 @@ function loggedSchedulerStore(store2, log, ctx) {
         responseCode: 200,
         platformPostId: result2.externalId,
         platformUrl: (_b = result2.url) != null ? _b : "",
-        meta: { visibility: result2.visibility }
+        meta: __spreadValues(__spreadValues({
+          visibility: result2.visibility
+        }, ((_c = result2.warnings) == null ? void 0 : _c.length) ? { warnings: result2.warnings } : {}), ((_d = result2.notes) == null ? void 0 : _d.length) ? { notes: result2.notes } : {})
       });
     },
     async markFailed(id, failure2) {
@@ -12756,6 +12790,7 @@ async function revokeGoogleGrantScoped(input) {
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,
+  youtubeThumbnailForUpload,
   youtubeTitle,
   youtubeTitleBlocked,
   youtubeTitleCheck,

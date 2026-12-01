@@ -274,7 +274,9 @@ export async function approvePost(
   // Staff is owners only, so an owner may pass it with a written reason, logged as a post event.
   const preflightOverride = String(opts.preflightOverride || '').trim()
   if (isRobNativeNetwork(p.network)) {
-    const record = await rcgPreflight(p, await listRobPosts(q))
+    // PLAT-609: Approve may fix an oversize YouTube thumbnail (the hook saves the new cover).
+    const { rcgPreflightHooks } = await import('./preflight-hooks')
+    const record = await rcgPreflight(p, await listRobPosts(q), { hooks: rcgPreflightHooks(q) })
     if (record.status !== 'passed') {
       if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
       await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)

@@ -23,7 +23,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-QVIPWDTG.js";
+} from "./chunk-HACLB4U5.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -1274,6 +1274,29 @@ async function remediateYouTubeThumbnail(input, step, opts = {}) {
   const small = width < YOUTUBE_THUMBNAIL_MIN_WIDTH ? ` (under the ${YOUTUBE_THUMBNAIL_MIN_WIDTH} px width YouTube recommends)` : "";
   const note = `${what} the thumbnail: ${mb(bytes.byteLength)} to ${mb(out.byteLength)} JPEG, quality ${enc.quality}, ${width}x${height}${small}${fits ? "" : `, still over ${mb(maxBytes)}`}.`;
   return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
+}
+async function youtubeThumbnailForUpload(input, opts = {}) {
+  var _a2;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const maxBytes = (_a2 = opts.maxBytes) != null ? _a2 : YOUTUBE_THUMBNAIL_MAX_BYTES;
+  if (bytes.byteLength <= maxBytes) {
+    return { thumb: { bytes, contentType: thumbnailContentType(bytes, opts.url), note: "" } };
+  }
+  const sharp = opts.sharp === void 0 ? await loadSharp() : opts.sharp;
+  const skipped = (why) => `Published without the custom thumbnail: it is ${mb(bytes.byteLength)} (limit ${mb(maxBytes)}) and ${why} Set a smaller thumbnail in YouTube Studio.`;
+  if (!sharp) return { thumb: null, warning: skipped("no image encoder (sharp) was available to shrink it.") };
+  let smallest = bytes.byteLength;
+  for (const step of [1, 2, 3]) {
+    try {
+      const out = await remediateYouTubeThumbnail(bytes, step, { maxBytes, sharp });
+      smallest = Math.min(smallest, out.bytes.byteLength);
+      if (out.fits) return { thumb: { bytes: out.bytes, contentType: "image/jpeg", note: out.note } };
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      return { thumb: null, warning: skipped(`it could not be re-encoded (${why.replace(/\.$/, "")}).`) };
+    }
+  }
+  return { thumb: null, warning: skipped(`recompress, resize and aggressive re-encode could not get it under (best ${mb(smallest)}).`) };
 }
 
 // src/brand-fit.ts
@@ -4033,7 +4056,7 @@ function loggedSchedulerStore(store, log, ctx) {
     },
     resolveCredentials: (post) => store.resolveCredentials(post),
     async markPublished(id, result) {
-      var _a2, _b;
+      var _a2, _b, _c, _d;
       await store.markPublished(id, result);
       const p = claimed.get(id);
       await write({
@@ -4046,7 +4069,9 @@ function loggedSchedulerStore(store, log, ctx) {
         responseCode: 200,
         platformPostId: result.externalId,
         platformUrl: (_b = result.url) != null ? _b : "",
-        meta: { visibility: result.visibility }
+        meta: __spreadValues(__spreadValues({
+          visibility: result.visibility
+        }, ((_c = result.warnings) == null ? void 0 : _c.length) ? { warnings: result.warnings } : {}), ((_d = result.notes) == null ? void 0 : _d.length) ? { notes: result.notes } : {})
       });
     },
     async markFailed(id, failure) {
@@ -4205,6 +4230,7 @@ export {
   fitYouTubeThumbnail,
   YOUTUBE_THUMBNAIL_MIN_WIDTH,
   remediateYouTubeThumbnail,
+  youtubeThumbnailForUpload,
   FLEET_BRAND_FIT,
   fleetBrandKeyOf,
   findOffBrandTerms,

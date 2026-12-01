@@ -267,9 +267,10 @@ import {
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows,
   youtubeCaptionTitleProblem,
+  youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-ZDDQ7RFV.js";
+} from "./chunk-CVRAZMPJ.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -361,7 +362,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-QVIPWDTG.js";
+} from "./chunk-HACLB4U5.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1881,12 +1882,14 @@ function youtubeDescription(post) {
 }
 async function prepareYouTubeThumbnail(ctx, imageUrl) {
   const resolved = resolveSocialContext(ctx);
-  const image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
+  let image;
   try {
-    return await fitYouTubeThumbnail(image, { url: imageUrl });
+    image = await fetchMediaBytes(resolved, "YouTube thumbnail", imageUrl);
   } catch (err) {
-    throw new SocialPublishError("validation", err instanceof Error ? err.message : "YouTube thumbnail is over 2 MB.");
+    const why = err instanceof Error ? err.message : "it could not be downloaded";
+    return { thumb: null, warning: `Published without the custom thumbnail: ${why.replace(/\.$/, "")}. Set it in YouTube Studio.` };
   }
+  return youtubeThumbnailForUpload(image, { url: imageUrl });
 }
 async function setYouTubeThumbnail(ctx, accessToken, videoId, thumb) {
   const resolved = resolveSocialContext(ctx);
@@ -1917,11 +1920,15 @@ async function assertTokenChannel(ctx, accessToken, channelId) {
 var youtubeAdapter = {
   channel: "youtube",
   async publish(post, creds, ctx) {
+    var _a;
     const c = expectProvider(creds, "youtube");
     await assertTokenChannel(ctx, c.accessToken, c.channelId);
     const visibility = post.visibility === "private" ? "private" : "public";
     const still = (post.thumbnailUrl || "").trim();
-    const thumb = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const prepared = still ? await prepareYouTubeThumbnail(ctx, still) : null;
+    const thumb = (_a = prepared == null ? void 0 : prepared.thumb) != null ? _a : null;
+    const warnings = (prepared == null ? void 0 : prepared.warning) ? [prepared.warning] : [];
+    const notes = [];
     const bytes = await fetchMediaBytes(ctx, "YouTube", String(post.videoUrl));
     const tags = youtubeTags(post.tags, post.caption);
     const metadata = {
@@ -1964,12 +1971,13 @@ var youtubeAdapter = {
     if (thumb) {
       try {
         await setYouTubeThumbnail(ctx, c.accessToken, data.id, thumb);
+        if (thumb.note) notes.push(thumb.note);
       } catch (err) {
-        const message = err instanceof Error ? err.message : "YouTube thumbnail failed.";
-        throw new SocialPublishError("platform", `YouTube thumbnail failed. ${message}`, void 0, data.id);
+        const message = err instanceof Error ? err.message : "thumbnails.set failed.";
+        warnings.push(`Published without the custom thumbnail: YouTube refused it (${message.replace(/\.$/, "")}). Set it in YouTube Studio.`);
       }
     }
-    return { externalId: data.id, url: `https://youtu.be/${data.id}`, visibility };
+    return __spreadValues(__spreadValues({ externalId: data.id, url: `https://youtu.be/${data.id}`, visibility }, warnings.length ? { warnings } : {}), notes.length ? { notes } : {});
   }
   // No remove(): videos.delete needs the broad `youtube` scope, which this client no longer requests.
   // removeSocialPost() then fails with a config error telling the user to delete it in YouTube Studio.
@@ -2319,7 +2327,7 @@ function brandFitHoldReason(post, rules) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -2376,6 +2384,7 @@ async function runDueSocialPosts(store, opts = {}) {
       }
       await store.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
+      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -4999,6 +5008,7 @@ export {
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,
+  youtubeThumbnailForUpload,
   youtubeTitle,
   youtubeTitleBlocked,
   youtubeTitleCheck,
