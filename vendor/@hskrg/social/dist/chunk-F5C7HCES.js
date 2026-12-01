@@ -1,12 +1,17 @@
 import {
   IMAGE_OVERLAY_MESSAGE,
-  isTextImagePost
-} from "./chunk-OOHGDEQB.js";
+  SOCIAL_APP_REGISTRY,
+  authFailureAccountPlatforms,
+  isPublishAuthFailure,
+  isTextImagePost,
+  metaErrorCodeOf
+} from "./chunk-7DVYD3YN.js";
 import {
   UNAPPROVED_VIDEO_PREFIX,
   currentSocialRenderVersion,
   socialRenderVersionOf,
-  socialVideoRenderOutdated
+  socialVideoRenderOutdated,
+  videoObjectKey
 } from "./chunk-X3AH7HJ6.js";
 import {
   VIDEO_SHAKE_MAX_PX,
@@ -24,7 +29,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-5BJIK7OU.js";
+} from "./chunk-OS4DRORJ.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -532,164 +537,6 @@ function youtubeCaptionTitleProblem(caption, context) {
     return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters (${youtubeTitleCount(title).length}). Shorten the first line of the caption.`;
   }
   return `${blocked} The first line of the caption is the YouTube title.`;
-}
-
-// src/token-health.ts
-var SOCIAL_APP_REGISTRY = {
-  meta_pavilion_staff: { id: "META_STAFF_APP_ID", secret: "META_STAFF_APP_SECRET" },
-  meta_br_smm: { id: "META_APP_ID", secret: "META_APP_SECRET" },
-  meta_auraflux: { id: "META_APP_ID", secret: "META_APP_SECRET" },
-  tiktok_main: { key: "TIKTOK_CLIENT_KEY", keySecret: "TIKTOK_CLIENT_SECRET" },
-  google_youtube: { id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET" },
-  google_business: { id: "GOOGLE_BUSINESS_CLIENT_ID", secret: "GOOGLE_BUSINESS_CLIENT_SECRET" },
-  linkedin_main: { id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET" }
-};
-function defaultAppKeyForChannel(product, channel) {
-  if (channel === "facebook" || channel === "instagram") {
-    if (product === "pavilion") return "meta_pavilion_staff";
-    if (product === "businessrocket") return "meta_br_smm";
-    return "meta_auraflux";
-  }
-  if (channel === "tiktok") return "tiktok_main";
-  if (channel === "youtube") return "google_youtube";
-  if (channel === "google_business") return "google_business";
-  if (channel === "linkedin") return "linkedin_main";
-  return product === "pavilion" ? "meta_pavilion_staff" : product === "businessrocket" ? "meta_br_smm" : "meta_auraflux";
-}
-function defaultAppScopeForWorkspace(workspaceId, product) {
-  const brand = workspaceId === product || workspaceId === "br" || workspaceId === "hskrg";
-  return brand ? "internal_brand" : "customer_saas";
-}
-function resolveAppCredentials(appKey, env = process.env) {
-  var _a2, _b, _c, _d, _e, _f;
-  const row = SOCIAL_APP_REGISTRY[appKey];
-  if (!row) return null;
-  if (row.key && row.keySecret) {
-    const clientId2 = ((_a2 = env[row.key]) == null ? void 0 : _a2.trim()) || "";
-    const clientSecret2 = ((_b = env[row.keySecret]) == null ? void 0 : _b.trim()) || "";
-    return clientId2 && clientSecret2 ? { clientId: clientId2, clientSecret: clientSecret2 } : null;
-  }
-  const idName = row.id;
-  const secretName = row.secret;
-  if (!idName || !secretName) return null;
-  let clientId = ((_c = env[idName]) == null ? void 0 : _c.trim()) || "";
-  let clientSecret = ((_d = env[secretName]) == null ? void 0 : _d.trim()) || "";
-  if (appKey === "meta_pavilion_staff" && (!clientId || !clientSecret)) {
-    clientId = ((_e = env.META_APP_ID) == null ? void 0 : _e.trim()) || clientId;
-    clientSecret = ((_f = env.META_APP_SECRET) == null ? void 0 : _f.trim()) || clientSecret;
-  }
-  return clientId && clientSecret ? { clientId, clientSecret } : null;
-}
-var EXPIRING_MS = 24 * 60 * 60 * 1e3;
-var NON_REFRESHABLE_EXPIRING_MS = 14 * 24 * 60 * 60 * 1e3;
-function expiringWindowMs(input) {
-  const n = String(input.network || "").toLowerCase();
-  if (n === "facebook" || n === "instagram" || n === "meta") return NON_REFRESHABLE_EXPIRING_MS;
-  if (n === "linkedin" && !input.hasRefreshToken) return NON_REFRESHABLE_EXPIRING_MS;
-  return EXPIRING_MS;
-}
-function healthFromExpiresAt(expiresAt, now = Date.now(), opts = {}) {
-  var _a2;
-  if (!expiresAt) return "ok";
-  const t = typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt));
-  if (!Number.isFinite(t)) return "ok";
-  if (t <= now) return "expired";
-  if (t - now <= ((_a2 = opts.windowMs) != null ? _a2 : EXPIRING_MS)) return "expiring";
-  return "ok";
-}
-function tokenHealthBadge(health, expiresAt, now = Date.now(), opts) {
-  const h = health || "ok";
-  if (h === "revoked") return { label: "Needs reconnect", tone: "bad" };
-  if (h === "error") return { label: "Needs reconnect", tone: "bad" };
-  if (h === "degraded") return { label: "Check failed, retrying", tone: "warn" };
-  if (h === "expired") {
-    if (opts == null ? void 0 : opts.refreshable) return { label: "Needs reconnect", tone: "bad" };
-    return { label: "Expired", tone: "bad" };
-  }
-  if (h === "expiring") {
-    if (opts == null ? void 0 : opts.refreshable) return { label: "OK", tone: "ok" };
-    const t = expiresAt ? typeof expiresAt === "number" ? expiresAt : Date.parse(String(expiresAt)) : NaN;
-    if (Number.isFinite(t) && t > now) {
-      const days = Math.max(1, Math.ceil((t - now) / (24 * 60 * 60 * 1e3)));
-      return { label: `Expires in ${days} day${days === 1 ? "" : "s"}`, tone: "warn" };
-    }
-    return { label: "Expires soon", tone: "warn" };
-  }
-  return { label: "OK", tone: "ok" };
-}
-function accountNeedsReconnect(health) {
-  return health === "expired" || health === "revoked" || health === "error";
-}
-var META_AUTH_ERROR_CODES = /* @__PURE__ */ new Set([190, 102, 10]);
-var META_AUTH_SUBCODES = {
-  458: "App not installed",
-  459: "User checkpointed",
-  460: "Password changed",
-  463: "Token expired",
-  464: "Unconfirmed user",
-  467: "Invalid access token"
-};
-function isMetaAuthErrorCode(code) {
-  if (code == null || code === "") return false;
-  const n = typeof code === "number" ? code : Number(code);
-  if (!Number.isFinite(n)) return false;
-  return META_AUTH_ERROR_CODES.has(n);
-}
-function isPublishAuthFailure(opts) {
-  var _a2;
-  if (opts.metaCode != null && opts.metaCode !== "" && Number.isFinite(Number(opts.metaCode))) {
-    return isMetaAuthErrorCode(opts.metaCode);
-  }
-  const status = (_a2 = opts.httpStatus) != null ? _a2 : 0;
-  if (status === 401) return true;
-  if (status && status !== 401) return false;
-  return opts.code === "auth";
-}
-function metaErrorCodeOf(err) {
-  var _a2, _b, _c;
-  if (!err || typeof err !== "object") return null;
-  const e = err;
-  for (const v of [e.metaCode, (_a2 = e.error) == null ? void 0 : _a2.code, (_c = (_b = e.body) == null ? void 0 : _b.error) == null ? void 0 : _c.code]) {
-    if (v == null || v === "") continue;
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
-function authFailureAccountPlatforms(network) {
-  const key = String(network || "").trim().toLowerCase();
-  if (key === "meta" || key === "facebook") return ["meta", "facebook"];
-  if (key === "instagram") return ["instagram"];
-  if (key === "gbp" || key === "google_business") return ["google_business"];
-  return key ? [key] : [];
-}
-function authFailureMarksAccount(failedNetwork, accountPlatform) {
-  return authFailureAccountPlatforms(failedNetwork).includes(String(accountPlatform || "").trim().toLowerCase());
-}
-function tokenHealthAlterSql(table) {
-  const expires = table === "social_integrations" ? "" : `alter table ${table} add column if not exists expires_at timestamptz;`;
-  return `
-alter table ${table} add column if not exists app_key text not null default '';
-alter table ${table} add column if not exists app_scope text not null default 'internal_brand';
-${expires}
-alter table ${table} add column if not exists last_checked_at timestamptz;
-alter table ${table} add column if not exists health text not null default 'ok';
-`.trim();
-}
-function backfillAppKeySql(table, product, channelColumn = "channel") {
-  const meta = defaultAppKeyForChannel(product, "facebook");
-  const col = channelColumn;
-  return `
-update ${table} set app_key = case
-  when ${col} in ('facebook','instagram') then '${meta}'
-  when ${col} = 'tiktok' then 'tiktok_main'
-  when ${col} = 'youtube' then 'google_youtube'
-  when ${col} = 'google_business' then 'google_business'
-  when ${col} = 'linkedin' then 'linkedin_main'
-  else '${meta}'
-end
-where coalesce(app_key, '') = '';
-`.trim();
 }
 
 // src/social-connections.ts
@@ -2763,9 +2610,13 @@ var onePerDayCheck = {
     { label: "Clear the time so it waits for a slot", directives: [{ kind: "schedule", set: { clear: true } }], blocker: "channel-or-brand-rule" }
   ]
 };
+function isUnapprovedVideoUrl(url) {
+  const key = videoObjectKey(url);
+  return Boolean(key && key.startsWith(UNAPPROVED_VIDEO_PREFIX));
+}
 var publicPathCheck = {
   id: "media.public-path",
-  version: 1,
+  version: 2,
   title: "Media on a public, readable path",
   appliesTo: { kinds: MEDIA },
   run(input) {
@@ -2774,17 +2625,19 @@ var publicPathCheck = {
     if (!urls.length) return pass("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
-      if (input.stage === "publish" && url.includes(`/${UNAPPROVED_VIDEO_PREFIX}`)) {
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage === "publish" && unapproved) {
         return { pass: false, measured: url, limit: "staff-video/approved/", reason: "The video still sits under staff-video/unapproved/, which only Staff can read; the platform would get a 401.", blocker: "missing-asset" };
       }
       const status = (_b = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus) == null ? void 0 : _b[url];
+      if (input.stage !== "publish" && unapproved && (status === 401 || status === 403)) continue;
       if (typeof status === "number" && (status < 200 || status >= 400)) {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
     return pass();
   },
-  howToPass: "Every image and video URL is public https and answers 200 (videos on staff-video/approved/ before they publish).",
+  howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
   ladder: [
     { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
@@ -3433,7 +3286,7 @@ ${post.title || ""}`;
 
 // src/preflight/run.ts
 function socialPreflightFingerprint(post, stage) {
-  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/");
+  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
   return preflightHash(
     JSON.stringify([
       stage === "draft" ? "draft" : "final",
@@ -4296,24 +4149,6 @@ export {
   withCaptionTitleLine,
   YOUTUBE_PLATFORM_TITLE_MAX,
   youtubeCaptionTitleProblem,
-  SOCIAL_APP_REGISTRY,
-  defaultAppKeyForChannel,
-  defaultAppScopeForWorkspace,
-  resolveAppCredentials,
-  NON_REFRESHABLE_EXPIRING_MS,
-  expiringWindowMs,
-  healthFromExpiresAt,
-  tokenHealthBadge,
-  accountNeedsReconnect,
-  META_AUTH_ERROR_CODES,
-  META_AUTH_SUBCODES,
-  isMetaAuthErrorCode,
-  isPublishAuthFailure,
-  metaErrorCodeOf,
-  authFailureAccountPlatforms,
-  authFailureMarksAccount,
-  tokenHealthAlterSql,
-  backfillAppKeySql,
   socialAccountHealthMigrationSql,
   socialConnectionFailing,
   parseSocialConnections,
@@ -4460,6 +4295,7 @@ export {
   marketingBanCheck,
   channelAllowedCheck,
   onePerDayCheck,
+  isUnapprovedVideoUrl,
   publicPathCheck,
   sharedVideoCheck,
   shakeCheck,

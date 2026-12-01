@@ -389,6 +389,7 @@ __export(src_exports, {
   isSocialLogFailure: () => isSocialLogFailure,
   isTestAlertWorkspace: () => isTestAlertWorkspace,
   isTextImagePost: () => isTextImagePost,
+  isUnapprovedVideoUrl: () => isUnapprovedVideoUrl,
   lastErrorLine: () => lastErrorLine,
   lastOkLine: () => lastOkLine,
   lateBy: () => lateBy,
@@ -854,8 +855,8 @@ var BUSINESSROCKET = [
     solution: "Business Rocket builds a branded marketing site on their domain with clear offers and conversion paths.",
     offerPath: "/contact",
     visualHint: "Trade contractor at a desk with paper plans and a closed laptop, hard hat and coffee nearby, no screen facing the camera, natural office light",
-    surface: "Marketing site",
-    proofImageUrl: "https://businessrocket.ai/gallery/clients/cfjc/cfjc-home.png"
+    surface: "Marketing site"
+    // PLAT-631 item 5: no proof image here. The old one was a Cash for Junk Cars (client) screenshot.
   },
   {
     id: "br-client-portal",
@@ -7296,7 +7297,7 @@ function brandFitHoldReason(post, rules) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store2, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const now = (_a2 = opts.now) != null ? _a2 : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -7336,10 +7337,22 @@ async function runDueSocialPosts(store2, opts = {}) {
       ((_f = summary.held) != null ? _f : summary.held = []).push({ id: post.id, reason: offBrand });
       continue;
     }
+    const mediaHold = opts.mediaCheck ? await opts.mediaCheck(post).catch(() => null) : null;
+    if (mediaHold) {
+      const failure2 = {
+        message: mediaHold,
+        code: "validation",
+        retryInMinutes: null,
+        hold: { reason: mediaHold, flags: [{ field: "media", message: mediaHold }], stage: "publish", at: new Date(now()).toISOString() }
+      };
+      await store2.markFailed(post.id, failure2);
+      ((_g = summary.held) != null ? _g : summary.held = []).push({ id: post.id, reason: mediaHold });
+      continue;
+    }
     try {
       const creds = await store2.resolveCredentials(post);
       if (!creds) {
-        const label = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
+        const label = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
@@ -7347,13 +7360,13 @@ async function runDueSocialPosts(store2, opts = {}) {
       if (!proof.ok) {
         const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
         await store2.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
-        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        ((_j = summary.unverified) != null ? _j : summary.unverified = []).push({ id: post.id, reason: message });
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
       await store2.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
-      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
+      for (const warning of (_k = result2.warnings) != null ? _k : []) ((_l = summary.warnings) != null ? _l : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -10754,6 +10767,26 @@ function socialVideoRenderOutdated(post, env = envOf()) {
 // src/video/retention.ts
 var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
 var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+function videoObjectKey(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let path = raw;
+  try {
+    path = decodeURIComponent(new URL(raw).pathname);
+  } catch (e) {
+    try {
+      path = decodeURIComponent(raw);
+    } catch (e2) {
+      path = raw;
+    }
+  }
+  const at = path.indexOf("staff-video/");
+  if (at < 0) return null;
+  const key = path.slice(at).split("?")[0];
+  if (key.includes("..")) return null;
+  if (!/^staff-video\/(unapproved|approved)\/[a-zA-Z0-9._/-]+$/.test(key)) return null;
+  return key;
+}
 
 // src/preflight/checks.ts
 var ALL2 = ["post-text", "image", "video"];
@@ -10950,9 +10983,13 @@ var onePerDayCheck = {
     { label: "Clear the time so it waits for a slot", directives: [{ kind: "schedule", set: { clear: true } }], blocker: "channel-or-brand-rule" }
   ]
 };
+function isUnapprovedVideoUrl(url) {
+  const key = videoObjectKey(url);
+  return Boolean(key && key.startsWith(UNAPPROVED_VIDEO_PREFIX));
+}
 var publicPathCheck = {
   id: "media.public-path",
-  version: 1,
+  version: 2,
   title: "Media on a public, readable path",
   appliesTo: { kinds: MEDIA },
   run(input) {
@@ -10961,17 +10998,19 @@ var publicPathCheck = {
     if (!urls.length) return pass("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
-      if (input.stage === "publish" && url.includes(`/${UNAPPROVED_VIDEO_PREFIX}`)) {
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage === "publish" && unapproved) {
         return { pass: false, measured: url, limit: "staff-video/approved/", reason: "The video still sits under staff-video/unapproved/, which only Staff can read; the platform would get a 401.", blocker: "missing-asset" };
       }
       const status = (_b = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus) == null ? void 0 : _b[url];
+      if (input.stage !== "publish" && unapproved && (status === 401 || status === 403)) continue;
       if (typeof status === "number" && (status < 200 || status >= 400)) {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
     return pass();
   },
-  howToPass: "Every image and video URL is public https and answers 200 (videos on staff-video/approved/ before they publish).",
+  howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
   ladder: [
     { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
@@ -11620,7 +11659,7 @@ ${post.title || ""}`;
 
 // src/preflight/run.ts
 function socialPreflightFingerprint(post, stage) {
-  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/");
+  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
   return preflightHash(
     JSON.stringify([
       stage === "draft" ? "draft" : "final",
@@ -12865,6 +12904,7 @@ async function revokeGoogleGrantScoped(input) {
   isSocialLogFailure,
   isTestAlertWorkspace,
   isTextImagePost,
+  isUnapprovedVideoUrl,
   lastErrorLine,
   lastOkLine,
   lateBy,

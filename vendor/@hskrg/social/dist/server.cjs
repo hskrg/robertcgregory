@@ -384,6 +384,8 @@ __export(server_exports, {
   instagramFramingProblem: () => instagramFramingProblem,
   sameNameDeskColumns: () => sameNameDeskColumns,
   socialClaimLockKey: () => socialClaimLockKey,
+  socialMediaPublishCheck: () => socialMediaPublishCheck,
+  socialMediaPublishHoldReason: () => socialMediaPublishHoldReason,
   socialPreflightAction: () => socialPreflightAction,
   socialPreflightNotify: () => socialPreflightNotify
 });
@@ -604,9 +606,11 @@ function businessRocketQueueSql() {
       group by status
     ) counts) as status_counts,
     (select coalesce(json_agg(i), '[]'::json) from (
-      select platform, status, account_label
-      from social_integrations
-      where workspace_id = $1
+      -- PLAT-631: token health too, so the slot panel counts only healthy accounts. Read through
+      -- to_jsonb so a database without the health column still answers (health is then null).
+      select s.platform, s.status, s.account_label, to_jsonb(s) ->> 'health' as health
+      from social_integrations s
+      where s.workspace_id = $1
     ) i) as connections`;
 }
 
@@ -3343,6 +3347,26 @@ function socialVideoRenderOutdated(post, env = envOf()) {
 // src/video/retention.ts
 var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
 var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+function videoObjectKey(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let path = raw;
+  try {
+    path = decodeURIComponent(new URL(raw).pathname);
+  } catch (e) {
+    try {
+      path = decodeURIComponent(raw);
+    } catch (e2) {
+      path = raw;
+    }
+  }
+  const at = path.indexOf("staff-video/");
+  if (at < 0) return null;
+  const key = path.slice(at).split("?")[0];
+  if (key.includes("..")) return null;
+  if (!/^staff-video\/(unapproved|approved)\/[a-zA-Z0-9._/-]+$/.test(key)) return null;
+  return key;
+}
 
 // src/preflight/checks.ts
 init_video_shake_policy();
@@ -3597,9 +3621,13 @@ var onePerDayCheck = {
     { label: "Clear the time so it waits for a slot", directives: [{ kind: "schedule", set: { clear: true } }], blocker: "channel-or-brand-rule" }
   ]
 };
+function isUnapprovedVideoUrl(url) {
+  const key = videoObjectKey(url);
+  return Boolean(key && key.startsWith(UNAPPROVED_VIDEO_PREFIX));
+}
 var publicPathCheck = {
   id: "media.public-path",
-  version: 1,
+  version: 2,
   title: "Media on a public, readable path",
   appliesTo: { kinds: MEDIA },
   run(input) {
@@ -3608,17 +3636,19 @@ var publicPathCheck = {
     if (!urls.length) return pass("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
-      if (input.stage === "publish" && url.includes(`/${UNAPPROVED_VIDEO_PREFIX}`)) {
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage === "publish" && unapproved) {
         return { pass: false, measured: url, limit: "staff-video/approved/", reason: "The video still sits under staff-video/unapproved/, which only Staff can read; the platform would get a 401.", blocker: "missing-asset" };
       }
       const status = (_b = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus) == null ? void 0 : _b[url];
+      if (input.stage !== "publish" && unapproved && (status === 401 || status === 403)) continue;
       if (typeof status === "number" && (status < 200 || status >= 400)) {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
     return pass();
   },
-  howToPass: "Every image and video URL is public https and answers 200 (videos on staff-video/approved/ before they publish).",
+  howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
   ladder: [
     { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
@@ -4289,6 +4319,28 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
   }
   return facts;
 }
+async function socialMediaPublishCheck(post, probes = {}) {
+  var _a2;
+  const fetchImpl = probes.fetchImpl || fetch;
+  const urls = [post.videoUrl, ...post.imageUrls || []].map((u) => String(u || "").trim()).filter((u) => /^https:\/\//i.test(u));
+  if (!urls.length) return { ok: true };
+  const mediaStatus = {};
+  for (const url2 of urls) {
+    const h = await head(url2, fetchImpl, 1);
+    if (h.status) mediaStatus[url2] = h.status;
+  }
+  const checked = { id: "", channel: "", format: "", caption: "", videoUrl: post.videoUrl || void 0, imageUrls: [...post.imageUrls || []] };
+  const r = await publicPathCheck.run({ post: checked, stage: "publish", facts: { mediaStatus } });
+  if (r.pass) return { ok: true };
+  const url = typeof r.measured === "string" ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0];
+  return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a2 = mediaStatus[url]) != null ? _a2 : null };
+}
+async function socialMediaPublishHoldReason(post, probes = {}) {
+  const r = await socialMediaPublishCheck(post, probes);
+  if (r.ok) return null;
+  if (typeof r.status === "number" && r.status >= 500) return null;
+  return `Held: ${r.reason} Approve the post again (it moves the video to staff-video/approved/), or make the media again.`;
+}
 
 // src/preflight/apply.ts
 async function fetchThumbnail(url) {
@@ -4526,7 +4578,7 @@ ${post.title || ""}`;
 
 // src/preflight/run.ts
 function socialPreflightFingerprint(post, stage) {
-  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/");
+  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
   return preflightHash(
     JSON.stringify([
       stage === "draft" ? "draft" : "final",
@@ -6805,6 +6857,8 @@ async function socialPreflightAction(store2, input) {
   instagramFramingProblem,
   sameNameDeskColumns,
   socialClaimLockKey,
+  socialMediaPublishCheck,
+  socialMediaPublishHoldReason,
   socialPreflightAction,
   socialPreflightNotify
 });

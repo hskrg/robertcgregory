@@ -51,10 +51,14 @@ var CFJC_LIVE_SHOTS = [
 var CFJC_BR_PORTFOLIO = CFJC_LIVE_SHOTS.map((s) => __spreadProps(__spreadValues({}, s), {
   url: s.url.replace(CFJC_LIVE, BR),
   page: `${BR}/work`,
-  workspaceIds: ["br", "businessrocket"],
-  keywords: [...s.keywords, "marketing site", "client website", "customer site", "website we built", "portfolio"]
+  workspaceIds: []
 }));
-var CLIENT_SITE_PROOF_IMAGES = [...CFJC_LIVE_SHOTS, ...CFJC_BR_PORTFOLIO];
+var CLIENT_PORTFOLIO_MIRROR_URLS = CFJC_BR_PORTFOLIO.map((s) => s.url);
+var CLIENT_SITE_PROOF_IMAGES = [...CFJC_LIVE_SHOTS];
+function isClientSiteAssetUrl(url) {
+  const clean = String(url || "").split("?")[0].toLowerCase();
+  return /\/gallery\/clients\//.test(clean);
+}
 var CLIENT_SITE_PROOF_PATH = /\/gallery\/clients\/[a-z0-9._/-]+\.(jpe?g|png)$/i;
 function bareHost(host) {
   return host.replace(/^www\./i, "").toLowerCase();
@@ -440,20 +444,15 @@ function galleryCatalogFor(input) {
   if (brand) {
     for (const img2 of featureProofForBrand(brand)) push(fromFeature(img2));
   }
-  if (domain) {
-    for (const img2 of clientSiteProofForDomain(domain)) push(fromClient(img2));
-  }
-  if (workspaceId) {
-    for (const img2 of clientSiteProofForWorkspace(workspaceId)) push(fromClient(img2));
-  }
-  if (brand === "businessrocket" || workspaceId === "br") {
-    for (const img2 of CLIENT_SITE_PROOF_IMAGES.filter(
-      (i) => i.url.includes("businessrocket.ai/gallery/clients/")
-    )) {
-      push(fromClient(img2));
+  if (!brand) {
+    if (domain) {
+      for (const img2 of clientSiteProofForDomain(domain)) push(fromClient(img2));
+    }
+    if (workspaceId) {
+      for (const img2 of clientSiteProofForWorkspace(workspaceId)) push(fromClient(img2));
     }
   }
-  return out;
+  return brand ? out.filter((item) => item.group !== "client_site" && !isClientSiteAssetUrl(item.url)) : out;
 }
 function galleryItemByUrl(url, input) {
   const key = url.split("?")[0].toLowerCase();
@@ -488,7 +487,9 @@ function galleryCatalogSize() {
 }
 
 export {
+  CLIENT_PORTFOLIO_MIRROR_URLS,
   CLIENT_SITE_PROOF_IMAGES,
+  isClientSiteAssetUrl,
   CLIENT_SITE_PROOF_PATH,
   clientSiteProofForDomain,
   clientSiteProofForWorkspace,

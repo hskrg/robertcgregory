@@ -2644,6 +2644,19 @@ function socialChannelDayClash(rows2, candidate, opts) {
   }
   return null;
 }
+function socialChannelDaysTaken(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  const out = /* @__PURE__ */ new Set();
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row.channel, candidate.channel)) continue;
+    const day = socialSlotDayKey(row.scheduledAt, tz);
+    if (day) out.add(day);
+  }
+  return out;
+}
 var ENTERPRISE_ROLES = Object.freeze({
   CUSTOMER: "customer",
   STAFF: "staff",
@@ -3649,6 +3662,7 @@ export {
   CHANNEL_CADENCE_V2,
   monthlyLaneTarget,
   socialChannelDayClash,
+  socialChannelDaysTaken,
   channelSurface,
   CREATIVE_OUTPUT_SAR,
   SHORT_FORM_SAFE_ZONE,

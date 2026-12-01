@@ -5,7 +5,7 @@ import {
   galleryGroups,
   galleryItemByUrl,
   isGalleryUrlAllowed
-} from "./chunk-A2BCK643.js";
+} from "./chunk-GLUETDUS.js";
 import "./chunk-WPTYTXJM.js";
 import "./chunk-ORMEWXMH.js";
 export {

@@ -62,8 +62,8 @@ var BUSINESSROCKET = [
     solution: "Business Rocket builds a branded marketing site on their domain with clear offers and conversion paths.",
     offerPath: "/contact",
     visualHint: "Trade contractor at a desk with paper plans and a closed laptop, hard hat and coffee nearby, no screen facing the camera, natural office light",
-    surface: "Marketing site",
-    proofImageUrl: "https://businessrocket.ai/gallery/clients/cfjc/cfjc-home.png"
+    surface: "Marketing site"
+    // PLAT-631 item 5: no proof image here. The old one was a Cash for Junk Cars (client) screenshot.
   },
   {
     id: "br-client-portal",

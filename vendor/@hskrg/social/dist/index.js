@@ -1,6 +1,6 @@
 import {
   pageRouteCapabilityTitles
-} from "./chunk-U4AD2ZWM.js";
+} from "./chunk-JNG5MFEG.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
@@ -30,8 +30,6 @@ import {
   FCW_FACEBOOK_PAGE_ID,
   FLEET_BRAND_FIT,
   LIVE_LINK_GRACE_MINUTES,
-  META_AUTH_ERROR_CODES,
-  META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
   META_INSTAGRAM_DM_SCOPES,
   META_INSTAGRAM_WEBHOOK_FIELDS,
@@ -39,7 +37,6 @@ import {
   META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
-  NON_REFRESHABLE_EXPIRING_MS,
   PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
   PAVILION_FACEBOOK_PAGE_ID,
   PAVILION_LINKEDIN_ORG_URN,
@@ -51,7 +48,6 @@ import {
   PUBLISH_REASON_MIN,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
-  SOCIAL_APP_REGISTRY,
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_UNVERIFIED_CODE,
   SocialPublishError,
@@ -64,7 +60,6 @@ import {
   YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_THUMBNAIL_MAX_BYTES,
   YOUTUBE_THUMBNAIL_MIN_WIDTH,
-  accountNeedsReconnect,
   allowlistAlertBrand,
   announceNeedsReview,
   announcePreflightOverride,
@@ -77,11 +72,8 @@ import {
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assessPublishedPost,
-  authFailureAccountPlatforms,
-  authFailureMarksAccount,
   averageHash,
   averageHashDistance,
-  backfillAppKeySql,
   bearer,
   brandFitCheck,
   brandPublishNowCheck,
@@ -126,8 +118,6 @@ import {
   createPreflightRegistry,
   createTimedCache,
   dedupeGbpIdenticalText,
-  defaultAppKeyForChannel,
-  defaultAppScopeForWorkspace,
   defaultSocialAllowlist,
   deskDailyCounts,
   deskEventLabel,
@@ -140,7 +130,6 @@ import {
   errorText,
   exchangeMetaCode,
   expectProvider,
-  expiringWindowMs,
   facebookAdapter,
   failingSinceText,
   fetchMediaBytes,
@@ -155,16 +144,14 @@ import {
   formatSocialConnectionsSection,
   framedStillCheck,
   gbpHashtagReason,
-  healthFromExpiresAt,
   instagramAdapter,
   instagramFramingCheck,
   isBufferChannelKind,
   isBufferOwner,
   isFalsePublished,
-  isMetaAuthErrorCode,
   isOverduePost,
   isPinnedSocialRef,
-  isPublishAuthFailure,
+  isUnapprovedVideoUrl,
   lastErrorLine,
   lastOkLine,
   lateBy,
@@ -179,7 +166,6 @@ import {
   marketingBanCheck,
   mediaProblems,
   memorySocialAlertStore,
-  metaErrorCodeOf,
   metaOAuthUrl,
   metaPagesFromToken,
   nextDirectives,
@@ -224,7 +210,6 @@ import {
   republishNoDuplicateRefusal,
   requestJson,
   resetVerifyOnDeskOpen,
-  resolveAppCredentials,
   resolveSocialAlert,
   resolveSocialContext,
   reviewItemLines,
@@ -262,8 +247,6 @@ import {
   thumbnailContentType,
   thumbnailSizeCheck,
   toCatchUpQueuePost,
-  tokenHealthAlterSql,
-  tokenHealthBadge,
   truncateAtWord,
   verifyOnDeskOpen,
   verifyTarget,
@@ -279,24 +262,42 @@ import {
   youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-US5QEDKE.js";
+} from "./chunk-F5C7HCES.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
+  META_AUTH_ERROR_CODES,
+  META_AUTH_SUBCODES,
+  NON_REFRESHABLE_EXPIRING_MS,
   OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
+  SOCIAL_APP_REGISTRY,
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
+  accountNeedsReconnect,
+  authFailureAccountPlatforms,
+  authFailureMarksAccount,
+  backfillAppKeySql,
+  defaultAppKeyForChannel,
+  defaultAppScopeForWorkspace,
+  expiringWindowMs,
+  healthFromExpiresAt,
   imageOverlayFromMeta,
+  isMetaAuthErrorCode,
+  isPublishAuthFailure,
   isScreenshotStill,
   isTextImagePost,
+  metaErrorCodeOf,
   postOverlayText,
   readPngText,
   readStillFit,
+  resolveAppCredentials,
   stillFramingProblem,
+  tokenHealthAlterSql,
+  tokenHealthBadge,
   withPngText
-} from "./chunk-OOHGDEQB.js";
+} from "./chunk-7DVYD3YN.js";
 import {
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -373,7 +374,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-5BJIK7OU.js";
+} from "./chunk-OS4DRORJ.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -2337,7 +2338,7 @@ function brandFitHoldReason(post, rules) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
@@ -2377,10 +2378,22 @@ async function runDueSocialPosts(store, opts = {}) {
       ((_f = summary.held) != null ? _f : summary.held = []).push({ id: post.id, reason: offBrand });
       continue;
     }
+    const mediaHold = opts.mediaCheck ? await opts.mediaCheck(post).catch(() => null) : null;
+    if (mediaHold) {
+      const failure2 = {
+        message: mediaHold,
+        code: "validation",
+        retryInMinutes: null,
+        hold: { reason: mediaHold, flags: [{ field: "media", message: mediaHold }], stage: "publish", at: new Date(now()).toISOString() }
+      };
+      await store.markFailed(post.id, failure2);
+      ((_g = summary.held) != null ? _g : summary.held = []).push({ id: post.id, reason: mediaHold });
+      continue;
+    }
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
+        const label = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
         throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
@@ -2388,13 +2401,13 @@ async function runDueSocialPosts(store, opts = {}) {
       if (!proof.ok) {
         const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
         await store.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
-        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        ((_j = summary.unverified) != null ? _j : summary.unverified = []).push({ id: post.id, reason: message });
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
       await store.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
-      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
+      for (const warning of (_k = result2.warnings) != null ? _k : []) ((_l = summary.warnings) != null ? _l : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -4910,6 +4923,7 @@ export {
   isSocialLogFailure,
   isTestAlertWorkspace,
   isTextImagePost,
+  isUnapprovedVideoUrl,
   lastErrorLine,
   lastOkLine,
   lateBy,
