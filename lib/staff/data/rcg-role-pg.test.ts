@@ -26,7 +26,7 @@ import { referralEmailGet, referralEmailPost } from '../referral-email-api'
 import { socialGet, socialMedia, socialPost } from '../social-api'
 import { RCG_BRAND_NO_AI, brandAsset, brandGet, brandPost } from '../brand-api'
 import { RCG_BRAND_VERSIONS_MISSING, activeBrandKit } from './brand-kits'
-import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, robOutboundDailyCap } from '@hskrg/rcg/server'
+import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, assignProspectsProgram, listJobLinks, robOutboundDailyCap, saveJobLink } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
 // @ts-expect-error plain ESM script without types
 import { dryRun, parseGrants } from '../../../scripts/rcg-staff-role-preview.mjs'
@@ -46,6 +46,7 @@ const root = join(__dirname, '..', '..', '..')
 const ROLE_SQL = readFileSync(join(root, 'db', 'rcg_staff_role.sql'), 'utf8')
 const BUFFER_VIEW_SQL = readFileSync(join(root, 'db', 'rcg_buffer_view.sql'), 'utf8')
 const BRAND_VERSIONS_SQL = readFileSync(join(root, 'db', 'rcg_brand_kit_versions_view.sql'), 'utf8')
+const PROGRAMS_SQL = readFileSync(join(root, 'db', 'rcg_referral_programs.sql'), 'utf8')
 const TABLES_SQL = readFileSync(join(root, 'test', 'fixtures', 'platform-rcg-tables.sql'), 'utf8')
 
 const withDb = (u: string, db: string, user?: string) => {
@@ -655,4 +656,45 @@ test('PLAT-554: logo upload goes to R2 (rob-referrals-media/), sets the kit logo
   const removed = await brand({ action: 'asset-remove', kitId, url: body.asset.url })
   assert.equal(removed.status, 200)
   assert.deepEqual(removed.body.kit!.inputs.assets, [])
+})
+
+test('PLAT-538 SQL: the programs file dry-runs (rolled back); creators and per-job links work as rcg_staff', { skip }, async () => {
+  assert.deepEqual(
+    (parseGrants(PROGRAMS_SQL) as { object: string; rights: string }[]).map((g) => `${g.object}: ${g.rights}`),
+    ['staff_referral_job_links: select, insert, update'],
+  )
+  const programBefore = (await owner.query(`select program from staff_referral_prospects where id = 'rp_1'`)).rows[0].program
+  const client = new pg.Client({ connectionString: withDb(admin, DB) })
+  await client.connect()
+  const cq: Query = async (text, params = []) => client.query(text, params as unknown[]) as unknown as { rows: Record<string, unknown>[] }
+  try {
+    await client.query('begin')
+    // Before the file: a creator row is refused by the old check.
+    await client.query('savepoint before_file')
+    const creator = { poolType: 'creator' as const, program: 'sideshift', companyName: 'Jo Creates', email: 'jo@jocreates.test', emailSourceUrl: 'https://jocreates.test/contact', country: 'US' }
+    assert.match(String((await writeContact(cq, creator, 'verified', 'rp_c0')).error), /creator pool is not set up/)
+    await client.query('rollback to savepoint before_file')
+    await client.query(PROGRAMS_SQL.replace(/^\s*begin;\s*$/gm, '').replace(/^\s*commit;\s*$/gm, ''))
+    await client.query('set local role rcg_staff')
+    const w = await writeContact(cq, creator, 'verified', 'rp_c1')
+    assert.equal(w.action, 'inserted', String(w.error))
+    const saved = await saveJobLink(cq, 'rob@example.com', { program: 'alignerr', jobTitle: 'Senior SWE AI Evaluation', url: 'https://example.test/job/1?ref=rob' })
+    assert.ok(saved.ok)
+    const again = await saveJobLink(cq, 'rob@example.com', { program: 'alignerr', jobTitle: 'Senior SWE AI Evaluation and Benchmarks', url: 'https://example.test/job/1?ref=rob' })
+    assert.ok(again.ok)
+    const links = await listJobLinks(cq)
+    assert.deepEqual([links.ready, links.links.length, links.links[0].jobTitle], [true, 1, 'Senior SWE AI Evaluation and Benchmarks'])
+    assert.equal((await saveJobLink(cq, 'rob@example.com', { program: 'mercor', jobTitle: 'X job', url: 'https://example.test/m' })).ok, false)
+    const target = programBefore === 'video_data' ? 'defunct_data' : 'video_data'
+    const moved = await assignProspectsProgram(cq, ['rp_1', 'rp_c1'], 'company', target)
+    assert.deepEqual(moved, { ok: true, moved: ['rp_1'] })
+    await client.query('savepoint no_delete')
+    assert.equal(await code(client.query(`delete from staff_referral_job_links`)), '42501')
+    await client.query('rollback to savepoint no_delete')
+    await client.query('rollback')
+  } finally {
+    await client.end()
+  }
+  assert.equal((await owner.query(`select to_regclass('public.staff_referral_job_links') as t`)).rows[0].t, null, 'rolled back')
+  assert.equal((await owner.query(`select program from staff_referral_prospects where id = 'rp_1'`)).rows[0].program, programBefore)
 })

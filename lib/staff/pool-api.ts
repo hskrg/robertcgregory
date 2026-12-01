@@ -1,12 +1,13 @@
 /**
  * RCG Pool desk API (PLAT-577 R3): GET /api/staff/pool, POST /api/staff/pool (add contacts),
- * POST /api/staff/pool/verify. Owners only (401/403 first). No database: 503 "Connecting soon".
+ * POST /api/staff/pool/verify, and (PLAT-538) POST /api/staff/pool/assign, POST and PATCH
+ * /api/staff/pool/job-links. Owners only (401/403 first). No database: 503 "Connecting soon".
  */
 import { NextResponse, type NextRequest } from 'next/server'
 import type { PoolFilters } from '@hskrg/rcg'
 import { staffApiGate } from './access'
 import { connectingSoonMessage } from './connecting'
-import { addContacts, contactsFromBody, poolView, verifyContacts } from './data/pool-actions'
+import { addContacts, addJobLink, assignProgram, contactsFromBody, poolView, setJobLink, verifyContacts } from './data/pool-actions'
 import type { Query } from './data/query'
 
 type Env = Record<string, string | undefined>
@@ -62,6 +63,45 @@ export async function poolVerify(req: NextRequest, env: Env, q: Query | null, ha
   const body = (await req.json().catch(() => ({}))) as { ids?: unknown; persist?: unknown }
   try {
     return NextResponse.json(await verifyContacts(g.q, g.email, body.ids, body.persist === true, hasMx), { headers: NO_STORE })
+  } catch (err) {
+    return failed(err)
+  }
+}
+
+/** PLAT-538: POST /api/staff/pool/assign { ids, poolType, program }. Never sends mail. */
+export async function poolAssign(req: NextRequest, env: Env, q: Query | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  const body = (await req.json().catch(() => ({}))) as { ids?: unknown; poolType?: unknown; program?: unknown }
+  try {
+    const out = await assignProgram(g.q, g.email, body)
+    return NextResponse.json(out, { status: out.ok ? 200 : 400, headers: NO_STORE })
+  } catch (err) {
+    return failed(err)
+  }
+}
+
+/** PLAT-538: POST /api/staff/pool/job-links { program, jobTitle, url, note } saves a per-job link as pasted. */
+export async function poolJobLinkSave(req: NextRequest, env: Env, q: Query | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  const body = (await req.json().catch(() => ({}))) as { program?: unknown; jobTitle?: unknown; url?: unknown; note?: unknown }
+  try {
+    const out = await addJobLink(g.q, g.email, body)
+    return NextResponse.json(out, { status: out.ok ? 200 : 400, headers: NO_STORE })
+  } catch (err) {
+    return failed(err)
+  }
+}
+
+/** PLAT-538: PATCH /api/staff/pool/job-links { id, active } retires or restores a per-job link. */
+export async function poolJobLinkActive(req: NextRequest, env: Env, q: Query | null) {
+  const g = guard(req, env, q)
+  if ('response' in g) return g.response
+  const body = (await req.json().catch(() => ({}))) as { id?: unknown; active?: unknown }
+  try {
+    const out = await setJobLink(g.q, g.email, body)
+    return NextResponse.json(out, { status: out.ok ? 200 : 400, headers: NO_STORE })
   } catch (err) {
     return failed(err)
   }

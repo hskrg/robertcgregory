@@ -16,8 +16,10 @@ var ROB_REFERRALS_UGC_DISCLOSURE = "Disclosure: These are referral links. If you
 var ROB_REFERRALS_UGC_DISCLOSURE_RE = /Disclosure:\s+These are referral links\.\s+If you join through them,\s+I may earn a bonus\./i;
 var ROB_REFERRALS_UGC_DISCLOSURE_SHORT = "Disclosure: referral links, I may earn a bonus if you join.";
 var ROB_REFERRALS_UGC_DISCLOSURE_SHORT_RE = /Disclosure:\s+referral links,\s+I may earn a bonus if you join\./i;
+var ROB_REFERRALS_PROGRAM_DISCLOSURE = "Disclosure: this is my referral link, and I may earn a referral bonus if you join through it.";
+var ROB_REFERRALS_PROGRAM_DISCLOSURE_RE = /Disclosure:\s+this is my referral link,\s+and I may earn a referral bonus if you join through it\./i;
 function referralDisclosed(text) {
-  return text.includes(ROB_REFERRALS_DISCLOSURE) || ROB_REFERRALS_LINKEDIN_DISCLOSURE_RE.test(text) || ROB_REFERRALS_UGC_DISCLOSURE_RE.test(text) || ROB_REFERRALS_UGC_DISCLOSURE_SHORT_RE.test(text);
+  return text.includes(ROB_REFERRALS_DISCLOSURE) || ROB_REFERRALS_PROGRAM_DISCLOSURE_RE.test(text) || ROB_REFERRALS_LINKEDIN_DISCLOSURE_RE.test(text) || ROB_REFERRALS_UGC_DISCLOSURE_RE.test(text) || ROB_REFERRALS_UGC_DISCLOSURE_SHORT_RE.test(text);
 }
 var ROB_REFERRALS_OWNER = {
   name: "Rob Gregory",
@@ -323,8 +325,11 @@ function formatRobReferralsSection(input) {
 }
 
 // src/rob-referrals-pool.ts
-var POOL_TYPES = ["company", "expert"];
+var POOL_TYPES = ["company", "expert", "creator"];
 var COMPANY_PROGRAMS = ["defunct_data", "enterprise_data", "video_data"];
+var EXPERT_PROGRAMS = ["expert", "mercor", "alignerr", "turing", "outlier"];
+var CREATOR_PROGRAMS = ["sideshift", "launchpoint"];
+var CREATOR_COUNTRIES = ["US", "CA", "AU"];
 var PAYOUT_TIERS = ["3000", "1000", "500", "25_100"];
 var PROSPECT_STATUSES = ["sourced", "contact_mapped", "email_found", "verified", "suppressed", "skipped"];
 var COMPANY_STATUSES = ["active", "defunct", "unknown"];
@@ -363,6 +368,7 @@ function isReady(p, suppressed) {
   if (country === "GB" && p.soleTrader) return false;
   if (country === "DE" || country === "NL") return false;
   if ((country === "CA" || country === "AU") && !p.conspicuousPublicationSource.trim()) return false;
+  if (p.poolType === "creator" && !CREATOR_COUNTRIES.includes(country)) return false;
   return p.emailVerificationStatus === "verified";
 }
 function filterProspects(rows, f) {
@@ -426,12 +432,18 @@ function poolCsvFiles(rows, suppressed) {
     filename: `${program}.csv`,
     csv: toCsv(rows.filter((r) => r.poolType === "company" && r.program === program), suppressed)
   }));
-  const clusters = [...new Set(rows.filter((r) => r.poolType === "expert").map((r) => slug(r.skillCluster)))].sort();
+  const named = new Set(EXPERT_PROGRAMS.filter((p) => p !== "expert"));
+  const micro1Expert = (r) => r.poolType === "expert" && !named.has(r.program);
+  const clusters = [...new Set(rows.filter(micro1Expert).map((r) => slug(r.skillCluster)))].sort();
   for (const c of clusters) {
     files.push({
       filename: `experts-${c}.csv`,
-      csv: toCsv(rows.filter((r) => r.poolType === "expert" && slug(r.skillCluster) === c), suppressed)
+      csv: toCsv(rows.filter((r) => micro1Expert(r) && slug(r.skillCluster) === c), suppressed)
     });
+  }
+  const others = rows.filter((r) => r.poolType !== "company" && !micro1Expert(r));
+  for (const program of [...new Set(others.map((r) => slug(r.program)))].sort()) {
+    files.push({ filename: `${program}.csv`, csv: toCsv(others.filter((r) => slug(r.program) === program), suppressed) });
   }
   return files;
 }
@@ -442,6 +454,436 @@ function payoutLeaks(copy) {
   if (/\$\s?\d[\d,]*\s*(bonus|payout|referral)?/i.test(copy)) hits.push("dollar amount");
   if (/\b(3000|1000|500|25_100)\b/.test(copy)) hits.push("tier number");
   return hits;
+}
+
+// src/rob-programs.ts
+var ROB_PROGRAM_IDS = [
+  "micro1-experts",
+  "micro1-companies",
+  "mercor",
+  "sideshift",
+  "launchpoint",
+  "alignerr",
+  "turing",
+  "outlier"
+];
+var SIGN = "\n\nRob";
+var STOP = "If this is not a fit, there is no need to reply.";
+var ROB_SOURCING_RULES = [
+  "Only addresses the person or company published themselves, with the page URL and date recorded.",
+  "Never guess or permute an address, never buy a list, never pull from Reddit threads or logged-in pages.",
+  "Free checks only: format plus MX. Verified = public source URL plus an MX pass."
+];
+var ROB_PROGRAMS = [
+  {
+    id: "micro1-experts",
+    label: "micro1 experts",
+    poolType: "expert",
+    values: ["expert"],
+    asset: "micro1-jobs",
+    linkMode: "asset",
+    linkNote: "",
+    goSlug: "micro1",
+    kit: "referral",
+    disclosure: ROB_REFERRALS_DISCLOSURE,
+    sequence: {
+      name: "micro1 experts: 3 touches (day 0, 4, 10)",
+      touches: [
+        {
+          day: 0,
+          subject: "Expert AI training projects on micro1",
+          body: "{greeting}\n\nI came across your public work and thought this might be relevant. micro1 lists short-term, usually remote projects where specialists help train and evaluate AI systems. Some projects start with an AI interview, and each listing shows its own terms.\n\nIf you want to look, this is my referral link to the open roles: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 4,
+          subject: "",
+          body: "{greeting}\n\nA short follow-up on my note about micro1. The listings change often, so I would read the current terms on each one before applying: {link}" + SIGN
+        },
+        {
+          day: 10,
+          subject: "",
+          body: "{greeting}\n\nLast note from me on this. If AI training project work ever fits your schedule, the link stays the same: {link}\n\nI will not follow up again." + SIGN
+        }
+      ]
+    },
+    rules: [
+      "Sourced daily by the source-rob-referrals-experts cron (public registries and profiles, no email) plus Add contacts.",
+      "Specialists bands only; payout tier is an internal label and never goes into copy."
+    ]
+  },
+  {
+    id: "micro1-companies",
+    label: "micro1 companies",
+    poolType: "company",
+    values: COMPANY_PROGRAMS,
+    asset: "micro1-company",
+    linkMode: "asset",
+    linkNote: "",
+    goSlug: null,
+    kit: "referral",
+    disclosure: ROB_REFERRALS_DISCLOSURE,
+    sequence: {
+      name: "micro1 companies: 3 touches (day 0, 5, 12)",
+      touches: [
+        {
+          day: 0,
+          subject: "Data partnerships for AI training",
+          body: "{greeting}\n\nI am writing because micro1 works with companies that hold real operational data, including companies that are winding down, on data agreements that help train AI systems. I thought {company} might be a fit.\n\nThe details depend on the company and the data, and micro1 sets any terms directly with you. If you want to see how it works, this is my referral link to register: {link}\n\nIf this is the wrong inbox, a one-line reply is enough and I will update my notes." + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nFollowing up once on my note about micro1 data partnerships for {company}. The registration page explains the process before anything is agreed: {link}" + SIGN
+        },
+        {
+          day: 12,
+          subject: "",
+          body: "{greeting}\n\nLast note from me. If a data partnership makes sense for {company} later, the link stays the same: {link}" + SIGN
+        }
+      ]
+    },
+    rules: [
+      "Sourced by the source-rob-referrals-companies cron: public filings and directories, then a published partnerships@, info@ or hello@ on the company domain.",
+      "Programs: defunct_data, enterprise_data and video_data. Payout tier is internal only."
+    ]
+  },
+  {
+    id: "mercor",
+    label: "Mercor experts",
+    poolType: "expert",
+    values: ["mercor"],
+    asset: "mercor",
+    linkMode: "pending",
+    linkNote: "Rob retired the saved Mercor link (ending 29trS) on 11/29. The new link (ending NFxJAf) is not a saved asset yet, so Mercor copy renders no link.",
+    goSlug: null,
+    kit: "referral",
+    disclosure: ROB_REFERRALS_DISCLOSURE,
+    sequence: {
+      name: "Mercor experts: 3 touches (day 0, 4, 10)",
+      touches: [
+        {
+          day: 0,
+          subject: "Expert contract work evaluating AI",
+          body: "{greeting}\n\nI came across your public work and thought Mercor might interest you. Mercor matches domain experts such as engineers, lawyers, clinicians and analysts with contract projects that evaluate AI systems, through an application and, for some projects, an AI interview. Each project lists its own terms.\n\nThis is my referral link if you want to look: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 4,
+          subject: "",
+          body: "{greeting}\n\nA short follow-up on Mercor. Projects open and close often, so the current list is the best place to check: {link}" + SIGN
+        },
+        {
+          day: 10,
+          subject: "",
+          body: "{greeting}\n\nLast note from me on this. If expert contract work fits later, the link stays the same: {link}\n\nI will not follow up again." + SIGN
+        }
+      ]
+    },
+    rules: [
+      "Domain experts from personal sites, portfolios, lab and faculty pages, GitHub and ORCID, with the address they published.",
+      "Disclosure is the independent micro1/Mercor referral partner line.",
+      "Move sourced micro1 experts here with Assign to program; add new ones with Add contacts (program mercor)."
+    ]
+  },
+  {
+    id: "sideshift",
+    label: "SideShift creators",
+    poolType: "creator",
+    values: ["sideshift"],
+    asset: "sideshift-creator",
+    linkMode: "asset",
+    linkNote: "",
+    goSlug: "sideshift",
+    kit: "ugc",
+    disclosure: ROB_REFERRALS_UGC_DISCLOSURE,
+    sequence: {
+      name: "SideShift creators: 2 touches (day 0, 5)",
+      touches: [
+        {
+          day: 0,
+          subject: "UGC campaigns on SideShift",
+          body: "{greeting}\n\nI found the business contact on your creator page and wanted to pass along a creator app. SideShift is an app where brands post UGC campaigns and creators apply. Each campaign has its own brief and contract, and it is open to creators in the US, Canada and Australia who make English content.\n\nThis is my invite link if you want to look: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nOne follow-up on SideShift, then I will leave it there. Reading a few campaign briefs is the quickest way to see if it fits your content: {link}" + SIGN
+        }
+      ]
+    },
+    rules: [
+      "Creators in the US, Canada or Australia making English content. Email US creators by default.",
+      "Canada and Australia: only a clearly published business or booking address; otherwise reach them through posts.",
+      "Creator pages (link-in-bio, media kit, personal site) are opened one URL at a time by hand. No bulk crawling of TikTok, Instagram or Facebook.",
+      "The invite link is used exactly as written, with no tracking parameters."
+    ]
+  },
+  {
+    id: "launchpoint",
+    label: "Launchpoint creators (iOS)",
+    poolType: "creator",
+    values: ["launchpoint"],
+    asset: "launchpoint-creator-ios",
+    linkMode: "asset",
+    linkNote: "",
+    goSlug: "launchpoint",
+    kit: "ugc",
+    disclosure: ROB_REFERRALS_UGC_DISCLOSURE,
+    sequence: {
+      name: "Launchpoint creators: 2 touches (day 0, 5)",
+      touches: [
+        {
+          day: 0,
+          subject: "UGC campaigns on Launchpoint",
+          body: "{greeting}\n\nI found the business contact on your creator page and wanted to pass along a creator app. Launchpoint is an iPhone app where brands post UGC campaigns and creators apply, and each campaign has its own brief. It needs an iPhone, so it is only worth a look if you film on one.\n\nThis is my invite link if you want to look: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nOne follow-up on Launchpoint, then I will leave it there. The app shows the current campaigns and their briefs: {link}" + SIGN
+        }
+      ]
+    },
+    rules: [
+      "iPhone only: say so in every message.",
+      "Same creator rules as SideShift: US by default, CA/AU only with a published business address, one URL at a time by hand.",
+      "The invite link is used exactly as written, with no tracking parameters."
+    ]
+  },
+  {
+    id: "alignerr",
+    label: "Alignerr experts",
+    poolType: "expert",
+    values: ["alignerr"],
+    asset: null,
+    linkMode: "per_job",
+    linkNote: "Alignerr referral links are per job. Rob adds each job title and its link under Per-job links; a draft uses one of them.",
+    goSlug: null,
+    kit: "referral",
+    disclosure: ROB_REFERRALS_PROGRAM_DISCLOSURE,
+    sequence: {
+      name: "Alignerr per-job: 2 touches (day 0, 5)",
+      touches: [
+        {
+          day: 0,
+          subject: "An Alignerr listing that matches your work",
+          body: "{greeting}\n\nI came across your public work and thought this Alignerr listing might fit: {job}. Alignerr runs project work that trains and evaluates AI systems, and the listing shows its own requirements and terms.\n\nThis is my referral link for that listing: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nOne follow-up on the {job} listing, then I will leave it there: {link}" + SIGN
+        }
+      ]
+    },
+    rules: ["Every row is drafted against one per-job link (job title plus link). Never guess a link."]
+  },
+  {
+    id: "turing",
+    label: "Turing experts",
+    poolType: "expert",
+    values: ["turing"],
+    asset: null,
+    linkMode: "per_job",
+    linkNote: "Turing referral links are per job. Rob adds each job title and its link under Per-job links; a draft uses one of them.",
+    goSlug: null,
+    kit: "referral",
+    disclosure: ROB_REFERRALS_PROGRAM_DISCLOSURE,
+    sequence: {
+      name: "Turing per-job: 2 touches (day 0, 5)",
+      touches: [
+        {
+          day: 0,
+          subject: "A Turing listing that matches your work",
+          body: "{greeting}\n\nI came across your public work and thought this Turing listing might fit: {job}. The listing shows its own requirements and terms, so it is worth reading before you apply.\n\nThis is my referral link for that listing: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nOne follow-up on the {job} listing, then I will leave it there: {link}" + SIGN
+        }
+      ]
+    },
+    rules: ["Every row is drafted against one per-job link (job title plus link). Never guess a link."]
+  },
+  {
+    id: "outlier",
+    label: "Outlier experts",
+    poolType: "expert",
+    values: ["outlier"],
+    asset: null,
+    linkMode: "pending",
+    linkNote: "Outlier refers through its dashboard. Rob supplies that link; until then Outlier copy renders no link.",
+    goSlug: null,
+    kit: "referral",
+    disclosure: ROB_REFERRALS_PROGRAM_DISCLOSURE,
+    sequence: {
+      name: "Outlier experts: 2 touches (day 0, 5)",
+      touches: [
+        {
+          day: 0,
+          subject: "AI training project work on Outlier",
+          body: "{greeting}\n\nI came across your public work and thought Outlier might interest you. Outlier runs project work where people with subject expertise help train AI systems, and each project shows its own requirements.\n\nThis is my referral link if you want to look: {link}\n\n" + STOP + SIGN
+        },
+        {
+          day: 5,
+          subject: "",
+          body: "{greeting}\n\nOne follow-up on Outlier, then I will leave it there: {link}" + SIGN
+        }
+      ]
+    },
+    rules: ["Rob has an account; the referral link comes from his Outlier dashboard. Never guess it."]
+  }
+];
+var BY_ID = new Map(ROB_PROGRAMS.map((p) => [p.id, p]));
+var BY_VALUE = /* @__PURE__ */ new Map();
+for (const p of ROB_PROGRAMS) for (const v of p.values) BY_VALUE.set(`${p.poolType}|${v}`, p);
+function robProgram(id) {
+  return BY_ID.get(id) ?? null;
+}
+function isRobProgramId(id) {
+  return BY_ID.has(id);
+}
+function programForProspect(p) {
+  const value = p.poolType === "expert" && !p.program.trim() ? "expert" : p.program.trim().toLowerCase();
+  return BY_VALUE.get(`${p.poolType}|${value}`) ?? null;
+}
+function filterProspectsByProgram(rows, f) {
+  const program = f.program?.trim() || "";
+  if (!program || !isRobProgramId(program)) return filterProspects(rows, f);
+  return filterProspects(rows, { ...f, program: "" }).filter((r) => programForProspect(r)?.id === program);
+}
+var ROB_GO_ORIGIN = "https://robertcgregory.com";
+function programGoUrl(p) {
+  return p.goSlug ? `${ROB_GO_ORIGIN}/go/${p.goSlug}` : null;
+}
+var MAX_JOB_TITLE = 120;
+function validateJobLink(input) {
+  const program = String(input.program ?? "").trim();
+  const def = robProgram(program);
+  if (!def || def.linkMode !== "per_job") {
+    const perJob = ROB_PROGRAMS.filter((p) => p.linkMode === "per_job").map((p) => p.id);
+    return { ok: false, error: `Per-job links are for ${perJob.join(" and ")}.` };
+  }
+  const jobTitle = String(input.jobTitle ?? "").replace(/\s*[—–]\s*/g, " - ").replace(/\s+/g, " ").trim();
+  if (jobTitle.length < 3) return { ok: false, error: "Add the job title." };
+  if (jobTitle.length > MAX_JOB_TITLE) return { ok: false, error: `Job title is ${MAX_JOB_TITLE} characters at most.` };
+  const url = String(input.url ?? "").trim();
+  if (!url || /\s/.test(url) || url.length > 2e3) return { ok: false, error: "Paste the full referral link for this job." };
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, error: "That link is not a valid URL." };
+  }
+  if (parsed.protocol !== "https:") return { ok: false, error: "Referral links must start with https://." };
+  const note = String(input.note ?? "").replace(/[—–]/g, "-").trim().slice(0, 300);
+  return { ok: true, value: { program: def.id, jobTitle, url, note } };
+}
+function programLink(p, opts = {}) {
+  if (p.linkMode === "pending") return { url: null, problem: p.linkNote };
+  if (p.linkMode === "per_job") {
+    const j = opts.jobLink;
+    if (!j || j.program !== p.id) return { url: null, problem: `Pick one of Rob's ${p.label.replace(/ experts$/, "")} per-job links.` };
+    if (!j.active) return { url: null, problem: "That per-job link was retired." };
+    return { url: j.url, problem: null };
+  }
+  return { url: referralLink({ asset: p.asset, channel: "email" }), problem: null };
+}
+function programAssetUrl(p) {
+  if (!p.asset || p.linkMode !== "asset") return null;
+  return ROB_REFERRAL_ASSETS[p.asset].url;
+}
+var FIRST_NAME_RE = /^[A-Za-z][A-Za-z'.-]{0,40}$/;
+function greetingFor(contactName) {
+  const first = String(contactName || "").trim().split(/\s+/)[0] || "";
+  return FIRST_NAME_RE.test(first) ? `Hi ${first},` : "Hi,";
+}
+function renderProgramSequence(p, input) {
+  if (!input.link) throw new Error(`${p.label} has no referral link to use.`);
+  if (p.linkMode === "per_job" && !String(input.jobTitle || "").trim()) throw new Error(`${p.label} drafts need the job title.`);
+  const fill = (s) => s.split("{greeting}").join(greetingFor(input.contactName || "")).split("{company}").join(String(input.companyName || "").trim() || "your company").split("{job}").join(String(input.jobTitle || "").trim()).split("{link}").join(input.link);
+  let prevDay = 0;
+  return p.sequence.touches.map((t, i) => {
+    const delayDays = i === 0 ? 0 : t.day - prevDay;
+    prevDay = t.day;
+    return { stepIndex: i, delayDays, subject: fill(t.subject), body: `${fill(t.body)}
+
+${p.disclosure}` };
+  });
+}
+var FIRST_PERSON_PLURAL_RE = /\b(?:[Ww]e(?:'re|'ve|'ll|'d)?|[Oo]urs?|[Oo]urselves|us|Us)\b/;
+function programCopyProblems(text) {
+  const problems = referralCopyProblems(text);
+  if (FIRST_PERSON_PLURAL_RE.test(text)) problems.push("RCG copy is first person singular: use I or my, never we, our or us.");
+  if (/\bget hired\b/i.test(text) && !problems.some((x) => x.startsWith("No income promises"))) {
+    problems.push("No income promises, job promises, or posing as micro1.");
+  }
+  return problems;
+}
+function programSequenceProblems(p) {
+  const out = [];
+  p.sequence.touches.forEach((t, i) => {
+    if (i === 0 && !subjectIsAllowed(t.subject)) out.push(`${p.id} touch 1: subject cannot be empty or all lowercase.`);
+    if (i > 0 && t.day <= p.sequence.touches[i - 1].day) out.push(`${p.id} touch ${i + 1}: days must increase.`);
+    if (!t.body.includes("{link}")) out.push(`${p.id} touch ${i + 1}: needs the {link}.`);
+    for (const x of programCopyProblems(`${t.subject}
+${t.body}
+
+${p.disclosure}`)) out.push(`${p.id} touch ${i + 1}: ${x}`);
+  });
+  return out;
+}
+function robProgramStats(input) {
+  const stats = /* @__PURE__ */ new Map();
+  for (const p of ROB_PROGRAMS) {
+    stats.set(p.id, {
+      id: p.id,
+      label: p.label,
+      poolType: p.poolType,
+      linkMode: p.linkMode,
+      assetUrl: programAssetUrl(p),
+      goUrl: programGoUrl(p),
+      linkNote: p.linkNote,
+      kit: p.kit,
+      sequence: p.sequence.name,
+      jobLinks: input.jobLinks.filter((j) => j.active && j.program === p.id).length,
+      poolSize: 0,
+      verified: 0,
+      ready: 0,
+      suppressed: 0,
+      sent: 0,
+      replies: 0,
+      optOuts: 0
+    });
+  }
+  const byEmail = /* @__PURE__ */ new Map();
+  let unmapped = 0;
+  for (const r of input.prospects) {
+    const def = programForProspect(r);
+    if (!def) {
+      unmapped++;
+      continue;
+    }
+    const s = stats.get(def.id);
+    s.poolSize++;
+    if (r.emailVerificationStatus === "verified") s.verified++;
+    if (isSuppressed(r, input.suppressed)) s.suppressed++;
+    else if (isReady(r, input.suppressed)) s.ready++;
+    const e = normalizeEmail(r.email);
+    if (e) byEmail.set(e, def.id);
+  }
+  for (const o of input.outbound) {
+    const id = byEmail.get(normalizeEmail(o.email) || "");
+    if (!id) continue;
+    const s = stats.get(id);
+    if (o.kind === "sent") s.sent++;
+    else if (o.kind === "reply") s.replies++;
+    else if (o.kind === "opt_out") s.optOuts++;
+  }
+  return { programs: [...stats.values()], unmapped };
+}
+function assignableProgramValues(poolType) {
+  return ROB_PROGRAMS.filter((p) => p.poolType === poolType).flatMap((p) => [...p.values]);
 }
 
 // src/rob-referrals-email.ts
@@ -669,10 +1111,18 @@ function parseCsv(text) {
 var truthy = (v) => /^(1|y|yes|true)$/i.test(String(v || "").trim());
 function validateContact(e) {
   const poolType = String(e.poolType || "").trim().toLowerCase();
-  if (!POOL_TYPES.includes(poolType)) return { ok: false, error: "pool_type must be company or expert" };
+  if (!POOL_TYPES.includes(poolType)) return { ok: false, error: "pool_type must be company, expert or creator" };
   let program = String(e.program || "").trim().toLowerCase();
-  if (poolType === "expert") program = EXPERT_PROGRAM;
-  else if (!COMPANY_PROGRAMS.includes(program)) {
+  if (poolType === "expert") {
+    if (!program || program === "micro1" || program === "micro1-experts") program = EXPERT_PROGRAM;
+    if (!EXPERT_PROGRAMS.includes(program)) {
+      return { ok: false, error: `expert program must be one of ${EXPERT_PROGRAMS.join(", ")}` };
+    }
+  } else if (poolType === "creator") {
+    if (!CREATOR_PROGRAMS.includes(program)) {
+      return { ok: false, error: `creator program must be one of ${CREATOR_PROGRAMS.join(", ")}` };
+    }
+  } else if (!COMPANY_PROGRAMS.includes(program)) {
     return { ok: false, error: `program must be one of ${COMPANY_PROGRAMS.join(", ")}` };
   }
   const companyName = String(e.companyName || "").trim();
@@ -682,6 +1132,9 @@ function validateContact(e) {
   if (!emailFormatOk(email)) return { ok: false, error: "email format is not valid" };
   const country = String(e.country || "").trim().toUpperCase();
   if (country && !/^[A-Z]{2}$/.test(country)) return { ok: false, error: "country must be a 2-letter code" };
+  if (poolType === "creator" && !CREATOR_COUNTRIES.includes(country)) {
+    return { ok: false, error: `creator rows need country ${CREATOR_COUNTRIES.join(", ")}` };
+  }
   const emailSourceUrl = String(e.emailSourceUrl || "").trim();
   return {
     ok: true,
@@ -803,6 +1256,9 @@ async function writeContact(q, e, status, newId) {
     return { ...out, id: String(r.rows[0].id), action: r.rows[0].inserted ? "inserted" : "merged" };
   } catch (err) {
     const code = err.code;
+    if (code === "23514" && e.poolType === "creator") {
+      return { ...out, error: "The creator pool is not set up in the database yet (PLAT-538 migration db/rcg_referral_programs.sql)." };
+    }
     if (code === "23505") return { ...out, error: "This company and source URL already has a different email. Add the new contact with its own source URL." };
     throw err;
   }
@@ -1263,6 +1719,7 @@ export {
   ugcDisclosed,
   ROB_REFERRALS_UGC_DISCLOSURE,
   ROB_REFERRALS_UGC_DISCLOSURE_SHORT,
+  ROB_REFERRALS_PROGRAM_DISCLOSURE,
   referralDisclosed,
   ROB_REFERRALS_OWNER,
   ROB_REFERRALS_WRITER_RULES,
@@ -1296,6 +1753,9 @@ export {
   formatRobReferralsSection,
   POOL_TYPES,
   COMPANY_PROGRAMS,
+  EXPERT_PROGRAMS,
+  CREATOR_PROGRAMS,
+  CREATOR_COUNTRIES,
   PAYOUT_TIERS,
   PROSPECT_STATUSES,
   COMPANY_STATUSES,
@@ -1316,6 +1776,25 @@ export {
   poolCsvFiles,
   POOL_WORKSPACE,
   payoutLeaks,
+  ROB_PROGRAM_IDS,
+  ROB_SOURCING_RULES,
+  ROB_PROGRAMS,
+  robProgram,
+  isRobProgramId,
+  programForProspect,
+  filterProspectsByProgram,
+  ROB_GO_ORIGIN,
+  programGoUrl,
+  MAX_JOB_TITLE,
+  validateJobLink,
+  programLink,
+  programAssetUrl,
+  greetingFor,
+  renderProgramSequence,
+  programCopyProblems,
+  programSequenceProblems,
+  robProgramStats,
+  assignableProgramValues,
   EMAIL_STATUSES,
   mapDecisionMaker,
   isPublicSourceUrl,

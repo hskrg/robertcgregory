@@ -9,14 +9,16 @@ import {
   ROB_REFERRALS_WARMUP_DAYS,
   ROB_REFERRALS_WORKSPACE,
   ROB_UGC_KIT_MARKDOWN,
+  assignableProgramValues,
   coldEmailDecision,
   normalizeEmail,
   parseRobKit,
   referralCopyProblems,
   robReferralsWarmupDay,
   subjectIsAllowed,
+  validateJobLink,
   withReferralDisclosure
-} from "./chunk-MOPJTHDQ.js";
+} from "./chunk-5QKYBZDE.js";
 
 // src/pool-upsert.ts
 import { randomUUID } from "crypto";
@@ -400,8 +402,91 @@ async function readCompanyPostsMarkdown() {
   }
   return COMPANY_POSTS_MARKDOWN;
 }
+
+// src/rob-program-store.ts
+import { randomUUID as randomUUID2 } from "crypto";
+var WS = ROB_REFERRALS_WORKSPACE;
+var str = (v) => v == null ? "" : String(v);
+var missingTable = (err) => err.code === "42P01";
+var JOB_LINKS_MIGRATION_NOTE = "Per-job links are not set up in the database yet (PLAT-538 migration db/rcg_referral_programs.sql).";
+function mapJobLink(r) {
+  return {
+    id: str(r.id),
+    program: str(r.program),
+    jobTitle: str(r.job_title),
+    url: str(r.url),
+    note: str(r.note),
+    active: Boolean(r.active),
+    createdBy: str(r.created_by),
+    createdAt: r.created_at ? new Date(str(r.created_at)).toISOString() : ""
+  };
+}
+async function listJobLinks(q) {
+  try {
+    const r = await q(`select * from staff_referral_job_links where workspace_id = $1 order by program, active desc, created_at desc limit 500`, [WS]);
+    return { ready: true, links: r.rows.map(mapJobLink) };
+  } catch (err) {
+    if (missingTable(err)) return { ready: false, links: [] };
+    throw err;
+  }
+}
+async function saveJobLink(q, actor, input, id = `rjl_${randomUUID2()}`) {
+  const v = validateJobLink(input);
+  if (!v.ok) return v;
+  try {
+    const r = await q(
+      `insert into staff_referral_job_links (id, workspace_id, program, job_title, url, note, active, created_by)
+       values ($1, $2, $3, $4, $5, $6, true, $7)
+       on conflict (workspace_id, program, url) do update set
+         job_title = excluded.job_title, note = excluded.note, active = true, updated_at = now()
+       returning *`,
+      [id, WS, v.value.program, v.value.jobTitle, v.value.url, v.value.note, actor]
+    );
+    return { ok: true, link: mapJobLink(r.rows[0]) };
+  } catch (err) {
+    if (missingTable(err)) return { ok: false, error: JOB_LINKS_MIGRATION_NOTE };
+    throw err;
+  }
+}
+async function setJobLinkActive(q, id, active) {
+  try {
+    const r = await q(
+      `update staff_referral_job_links set active = $3, updated_at = now() where workspace_id = $1 and id = $2 returning id`,
+      [WS, String(id || ""), active]
+    );
+    return r.rows[0] ? { ok: true } : { ok: false, error: "That link was not found." };
+  } catch (err) {
+    if (missingTable(err)) return { ok: false, error: JOB_LINKS_MIGRATION_NOTE };
+    throw err;
+  }
+}
+async function listOutboundEvents(q) {
+  const r = await q(
+    `select lower(email) as email, kind from staff_referral_outbound where workspace_id = $1 and email is not null and email <> ''`,
+    [WS]
+  );
+  return r.rows.map((x) => ({ email: str(x.email), kind: str(x.kind) }));
+}
+var MAX_ASSIGN_ROWS = 200;
+async function assignProspectsProgram(q, ids, poolType, program) {
+  const value = String(program || "").trim().toLowerCase();
+  if (!assignableProgramValues(poolType).includes(value)) {
+    return { ok: false, error: `A ${poolType} row can move to: ${assignableProgramValues(poolType).join(", ")}.` };
+  }
+  const list = Array.isArray(ids) ? [...new Set(ids.map(String))].slice(0, MAX_ASSIGN_ROWS) : [];
+  if (!list.length) return { ok: false, error: "Select at least one row." };
+  const r = await q(
+    `update staff_referral_prospects set program = $4, updated_at = now()
+      where workspace_id = $1 and id = any($2::text[]) and pool_type = $3 and program <> $4
+      returning id`,
+    [WS, list, poolType, value]
+  );
+  return { ok: true, moved: r.rows.map((x) => str(x.id)) };
+}
 export {
   EXPERT_PROGRAM,
+  JOB_LINKS_MIGRATION_NOTE,
+  MAX_ASSIGN_ROWS,
   POOL_UPSERT_SQL,
   ROB_OUTBOUND_DEFAULT_DAILY_CAP,
   ROB_OUTBOUND_DEFAULT_ORIGIN,
@@ -412,8 +497,11 @@ export {
   ROB_OUTBOUND_SMTP,
   ROB_OUTBOUND_UNSUBSCRIBE_PATH,
   ROB_OUTBOUND_WINDOW,
+  assignProspectsProgram,
   buildRobOutboundEmail,
   expertToPoolInput,
+  listJobLinks,
+  listOutboundEvents,
   loadRobKit,
   mxChecker,
   poolUpsertParams,
@@ -425,5 +513,7 @@ export {
   robOutboundReadiness,
   robUnsubscribeSecrets,
   robUnsubscribeUrl,
-  runRobOutboundTick
+  runRobOutboundTick,
+  saveJobLink,
+  setJobLinkActive
 };

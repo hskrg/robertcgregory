@@ -52,6 +52,11 @@ export function RcgPoolAddContacts({ onSaved }: { onSaved: () => void }) {
         Never guess or build an address: if one was guessed, set guessed to yes and it stays blocked. A public source plus an MX
         pass is saved as verified; no source is saved as deduced. Nothing is sent from here.
       </p>
+      <p className="text-xs text-[#5A6070]">
+        pool_type and program: company (defunct_data, enterprise_data, video_data); expert (expert for micro1, mercor, alignerr,
+        turing, outlier); creator (sideshift, launchpoint; country US, CA or AU). Creator pages are opened one URL at a time by
+        hand; CA and AU creators only with a published business or booking address in conspicuous_publication_source.
+      </p>
       <textarea
         className="h-32 w-full rounded-lg border p-2 font-mono text-xs"
         aria-label="Contacts CSV"
