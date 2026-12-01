@@ -1,51 +1,41 @@
-import Image from "next/image";
 import Link from "next/link";
 import { HOME_POSITIONING } from "@/lib/site/copy";
-import { HUB_PAGES, NAV_LINKS } from "@/lib/site/pages";
+import { HUB_PAGES } from "@/lib/site/pages";
 import { featuredPlatforms } from "@/lib/site/platforms";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
 import { PlatformList } from "../platform-list";
 import { PostLinks } from "../post-links";
 import { SiteFooter } from "../site-footer";
+import { SiteHeader } from "../site-header";
 
 type Props = { latest: Pick<RcgBlogPost, "id" | "slug" | "title" | "date" | "excerpt">[] };
 
-/** robertcgregory.com home: the existing bio, then the hub CTAs, featured platforms and latest posts. */
+/** robertcgregory.com home: the header lockup is the H1 (PLAT-647), then the bio, the hub CTAs, featured platforms and latest posts. */
 export function HomeView({ latest }: Props) {
   return (
     <div className="shell shell-wide">
-      <header className="site-header">
-        <Image className="crest" src="/mark-512.png" alt="RG crest" width={52} height={52} priority />
-        <p className="brand-name">Rob Gregory</p>
-        <nav className="site-nav" aria-label="Site">
-          {NAV_LINKS.map((l) => (
-            <Link key={l.href} href={l.href}>
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
+      <SiteHeader home />
 
       <main>
-        <h1 className="hero-title">Rob Gregory</h1>
-        <p className="role">Founder</p>
-        <p className="bio">
-          More than ten years at GoDaddy and Media Temple, including VP of
-          Customer Support. Now runs HSKRG and Business Rocket.
-        </p>
-        <p className="companies">HSKRG, Business Rocket</p>
-        <p className="lede">{HOME_POSITIONING}</p>
-        <div className="triage">
+        <div className="hero">
+          <p className="role">Founder, HSKRG and Business Rocket</p>
+          <p className="bio">
+            I spent more than ten years at GoDaddy and Media Temple, including as VP of Customer
+            Support.
+          </p>
+          <p className="lede">{HOME_POSITIONING}</p>
+        </div>
+        <nav className="triage" aria-label="Start here">
           <Link className="button" href={HUB_PAGES.aiJobs.path}>
             Explore AI data-training roles
           </Link>
           <Link className="button" href={HUB_PAGES.ugc.path}>
             Explore UGC creator work
           </Link>
-          <Link className="text-link" href={HUB_PAGES.stack.path}>
+          <Link className="button button-secondary" href={HUB_PAGES.stack.path}>
             See every platform I use
           </Link>
-        </div>
+        </nav>
 
         <section className="hub-section">
           <h2>Platforms I use</h2>

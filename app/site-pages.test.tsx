@@ -4,7 +4,8 @@ import '../test/react-global'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Metadata } from 'next'
-import { referralCopyRules, ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE } from '@hskrg/rcg'
+import { readFileSync } from 'node:fs'
+import { referralCopyRules, ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE_SHORT } from '@hskrg/rcg'
 import { AboutView } from '@/components/site/views/about-view'
 import { AiJobsView } from '@/components/site/views/ai-jobs-view'
 import { BlogIndexView } from '@/components/site/views/blog-index-view'
@@ -108,10 +109,10 @@ test('PLAT-553: every /go link is rel="sponsored nofollow" with its disclosure; 
   const ugc = html(createElement(UgcView, { posts: [] }))
   assert.match(ugc, /href="\/go\/sideshift"/)
   assert.match(ugc, /href="\/go\/launchpoint"/)
-  assert.ok(text(ugc).includes(ROB_REFERRALS_UGC_DISCLOSURE))
+  assert.ok(text(ugc).includes(ROB_REFERRALS_UGC_DISCLOSURE_SHORT))
   // UGC pages never carry the micro1/Mercor partner line next to a UGC link, and vice versa.
   assert.ok(!text(ugc).includes(ROB_REFERRALS_DISCLOSURE))
-  assert.ok(!text(ai).includes(ROB_REFERRALS_UGC_DISCLOSURE))
+  assert.ok(!text(ai).includes(ROB_REFERRALS_UGC_DISCLOSURE_SHORT))
 })
 
 test('PLAT-553: unconfirmed pay, payout, screening and badge stay hidden; drafts never render', () => {
@@ -120,7 +121,7 @@ test('PLAT-553: unconfirmed pay, payout, screening and badge stay hidden; drafts
     assert.ok(!text(stack).includes(hidden), hidden)
   }
   assert.match(text(stack), /Mercor/)
-  assert.match(text(stack), /Link coming soon\./)
+  assert.match(text(stack), /Referral link coming soon/)
 })
 
 test('PLAT-553: /stack filter tabs show only that category', () => {
@@ -157,4 +158,83 @@ test('PLAT-553: the sitemap lists home and every hub page, never /go, and leaves
     `${SITE_ORIGIN}/ugc`,
     `${SITE_ORIGIN}/about`,
   ])
+})
+
+// PLAT-647: homepage hierarchy, platform rows, checklists, disclosures.
+const PLATFORM_PAGES = PAGES.filter((p) => ['home', 'stack', 'stack ai', 'stack ugc', 'ai-jobs', 'ugc'].includes(p.name))
+const count = (s: string, re: RegExp) => (s.match(re) || []).length
+
+test('PLAT-647: the homepage says "Rob Gregory" once at the top: the header lockup is the H1, with no second heading under it', () => {
+  const home = html(createElement(HomeView, { latest: [] }))
+  assert.deepEqual(h1s(home), ['Rob Gregory'])
+  assert.match(home, /<header class="site-header">[\s\S]*<h1 class="brand-name">Rob Gregory<\/h1>[\s\S]*<\/header>/)
+  const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'))
+  assert.doesNotMatch(main, /<h[1-6][^>]*>\s*Rob Gregory\s*<\/h[1-6]>/)
+  assert.doesNotMatch(main, /class="companies"/, 'no orphan company line')
+  // All three hub actions are buttons; the third is the secondary style.
+  for (const label of ['Explore AI data-training roles', 'Explore UGC creator work']) {
+    assert.match(main, new RegExp(`class="button" href="[^"]+">${label}<`), label)
+  }
+  assert.match(main, /class="button button-secondary" href="\/stack">See every platform I use</)
+})
+
+test('PLAT-647: every platform row has its own "Best for:" label, one row per platform (no duplicate table copy)', () => {
+  for (const p of PLATFORM_PAGES) {
+    const markup = html(p.el)
+    const rows = count(markup, /<li class="platform-card">/g)
+    assert.ok(rows > 0, p.name)
+    assert.equal(count(markup, /<strong class="fit-label">Best for:<\/strong>/g), rows, p.name)
+    assert.doesNotMatch(markup, /<table/, `${p.name} has no squeezed table`)
+  }
+})
+
+test('PLAT-647: Mercor shows a clear "Referral link coming soon" badge, never the old dead-end text', () => {
+  for (const p of PLATFORM_PAGES) {
+    const markup = html(p.el)
+    if (!/Mercor/.test(text(markup))) continue
+    assert.match(markup, /<span class="status-badge">Referral link coming soon<\/span>/, p.name)
+    assert.doesNotMatch(text(markup), /Link coming soon\./, p.name)
+  }
+  assert.match(html(createElement(AiJobsView, { posts: [] })), /status-badge/)
+  assert.match(html(createElement(HomeView, { latest: [] })), /status-badge/)
+})
+
+test('PLAT-647: each checklist step opens with a bold takeaway, and a compare button follows the checklist', () => {
+  const ai = html(createElement(AiJobsView, { posts: [] }))
+  const leads = [...ai.matchAll(/<li><strong class="checklist-lead">([^<]+):<\/strong>/g)].map((m) => m[1])
+  assert.equal(leads.length, 7)
+  for (const want of ['Read the whole listing first', 'Set up your space', 'Never pay to apply']) assert.ok(leads.includes(want), want)
+  assert.match(ai, /<\/ol><p class="next-step"><a class="button button-secondary" href="\/stack\?category=ai-jobs">Compare the AI training platforms<\/a>/)
+  const ugc = html(createElement(UgcView, { posts: [] }))
+  assert.equal(count(ugc, /<li><strong class="checklist-lead">/g), 7)
+  assert.match(ugc, /<a class="button button-secondary" href="\/stack\?category=ugc">Compare the UGC creator apps<\/a>/)
+})
+
+test('PLAT-647: changed copy is first person singular (no we, our or us) with no em dashes', () => {
+  for (const p of PAGES) {
+    const t = text(html(p.el))
+    assert.doesNotMatch(t, /\b(we|our|ours|us)\b/i, p.name)
+    assert.doesNotMatch(t, /\u2014/, p.name)
+  }
+})
+
+test('PLAT-647: each referral row carries one short disclosure line; the footer keeps the summary and the Full disclosure link', () => {
+  for (const p of PAGES) {
+    const markup = html(p.el)
+    assert.match(markup, /<footer class="site-footer"><p class="footer-disclosure">Disclosure: some links on this site are referral links\.[^<]*I do not work for these platforms and cannot influence who they accept\. <a href="\/about#disclosure">Full disclosure<\/a>/, p.name)
+    const goLinks = count(markup, /href="\/go\//g)
+    assert.equal(count(markup, /<p class="cta-disclosure">/g) - count(markup, /status-badge/g), goLinks, `${p.name} one disclosure line per link`)
+    for (const m of markup.matchAll(/<p class="cta-disclosure">([^<]*)<\/p>/g)) assert.ok(m[1].length <= 100, `${p.name} row note stays short: ${m[1]}`)
+  }
+})
+
+test('PLAT-647: responsive CSS stacks platform rows on phones and lays them out as three columns only on wide screens', () => {
+  const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8')
+  const wide = [...css.matchAll(/@media \(min-width: 52rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n')
+  assert.match(wide, /\.platform-card \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(9rem, 12rem\) minmax\(0, 1fr\) minmax\(12rem, 15rem\)/)
+  // Outside the wide query the row is a single flex column (stacked card).
+  const base = css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, '')
+  assert.match(base, /\.platform-card \{[^}]*display: flex;[^}]*flex-direction: column;/)
+  assert.doesNotMatch(css, /\.platform-table/)
+  assert.match(css, /\.button:focus-visible \{[^}]*outline: 2px solid/)
 })

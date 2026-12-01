@@ -3,22 +3,26 @@ import { CATEGORY_LABEL, CONFIRMED_LABEL, confirmedColumns, type Platform } from
 import { PlatformCta } from "./platform-cta";
 
 /**
- * Platform cards (stacked on phones) plus a comparison table on wide screens. Pay, payout,
- * screening and badge columns render only once a row has a confirmed value with a source.
+ * The platforms on /, /stack, /ai-jobs and /ugc (PLAT-647). One semantic list: each row stacks as a
+ * card on phones and lays out as name | details | action on wide screens, so no column is ever
+ * squeezed. "Best for" sits on its own labelled line. Pay, payout, screening and badge lines render
+ * only once a row has a confirmed value with a source.
  */
 export function PlatformList({ platforms, showCategory = false }: { platforms: Platform[]; showCategory?: boolean }) {
   if (!platforms.length) return <p className="bio">No platforms listed here yet.</p>;
   const columns = confirmedColumns(platforms);
   return (
-    <>
-      <ul className="platform-cards">
-        {platforms.map((p) => (
-          <li key={p.id} className="platform-card">
-            <h3>{p.name}</h3>
+    <ul className="platform-cards">
+      {platforms.map((p) => (
+        <li key={p.id} className="platform-card">
+          <div className="platform-head">
+            <h3 id={`platform-${p.id}`}>{p.name}</h3>
             {showCategory ? <p className="platform-category">{CATEGORY_LABEL[p.category]}</p> : null}
+          </div>
+          <div className="platform-body">
             <p>{p.summary}</p>
             <p className="platform-fit">
-              <strong>Best for:</strong> {p.bestFor}
+              <strong className="fit-label">Best for:</strong> {p.bestFor}
             </p>
             {columns.map((k) =>
               p.confirmed[k] ? (
@@ -31,45 +35,12 @@ export function PlatformList({ platforms, showCategory = false }: { platforms: P
               ) : null,
             )}
             {p.reviewSlug ? <Link href={`/blog/${p.reviewSlug}`}>Read the review</Link> : null}
+          </div>
+          <div className="platform-action">
             <PlatformCta platform={p} />
-          </li>
-        ))}
-      </ul>
-      <div className="platform-table-wrap">
-        <table className="platform-table">
-          <thead>
-            <tr>
-              <th scope="col">Platform</th>
-              {showCategory ? <th scope="col">Category</th> : null}
-              <th scope="col">What it is</th>
-              {columns.map((k) => (
-                <th key={k} scope="col">
-                  {CONFIRMED_LABEL[k]}
-                </th>
-              ))}
-              <th scope="col">Link</th>
-            </tr>
-          </thead>
-          <tbody>
-            {platforms.map((p) => (
-              <tr key={p.id}>
-                <th scope="row">{p.name}</th>
-                {showCategory ? <td>{CATEGORY_LABEL[p.category]}</td> : null}
-                <td>
-                  {p.summary}
-                  <span className="platform-fit table-fit">Best for: {p.bestFor}</span>
-                </td>
-                {columns.map((k) => (
-                  <td key={k}>{p.confirmed[k]?.value || ""}</td>
-                ))}
-                <td>
-                  <PlatformCta platform={p} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
