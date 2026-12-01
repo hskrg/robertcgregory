@@ -635,3 +635,52 @@ main {
 .next-step {
   margin: 0.5rem 0 0;
 }
+
+/* PLAT-647 part 2: /stack filters, /about anchors, rhythm and contact. */
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.tabs a[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.tabs a:not([aria-current="page"]):hover {
+  background: rgba(26, 39, 68, 0.08);
+  color: var(--navy);
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.filter-status {
+  margin: -0.75rem 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.hub-section[id] {
+  scroll-margin-top: 1.5rem;
+}
+
+.about-main {
+  gap: 2.25rem;
+}
+
+.about-main .hub-section + .hub-section {
+  padding-top: 2rem;
+  border-top: 1px solid rgba(184, 149, 106, 0.45);
+}
+
+.disclosure-groups {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 40rem;
+}
