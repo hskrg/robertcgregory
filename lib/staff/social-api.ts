@@ -5,14 +5,14 @@
  * Nothing here publishes: the hskrg.com cron sends approved posts when they are due.
  */
 import { NextResponse, type NextRequest } from 'next/server'
-import { ROB_REFERRAL_CHANNELS, ROB_REFERRAL_CONNECT, robBufferConnectPrompt, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
+import { ROB_REFERRAL_CHANNELS, robBufferConnectPrompt, robBufferHandle, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
 import type { R2Config } from '@hskrg/social/ai'
 import type { SocialAccountsData } from '@hskrg/social-staff'
 import { staffApiGate } from './access'
 import { connectingSoonMessage } from './connecting'
 import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } from './data/media-store'
 import type { Query } from './data/query'
-import { rcgBufferLinked, rcgBufferMap } from './data/buffer'
+import { rcgBufferLinked, rcgBufferMap, rcgBufferNames, type RcgBufferMap } from './data/buffer'
 import { accountRows, getRobPost, loadSocial, rcgHasTitleColumn } from './data/social'
 import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPreflight, writeDraft, type WriteInput } from './data/social-actions'
 
@@ -47,19 +47,23 @@ export async function accountsData(q: Query, env: Env = process.env): Promise<So
   const rows = await accountRows(q)
   const find = (channel: string) => rows.find((r) => r.provider === channel)
   // PLAT-559 (Rob 12/1): TikTok, Facebook and Instagram all send through my RCG Buffer login.
-  const linked = await rcgBufferMap(q, env).then(rcgBufferLinked, () => new Set<string>())
+  const map: RcgBufferMap | null = await rcgBufferMap(q, env).catch(() => null)
+  const linked = map ? rcgBufferLinked(map) : new Set<string>()
+  // PLAT-663 (Rob 12/1): the channel names come from the Buffer API (stored by Refresh RCG Buffer
+  // map on hskrg.com), never a hard-coded handle. No name yet: "not mapped yet (Refresh RCG Buffer map)".
+  const names = map ? rcgBufferNames(map) : {}
   return {
     accounts: ROB_REFERRAL_CHANNELS.map((c) => {
       const a = find(c.key)
       if (c.key === 'tiktok' || c.key === 'facebook' || c.key === 'instagram') {
-        const handle = ROB_REFERRAL_CONNECT[c.key]?.handle || c.label
+        const handle = robBufferHandle(names[c.key])
         return linked.has(c.key) || c.key === 'tiktok'
           ? {
               channel: c.key,
               label: `${c.label} (sending through the RCG Buffer login)`,
               available: true,
               canConnect: false,
-              ...(c.key !== 'tiktok' ? { account: { label: handle, status: 'connected' as const } } : {}),
+              ...(c.key !== 'tiktok' || linked.has(c.key) ? { account: { label: handle, status: 'connected' as const } } : {}),
             }
           : {
               channel: c.key,
