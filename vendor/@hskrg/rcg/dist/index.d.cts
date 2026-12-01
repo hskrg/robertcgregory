@@ -988,6 +988,58 @@ declare function robFill(opts: {
         reason: string;
     }[];
 };
+/** Tries per slot for Fill media before the slot is flagged (PLAT-616 / PLAT-631). */
+declare const ROB_FILL_MEDIA_TRIES = 3;
+/** Media a maker attached to one Fill draft. `voiceId` is the narration voice of a video. */
+type RobFillMedia = {
+    mediaUrls: string[];
+    coverUrl?: string;
+    voiceId?: string;
+};
+/**
+ * Makes the media for one Fill draft (image, or video narrated in Rob's voice). `attempt` is 1 to
+ * ROB_FILL_MEDIA_TRIES and `lastProblem` is what the previous try got wrong, so each try can differ.
+ */
+type RobFillMediaMaker = (draft: RobFillDraft, attempt: number, lastProblem: string) => Promise<RobFillMedia>;
+/** What a Fill draft is still missing, or null when its media is complete. */
+declare function robFillMediaProblem(draft: Pick<RobFillDraft, 'network' | 'format'>, media: RobFillMedia | null): string | null;
+/**
+ * PLAT-631: Fill never leaves a draft without its media. Each draft gets up to
+ * ROB_FILL_MEDIA_TRIES tries from the media maker; a draft that is still missing its image, video
+ * or Rob's voice after them is not written but flagged with the remaining failure and what each
+ * try got. With no maker (RCG cannot make media yet) every slot is flagged at once, by name.
+ */
+declare function completeRobFillMedia(drafts: readonly RobFillDraft[], maker: RobFillMediaMaker | null, opts?: {
+    tries?: number;
+}): Promise<{
+    ready: (RobFillDraft & {
+        media: RobFillMedia;
+    })[];
+    flagged: {
+        slot: RobFillSlot;
+        reason: string;
+    }[];
+}>;
+/**
+ * Slot panel rows for the RCG Queue (PLAT-631), in the shared desk's shape: per channel and lane,
+ * the cadence cells in the Fill window, how many are filled (a post that day, or the week's cap is
+ * used), and how many Fill would still plan.
+ */
+declare function robFillWindowRows(opts: {
+    networks: readonly string[];
+    posts: readonly RobFillExistingPost[];
+    weeks?: number;
+    now?: Date;
+}): {
+    windowWeeks: number;
+    rows: {
+        channel: string;
+        kind: 'feed' | 'short' | 'video';
+        required: number;
+        filled: number;
+        open: number;
+    }[];
+};
 
 /**
  * Rob Referrals native publish after approve (LinkedIn personal profile, YouTube).
@@ -1049,4 +1101,4 @@ declare function robNativePost(row: RobSocialPostRow): SocialPost;
 /** Runs only for an approved (scheduled, approvedBy set) LinkedIn or YouTube row with clean copy. */
 declare function publishApprovedRobPost(row: RobSocialPostRow, deps: RobNativeDeps): Promise<RobNativePublishResult>;
 
-export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, type ClusterQuery, type ColdEmailInput, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_QUERIES, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_QUERIES, ORCID_QUERIES, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, ROB_BUFFER_OWNER, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_META_ACCOUNT, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_APPROVER, ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRALS_LABEL, ROB_REFERRALS_MAILBOX, ROB_REFERRALS_OWNER, ROB_REFERRALS_UGC_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE_SHORT, ROB_REFERRALS_VOICE_ID, ROB_REFERRALS_VOICE_NAME, ROB_REFERRALS_WARMUP_DAILY_CAP, ROB_REFERRALS_WARMUP_DAYS, ROB_REFERRALS_WORKSPACE, ROB_REFERRALS_WRITER_RULES, ROB_REFERRAL_ACCOUNT_ORDER, ROB_REFERRAL_ASSETS, ROB_REFERRAL_CHANNELS, ROB_REFERRAL_CONNECT, ROB_REFERRAL_FORMATS, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, type RobReferralAccountRow, type RobReferralAssetId, type RobReferralChannel, type RobReferralFormat, type RobReferralYouTubeChoice, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_KEY_ENVS, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, coldEmailDecision, companyPostProblems, companyPostSchedule, countsAsPublished, courtListenerRecap, describeRobMedia, edgarCounsel, edgarDeregistrations, errorCode, etParts, etToIso, etWeekRange, formatRobReferralsSection, inspectRobMedia, isRobNativeNetwork, isRobReferralChannel, isRobUgcAsset, isTitleCase, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, parseCompanyPosts, parseRobMediaName, partnerDisclosed, pickedPhoto, planRobFillSlots, publicDirectories, publishApprovedRobPost, readImageCredit, referralCopyProblems, referralCopyRules, referralDisclosed, referralDraftCaption, referralLink, referralVideoQuietHours, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillObjectId, robFormatProblem, robFormatsFor, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralAccountRows, robReferralSendsAuthorized, robReferralsCancelInput, robReferralsDeskInput, robReferralsWarmupDay, robRepublishWhy, robSendCapReason, robStateSecret, robYouTubeScopes, runCompanyImporters, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, subjectIsAllowed, toDiscoveryRows, toPoolInput, ugcDisclosed, unsplashUtm, verifyProgramFor, weeklyCapBlock, withPhotoCredit, withReferralDisclosure };
+export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, type ClusterQuery, type ColdEmailInput, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_QUERIES, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_QUERIES, ORCID_QUERIES, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, ROB_BUFFER_OWNER, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_FILL_MEDIA_TRIES, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_META_ACCOUNT, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_APPROVER, ROB_REFERRALS_DISCLOSURE, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRALS_LABEL, ROB_REFERRALS_MAILBOX, ROB_REFERRALS_OWNER, ROB_REFERRALS_UGC_DISCLOSURE, ROB_REFERRALS_UGC_DISCLOSURE_SHORT, ROB_REFERRALS_VOICE_ID, ROB_REFERRALS_VOICE_NAME, ROB_REFERRALS_WARMUP_DAILY_CAP, ROB_REFERRALS_WARMUP_DAYS, ROB_REFERRALS_WORKSPACE, ROB_REFERRALS_WRITER_RULES, ROB_REFERRAL_ACCOUNT_ORDER, ROB_REFERRAL_ASSETS, ROB_REFERRAL_CHANNELS, ROB_REFERRAL_CONNECT, ROB_REFERRAL_FORMATS, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMedia, type RobFillMediaMaker, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, type RobReferralAccountRow, type RobReferralAssetId, type RobReferralChannel, type RobReferralFormat, type RobReferralYouTubeChoice, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_KEY_ENVS, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, coldEmailDecision, companyPostProblems, companyPostSchedule, completeRobFillMedia, countsAsPublished, courtListenerRecap, describeRobMedia, edgarCounsel, edgarDeregistrations, errorCode, etParts, etToIso, etWeekRange, formatRobReferralsSection, inspectRobMedia, isRobNativeNetwork, isRobReferralChannel, isRobUgcAsset, isTitleCase, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, parseCompanyPosts, parseRobMediaName, partnerDisclosed, pickedPhoto, planRobFillSlots, publicDirectories, publishApprovedRobPost, readImageCredit, referralCopyProblems, referralCopyRules, referralDisclosed, referralDraftCaption, referralLink, referralVideoQuietHours, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillMediaProblem, robFillObjectId, robFillWindowRows, robFormatProblem, robFormatsFor, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralAccountRows, robReferralSendsAuthorized, robReferralsCancelInput, robReferralsDeskInput, robReferralsWarmupDay, robRepublishWhy, robSendCapReason, robStateSecret, robYouTubeScopes, runCompanyImporters, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, subjectIsAllowed, toDiscoveryRows, toPoolInput, ugcDisclosed, unsplashUtm, verifyProgramFor, weeklyCapBlock, withPhotoCredit, withReferralDisclosure };

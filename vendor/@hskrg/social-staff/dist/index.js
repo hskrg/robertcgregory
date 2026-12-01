@@ -564,6 +564,11 @@ function showsByHandCard(post, channel) {
   if (post.byHandPending !== void 0) return Boolean(post.byHandPending);
   return post.status === "scheduled" && Boolean(channel == null ? void 0 : channel.byHand) && !post.postedByHand;
 }
+function sprintSummary(drafted, skipped, notes) {
+  const head = drafted ? `Sprint placed ${drafted} draft${drafted === 1 ? "" : "s"} in open slots${skipped ? `, skipped ${skipped}` : ""}. Check each draft and image on the Queue, then Approve.` : `Sprint placed no drafts${skipped ? ` (skipped ${skipped})` : ""}.`;
+  const problems = notes.flatMap((n) => n.split(new RegExp("(?<=\\.)\\s+(?=[A-Z])"))).map((n) => n.trim()).filter((n) => n && !/^Filled \d+ of \d+/.test(n) && !/^To each channel|^Approve on the Queue|^Mon\/Wed\/Fri|^Sprint cursor|slot\(s\) left\. Run Sprint again|^Run Sprint again/i.test(n));
+  return [head, ...[...new Set(problems)].slice(-3)].join("\n");
+}
 
 // src/channels.ts
 function channelAbbrev(channelId) {
@@ -1581,12 +1586,15 @@ function staffPostHasVideo(post) {
   if (String(post.videoUrl || "").trim()) return true;
   if (((_c = (_b = (_a = post.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) === "video") return true;
   const format = String(post.format || "").toLowerCase();
-  return format === "video" || format === "short" || format === "reel";
+  return format === "video" || format === "long" || format === "short" || format === "reel";
 }
 function staffVideoVoiceCheck(post) {
+  var _a, _b, _c;
   if (!staffPostHasVideo(post)) return null;
   const id = staffVideoVoiceId(post);
   if (id === ROB_VOICE_ID) return { pass: true, label: `Voice pass: ${ROB_VOICE_ID}` };
+  const hasFile = Boolean(String(post.videoUrl || "").trim()) || ((_c = (_b = (_a = post.ai) == null ? void 0 : _a.post) == null ? void 0 : _b.visual) == null ? void 0 : _c.type) === "video";
+  if (!id && !hasFile) return { pass: false, label: `Video missing. Add a video in Rob's voice (${ROB_VOICE_ID}) before Approve.` };
   if (!id) return { pass: false, label: `Voice fail: missing. Need ${ROB_VOICE_ID}.` };
   return { pass: false, label: `Voice fail: ${id}. Need ${ROB_VOICE_ID}.` };
 }
@@ -3759,8 +3767,7 @@ Times are set. Approve each on Drafts when ready.`;
         cursor = next;
         if (done) break;
       }
-      return notes.slice(-2).join("\n") || `Sprint drafted ${drafted} (skipped ${skipped}).
-Check each draft and image on the Queue, then Approve.`;
+      return sprintSummary(drafted, skipped, notes);
     });
   }
   function generateVideosOneByOne() {
@@ -6966,6 +6973,7 @@ export {
   snapToCadenceSlot,
   socialDeskTabs,
   sortForView,
+  sprintSummary,
   staffTitleCount,
   startOfLocalDay,
   suggestedCaption,
