@@ -200,7 +200,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-AXB5XTCV.js";
+} from "./chunk-EHTKDWVH.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -4304,7 +4304,9 @@ async function handoffApprovedBufferPost(args) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
   }
   if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
-  if (kind !== "tiktok" && kind !== "google_business") return { sent: false, reason: "This channel does not send through Buffer." };
+  if (kind !== "tiktok" && kind !== "google_business" && kind !== "facebook" && kind !== "instagram") {
+    return { sent: false, reason: "This channel does not send through Buffer." };
+  }
   const workspace = normalizeBufferWorkspace(post.workspaceId);
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };

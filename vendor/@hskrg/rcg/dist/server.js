@@ -18,7 +18,7 @@ import {
   subjectIsAllowed,
   validateJobLink,
   withReferralDisclosure
-} from "./chunk-5H3XLQHS.js";
+} from "./chunk-IGFECCA3.js";
 
 // src/pool-upsert.ts
 import { randomUUID } from "crypto";

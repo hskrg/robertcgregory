@@ -10247,7 +10247,6 @@ var BUFFER_POLL_INTERVAL_MS = 30 * 60 * 1e3;
 var BUFFER_POLL_STATUSES = ["scheduled", "sent", "error"];
 var BUFFER_MAX_SEND_ATTEMPTS = 4;
 var BUFFER_RETRY_BASE_MS = 15 * 60 * 1e3;
-var RCG_META_MAPPED_ONLY = "Mapped on the RCG Buffer login. Still publishes natively through Meta, not Buffer.";
 var BUFFER_ACCOUNTS = [
   {
     owner: "businessrocket",
@@ -10279,12 +10278,12 @@ var BUFFER_ACCOUNTS = [
     login: "RCG Buffer",
     // RCG Buffer org (Free, 3 channels): TikTok @robertcgregory, Facebook "Rob Gregory", Instagram
     // @robertcgregory10. No LinkedIn on Buffer: RCG LinkedIn stays on its direct LinkedIn path.
-    // Facebook and Instagram are mapped for status only and keep publishing natively (Meta) until
-    // Rob switches them (Decision needed on PLAT-612).
+    // PLAT-559 (Rob 12/1): RCG Facebook and Instagram publish through this login too, like TikTok.
+    // There is no direct Meta connection for RCG and no by-hand card while Buffer is connected.
     channels: [
       { workspaceId: "rob-referrals", channel: "tiktok", label: "RCG TikTok" },
-      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook", mappedOnly: RCG_META_MAPPED_ONLY },
-      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram", mappedOnly: RCG_META_MAPPED_ONLY }
+      { workspaceId: "rob-referrals", channel: "facebook", label: "RCG Facebook" },
+      { workspaceId: "rob-referrals", channel: "instagram", label: "RCG Instagram" }
     ]
   }
 ];
@@ -11237,6 +11236,11 @@ function bufferMediaProblem(post) {
     if (post.mediaKind !== "image") return "Google Business accepts one image. Video is not sent.";
     if (path.endsWith(".webp") || path.endsWith(".gif")) return "Google Business image must be JPG or PNG.";
   }
+  if (post.channel === "facebook" || post.channel === "instagram") {
+    const label = post.channel === "facebook" ? "Facebook" : "Instagram";
+    if (post.mediaKind === "image" && !/\.(jpe?g|png)$/.test(path)) return `${label} image URL must be JPG or PNG.`;
+    if (post.mediaKind === "video" && !/\.(mp4|mov)$/.test(path)) return `${label} video URL must be MP4 or MOV.`;
+  }
   if (post.channel === "tiktok") {
     if (post.mediaKind !== "video") return "TikTok needs one video.";
     if (!path.endsWith(".mp4") && !path.endsWith(".mov") && !path.endsWith(".webm")) {
@@ -11364,12 +11368,12 @@ function buildBufferCreateInput(post, channelId, nowIso = (/* @__PURE__ */ new D
   }
   return {
     ok: true,
-    input: __spreadValues({
+    input: __spreadValues(__spreadValues(__spreadValues({
       text: text2,
       channelId,
       dueAt,
       asset
-    }, post.channel === "google_business" ? { metadata: { google: { type: "whats_new" } } } : {})
+    }, post.channel === "google_business" ? { metadata: { google: { type: "whats_new" } } } : {}), post.channel === "instagram" ? { metadata: { instagram: { type: post.mediaKind === "video" ? "reel" : "post", shouldShareToFeed: true } } } : {}), post.channel === "facebook" ? { metadata: { facebook: { type: post.mediaKind === "video" ? "reel" : "post", annotations: [] } } } : {})
   };
 }
 function bufferPilotPreview(posts, nowIso) {
@@ -11660,7 +11664,9 @@ async function handoffApprovedBufferPost(args) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
   }
   if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
-  if (kind !== "tiktok" && kind !== "google_business") return { sent: false, reason: "This channel does not send through Buffer." };
+  if (kind !== "tiktok" && kind !== "google_business" && kind !== "facebook" && kind !== "instagram") {
+    return { sent: false, reason: "This channel does not send through Buffer." };
+  }
   const workspace = normalizeBufferWorkspace(post.workspaceId);
   if (workspace === "pavilion" && kind === "google_business") {
     return { sent: false, reason: "Pavilion Google Business is off (awaiting Google verification)." };

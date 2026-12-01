@@ -1,70 +1,70 @@
 {
   "brand": "RCG",
-  "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+  "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
   "packages": {
     "@hskrg/contracts": {
       "version": "1.3.4",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "5821807f9b31e44fe68ece9391787b3a1ee1c4d3d54825ff07bfbc28e1806c43"
     },
     "@hskrg/sign-in": {
       "version": "1.0.0",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "4f9f3f24fb8055938e472165e14204fa080275e459f2b8ee026f125d127eab3a"
     },
     "@hskrg/staff-app": {
       "version": "1.2.0",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "80e7d793d19399fcf15613181c1ea80ec5e77ab1582e79dc1d893a91b32cbb4f"
     },
     "@hskrg/rcg": {
-      "version": "0.3.2",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
-      "hash": "1bf33cce18b3f711a26331fcc8b33c2496497c28e57dd93ba364e4a88f142e78"
+      "version": "0.3.3",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
+      "hash": "caaeb30d6c744adb9862b9210478ffd932f3c6d815d215b403deca1a9b776d70"
     },
     "@hskrg/social": {
-      "version": "1.5.32",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
-      "hash": "d3486ac7c6cac1da455d99820db1a668f1a27a974ae05c08bcbd3fefd533db73"
+      "version": "1.5.33",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
+      "hash": "a2479b3b680f05974fde254d799fb473e316f2b2858f8702be141c6c4b8dd07a"
     },
     "@hskrg/blog-staff": {
       "version": "1.2.3",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "a3e73d71f706f97f3a79f11c7a28eabfb6033e813a7d2baa1304dde44ce58417"
     },
     "@hskrg/outbound": {
       "version": "1.4.1",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "b3bcb9601fa23d050726bdad5e72208edc1bdc714fe0c4038e8442a9a7acac18"
     },
     "@hskrg/social-staff": {
       "version": "1.8.13",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "f845535a96265b7910f80fcbbc325fcb89bf54f8a92723444e35499f7d079ce0"
     },
     "@hskrg/outbound-staff": {
       "version": "1.0.5",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "b6699650bc877e248737a096d68d17a07c3ef9cacac354ede92c9d4e25974d43"
     },
     "@hskrg/brand-kit": {
       "version": "1.4.0",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "b7a8c1ab28f4ff2ab7e484f18c2c71edb07101db7dc932c532babbf3b918a8b8"
     },
     "@hskrg/analytics-ui": {
       "version": "1.1.0",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "65a5065e681f0c134988b8bbb9670000e319886d12a810e3b49fa3d8439e0135"
     },
     "@hskrg/analytics-workspace": {
       "version": "0.8.0",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "4009f3baefa0054ec968a1b8a08c1c21226540fdec894dc90cc0e21bcdbe07b8"
     },
     "@hskrg/help-staff": {
       "version": "1.0.1",
-      "sourceCommit": "bc05bab976cbc7f2d8ecae8b2221cddc0fdd53ef",
+      "sourceCommit": "6884645df91a44664f6b265da6a0fc2b8d681982",
       "hash": "04bcd98cb9a04097839190a9f661d3c3e85ad41a2bdd0b0e226d79602c0ecf2b"
     }
   }

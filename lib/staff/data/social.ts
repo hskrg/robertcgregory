@@ -5,7 +5,8 @@
  * Publishing stays with the platform cron; nothing here sends a post anywhere.
  */
 import { randomUUID } from 'node:crypto'
-import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobNativeNetwork, robFillWindowRows, robFormatsFor, robYoutubeTitle, type RobSocialPostRow } from '@hskrg/rcg'
+import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobCheckedNetwork, robFillWindowRows, robFormatsFor, robYoutubeTitle, type RobSocialPostRow } from '@hskrg/rcg'
+import { rcgBufferLinkedNetworks } from './buffer'
 import { storedLiveLink } from '@hskrg/social'
 import { rcgPreflight } from './preflight'
 import type { StaffCadenceSnapshot, StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
@@ -91,17 +92,20 @@ export async function getRobPost(q: Query, id: string): Promise<RobSocialPostRow
   return r.rows[0] ? mapRow(r.rows[0]) : null
 }
 
-export async function connectedNetworks(q: Query): Promise<Set<string>> {
+/**
+ * Channels Fill and the desk treat as connected: LinkedIn and YouTube by their direct connection;
+ * PLAT-559 (Rob 12/1) Facebook and Instagram only when linked on RCG's Buffer login (a leftover
+ * Meta connection no longer counts: there is no direct Meta path for RCG).
+ */
+export async function connectedNetworks(q: Query, opts: { buffer?: Set<string> } = {}): Promise<Set<string>> {
   const r = await q(`select provider, account_key from rcg.social_accounts`)
   const out = new Set<string>()
   for (const a of r.rows) {
     const p = str(a.provider)
-    if (p === 'meta') {
-      // One Meta Page connection serves Facebook and Instagram (when it has an IG account).
-      out.add('facebook')
-      out.add('instagram')
-    } else out.add(p)
+    if (p === 'linkedin' || p === 'youtube') out.add(p)
   }
+  const buffer = opts.buffer ?? (await rcgBufferLinkedNetworks(q))
+  for (const n of ['facebook', 'instagram']) if (buffer.has(n)) out.add(n)
   return out
 }
 
@@ -276,12 +280,12 @@ export async function loadSocial(
         .filter((p) => p.status !== 'cancelled')
         .map(async (p) => {
           const staff = toStaffPost(p)
-          if (p.status !== 'held' || !isRobNativeNetwork(p.network)) return staff
+          if (p.status !== 'held' || !isRobCheckedNetwork(p.network)) return staff
           const record = await rcgPreflight(p, posts).catch(() => null)
           return record ? { ...staff, ai: { ...(staff.ai || {}), preflight: record } } : staff
         }),
     ),
     notice:
-      'LinkedIn, YouTube, Facebook and Instagram are written and approved here; the hskrg.com publisher sends them when due. TikTok goes through Buffer, so approve TikTok on the hskrg.com Referrals desk until that handoff moves here.',
+      'LinkedIn, YouTube, Facebook and Instagram are written and approved here. LinkedIn and YouTube publish directly when due; Facebook and Instagram go to my RCG Buffer login within 5 minutes of Approve, and View live shows once Buffer sends them. TikTok also goes through Buffer, so approve TikTok on the hskrg.com Referrals desk until that handoff moves here.',
   }
 }

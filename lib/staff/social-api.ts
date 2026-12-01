@@ -5,14 +5,14 @@
  * Nothing here publishes: the hskrg.com cron sends approved posts when they are due.
  */
 import { NextResponse, type NextRequest } from 'next/server'
-import { ROB_REFERRAL_CHANNELS, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
+import { ROB_REFERRAL_CHANNELS, ROB_REFERRAL_CONNECT, robBufferConnectPrompt, describeRobMedia, etParts, robConformTarget, robCoverProblem, robMediaProblem, robYoutubeTitle } from '@hskrg/rcg'
 import type { R2Config } from '@hskrg/social/ai'
 import type { SocialAccountsData } from '@hskrg/social-staff'
 import { staffApiGate } from './access'
 import { connectingSoonMessage } from './connecting'
 import { completeRobMedia, putRobMediaPart, robMediaExists, robMediaPublicUrl } from './data/media-store'
 import type { Query } from './data/query'
-import { rcgBufferMap } from './data/buffer'
+import { rcgBufferLinked, rcgBufferMap } from './data/buffer'
 import { accountRows, getRobPost, loadSocial, rcgHasTitleColumn } from './data/social'
 import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPreflight, writeDraft, type WriteInput } from './data/social-actions'
 
@@ -35,20 +35,39 @@ const errorOut = (err: unknown) => {
   return NextResponse.json({ error: `Could not update the social desk${code ? ` (${code})` : ''}.` }, { status: 500, headers: NO_STORE })
 }
 
+/** PLAT-559: Facebook and Instagram connect in Buffer (RCG login), never through a direct Meta sign-in. */
+export const RCG_BUFFER_CONNECT_URL = 'https://publish.buffer.com'
+
 export function connectUrlFor(channel: string): string {
-  if (channel === 'facebook' || channel === 'instagram') return `${RCG_CONNECT_ORIGIN}/api/staff/social-schedule/meta/connect?account=rob-referrals`
+  if (channel === 'facebook' || channel === 'instagram' || channel === 'tiktok') return RCG_BUFFER_CONNECT_URL
   return `${RCG_CONNECT_ORIGIN}/api/staff/social/oauth/${channel}/start?returnPath=${encodeURIComponent('/staff?view=referrals')}`
 }
 
-export async function accountsData(q: Query): Promise<SocialAccountsData> {
+export async function accountsData(q: Query, env: Env = process.env): Promise<SocialAccountsData> {
   const rows = await accountRows(q)
-  const find = (channel: string) =>
-    rows.find((r) => r.provider === channel || (r.provider === 'meta' && (channel === 'facebook' || channel === 'instagram')))
+  const find = (channel: string) => rows.find((r) => r.provider === channel)
+  // PLAT-559 (Rob 12/1): TikTok, Facebook and Instagram all send through my RCG Buffer login.
+  const linked = await rcgBufferMap(q, env).then(rcgBufferLinked, () => new Set<string>())
   return {
     accounts: ROB_REFERRAL_CHANNELS.map((c) => {
       const a = find(c.key)
-      if (c.key === 'tiktok') {
-        return { channel: c.key, label: `${c.label} (sending through the RCG Buffer login)`, available: true, canConnect: false }
+      if (c.key === 'tiktok' || c.key === 'facebook' || c.key === 'instagram') {
+        const handle = ROB_REFERRAL_CONNECT[c.key]?.handle || c.label
+        return linked.has(c.key) || c.key === 'tiktok'
+          ? {
+              channel: c.key,
+              label: `${c.label} (sending through the RCG Buffer login)`,
+              available: true,
+              canConnect: false,
+              ...(c.key !== 'tiktok' ? { account: { label: handle, status: 'connected' as const } } : {}),
+            }
+          : {
+              channel: c.key,
+              label: `${c.label} (connect in Buffer)`,
+              available: true,
+              canConnect: false,
+              account: { label: handle, status: 'error' as const, lastError: robBufferConnectPrompt(c.key) },
+            }
       }
       return {
         channel: c.key,
@@ -59,7 +78,7 @@ export async function accountsData(q: Query): Promise<SocialAccountsData> {
       }
     }),
     pending: [],
-    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here. TikTok sends through RCG\'s own Buffer login (status below; the key is never shown). LinkedIn stays on its direct connection.',
+    help: 'Connect and Reconnect open the hskrg.com sign-in for now, then come back here (LinkedIn and YouTube). TikTok, Facebook and Instagram send through RCG\'s own Buffer login: connect them in Buffer, then Refresh RCG Buffer map on hskrg.com (status below; the key is never shown). Nothing is posted by hand.',
   }
 }
 
@@ -86,7 +105,7 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
   const g = guard(req, env, q)
   if ('response' in g) return g.response
   try {
-    if (req.nextUrl.searchParams.get('view') === 'accounts') return NextResponse.json(await accountsData(g.q), { headers: NO_STORE })
+    if (req.nextUrl.searchParams.get('view') === 'accounts') return NextResponse.json(await accountsData(g.q, env), { headers: NO_STORE })
     // PLAT-612: RCG Buffer login status (owner rcg). Never the key.
     if (req.nextUrl.searchParams.get('view') === 'buffer') return NextResponse.json(await rcgBufferMap(g.q, env), { headers: NO_STORE })
     const id = req.nextUrl.searchParams.get('post')

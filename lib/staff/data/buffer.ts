@@ -17,6 +17,24 @@ const VIEW_MISSING = new Set(['42P01', '42501'])
 export const RCG_BUFFER_VIEW_MISSING =
   'RCG Staff cannot read the RCG Buffer map yet (db/rcg_buffer_view.sql is not applied). Status below is from the environment only.'
 
+/**
+ * PLAT-559: the RCG channels linked on RCG's Buffer login (a key is stored and the channel is
+ * mapped). TikTok, Facebook and Instagram all send through it; an unlinked one shows "connect in
+ * Buffer" and is never posted by hand.
+ */
+export function rcgBufferLinked(map: RcgBufferMap): Set<string> {
+  const login = map.logins.find((l) => l.owner === RCG_BUFFER_OWNER)
+  const out = new Set<string>()
+  if (!login?.keyStored) return out
+  for (const c of login.channels) if (c.bufferChannelId) out.add(c.channel)
+  return out
+}
+
+/** rcgBufferLinked from the database; never throws (an unreadable map links nothing). */
+export async function rcgBufferLinkedNetworks(q: Query, env: Record<string, string | undefined> = process.env): Promise<Set<string>> {
+  return rcgBufferMap(q, env).then(rcgBufferLinked, () => new Set<string>())
+}
+
 export async function rcgBufferMap(q: Query, env: Record<string, string | undefined>): Promise<RcgBufferMap> {
   let stored: BufferConnectionPublic | null = null
   let viewMissing = false
