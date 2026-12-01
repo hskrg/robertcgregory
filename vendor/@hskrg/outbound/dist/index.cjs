@@ -30,6 +30,7 @@ __export(src_exports, {
   buildOutboundClickUrl: () => buildOutboundClickUrl,
   buildOutboundFillMessages: () => buildOutboundFillMessages,
   buildOutboundOpenUrl: () => buildOutboundOpenUrl,
+  checkOutboundAutoApprove: () => checkOutboundAutoApprove,
   complianceFooterLines: () => complianceFooterLines,
   consentAllowsSend: () => consentAllowsSend,
   createBrandMailDeps: () => createBrandMailDeps,
@@ -85,6 +86,7 @@ __export(src_exports, {
   queueOutboundWriterJobs: () => queueOutboundWriterJobs,
   rate: () => rate,
   readOutboundSentGeneration: () => readOutboundSentGeneration,
+  readWriterHistory: () => readWriterHistory,
   readWritingJob: () => readWritingJob,
   recipientDomainHasMx: () => recipientDomainHasMx,
   remainingOutboundUsage: () => remainingOutboundUsage,
@@ -103,6 +105,7 @@ __export(src_exports, {
   verifyOutboundTrackToken: () => verifyOutboundTrackToken,
   verifyOutboundUnsubscribeToken: () => verifyOutboundUnsubscribeToken,
   wrapOutboundTrackedHtml: () => wrapOutboundTrackedHtml,
+  writerAutoApprovedNote: () => writerAutoApprovedNote,
   writingJobsReady: () => writingJobsReady
 });
 module.exports = __toCommonJS(src_exports);
@@ -3903,6 +3906,48 @@ function applyOutboundWriterCopy(steps, id, draft, origin) {
   if (!at || !v || writingOrigin({ subject: v.subject, body: v.body }) !== origin) return null;
   return steps.map((s, si) => si !== at.step ? s : { ...s, variants: s.variants.map((x, vi) => vi === at.variant ? { ...x, subject: draft.subject, body: draft.body } : x) });
 }
+function writerAutoApprovedNote(retries) {
+  return `Auto-approved after preflight passed (writer retry ${Math.max(0, Math.floor(Number(retries) || 0))})`;
+}
+function parseJsonValue(v) {
+  if (typeof v !== "string") return v ?? null;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}
+async function readWriterHistory(db, id) {
+  const r = await db.query(`select id, desk, title, origin, draft, job, record from ${WRITING_JOBS_TABLE} where id = $1`, [id]);
+  const rec = parseJsonValue(r.rows[0]?.record);
+  return Array.isArray(rec?.history) ? rec.history : [];
+}
+async function appendWriterHistory(db, id, entry) {
+  const r = await db.query(`select id, desk, title, origin, draft, job, record from ${WRITING_JOBS_TABLE} where id = $1`, [id]);
+  const row = r.rows[0];
+  if (!row || parseJsonValue(row.job)) return;
+  const rec = parseJsonValue(row.record) || {};
+  const history = Array.isArray(rec.history) ? rec.history : [];
+  await db.query(`update ${WRITING_JOBS_TABLE} set draft = $2::jsonb, job = $3::jsonb, record = coalesce($4::jsonb, record), updated_at = now() where id = $1`, [
+    id,
+    JSON.stringify(parseJsonValue(row.draft)),
+    null,
+    JSON.stringify({ ...rec, history: [...history, entry] })
+  ]);
+}
+async function checkOutboundAutoApprove(opts) {
+  if (opts.approved) return { ok: false, why: "Copy is already approved." };
+  const steps = opts.steps || [];
+  if (!steps.length) return { ok: false, why: "No steps." };
+  for (const step3 of steps) {
+    const v = step3.variants?.[0];
+    if (!v?.subject?.trim() || !v?.body?.trim()) return { ok: false, why: "A step has no subject or body." };
+  }
+  const pf = await preflightOutboundCopy({ campaignId: opts.campaignId, campaignName: opts.campaignName, steps, brand: opts.brand, fetch: opts.fetch, announceFailures: false, now: opts.now });
+  if (!pf.ok) return { ok: false, why: `Still red: ${pf.problems.join(" ")}`.slice(0, 500) };
+  if (pf.changed) return { ok: false, why: "Copy still needs a repair; a person approves it." };
+  return { ok: true };
+}
 async function runOutboundWriterJobs(db, ids, opts) {
   const out = [];
   const started = Date.now();
@@ -3913,19 +3958,35 @@ async function runOutboundWriterJobs(db, ids, opts) {
     const left = budget - (Date.now() - started);
     if (left <= 0) break;
     const brand = opts.brand ? await opts.brand(at.workspaceId).catch(() => void 0) : void 0;
-    out.push(
-      ...await runWritingJobs(db, [id], {
-        registry: outboundPreflightRegistry(),
-        target: OUTBOUND_PREFLIGHT_TARGET,
-        rewrite: opts.rewrite,
-        brand,
-        fetch: opts.fetch,
-        notify: opts.notify ? () => opts.notify({ ...at, id }) : void 0,
-        writeBack: opts.writeBack,
-        budgetMs: left,
-        now: opts.now
-      })
-    );
+    let wrote = false;
+    const results = await runWritingJobs(db, [id], {
+      registry: outboundPreflightRegistry(),
+      target: OUTBOUND_PREFLIGHT_TARGET,
+      rewrite: opts.rewrite,
+      brand,
+      fetch: opts.fetch,
+      notify: opts.notify ? () => opts.notify({ ...at, id }) : void 0,
+      writeBack: async (wid, draft, origin) => {
+        wrote = await opts.writeBack(wid, draft, origin);
+        return wrote;
+      },
+      budgetMs: left,
+      now: opts.now
+    });
+    for (const [i, r] of results.entries()) {
+      if (r.status !== "passed" || !wrote || !opts.approve) continue;
+      try {
+        const note = writerAutoApprovedNote(r.retries);
+        if (!await opts.approve({ ...at, id, retries: r.retries, note })) continue;
+        await appendWriterHistory(db, id, { at: (opts.now?.() ?? /* @__PURE__ */ new Date()).toISOString(), event: "auto-approved", note, retries: r.retries }).catch(
+          (err) => console.error("[outbound-writer] history write failed", id, err instanceof Error ? err.message.slice(0, 200) : err)
+        );
+        results[i] = { ...r, autoApproved: true, note: `${note}.` };
+      } catch (err) {
+        console.error("[outbound-writer] auto-approve failed", id, err instanceof Error ? err.message.slice(0, 200) : err);
+      }
+    }
+    out.push(...results);
   }
   return out;
 }
@@ -3945,6 +4006,7 @@ async function sweepOutboundWriterJobs(db, opts) {
   buildOutboundClickUrl,
   buildOutboundFillMessages,
   buildOutboundOpenUrl,
+  checkOutboundAutoApprove,
   complianceFooterLines,
   consentAllowsSend,
   createBrandMailDeps,
@@ -4000,6 +4062,7 @@ async function sweepOutboundWriterJobs(db, opts) {
   queueOutboundWriterJobs,
   rate,
   readOutboundSentGeneration,
+  readWriterHistory,
   readWritingJob,
   recipientDomainHasMx,
   remainingOutboundUsage,
@@ -4018,5 +4081,6 @@ async function sweepOutboundWriterJobs(db, opts) {
   verifyOutboundTrackToken,
   verifyOutboundUnsubscribeToken,
   wrapOutboundTrackedHtml,
+  writerAutoApprovedNote,
   writingJobsReady
 });

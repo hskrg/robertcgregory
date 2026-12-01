@@ -1114,6 +1114,18 @@ declare function outboundFillRewrite(fill: (req: OutboundFillRetry) => Promise<{
 } | null>): NonNullable<WritingHooks['rewrite']>;
 /** Put a green variant back on the campaign steps when the stored copy is still the queued copy. */
 declare function applyOutboundWriterCopy<V extends OutboundCopyVariant, S extends OutboundCopyStep<V>>(steps: readonly S[], id: string, draft: Pick<WritingDraft, 'subject' | 'body'>, origin: string): S[] | null;
+/** What the desk's approve hook gets when a writer retry made a variant green and it was written back. */
+type OutboundWriterApproval = {
+    workspaceId: string;
+    campaignId: string;
+    step: number;
+    variant: number;
+    id: string;
+    /** Retries the job took (the N in "writer retry N"). */
+    retries: number;
+    /** The history line: "Auto-approved after preflight passed (writer retry N)". */
+    note: string;
+};
 type OutboundWriterRunOptions = {
     rewrite: NonNullable<WritingHooks['rewrite']>;
     /** The workspace's rules (brand kit banned terms...), per item. */
@@ -1125,15 +1137,57 @@ type OutboundWriterRunOptions = {
         id: string;
     }) => PreflightItemNotify | undefined;
     writeBack: (id: string, draft: WritingDraft, origin: string) => Promise<boolean>;
+    /**
+     * Rob's rule (12/1): an item that passes every preflight check proceeds on its own, with no
+     * human review. Called only after a writer job passed AND its copy was written back (nobody
+     * edited the variant since it was queued). The desk approves the campaign exactly as Approve
+     * copy would (checkOutboundAutoApprove, then copyApproved) and returns whether it approved.
+     * On true the item's history gets writerAutoApprovedNote(N).
+     */
+    approve?: (at: OutboundWriterApproval) => Promise<boolean>;
     budgetMs?: number;
     now?: () => Date;
 };
+/** Results of a writer run; `autoApproved` marks the item whose retry approved the campaign. */
+type OutboundWriterResult = PreflightJobResult & {
+    autoApproved?: boolean;
+};
+/** The history line for copy a writer retry made green and that then proceeded on its own. */
+declare function writerAutoApprovedNote(retries: number): string;
+/** One line in an item's history (kept on its staff_preflight_jobs record). */
+type WriterHistoryEntry = {
+    at: string;
+    event: 'auto-approved';
+    note: string;
+    retries: number;
+};
+/** The item's history lines (oldest first). */
+declare function readWriterHistory(db: WritingJobsDb, id: string): Promise<WriterHistoryEntry[]>;
+/**
+ * The approve hook's check: the whole campaign as stored is fully green now, exactly the gate
+ * Approve copy runs (every step has a subject and body; every variant passes preflight with no
+ * repair left to make). Code only: no writer, no card. Already approved copy is left alone.
+ */
+declare function checkOutboundAutoApprove<V extends OutboundCopyVariant, S extends OutboundCopyStep<V>>(opts: {
+    campaignId: string;
+    campaignName?: string;
+    steps: readonly S[] | null | undefined;
+    approved?: boolean;
+    brand?: WritingBrandRules;
+    fetch?: typeof fetch;
+    now?: () => Date;
+}): Promise<{
+    ok: true;
+} | {
+    ok: false;
+    why: string;
+}>;
 /** Run queued outbound writer jobs (after() on Approve copy, and the outbound tick sweep). Never throws. */
-declare function runOutboundWriterJobs(db: WritingJobsDb, ids: readonly string[], opts: OutboundWriterRunOptions): Promise<PreflightJobResult[]>;
+declare function runOutboundWriterJobs(db: WritingJobsDb, ids: readonly string[], opts: OutboundWriterRunOptions): Promise<OutboundWriterResult[]>;
 /** The sweep: every waiting outbound writer job. */
 declare function sweepOutboundWriterJobs(db: WritingJobsDb, opts: OutboundWriterRunOptions): Promise<{
     waiting: number;
-    results: PreflightJobResult[];
+    results: OutboundWriterResult[];
 }>;
 
-export { type BrandMailHandlerDeps, type BrandMailItem, type BrandMailResponse, type BrandMessageDeps, type BrandMessageMailbox, type BrandMessageSendPlan, type BrandMessageSendResult, type DomainMatchInput, type DomainMatchResult, type FocusSendRef, type FocusVelocityTables, type GenerateOutboundFillResult, type GmailSentPlan, type LinkClickStat, OUTBOUND_DEFAULT_MONTHLY_CAPS, OUTBOUND_PREFLIGHT_TARGET, OUTBOUND_WRITER_DESK, type OutboundCampaignMetrics, type OutboundConsentBasis, type OutboundCopyPreflightResult, type OutboundCopyStep, type OutboundCopyVariant, type OutboundFillProspect, type OutboundFillRetry, type OutboundGenerationInput, type OutboundKitSlice, type OutboundSendGate, type OutboundSendInput, type OutboundSentGeneration, type OutboundStepStats, type OutboundTrackPayload, type OutboundUsageMeter, type OutboundWriterRunOptions, type PavilionFocusTouchInput, type PavilionFocusTouchResult, type PreflightItemNotify, type PreflightRecord, SENT_BACKFILL_SINCE, type SentDeskTables, WRITING_JOBS_SQL, type WritingBrandRules, type WritingJobsDb, announcePreflight, applyOutboundWriterCopy, buildOutboundClickUrl, buildOutboundFillMessages, buildOutboundOpenUrl, complianceFooterLines, consentAllowsSend, createBrandMailDeps, emailDomain, emptyOutboundStepStats, enrichOutboundLinkClicks, fillCapAllows, fillUsageLine, finalizeOutboundStepStats, focusCallCountSql, focusEmailDomainMatch, focusSkipError, focusTouch1EmailCountSql, gateOutboundSend, generateOutboundFill, handleBrandMail, hostFromEmailOrUrl, httpUrlOrNull, isCanadianProspect, isFreeMailHost, isLikelyTrackBot, isOutboundProductionRuntime, isPtoPtaOwnAddress, isSchoolOrGovHost, matchesFocusSend, memoryWritingJobsDb, normalizeMessageId, outboundAvoidHits, outboundBrandRules, outboundConsentRefusal, outboundCopyItemId, outboundCopyRefusal, outboundFillRewrite, outboundGenerationColumnSql, outboundListUnsubscribeHeaders, outboundMonthKey, outboundPreflightRegistry, outboundSendRefusalText, outboundSentGeneration, outboundSentListSql, parseOutboundCopyItemId, parseOutboundFillJson, pavilionFocusSendGate, pavilionFocusTouchBlock, placesEnrichmentEnabled, placesUsageLine, planBrandMessageSend, planGmailSentSync, preflightOutboundCopy, queueOutboundWriterJobs, rate, readOutboundSentGeneration, readWritingJob, recipientDomainHasMx, remainingOutboundUsage, requireOutboundTrackSecret, requireOutboundUnsubscribeSecret, resolveOutboundClickRedirect, runOutboundWriterJobs, sendBrandMessage, signOutboundTrackToken, signOutboundUnsubscribeToken, sweepOutboundWriterJobs, transparentGifBytes, verifyOutboundTrackToken, verifyOutboundUnsubscribeToken, wrapOutboundTrackedHtml, writingJobsReady };
+export { type BrandMailHandlerDeps, type BrandMailItem, type BrandMailResponse, type BrandMessageDeps, type BrandMessageMailbox, type BrandMessageSendPlan, type BrandMessageSendResult, type DomainMatchInput, type DomainMatchResult, type FocusSendRef, type FocusVelocityTables, type GenerateOutboundFillResult, type GmailSentPlan, type LinkClickStat, OUTBOUND_DEFAULT_MONTHLY_CAPS, OUTBOUND_PREFLIGHT_TARGET, OUTBOUND_WRITER_DESK, type OutboundCampaignMetrics, type OutboundConsentBasis, type OutboundCopyPreflightResult, type OutboundCopyStep, type OutboundCopyVariant, type OutboundFillProspect, type OutboundFillRetry, type OutboundGenerationInput, type OutboundKitSlice, type OutboundSendGate, type OutboundSendInput, type OutboundSentGeneration, type OutboundStepStats, type OutboundTrackPayload, type OutboundUsageMeter, type OutboundWriterApproval, type OutboundWriterResult, type OutboundWriterRunOptions, type PavilionFocusTouchInput, type PavilionFocusTouchResult, type PreflightItemNotify, type PreflightRecord, SENT_BACKFILL_SINCE, type SentDeskTables, WRITING_JOBS_SQL, type WriterHistoryEntry, type WritingBrandRules, type WritingJobsDb, announcePreflight, applyOutboundWriterCopy, buildOutboundClickUrl, buildOutboundFillMessages, buildOutboundOpenUrl, checkOutboundAutoApprove, complianceFooterLines, consentAllowsSend, createBrandMailDeps, emailDomain, emptyOutboundStepStats, enrichOutboundLinkClicks, fillCapAllows, fillUsageLine, finalizeOutboundStepStats, focusCallCountSql, focusEmailDomainMatch, focusSkipError, focusTouch1EmailCountSql, gateOutboundSend, generateOutboundFill, handleBrandMail, hostFromEmailOrUrl, httpUrlOrNull, isCanadianProspect, isFreeMailHost, isLikelyTrackBot, isOutboundProductionRuntime, isPtoPtaOwnAddress, isSchoolOrGovHost, matchesFocusSend, memoryWritingJobsDb, normalizeMessageId, outboundAvoidHits, outboundBrandRules, outboundConsentRefusal, outboundCopyItemId, outboundCopyRefusal, outboundFillRewrite, outboundGenerationColumnSql, outboundListUnsubscribeHeaders, outboundMonthKey, outboundPreflightRegistry, outboundSendRefusalText, outboundSentGeneration, outboundSentListSql, parseOutboundCopyItemId, parseOutboundFillJson, pavilionFocusSendGate, pavilionFocusTouchBlock, placesEnrichmentEnabled, placesUsageLine, planBrandMessageSend, planGmailSentSync, preflightOutboundCopy, queueOutboundWriterJobs, rate, readOutboundSentGeneration, readWriterHistory, readWritingJob, recipientDomainHasMx, remainingOutboundUsage, requireOutboundTrackSecret, requireOutboundUnsubscribeSecret, resolveOutboundClickRedirect, runOutboundWriterJobs, sendBrandMessage, signOutboundTrackToken, signOutboundUnsubscribeToken, sweepOutboundWriterJobs, transparentGifBytes, verifyOutboundTrackToken, verifyOutboundUnsubscribeToken, wrapOutboundTrackedHtml, writerAutoApprovedNote, writingJobsReady };
