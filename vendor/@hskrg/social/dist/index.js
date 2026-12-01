@@ -1,7 +1,6 @@
 import {
-  channelSurface,
   pageRouteCapabilityTitles
-} from "./chunk-UN5KCNYE.js";
+} from "./chunk-U4AD2ZWM.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
@@ -280,7 +279,7 @@ import {
   youtubeThumbnailForUpload,
   youtubeTitleCheck,
   youtubeTitleCount
-} from "./chunk-HZXTKTGQ.js";
+} from "./chunk-US5QEDKE.js";
 import {
   FIT_PNG_KEY,
   IMAGE_OVERLAY_MESSAGE,
@@ -331,6 +330,7 @@ import {
   approveCreativeProblems,
   brandNameForGeoPolicy,
   bufferCreativeProblem,
+  channelSurface,
   conformImageBytes,
   conformImageForChannel,
   conformPlan,
@@ -357,6 +357,7 @@ import {
   publishCreativeProblems,
   replaceYoutubeDescriptionHook,
   safeBox,
+  socialChannelDayClash,
   socialChannelOf,
   socialRetryDelayMinutes,
   staffMediaSpecs,
@@ -372,7 +373,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-HACLB4U5.js";
+} from "./chunk-5BJIK7OU.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -785,10 +786,9 @@ function mediaKey(value) {
 function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new Date()).toISOString()) {
   const others = queue.filter((row2) => row2.id !== candidate.id && row2.status !== "cancelled" && row2.status !== "removed");
   const week = grokIsoWeek(candidate.scheduledAt);
-  const day = grokDayKey(candidate.scheduledAt);
   const sameChannel = others.filter((row2) => row2.channel === candidate.channel && occupies(row2));
   const weekRows = sameChannel.filter((row2) => grokIsoWeek(row2.scheduledAt) === week);
-  const dayTaken = sameChannel.some((row2) => grokDayKey(row2.scheduledAt) === day);
+  const dayTaken = Boolean(socialChannelDayClash(others, candidate));
   let cap = GROK_WEEKLY_CAP[candidate.channel];
   if (candidate.channel === "youtube") {
     const shorts = weekRows.filter(isShort).length + (isShort(candidate) ? 1 : 0);

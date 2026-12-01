@@ -19,11 +19,12 @@ import {
   gbpSendText,
   imageSizeFromBytes,
   isGbpChannel,
+  socialChannelDayClash,
   socialChannelOf,
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-HACLB4U5.js";
+} from "./chunk-5BJIK7OU.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -2570,7 +2571,6 @@ function renderPreflightMarkdown(record, item) {
 // src/preflight/checks.ts
 var ALL = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var OCCUPYING = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
 var pass = (reason = "OK") => ({ pass: true, reason });
 var skip = (reason) => ({ pass: true, skipped: true, reason });
 function channelOf(post) {
@@ -2750,7 +2750,7 @@ var onePerDayCheck = {
     const ch = channelOf(input.post);
     const fmt = String(input.post.format || "");
     const clash = (input.siblings || []).filter(
-      (s) => s.id !== input.post.id && OCCUPYING.has(s.status) && (socialChannelOf(s.channel) || s.channel) === ch && s.scheduledAt && dayIn(s.scheduledAt, tz) === day
+      (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch, scheduledAt: at }, { timeZone: tz }))
     );
     if (!clash.length) return pass();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
