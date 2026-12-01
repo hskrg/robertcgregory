@@ -173,6 +173,59 @@ type PreflightGate = {
     reason: string;
     stale?: boolean;
 };
+/** What the composer wrote into the PNG (FIT_PNG_KEY), or null when the file has no record. */
+type StillFitMark = {
+    fit: string;
+    ratio?: string;
+    screenshot: boolean;
+};
+/** What one ranged read of an image says. Undefined fields were not measured. */
+type PreflightImageFacts = {
+    /** HTTP status (0 = unreachable). */
+    status?: number;
+    width?: number;
+    height?: number;
+    mime?: string;
+    /** Our caption band marker (PNG). null = not a PNG we could read. */
+    overlay?: boolean | null;
+    /** The composer's fit record (PNG). null = none in the file. */
+    fit?: StillFitMark | null;
+};
+/**
+ * One image as a check sees it. Every requirement is optional: a check only looks at subjects that
+ * need it, and a measured value of null or undefined skips that subject (not measured).
+ */
+type PreflightImageSubject = {
+    url: string;
+    /** Plain words for the slot: "image", "header image", "inline picture 2". */
+    label: string;
+    /** The caption this slot needs: our on-screen band (social) or alt text (blog, newsletter). */
+    caption?: 'overlay' | 'alt' | null;
+    /** overlay: the caption band marker was found. */
+    overlay?: boolean | null;
+    /** alt: the alt text as stored. */
+    alt?: string | null;
+    /** The still must be framed (PLAT-556). */
+    framed?: boolean;
+    /** '' = framed, a message = what is wrong, null = not measured. */
+    stillProblem?: string | null;
+    /** Exact pixel size this slot needs. */
+    size?: {
+        width: number;
+        height: number;
+    } | null;
+    /** The file's measured pixel size. null = not measured. */
+    measured?: {
+        width: number;
+        height: number;
+    } | null;
+    /** The image must be confirmed from the gallery (or a confirmed source). */
+    gallery?: boolean;
+    /** true = confirmed, false = not, null = unknown (skipped). */
+    confirmed?: boolean | null;
+    /** Why it is not confirmed (shown in the reason). */
+    confirmProblem?: string;
+};
 
 /** Live publish checks for the Staff blog editor. */
 
@@ -238,6 +291,17 @@ type BlogPreflightContext = {
      * we, our or us). Default 'we'.
      */
     voice?: 'we' | 'i';
+    /**
+     * P3b: hosts whose pictures count as confirmed (blogImageHosts: the site, the Staff app that
+     * stores generated pictures, the gallery). Set to turn on image.gallery-confirmed; picture
+     * libraries (Unsplash, Canva, R2) are always confirmed.
+     */
+    imageHosts?: string[];
+    /** P3b: the header image aspect (default 16:9, the aspect makeBlogHero generates). null = any. */
+    heroAspect?: {
+        width: number;
+        height: number;
+    } | null;
 };
 /** Measured facts the desk gathered (network). A missing fact skips its check. */
 type BlogPreflightFacts = {
@@ -246,6 +310,8 @@ type BlogPreflightFacts = {
         url: string;
         status: number | string;
     }>;
+    /** P3b: each picture's probe (probeBlogFacts). Undefined = not probed (size and framing skip). */
+    images?: Record<string, PreflightImageFacts>;
 };
 type BlogPreflightInput = {
     post: BlogPreflightPost;
@@ -288,6 +354,43 @@ declare const blogDuplicateTopicCheck: PreflightCheck<BlogPreflightInput>;
  * never says we, our or us. Links are not read. Other desks pass.
  */
 declare const blogFirstPersonCheck: PreflightCheck<BlogPreflightInput>;
+/** The header aspect makeBlogHero generates. */
+declare const BLOG_HERO_ASPECT: {
+    readonly width: 16;
+    readonly height: 9;
+};
+/** Hosts whose pictures count as confirmed for a blog desk. */
+declare function blogImageHosts(opts: {
+    siteHosts?: readonly string[];
+    staffHosts?: readonly string[];
+    galleryBaseUrl?: string | null;
+    extra?: readonly string[];
+}): string[];
+/** The header and inline pictures of a post (header first). */
+declare function blogPictures(post: Pick<BlogPreflightPost, 'featuredImage' | 'featuredImageAlt' | 'bodyMarkdown'> & {
+    title?: string;
+}): Array<{
+    url: string;
+    alt: string;
+    label: string;
+    hero: boolean;
+}>;
+/**
+ * What the image checks look at. Release (stage publish) does not re-run them: posts approved
+ * before P3b keep their slot, and every new draft meets them at Approve and Schedule.
+ */
+declare function blogImageSubjects(input: BlogPreflightInput): Array<PreflightImageSubject & {
+    hero: boolean;
+}>;
+declare const BLOG_IMAGE_CHECKS: readonly PreflightCheck<BlogPreflightInput>[];
+/** Links and pictures in one probe (the desk's facts hook). */
+declare function probeBlogFacts(post: Pick<BlogPreflightPost, 'bodyMarkdown' | 'featuredImage' | 'featuredImageAlt'> & {
+    title?: string;
+}, opts?: {
+    fetch?: typeof fetch;
+    origin?: string;
+    timeoutMs?: number;
+}): Promise<BlogPreflightFacts>;
 /** Every blog check, in the order the desk lists them. */
 declare const BLOG_PREFLIGHT_CHECKS: readonly PreflightCheck<BlogPreflightInput>[];
 /** The blog registry. Brands add their own checks (RCG referral copy rules) through `extra`. */
@@ -571,4 +674,4 @@ declare function probeBlogLinks(markdown: string, opts?: {
     concurrency?: number;
 }): Promise<BlogPreflightFacts>;
 
-export { BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogFirstPersonCheck, blogLinkWarnings, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };
+export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };

@@ -8,11 +8,16 @@
  * 2 MB check runs without a network call. At Approve, when that is the only failing check, preflight
  * retries the recompress / resize ladder and the hook saves the smaller JPEG as the row's cover.
  */
-import { findFirstPersonPlural } from '@hskrg/brand-kit'
 import { parseRobMediaName, robMediaNameFromUrl, robNativePost, type RobSocialPostRow } from '@hskrg/rcg'
 import {
   buildPreflightRecord,
   createPreflightRegistry,
+  dropSentences,
+  findFirstPersonPlural,
+  preflightNow,
+  toFirstPersonSingular,
+  type PreflightDirective,
+  type PreflightUnsupported,
   runPreflight,
   preflightSocialPost,
   renderPreflightMarkdown,
@@ -64,7 +69,14 @@ export function rcgOnlyThumbnailFails(record: PreflightRecord): boolean {
 export async function rcgPreflight(
   p: RobSocialPostRow,
   all: readonly RobSocialPostRow[],
-  opts: { hooks?: SocialGeneratorHooks } = {},
+  opts: {
+    hooks?: SocialGeneratorHooks
+    /**
+     * PLAT-618 P3b (Approve): save a caption the RCG voice ladder repaired (we/our/us to I/my/me in
+     * code on retry 1). Returns false when the row changed meanwhile; the repair is then not used.
+     */
+    saveCaption?: (caption: string, before: string) => Promise<boolean>
+  } = {},
 ): Promise<PreflightRecord> {
   const siblings: SocialPreflightSibling[] = all
     .filter((r) => r.id !== p.id && r.status !== 'cancelled')
@@ -86,7 +98,7 @@ export async function rcgPreflight(
   }
   const out = await preflightSocialPost({ ...base, retry: false })
   const record = opts.hooks && rcgOnlyThumbnailFails(out.record) ? (await preflightSocialPost({ ...base, retry: true, hooks: opts.hooks })).record : out.record
-  return withRcgVoice(record, post)
+  return withRcgVoice(record, post, opts.saveCaption ? { saveCaption: opts.saveCaption, caption: p.caption } : {})
 }
 
 /**
@@ -119,13 +131,70 @@ export const rcgVoiceCheck: PreflightCheck<{ post: SocialPreflightPost }> = {
   ],
 }
 
-export async function withRcgVoice(record: PreflightRecord, post: SocialPreflightPost): Promise<PreflightRecord> {
+type VoiceInput = { post: SocialPreflightPost }
+
+/**
+ * The RCG voice ladder (Rob 12/1): (1) we/our/us to I/my/me in code, the same repair as the RCG
+ * blog; (2) a targeted rewrite, which RCG has no writer for (recorded as a missing generator
+ * option); (3) drop the sentences that still say we, our or us, never emptying the caption.
+ */
+export async function applyRcgVoiceDirectives(input: VoiceInput, directives: readonly PreflightDirective[]): Promise<{ input: VoiceInput; unsupported: PreflightUnsupported[] }> {
+  let post = { ...input.post }
+  const unsupported: PreflightUnsupported[] = []
+  for (const d of directives) {
+    if (d.set.repair === 'first-person-singular') {
+      post = { ...post, caption: toFirstPersonSingular(post.caption), title: post.title ? toFirstPersonSingular(post.title) : post.title }
+    } else if (d.set.repair === 'drop-sentences') {
+      const plural = (s: string) => findFirstPersonPlural(s).length > 0
+      const kept = dropSentences(post.caption, plural)
+      if (kept.trim()) post = { ...post, caption: kept, title: post.title && plural(post.title) ? dropSentences(post.title, plural) || post.title : post.title }
+      else unsupported.push({ directive: d, reason: 'Dropping those sentences would leave no caption, so Rob rewrites it.', blocker: 'source-material' })
+    } else {
+      unsupported.push({ directive: d, reason: 'RCG has no writer for a targeted rewrite; Rob edits the caption.', blocker: 'missing-generator-option' })
+    }
+  }
+  return { input: { post }, unsupported }
+}
+
+export async function withRcgVoice(
+  record: PreflightRecord,
+  post: SocialPreflightPost,
+  opts: { saveCaption?: (caption: string, before: string) => Promise<boolean>; caption?: string } = {},
+): Promise<PreflightRecord> {
   const registry = createPreflightRegistry([rcgVoiceCheck])
   const target = { kind: record.target.kind, channel: record.target.channel }
   const run = await runPreflight(registry, { post }, target)
   if (run.pass) return { ...record, checks: [...record.checks, ...run.checks] }
+  // PLAT-618 P3b: at Approve, the voice ladder runs (code repair first) and a fixed caption is saved.
+  let voice: PreflightRecord
+  if (opts.saveCaption) {
+    const out = await preflightNow<VoiceInput>({
+      itemId: post.id,
+      input: { post },
+      registry,
+      target,
+      apply: (i, d) => applyRcgVoiceDirectives(i, d),
+      fingerprint: () => record.fingerprint,
+      stage: 'approve',
+    })
+    const fixed = out.input.post.caption
+    const saved = out.record.status === 'passed' && fixed !== post.caption ? await opts.saveCaption(fixed, opts.caption ?? post.caption).catch(() => false) : false
+    if (saved) {
+      return {
+        ...record,
+        checks: [...record.checks, ...run.checks],
+        attempts: [...record.attempts, ...out.record.attempts.slice(1).map((a, i) => ({ ...a, n: record.attempts.length + i }))],
+      }
+    }
+    // Not saved (the row changed, or the ladder could not fix it): the stored caption still fails.
+    voice =
+      out.record.status === 'needs_review'
+        ? out.record
+        : buildPreflightRecord({ registry, target, attempts: [{ n: 0, at: record.at, directives: [], steps: [], failures: run.failures }], checks: run.checks, pass: false, fingerprint: record.fingerprint })
+  } else {
+    voice = buildPreflightRecord({ registry, target, attempts: [{ n: 0, at: record.at, directives: [], steps: [], failures: run.failures }], checks: run.checks, pass: false, fingerprint: record.fingerprint })
+  }
   const attempts = record.attempts.map((a, i) => (i === record.attempts.length - 1 ? { ...a, failures: [...a.failures, ...run.failures] } : a))
-  const voice = buildPreflightRecord({ registry, target, attempts: [{ n: 0, at: record.at, directives: [], steps: [], failures: run.failures }], checks: run.checks, pass: false, fingerprint: record.fingerprint })
   return {
     ...record,
     status: 'needs_review',

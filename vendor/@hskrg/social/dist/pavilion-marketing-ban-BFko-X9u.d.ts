@@ -1,4 +1,4 @@
-import { w as SocialChannel, x as SocialFormat } from './types-M_n6LGBi.cjs';
+import { w as SocialChannel, x as SocialFormat } from './types-M_n6LGBi.js';
 
 /**
  * Per-platform creative presets, safe zones, and the pre-publish creative validator.
@@ -172,12 +172,7 @@ declare function validateCreative(input: {
 /** One readable line for Staff and failed-post errors. */
 declare function creativeCheckMessage(check: Pick<CreativeCheck, 'errors'>): string;
 type ProbedMedia = Pick<CreativeMedia, 'mime' | 'bytes' | 'width' | 'height'>;
-/** Parse width and height from the first bytes of a PNG, JPEG, GIF, or WebP. */
-declare function imageSizeFromBytes(buf: Uint8Array): {
-    width: number;
-    height: number;
-    mime: string;
-} | null;
+
 /**
  * Probe a public media URL: one ranged GET for images (first 64 KB), HEAD for video.
  * Returns what it could read. Network trouble returns {} so callers mark the check unchecked.
@@ -442,4 +437,4 @@ declare function isBannedPavilionMarketingSource(text: string): boolean;
  */
 declare function isPavilionDemoTenantHost(urlOrHost: string): boolean;
 
-export { validateCreative as $, conformTargetFor as A, type BannedTermHit as B, CONFORM_PRESET_IDS as C, creativeCheckMessage as D, creativePresetFor as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, describeMeasured as H, ffmpegConformArgs as I, ffmpegConformFilter as J, findBannedPavilionMarketingTerms as K, gbp4x3Enabled as L, type MeasuredMedia as M, imageSizeFromBytes as N, isBannedPavilionMarketingSource as O, PAVILION_APPROVED_SHMS_CAPTURE_RE as P, isPavilionDemoTenantHost as Q, type Rect as R, SHORT_FORM_SAFE_ZONE as S, logoBox as T, probeRemoteMedia as U, publishCreativeProblems as V, safeBox as W, socialChannelOf as X, staffMediaSpecs as Y, staffNetworks as Z, strictSizeProblem as _, CREATIVE_OUTPUT_SAR as a, CREATIVE_PRESETS as b, type ConformMode as c, type ConformPlan as d, type ConformTarget as e, type ConformTargetResult as f, type ConformedImage as g, type CreativeAspect as h, type CreativeCheck as i, type CreativeIssue as j, type CreativeMedia as k, type CreativeOverlay as l, type CreativePreset as m, PAVILION_DEMO_CAPTURE_RE as n, PAVILION_INTERNAL_CAPTURE_RE as o, PAVILION_MARKETING_BANNED_RE as p, PAVILION_MARKETING_BANNED_TERMS as q, type ProbedMedia as r, type SafeZone as s, type SharpLike as t, type StaffMediaSpec as u, approveCreativeProblems as v, bufferCreativeProblem as w, conformImageBytes as x, conformImageForChannel as y, conformPlan as z };
+export { conformTargetFor as A, type BannedTermHit as B, CONFORM_PRESET_IDS as C, creativeCheckMessage as D, creativePresetFor as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, describeMeasured as H, ffmpegConformArgs as I, ffmpegConformFilter as J, findBannedPavilionMarketingTerms as K, gbp4x3Enabled as L, type MeasuredMedia as M, isBannedPavilionMarketingSource as N, isPavilionDemoTenantHost as O, PAVILION_APPROVED_SHMS_CAPTURE_RE as P, logoBox as Q, type Rect as R, SHORT_FORM_SAFE_ZONE as S, probeRemoteMedia as T, publishCreativeProblems as U, safeBox as V, socialChannelOf as W, staffMediaSpecs as X, staffNetworks as Y, strictSizeProblem as Z, validateCreative as _, CREATIVE_OUTPUT_SAR as a, CREATIVE_PRESETS as b, type ConformMode as c, type ConformPlan as d, type ConformTarget as e, type ConformTargetResult as f, type ConformedImage as g, type CreativeAspect as h, type CreativeCheck as i, type CreativeIssue as j, type CreativeMedia as k, type CreativeOverlay as l, type CreativePreset as m, PAVILION_DEMO_CAPTURE_RE as n, PAVILION_INTERNAL_CAPTURE_RE as o, PAVILION_MARKETING_BANNED_RE as p, PAVILION_MARKETING_BANNED_TERMS as q, type ProbedMedia as r, type SafeZone as s, type SharpLike as t, type StaffMediaSpec as u, approveCreativeProblems as v, bufferCreativeProblem as w, conformImageBytes as x, conformImageForChannel as y, conformPlan as z };

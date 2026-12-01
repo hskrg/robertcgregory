@@ -37,6 +37,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/preflight.ts
 var preflight_exports = {};
 __export(preflight_exports, {
+  BLOG_HERO_ASPECT: () => BLOG_HERO_ASPECT,
+  BLOG_IMAGE_CHECKS: () => BLOG_IMAGE_CHECKS,
   BLOG_PREFLIGHT_CHECKS: () => BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS: () => BLOG_STRICT_LIMITS,
   addBlogSiblingLinks: () => addBlogSiblingLinks,
@@ -47,7 +49,10 @@ __export(preflight_exports, {
   blogBrokenLinksCheck: () => blogBrokenLinksCheck,
   blogDuplicateTopicCheck: () => blogDuplicateTopicCheck,
   blogFirstPersonCheck: () => blogFirstPersonCheck,
+  blogImageHosts: () => blogImageHosts,
+  blogImageSubjects: () => blogImageSubjects,
   blogLinkWarnings: () => blogLinkWarnings,
+  blogPictures: () => blogPictures,
   blogPreflightFingerprint: () => blogPreflightFingerprint,
   blogPreflightGate: () => blogPreflightGate,
   blogPreflightJobWaiting: () => blogPreflightJobWaiting,
@@ -63,6 +68,7 @@ __export(preflight_exports, {
   newBlogPreflightJob: () => newBlogPreflightJob,
   overrideBlogPreflight: () => overrideBlogPreflight,
   preflightBlogPost: () => preflightBlogPost,
+  probeBlogFacts: () => probeBlogFacts,
   probeBlogLinks: () => probeBlogLinks,
   queueBlogPreflight: () => queueBlogPreflight,
   readBlogPreflightJob: () => readBlogPreflightJob,
@@ -182,9 +188,9 @@ function nextDirectives(registry, failures, n, tried, usedSteps) {
       const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
       const idx = Math.max(n, floor) + bump;
       if (idx > 3) continue;
-      const step2 = check.ladder[idx - 1];
-      steps.push({ checkId: f.checkId, step: idx, label: step2.label });
-      directives.push(...step2.directives);
+      const step3 = check.ladder[idx - 1];
+      steps.push({ checkId: f.checkId, step: idx, label: step3.label });
+      directives.push(...step3.directives);
     }
     if (!directives.length) return null;
     const key = directivesKey(directives);
@@ -210,11 +216,11 @@ function reviewItem(registry, last, attempts) {
   const retries = [];
   for (const a of attempts) {
     if (a.n === 0) continue;
-    const step2 = a.steps.find((s) => s.checkId === last.checkId);
+    const step3 = a.steps.find((s) => s.checkId === last.checkId);
     const stillFailing = a.failures.find((f) => f.checkId === last.checkId);
     const unsupported2 = (a.unsupported || []).filter((u) => {
       var _a2;
-      return !step2 || ((_a2 = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
+      return !step3 || ((_a2 = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
     });
     let blocker2 = (_a = stillFailing == null ? void 0 : stillFailing.blocker) != null ? _a : last.blocker;
     let stillFailed;
@@ -225,12 +231,12 @@ function reviewItem(registry, last, attempts) {
       blocker2 = (_b = unsupported2[0].blocker) != null ? _b : "missing-generator-option";
       stillFailed = unsupported2.map((u) => u.reason).join(" ");
     } else if (stillFailing) {
-      blocker2 = step2 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
+      blocker2 = step3 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
       stillFailed = whyFailedText(stillFailing);
     } else {
       stillFailed = "Passed on this retry, but a later retry for another check brought it back.";
     }
-    retries.push({ n: a.n, changed: step2 ? `Step ${step2.step}: ${step2.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
+    retries.push({ n: a.n, changed: step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
   const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
   const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
@@ -330,6 +336,337 @@ function renderPreflightMarkdown(record, item) {
     lines.push("");
   }
   return lines.join("\n").trim();
+}
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function readStillFit(png) {
+  const raw = readPngText(png, FIT_PNG_KEY);
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
+  } catch (e) {
+    return null;
+  }
+}
+function isScreenshotStill(aiMeta) {
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
+}
+var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
+var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
+function stillFramingProblem(input) {
+  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
+  const fitRec = meta.imageFit;
+  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
+  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
+  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch (e) {
+    return "";
+  }
+}
+function hostMatches(host, pattern) {
+  const p = pattern.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!p) return false;
+  if (p.startsWith("*.")) return host === p.slice(2) || host.endsWith(p.slice(1));
+  return host === p || host === `www.${p}` || `www.${host}` === p;
+}
+function imageSourceProblem(url, hosts) {
+  const u = String(url || "").trim();
+  if (!u) return "no image URL";
+  if (u.startsWith("/") && !u.startsWith("//")) return "";
+  const host = hostOf(u);
+  if (!host) return `"${u.slice(0, 80)}" is not a URL`;
+  if (!/^https:/i.test(u)) return `${host} is not https`;
+  if ([...hosts, ...IMAGE_PICKER_HOSTS].some((h) => hostMatches(host, h))) return "";
+  return `${host} is not the brand gallery, the brand's own storage or site, or a picture library`;
+}
+async function probeImage(url, opts = {}) {
+  var _a, _b;
+  const f = (_a = opts.fetch) != null ? _a : typeof fetch === "function" ? fetch : null;
+  if (!f) return {};
+  const abs = url.startsWith("/") && !url.startsWith("//") && opts.origin ? `${opts.origin.replace(/\/$/, "")}${url}` : url;
+  if (!/^https?:\/\//i.test(abs)) return {};
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), (_b = opts.timeoutMs) != null ? _b : 8e3) : null;
+  try {
+    const res = await f(abs, __spreadValues({ headers: { Range: "bytes=0-65535" }, redirect: "follow" }, ctl ? { signal: ctl.signal } : {}));
+    if (!res.ok) return { status: res.status };
+    const body = new Uint8Array(await res.arrayBuffer());
+    const size = imageSizeFromBytes(body);
+    const png = isPng(body);
+    return __spreadProps(__spreadValues({
+      status: res.status
+    }, size ? { width: size.width, height: size.height, mime: size.mime } : {}), {
+      overlay: png ? Boolean(readPngText(body, OVERLAY_PNG_KEY)) : null,
+      fit: png ? readStillFit(body) : null
+    });
+  } catch (e) {
+    return { status: 0 };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function probeImages(urls, opts = {}) {
+  var _a, _b;
+  const list = [...new Set(urls.map((u) => String(u || "").trim()).filter(Boolean))].slice(0, (_a = opts.max) != null ? _a : 12);
+  const out = {};
+  const queue = [...list];
+  const workers = Array.from({ length: Math.min((_b = opts.concurrency) != null ? _b : 4, queue.length) }, async () => {
+    while (queue.length) {
+      const u = queue.shift();
+      out[u] = await probeImage(u, opts);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+function markdownPictures(markdown) {
+  const out = [];
+  const re = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+  let m;
+  while (m = re.exec(String(markdown || ""))) out.push({ url: m[2], alt: m[1].trim() });
+  return out;
+}
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setMarkdownPictureAlt(markdown, url, alt) {
+  const clean = alt.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
+  return String(markdown || "").replace(new RegExp(`!\\[[^\\]]*\\]\\((\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*)\\)`, "g"), (_m, rest) => `![${clean}](${rest})`);
+}
+function dropMarkdownPicture(markdown, url) {
+  return String(markdown || "").replace(new RegExp(`[ \\t]*!\\[[^\\]]*\\]\\(\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*\\)[ \\t]*\\n?`, "g"), "").replace(/\n{3,}/g, "\n\n");
+}
+function altTextFrom(...candidates) {
+  for (const c of candidates) {
+    const t = String(c || "").replace(/[#*_`>[\]()!]/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    if (t.length >= 3) return t.length > 120 ? `${t.slice(0, 117).replace(/\s+\S*$/, "")}...` : t;
+  }
+  return "";
+}
+var pass = (reason) => ({ pass: true, reason });
+var skip = (reason) => ({ pass: true, skipped: true, reason });
+function fold(verdicts, none, unmeasured, fail) {
+  if (!verdicts.length) return pass(none);
+  const bad = verdicts.filter((v) => typeof v.problem === "string" && v.problem !== "");
+  if (bad.length) return __spreadValues({ pass: false }, fail(bad));
+  if (verdicts.every((v) => v.problem === null || v.problem === void 0)) return skip(unmeasured);
+  return pass("Passed.");
+}
+var joinReasons = (bad) => bad.length === 1 ? String(bad[0].problem) : bad.map((b) => `${b.subject.label}: ${b.problem}`).join(" ");
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var appliesTo = (o) => __spreadValues({ kinds: o.kinds }, o.channels ? { channels: o.channels } : {});
+function imageCaptionCheck(o) {
+  return {
+    id: "image.caption-required",
+    version: 1,
+    title: "Caption on the image",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.caption === "overlay" || s.caption === "alt");
+      if (!subjects.length) return pass("Not required here.");
+      const verdicts = subjects.map((s) => {
+        if (s.caption === "alt") return { subject: s, problem: String(s.alt || "").trim().length >= 3 ? "" : `The ${s.label} has no alt text (its caption for readers and search).` };
+        if (s.overlay === null || s.overlay === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.overlay ? "" : `The ${s.label} has no on-screen caption.` };
+      });
+      return fold(verdicts, "Not required here.", "Could not read the image marker.", (bad) => ({
+        measured: bad.length === 1 ? bad[0].subject.caption === "alt" ? "no alt text" : "no caption" : `${bad.length} images without a caption`,
+        limit: bad.every((b) => b.subject.caption === "alt") ? "alt text" : "caption band",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image that needs a caption has one: the first image of a text+image social post carries our on-screen caption band, and every blog or newsletter picture has alt text of 3 or more characters.",
+    manualFix: "Use Add caption on a social post (or pick a gallery image and add the caption to it); on a blog or newsletter picture, write its alt text.",
+    ladder: IMAGE_CAPTION_LADDER
+  };
+}
+function imageFramedStillCheck(o) {
+  return {
+    id: "image.framed-still",
+    version: 1,
+    title: "Screenshot stills framed, not cropped",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.framed);
+      return fold(
+        subjects.map((s) => ({ subject: s, problem: s.stillProblem })),
+        "Not required here.",
+        "Framing not measured.",
+        (bad) => ({ measured: "cover-cropped", limit: "framed", reason: joinReasons(bad), blocker: "source-material" })
+      );
+    },
+    howToPass: "A screenshot still is framed on the brand background with nothing cropped.",
+    manualFix: "Use Refit to platform canvas (framed) or Replace image.",
+    ladder: IMAGE_FRAMED_LADDER
+  };
+}
+function imageExactSizeCheck(o) {
+  return {
+    id: "image.exact-size",
+    version: 1,
+    title: "Exact image size and aspect",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.size && s.size.width > 0 && s.size.height > 0);
+      const verdicts = subjects.map((s) => {
+        if (!s.measured || !(s.measured.width > 0)) return { subject: s, problem: null };
+        const ok = s.measured.width === s.size.width && s.measured.height === s.size.height;
+        return { subject: s, problem: ok ? "" : `The ${s.label} is ${s.measured.width}x${s.measured.height}; it needs exactly ${s.size.width}x${s.size.height}.` };
+      });
+      return fold(verdicts, "No image here has a target size.", "Image size not measured.", (bad) => ({
+        measured: bad.map((b) => `${b.subject.measured.width}x${b.subject.measured.height}`).join(", "),
+        limit: bad.map((b) => `${b.subject.size.width}x${b.subject.size.height}`).join(", "),
+        reason: joinReasons(bad),
+        blocker: "source-material"
+      }));
+    },
+    howToPass: "Each image is exactly the size its slot needs (for example a blog header 1200x630, LinkedIn 1200x627, Instagram 1080x1350), so nothing is stretched or cropped.",
+    manualFix: "Refit the image to the slot canvas, or pick a gallery image already at that size.",
+    ladder: IMAGE_SIZE_LADDER
+  };
+}
+function imageGalleryConfirmedCheck(o) {
+  return {
+    id: "image.gallery-confirmed",
+    version: 1,
+    title: "Image confirmed from the gallery",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.gallery);
+      const verdicts = subjects.map((s) => {
+        if (s.confirmed === null || s.confirmed === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.confirmed ? "" : `The ${s.label} is not confirmed from the gallery${s.confirmProblem ? ` (${s.confirmProblem})` : ""}.` };
+      });
+      return fold(verdicts, "Not required here.", "Image source not known.", (bad) => ({
+        measured: bad.length === 1 ? "unconfirmed" : `${bad.length} unconfirmed images`,
+        limit: "gallery pick or confirmed source",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image was picked from the brand gallery or its Fill suggestion was confirmed by a person, or it comes from a source the desk confirms (the brand's own storage or site, or its picture library), never a file hot-linked from another site.",
+    manualFix: "Open the item and use Gallery (or Confirm on the suggested image); on a blog or newsletter, replace the picture with one from the gallery.",
+    ladder: IMAGE_GALLERY_LADDER
+  };
+}
+function imagePreflightChecks(o) {
+  return [imageCaptionCheck(o), imageFramedStillCheck(o), imageExactSizeCheck(o), imageGalleryConfirmedCheck(o)];
+}
+function pictureSubject(pic, facts, rules) {
+  var _a, _b, _c;
+  const probed = Boolean(facts && facts.status && facts.status >= 200 && facts.status < 400);
+  const problem = rules.hosts ? imageSourceProblem(pic.url, rules.hosts) : "";
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    url: pic.url,
+    label: pic.label
+  }, rules.caption ? { caption: rules.caption, alt: pic.alt, overlay: (_a = facts == null ? void 0 : facts.overlay) != null ? _a : null } : {}), rules.framed ? {
+    framed: true,
+    stillProblem: probed ? (_c = stillFramingProblem({ aiMeta: rules.meta, imageUrl: pic.url, mark: (_b = facts == null ? void 0 : facts.fit) != null ? _b : null })) != null ? _c : "" : null
+  } : {}), rules.size ? { size: rules.size, measured: probed && (facts == null ? void 0 : facts.width) && (facts == null ? void 0 : facts.height) ? { width: facts.width, height: facts.height } : null } : {}), rules.hosts ? __spreadValues({ gallery: true, confirmed: !problem }, problem ? { confirmProblem: problem } : {}) : {});
 }
 function excerptAround(text, index, len) {
   const start = Math.max(0, index - 30);
@@ -1714,7 +2051,7 @@ function countPhrase(haystack, phrase) {
   }
   return count;
 }
-function hostOf(href) {
+function hostOf2(href) {
   try {
     return new URL(href).hostname.replace(/^www\./, "").toLowerCase();
   } catch (e) {
@@ -1723,7 +2060,7 @@ function hostOf(href) {
 }
 function internalPath(href, hosts) {
   if (href.startsWith("/")) return href.split(/[?#]/)[0];
-  const host = hostOf(href);
+  const host = hostOf2(href);
   if (!host || !hosts.has(host)) return null;
   try {
     return new URL(href).pathname;
@@ -1751,7 +2088,7 @@ function blogEditorChecks(post) {
   const query = ((_a = post.targetQuery) == null ? void 0 : _a.trim()) || "";
   const hosts = /* @__PURE__ */ new Set([...OWN_HOSTS, ...(post.siteHosts || []).map((host) => host.replace(/^www\./, "").toLowerCase())]);
   for (const url of post.offerUrls || []) {
-    const host = hostOf(url);
+    const host = hostOf2(url);
     if (host) hosts.add(host);
   }
   const hrefs = [...body.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
@@ -1769,7 +2106,7 @@ function blogEditorChecks(post) {
     ...new Set(internalHrefs.map((href) => normalizeBlogPath(internalPath(href, hosts) || href)))
   ].join(", ");
   const cited = hrefs.filter((href) => {
-    const host = hostOf(href);
+    const host = hostOf2(href);
     return Boolean(host) && !hosts.has(host);
   }).length;
   const phraseTooLong = query.length > 60;
@@ -1945,7 +2282,7 @@ function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
   if (!first || first.ok) return { bodyMarkdown: post.bodyMarkdown, added: [] };
   const hosts = /* @__PURE__ */ new Set([...OWN_HOSTS, ...(post.siteHosts || []).map((host) => host.replace(/^www\./, "").toLowerCase())]);
   for (const url of post.offerUrls || []) {
-    const host = hostOf(url);
+    const host = hostOf2(url);
     if (host) hosts.add(host);
   }
   const linkCtx = { siteHosts: [...hosts], offerUrls: post.offerUrls };
@@ -2211,7 +2548,7 @@ function rowCheck(spec) {
     ladder: spec.ladder
   };
 }
-function hostOf2(url) {
+function hostOf3(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
   } catch (e) {
@@ -2229,10 +2566,10 @@ function blogBodyLinks(markdown) {
   return [...String(markdown || "").replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
 }
 function linkedPaths(post) {
-  const own = new Set([...post.siteHosts || [], ...(post.offerUrls || []).map(hostOf2)].map((h) => h.replace(/^www\./, "").toLowerCase()).filter(Boolean));
+  const own = new Set([...post.siteHosts || [], ...(post.offerUrls || []).map(hostOf3)].map((h) => h.replace(/^www\./, "").toLowerCase()).filter(Boolean));
   const out = /* @__PURE__ */ new Set();
   for (const href of blogBodyLinks(post.bodyMarkdown)) {
-    if (!href.startsWith("/") && !own.has(hostOf2(href))) continue;
+    if (!href.startsWith("/") && !own.has(hostOf3(href))) continue;
     const p = pathOf(href);
     if (p) out.add(p);
   }
@@ -2402,12 +2739,58 @@ var blogFirstPersonCheck = {
     regenerateStep
   ]
 };
+var BLOG_HERO_ASPECT = { width: 16, height: 9 };
+var HERO_ASPECT_TOLERANCE = 0.02;
+function blogImageHosts(opts) {
+  const host = (u) => {
+    try {
+      return u ? new URL(u).hostname : "";
+    } catch (e) {
+      return "";
+    }
+  };
+  return [...new Set([...opts.siteHosts || [], ...opts.staffHosts || [], host(opts.galleryBaseUrl), ...opts.extra || []].map((h) => String(h || "").trim().toLowerCase()).filter(Boolean))];
+}
+function blogPictures(post) {
+  const out = [];
+  const hero = String(post.featuredImage || "").trim();
+  if (hero) out.push({ url: hero, alt: String(post.featuredImageAlt || post.title || "").trim(), label: "header image", hero: true });
+  markdownPictures(post.bodyMarkdown || "").forEach((p, i) => out.push(__spreadProps(__spreadValues({}, p), { label: `inline picture ${i + 1}`, hero: false })));
+  return out;
+}
+function blogImageSubjects(input) {
+  var _a;
+  if (input.stage === "publish") return [];
+  const aspect = ((_a = input.context) == null ? void 0 : _a.heroAspect) === void 0 ? BLOG_HERO_ASPECT : input.context.heroAspect;
+  return blogPictures(input.post).map((p) => {
+    var _a2, _b, _c, _d;
+    const facts = (_b = (_a2 = input.facts) == null ? void 0 : _a2.images) == null ? void 0 : _b[p.url];
+    const subject = pictureSubject(p, facts, { caption: "alt", framed: true, hosts: (_d = (_c = input.context) == null ? void 0 : _c.imageHosts) != null ? _d : null });
+    if (p.hero && aspect && (facts == null ? void 0 : facts.width) && (facts == null ? void 0 : facts.height) && facts.status && facts.status < 400) {
+      const want = aspect.width / aspect.height;
+      const off = Math.abs(facts.width / facts.height - want) / want;
+      const height = Math.round(facts.width / want);
+      subject.size = { width: facts.width, height: off <= HERO_ASPECT_TOLERANCE ? facts.height : height };
+      subject.measured = { width: facts.width, height: facts.height };
+    }
+    return __spreadProps(__spreadValues({}, subject), { hero: p.hero });
+  });
+}
+var BLOG_IMAGE_CHECKS = imagePreflightChecks({ kinds: ["blog"], subjects: blogImageSubjects });
+async function probeBlogFacts(post, opts = {}) {
+  const [links, images] = await Promise.all([
+    probeBlogLinks(post.bodyMarkdown || "", opts),
+    probeImages(blogPictures(post).map((p) => p.url), { fetch: opts.fetch, origin: opts.origin }).catch(() => void 0)
+  ]);
+  return __spreadValues(__spreadValues({}, links), images ? { images } : {});
+}
 var BLOG_PREFLIGHT_CHECKS = [
   ...ROW_SPECS.map(rowCheck),
   blogSiblingLinksCheck,
   blogBrokenLinksCheck,
   blogDuplicateTopicCheck,
-  blogFirstPersonCheck
+  blogFirstPersonCheck,
+  ...BLOG_IMAGE_CHECKS
 ];
 function blogPreflightRegistry(extra = []) {
   return createPreflightRegistry([...BLOG_PREFLIGHT_CHECKS, ...extra]);
@@ -2666,6 +3049,11 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     }
     post = __spreadProps(__spreadValues({}, post), { bodyMarkdown: out.bodyMarkdown });
   }
+  for (const d2 of directives.filter((x) => x.kind === "image" && !repairOf(x))) {
+    const r = await applyBlogImageDirective(__spreadProps(__spreadValues({}, input), { post }), d2, hooks, attempt);
+    post = r.post;
+    unsupported.push(...r.unsupported);
+  }
   for (const d2 of directives.filter((x) => repairOf(x) === "pictures")) {
     const mode = String(d2.set.mode || "attach");
     if (!hooks.pictures) {
@@ -2677,6 +3065,60 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     else unsupported.push({ directive: d2, reason: `No ${mode === "hero" ? "header image" : "picture"} was found or made.`, blocker: "missing-asset" });
   }
   return { post, unsupported };
+}
+function badPictures(input, d2) {
+  const subjects = blogImageSubjects(__spreadProps(__spreadValues({}, input), { stage: input.stage === "publish" ? "approve" : input.stage }));
+  const s = d2.set;
+  if (s.replace === "unconfirmed" || s.drop === "unconfirmed") return subjects.filter((x) => x.gallery && x.confirmed === false);
+  if (s.exactSize) return subjects.filter((x) => x.size && x.measured && (x.size.width !== x.measured.width || x.size.height !== x.measured.height));
+  return subjects.filter((x) => x.framed && typeof x.stillProblem === "string" && x.stillProblem !== "");
+}
+async function applyBlogImageDirective(input, d2, hooks, attempt) {
+  let post = input.post;
+  const unsupported = [];
+  const s = d2.set;
+  if (s.addCaption) {
+    if (!String(post.featuredImageAlt || "").trim() && post.featuredImage) post = __spreadProps(__spreadValues({}, post), { featuredImageAlt: altTextFrom(post.title, post.targetQuery) });
+    let body = post.bodyMarkdown;
+    const lines = body.split("\n");
+    for (const p of markdownPictures(body).filter((x) => x.alt.length < 3)) {
+      const at = lines.findIndex((l) => l.includes(p.url));
+      const heading = lines.slice(0, Math.max(0, at)).reverse().find((l) => /^#{2,4}\s/.test(l));
+      body = setMarkdownPictureAlt(body, p.url, altTextFrom(heading, post.title));
+    }
+    return { post: __spreadProps(__spreadValues({}, post), { bodyMarkdown: body }), unsupported };
+  }
+  const bad = badPictures(input, d2);
+  if (!bad.length) return { post, unsupported };
+  const drop = (p) => {
+    let next2 = __spreadValues({}, p);
+    for (const b of bad) next2 = b.hero ? __spreadProps(__spreadValues({}, next2), { featuredImage: "", featuredImageAlt: "" }) : __spreadProps(__spreadValues({}, next2), { bodyMarkdown: dropMarkdownPicture(next2.bodyMarkdown, b.url) });
+    return next2;
+  };
+  if (s.drop === "unconfirmed") return { post: drop(post), unsupported };
+  if (s.refit) {
+    unsupported.push({ directive: d2, reason: "This desk cannot refit a blog picture to its canvas.", blocker: "missing-generator-option" });
+    return { post, unsupported };
+  }
+  if (!hooks.pictures) {
+    unsupported.push({ directive: d2, reason: "This desk cannot pick or make pictures on its own.", blocker: "missing-generator-option" });
+    return { post, unsupported };
+  }
+  const generate = s.source === "generate";
+  let next = drop(post);
+  if (bad.some((b) => b.hero)) {
+    const patch = await hooks.pictures({ post: next, mode: generate ? "hero" : "attach", attempt });
+    if (patch) next = __spreadValues(__spreadValues({}, next), patch);
+  }
+  if (bad.some((b) => !b.hero)) {
+    const patch = await hooks.pictures({ post: next, mode: generate ? "fresh" : "attach", attempt });
+    if (patch) next = __spreadValues(__spreadValues({}, next), patch);
+  }
+  if (next.featuredImage === post.featuredImage && next.bodyMarkdown === post.bodyMarkdown) {
+    unsupported.push({ directive: d2, reason: "No replacement picture was found or made.", blocker: "missing-asset" });
+    return { post, unsupported };
+  }
+  return { post: next, unsupported };
 }
 function readBlogPreflightJob(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -2720,11 +3162,11 @@ async function stepBlogPreflight(opts) {
   let facts = opts.facts;
   if (!facts && ((_c = opts.hooks) == null ? void 0 : _c.facts)) facts = await opts.hooks.facts(post).catch(() => void 0);
   const input = () => ({ post, stage: job.stage, context: opts.context, facts });
-  const finish = (pass) => ({
+  const finish = (pass2) => ({
     job,
     post,
     record: withLinkWarnings(
-      buildPreflightRecord({ registry, target, attempts: job.attempts, checks: job.checks, pass, fingerprint: blogPreflightFingerprint(post), at: now() }),
+      buildPreflightRecord({ registry, target, attempts: job.attempts, checks: job.checks, pass: pass2, fingerprint: blogPreflightFingerprint(post), at: now() }),
       blogLinkWarnings({ post, facts })
     )
   });
@@ -2950,6 +3392,8 @@ async function probeBlogLinks(markdown, opts = {}) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  BLOG_HERO_ASPECT,
+  BLOG_IMAGE_CHECKS,
   BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS,
   addBlogSiblingLinks,
@@ -2960,7 +3404,10 @@ async function probeBlogLinks(markdown, opts = {}) {
   blogBrokenLinksCheck,
   blogDuplicateTopicCheck,
   blogFirstPersonCheck,
+  blogImageHosts,
+  blogImageSubjects,
   blogLinkWarnings,
+  blogPictures,
   blogPreflightFingerprint,
   blogPreflightGate,
   blogPreflightJobWaiting,
@@ -2976,6 +3423,7 @@ async function probeBlogLinks(markdown, opts = {}) {
   newBlogPreflightJob,
   overrideBlogPreflight,
   preflightBlogPost,
+  probeBlogFacts,
   probeBlogLinks,
   queueBlogPreflight,
   readBlogPreflightJob,
