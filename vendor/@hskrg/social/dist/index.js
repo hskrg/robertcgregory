@@ -1,7 +1,7 @@
 import {
   channelSurface,
   pageRouteCapabilityTitles
-} from "./chunk-EH4KMHUS.js";
+} from "./chunk-UN5KCNYE.js";
 import {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
@@ -2729,6 +2729,14 @@ async function introspectLinkedInToken(opts) {
   if (b.active === true) return { state: "active", scopes, httpStatus: raw.status, expiresAt, message: "" };
   return { state: "unknown", scopes, httpStatus: raw.status, expiresAt, message: "LinkedIn introspection gave no definitive status." };
 }
+var LINKEDIN_SCOPE_DRIFT_CODE = "SCOPE_DRIFT";
+function linkedinScopeDriftFields(drift) {
+  const parts = [drift.missing.length ? `missing ${drift.missing.join(" ")}` : "", drift.extra.length ? `extra ${drift.extra.join(" ")}` : ""].filter(Boolean);
+  return {
+    providerCode: LINKEDIN_SCOPE_DRIFT_CODE,
+    message: `LinkedIn token works but its permission set differs from the shared hskrgco set (${parts.join("; ")}). Some connect path asks for a different set, so each connect there or here revokes the other tokens on the app (PLAT-546). Reconnect this account once from Staff (shared set) and find the connect path that asked for the other set.`
+  };
+}
 function linkedinMissingPostingScopes(kind, scopes) {
   const need = kind === "member" ? ["r_basicprofile", "w_member_social"] : ["w_organization_social"];
   const have = new Set(scopes);
@@ -2760,7 +2768,12 @@ async function probeLinkedInTokenWithIntrospection(opts) {
         });
       }
       const probe = await probeLinkedInToken(opts);
-      return __spreadValues(__spreadProps(__spreadValues({}, probe), { expiresAt: (_a = probe.expiresAt) != null ? _a : intro.expiresAt }), intro.scopes.length ? { scopes: intro.scopes } : {});
+      const merged = __spreadValues(__spreadProps(__spreadValues({}, probe), { expiresAt: (_a = probe.expiresAt) != null ? _a : intro.expiresAt }), intro.scopes.length ? { scopes: intro.scopes } : {});
+      if (merged.outcome === "ok" && opts.sharedApp && intro.scopes.length) {
+        const drift = linkedinScopeDrift(intro.scopes);
+        if (!drift.matches) return result("linkedin", "unknown", __spreadValues(__spreadProps(__spreadValues({}, linkedinScopeDriftFields(drift)), { httpStatus: merged.httpStatus, expiresAt: merged.expiresAt, scopes: intro.scopes }), merged.orgUrns ? { orgUrns: merged.orgUrns } : {}));
+      }
+      return merged;
     }
   }
   return probeLinkedInToken(opts);
@@ -2869,6 +2882,7 @@ async function checkMetaPageToken(opts) {
   const health = probeHealth(probe, opts.now);
   return { health, expiresAt: probe.expiresAt, lastError: probe.outcome === "ok" ? "" : probe.message };
 }
+var GOOGLE_INVALID_GRANT_HINT = "If this repeats about 7 days after each connect, the Google Cloud project for this client is in Testing: publish it (Google Auth Platform > Audience > Publish app). Otherwise check myaccount.google.com/permissions for a removed grant.";
 async function probeGoogleToken(opts) {
   var _a, _b, _c;
   const network = opts.network || "youtube";
@@ -2902,7 +2916,9 @@ async function probeGoogleToken(opts) {
     else if (code2 === "invalid_client" || code2 === "unauthorized_client") outcome2 = "config";
     else if (outcome2 === "auth") outcome2 = "unknown";
     const detail = [b2.error_description, b2.error_subtype ? `subtype ${b2.error_subtype}` : ""].filter(Boolean).join("; ");
-    return failure(network, outcome2, raw2, code2, detail || "Google token refresh failed", secrets, { providerSubcode: b2.error_subtype || null });
+    const out = failure(network, outcome2, raw2, code2, detail || "Google token refresh failed", secrets, { providerSubcode: b2.error_subtype || null });
+    if (code2 === "invalid_grant") out.message = `${out.message} ${GOOGLE_INVALID_GRANT_HINT}`;
+    return out;
   }
   if (!opts.accessToken) return result(network, "auth", { message: `${labelFor(network)}: no token stored. Reconnect.` });
   const raw = await call(network, `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(opts.accessToken)}`, { method: "GET" }, opts, secrets);
@@ -2953,7 +2969,10 @@ async function probeSocialToken(input) {
       accessToken: input.accessToken || "",
       kind: input.linkedinKind,
       ownerUrn: input.linkedinOwnerUrn,
-      app: app ? { clientId: app.clientId, clientSecret: app.clientSecret } : null
+      app: app ? { clientId: app.clientId, clientSecret: app.clientSecret } : null,
+      // PLAT-546: only the shared hskrgco app (linkedin_main) must carry exactly the shared set; a
+      // tenant's own LinkedIn app may ask for its own.
+      sharedApp: input.appKey === "linkedin_main"
     }));
   }
   if (n === "youtube" || n === "google_business" || n === "gbp") {
@@ -4609,6 +4628,7 @@ export {
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
+  GOOGLE_INVALID_GRANT_HINT,
   GROK_APPROVER,
   GROK_BRANDS,
   GROK_WEEKLY_CAP,
@@ -4623,6 +4643,7 @@ export {
   LINKEDIN_ORG_SCOPES,
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
+  LINKEDIN_SCOPE_DRIFT_CODE,
   LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
