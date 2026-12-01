@@ -1,0 +1,75 @@
+/**
+ * PLAT-576: public copy and copy rules for robertcgregory.com/roles.
+ *
+ * Rules (card, Rob 12/1):
+ * - First person singular: I, my, me. Never we, our, us.
+ * - Disclosure on the page (top and bottom) and next to every Apply button.
+ * - No referral bonus or payout amounts anywhere. Money appears only as the official candidate
+ *   pay or UGC payout terms, with the listing as the source.
+ * - No income, pay, placement or interview promises, no "get hired", never say Rob is hiring.
+ * - No em or en dashes. Public name Rob Gregory only (never RCG, HSKRG or Business Rocket).
+ */
+import { referralCopyRules } from '@hskrg/rcg'
+
+export const ROLES_PAGE = {
+  path: '/roles',
+  title: 'Project Roles I Refer',
+  h1: 'Project roles I refer',
+  description:
+    'AI data-training and UGC creator project roles I have reviewed, with my referral links and plain notes. Each platform decides who it accepts.',
+  nav: 'Roles',
+} as const
+
+/** Top and bottom of /roles (card disclosure, in first person). */
+export const ROLES_DISCLOSURE =
+  'Disclosure: I am an independent referral partner. The apply links on this page are my referral links. If you apply through one, are accepted and complete work, I may receive a referral fee, at no cost to you. I do not work for these platforms and I am not hiring. Each platform makes its own decisions about who it accepts.'
+
+/** Next to every Apply button. */
+export const ROLES_CTA_DISCLOSURE = 'Referral link. I may receive a referral fee if you are accepted and complete work.'
+
+export const ROLES_INTRO =
+  'These are project roles I have read through myself and chosen to share. Each one links to the platform, where you can read the full listing and apply. I write the short notes here in my own words.'
+
+export const ROLES_EXPECTATIONS =
+  'These are project roles, not long-term jobs. A project can run for weeks or months, hours vary, and work can start and stop. Read the full listing on the platform before you apply.'
+
+export const ROLES_EMPTY = 'No roles are listed right now. I add roles here only after I have checked them, so check back soon.'
+
+export const ROLES_APPLY_LABEL = 'Read the listing and apply'
+
+/** UGC cards: pay that depends on views can be zero (Grok research 11/29). */
+export const UGC_VIEWS_NOTE = 'Where pay depends on views, a post can earn nothing. Read the campaign terms first.'
+
+const PLURAL_FIRST_PERSON = /\b(we|we're|we've|we'll|our|ours|us)\b/i
+const INTERNAL_NAMES = /\b(RCG|HSKRG|Business Rocket)\b/i
+const PROMISES =
+  /\b(get hired|guaranteed?|guarantee|you will (earn|make|be hired|get)|job offer|placement|we are hiring|i am hiring|i'm hiring|now hiring|hiring now|top earners?|easy money|passive income|replace your (salary|income))\b/i
+const BONUS = /\b(bonus|referral (fee|reward|payout|amount)|refer(rer|ral) payout|payout per referral)\b[^.\n]{0,60}(\$|€|£|\d)|(\$|€|£)\s?\d[^.\n]{0,60}\b(bonus|referral)\b/i
+const MONEY = /(\$|€|£|USD\s?)\s?\d/i
+
+/**
+ * Problems with public role copy (title, summary, highlights, social draft). Empty means it passes.
+ * `allowMoney` is only for the official pay fields, which still may not name a bonus.
+ */
+export function roleCopyProblems(text: string, opts: { allowMoney?: boolean } = {}): string[] {
+  const t = String(text || '')
+  if (!t.trim()) return []
+  const out = new Set(referralCopyRules(t))
+  if (/[–—]/.test(t)) out.add('Remove em dashes and en dashes.')
+  if (PLURAL_FIRST_PERSON.test(t)) out.add('Write in first person singular (I, my), never we, our or us.')
+  if (INTERNAL_NAMES.test(t)) out.add('Public copy uses Rob Gregory only, never RCG, HSKRG or Business Rocket.')
+  if (PROMISES.test(t)) out.add('No hiring, pay, placement or interview promises, and never say I am hiring.')
+  if (BONUS.test(t)) out.add('Never name a referral bonus or payout amount.')
+  if (!opts.allowMoney && MONEY.test(t)) out.add('Money amounts go only in the official pay field, with its source.')
+  return [...out]
+}
+
+/** Lines that talk about referral bonuses or payouts are removed from a copied listing description. */
+export function stripReferralLines(text: string): string {
+  return String(text || '')
+    .split(/\r?\n/)
+    .filter((line) => !/\b(refer(ral|rer)?s?\b[^.\n]{0,40}\b(bonus|reward|payout|earn)|bonus\b[^.\n]{0,40}\brefer)/i.test(line))
+    .join('\n')
+    .replace(/[–—]/g, ', ')
+    .trim()
+}

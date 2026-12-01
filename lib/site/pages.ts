@@ -52,11 +52,12 @@ export const HUB_PAGES = {
   },
 } as const satisfies Record<string, HubPage>
 
-/** Header links, in order. /blog sits between the hubs and About. */
+/** Header links, in order. /roles (PLAT-576) and /blog sit between the hubs and About. */
 export const NAV_LINKS: { href: string; label: string }[] = [
   { href: HUB_PAGES.stack.path, label: HUB_PAGES.stack.nav },
   { href: HUB_PAGES.aiJobs.path, label: HUB_PAGES.aiJobs.nav },
   { href: HUB_PAGES.ugc.path, label: HUB_PAGES.ugc.nav },
+  { href: '/roles', label: 'Roles' },
   { href: '/blog', label: 'Blog' },
   { href: HUB_PAGES.about.path, label: HUB_PAGES.about.nav },
 ]

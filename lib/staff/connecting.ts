@@ -25,7 +25,8 @@ export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; 
   blog: { label: 'Blog', step: 'R6', reads: false },
   analytics: { label: 'Analytics', step: 'H2', reads: false },
   community: { label: 'By hand', step: 'R10', reads: false },
-  roles: { label: 'Roles', step: 'R11', reads: false },
+  // Roles is live since PLAT-576 (its own routes under /api/staff/roles); this entry covers the stub.
+  roles: { label: 'Roles', step: 'R11', reads: true },
 }
 
 /** Kept for R1 callers: desk ids that have a stub API. */

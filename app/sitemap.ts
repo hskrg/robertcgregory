@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
 import { livePosts } from "@/lib/blog/public";
+import { liveRoles } from "@/lib/roles/public";
 import { absoluteUrl, HUB_PAGES } from "@/lib/site/pages";
 import { canonicalUrl } from "@/lib/staff/blog-syndication";
 
-/** Homepage, the hub pages (PLAT-553), /blog and every live post (PLAT-551). Read per request. */
+/** Homepage, the hub pages (PLAT-553), /roles (PLAT-576), /blog and every live post (PLAT-551). Read per request. */
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await livePosts();
+  const [posts, roles] = await Promise.all([livePosts(), liveRoles()]);
   const now = new Date();
   return [
     {
@@ -22,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: p.path === "/about" ? 0.6 : 0.9,
     })),
+    // PLAT-576: /roles is listed only once an approved role is live.
+    ...(roles.length ? [{ url: absoluteUrl("/roles"), lastModified: now, changeFrequency: "daily" as const, priority: 0.8 }] : []),
     // An empty /blog is thin content: list it only once a post is live.
     ...(posts.length
       ? [
