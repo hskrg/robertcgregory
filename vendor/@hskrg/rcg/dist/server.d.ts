@@ -1,5 +1,5 @@
-import { P as PoolProspect, a as ExpertCandidate, e as RobContentSource, f as RobKit } from './rob-kits-B89QfBei.js';
-export { r as EXPERT_PROGRAM } from './rob-kits-B89QfBei.js';
+import { P as PoolProspect, b as ExpertCandidate, g as RobContentSource, h as RobKit, V as Query, T as PoolType, ao as RobJobLink, ap as RobOutboundEvent } from './rob-kits-DD-FpoAT.js';
+export { w as EXPERT_PROGRAM } from './rob-kits-DD-FpoAT.js';
 import { OutboundSendWindow } from '@hskrg/contracts';
 
 type PoolProspectInput = Partial<Omit<PoolProspect, 'id' | 'workspaceId' | 'createdAt' | 'updatedAt'>> & Pick<PoolProspect, 'poolType' | 'companyName'>;
@@ -208,4 +208,43 @@ declare function loadRobKit(source: RobContentSource, opts?: {
 /** ROB_REFERRALS_COMPANY_POSTS_PATH when set (local runs), otherwise the bundled copy that ships with the deploy. */
 declare function readCompanyPostsMarkdown(): Promise<string>;
 
-export { type MxResolver, POOL_UPSERT_SQL, type PoolProspectInput, ROB_OUTBOUND_DEFAULT_DAILY_CAP, ROB_OUTBOUND_DEFAULT_ORIGIN, ROB_OUTBOUND_IMAP, ROB_OUTBOUND_MAX_ATTEMPTS, ROB_OUTBOUND_MAX_SENDS_PER_TICK, ROB_OUTBOUND_MIN_GAP_MS, ROB_OUTBOUND_SMTP, ROB_OUTBOUND_UNSUBSCRIBE_PATH, ROB_OUTBOUND_WINDOW, type RobOutboundConfig, type RobOutboundReadiness, type RobOutboundTickDeps, type RobOutboundTickResult, type RobProspectFacts, type RobQueueRow, type RobQueueStatus, type RobSendResult, buildRobOutboundEmail, expertToPoolInput, loadRobKit, mxChecker, poolUpsertParams, readCompanyPostsMarkdown, readRobUnsubscribeToken, robDraftProblems, robMessageId, robOutboundDailyCap, robOutboundReadiness, robUnsubscribeSecrets, robUnsubscribeUrl, runRobOutboundTick };
+declare const JOB_LINKS_MIGRATION_NOTE = "Per-job links are not set up in the database yet (PLAT-538 migration db/rcg_referral_programs.sql).";
+declare function listJobLinks(q: Query): Promise<{
+    ready: boolean;
+    links: RobJobLink[];
+}>;
+/** Save one per-job link exactly as Rob pasted it. Same program and URL twice updates the title and note. */
+declare function saveJobLink(q: Query, actor: string, input: {
+    program?: unknown;
+    jobTitle?: unknown;
+    url?: unknown;
+    note?: unknown;
+}, id?: string): Promise<{
+    ok: true;
+    link: RobJobLink;
+} | {
+    ok: false;
+    error: string;
+}>;
+/** Retire or restore a per-job link. Rows are never deleted. */
+declare function setJobLinkActive(q: Query, id: string, active: boolean): Promise<{
+    ok: boolean;
+    error?: string;
+}>;
+/** The outbound log (sent, reply, bounce, opt_out) by address, for the per-program counts. */
+declare function listOutboundEvents(q: Query): Promise<RobOutboundEvent[]>;
+declare const MAX_ASSIGN_ROWS = 200;
+/**
+ * Move selected pool rows to another program of the same pool type (for example micro1 experts into
+ * the Mercor pool). Rows of another pool type are left alone and reported. Status, email and
+ * suppression are unchanged.
+ */
+declare function assignProspectsProgram(q: Query, ids: unknown, poolType: PoolType, program: string): Promise<{
+    ok: true;
+    moved: string[];
+} | {
+    ok: false;
+    error: string;
+}>;
+
+export { JOB_LINKS_MIGRATION_NOTE, MAX_ASSIGN_ROWS, type MxResolver, POOL_UPSERT_SQL, type PoolProspectInput, ROB_OUTBOUND_DEFAULT_DAILY_CAP, ROB_OUTBOUND_DEFAULT_ORIGIN, ROB_OUTBOUND_IMAP, ROB_OUTBOUND_MAX_ATTEMPTS, ROB_OUTBOUND_MAX_SENDS_PER_TICK, ROB_OUTBOUND_MIN_GAP_MS, ROB_OUTBOUND_SMTP, ROB_OUTBOUND_UNSUBSCRIBE_PATH, ROB_OUTBOUND_WINDOW, type RobOutboundConfig, type RobOutboundReadiness, type RobOutboundTickDeps, type RobOutboundTickResult, type RobProspectFacts, type RobQueueRow, type RobQueueStatus, type RobSendResult, assignProspectsProgram, buildRobOutboundEmail, expertToPoolInput, listJobLinks, listOutboundEvents, loadRobKit, mxChecker, poolUpsertParams, readCompanyPostsMarkdown, readRobUnsubscribeToken, robDraftProblems, robMessageId, robOutboundDailyCap, robOutboundReadiness, robUnsubscribeSecrets, robUnsubscribeUrl, runRobOutboundTick, saveJobLink, setJobLinkActive };

@@ -5,6 +5,8 @@
  * (platform components/staff/rob-referrals-desk.tsx PoolPanel) with the same behaviour:
  * filters, CSV export, Add contacts, Verify (dry run) and Verify and save. Ready mirrors
  * coldEmailDecision (@hskrg/rcg isReady). Nothing is sent from this desk.
+ * PLAT-538: creator pool, Programs panel (link, kit, sequence and counts per pool), program filter,
+ * and Move selected to another program of the same pool type.
  */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,20 +14,32 @@ import {
   MAX_VERIFY_ROWS,
   PAYOUT_TIER_LABEL,
   PAYOUT_TIERS,
+  POOL_TYPES,
   PROSPECT_STATUSES,
+  ROB_PROGRAMS,
+  assignableProgramValues,
   isReady,
+  programForProspect,
   isSuppressed,
   type PoolFilters,
   type PoolProspect,
+  type PoolType,
+  type RobJobLink,
+  type RobProgramStats,
 } from "@hskrg/rcg";
 import { Button } from "./button";
 import { RcgPoolAddContacts } from "./add-contacts";
+import { RcgProgramsPanel } from "./programs-panel";
 
 type PoolData = {
   prospects: PoolProspect[]
   suppressed: string[]
   counts: { total: number; ready: number; suppressed: number }
   files?: { filename: string; csv: string }[]
+  programs?: RobProgramStats[]
+  unmapped?: number
+  jobLinks?: RobJobLink[]
+  jobLinksReady?: boolean
 }
 
 function downloadCsv(filename: string, csv: string) {
@@ -50,6 +64,8 @@ export function RcgPoolDesk() {
     errors: string[]
   } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [moveTo, setMoveTo] = useState('')
+  const [moveNote, setMoveNote] = useState('')
 
   const query = useCallback(
     (extra = '') => {
@@ -118,6 +134,28 @@ export function RcgPoolDesk() {
     }
   }
 
+  // PLAT-538: move the selected rows (all one pool type) to another program of that pool type.
+  const selectedRows = (data?.prospects || []).filter((p) => selected.has(p.id))
+  const selectedTypes = [...new Set(selectedRows.map((p) => p.poolType))]
+  const moveType: PoolType | null = selectedTypes.length === 1 ? selectedTypes[0] : null
+  const moveSelected = async () => {
+    if (!moveType || !moveTo) return
+    setErr('')
+    setMoveNote('')
+    const r = await fetch('/api/staff/pool/assign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: selectedRows.map((p) => p.id), poolType: moveType, program: moveTo }),
+    })
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok || body.ok === false) setErr(body.error || 'Could not move the rows.')
+    else {
+      setMoveNote(`Moved ${(body.moved || []).length} rows to ${moveTo}.`)
+      setSelected(new Set())
+      setReloadKey((k) => k + 1)
+    }
+  }
+
   const set = (k: keyof PoolFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }))
   const sup = new Set(data?.suppressed || [])
   const text = (k: keyof PoolFilters, label: string) => (
@@ -143,8 +181,8 @@ export function RcgPoolDesk() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {pick('poolType', 'Pool', ['company', 'expert'])}
-        {text('program', 'Program')}
+        {pick('poolType', 'Pool', POOL_TYPES)}
+        {pick('program', 'Program', ROB_PROGRAMS.map((p) => p.id), (o) => ROB_PROGRAMS.find((p) => p.id === o)?.label || o)}
         {text('skillCluster', 'Skill cluster')}
         {pick('payoutTier', 'Tier', PAYOUT_TIERS, (o) => PAYOUT_TIER_LABEL[o as keyof typeof PAYOUT_TIER_LABEL])}
         {pick('status', 'Status', PROSPECT_STATUSES)}
@@ -162,6 +200,38 @@ export function RcgPoolDesk() {
         </Button>
         <RcgPoolAddContacts onSaved={() => setReloadKey((k) => k + 1)} />
       </div>
+      {selected.size > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {moveType ? (
+            <>
+              <select className="rounded-lg border px-2 py-1 text-sm" aria-label="Move to program" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+                <option value="">Move {moveType} rows to program…</option>
+                {assignableProgramValues(moveType).map((v) => (
+                  <option key={v} value={v}>
+                    {v === 'expert' ? 'expert (micro1)' : v}
+                  </option>
+                ))}
+              </select>
+              <Button size="sm" variant="outline" disabled={!moveTo} onClick={() => void moveSelected()}>
+                {`Move selected · ${selectedRows.length}`}
+              </Button>
+            </>
+          ) : (
+            <span className="text-[#5A6070]">Select rows of one pool type to move them to another program.</span>
+          )}
+        </div>
+      ) : null}
+      {moveNote ? <p className="text-xs text-[#5A6070]">{moveNote}</p> : null}
+      {data?.programs ? (
+        <RcgProgramsPanel
+          programs={data.programs}
+          unmapped={data.unmapped || 0}
+          jobLinks={data.jobLinks || []}
+          jobLinksReady={Boolean(data.jobLinksReady)}
+          onFilter={(id) => set('program', id)}
+          onChanged={() => setReloadKey((k) => k + 1)}
+        />
+      ) : null}
       {selected.size > MAX_VERIFY_ROWS ? (
         <p className="text-xs text-[#5A6070]">Only the first {MAX_VERIFY_ROWS} selected rows are verified per run.</p>
       ) : null}
@@ -173,7 +243,7 @@ export function RcgPoolDesk() {
       ) : null}
       {data && data.prospects.length === 0 ? (
         <p className="rounded-xl border border-[#E2E2E2] bg-white p-4 text-sm text-[#5A6070]">
-          The pool is empty. No company or expert prospects are queued{Object.values(filters).some(Boolean) ? ' for these filters' : ' yet'}.
+          The pool is empty. No prospects are queued{Object.values(filters).some(Boolean) ? ' for these filters' : ' yet'}.
           Nothing is sent from this view.
         </p>
       ) : null}
@@ -198,7 +268,7 @@ export function RcgPoolDesk() {
                   </td>
                   <td className="px-2 py-1.5">{p.companyName}</td>
                   <td className="px-2 py-1.5">{p.poolType}</td>
-                  <td className="px-2 py-1.5">{[p.program, p.skillCluster].filter(Boolean).join(' / ')}</td>
+                  <td className="px-2 py-1.5">{[programForProspect(p)?.label || p.program, p.skillCluster].filter(Boolean).join(' / ')}</td>
                   <td className="px-2 py-1.5">{PAYOUT_TIER_LABEL[p.payoutTier]}</td>
                   <td className="px-2 py-1.5">{p.status}</td>
                   <td className="px-2 py-1.5">{[p.contactName, p.contactTitle].filter(Boolean).join(' / ')}</td>

@@ -10,11 +10,12 @@ import {
   MAX_VERIFY_ROWS,
   classifyContact,
   discoverAndVerify,
-  filterProspects,
+  filterProspectsByProgram,
   parseContactsCsv,
   persistVerifyResults,
   poolCounts,
   poolCsvFiles,
+  robProgramStats,
   robPoolContactsDeskInput,
   statusCounts,
   toDiscoveryRows,
@@ -23,7 +24,9 @@ import {
   type ContactEntry,
   type ContactLineError,
   type PoolFilters,
+  type PoolType,
 } from '@hskrg/rcg'
+import { assignProspectsProgram, listJobLinks, listOutboundEvents, saveJobLink, setJobLinkActive } from '@hskrg/rcg/server'
 import { listPool } from './pool'
 import { recordRcgDeskEvent } from './desk-log'
 import type { Query } from './query'
@@ -31,10 +34,80 @@ import type { Query } from './query'
 type HasMx = (email: string) => Promise<boolean>
 
 export async function poolView(q: Query, filters: PoolFilters, exportCsv: boolean) {
-  const { prospects, suppressed } = await listPool(q)
+  const [{ prospects, suppressed }, outbound, jobs] = await Promise.all([listPool(q), listOutboundEvents(q), listJobLinks(q)])
   const sup = new Set(suppressed)
-  const rows = filterProspects(prospects, filters)
-  return { prospects: rows, suppressed, counts: poolCounts(rows, sup), files: exportCsv ? poolCsvFiles(rows, sup) : undefined }
+  const rows = filterProspectsByProgram(prospects, filters)
+  // PLAT-538: the Programs panel counts the whole pool, not the filtered rows.
+  const { programs, unmapped } = robProgramStats({ prospects, suppressed: sup, outbound, jobLinks: jobs.links })
+  return {
+    prospects: rows,
+    suppressed,
+    counts: poolCounts(rows, sup),
+    files: exportCsv ? poolCsvFiles(rows, sup) : undefined,
+    programs,
+    unmapped,
+    jobLinks: jobs.links,
+    jobLinksReady: jobs.ready,
+  }
+}
+
+/** PLAT-538: move selected rows to another program of the same pool type. One desk log note. */
+export async function assignProgram(q: Query, actor: string, body: { ids?: unknown; poolType?: unknown; program?: unknown }) {
+  const poolType = String(body.poolType || '') as PoolType
+  if (!['company', 'expert', 'creator'].includes(poolType)) return { ok: false as const, error: 'Pick the pool type of the selected rows.' }
+  const out = await assignProspectsProgram(q, body.ids, poolType, String(body.program || ''))
+  if (out.ok) {
+    await recordRcgDeskEvent(q, {
+      desk: 'referrals',
+      action: 'note',
+      outcome: 'info',
+      brand: 'Rob Referrals',
+      workspaceId: 'rob-referrals',
+      objectId: 'rob-pool:assign',
+      actor,
+      request: `Moved ${out.moved.length} ${poolType} row${out.moved.length === 1 ? '' : 's'} to program ${String(body.program).toLowerCase()}`,
+      meta: { step: 'pool_assign', program: String(body.program).toLowerCase(), ids: out.moved.slice(0, 200) },
+    })
+  }
+  return out
+}
+
+/** PLAT-538: save a per-job referral link exactly as Rob pasted it (Alignerr, Turing). */
+export async function addJobLink(q: Query, actor: string, body: { program?: unknown; jobTitle?: unknown; url?: unknown; note?: unknown }) {
+  const out = await saveJobLink(q, actor, body)
+  if (out.ok) {
+    await recordRcgDeskEvent(q, {
+      desk: 'referrals',
+      action: 'note',
+      outcome: 'info',
+      brand: 'Rob Referrals',
+      workspaceId: 'rob-referrals',
+      objectId: `rob-job-link:${out.link.id}`,
+      actor,
+      request: `Saved ${out.link.program} per-job link: ${out.link.jobTitle}`,
+      meta: { step: 'job_link_save', program: out.link.program },
+    })
+  }
+  return out
+}
+
+/** PLAT-538: retire (or restore) a per-job link. Never deleted. */
+export async function setJobLink(q: Query, actor: string, body: { id?: unknown; active?: unknown }) {
+  const out = await setJobLinkActive(q, String(body.id || ''), body.active === true)
+  if (out.ok) {
+    await recordRcgDeskEvent(q, {
+      desk: 'referrals',
+      action: 'note',
+      outcome: 'info',
+      brand: 'Rob Referrals',
+      workspaceId: 'rob-referrals',
+      objectId: `rob-job-link:${String(body.id)}`,
+      actor,
+      request: `${body.active === true ? 'Restored' : 'Retired'} a per-job link`,
+      meta: { step: 'job_link_active', active: body.active === true },
+    })
+  }
+  return out
 }
 
 /** Body { csv } (header row) or { rows }. Returns null when the body has neither. */
