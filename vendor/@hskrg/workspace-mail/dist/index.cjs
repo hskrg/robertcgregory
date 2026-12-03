@@ -191,6 +191,102 @@ function fileSize(bytes) {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
+// src/in-page-dialog.ts
+function open(kind, message, opts) {
+  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    var _a, _b, _c, _d;
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-inpage-dialog", kind);
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
+    const panel = document.createElement("div");
+    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    if (opts.title) {
+      const h = document.createElement("p");
+      h.textContent = opts.title;
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      panel.appendChild(h);
+    }
+    const p = document.createElement("p");
+    p.setAttribute("data-inpage-message", "");
+    p.textContent = message;
+    p.style.cssText = "margin:0 0 14px;white-space:pre-line";
+    panel.appendChild(p);
+    let input = null;
+    if (kind === "prompt") {
+      input = document.createElement(opts.multiline ? "textarea" : "input");
+      input.value = (_a = opts.defaultValue) != null ? _a : "";
+      if (opts.placeholder) input.placeholder = opts.placeholder;
+      input.setAttribute("data-inpage-input", "");
+      input.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
+      panel.appendChild(input);
+    }
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
+      return b;
+    };
+    const cancel = kind === "alert" ? null : btn((_b = opts.cancelLabel) != null ? _b : "Cancel", false);
+    const ok = btn((_c = opts.confirmLabel) != null ? _c : kind === "alert" ? "OK" : "Confirm", true);
+    if (cancel) {
+      cancel.setAttribute("data-inpage-cancel", "");
+      row.appendChild(cancel);
+    }
+    ok.setAttribute("data-inpage-confirm", "");
+    row.appendChild(ok);
+    panel.appendChild(row);
+    overlay.appendChild(panel);
+    const min = (_d = opts.minLength) != null ? _d : 0;
+    const sync = () => {
+      if (input) ok.disabled = input.value.trim().length < min;
+      ok.style.opacity = ok.disabled ? ".5" : "1";
+    };
+    sync();
+    let done = false;
+    const finish = (value) => {
+      var _a2;
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      (_a2 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a2.call(prevFocus);
+      resolve(value);
+    };
+    const accept = () => {
+      if (ok.disabled) return;
+      finish(kind === "prompt" ? input.value : "ok");
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(kind === "alert" ? "ok" : null);
+      } else if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        accept();
+      }
+    };
+    input == null ? void 0 : input.addEventListener("input", sync);
+    ok.addEventListener("click", accept);
+    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("mousedown", (e) => {
+      if (e.target === overlay && kind !== "alert") finish(null);
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    (input != null ? input : ok).focus();
+  });
+}
+function promptInPage(message, opts = {}) {
+  return open("prompt", message, opts);
+}
+
 // src/editor.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 var BLOCK = /^(DIV|P|LI|H1|H2|H3|BLOCKQUOTE|PRE|UL|OL|TD|TH|TR)$/;
@@ -327,8 +423,20 @@ function RichEditor({ initialHtml = "", placeholder = "Write your message\u2026"
       tool("1.", "Numbered list", () => exec("insertOrderedList")),
       tool("\u275D", "Quote", () => exec("formatBlock", "blockquote")),
       tool("\u{1F517}", "Insert link", () => {
-        const url = window.prompt("Link address (https://\u2026)");
-        if (url && /^(https?:|mailto:)/i.test(url.trim())) exec("createLink", url.trim());
+        const sel = window.getSelection();
+        const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+        void promptInPage("Link address (https://\u2026)", { placeholder: "https://", confirmLabel: "Add link" }).then((url) => {
+          var _a, _b, _c;
+          if (!url || !/^(https?:|mailto:)/i.test(url.trim())) return;
+          (_a = ref.current) == null ? void 0 : _a.focus();
+          if (range) {
+            const s = window.getSelection();
+            s == null ? void 0 : s.removeAllRanges();
+            s == null ? void 0 : s.addRange(range);
+          }
+          exec("createLink", url.trim());
+          onChange == null ? void 0 : onChange((_c = (_b = ref.current) == null ? void 0 : _b.innerHTML) != null ? _c : "");
+        });
       }),
       tool("\u2A2F", "Clear formatting", () => exec("removeFormat")),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "mx-1 h-4 w-px bg-[var(--mail-line,#e5e7eb)]" }),
@@ -671,11 +779,11 @@ function MailBody({ text, html }) {
 }
 function ThreadView({ thread, mailbox, onReply, onAttachment, initiallyExpanded }) {
   const last = thread.messages[thread.messages.length - 1];
-  const [open, setOpen] = (0, import_react2.useState)(
+  const [open2, setOpen] = (0, import_react2.useState)(
     () => new Set(initiallyExpanded != null ? initiallyExpanded : [...thread.messages.filter((m) => m.unread).map((m) => m.id), ...last ? [last.id] : []])
   );
   const chips = outboundChips(thread.outbound, { withStatus: true });
-  const allOpen = thread.messages.every((m) => open.has(m.id));
+  const allOpen = thread.messages.every((m) => open2.has(m.id));
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "space-y-3", "data-testid": "mail-thread", children: [
     chips.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex flex-wrap items-center gap-1.5", "data-testid": "outbound-chips", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `text-[11px] font-semibold ${ui.muted}`, children: "Outbound:" }),
@@ -695,7 +803,7 @@ function ThreadView({ thread, mailbox, onReply, onAttachment, initiallyExpanded 
       {
         m,
         mailbox,
-        expanded: open.has(m.id),
+        expanded: open2.has(m.id),
         onToggle: () => setOpen((prev) => {
           const next = new Set(prev);
           if (next.has(m.id)) next.delete(m.id);

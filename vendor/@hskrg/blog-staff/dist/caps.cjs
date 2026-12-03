@@ -22,7 +22,6 @@ var caps_exports = {};
 __export(caps_exports, {
   BLOG_CAP_UNCHECKED_MESSAGE: () => BLOG_CAP_UNCHECKED_MESSAGE,
   DEMO_BLOG_SPEND_MESSAGE: () => DEMO_BLOG_SPEND_MESSAGE,
-  DEMO_BLOG_WORKSPACES: () => DEMO_BLOG_WORKSPACES,
   blogCapAllows: () => blogCapAllows,
   blogCapBlockMessage: () => blogCapBlockMessage,
   blogPostsCountedThisMonth: () => blogPostsCountedThisMonth,
@@ -30,23 +29,23 @@ __export(caps_exports, {
   isDemoBlogWorkspace: () => isDemoBlogWorkspace
 });
 module.exports = __toCommonJS(caps_exports);
-var DEMO_BLOG_WORKSPACES = ["fieldlane", "cedar-grove", "riverside", "northline"];
 var DEMO_BLOG_SPEND_MESSAGE = "Demo workspaces do not generate blog drafts or images.";
 var BLOG_CAP_UNCHECKED_MESSAGE = "Blog allowance could not be checked. Nothing was generated.";
 function workspaceKey(value) {
   const host = value.split("/")[0].split(":")[0];
   return host.split(".")[0];
 }
-function isDemoBlogWorkspace(workspaceId) {
+function isDemoBlogWorkspace(workspaceId, demoWorkspaces = []) {
   const raw = String(workspaceId || "").trim().toLowerCase();
   if (!raw) return false;
   const keys = [raw, raw.split(":")[0], workspaceKey(raw)];
+  const named = demoWorkspaces.map((w) => String(w || "").trim().toLowerCase()).filter(Boolean);
   return keys.some(
-    (key) => DEMO_BLOG_WORKSPACES.includes(key) || key.startsWith("demo-") || key.startsWith("hskrg-test")
+    (key) => named.includes(key) || key.startsWith("demo-") || key.startsWith("hskrg-test")
   );
 }
-function demoBlogSpendBlock(workspaceId) {
-  return isDemoBlogWorkspace(workspaceId) ? DEMO_BLOG_SPEND_MESSAGE : null;
+function demoBlogSpendBlock(workspaceId, demoWorkspaces = []) {
+  return isDemoBlogWorkspace(workspaceId, demoWorkspaces) ? DEMO_BLOG_SPEND_MESSAGE : null;
 }
 function blogCapBlockMessage(cap, used) {
   return `This plan includes ${cap} blog posts a month. ${used} used.`;
@@ -89,7 +88,6 @@ function blogPostsCountedThisMonth(posts, now = /* @__PURE__ */ new Date()) {
 0 && (module.exports = {
   BLOG_CAP_UNCHECKED_MESSAGE,
   DEMO_BLOG_SPEND_MESSAGE,
-  DEMO_BLOG_WORKSPACES,
   blogCapAllows,
   blogCapBlockMessage,
   blogPostsCountedThisMonth,

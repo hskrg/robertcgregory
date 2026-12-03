@@ -130,6 +130,10 @@ function slotFor(instant) {
     label: formatBlogSlotWhen(instant)
   };
 }
+function blogCadenceSlotAt(value) {
+  const iso = normalizeBlogSlotIso(value);
+  return iso ? slotFor(new Date(iso)) : null;
+}
 function* tuesdaySlotsAfter(now, maxDays) {
   const start = wallOf(now);
   for (let add = 0; add < maxDays; add++) {
@@ -156,16 +160,23 @@ function snapToBlogCadenceSlot(localValue, now = /* @__PURE__ */ new Date()) {
 }
 function listBlogCadenceSlots(count = 12, now = /* @__PURE__ */ new Date()) {
   const out = [];
-  for (const at of tuesdaySlotsAfter(now, 120)) {
+  for (const at of tuesdaySlotsAfter(now, Math.max(120, count * 7 + 7))) {
     if (out.length >= count) break;
     out.push(slotFor(at));
   }
   return out;
 }
+function blogTodaySlot(now = /* @__PURE__ */ new Date()) {
+  const w = wallOf(now);
+  if (weekdayOfDay(w.year, w.month, w.day) !== BLOG_POSTING_WEEKDAY) return null;
+  return slotFor(blogZonedInstant(w.year, w.month, w.day, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE));
+}
 function occupiedBlogWeekKeys(posts, opts) {
   const keys = /* @__PURE__ */ new Set();
   for (const p of posts) {
     if ((opts == null ? void 0 : opts.excludeId) && p.id === opts.excludeId) continue;
+    if (p.archived) continue;
+    if (!p.active && p.held) continue;
     if (p.scheduledAt) {
       keys.add(blogWeekKey(p.scheduledAt));
       continue;
@@ -178,9 +189,12 @@ function openBlogCadenceSlots(posts, opts) {
   var _a;
   const taken = occupiedBlogWeekKeys(posts, opts);
   const keep = (opts == null ? void 0 : opts.keepLocal) ? blogWeekKey(snapToBlogCadenceSlot(opts.keepLocal, opts == null ? void 0 : opts.now)) : null;
-  return listBlogCadenceSlots((_a = opts == null ? void 0 : opts.count) != null ? _a : 12, opts == null ? void 0 : opts.now).filter(
+  const open = listBlogCadenceSlots((_a = opts == null ? void 0 : opts.count) != null ? _a : 12, opts == null ? void 0 : opts.now).filter(
     (s) => !taken.has(s.weekKey) || s.weekKey === keep
   );
+  const today = (opts == null ? void 0 : opts.includeToday) ? blogTodaySlot(opts == null ? void 0 : opts.now) : null;
+  if (today && !taken.has(today.weekKey) && !open.some((s) => s.weekKey === today.weekKey)) return [today, ...open];
+  return open;
 }
 function nextOpenBlogSlot(posts, opts) {
   var _a, _b;
@@ -265,9 +279,11 @@ export {
   BLOG_POSTING_TIME_ZONE,
   BLOG_POSTING_WEEKDAY,
   applyBlogScheduleIntent,
+  blogCadenceSlotAt,
   blogFillOccupancy,
   blogSlotInstant,
   blogSlotIso,
+  blogTodaySlot,
   blogWeekKey,
   blogZonedInstant,
   dayKeyFromLocal,

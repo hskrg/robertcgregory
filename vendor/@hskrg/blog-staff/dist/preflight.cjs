@@ -39,6 +39,7 @@ var preflight_exports = {};
 __export(preflight_exports, {
   BLOG_HERO_ASPECT: () => BLOG_HERO_ASPECT,
   BLOG_IMAGE_CHECKS: () => BLOG_IMAGE_CHECKS,
+  BLOG_OVERFLOW_WEEKS: () => BLOG_OVERFLOW_WEEKS,
   BLOG_PREFLIGHT_CHECKS: () => BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS: () => BLOG_STRICT_LIMITS,
   addBlogSiblingLinks: () => addBlogSiblingLinks,
@@ -47,6 +48,7 @@ __export(preflight_exports, {
   applyBlogDirectives: () => applyBlogDirectives,
   blogBodyLinks: () => blogBodyLinks,
   blogBrokenLinksCheck: () => blogBrokenLinksCheck,
+  blogDraftGreen: () => blogDraftGreen,
   blogDuplicateTopicCheck: () => blogDuplicateTopicCheck,
   blogFirstPersonCheck: () => blogFirstPersonCheck,
   blogImageHosts: () => blogImageHosts,
@@ -67,6 +69,9 @@ __export(preflight_exports, {
   keepBlogPictures: () => keepBlogPictures,
   newBlogPreflightJob: () => newBlogPreflightJob,
   overrideBlogPreflight: () => overrideBlogPreflight,
+  placeGreenBlogDraft: () => placeGreenBlogDraft,
+  planBlogSlotSweep: () => planBlogSlotSweep,
+  planGreenBlogSlot: () => planGreenBlogSlot,
   preflightBlogPost: () => preflightBlogPost,
   probeBlogFacts: () => probeBlogFacts,
   probeBlogLinks: () => probeBlogLinks,
@@ -77,6 +82,7 @@ __export(preflight_exports, {
   runBlogPreflightJob: () => runBlogPreflightJob,
   stepBlogPreflight: () => stepBlogPreflight,
   sweepBlogPreflightJobs: () => sweepBlogPreflightJobs,
+  sweepGreenBlogDrafts: () => sweepGreenBlogDrafts,
   truncateAtWord: () => truncateAtWord,
   unlinkBlogUrls: () => unlinkBlogUrls
 });
@@ -177,24 +183,31 @@ async function runOne(check, input) {
     };
   }
 }
-function nextDirectives(registry, failures, n, tried, usedSteps) {
-  var _a;
+function nextDirectives(registry, failures, n, tried, usedSteps, skip2) {
+  var _a, _b;
   for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
     const steps = [];
     const directives = [];
+    const skipped = [];
     for (const f of failures) {
       const check = registry.get(f.checkId);
       if (!check) continue;
       const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
-      const idx = Math.max(n, floor) + bump;
+      let idx = Math.max(n, floor) + bump;
+      while (idx <= 3 && skip2) {
+        const why = skip2(f.checkId, idx, check.ladder[idx - 1]);
+        if (!why) break;
+        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: (_b = why.blocker) != null ? _b : "missing-generator-option" });
+        idx++;
+      }
       if (idx > 3) continue;
       const step3 = check.ladder[idx - 1];
       steps.push({ checkId: f.checkId, step: idx, label: step3.label });
       directives.push(...step3.directives);
     }
-    if (!directives.length) return null;
+    if (!directives.length) return skipped.length ? { directives, steps, key: "", skipped } : null;
     const key = directivesKey(directives);
-    if (!tried.has(key)) return { directives, steps, key };
+    if (!tried.has(key)) return { directives, steps, key, skipped };
   }
   return null;
 }
@@ -210,7 +223,7 @@ function whyFailedText(f) {
   if (m && reason.includes(m) || l && reason.includes(l)) return reason;
   return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
 }
-function reviewItem(registry, last, attempts) {
+function reviewItem(registry, last, attempts, allSkipped = []) {
   var _a, _b, _c, _d, _e, _f;
   const check = registry.get(last.checkId);
   const retries = [];
@@ -238,8 +251,10 @@ function reviewItem(registry, last, attempts) {
     }
     retries.push({ n: a.n, changed: step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
-  const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
-  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
+  const skipped = allSkipped.filter((s) => s.checkId === last.checkId).sort((a, b) => a.step - b.step);
+  const blocker = retries.length ? retries[retries.length - 1].blocker : skipped.length ? skipped[skipped.length - 1].blocker : last.blocker;
+  const skippedText = skipped.length ? ` Skipped for a missing generator option: ${skipped.map((s) => `step ${s.step} (${s.label})`).join(", ")}.` : "";
+  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : skipped.length ? `No automatic retry could run: every remaining step needs a generator option this desk does not have.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
   return {
     checkId: last.checkId,
     version: last.version,
@@ -247,15 +262,15 @@ function reviewItem(registry, last, attempts) {
     whyFailed: whyFailedText(last),
     measured: last.measured,
     limit: last.limit,
-    whyNotAutomatic: { blocker, summary, retries },
+    whyNotAutomatic: __spreadValues({ blocker, summary, retries }, skipped.length ? { skipped } : {}),
     whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
   };
 }
 function buildPreflightRecord(opts) {
-  var _a;
+  var _a, _b;
   const last = opts.attempts[opts.attempts.length - 1];
-  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts));
-  return {
+  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
+  return __spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -265,7 +280,7 @@ function buildPreflightRecord(opts) {
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
     at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  };
+  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 function preflightHash(text) {
@@ -282,7 +297,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues({
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -292,7 +307,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function preflightGate(record, fingerprint) {
   if (!record) return { ok: false, reason: "No preflight record. Run preflight before approving or publishing.", stale: true };
@@ -1483,6 +1498,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -1564,18 +1585,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1626,6 +1661,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -1661,17 +1697,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1794,11 +1847,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1806,15 +1859,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1891,14 +1944,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -2334,6 +2387,262 @@ function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
   inserts.sort((a, b) => b.at - a.at);
   for (const ins of inserts) lines.splice(ins.at, 0, "", ins.text, "");
   return { bodyMarkdown: lines.join("\n"), added: toAdd };
+}
+
+// src/cadence.ts
+var BLOG_POSTING_WEEKDAY = 2;
+var BLOG_POSTING_HOUR = 9;
+var BLOG_POSTING_MINUTE = 30;
+var BLOG_POSTING_TIME_ZONE = "America/New_York";
+var BLOG_FILL_WINDOW_WEEKS = 4;
+var wallFormat = /* @__PURE__ */ new Map();
+function wallFormatter(timeZone) {
+  let f = wallFormat.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    });
+    wallFormat.set(timeZone, f);
+  }
+  return f;
+}
+function wallOf(d2, timeZone = BLOG_POSTING_TIME_ZONE) {
+  const parts = {};
+  for (const p of wallFormatter(timeZone).formatToParts(d2)) {
+    if (p.type !== "literal") parts[p.type] = Number(p.value);
+  }
+  return {
+    year: parts.year,
+    month: parts.month,
+    day: parts.day,
+    hour: parts.hour === 24 ? 0 : parts.hour,
+    minute: parts.minute
+  };
+}
+function blogZonedInstant(year, month, day, hour, minute, timeZone = BLOG_POSTING_TIME_ZONE) {
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = target;
+  for (let i = 0; i < 3; i++) {
+    const w = wallOf(new Date(guess), timeZone);
+    const seen = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute);
+    const diff = target - seen;
+    if (diff === 0) break;
+    guess += diff;
+  }
+  return new Date(guess);
+}
+var pad = (n) => String(n).padStart(2, "0");
+var HAS_ZONE = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+var WALL_VALUE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/;
+function toLocalInput(value) {
+  const d2 = typeof value === "string" ? blogSlotInstant(value) : value;
+  if (Number.isNaN(d2.getTime())) return "";
+  const w = wallOf(d2);
+  return `${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
+}
+function blogSlotInstant(value) {
+  if (value instanceof Date) return new Date(value.getTime());
+  const raw = String(value || "").trim();
+  if (!raw) return /* @__PURE__ */ new Date(NaN);
+  if (HAS_ZONE.test(raw)) return new Date(raw);
+  const m = WALL_VALUE.exec(raw);
+  if (!m) return new Date(raw);
+  const hour = m[4] === void 0 ? BLOG_POSTING_HOUR : Number(m[4]);
+  const minute = m[5] === void 0 ? BLOG_POSTING_MINUTE : Number(m[5]);
+  return blogZonedInstant(Number(m[1]), Number(m[2]), Number(m[3]), hour, minute);
+}
+function normalizeBlogSlotIso(value) {
+  if (value == null || value === "") return null;
+  const d2 = blogSlotInstant(value);
+  if (Number.isNaN(d2.getTime())) return null;
+  const w = wallOf(d2);
+  return blogZonedInstant(w.year, w.month, w.day, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE).toISOString();
+}
+function dayKeyFromLocal(localValue) {
+  return localValue.slice(0, 10);
+}
+function weekdayOfDay(year, month, day) {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
+}
+function calendarDay(from) {
+  if (typeof from === "string") {
+    const raw = from.trim();
+    const m = WALL_VALUE.exec(raw);
+    if (m && !HAS_ZONE.test(raw)) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    const w2 = wallOf(new Date(raw));
+    return [w2.year, w2.month, w2.day];
+  }
+  const w = wallOf(from);
+  return [w.year, w.month, w.day];
+}
+function blogWeekKey(from) {
+  const [y, m, d2] = calendarDay(from);
+  const utc = new Date(Date.UTC(y, m - 1, d2));
+  const day = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((utc.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+function formatBlogSlotWhen(value) {
+  if (value == null || value === "") return "";
+  const d2 = blogSlotInstant(value);
+  if (Number.isNaN(d2.getTime())) return String(value);
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone: BLOG_POSTING_TIME_ZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric"
+  }).format(d2);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: BLOG_POSTING_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(d2);
+  return `${day} \xB7 ${time} ET`;
+}
+function slotFor(instant) {
+  const value = toLocalInput(instant);
+  return {
+    value,
+    iso: instant.toISOString(),
+    dayKey: dayKeyFromLocal(value),
+    weekKey: blogWeekKey(instant),
+    label: formatBlogSlotWhen(instant)
+  };
+}
+function blogCadenceSlotAt(value) {
+  const iso = normalizeBlogSlotIso(value);
+  return iso ? slotFor(new Date(iso)) : null;
+}
+function* tuesdaySlotsAfter(now, maxDays) {
+  const start = wallOf(now);
+  for (let add = 0; add < maxDays; add++) {
+    if (weekdayOfDay(start.year, start.month, start.day + add) !== BLOG_POSTING_WEEKDAY) continue;
+    const at = blogZonedInstant(start.year, start.month, start.day + add, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE);
+    if (at.getTime() <= now.getTime()) continue;
+    yield at;
+  }
+}
+function listBlogCadenceSlots(count = 12, now = /* @__PURE__ */ new Date()) {
+  const out = [];
+  for (const at of tuesdaySlotsAfter(now, Math.max(120, count * 7 + 7))) {
+    if (out.length >= count) break;
+    out.push(slotFor(at));
+  }
+  return out;
+}
+function occupiedBlogWeekKeys(posts, opts) {
+  const keys = /* @__PURE__ */ new Set();
+  for (const p of posts) {
+    if ((opts == null ? void 0 : opts.excludeId) && p.id === opts.excludeId) continue;
+    if (p.archived) continue;
+    if (!p.active && p.held) continue;
+    if (p.scheduledAt) {
+      keys.add(blogWeekKey(p.scheduledAt));
+      continue;
+    }
+    if (p.active && p.date) keys.add(blogWeekKey(p.date));
+  }
+  return keys;
+}
+
+// src/green-slot.ts
+var BLOG_OVERFLOW_WEEKS = 52;
+var dayOf = (d2) => toLocalInput(d2).slice(0, 10);
+function planGreenBlogSlot(posts, id, opts = {}) {
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const windowWeeks = (_b = opts.windowWeeks) != null ? _b : BLOG_FILL_WINDOW_WEEKS;
+  const taken = occupiedBlogWeekKeys([...posts], { excludeId: id });
+  const window = listBlogCadenceSlots(windowWeeks, now);
+  const windowEnd = window.length ? window[window.length - 1].weekKey : "";
+  const beyond = (s) => !windowEnd || s.weekKey > windowEnd;
+  const held = blogCadenceSlotAt(opts.heldFrom);
+  if (held && !taken.has(held.weekKey)) {
+    const at = blogSlotInstant(held.iso).getTime();
+    if (dayOf(held.iso) === dayOf(now)) return { slot: held, via: "original", due: at <= now.getTime(), beyondWindow: false };
+    if (at > now.getTime()) return { slot: held, via: "original", due: false, beyondWindow: beyond(held) };
+  }
+  const wanted = blogCadenceSlotAt(opts.wanted);
+  if (wanted && !taken.has(wanted.weekKey) && blogSlotInstant(wanted.iso).getTime() > now.getTime()) {
+    return { slot: wanted, via: "wanted", due: false, beyondWindow: beyond(wanted) };
+  }
+  const all = listBlogCadenceSlots(windowWeeks + ((_c = opts.maxWeeks) != null ? _c : BLOG_OVERFLOW_WEEKS), now);
+  const next = all.find((s) => !taken.has(s.weekKey));
+  return next ? { slot: next, via: "next", due: false, beyondWindow: beyond(next) } : null;
+}
+function planBlogSlotSweep(posts, opts = {}) {
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const windowWeeks = (_b = opts.windowWeeks) != null ? _b : BLOG_FILL_WINDOW_WEEKS;
+  const rows = posts.map((p) => __spreadValues({}, p));
+  const moves = [];
+  const window = listBlogCadenceSlots(windowWeeks, now);
+  const windowEnd = window.length ? window[window.length - 1].weekKey : "";
+  const eligible = (p) => p.green && !p.active && !p.archived;
+  if (opts.pullForward !== false && windowEnd) {
+    const parked = rows.filter((p) => {
+      var _a2, _b2;
+      return eligible(p) && !p.held && p.scheduledAt && ((_b2 = (_a2 = blogCadenceSlotAt(p.scheduledAt)) == null ? void 0 : _a2.weekKey) != null ? _b2 : "") > windowEnd;
+    }).sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
+    for (const p of parked) {
+      const taken = occupiedBlogWeekKeys(rows, { excludeId: p.id });
+      const open = window.find((s) => !taken.has(s.weekKey));
+      if (!open) break;
+      moves.push({ id: p.id, from: (_c = p.scheduledAt) != null ? _c : null, plan: { slot: open, via: "next", due: false, beyondWindow: false }, kind: "pull-forward" });
+      p.scheduledAt = open.iso;
+    }
+  }
+  const stuck = rows.filter((p) => eligible(p) && !p.scheduledAt).sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id.localeCompare(b.id));
+  for (const p of stuck) {
+    const plan = planGreenBlogSlot(rows, p.id, { now, windowWeeks, maxWeeks: opts.maxWeeks });
+    if (!plan) break;
+    moves.push({ id: p.id, from: null, plan, kind: "stuck" });
+    p.scheduledAt = plan.slot.iso;
+    p.held = false;
+  }
+  return moves;
+}
+async function placeGreenBlogDraft(desk, id, opts = {}) {
+  const all = await desk.list();
+  const post = all.find((p) => p.id === id);
+  if (!post) return null;
+  const own = desk.cadence(post);
+  if (own.active || own.scheduledAt || own.archived) return null;
+  const rows = all.map((p) => desk.cadence(p));
+  let plan = planGreenBlogSlot(rows, id, opts);
+  if ((plan == null ? void 0 : plan.due) && !desk.releaseNow) plan = planGreenBlogSlot(rows, id, __spreadProps(__spreadValues({}, opts), { heldFrom: null }));
+  if (!plan) return null;
+  if (plan.due && desk.releaseNow) await desk.releaseNow(post, plan.slot);
+  else await desk.schedule(post, plan.slot);
+  return plan;
+}
+async function sweepGreenBlogDrafts(desk, opts = {}) {
+  const all = await desk.list();
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const moves = planBlogSlotSweep(
+    all.map((p) => __spreadProps(__spreadValues({}, desk.cadence(p)), { green: desk.green(p) })),
+    opts
+  );
+  const done = [];
+  for (const m of moves) {
+    const post = byId.get(m.id);
+    if (!post) continue;
+    try {
+      await desk.schedule(post, m.plan.slot);
+      done.push(m);
+    } catch (err) {
+      console.error("[blog-preflight] slot sweep failed", m.id, err instanceof Error ? err.message.slice(0, 200) : err);
+    }
+  }
+  return done;
 }
 
 // src/preflight.ts
@@ -3390,10 +3699,16 @@ async function probeBlogLinks(markdown, opts = {}) {
   await Promise.all(workers);
   return { brokenLinks: broken };
 }
+function blogDraftGreen(post, record, job) {
+  if (readBlogPreflightJob(job)) return false;
+  const gate = blogPreflightGate(post, record);
+  return gate.ok && gate.via === "passed";
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BLOG_HERO_ASPECT,
   BLOG_IMAGE_CHECKS,
+  BLOG_OVERFLOW_WEEKS,
   BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS,
   addBlogSiblingLinks,
@@ -3402,6 +3717,7 @@ async function probeBlogLinks(markdown, opts = {}) {
   applyBlogDirectives,
   blogBodyLinks,
   blogBrokenLinksCheck,
+  blogDraftGreen,
   blogDuplicateTopicCheck,
   blogFirstPersonCheck,
   blogImageHosts,
@@ -3422,6 +3738,9 @@ async function probeBlogLinks(markdown, opts = {}) {
   keepBlogPictures,
   newBlogPreflightJob,
   overrideBlogPreflight,
+  placeGreenBlogDraft,
+  planBlogSlotSweep,
+  planGreenBlogSlot,
   preflightBlogPost,
   probeBlogFacts,
   probeBlogLinks,
@@ -3432,6 +3751,7 @@ async function probeBlogLinks(markdown, opts = {}) {
   runBlogPreflightJob,
   stepBlogPreflight,
   sweepBlogPreflightJobs,
+  sweepGreenBlogDrafts,
   truncateAtWord,
   unlinkBlogUrls
 });

@@ -74,6 +74,18 @@ declare const BLOG_PILLARS: readonly [{
  * did not fix it names one of these.
  */
 type PreflightBlocker = 'source-material' | 'missing-asset' | 'channel-or-brand-rule' | 'account-or-connection' | 'missing-generator-option' | 'unknown';
+/**
+ * PLAT-650: a ladder step the engine skipped because the desk has no generator option for it (a
+ * desk with no hooks still runs the code-only steps: truncate, convert format, re-slot, strip). A
+ * skipped step is not a retry; it is recorded here as a missing generator option.
+ */
+type PreflightSkippedStep = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+    reason: string;
+    blocker: PreflightBlocker;
+};
 /** Rob's three parts, per failing check. */
 type PreflightReviewItem = {
     checkId: string;
@@ -93,6 +105,8 @@ type PreflightReviewItem = {
             stillFailed: string;
             blocker: PreflightBlocker;
         }>;
+        /** PLAT-650: steps skipped for a missing generator option (not counted as retries). */
+        skipped?: PreflightSkippedStep[];
     };
     /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
     whatItTakes: {
@@ -170,6 +184,117 @@ declare function ensureBlogInternalLinkFloor(post: BlogRuleInput, candidateUrls?
     bodyMarkdown: string;
     added: string[];
 };
+
+/**
+ * Blog publish cadence: one post per ISO week (Tuesday 9:30 America/New_York), same idea as
+ * social Mon/Wed/Fri slots but weekly. Taken weeks are hidden from the picker.
+ *
+ * PLAT-615: every slot is Eastern wall-clock time, whatever the runtime time zone is. Servers run
+ * in UTC, so the old "local" math stored Fill slots at 09:30 UTC, which Staff showed as 4:30 AM.
+ * Slot `value` strings ("YYYY-MM-DDTHH:mm", no zone) are Eastern wall-clock; turn them into an
+ * instant with blogSlotIso / blogSlotInstant, never with `new Date(value)`.
+ */
+/** ISO weekday 1 = Monday … 7 = Sunday. Tuesday = weekly brand blog slot. */
+declare const BLOG_POSTING_WEEKDAY = 2;
+declare const BLOG_POSTING_HOUR = 9;
+declare const BLOG_POSTING_MINUTE = 30;
+/** Every brand blog slot is Eastern time (9:30 AM ET), on servers and in browsers. */
+declare const BLOG_POSTING_TIME_ZONE = "America/New_York";
+/** Rolling Fill window (weeks / Tuesday slots), same horizon idea as Social. */
+declare const BLOG_FILL_WINDOW_WEEKS = 4;
+type BlogCadencePost = {
+    id: string;
+    date: string;
+    active?: boolean;
+    scheduledAt?: string | null;
+    /**
+     * PLAT-656: a draft the release gate held (or that is otherwise off the schedule). It never
+     * fills a slot, even if a stale scheduledAt is still on the row.
+     */
+    held?: boolean;
+    /** Archived or removed rows never fill a slot. */
+    archived?: boolean;
+};
+type BlogCadenceSlot = {
+    /** Eastern wall-clock "YYYY-MM-DDT09:30" (what the picker and forms carry). */
+    value: string;
+    /** The same slot as an ISO instant (what the database stores). */
+    iso: string;
+    weekKey: string;
+    dayKey: string;
+    label: string;
+};
+/** Eastern wall clock of an instant as "YYYY-MM-DDTHH:mm" (slot values and form inputs). */
+declare function toLocalInput(value: Date | string): string;
+/**
+ * Instant for a slot value. A string with a zone (ISO "…Z" or "+05:00") is that instant; a
+ * zoneless "YYYY-MM-DD[THH:mm]" is Eastern wall-clock (a bare day means 9:30 that day).
+ */
+declare function blogSlotInstant(value: string | Date): Date;
+/** ISO instant for a slot value (what Staff sends and servers store). Empty for bad input. */
+declare function blogSlotIso(value: string | Date): string;
+/**
+ * Snap any stored schedule onto 9:30 AM Eastern of the same Eastern day. Repairs rows that Fill
+ * saved at 09:30 UTC (4:30 AM ET) the next time they are saved.
+ */
+declare function normalizeBlogSlotIso(value: string | Date | null | undefined): string | null;
+declare function dayKeyFromLocal(localValue: string): string;
+/** ISO week key YYYY-Www for an Eastern calendar day. */
+declare function blogWeekKey(from: Date | string): string;
+/** "Tue, Dec 1 · 9:30 AM ET": every blog list, picker and status line uses this. */
+declare function formatBlogSlotWhen(value: string | Date | null | undefined): string;
+/** The slot for a stored schedule (snapped to 9:30 ET of its Eastern day), or null for bad input. */
+declare function blogCadenceSlotAt(value: string | Date | null | undefined): BlogCadenceSlot | null;
+/** Next Tuesday 9:30 ET (skips “now” if already past that slot). */
+declare function nextBlogCadenceSlot(now?: Date): string;
+/** Snap onto the next Tuesday 9:30 ET (or keep that Tuesday if it is still future). */
+declare function snapToBlogCadenceSlot(localValue: string, now?: Date): string;
+/** Next N Tuesday 9:30 ET slots (default 12 ≈ 12 weeks). */
+declare function listBlogCadenceSlots(count?: number, now?: Date): BlogCadenceSlot[];
+/**
+ * Today's Tuesday 9:30 ET slot when today (Eastern) is a Tuesday, even if 9:30 has passed; else
+ * null. PLAT-656: a post held at release and repaired the same day goes back onto this slot.
+ */
+declare function blogTodaySlot(now?: Date): BlogCadenceSlot | null;
+/**
+ * Weeks already claimed by a live post or a scheduled draft. PLAT-656: an unscheduled draft, a
+ * held draft and an archived row never claim a week (only `active` or a set `scheduledAt` does).
+ */
+declare function occupiedBlogWeekKeys(posts: BlogCadencePost[], opts?: {
+    excludeId?: string;
+}): Set<string>;
+declare function openBlogCadenceSlots(posts: BlogCadencePost[], opts?: {
+    excludeId?: string;
+    count?: number;
+    now?: Date;
+    keepLocal?: string;
+    /**
+     * PLAT-656: also offer today's Tuesday slot (first) when its week is open, even once 9:30 has
+     * passed (Approve then publishes right away). Fill and the window count never pass this.
+     */
+    includeToday?: boolean;
+}): BlogCadenceSlot[];
+/** First open Tuesday slot in the Fill window, or null when every week is taken. Cron uses this. */
+declare function nextOpenBlogSlot(posts: BlogCadencePost[], opts?: {
+    count?: number;
+    now?: Date;
+}): BlogCadenceSlot | null;
+/** Occupancy for the Fill board: required = window weeks, filled vs open in that window. */
+declare function blogFillOccupancy(posts: BlogCadencePost[], opts?: {
+    count?: number;
+    now?: Date;
+}): {
+    required: number;
+    filled: number;
+    open: number;
+    slots: BlogCadenceSlot[];
+};
+declare function pickBlogCadenceSlot(posts: BlogCadencePost[], opts?: {
+    excludeId?: string;
+    keepLocal?: string | null;
+    now?: Date;
+}): string;
+declare function isBlogScheduled(post: BlogCadencePost, now?: Date): boolean;
 
 /**
  * PLAT-618 P2: the blog preflight gate. Every blog desk (BR company blog, BR client workspaces,
@@ -285,6 +410,19 @@ type BlogGalleryItem = {
     label: string;
     group?: string;
 };
+/**
+ * PLAT-657: what listGallery returns. A plain list still works; the object form adds a notice
+ * (for example "Media library unavailable") that the picker shows beside the other items.
+ */
+type BlogGalleryList = BlogGalleryItem[] | {
+    items: BlogGalleryItem[];
+    notice?: string;
+};
+/** PLAT-657: the items and the optional source notice from either listGallery shape. */
+declare function blogGalleryListParts(list: BlogGalleryList | null | undefined): {
+    items: BlogGalleryItem[];
+    notice?: string;
+};
 
 /** PLAT-618 P2: the preflight pill on a list row. Nothing for a post that has no record yet. */
 declare function BlogPreflightBadge({ summary }: {
@@ -354,6 +492,12 @@ declare function blogReviewFacts(input: {
     siteHosts?: string[];
 }): BlogReviewFacts;
 
+/** PLAT-662: where a post lives on the public site when a brand passes no postPath. */
+declare const defaultBlogPostPath: (slug: string) => string;
+/** PLAT-662: the slug help under the Slug field, using the brand's live post path. */
+declare function blogSlugHelp(slug: string, postPath?: (slug: string) => string): string;
+/** PLAT-662: the meta line under each list row: "category · date · <live path>". */
+declare function blogPostRowMeta(post: BlogPost, postPath?: (slug: string) => string): string;
 type BlogStaffProps = {
     /** Staff blog route. GET lists, POST creates, PATCH updates. */
     endpoint: string;
@@ -377,7 +521,7 @@ type BlogStaffProps = {
      * Safe public gallery for this workspace (Canva / media library / site catalog).
      * Same idea as Social GalleryPicker: Rob picks, then Staff attaches.
      */
-    listGallery?: () => Promise<BlogGalleryItem[]>;
+    listGallery?: () => Promise<BlogGalleryList>;
     /** Attach a gallery pick as the featured (header) image. */
     attachGalleryImage?: (postId: string, item: BlogGalleryItem) => Promise<void>;
     /** Staff can ask the writer to close every failing checklist gap. */
@@ -398,98 +542,26 @@ type BlogStaffProps = {
     canRunPreflight?: boolean;
     /** PLAT-618 P2: an owner can pass a needs-review post with a written reason (PATCH { action: 'preflightOverride', id, reason }). */
     canOverridePreflight?: boolean;
+    /**
+     * PLAT-662: where a post opens on the live site, shown in each list row and the slug help.
+     * Defaults to `/blog/<slug>`. CFJC passes `/guides/<slug>`, FCW `/<slug>/`.
+     */
+    postPath?: (slug: string) => string;
 };
 
-declare function BlogStaff({ endpoint, fetcher, intro, publishNote, offer, siteHosts, offerUrls, canMakeImage, listGallery, attachGalleryImage, canFixGaps, canRunPreflight, canOverridePreflight, canWriteDraft, fillCalendar, pillars, }: BlogStaffProps): react_jsx_runtime.JSX.Element;
-
-/**
- * Blog publish cadence: one post per ISO week (Tuesday 9:30 America/New_York), same idea as
- * social Mon/Wed/Fri slots but weekly. Taken weeks are hidden from the picker.
- *
- * PLAT-615: every slot is Eastern wall-clock time, whatever the runtime time zone is. Servers run
- * in UTC, so the old "local" math stored Fill slots at 09:30 UTC, which Staff showed as 4:30 AM.
- * Slot `value` strings ("YYYY-MM-DDTHH:mm", no zone) are Eastern wall-clock; turn them into an
- * instant with blogSlotIso / blogSlotInstant, never with `new Date(value)`.
- */
-/** ISO weekday 1 = Monday … 7 = Sunday. Tuesday = weekly brand blog slot. */
-declare const BLOG_POSTING_WEEKDAY = 2;
-declare const BLOG_POSTING_HOUR = 9;
-declare const BLOG_POSTING_MINUTE = 30;
-/** Every brand blog slot is Eastern time (9:30 AM ET), on servers and in browsers. */
-declare const BLOG_POSTING_TIME_ZONE = "America/New_York";
-/** Rolling Fill window (weeks / Tuesday slots), same horizon idea as Social. */
-declare const BLOG_FILL_WINDOW_WEEKS = 4;
-type BlogCadencePost = {
-    id: string;
-    date: string;
-    active?: boolean;
-    scheduledAt?: string | null;
-};
-type BlogCadenceSlot = {
-    /** Eastern wall-clock "YYYY-MM-DDT09:30" (what the picker and forms carry). */
-    value: string;
-    /** The same slot as an ISO instant (what the database stores). */
-    iso: string;
-    weekKey: string;
-    dayKey: string;
-    label: string;
-};
-/** Eastern wall clock of an instant as "YYYY-MM-DDTHH:mm" (slot values and form inputs). */
-declare function toLocalInput(value: Date | string): string;
-/**
- * Instant for a slot value. A string with a zone (ISO "…Z" or "+05:00") is that instant; a
- * zoneless "YYYY-MM-DD[THH:mm]" is Eastern wall-clock (a bare day means 9:30 that day).
- */
-declare function blogSlotInstant(value: string | Date): Date;
-/** ISO instant for a slot value (what Staff sends and servers store). Empty for bad input. */
-declare function blogSlotIso(value: string | Date): string;
-/**
- * Snap any stored schedule onto 9:30 AM Eastern of the same Eastern day. Repairs rows that Fill
- * saved at 09:30 UTC (4:30 AM ET) the next time they are saved.
- */
-declare function normalizeBlogSlotIso(value: string | Date | null | undefined): string | null;
-declare function dayKeyFromLocal(localValue: string): string;
-/** ISO week key YYYY-Www for an Eastern calendar day. */
-declare function blogWeekKey(from: Date | string): string;
-/** "Tue, Dec 1 · 9:30 AM ET": every blog list, picker and status line uses this. */
-declare function formatBlogSlotWhen(value: string | Date | null | undefined): string;
-/** Next Tuesday 9:30 ET (skips “now” if already past that slot). */
-declare function nextBlogCadenceSlot(now?: Date): string;
-/** Snap onto the next Tuesday 9:30 ET (or keep that Tuesday if it is still future). */
-declare function snapToBlogCadenceSlot(localValue: string, now?: Date): string;
-/** Next N Tuesday 9:30 ET slots (default 12 ≈ 12 weeks). */
-declare function listBlogCadenceSlots(count?: number, now?: Date): BlogCadenceSlot[];
-/** Weeks already claimed by a live post or a scheduled draft. */
-declare function occupiedBlogWeekKeys(posts: BlogCadencePost[], opts?: {
-    excludeId?: string;
-}): Set<string>;
-declare function openBlogCadenceSlots(posts: BlogCadencePost[], opts?: {
-    excludeId?: string;
-    count?: number;
-    now?: Date;
-    keepLocal?: string;
-}): BlogCadenceSlot[];
-/** First open Tuesday slot in the Fill window, or null when every week is taken. Cron uses this. */
-declare function nextOpenBlogSlot(posts: BlogCadencePost[], opts?: {
-    count?: number;
-    now?: Date;
-}): BlogCadenceSlot | null;
-/** Occupancy for the Fill board: required = window weeks, filled vs open in that window. */
-declare function blogFillOccupancy(posts: BlogCadencePost[], opts?: {
-    count?: number;
-    now?: Date;
-}): {
-    required: number;
-    filled: number;
-    open: number;
-    slots: BlogCadenceSlot[];
-};
-declare function pickBlogCadenceSlot(posts: BlogCadencePost[], opts?: {
-    excludeId?: string;
-    keepLocal?: string | null;
-    now?: Date;
-}): string;
-declare function isBlogScheduled(post: BlogCadencePost, now?: Date): boolean;
+/** Exported for tests (PLAT-657). */
+declare function BlogGalleryModal({ open, items, notice, loading, busy, currentUrl, onClose, onPick, }: {
+    open: boolean;
+    items: BlogGalleryItem[];
+    /** PLAT-657: a source that could not load (e.g. "Media library unavailable"), shown beside the other items. */
+    notice?: string;
+    loading: boolean;
+    busy: boolean;
+    currentUrl?: string | null;
+    onClose: () => void;
+    onPick: (item: BlogGalleryItem) => void;
+}): react_jsx_runtime.JSX.Element | null;
+declare function BlogStaff({ endpoint, fetcher, intro, publishNote, offer, siteHosts, offerUrls, canMakeImage, listGallery, attachGalleryImage, canFixGaps, canRunPreflight, canOverridePreflight, canWriteDraft, fillCalendar, pillars, postPath, }: BlogStaffProps): react_jsx_runtime.JSX.Element;
 
 /** Select only open Tuesday 9:30 slots. Weeks already used are hidden. */
 declare function BlogCadenceSlotPicker({ value, onChange, posts, excludeId, }: {
@@ -517,4 +589,4 @@ declare function applyBlogScheduleIntent(opts: {
     date: string;
 };
 
-export { BLOG_FILL_WINDOW_WEEKS, BLOG_PILLARS, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, BLOG_POSTING_TIME_ZONE, BLOG_POSTING_WEEKDAY, type BlogCadencePost, type BlogCadenceSlot, BlogCadenceSlotPicker, type BlogContentRun, type BlogFillCalendarResult, type BlogGalleryItem, type BlogPost, BlogPreflightBadge, type BlogPreflightGate, BlogPreflightPanel, type BlogPreflightSummary, type BlogReadinessGap, BlogStaff, type BlogStaffPayload, type BlogStaffProps, applyBlogScheduleIntent, blogContentPublishProblems, blogDraftIsPublishReady, blogEditorChecks, blogFillOccupancy, blogNotReadyMessage, blogPreviewHasImage, blogPreviewHtml, blogPublishProblems, blogPublishReadiness, blogReviewFacts, blogRuleInputWithStored, blogSlotInstant, blogSlotIso, blogWeekKey, dayKeyFromLocal, ensureBlogInternalLinkFloor, formatBlogSlotWhen, isBlogScheduled, listBlogCadenceSlots, nextBlogCadenceSlot, nextOpenBlogSlot, normalizeBlogSlotIso, occupiedBlogWeekKeys, openBlogCadenceSlots, pickBlogCadenceSlot, plainBlogCopy, slugifyBlogTitle, snapToBlogCadenceSlot, toLocalInput, uniqueBlogSlug };
+export { BLOG_FILL_WINDOW_WEEKS, BLOG_PILLARS, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, BLOG_POSTING_TIME_ZONE, BLOG_POSTING_WEEKDAY, type BlogCadencePost, type BlogCadenceSlot, BlogCadenceSlotPicker, type BlogContentRun, type BlogFillCalendarResult, type BlogGalleryItem, type BlogGalleryList, BlogGalleryModal, type BlogPost, BlogPreflightBadge, type BlogPreflightGate, BlogPreflightPanel, type BlogPreflightSummary, type BlogReadinessGap, BlogStaff, type BlogStaffPayload, type BlogStaffProps, applyBlogScheduleIntent, blogCadenceSlotAt, blogContentPublishProblems, blogDraftIsPublishReady, blogEditorChecks, blogFillOccupancy, blogGalleryListParts, blogNotReadyMessage, blogPostRowMeta, blogPreviewHasImage, blogPreviewHtml, blogPublishProblems, blogPublishReadiness, blogReviewFacts, blogRuleInputWithStored, blogSlotInstant, blogSlotIso, blogSlugHelp, blogTodaySlot, blogWeekKey, dayKeyFromLocal, defaultBlogPostPath, ensureBlogInternalLinkFloor, formatBlogSlotWhen, isBlogScheduled, listBlogCadenceSlots, nextBlogCadenceSlot, nextOpenBlogSlot, normalizeBlogSlotIso, occupiedBlogWeekKeys, openBlogCadenceSlots, pickBlogCadenceSlot, plainBlogCopy, slugifyBlogTitle, snapToBlogCadenceSlot, toLocalInput, uniqueBlogSlug };

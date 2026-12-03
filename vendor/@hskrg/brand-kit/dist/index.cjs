@@ -1323,24 +1323,31 @@ async function runOne(check, input) {
     };
   }
 }
-function nextDirectives(registry, failures, n, tried, usedSteps) {
-  var _a;
+function nextDirectives(registry, failures, n, tried, usedSteps, skip2) {
+  var _a, _b;
   for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
     const steps = [];
     const directives = [];
+    const skipped = [];
     for (const f of failures) {
       const check = registry.get(f.checkId);
       if (!check) continue;
       const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
-      const idx = Math.max(n, floor) + bump;
+      let idx = Math.max(n, floor) + bump;
+      while (idx <= 3 && skip2) {
+        const why = skip2(f.checkId, idx, check.ladder[idx - 1]);
+        if (!why) break;
+        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: (_b = why.blocker) != null ? _b : "missing-generator-option" });
+        idx++;
+      }
       if (idx > 3) continue;
-      const step2 = check.ladder[idx - 1];
-      steps.push({ checkId: f.checkId, step: idx, label: step2.label });
-      directives.push(...step2.directives);
+      const step3 = check.ladder[idx - 1];
+      steps.push({ checkId: f.checkId, step: idx, label: step3.label });
+      directives.push(...step3.directives);
     }
-    if (!directives.length) return null;
+    if (!directives.length) return skipped.length ? { directives, steps, key: "", skipped } : null;
     const key = directivesKey(directives);
-    if (!tried.has(key)) return { directives, steps, key };
+    if (!tried.has(key)) return { directives, steps, key, skipped };
   }
   return null;
 }
@@ -1356,17 +1363,17 @@ function whyFailedText(f) {
   if (m && reason.includes(m) || l && reason.includes(l)) return reason;
   return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
 }
-function reviewItem(registry, last, attempts) {
+function reviewItem(registry, last, attempts, allSkipped = []) {
   var _a, _b, _c, _d, _e, _f;
   const check = registry.get(last.checkId);
   const retries = [];
   for (const a of attempts) {
     if (a.n === 0) continue;
-    const step2 = a.steps.find((s) => s.checkId === last.checkId);
+    const step3 = a.steps.find((s) => s.checkId === last.checkId);
     const stillFailing = a.failures.find((f) => f.checkId === last.checkId);
     const unsupported2 = (a.unsupported || []).filter((u) => {
       var _a2;
-      return !step2 || ((_a2 = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
+      return !step3 || ((_a2 = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
     });
     let blocker2 = (_a = stillFailing == null ? void 0 : stillFailing.blocker) != null ? _a : last.blocker;
     let stillFailed;
@@ -1377,15 +1384,17 @@ function reviewItem(registry, last, attempts) {
       blocker2 = (_b = unsupported2[0].blocker) != null ? _b : "missing-generator-option";
       stillFailed = unsupported2.map((u) => u.reason).join(" ");
     } else if (stillFailing) {
-      blocker2 = step2 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step2.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
+      blocker2 = step3 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
       stillFailed = whyFailedText(stillFailing);
     } else {
       stillFailed = "Passed on this retry, but a later retry for another check brought it back.";
     }
-    retries.push({ n: a.n, changed: step2 ? `Step ${step2.step}: ${step2.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
+    retries.push({ n: a.n, changed: step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).", stillFailed, blocker: blocker2 });
   }
-  const blocker = retries.length ? retries[retries.length - 1].blocker : last.blocker;
-  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it. The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
+  const skipped = allSkipped.filter((s) => s.checkId === last.checkId).sort((a, b) => a.step - b.step);
+  const blocker = retries.length ? retries[retries.length - 1].blocker : skipped.length ? skipped[skipped.length - 1].blocker : last.blocker;
+  const skippedText = skipped.length ? ` Skipped for a missing generator option: ${skipped.map((s) => `step ${s.step} (${s.label})`).join(", ")}.` : "";
+  const summary = retries.length ? `${retries.length} automatic ${retries.length === 1 ? "retry" : "retries"} did not fix it.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : skipped.length ? `No automatic retry could run: every remaining step needs a generator option this desk does not have.${skippedText} The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.` : `No automatic retry was available here (the generator was not called). The blocker is ${PREFLIGHT_BLOCKER_LABEL[blocker]}.`;
   return {
     checkId: last.checkId,
     version: last.version,
@@ -1393,15 +1402,15 @@ function reviewItem(registry, last, attempts) {
     whyFailed: whyFailedText(last),
     measured: last.measured,
     limit: last.limit,
-    whyNotAutomatic: { blocker, summary, retries },
+    whyNotAutomatic: __spreadValues({ blocker, summary, retries }, skipped.length ? { skipped } : {}),
     whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
   };
 }
 function buildPreflightRecord(opts) {
-  var _a;
+  var _a, _b;
   const last = opts.attempts[opts.attempts.length - 1];
-  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts));
-  return {
+  const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
+  return __spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -1411,7 +1420,7 @@ function buildPreflightRecord(opts) {
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
     at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  };
+  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 function preflightHash(text2) {
@@ -1428,7 +1437,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues({
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -1438,7 +1447,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function overridePreflight(record, input) {
   var _a;
@@ -1491,10 +1500,10 @@ async function stepPreflightJob(opts) {
   const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const job = __spreadProps(__spreadValues({}, opts.job), { status: "running", attempts: [...opts.job.attempts], tried: [...opts.job.tried], usedSteps: __spreadValues({}, opts.job.usedSteps) });
   let input = opts.input;
-  const finish = (pass2) => ({
+  const finish = (pass3) => ({
     job,
     input,
-    record: buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts: job.attempts, checks: job.checks, pass: pass2, fingerprint: opts.fingerprint(input), at: now() })
+    record: buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts: job.attempts, checks: job.checks, pass: pass3, fingerprint: opts.fingerprint(input), at: now() })
   });
   if (!job.attempts.length) {
     const run = await runPreflight(opts.registry, input, opts.target);
@@ -1559,6 +1568,41 @@ async function announcePreflight(notify, item, e) {
     console.error("[preflight] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
   }
 }
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
 var ESC = /[.*+?^${}()|[\]\\]/g;
 function excerptAround(text2, index, len) {
   const start = Math.max(0, index - 30);
@@ -1587,12 +1631,17 @@ function voiceDontTerms(donts) {
   return [...new Set(out)];
 }
 var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+var URLISH = /\]\([^)]*\)|https?:\/\/[^\s<>"')\]]+|\b[\w.-]+@[\w.-]+\.[a-z]{2,}\b/gi;
+function maskUrls(text2) {
+  return String(text2 || "").replace(URLISH, (m) => " ".repeat(m.length));
+}
 function findFirstPersonPlural(text2) {
   var _a;
   const hits = [];
-  for (const m of String(text2 || "").matchAll(PLURAL)) {
+  const src = String(text2 || "");
+  for (const m of maskUrls(src).matchAll(PLURAL)) {
     if (m[0] === "US") continue;
-    hits.push({ term: m[0], excerpt: excerptAround(text2, (_a = m.index) != null ? _a : 0, m[0].length) });
+    hits.push({ term: m[0], excerpt: excerptAround(src, (_a = m.index) != null ? _a : 0, m[0].length) });
   }
   return hits;
 }
@@ -1610,6 +1659,18 @@ var SINGULAR = {
   us: "me"
 };
 function toFirstPersonSingular(text2) {
+  var _a;
+  const src = String(text2 || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(URLISH)) {
+    parts.push(singularOf(src.slice(last, m.index)), m[0]);
+    last = ((_a = m.index) != null ? _a : 0) + m[0].length;
+  }
+  parts.push(singularOf(src.slice(last)));
+  return parts.join("");
+}
+function singularOf(text2) {
   return String(text2 || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
     var _a;
     if (word === "US") return word;

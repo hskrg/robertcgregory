@@ -47,6 +47,7 @@ __export(src_exports, {
   EMPTY_VIEW: () => EMPTY_VIEW,
   FORMAT_LABEL: () => FORMAT_LABEL,
   FindImage: () => FindImage,
+  GalleryNotice: () => GalleryNotice,
   GalleryPicker: () => GalleryPicker,
   Hint: () => Hint,
   MARK_POSTED_CHANNELS: () => MARK_POSTED_CHANNELS,
@@ -124,6 +125,7 @@ __export(src_exports, {
   formatDateHeading: () => formatDateHeading,
   formatEtShort: () => formatEtShort,
   formatWhen: () => formatWhen,
+  galleryListParts: () => galleryListParts,
   groupPostsByDate: () => groupPostsByDate,
   hasCaptionStamp: () => hasCaptionStamp,
   historyLine: () => historyLine,
@@ -181,6 +183,14 @@ __export(src_exports, {
   videoRenderOutdated: () => videoRenderOutdated
 });
 module.exports = __toCommonJS(src_exports);
+
+// src/types.ts
+function galleryListParts(list) {
+  if (Array.isArray(list)) return { items: list };
+  const items = Array.isArray(list == null ? void 0 : list.items) ? list.items : [];
+  const notice = typeof (list == null ? void 0 : list.notice) === "string" && list.notice.trim() ? list.notice.trim() : void 0;
+  return notice ? { items, notice } : { items };
+}
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
@@ -821,6 +831,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -902,18 +918,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -964,6 +994,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -999,17 +1030,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1132,11 +1180,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1144,15 +1192,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1229,14 +1277,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1652,15 +1700,15 @@ function pickCadenceSlot(posts, opts) {
   var _a, _b;
   const format = opts == null ? void 0 : opts.format;
   const keep = (opts == null ? void 0 : opts.keepLocal) ? snapToCadenceSlot(opts.keepLocal, opts == null ? void 0 : opts.now, format) : null;
-  const open = openCadenceSlots(posts, {
+  const open2 = openCadenceSlots(posts, {
     excludeId: opts == null ? void 0 : opts.excludeId,
     channel: opts == null ? void 0 : opts.channel,
     format,
     keepLocal: keep || void 0,
     now: opts == null ? void 0 : opts.now
   });
-  if (keep && open.some((s) => s.value === keep)) return keep;
-  return (_b = (_a = open[0]) == null ? void 0 : _a.value) != null ? _b : nextCadenceSlot(opts == null ? void 0 : opts.now, format);
+  if (keep && open2.some((s) => s.value === keep)) return keep;
+  return (_b = (_a = open2[0]) == null ? void 0 : _a.value) != null ? _b : nextCadenceSlot(opts == null ? void 0 : opts.now, format);
 }
 function formatWhen(iso) {
   if (!iso) return "No time set";
@@ -2697,7 +2745,7 @@ var import_react4 = require("react");
 var import_jsx_runtime4 = require("react/jsx-runtime");
 function FindImage(props) {
   const hook = (props.caption.split("\n").find((l) => l.trim()) || "").replace(/https?:\/\/\S+/g, "").slice(0, 80).trim();
-  const [open, setOpen] = (0, import_react4.useState)(false);
+  const [open2, setOpen] = (0, import_react4.useState)(false);
   const [query, setQuery] = (0, import_react4.useState)("");
   const [results, setResults] = (0, import_react4.useState)([]);
   const [specLabel, setSpecLabel] = (0, import_react4.useState)("");
@@ -2744,7 +2792,7 @@ function FindImage(props) {
       setBusy("");
     }
   }
-  if (!open) {
+  if (!open2) {
     return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "space-y-1", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: ui.secondary, disabled: props.disabled, onClick: () => setOpen(true), children: "Find image" }),
       message ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: `text-xs ${ui.ink}`, children: message }) : null
@@ -2796,11 +2844,11 @@ var import_react5 = require("react");
 var import_jsx_runtime5 = require("react/jsx-runtime");
 function PublishNowControl({ post, state, channelLabel }) {
   const { api, busy, run } = state;
-  const [open, setOpen] = (0, import_react5.useState)(false);
+  const [open2, setOpen] = (0, import_react5.useState)(false);
   const [reason, setReason] = (0, import_react5.useState)("");
   const label = publishNowLabel(post);
   if (!api.publishNow || !label) return null;
-  if (!open) {
+  if (!open2) {
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setOpen(true), children: label });
   }
   const ready = reason.trim().length >= 3;
@@ -2971,7 +3019,7 @@ function CadenceSlotPicker({
   var _a;
   const cadenceFormat = normalizeCadenceFormat(format);
   const policy = cadencePolicyForFormat(cadenceFormat);
-  const open = (0, import_react7.useMemo)(
+  const open2 = (0, import_react7.useMemo)(
     () => openCadenceSlots(posts, {
       excludeId,
       channel,
@@ -2990,8 +3038,8 @@ function CadenceSlotPicker({
     });
   }, [posts, excludeId, channel, cadenceFormat, policy.hour, policy.minute]);
   (0, import_react7.useEffect)(() => {
-    if (!open.length) return;
-    if (value && open.some((s) => s.value === value)) return;
+    if (!open2.length) return;
+    if (value && open2.some((s) => s.value === value)) return;
     onChange(
       pickCadenceSlot(posts, {
         excludeId,
@@ -3000,7 +3048,7 @@ function CadenceSlotPicker({
         keepLocal: value || null
       })
     );
-  }, [open, value, onChange, posts, excludeId, channel, cadenceFormat]);
+  }, [open2, value, onChange, posts, excludeId, channel, cadenceFormat]);
   const kindLabel = cadenceFormat === "video" ? "Long-form YouTube" : cadenceFormat === "short" || cadenceFormat === "reel" ? "Shorts and Reels" : "Feed posts";
   const dayHint = `${kindLabel}: ${describeCadencePolicy(policy)}.`;
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "space-y-1.5", children: [
@@ -3010,13 +3058,13 @@ function CadenceSlotPicker({
         "select",
         {
           className: ui.input,
-          value: open.some((s) => s.value === value) ? value : ((_a = open[0]) == null ? void 0 : _a.value) || "",
+          value: open2.some((s) => s.value === value) ? value : ((_a = open2[0]) == null ? void 0 : _a.value) || "",
           onChange: (e) => onChange(e.target.value),
           "aria-label": byHand ? "Open post day" : "Open post day",
-          disabled: !open.length,
+          disabled: !open2.length,
           children: [
-            !open.length ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: "No open cadence slots" }) : null,
-            open.map((s) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: s.value, children: s.label }, s.value))
+            !open2.length ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: "No open cadence slots" }) : null,
+            open2.map((s) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: s.value, children: s.label }, s.value))
           ]
         }
       )
@@ -3075,6 +3123,102 @@ function VoiceBadge({ post }) {
   );
 }
 
+// src/in-page-dialog.ts
+function open(kind, message, opts) {
+  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    var _a, _b, _c, _d;
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-inpage-dialog", kind);
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
+    const panel = document.createElement("div");
+    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    if (opts.title) {
+      const h = document.createElement("p");
+      h.textContent = opts.title;
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      panel.appendChild(h);
+    }
+    const p = document.createElement("p");
+    p.setAttribute("data-inpage-message", "");
+    p.textContent = message;
+    p.style.cssText = "margin:0 0 14px;white-space:pre-line";
+    panel.appendChild(p);
+    let input = null;
+    if (kind === "prompt") {
+      input = document.createElement(opts.multiline ? "textarea" : "input");
+      input.value = (_a = opts.defaultValue) != null ? _a : "";
+      if (opts.placeholder) input.placeholder = opts.placeholder;
+      input.setAttribute("data-inpage-input", "");
+      input.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
+      panel.appendChild(input);
+    }
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
+      return b;
+    };
+    const cancel = kind === "alert" ? null : btn((_b = opts.cancelLabel) != null ? _b : "Cancel", false);
+    const ok = btn((_c = opts.confirmLabel) != null ? _c : kind === "alert" ? "OK" : "Confirm", true);
+    if (cancel) {
+      cancel.setAttribute("data-inpage-cancel", "");
+      row.appendChild(cancel);
+    }
+    ok.setAttribute("data-inpage-confirm", "");
+    row.appendChild(ok);
+    panel.appendChild(row);
+    overlay.appendChild(panel);
+    const min = (_d = opts.minLength) != null ? _d : 0;
+    const sync = () => {
+      if (input) ok.disabled = input.value.trim().length < min;
+      ok.style.opacity = ok.disabled ? ".5" : "1";
+    };
+    sync();
+    let done = false;
+    const finish = (value) => {
+      var _a2;
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      (_a2 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a2.call(prevFocus);
+      resolve(value);
+    };
+    const accept = () => {
+      if (ok.disabled) return;
+      finish(kind === "prompt" ? input.value : "ok");
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(kind === "alert" ? "ok" : null);
+      } else if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        accept();
+      }
+    };
+    input == null ? void 0 : input.addEventListener("input", sync);
+    ok.addEventListener("click", accept);
+    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("mousedown", (e) => {
+      if (e.target === overlay && kind !== "alert") finish(null);
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    (input != null ? input : ok).focus();
+  });
+}
+async function confirmInPage(message, opts = {}) {
+  return await open("confirm", message, opts) !== null;
+}
+
 // src/scheduled-actions.tsx
 var import_jsx_runtime10 = require("react/jsx-runtime");
 function isVideoPost(p) {
@@ -3108,8 +3252,8 @@ function ScheduledPostActions({
         className: videoRenderOutdated(post) ? ui.primary : ui.secondary,
         disabled: busy || isVideoGeneratingBusy(post),
         title: "Moves this post back to Drafts and makes a new video. Approve it again when the video looks right.",
-        onClick: () => {
-          if (!window.confirm(REMAKE_VIDEO_CONFIRM)) return;
+        onClick: async () => {
+          if (!await confirmInPage(REMAKE_VIDEO_CONFIRM)) return;
           void run(async () => {
             await api.remakeVideo(post.id);
             onDone == null ? void 0 : onDone();
@@ -3126,8 +3270,8 @@ function ScheduledPostActions({
         className: ui.secondary,
         disabled: busy,
         title: "Moves this post back to Drafts. It will not publish until you approve it again.",
-        onClick: () => {
-          if (!window.confirm(BACK_TO_DRAFT_CONFIRM)) return;
+        onClick: async () => {
+          if (!await confirmInPage(BACK_TO_DRAFT_CONFIRM)) return;
           void run(async () => {
             await api.backToDraft(post.id);
             onDone == null ? void 0 : onDone();
@@ -3145,7 +3289,7 @@ var import_jsx_runtime11 = require("react/jsx-runtime");
 function PostInspectDrawer({
   post,
   state,
-  open,
+  open: open2,
   onClose,
   onEditAll
 }) {
@@ -3155,21 +3299,21 @@ function PostInspectDrawer({
   const [redrawing, setRedrawing] = (0, import_react8.useState)(null);
   const [copyNote, setCopyNote] = (0, import_react8.useState)("");
   (0, import_react8.useEffect)(() => {
-    if (!open) {
+    if (!open2) {
       setEditing(null);
       setCopyNote("");
       setRedrawing(null);
     }
-  }, [open, post == null ? void 0 : post.id]);
+  }, [open2, post == null ? void 0 : post.id]);
   (0, import_react8.useEffect)(() => {
-    if (!open) return;
+    if (!open2) return;
     function onKey(e) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open || !post || !data) return null;
+  }, [open2, onClose]);
+  if (!open2 || !post || !data) return null;
   const allPosts = data.posts;
   const channelOf = (id) => data.channels.find((c) => c.id === id);
   const label = (id) => {
@@ -3450,10 +3594,8 @@ It is now under Scheduled.`;
               className: ui.secondary,
               disabled: busy,
               title: "Keeps a cancelled record on the Queue. It will not publish.",
-              onClick: () => {
-                if (!window.confirm(
-                  "Cancel this scheduled post?\nIt stays on the Queue as cancelled and will not go out."
-                )) {
+              onClick: async () => {
+                if (!await confirmInPage("Cancel this scheduled post?\nIt stays on the Queue as cancelled and will not go out.")) {
                   return;
                 }
                 void run(async () => {
@@ -3472,10 +3614,8 @@ It is now under Scheduled.`;
               className: ui.danger,
               disabled: busy,
               title: "Removes this post from the Queue permanently.",
-              onClick: () => {
-                if (!window.confirm(
-                  "Delete this scheduled post permanently?\nIt is removed from the Queue. This cannot be undone."
-                )) {
+              onClick: async () => {
+                if (!await confirmInPage("Delete this scheduled post permanently?\nIt is removed from the Queue. This cannot be undone.")) {
                   return;
                 }
                 void run(async () => {
@@ -3493,8 +3633,8 @@ It is now under Scheduled.`;
               type: "button",
               className: ui.danger,
               disabled: busy,
-              onClick: () => {
-                if (!window.confirm("Discard this post? It will not go out.")) return;
+              onClick: async () => {
+                if (!await confirmInPage("Discard this post? It will not go out.")) return;
                 void run(async () => {
                   await api.discard(post.id);
                   onClose();
@@ -3515,8 +3655,8 @@ It is now under Scheduled.`;
               type: "button",
               className: ui.danger,
               disabled: busy,
-              onClick: () => {
-                if (!window.confirm(`Delete this post from ${label(post.channel)}?`)) return;
+              onClick: async () => {
+                if (!await confirmInPage(`Delete this post from ${label(post.channel)}?`)) return;
                 void run(async () => {
                   await api.removePublished(post.id);
                   onClose();
@@ -4434,8 +4574,8 @@ function YoutubeEditor({
           type: "button",
           className: ui.secondary,
           disabled: busy,
-          onClick: () => {
-            if (!window.confirm("Take this post off the schedule? It stays as a draft.")) return;
+          onClick: async () => {
+            if (!await confirmInPage("Take this post off the schedule? It stays as a draft.")) return;
             void run(async () => {
               await api.unscheduleYoutube(post.id);
               return "Unscheduled. It is a draft now.";
@@ -4477,7 +4617,7 @@ var import_react10 = require("react");
 var import_jsx_runtime13 = require("react/jsx-runtime");
 function PreflightReviewPanel(props) {
   const record = preflightRecordOf(props.post);
-  const [open, setOpen] = (0, import_react10.useState)(false);
+  const [open2, setOpen] = (0, import_react10.useState)(false);
   const [reason, setReason] = (0, import_react10.useState)("");
   const [err, setErr] = (0, import_react10.useState)("");
   const [saving, setSaving] = (0, import_react10.useState)(false);
@@ -4600,9 +4740,9 @@ function PreflightReviewPanel(props) {
         var _a;
         return void ((_a = props.onRunAgain) == null ? void 0 : _a.call(props));
       }, children: "Run preflight again" }) : null,
-      props.onOverride && !record.override && !open ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: ui.danger, disabled: props.busy || saving, onClick: () => setOpen(true), children: "Pass review (owner)" }) : null
+      props.onOverride && !record.override && !open2 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: ui.danger, disabled: props.busy || saving, onClick: () => setOpen(true), children: "Pass review (owner)" }) : null
     ] }),
-    open ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "space-y-1", children: [
+    open2 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "space-y-1", children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: ui.label, children: [
         "Why this can pass review (required, saved with your name)",
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("textarea", { className: ui.input, rows: 3, value: reason, onChange: (e) => setReason(e.target.value) })
@@ -4667,7 +4807,7 @@ function captionLikelyMissing(post) {
 // src/add-caption.tsx
 var import_jsx_runtime14 = require("react/jsx-runtime");
 function AddCaption(props) {
-  const [open, setOpen] = (0, import_react11.useState)(false);
+  const [open2, setOpen] = (0, import_react11.useState)(false);
   const [text, setText] = (0, import_react11.useState)(props.suggested.slice(0, STAFF_CAPTION_MAX));
   const [preview, setPreview] = (0, import_react11.useState)(null);
   const [busy, setBusy] = (0, import_react11.useState)(null);
@@ -4699,7 +4839,7 @@ function AddCaption(props) {
       setBusy(null);
     }
   }
-  if (!open) {
+  if (!open2) {
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: ui.secondary, disabled: props.disabled || !props.imageUrl, onClick: () => setOpen(true), children: "Add caption" });
   }
   const left = STAFF_CAPTION_MAX - text.length;
@@ -4826,7 +4966,7 @@ var GROUP_LABEL = {
   demo: "Demo"
 };
 function GalleryPicker(props) {
-  const { open, items, currentUrl, busy, loading, onClose, onPick, ui: ui2 } = props;
+  const { open: open2, items, notice, currentUrl, busy, loading, onClose, onPick, ui: ui2 } = props;
   const [group, setGroup] = (0, import_react13.useState)("all");
   const groups = (0, import_react13.useMemo)(() => {
     const present = new Set(items.map((i) => i.group));
@@ -4837,14 +4977,14 @@ function GalleryPicker(props) {
     [items, group]
   );
   (0, import_react13.useEffect)(() => {
-    if (!open) return;
+    if (!open2) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
+  }, [open2, onClose]);
+  if (!open2) return null;
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     "div",
     {
@@ -4896,27 +5036,33 @@ function GalleryPicker(props) {
                 g
               ))
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: `text-sm ${ui2.muted}`, children: "Loading gallery\u2026" }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: `text-sm ${ui2.muted}`, children: "No gallery images for this workspace yet." }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
-              const selected = Boolean(currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]);
-              return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
-                "button",
-                {
-                  type: "button",
-                  disabled: busy,
-                  onClick: () => onPick(item),
-                  className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("img", { src: item.url, alt: item.alt, className: "aspect-[4/3] w-full object-cover object-top bg-[#f3f4f6]" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.alt })
-                  ]
-                }
-              ) }, item.id);
-            }) }) })
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: [
+              !loading && notice ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(GalleryNotice, { notice }) : null,
+              loading ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: `text-sm ${ui2.muted}`, children: "Loading gallery\u2026" }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: `text-sm ${ui2.muted}`, children: "No gallery images for this workspace yet." }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
+                const selected = Boolean(currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]);
+                return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    disabled: busy,
+                    onClick: () => onPick(item),
+                    className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("img", { src: item.url, alt: item.alt, className: "aspect-[4/3] w-full object-cover object-top bg-[#f3f4f6]" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.alt })
+                    ]
+                  }
+                ) }, item.id);
+              }) })
+            ] })
           ]
         }
       )
     }
   );
+}
+function GalleryNotice({ notice }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { role: "status", "data-gallery-notice": "", className: "mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900", children: notice });
 }
 
 // src/queue.tsx
@@ -4955,6 +5101,7 @@ function SocialQueue({
   const [view, setView] = (0, import_react14.useState)(null);
   const [galleryOpenFor, setGalleryOpenFor] = (0, import_react14.useState)(null);
   const [galleryItems, setGalleryItems] = (0, import_react14.useState)([]);
+  const [galleryNotice, setGalleryNotice] = (0, import_react14.useState)(void 0);
   const [galleryLoading, setGalleryLoading] = (0, import_react14.useState)(false);
   const [editing, setEditing] = (0, import_react14.useState)(null);
   const [redrawing, setRedrawing] = (0, import_react14.useState)(null);
@@ -5176,9 +5323,11 @@ It is now under Scheduled.`;
     }
     setGalleryOpenFor(p.id);
     setGalleryLoading(true);
+    setGalleryNotice(void 0);
     try {
-      const items = await api.listGallery();
+      const { items, notice } = galleryListParts(await api.listGallery());
       setGalleryItems(items);
+      setGalleryNotice(notice);
     } catch (e) {
       setGalleryItems([]);
       state.setMsg(e instanceof Error ? e.message : "Could not load gallery.", "warn");
@@ -5566,8 +5715,8 @@ Times are set. Approve each on Drafts when ready.`;
             type: "button",
             className: ui.danger,
             disabled: busy,
-            onClick: () => {
-              if (!window.confirm("Delete this cancelled post permanently?\nThis cannot be undone.")) return;
+            onClick: async () => {
+              if (!await confirmInPage("Delete this cancelled post permanently?\nThis cannot be undone.")) return;
               void run(async () => {
                 await api.discard(p.id);
                 return "Deleted.";
@@ -5583,10 +5732,8 @@ Times are set. Approve each on Drafts when ready.`;
             className: ui.secondary,
             disabled: busy,
             title: "Keeps a cancelled record on the Queue. It will not publish.",
-            onClick: () => {
-              if (!window.confirm(
-                "Cancel this scheduled post?\nIt stays on the Queue as cancelled and will not go out."
-              )) {
+            onClick: async () => {
+              if (!await confirmInPage("Cancel this scheduled post?\nIt stays on the Queue as cancelled and will not go out.")) {
                 return;
               }
               void run(async () => {
@@ -5604,10 +5751,8 @@ Times are set. Approve each on Drafts when ready.`;
             className: ui.danger,
             disabled: busy,
             title: "Removes this post from the Queue permanently.",
-            onClick: () => {
-              if (!window.confirm(
-                "Delete this scheduled post permanently?\nIt is removed from the Queue. This cannot be undone."
-              )) {
+            onClick: async () => {
+              if (!await confirmInPage("Delete this scheduled post permanently?\nIt is removed from the Queue. This cannot be undone.")) {
                 return;
               }
               void run(async () => {
@@ -5627,8 +5772,8 @@ Times are set. Approve each on Drafts when ready.`;
             type: "button",
             className: ui.danger,
             disabled: busy,
-            onClick: () => {
-              if (!window.confirm("Discard this post? It will not go out.")) return;
+            onClick: async () => {
+              if (!await confirmInPage("Discard this post? It will not go out.")) return;
               void run(async () => {
                 await api.discard(p.id);
                 if ((editing == null ? void 0 : editing.id) === p.id) setEditing(null);
@@ -5653,8 +5798,8 @@ Times are set. Approve each on Drafts when ready.`;
             type: "button",
             className: ui.danger,
             disabled: busy,
-            onClick: () => {
-              if (!window.confirm(`Delete this post from ${label(p.channel)}?`)) return;
+            onClick: async () => {
+              if (!await confirmInPage(`Delete this post from ${label(p.channel)}?`)) return;
               void run(async () => {
                 await api.removePublished(p.id);
                 return "Deleted from the channel.";
@@ -5972,6 +6117,7 @@ Times are set. Approve each on Drafts when ready.`;
       {
         open: Boolean(galleryOpenFor),
         items: galleryItems,
+        notice: galleryNotice,
         loading: Boolean(galleryOpenFor) && galleryLoading,
         currentUrl: galleryOpenFor ? ((_n = (_m = data == null ? void 0 : data.posts.find((x) => x.id === galleryOpenFor)) == null ? void 0 : _m.ai) == null ? void 0 : _n.imageSourceUrl) || ((_p = (_o = data == null ? void 0 : data.posts.find((x) => x.id === galleryOpenFor)) == null ? void 0 : _o.imageUrls) == null ? void 0 : _p[0]) : null,
         busy: busy || redrawing !== null,
@@ -7468,10 +7614,8 @@ function SocialAccounts({ state, admin = false }) {
               type: "button",
               className: ui.secondary,
               disabled: busy,
-              onClick: () => {
-                if (!window.confirm(
-                  `Disconnect ${row.label}? Scheduled posts for it will fail until you reconnect.`
-                ))
+              onClick: async () => {
+                if (!await confirmInPage(`Disconnect ${row.label}? Scheduled posts for it will fail until you reconnect.`))
                   return;
                 void act(async () => {
                   await api.disconnect(row.channel);
@@ -8170,7 +8314,7 @@ function AdminDesk(props) {
   const [desk, setDesk] = (0, import_react22.useState)("");
   const [outcome, setOutcome] = (0, import_react22.useState)("");
   const [q, setQ] = (0, import_react22.useState)("");
-  const [open, setOpen] = (0, import_react22.useState)((_c = props.focusEventId) != null ? _c : "");
+  const [open2, setOpen] = (0, import_react22.useState)((_c = props.focusEventId) != null ? _c : "");
   const [notes, setNotes] = (0, import_react22.useState)({});
   const load = (0, import_react22.useCallback)(async () => {
     var _a2;
@@ -8198,8 +8342,8 @@ function AdminDesk(props) {
   }
   const focus = (0, import_react22.useMemo)(() => {
     var _a2, _b2;
-    return (_b2 = data == null ? void 0 : data.events.find((e) => e.id === open)) != null ? _b2 : (_a2 = data == null ? void 0 : data.discrepancies.find((d2) => d2.event.id === open)) == null ? void 0 : _a2.event;
-  }, [data, open]);
+    return (_b2 = data == null ? void 0 : data.events.find((e) => e.id === open2)) != null ? _b2 : (_a2 = data == null ? void 0 : data.discrepancies.find((d2) => d2.event.id === open2)) == null ? void 0 : _a2.event;
+  }, [data, open2]);
   const today = data == null ? void 0 : data.counts[0];
   return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "space-y-4", children: [
     msg ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: ui.notice, children: msg }) : null,
@@ -8358,6 +8502,7 @@ function AdminDesk(props) {
   EMPTY_VIEW,
   FORMAT_LABEL,
   FindImage,
+  GalleryNotice,
   GalleryPicker,
   Hint,
   MARK_POSTED_CHANNELS,
@@ -8435,6 +8580,7 @@ function AdminDesk(props) {
   formatDateHeading,
   formatEtShort,
   formatWhen,
+  galleryListParts,
   groupPostsByDate,
   hasCaptionStamp,
   historyLine,
