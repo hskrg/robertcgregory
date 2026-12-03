@@ -43,7 +43,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
 
 /**
  * Rob's on/off list (accepted defaults, PLAT-577 11/29). To turn a desk off, delete its line.
- * Off by default: Customers, Messages, SEO, Ads, Partnerships, Marketing scorecard, Nurture,
+ * PLAT-862 turned on SEO (robertcgregory.com; reads the public site, never writes to it).
+ * Off by default: Customers, Messages, Ads, Partnerships, Marketing scorecard, Nurture,
  * Chat, SMS and Discounts. PLAT-649 turned on Health (Admin group), which only reads settings.
  */
 export const RCG_STAFF_MODULES: readonly string[] = [
@@ -59,6 +60,7 @@ export const RCG_STAFF_MODULES: readonly string[] = [
   'rcg.community',
   'rcg.social_extras',
   'staff.health',
+  'staff.seo',
 ]
 
 const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
