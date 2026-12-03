@@ -3009,7 +3009,7 @@ var __spreadValues3 = (a, b) => {
 };
 var __spreadProps3 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
-// ../social/dist/chunk-CH52VC6O.js
+// ../social/dist/chunk-JZASZQ4Y.js
 function isTextImagePost(post) {
   const fmt = String(post.format || "");
   if (String(post.videoUrl || "").trim()) return false;
@@ -4468,7 +4468,7 @@ function findBannedPavilionMarketingTerms(text) {
   return hits;
 }
 
-// ../social/dist/chunk-XBX2AJIY.js
+// ../social/dist/chunk-XTWD5N4G.js
 function directivesKey(directives) {
   const one = (d22) => `${d22.kind}{${Object.keys(d22.set).sort().map((k) => `${k}=${JSON.stringify(d22.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -5484,7 +5484,7 @@ function conformTargetFor(input) {
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
 
-// ../social/dist/chunk-5M2WXUTH.js
+// ../social/dist/chunk-GSVXGH6J.js
 function socialFixFieldFor(message) {
   const m = message.toLowerCase();
   if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
@@ -7419,7 +7419,7 @@ function socialPreflightFingerprint(post, stage) {
   );
 }
 
-// ../social/dist/chunk-PDABNMBE.js
+// ../social/dist/chunk-JDFXOF4I.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());

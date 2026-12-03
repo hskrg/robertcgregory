@@ -1,452 +1,926 @@
-// src/generation-audit.ts
-var MAX_JSON = 4e3;
-function str(v, max = 200) {
-  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
-}
-function strList(v) {
-  if (!Array.isArray(v)) return void 0;
-  const out = v.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200));
-  return out.length ? out.slice(0, 20) : void 0;
-}
-function plainDirection(v) {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  const out = {};
-  for (const [k, x] of Object.entries(v)) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
-    if (typeof x === "string") {
-      if (x.trim()) out[k] = x.trim().slice(0, 600);
-    } else if (Array.isArray(x)) {
-      const list = strList(x);
-      if (list) out[k] = list;
-    } else if (typeof x === "number" || typeof x === "boolean") {
-      out[k] = x;
-    }
-  }
-  return out;
-}
-function outboundSentGeneration(raw, opts = {}) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw;
-  const kitId = str(r.kitId, 120);
-  const direction = plainDirection(r.direction);
-  if (!kitId && !Object.keys(direction).length) return null;
-  const out = {
-    kitId,
-    kitUpdatedAt: str(r.kitUpdatedAt, 40),
-    presetId: str(r.presetId, 64),
-    desk: str(r.desk, 20) || "outbound",
-    direction,
-    at: str(r.at, 40) || ""
-  };
-  if (opts.edited ?? r.edited === true) out.edited = true;
-  const warnings = strList(r.warnings);
-  if (warnings) out.warnings = warnings;
-  const dropped = strList(r.dropped);
-  if (dropped) out.dropped = dropped;
-  if (JSON.stringify(out).length > MAX_JSON) {
-    return { kitId: out.kitId, kitUpdatedAt: out.kitUpdatedAt, presetId: out.presetId, desk: out.desk, direction: {}, at: out.at, ...out.edited ? { edited: true } : {} };
-  }
-  return out;
-}
-function readOutboundSentGeneration(v) {
-  if (typeof v === "string") {
-    try {
-      return outboundSentGeneration(JSON.parse(v));
-    } catch {
-      return null;
-    }
-  }
-  return outboundSentGeneration(v);
-}
-function outboundGenerationColumnSql(table = "outbound_messages") {
-  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid outbound table name");
-  return `alter table ${table} add column if not exists generation_json jsonb`;
-}
-
-// src/casl.ts
-var CA_PROVINCES = /* @__PURE__ */ new Set([
-  "ab",
-  "bc",
-  "mb",
-  "nb",
-  "nl",
-  "ns",
-  "nt",
-  "nu",
-  "on",
-  "pe",
-  "qc",
-  "sk",
-  "yt",
-  "alberta",
-  "british columbia",
-  "manitoba",
-  "new brunswick",
-  "newfoundland",
-  "newfoundland and labrador",
-  "nova scotia",
-  "northwest territories",
-  "nunavut",
-  "ontario",
-  "prince edward island",
-  "quebec",
-  "saskatchewan",
-  "yukon"
-]);
-var CA_POSTAL = /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/i;
-function isCanadianProspect(input) {
-  const email = String(input.email || "").trim().toLowerCase();
-  if (email.endsWith(".ca")) return true;
-  const country = String(input.country || input.fields?.country || "").trim().toLowerCase();
-  if (country === "ca" || country === "canada" || country === "can") return true;
-  const region = String(input.province || input.state || input.fields?.province || input.fields?.state || "").trim().toLowerCase();
-  if (region && CA_PROVINCES.has(region)) return true;
-  const postal = String(input.postalCode || input.fields?.postalCode || input.fields?.postal || "");
-  if (CA_POSTAL.test(postal)) return true;
-  return false;
-}
-function consentAllowsSend(input) {
-  const basis = String(input.basis || "none").trim().toLowerCase();
-  if (basis === "express" || basis === "implied_ebr") return { ok: true };
-  if (basis === "implied_published") {
-    const src = String(input.source || "").trim();
-    if (!/^https?:\/\//i.test(src)) {
-      return { ok: false, reason: "Canadian prospect needs a public source URL for implied consent." };
-    }
-    return { ok: true };
-  }
-  return { ok: false, reason: "Canadian prospect needs a valid CASL consent basis before send." };
-}
-function complianceFooterLines(input) {
-  const lines = ["", "--", input.senderCompany.trim(), input.postalAddress.trim()];
-  if (input.canadian) {
-    const contact = String(input.contactLine || "").trim();
-    if (contact) lines.push(contact);
-  }
-  lines.push(`Not a fit? Unsubscribe here: ${input.unsubscribeUrl}`);
-  return lines;
-}
-
-// src/usage.ts
-var OUTBOUND_DEFAULT_MONTHLY_CAPS = {
-  fill: 500,
-  places: 0
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
-function outboundMonthKey(d = /* @__PURE__ */ new Date()) {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-function remainingOutboundUsage(limit, used) {
-  return Math.max(0, limit - Math.max(0, used));
-}
-function placesEnrichmentEnabled() {
-  return false;
-}
-function fillUsageLine(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  return `Fill ${Math.max(0, Math.floor(used))} of ${cap} this month`;
-}
-function placesUsageLine() {
-  return "Places is off. Cap 0.";
-}
-function fillCapAllows(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  const n = Math.max(0, Math.floor(used));
-  if (n >= cap) return { ok: false, message: `Fill cap reached. ${n} of ${cap} this month.` };
-  return { ok: true };
-}
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// src/tracking-gate.ts
-function sendingDomainOf(email) {
-  const domain = String(email || "").split("@")[1]?.trim().toLowerCase().replace(/\.$/, "") || "";
-  return domain;
+// src/checklist.ts
+var checklist_exports = {};
+__export(checklist_exports, {
+  OUTBOUND_PREFLIGHT_TARGET: () => OUTBOUND_PREFLIGHT_TARGET,
+  outboundBrandRules: () => outboundBrandRules,
+  outboundCopyChecklist: () => outboundCopyChecklist,
+  outboundCopyRequirements: () => outboundCopyRequirements,
+  outboundFixGaps: () => outboundFixGaps,
+  outboundPreflightCatalog: () => outboundPreflightCatalog,
+  outboundPreflightRegistry: () => outboundPreflightRegistry
+});
+module.exports = __toCommonJS(checklist_exports);
+
+// ../preflight/dist/index.js
+function directivesKey(directives) {
+  const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
+  return [...new Set(directives.map(one))].sort().join(";");
 }
-function isDedicatedTrackingHost(host, sendingDomain) {
-  const h = String(host || "").trim().toLowerCase().replace(/\.$/, "");
-  const d = String(sendingDomain || "").trim().toLowerCase().replace(/\.$/, "");
-  if (!h || !d || h === d) return false;
-  if (h.includes("/") || h.includes(" ") || h.includes(":")) return false;
-  return h.endsWith(`.${d}`);
+function assertPreflightCheck(check) {
+  const where = `Preflight check ${check?.id || "(no id)"}`;
+  if (!check || typeof check.id !== "string" || !/^[a-z0-9][a-z0-9.-]*$/.test(check.id)) throw new Error(`${where}: id must be lowercase dotted words.`);
+  if (!Number.isInteger(check.version) || check.version < 1) throw new Error(`${where}: version must be a positive integer.`);
+  if (!check.title?.trim()) throw new Error(`${where}: needs a title.`);
+  if (!check.howToPass?.trim()) throw new Error(`${where}: needs a plain-language howToPass.`);
+  if (!check.manualFix?.trim()) throw new Error(`${where}: needs a suggested manualFix.`);
+  if (!check.appliesTo?.kinds?.length) throw new Error(`${where}: appliesTo.kinds is empty.`);
+  if (typeof check.run !== "function") throw new Error(`${where}: run is not a function.`);
+  if (!Array.isArray(check.ladder) || check.ladder.length !== 3) throw new Error(`${where}: the ladder needs exactly 3 steps.`);
+  const keys = check.ladder.map((s, i) => {
+    if (!s.label?.trim()) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
+    if (!s.directives?.length) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
+    return directivesKey(s.directives);
+  });
+  if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
 }
-function parseTrackingChecks(raw) {
-  if (!raw || typeof raw !== "object") return {};
-  const out = {};
-  for (const [domain, value] of Object.entries(raw)) {
-    if (!value || typeof value !== "object") continue;
-    const row = value;
-    const host = String(row.host || "").trim().toLowerCase();
-    const record = row.record === "A" || row.record === "CNAME" ? row.record : null;
-    if (!host || !record) continue;
-    const key = domain.trim().toLowerCase();
-    if (!key) continue;
-    out[key] = {
-      host,
-      record,
-      ok: row.ok === true,
-      checkedAt: String(row.checkedAt || "")
-    };
+function createPreflightRegistry(checks = []) {
+  const byId = /* @__PURE__ */ new Map();
+  const registry = {
+    register(check) {
+      assertPreflightCheck(check);
+      if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
+      byId.set(check.id, check);
+      return registry;
+    },
+    get: (id) => byId.get(id),
+    all: () => [...byId.values()],
+    forTarget(kind, channel) {
+      const ch = String(channel || "").toLowerCase();
+      return [...byId.values()].filter(
+        (c) => c.appliesTo.kinds.includes(kind) && (!c.appliesTo.channels?.length || ch && c.appliesTo.channels.includes(ch))
+      );
+    }
+  };
+  for (const c of checks) registry.register(c);
+  return registry;
+}
+var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+function hostMatches(host, pattern) {
+  const p = pattern.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!p) return false;
+  if (p.startsWith("*.")) return host === p.slice(2) || host.endsWith(p.slice(1));
+  return host === p || host === `www.${p}` || `www.${host}` === p;
+}
+function imageSourceProblem(url, hosts) {
+  const u = String(url || "").trim();
+  if (!u) return "no image URL";
+  if (u.startsWith("/") && !u.startsWith("//")) return "";
+  const host = hostOf(u);
+  if (!host) return `"${u.slice(0, 80)}" is not a URL`;
+  if (!/^https:/i.test(u)) return `${host} is not https`;
+  if ([...hosts, ...IMAGE_PICKER_HOSTS].some((h) => hostMatches(host, h))) return "";
+  return `${host} is not the brand gallery, the brand's own storage or site, or a picture library`;
+}
+function markdownPictures(markdown) {
+  const out = [];
+  const re = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+  let m;
+  while (m = re.exec(String(markdown || ""))) out.push({ url: m[2], alt: m[1].trim() });
+  return out;
+}
+function htmlPictures(html) {
+  const out = [];
+  const re = /<img\b[^>]*>/gi;
+  let m;
+  while (m = re.exec(String(html || ""))) {
+    const tag = m[0];
+    const src = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] || "";
+    const alt = /\salt\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] || "";
+    const w = /\swidth\s*=\s*["']?(\d+)/i.exec(tag)?.[1];
+    if (!src || w === "1") continue;
+    out.push({ url: src, alt: alt.trim() });
   }
   return out;
 }
-function trackingCheckFromLookup(input) {
-  const host = String(input.host || "").trim().toLowerCase();
-  const checkedAt = String(input.checkedAt || "");
-  if (input.cnames.length > 0) return { host, record: "CNAME", ok: true, checkedAt };
-  if (input.addresses.length > 0) return { host, record: "A", ok: true, checkedAt };
-  return { host, record: "CNAME", ok: false, checkedAt };
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setMarkdownPictureAlt(markdown, url, alt) {
+  const clean = alt.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
+  return String(markdown || "").replace(new RegExp(`!\\[[^\\]]*\\]\\((\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*)\\)`, "g"), (_m, rest) => `![${clean}](${rest})`);
 }
-function setTrackingHost(checks, sendingDomain, host) {
-  const domain = sendingDomain.trim().toLowerCase();
-  const nextHost = host.trim().toLowerCase();
-  if (!domain) return { ok: false, message: "Enter a sending domain before saving a tracking host." };
-  if (!isDedicatedTrackingHost(nextHost, domain)) {
-    return {
-      ok: false,
-      message: `The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
+function dropMarkdownPicture(markdown, url) {
+  return String(markdown || "").replace(new RegExp(`[ \\t]*!\\[[^\\]]*\\]\\(\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*\\)[ \\t]*\\n?`, "g"), "").replace(/\n{3,}/g, "\n\n");
+}
+function setHtmlPictureAlt(html, url, alt) {
+  const clean = alt.replace(/["<>]/g, "").replace(/\s+/g, " ").trim();
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => {
+    if (!new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag)) return tag;
+    return /\salt\s*=/i.test(tag) ? tag.replace(/\salt\s*=\s*["'][^"']*["']/i, ` alt="${clean}"`) : tag.replace(/<img\b/i, `<img alt="${clean}"`);
+  });
+}
+function dropHtmlPicture(html, url) {
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag) ? "" : tag);
+}
+function altTextFrom(...candidates) {
+  for (const c of candidates) {
+    const t = String(c || "").replace(/[#*_`>[\]()!]/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    if (t.length >= 3) return t.length > 120 ? `${t.slice(0, 117).replace(/\s+\S*$/, "")}...` : t;
   }
-  return {
-    ok: true,
-    checks: {
-      ...checks,
-      [domain]: { host: nextHost, record: "CNAME", ok: false, checkedAt: "" }
+  return "";
+}
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var ESC = /[.*+?^${}()|[\]\\]/g;
+function textOf(d2) {
+  return [d2.subject, d2.body].filter(Boolean).join("\n");
+}
+function norm(s) {
+  return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  return text.slice(start, index + len + 30).replace(/\s+/g, " ").trim();
+}
+function findWritingTermHits(text, terms) {
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of terms || []) {
+    const term = String(raw || "").trim();
+    if (term.length < 3 || seen.has(term.toLowerCase())) continue;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}-])(${term.replace(ESC, "\\$&").replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}-])`, "iu");
+    const m = re.exec(text);
+    if (m) {
+      seen.add(term.toLowerCase());
+      hits.push({ term, excerpt: excerptAround(text, m.index + m[1].length, m[2].length) });
     }
+  }
+  return hits;
+}
+function voiceDontTerms(donts) {
+  const out = [];
+  for (const d2 of donts || []) {
+    for (const m of String(d2 || "").matchAll(/["“”']([^"“”']{3,40})["“”']/g)) out.push(m[1].trim());
+  }
+  return [...new Set(out)];
+}
+var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+var URLISH = /\]\([^)]*\)|https?:\/\/[^\s<>"')\]]+|\b[\w.-]+@[\w.-]+\.[a-z]{2,}\b/gi;
+function maskUrls(text) {
+  return String(text || "").replace(URLISH, (m) => " ".repeat(m.length));
+}
+function findFirstPersonPlural(text) {
+  const hits = [];
+  const src = String(text || "");
+  for (const m of maskUrls(src).matchAll(PLURAL)) {
+    if (m[0] === "US") continue;
+    hits.push({ term: m[0], excerpt: excerptAround(src, m.index ?? 0, m[0].length) });
+  }
+  return hits;
+}
+var SINGULAR = {
+  "we're": "I'm",
+  "we've": "I've",
+  "we'll": "I'll",
+  "we'd": "I'd",
+  "we are": "I am",
+  "we were": "I was",
+  we: "I",
+  our: "my",
+  ours: "mine",
+  ourselves: "myself",
+  us: "me"
+};
+function toFirstPersonSingular(text) {
+  const src = String(text || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(URLISH)) {
+    parts.push(singularOf(src.slice(last, m.index)), m[0]);
+    last = (m.index ?? 0) + m[0].length;
+  }
+  parts.push(singularOf(src.slice(last)));
+  return parts.join("");
+}
+function singularOf(text) {
+  return String(text || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    if (word === "US") return word;
+    const lower = word.toLowerCase().replace(/\s+/g, " ");
+    const next = SINGULAR[lower] ?? word;
+    const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
+    if (next.startsWith("I")) return next;
+    return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
+  });
+}
+var DASH = /\s*[–—]\s*/g;
+function replaceWritingDashes(text) {
+  return String(text || "").replace(DASH, ", ");
+}
+function findUnresolvedMergeTags(text) {
+  return [...new Set([...String(text || "").matchAll(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi)].map((m) => m[0]))];
+}
+function fillMergeTagFallbacks(text) {
+  return String(text || "").replace(/\{\{\s*[a-z_.]+\s*\|\s*([^{}]*?)\s*\}\}/gi, "$1").replace(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi, "").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+}
+function dropSentences(text, match) {
+  return String(text || "").split("\n").map((line) => {
+    if (!line.trim()) return line;
+    const parts = line.split(/(?<=[.!?])\s+/);
+    const kept = parts.filter((p) => !match(p));
+    return kept.length === parts.length ? line : kept.join(" ");
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function writingLinks(draft) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of String(draft.body || "").matchAll(/https?:\/\/[^\s<>"')\]]+/gi)) out.add(m[0].replace(/[.,;:!?]+$/, ""));
+  for (const m of String(draft.html || "").matchAll(/href\s*=\s*"(https?:\/\/[^"]+)"/gi)) out.add(m[1]);
+  return [...out];
+}
+function isGoneLink(status) {
+  return status === 404 || status === 410;
+}
+function writingLinkWarnings(input) {
+  const linked = new Set(writingLinks(input.draft));
+  return (input.facts?.brokenLinks || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
+}
+var d = (kind, set) => ({ kind, set });
+var step2 = (label, directives, blocker) => ({ label, directives, blocker });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
+var pass2 = (reason = "Passed.") => ({ pass: true, reason });
+function writingPreflightChecks(scope) {
+  const appliesTo2 = { kinds: scope.kinds, ...scope.channels ? { channels: scope.channels } : {} };
+  return [
+    {
+      id: "writing.suppression",
+      version: 1,
+      title: "Recipient not suppressed",
+      appliesTo: appliesTo2,
+      run(i) {
+        const r = i.recipient;
+        if (!r) return { pass: true, skipped: true, reason: "No recipient at this stage." };
+        if (r.suppressed) {
+          const why = typeof r.suppressed === "string" ? r.suppressed : "suppressed";
+          return { pass: false, measured: why, limit: "not suppressed", reason: `${r.email} is on the suppression list (${why}).`, blocker: "channel-or-brand-rule" };
+        }
+        if (r.consentRefusal) return { pass: false, measured: "no consent", limit: "consent on file", reason: `${r.email}: ${r.consentRefusal}`, blocker: "channel-or-brand-rule" };
+        return pass2();
+      },
+      howToPass: "The recipient is not unsubscribed, bounced, complained or CRM-blocked, and has the consent basis this list needs.",
+      manualFix: "Do not mail this address. If the suppression is wrong, the person has to opt in again.",
+      ladder: [
+        step2("Re-read the suppression list and CRM before deciding", [WRITING_DIRECTIVE.refreshSuppression], "channel-or-brand-rule"),
+        step2("Skip this recipient and move on", [WRITING_DIRECTIVE.skipRecipient], "channel-or-brand-rule"),
+        step2("Stop this recipient's sequence", [WRITING_DIRECTIVE.stopRecipient], "channel-or-brand-rule")
+      ]
+    },
+    {
+      id: "writing.unsubscribe",
+      version: 1,
+      title: "Unsubscribe link and header",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        const url = String(i.compliance.unsubscribeUrl || "").trim();
+        if (!url) return { pass: false, measured: "none", limit: "a signed unsubscribe link", reason: "There is no unsubscribe link for this message (the unsubscribe secret is missing).", blocker: "missing-asset" };
+        const inBody = i.draft.body.includes(url) || (i.draft.html || "").includes(url);
+        const header = Object.entries(i.draft.headers || {}).find(([k]) => k.toLowerCase() === "list-unsubscribe")?.[1] || "";
+        const missing = [!inBody && "the link in the body", !header.includes(url) && "the List-Unsubscribe header"].filter(Boolean);
+        if (!missing.length) return pass2();
+        return { pass: false, measured: `missing ${missing.join(" and ")}`, limit: "link in body and List-Unsubscribe header", reason: `The message is missing ${missing.join(" and ")}.`, blocker: "unknown" };
+      },
+      howToPass: "The body (or html) shows the signed unsubscribe link and the message carries List-Unsubscribe and List-Unsubscribe-Post (one-click).",
+      manualFix: "Set the unsubscribe secret on the deploy, then send again; the desk adds the link and headers.",
+      ladder: [
+        step2("Append the compliance footer and the List-Unsubscribe headers in code", [WRITING_DIRECTIVE.footer, WRITING_DIRECTIVE.headers], "missing-asset"),
+        step2("Rebuild the footer and headers (replace any old footer)", [WRITING_DIRECTIVE.rebuild], "missing-asset"),
+        step2("Reload the unsubscribe link and settings, then rebuild", [WRITING_DIRECTIVE.refreshSettings, WRITING_DIRECTIVE.rebuild], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.postal-address",
+      version: 1,
+      title: "Postal address in the footer",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        const address = String(i.compliance.postalAddress || "").trim();
+        if (!address) return { pass: false, measured: "none", limit: "a postal address", reason: "The workspace has no postal address, so the footer cannot carry one.", blocker: "missing-asset" };
+        if (norm(i.draft.body).includes(norm(address)) || norm(i.draft.html || "").includes(norm(address))) return pass2();
+        return { pass: false, measured: "not in the message", limit: address, reason: "The postal address is not in the message footer.", blocker: "unknown" };
+      },
+      howToPass: "The footer shows the sender's physical postal address (CAN-SPAM and CASL).",
+      manualFix: "Enter the postal address in the desk settings, then send again.",
+      ladder: [
+        step2("Append the compliance footer in code", [WRITING_DIRECTIVE.footer], "missing-asset"),
+        step2("Reload the postal address from the workspace settings", [WRITING_DIRECTIVE.refreshSettings], "missing-asset"),
+        step2("Hold the send until the settings have a postal address", [WRITING_DIRECTIVE.holdSettings], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.sender-name",
+      version: 1,
+      title: "Sender name",
+      appliesTo: appliesTo2,
+      run(i) {
+        const from = String(i.draft.fromName || i.compliance?.senderName || "").trim();
+        if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (i.compliance?.requireFooter && !String(i.compliance.senderCompany || "").trim()) {
+          return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
+        }
+        return pass2();
+      },
+      howToPass: "The From name is a real person or brand name (not an email address), and the footer names the sending company.",
+      manualFix: "Set the mailbox From name and the sender company in the desk settings.",
+      ladder: [
+        step2("Use the mailbox's From name", [WRITING_DIRECTIVE.refreshSender], "missing-asset"),
+        step2("Use the brand's sender company as the From name", [WRITING_DIRECTIVE.senderCompany], "missing-asset"),
+        step2("Hold the send until the settings have a sender", [WRITING_DIRECTIVE.holdSettings, WRITING_DIRECTIVE.refreshSender], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.links",
+      version: 1,
+      title: "No gone links",
+      appliesTo: appliesTo2,
+      run(i) {
+        const broken = i.facts?.brokenLinks;
+        if (!broken) return { pass: true, skipped: true, reason: "Links were not probed at this stage." };
+        const linked = new Set(writingLinks(i.draft));
+        const gone = broken.filter((b) => linked.has(b.url) && isGoneLink(b.status));
+        if (!gone.length) {
+          const warn = writingLinkWarnings(i);
+          return { pass: true, measured: 0, limit: 0, reason: warn.length ? `No link is gone. ${warn.length} did not answer this time (warning only).` : "Every link answered." };
+        }
+        return {
+          pass: false,
+          measured: gone.length,
+          limit: 0,
+          reason: `${gone.length} link${gone.length === 1 ? " is" : "s are"} gone (404 or 410): ${gone.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.`,
+          blocker: "source-material"
+        };
+      },
+      howToPass: "No link answers 404 or 410 (the page is gone). A 5xx, a timeout or an unreachable host does not fail the check; it is a warning.",
+      manualFix: "Replace each gone link with a live page, or remove it and keep the words.",
+      ladder: [
+        step2("Unlink the gone (404 or 410) links in code (keep the words)", [WRITING_DIRECTIVE.unlink], "source-material"),
+        step2("Targeted rewrite of the sentences with gone links", [WRITING_DIRECTIVE.rewrite("links")], "source-material"),
+        step2("Drop the sentences that carry a gone link", [WRITING_DIRECTIVE.drop("links")], "source-material")
+      ]
+    },
+    {
+      id: "writing.banned-terms",
+      version: 1,
+      title: "Brand kit banned terms and voice",
+      appliesTo: appliesTo2,
+      run(i) {
+        const hits = findWritingTermHits(textOf(i.draft), i.brand?.bannedTerms);
+        if (!hits.length) return pass2(i.brand?.bannedTerms?.length ? "No banned term." : "No banned terms for this brand.");
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned term${hits.length > 1 ? "s" : ""} from the brand kit: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No word or phrase on the brand kit's banned list, its quoted voice don'ts, or the house banned phrases appears in the subject or body.",
+      manualFix: "Rewrite the sentence without the term.",
+      ladder: [
+        step2("Drop the sentences that use a banned term (code)", [WRITING_DIRECTIVE.drop("banned-terms")], "source-material"),
+        step2("Targeted rewrite of those sentences without the terms", [WRITING_DIRECTIVE.rewrite("banned-terms")], "source-material"),
+        step2("Regenerate the copy with the banned list as a hard rule", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.dashes",
+      version: 1,
+      title: "No em or en dashes",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.brand?.dashes === false) return pass2("Not a rule here.");
+        const n = (textOf(i.draft).match(/[–—]/g) || []).length;
+        return n ? { pass: false, measured: n, limit: 0, reason: `${n} em or en dash${n === 1 ? "" : "es"} in the copy (house voice rule).`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "The subject and body have no em (\u2014) or en (\u2013) dashes.",
+      manualFix: "Use a comma or a period instead.",
+      ladder: [
+        step2("Replace the dashes with commas in code", [WRITING_DIRECTIVE.dashes], "source-material"),
+        step2("Targeted rewrite of the sentences with dashes", [WRITING_DIRECTIVE.rewrite("dashes")], "source-material"),
+        step2("Drop the sentences that still have dashes", [WRITING_DIRECTIVE.drop("dashes")], "source-material")
+      ]
+    },
+    {
+      id: "writing.marketing-ban",
+      version: 1,
+      title: "Banned names (marketing ban)",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.brand?.marketingBan) return pass2("No ban list for this brand.");
+        const hits = i.brand.marketingBan([textOf(i.draft), i.draft.html || ""].join("\n"));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned name${hits.length > 1 ? "s" : ""} in the copy: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
+      manualFix: "Rewrite the sentence without the name.",
+      ladder: [
+        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
+        step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
+      ]
+    },
+    {
+      id: "writing.merge-tags",
+      version: 1,
+      title: "No unfilled merge tags",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.stage !== "send") return pass2("Tags are filled at send.");
+        const tags = findUnresolvedMergeTags(textOf(i.draft));
+        return tags.length ? { pass: false, measured: tags.join(", "), limit: "none", reason: `Unfilled merge tag${tags.length > 1 ? "s" : ""}: ${tags.join(", ")}.`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "Every {{tag}} is filled (or has a fallback) before the message is sent.",
+      manualFix: "Give the tag a fallback ({{first_name|there}}) or fill the field on the contact.",
+      ladder: [
+        step2("Use each tag fallback, remove bare tags (code)", [WRITING_DIRECTIVE.mergeFallbacks], "source-material"),
+        step2("Targeted rewrite of the sentences with tags", [WRITING_DIRECTIVE.rewrite("merge-tags")], "source-material"),
+        step2("Drop the sentences that still have tags", [WRITING_DIRECTIVE.drop("merge-tags")], "source-material")
+      ]
+    },
+    {
+      id: "writing.first-person-singular",
+      version: 1,
+      title: "First person singular (I, never we/our/us)",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.brand?.voice !== "i") return pass2("Not a rule here.");
+        const hits = findFirstPersonPlural(textOf(i.draft));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: [...new Set(hits.map((h) => h.term.toLowerCase()))].join(", "),
+          limit: "I, my, me",
+          reason: `The copy says ${hits.slice(0, 3).map((h) => `"${h.excerpt}"`).join("; ")}. It must be first person singular.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "Copy is first person singular: I, my, me. Never we, our, ours, ourselves or us.",
+      manualFix: "Rewrite each we/our/us as I/my/me.",
+      ladder: [
+        step2("Rewrite we/our/us as I/my/me in code", [WRITING_DIRECTIVE.firstPerson], "source-material"),
+        step2("Targeted rewrite of those sentences in first person singular", [WRITING_DIRECTIVE.rewrite("voice")], "source-material"),
+        step2("Drop the sentences that still say we, our or us", [WRITING_DIRECTIVE.drop("voice")], "source-material")
+      ]
+    }
+  ];
+}
+function writingPictures(draft) {
+  const seen = /* @__PURE__ */ new Set();
+  return [...markdownPictures(draft.body), ...htmlPictures(draft.html || "")].filter((p) => seen.has(p.url) ? false : (seen.add(p.url), true));
+}
+function writingPreflightRegistry(scope, extra = []) {
+  return createPreflightRegistry([...writingPreflightChecks(scope), ...extra]);
+}
+var unsupported = (directive, reason, blocker = "missing-generator-option") => ({ directive, reason, blocker });
+function dropFor(target, input) {
+  switch (target) {
+    case "links": {
+      const gone = (input.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      return (s) => gone.some((u) => s.includes(u));
+    }
+    case "banned-terms":
+      return (s) => findWritingTermHits(s, input.brand?.bannedTerms).length > 0;
+    case "marketing-ban":
+      return (s) => Boolean(input.brand?.marketingBan && input.brand.marketingBan(s).length);
+    case "dashes":
+      return (s) => /[–—]/.test(s);
+    case "merge-tags":
+      return (s) => findUnresolvedMergeTags(s).length > 0;
+    case "voice":
+      return (s) => findFirstPersonPlural(s).length > 0;
+    default:
+      return () => false;
+  }
+}
+function withoutFooter(body, footer) {
+  const f = footer.trim();
+  if (!f) return body;
+  const at = body.lastIndexOf(f);
+  return at >= 0 ? body.slice(0, at).trimEnd() : body;
+}
+async function applyWritingDirectives(input, directives, failures, hooks = {}, attempt = 1) {
+  let next = { ...input, draft: { ...input.draft, headers: { ...input.draft.headers || {} } } };
+  const out = [];
+  const draft = () => next.draft;
+  const setBody = (body) => next = { ...next, draft: { ...next.draft, body } };
+  const writer = directives.filter((x) => x.kind === "text" && (x.set.repair === "rewrite" || x.set.repair === "regenerate"));
+  if (writer.length) {
+    const regenerate = writer.some((x) => x.set.repair === "regenerate");
+    if (!hooks.rewrite) {
+      for (const x of writer) out.push(unsupported(x, "This desk has no writer hook for a rewrite, so a person has to edit the copy."));
+    } else {
+      const res = await hooks.rewrite({
+        draft: draft(),
+        mode: regenerate ? "regenerate" : "rewrite",
+        targets: writer.map((x) => String(x.set.target || "copy")),
+        problems: failures.map((f) => f.reason),
+        attempt
+      });
+      if (res) next = { ...next, draft: { ...next.draft, subject: res.subject, body: res.body } };
+      else for (const x of writer) out.push(unsupported(x, "The writer gave nothing back.", "unknown"));
+    }
+  }
+  for (const x of directives) {
+    const set = x.set;
+    if (x.kind === "text") {
+      if (set.repair === "dashes") next = { ...next, draft: { ...draft(), subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) } };
+      else if (set.repair === "first-person-singular") next = { ...next, draft: { ...draft(), subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) } };
+      else if (set.repair === "merge-fallbacks") next = { ...next, draft: { ...draft(), subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) } };
+      else if (set.repair === "drop-sentences") {
+        const match = dropFor(String(set.target || ""), next);
+        const footer = hooks.footer && next.compliance?.requireFooter ? hooks.footer(next).trim() : "";
+        const head = footer ? withoutFooter(draft().body, footer) : draft().body;
+        const kept = dropSentences(head, match);
+        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        else setBody(footer && head !== draft().body ? `${kept}
+${footer}` : kept);
+        if (match(draft().subject)) next = { ...next, draft: { ...draft(), subject: dropSentences(draft().subject, match) || draft().subject } };
+      }
+    } else if (x.kind === "image") {
+      const pics = writingPictures(draft());
+      if (set.addCaption) {
+        let body = draft().body;
+        let html = draft().html;
+        const alt = altTextFrom(draft().subject, draft().title);
+        for (const p of pics.filter((q) => q.alt.length < 3)) {
+          body = setMarkdownPictureAlt(body, p.url, alt);
+          if (html !== void 0) html = setHtmlPictureAlt(html, p.url, alt);
+        }
+        if (alt) next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+        else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
+      } else if (set.drop === "unconfirmed") {
+        const hosts = next.brand?.imageHosts;
+        const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
+        let body = draft().body;
+        let html = draft().html;
+        for (const p of bad) {
+          body = dropMarkdownPicture(body, p.url);
+          if (html !== void 0) html = dropHtmlPicture(html, p.url);
+        }
+        next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+      } else {
+        out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
+      }
+    } else if (x.kind === "link" && set.repair === "unlink-gone") {
+      const gone = (next.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      let body = draft().body;
+      for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
+      let html = draft().html;
+      if (html) for (const u of gone) html = html.replace(new RegExp(`<a[^>]*href="${u.replace(ESC, "\\$&")}"[^>]*>([\\s\\S]*?)</a>`, "gi"), "$1");
+      next = { ...next, draft: { ...draft(), body: body.replace(/[ \t]{2,}/g, " "), ...html !== void 0 ? { html } : {} } };
+    } else if (x.kind === "email") {
+      if (set.repair === "footer" || set.repair === "rebuild-footer") {
+        if (!hooks.footer) out.push(unsupported(x, "This desk has no footer builder."));
+        else {
+          const footer = hooks.footer(next).trim();
+          const base = set.repair === "rebuild-footer" ? withoutFooter(draft().body, footer) : draft().body;
+          if (footer && !base.includes(footer)) setBody(`${base.trimEnd()}
+
+${footer}`);
+          if (set.repair === "rebuild-footer" && hooks.headers) next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+        }
+      } else if (set.repair === "unsubscribe-headers") {
+        if (!hooks.headers) out.push(unsupported(x, "This desk has no List-Unsubscribe header builder."));
+        else next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+      } else if (set.refresh === "settings" || set.refresh === "sender") {
+        const got = hooks.refresh ? await hooks.refresh(set.refresh, next).catch(() => null) : null;
+        if (got) next = { ...next, ...got, draft: { ...next.draft, ...got.draft || {} }, compliance: { ...next.compliance || {}, ...got.compliance || {} } };
+        else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
+      } else if (set.senderFallback === "company") {
+        const company = String(next.compliance?.senderCompany || "").trim();
+        if (company) next = { ...next, draft: { ...draft(), fromName: company } };
+        else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
+      }
+    } else if (x.kind === "publish") {
+      if (set.refresh === "suppression") {
+        const got = hooks.refresh ? await hooks.refresh("suppression", next).catch(() => null) : null;
+        if (got?.recipient) next = { ...next, recipient: got.recipient };
+        else out.push(unsupported(x, "The suppression list still has this address.", "channel-or-brand-rule"));
+      } else if (set.hold) {
+        out.push(unsupported(x, "Held until the desk settings are complete; nothing in the copy can fix it.", "missing-asset"));
+      } else {
+        out.push(unsupported(x, "The send path skips this recipient; nothing in the copy can change that.", "channel-or-brand-rule"));
+      }
+    }
+  }
+  if (hooks.facts && JSON.stringify(writingLinks(draft())) !== JSON.stringify(writingLinks(input.draft))) {
+    const facts = await hooks.facts(draft()).catch(() => null);
+    if (facts) next = { ...next, facts };
+  }
+  return { input: next, unsupported: out };
+}
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
+function preflightCatalog(registry) {
+  const checks = Array.isArray(registry) ? registry : registry.all();
+  return checks.map((c) => ({
+    id: c.id,
+    version: c.version,
+    title: c.title,
+    group: preflightGroupOf(c) ?? "Channel rules",
+    howToPass: c.howToPass,
+    manualFix: c.manualFix,
+    kinds: [...c.appliesTo.kinds],
+    ...c.appliesTo.channels?.length ? { channels: [...c.appliesTo.channels] } : {},
+    ladder: c.ladder.map((s) => s.label)
+  }));
+}
+function catalogEntryApplies(entry, kind, channel) {
+  const ch = String(channel || "").toLowerCase();
+  return entry.kinds.includes(kind) && (!entry.channels?.length || Boolean(ch) && entry.channels.includes(ch));
+}
+function lastFailures(record) {
+  const last = record.attempts[record.attempts.length - 1];
+  return new Map((last?.failures || []).map((f) => [f.checkId, f]));
+}
+function ranIds(record) {
+  return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
+}
+function preflightRetryHistory(record, checkId) {
+  if (!record) return [];
+  const out = [];
+  for (const a of record.attempts) {
+    if (a.n < 1) continue;
+    for (const s of a.steps.filter((x) => x.checkId === checkId)) {
+      const still = a.failures.find((f) => f.checkId === checkId);
+      out.push({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed", ...still ? { reason: still.reason } : {} });
+    }
+  }
+  for (const s of record.skipped || []) {
+    if (s.checkId === checkId) out.push({ n: s.step, changed: s.label, outcome: "skipped", reason: s.reason });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+function buildPreflightChecklist(input) {
+  const record = input.record || null;
+  const fresh = record && !input.recordStale ? record : null;
+  const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
+  const ran = record ? ranIds(record) : /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const e of input.catalog) {
+    const applies = catalogEntryApplies(e, input.kind, input.channel);
+    const base = {
+      id: e.id,
+      version: e.version,
+      title: e.title,
+      group: e.group,
+      howToPass: e.howToPass,
+      manualFix: e.manualFix,
+      retries: preflightRetryHistory(record, e.id)
+    };
+    if (!applies) {
+      if (input.includeNotApplicable) {
+        rows.push({ ...base, state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` });
+      }
+      continue;
+    }
+    const f = fails.get(e.id);
+    if (fresh && ran.has(e.id) && !(record?.override && f)) {
+      rows.push(
+        f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }
+      );
+      continue;
+    }
+    if (fresh && f && record?.override) {
+      rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
+      continue;
+    }
+    const l = input.live?.[e.id];
+    if (l && !l.skipped) {
+      rows.push({ ...base, state: l.pass ? "pass" : "fail", source: "live", measured: l.measured ?? null, limit: l.limit ?? null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) });
+      continue;
+    }
+    if (record && !fresh && f) {
+      rows.push({ ...base, state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` });
+      continue;
+    }
+    rows.push({
+      ...base,
+      state: "pending",
+      source: "none",
+      measured: l?.measured ?? null,
+      limit: l?.limit ?? null,
+      reason: l?.skipped ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    });
+  }
+  return rows;
+}
+function kindWords(kind) {
+  return kind === "post-text" ? "text post" : kind === "brand-kit" ? "brand kit" : kind;
+}
+async function evaluatePreflightChecks(registry, input, target) {
+  const out = {};
+  for (const c of registry.forTarget(target.kind, target.channel)) {
+    try {
+      out[c.id] = await c.run(input);
+    } catch (err) {
+      out[c.id] = { pass: false, reason: `The check itself errored: ${String(err instanceof Error ? err.message : err).slice(0, 200)}`, blocker: "unknown" };
+    }
+  }
+  return out;
+}
+function catalogRequirements(catalog2, kind, channel) {
+  const rows = catalog2.filter((e) => catalogEntryApplies(e, kind, channel));
+  return PREFLIGHT_GROUPS.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
+}
+async function preflightFixGaps(opts) {
+  const supported = opts.supported || (() => true);
+  let input = opts.input;
+  const failing = async () => {
+    const res = await evaluatePreflightChecks(opts.registry, input, opts.target(input));
+    return Object.entries(res).filter(
+      ([id, r]) => !r.pass && !r.skipped && (!opts.only?.length || opts.only.includes(id)) && !opts.skip?.includes(id)
+    );
+  };
+  let now = await failing();
+  const start = new Set(now.map(([id]) => id));
+  const next = /* @__PURE__ */ new Map();
+  const applied = [];
+  for (let round = 1; round <= (opts.rounds ?? 3) && now.length; round++) {
+    const directives = [];
+    const failures = [];
+    for (const [id, r] of now) {
+      const check = opts.registry.get(id);
+      if (!check) continue;
+      let k = next.get(id) ?? 0;
+      while (k < check.ladder.length) {
+        const step3 = check.ladder[k++];
+        if (step3.directives.every(supported)) {
+          directives.push(...step3.directives);
+          applied.push(step3.label);
+          break;
+        }
+      }
+      next.set(id, k);
+      failures.push({ checkId: id, version: check.version, title: check.title, measured: r.measured ?? null, limit: r.limit ?? null, reason: r.reason, blocker: r.blocker ?? check.ladder[0].blocker });
+    }
+    if (!directives.length) break;
+    const out = await opts.apply(input, directives, failures, round);
+    input = out.input;
+    now = await failing();
+  }
+  const still = new Set(now.map(([id]) => id));
+  return {
+    input,
+    applied: [...new Set(applied)],
+    fixed: [...start].filter((id) => !still.has(id)),
+    remaining: now.map(([id, r]) => ({ id, title: opts.registry.get(id)?.title || id, reason: r.reason, howToPass: opts.registry.get(id)?.howToPass || "" }))
   };
 }
-function gateOutboundLiveSend(input) {
-  const domain = sendingDomainOf(input.sendingEmail);
-  if (!domain) {
-    return { ok: false, message: "Live send refused. The From address has no sending domain." };
+function writingDirectiveSupported(d2, hooks = {}) {
+  const s = d2.set;
+  if (d2.kind === "text") return s.repair === "rewrite" || s.repair === "regenerate" ? Boolean(hooks.rewrite) : true;
+  if (d2.kind === "image") return Boolean(s.addCaption || s.drop === "unconfirmed");
+  if (d2.kind === "link") return s.repair === "unlink-gone";
+  if (d2.kind === "email") {
+    if (s.repair === "footer" || s.repair === "rebuild-footer") return Boolean(hooks.footer);
+    if (s.repair === "unsubscribe-headers") return Boolean(hooks.headers);
+    if (s.refresh) return Boolean(hooks.refresh);
+    return s.senderFallback === "company";
   }
-  const check = input.checks?.[domain];
-  if (!check?.host) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} has no tracking host. Add one in Settings and record a passed CNAME or A check.`
-    };
-  }
-  if (!isDedicatedTrackingHost(check.host, domain)) {
-    return {
-      ok: false,
-      message: `Live send refused. The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
-  }
-  const passed = check.ok === true && (check.record === "CNAME" || check.record === "A") && Boolean(check.checkedAt);
-  if (!passed) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} needs a passed CNAME or A check on ${check.host} before a live send.`
-    };
-  }
-  return { ok: true, host: check.host };
+  return false;
 }
-
-// src/gmail-sent.ts
-function normalizeMessageId(id) {
-  return String(id || "").trim().replace(/[<>\s]/g, "").toLowerCase();
-}
-var FIVE_MINUTES_MS = 5 * 60 * 1e3;
-function matchesFocusSend(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const email = String(input.toEmail || "").trim().toLowerCase();
-  const at = input.sentAt ? new Date(input.sentAt).getTime() : NaN;
-  return input.focusSends.some((send) => {
-    const sendId = normalizeMessageId(send.messageId);
-    if (mid && sendId && mid === sendId) return true;
-    const sendEmail = String(send.toEmail || "").trim().toLowerCase();
-    const sendAt = send.sentAt ? new Date(send.sentAt).getTime() : NaN;
-    return Boolean(
-      email && email === sendEmail && Number.isFinite(at) && Number.isFinite(sendAt) && Math.abs(at - sendAt) <= FIVE_MINUTES_MS
-    );
+async function writingFixGaps(opts) {
+  const hooks = opts.hooks || {};
+  const out = await preflightFixGaps({
+    registry: opts.registry,
+    input: opts.input,
+    target: () => opts.target,
+    supported: (d2) => writingDirectiveSupported(d2, hooks),
+    apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
+    only: opts.only,
+    skip: ["writing.suppression"]
   });
+  const before = opts.input.draft;
+  const after = out.input.draft;
+  const changes = {};
+  for (const k of ["subject", "body", "fromName", "html"]) if ((after[k] ?? "") !== (before[k] ?? "")) changes[k] = after[k];
+  return { ...out, changes };
 }
-function planGmailSentSync(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const ledger = new Set(input.ledgerMessageIds.map((id) => normalizeMessageId(id)).filter(Boolean));
-  if (mid && ledger.has(mid)) return { record: false, tagReply: false, source: "manual_gmail" };
-  const focus = matchesFocusSend({
-    messageId: input.messageId,
-    toEmail: input.toEmail,
-    sentAt: input.sentAt,
-    focusSends: input.focusSends || []
-  });
-  if (focus) {
-    const sameId = (input.focusSends || []).some((send) => {
-      const sendId = normalizeMessageId(send.messageId);
-      return Boolean(mid && sendId && mid === sendId);
-    });
-    if (sameId) return { record: true, tagReply: false, source: "focus" };
-    return { record: false, tagReply: false, source: "focus" };
-  }
-  const inbound = new Set(input.inboundMessageIdsFromLead.map((id) => normalizeMessageId(id)).filter(Boolean));
-  const refs = [input.inReplyTo, ...input.references || []].map((id) => normalizeMessageId(id)).filter(Boolean);
-  const tagReply = refs.some((id) => inbound.has(id));
-  return { record: true, tagReply, source: "manual_gmail" };
-}
-
-// src/sent-desk.ts
-var IDENT = /^[a-z_][a-z0-9_]*$/;
-function ident(name) {
-  if (!IDENT.test(name)) throw new Error("Bad table name");
-  return name;
-}
-function messageStatus(messages, suppressions) {
-  return `case
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'bounce'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('bounce', 'bounced')
-    ) then 'bounced'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'unsubscribe'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('unsubscribe', 'unsubscribed')
-    ) then 'unsubscribed'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason = 'reply'
-    ) then 'replied'
-    else 'sent'
-  end`;
-}
-function messageSource() {
-  return `case
-    when m.source = 'manual_gmail' then 'manual_gmail'
-    when m.source = 'focus' then 'focus'
-    when m.source = 'campaign' then 'campaign'
-    when m.source = 'crm_drip' then 'crm_drip'
-    when m.campaign_id is null then 'manual_gmail'
-    when m.step_index is not null and m.step_index > 0 then 'campaign'
-    when exists (
-      select 1 from ${"ACTIVITIES"} a
-      join ${"PROSPECTS"} p2 on p2.id = a.prospect_id
-      where p2.workspace_id = m.workspace_id and lower(p2.email) = lower(m.to_email)
-        and a.kind = 'email'
-        and a.created_at between m.created_at - interval '2 minutes' and m.created_at + interval '2 minutes'
-    ) then 'focus'
-    else 'campaign'
-  end`;
-}
-function outboundSentListSql(t) {
-  const messages = ident(t.messages);
-  const prospects = ident(t.prospects);
-  const suppressions = ident(t.suppressions);
-  const failures = ident(t.failures);
-  const activities = ident(t.activities);
-  const sourceExpr = messageSource().replaceAll("ACTIVITIES", activities).replaceAll("PROSPECTS", prospects);
-  const statusExpr = messageStatus(messages, suppressions);
-  const ledger = `
-    select m.id,
-           m.created_at as sent_at,
-           m.to_email,
-           coalesce(nullif(p.company, ''), nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), '') as company,
-           m.subject,
-           ${sourceExpr} as source,
-           coalesce(m.step_index, 0) as step_index,
-           ${statusExpr} as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${messages} m
-      left join lateral (
-        select id, company, first_name, last_name
-          from ${prospects}
-         where workspace_id = m.workspace_id and lower(email) = lower(m.to_email)
-         limit 1
-      ) p on true
-     where m.workspace_id = $1 and m.direction = 'out'`;
-  const failed = `
-    select f.id,
-           f.created_at as sent_at,
-           f.to_email,
-           f.company,
-           f.subject,
-           f.source,
-           coalesce(f.step_index, 0) as step_index,
-           'failed' as status,
-           f.reason,
-           f.prospect_id
-      from ${failures} f
-     where f.workspace_id = $1`;
-  let drip = "";
-  if (t.dripEvents && t.dripOptins && t.dripSteps) {
-    const events = ident(t.dripEvents);
-    const optins = ident(t.dripOptins);
-    const steps = ident(t.dripSteps);
-    drip = `
-    union all
-    select 'drip:' || e.id::text as id,
-           e.created_at as sent_at,
-           o.email as to_email,
-           coalesce(nullif(p.company, ''), nullif(o.first_name, ''), '') as company,
-           coalesce(st.subject, '') as subject,
-           'crm_drip' as source,
-           e.step_index,
-           case
-             when exists (
-               select 1 from ${events} b
-                where b.subscriber_id = e.subscriber_id and b.campaign_id = e.campaign_id
-                  and b.step_index = e.step_index and b.event_type in ('bounced', 'bounce')
-             ) then 'bounced'
-             when exists (
-               select 1 from ${events} u
-                where u.subscriber_id = e.subscriber_id and u.event_type in ('unsubscribed', 'unsubscribe')
-             ) or o.status = 'unsubscribed' then 'unsubscribed'
-             else 'sent'
-           end as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${events} e
-      join ${optins} o on o.id = e.subscriber_id
-      left join ${steps} st on st.campaign_id = e.campaign_id and st.step_index = e.step_index
-      left join lateral (
-        select id, company from ${prospects}
-         where lower(email) = lower(o.email)
-         limit 1
-      ) p on true
-     where e.event_type = 'sent'`;
-  }
-  return `
-    select id, sent_at, to_email, company, subject, source, step_index, status, reason, prospect_id
-      from (
-        ${ledger}
-        union all
-        ${failed}
-        ${drip}
-      ) sent
-     where ($2::date is null or (sent_at at time zone 'America/New_York')::date = $2::date)
-       and ($3::text = '' or source = $3)
-       and ($4::text = '' or status = $4)
-       and (
-         $5::text = ''
-         or position(lower($5) in lower(to_email)) > 0
-         or position(lower($5) in lower(company)) > 0
-       )
-     order by sent_at desc
-     limit $6`;
-}
-var SENT_BACKFILL_SINCE = "2026-11-01";
 
 // ../contracts/dist/chunk-N3ETBM74.js
-var __defProp = Object.defineProperty;
+var __defProp2 = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols = Object.getOwnPropertySymbols;
-var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __spreadValues = (a, b) => {
   for (var prop in b || (b = {}))
-    if (__hasOwnProp.call(b, prop))
+    if (__hasOwnProp2.call(b, prop))
       __defNormalProp(a, prop, b[prop]);
   if (__getOwnPropSymbols)
     for (var prop of __getOwnPropSymbols(b)) {
@@ -680,7 +1154,7 @@ var MODULE_PRESET_PAVILION_DEMO = {
   label: "Pavilion demo",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
-    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
   ).map(({ id }) => id),
   notes: "The Pavilion demo. Not a trial, and not a separate customer set."
 };
@@ -699,7 +1173,7 @@ var MODULE_PRESET_DEDICATED_SCHOOL = {
   label: "Dedicated school",
   product: "pavilion",
   modules: MODULE_CATALOG.filter(
-    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
   ).map(({ id }) => id),
   notes: "Dedicated hosting for one school customer."
 };
@@ -708,7 +1182,7 @@ var MODULE_PRESET_BR_STARTER = {
   label: "Business Rocket starter",
   product: "businessrocket",
   modules: MODULE_CATALOG.filter(
-    (module) => module.products.includes("businessrocket") && module.id !== "platform.trial"
+    (module2) => module2.products.includes("businessrocket") && module2.id !== "platform.trial"
   ).map(({ id }) => id),
   notes: "Starter features for a Business Rocket client. Not a trial."
 };
@@ -717,7 +1191,7 @@ var MODULE_PRESET_AF_STARTER = {
   label: "AuraFlux portal",
   product: "auraflux",
   modules: MODULE_CATALOG.filter(
-    (module) => module.products.includes("auraflux") && module.id !== "platform.trial"
+    (module2) => module2.products.includes("auraflux") && module2.id !== "platform.trial"
   ).map(({ id }) => id),
   notes: "Video production in the member portal. Not a website builder. Not a trial."
 };
@@ -927,32 +1401,6 @@ var MODULE_PRESETS = [
   ...FLIPPA_MARKETPLACE_PRESETS,
   ...LISTING_BASELINE_PRESETS
 ];
-var CUSTOMER_MARKETING_ENTITLEMENTS = {
-  pavilion: {
-    deliveryModel: "website-suite",
-    brandLite: "included",
-    fullMarketing: "paid-add-on"
-  },
-  businessrocket: {
-    deliveryModel: "website-suite",
-    brandLite: "included",
-    fullMarketing: "paid-add-on"
-  },
-  auraflux: {
-    deliveryModel: "video-workspace",
-    brandLite: "none",
-    fullMarketing: "paid-add-on"
-  },
-  // PLAT-577: RCG is a brand with its own Staff and no customer builds.
-  rcg: {
-    deliveryModel: "none",
-    brandLite: "none",
-    fullMarketing: "paid-add-on"
-  }
-};
-function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
-  return CUSTOMER_MARKETING_ENTITLEMENTS[product].brandLite === "included";
-}
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
@@ -1130,9 +1578,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-function cleanMarketingCopy(text3, max = 8e3) {
-  return String(text3 || "").replace(/[\u2013\u2014]/g, "-").replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(BANNED_RE, "").replace(/\bIn today's fast-paced world[,.]?\s*/gi, "").replace(/[ \t]{2,}/g, " ").trim().slice(0, max);
-}
 var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
@@ -1164,48 +1609,6 @@ function syncMarketingOrgs() {
 }
 syncMarketingOrgs();
 onClientOrgsChange(syncMarketingOrgs);
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
 var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
 var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
 var ORDER_BILLING_EVENTS = [
@@ -1216,313 +1619,6 @@ var ORDER_BILLING_EVENTS = [
 ];
 var productSet2 = new Set(ORDER_PRODUCTS);
 var eventSet = new Set(ORDER_BILLING_EVENTS);
-var OUTBOUND_RAMP = { startPerDay: 5, stepPerDay: 3, maxPerMailbox: 50 };
-var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
-var OUTBOUND_BRAND_DAILY_CAP = 50;
-function emailDomain(email) {
-  var _a;
-  return ((_a = email.split("@")[1]) != null ? _a : "").trim().toLowerCase();
-}
-function isBrandDomainEmail(email) {
-  return OUTBOUND_BRAND_DOMAINS.includes(emailDomain(email));
-}
-function mailboxCapLimit(email) {
-  return isBrandDomainEmail(email) ? OUTBOUND_BRAND_DAILY_CAP : OUTBOUND_RAMP.maxPerMailbox;
-}
-var DEFAULT_SEND_WINDOW = {
-  timezone: "America/New_York",
-  startHour: 9,
-  endHour: 17,
-  days: [1, 2, 3, 4, 5]
-};
-function buildReachRegion(input) {
-  const crawlOk = Math.max(0, input.crawlOk | 0);
-  const deducedActive = Math.max(0, input.deducedActive | 0);
-  const pendingEmailResolve = Math.max(0, input.pendingEmailResolve | 0);
-  return {
-    region: input.region,
-    crawlOk,
-    deducedActive,
-    pendingEmailResolve,
-    metroTotal: crawlOk + deducedActive + pendingEmailResolve
-  };
-}
-function stripQuoted(text3) {
-  const lines = text3.replace(/\r\n/g, "\n").split("\n");
-  const out = [];
-  for (const line of lines) {
-    if (/^On .+wrote:\s*$/i.test(line.trim()) || /^-{2,}\s*Original Message/i.test(line.trim())) break;
-    if (/^From:\s/i.test(line.trim()) && out.length > 0) break;
-    if (line.trim().startsWith(">")) continue;
-    out.push(line);
-  }
-  return out.join("\n").trim();
-}
-var RULES = [
-  ["unsubscribe", /\b(unsubscribe|remove me|take me off|stop emailing|stop contacting|opt[ -]?out|do not (email|contact))\b/i],
-  ["not_interested", /\b(not interested|no thanks|no thank you|not a fit|we('re| are) all set|not for us|please don'?t)\b/i],
-  ["not_now", /\b(not right now|maybe later|next (quarter|year|month)|reach (back )?out in|circle back|check back|bad time)\b/i],
-  ["interested", /\b(interested|let'?s (talk|chat|connect)|book|schedule|call me|a call|demo|send (me )?(more|info|details)|sounds good|pricing|how much|tell me more|yes)\b/i]
-];
-var BOUNCE_FROM = /mailer-daemon|postmaster|mail-daemon|mail delivery subsystem|noreply-dmarc|bounce[@.]/i;
-var BOUNCE_SUBJECT = /undeliverable|delivery status notification|delivery has failed|mail delivery (failed|subsystem)|returned mail|address not found|user unknown|mailbox (not found|unavailable)|no such user|dns error|domain.*couldn'?t be found|failure notice|non[- ]delivery/i;
-var BOUNCE_BODY = /\b(address not found|user unknown|mailbox (does )?not exist|no such user|recipient rejected|550\s*5\.\d\.\d|5\.1\.1|5\.1\.2|5\.4\.4|dns type ['"]?mx['"]?|had no relevant answers|domain .* couldn'?t be found|unable to receive mail)\b/i;
-function isBounceNotice(input) {
-  const from = String(input.from || "").toLowerCase();
-  const subject = String(input.subject || "").toLowerCase();
-  const text3 = String(input.text || "");
-  if (BOUNCE_FROM.test(from) || BOUNCE_SUBJECT.test(subject)) return true;
-  if (BOUNCE_BODY.test(text3) && (BOUNCE_SUBJECT.test(subject) || BOUNCE_FROM.test(from) || /delivery status|undeliver/i.test(subject))) {
-    return true;
-  }
-  if (/550\s*5\.[0-9]\.[0-9]/.test(text3) && /address|recipient|mailbox|user|domain/i.test(text3)) return true;
-  return false;
-}
-function headerValue(headers, name) {
-  if (!headers) return "";
-  const want = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === want && value) return String(value).trim();
-  }
-  return "";
-}
-function dsnField(blob, name) {
-  var _a;
-  const match = blob.match(new RegExp(`(?:^|\\n)\\s*${name}\\s*:\\s*(.+)`, "i"));
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function brandDomain(email) {
-  var _a;
-  const host = ((_a = email.split("@")[1]) != null ? _a : "").toLowerCase();
-  return /^(auraflux\.co|onpavilion\.com|businessrocket\.ai|hskrg\.com)$/i.test(host);
-}
-function inboundBodyText(input) {
-  var _a, _b;
-  const plain = String((_a = input.text) != null ? _a : "").trim();
-  const html = String((_b = input.html) != null ? _b : "");
-  if (!html.trim()) return plain;
-  const stripped = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
-  if (!stripped) return plain;
-  if (!plain) return stripped;
-  if (extractSuggestedEmail(stripped) && !extractSuggestedEmail(plain)) return stripped;
-  return stripped.length > plain.length ? stripped : plain;
-}
-function isAddressChangePhrase(text3) {
-  return /\b(migrating our emails?|new email is|now reachable at|has moved to|please use|update your contacts|no longer (using|monitor)|please contact)\b/i.test(
-    text3
-  );
-}
-var EMAIL_TOKEN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
-var BOARDISH_LOCAL = /^(board|info|office|pta|pto|contact|hello|admin)$/i;
-var ROLE_LOCAL = /^(president|chair|treasurer|secretary|vp|vicepresident|vice-president)$/i;
-var GOES_TO_ALL = /\bgoes to all\b/i;
-function normalizeSuggestedEmail(raw) {
-  let s = String(raw || "").trim();
-  if (!s) return "";
-  try {
-    s = decodeURIComponent(s.replace(/\+/g, "%20"));
-  } catch (e) {
-  }
-  s = s.trim().replace(/^mailto:/i, "").split("?")[0].trim();
-  s = s.replace(/^[^a-zA-Z0-9]+/, "").replace(/[^a-zA-Z0-9._+-]+$/g, "");
-  return s.trim().toLowerCase();
-}
-function isUsableSuggestedEmail(email, skip) {
-  const addr = normalizeSuggestedEmail(email);
-  if (!addr.includes("@") || skip.has(addr)) return false;
-  if (brandDomain(addr) || BOUNCE_FROM.test(addr)) return false;
-  if (/@(?:www\.)/i.test(addr)) return false;
-  if (/%[0-9a-f]{2}/i.test(addr) || /\s/.test(addr)) return false;
-  return true;
-}
-function extractSuggestedEmails(text3, avoid = []) {
-  var _a;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const match of text3.matchAll(EMAIL_TOKEN)) {
-    const addr = normalizeSuggestedEmail((_a = match[0]) != null ? _a : "");
-    if (!isUsableSuggestedEmail(addr, skip) || seen.has(addr)) continue;
-    seen.add(addr);
-    found.push(addr);
-  }
-  return found;
-}
-function rankSuggestedEmails(text3, avoid = []) {
-  var _a, _b, _c;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const directed = [
-    /update your contacts to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\s+instead/i,
-    /(?:please use|reach (?:us|me) at|write to)\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /migrating our emails? to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /new email is\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /now reachable at\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /has moved to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please use\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i
-  ];
-  const directedHits = [];
-  for (const pattern of directed) {
-    const found = normalizeSuggestedEmail(((_a = text3.match(pattern)) == null ? void 0 : _a[1]) || "");
-    if (found && isUsableSuggestedEmail(found, skip) && !directedHits.includes(found)) {
-      directedHits.push(found);
-    }
-  }
-  const all = extractSuggestedEmails(text3, avoid);
-  const candidates = [.../* @__PURE__ */ new Set([...directedHits, ...all])];
-  if (!candidates.length) return { suggestedEmail: "", alternatives: [] };
-  const scored = candidates.map((addr, index) => {
-    var _a2, _b2;
-    const local = (_a2 = addr.split("@")[0]) != null ? _a2 : "";
-    const domain = (_b2 = addr.split("@")[1]) != null ? _b2 : "";
-    const nearGoesToAll = (() => {
-      const idx = text3.toLowerCase().indexOf(addr);
-      if (idx < 0) return false;
-      const window = text3.slice(Math.max(0, idx - 80), idx + addr.length + 80);
-      return GOES_TO_ALL.test(window);
-    })();
-    const boardish = BOARDISH_LOCAL.test(local) ? 1 : 0;
-    const role = ROLE_LOCAL.test(local) ? 1 : 0;
-    const oldDomains = [...skip].map((e) => {
-      var _a3;
-      return (_a3 = e.split("@")[1]) != null ? _a3 : "";
-    }).filter(Boolean);
-    const newDomain = domain && !oldDomains.includes(domain) ? 1 : 0;
-    let score = 0;
-    if (boardish && newDomain) score += 300;
-    else if (boardish) score += 200;
-    if (nearGoesToAll && boardish) score += 50;
-    if (role) score += 100;
-    if (directedHits.includes(addr)) score += 25;
-    score += Math.max(0, 20 - index);
-    return { addr, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  const suggestedEmail = (_c = (_b = scored[0]) == null ? void 0 : _b.addr) != null ? _c : "";
-  const alternatives = scored.map((s) => s.addr).filter((addr) => addr !== suggestedEmail);
-  return { suggestedEmail, alternatives };
-}
-function extractSuggestedEmail(text3, avoid = []) {
-  return rankSuggestedEmails(text3, avoid).suggestedEmail;
-}
-function extractOooUntil(text3) {
-  var _a;
-  const match = text3.match(
-    /\b(?:until|back on|return(?:ing)? on|returning)\s+([A-Za-z]{3,9}\.?\s+\d{1,2}(?:,\s*\d{4})?|\d{4}-\d{2}-\d{2})/i
-  );
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function mailboxGone(diagnostic) {
-  return /no mail-enabled subscriptions|mailbox (is )?unavailable|user unknown|does not exist|no such user|address not found|tenant (has no|does not have)/i.test(
-    diagnostic
-  );
-}
-function inspectInboundMail(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const from = String((_a = input.from) != null ? _a : "").trim();
-  const subject = String((_b = input.subject) != null ? _b : "").trim();
-  const text3 = String((_c = input.text) != null ? _c : "").trim();
-  const blob = `${subject}
-${text3}`;
-  const headers = (_d = input.headers) != null ? _d : {};
-  const contentType = `${(_e = input.contentType) != null ? _e : ""} ${headerValue(headers, "content-type")}`.toLowerCase();
-  const autoSubmitted = headerValue(headers, "auto-submitted").toLowerCase();
-  const precedence = headerValue(headers, "precedence").toLowerCase();
-  const hasAutoHeader = autoSubmitted !== "" && autoSubmitted !== "no" || headerValue(headers, "x-autoreply") !== "" || headerValue(headers, "x-autorespond") !== "" || headerValue(headers, "x-auto-response-suppress") !== "" || /^(auto_reply|bulk|junk)$/.test(precedence);
-  const autoSubject = /^(automatic reply|auto:|out of office|autoreply|please update your contacts)\b/i.test(subject);
-  const autoBody = /\b(no longer (using|monitor\w*) this email|no-longer-monitored|has left|out of (the )?office|automatic reply|auto-?reply|migrating our emails?|new email is|now reachable at|has moved to|please use)\b/i.test(
-    text3
-  );
-  const fromDaemon = BOUNCE_FROM.test(from);
-  const action = dsnField(blob, "Action").toLowerCase();
-  const statusLine = dsnField(blob, "Status");
-  const statusCode = (_i = (_h = (_f = statusLine.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _f[1]) != null ? _h : (_g = blob.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _g[1]) != null ? _i : "";
-  const diagnostic = dsnField(blob, "Diagnostic-Code") || dsnField(blob, "Diagnostic");
-  const finalRaw = dsnField(blob, "Final-Recipient") || dsnField(blob, "Original-Recipient");
-  const finalRecipient = ((_j = finalRaw.split(";").pop()) != null ? _j : finalRaw).replace(/[<>]/g, "").trim().toLowerCase();
-  const isDsn = fromDaemon || contentType.includes("multipart/report") || contentType.includes("delivery-status") || Boolean(action || statusCode || diagnostic) && (fromDaemon || BOUNCE_SUBJECT.test(subject));
-  const gone = mailboxGone(`${diagnostic}
-${text3}
-${subject}`);
-  const hard = action.startsWith("fail") || statusCode.startsWith("5.") || gone || /\bfailure\b/i.test(subject) && isDsn;
-  const soft = !hard && (action.startsWith("delay") || statusCode.startsWith("4."));
-  const pauseImmediately = hard || soft && gone;
-  const pick2 = rankSuggestedEmails(blob, [finalRecipient, from]);
-  const suggestedEmail = pick2.suggestedEmail;
-  const suggestedAlternatives = pick2.alternatives;
-  const oooUntil = extractOooUntil(blob);
-  const reasonLine = isDsn ? (diagnostic || text3.split("\n").map((line) => line.trim()).find(Boolean) || subject).slice(0, 4e3) : (text3.replace(/\s+/g, " ").trim() || subject).slice(0, 4e3);
-  const base = {
-    finalRecipient,
-    action,
-    status: statusCode || statusLine,
-    diagnostic,
-    reasonLine,
-    suggestedEmail,
-    suggestedAlternatives,
-    oooUntil,
-    pauseImmediately
-  };
-  if (isDsn && (hard || isBounceNotice({ from, subject, text: text3 }))) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "bounce",
-      replyClass: "bounce",
-      countsAsReply: false,
-      suppress: true,
-      pauseImmediately: true,
-      reviewType: "Bounced"
-    });
-  }
-  if (isDsn && soft) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "deferred",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      reviewType: "Deferred"
-    });
-  }
-  if (hasAutoHeader || autoSubject || autoBody) {
-    const addressChange = Boolean(suggestedEmail) || isAddressChangePhrase(blob);
-    return __spreadProps(__spreadValues({}, base), {
-      kind: addressChange ? "address_change" : oooUntil ? "ooo" : "auto",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      pauseImmediately: false,
-      reviewType: addressChange ? "Address change" : oooUntil ? `Out of office until ${oooUntil}` : "Auto-reply"
-    });
-  }
-  const body = stripQuoted(text3);
-  let replyClass = "reply";
-  for (const [cls, re] of RULES) {
-    if (re.test(body)) {
-      replyClass = cls;
-      break;
-    }
-  }
-  return __spreadProps(__spreadValues({}, base), {
-    kind: "human",
-    replyClass,
-    countsAsReply: true,
-    suppress: suppressesAddress(replyClass),
-    pauseImmediately: false,
-    reviewType: ""
-  });
-}
-function suppressesAddress(cls) {
-  return cls !== "out_of_office";
-}
-var OUTBOUND_BRAND_LABELS = {
-  auraflux: "AuraFlux",
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket"
-};
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -2018,45 +2114,59 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
   }
 });
 
-export {
-  BANNED_MARKETING_PHRASES,
-  HOUSE_STYLE_SYSTEM_LINES,
-  cleanMarketingCopy,
-  assertMarketingWriteAllowed,
-  isBrandDomainEmail,
-  mailboxCapLimit,
-  DEFAULT_SEND_WINDOW,
-  buildReachRegion,
-  inboundBodyText,
-  isAddressChangePhrase,
-  normalizeSuggestedEmail,
-  rankSuggestedEmails,
-  inspectInboundMail,
-  OUTBOUND_BRAND_LABELS,
-  BR_DEMO_URL,
-  PAV_DEMO_URL,
-  outboundSentGeneration,
-  readOutboundSentGeneration,
-  outboundGenerationColumnSql,
-  isCanadianProspect,
-  consentAllowsSend,
-  complianceFooterLines,
-  OUTBOUND_DEFAULT_MONTHLY_CAPS,
-  outboundMonthKey,
-  remainingOutboundUsage,
-  placesEnrichmentEnabled,
-  fillUsageLine,
-  placesUsageLine,
-  fillCapAllows,
-  sendingDomainOf,
-  isDedicatedTrackingHost,
-  parseTrackingChecks,
-  trackingCheckFromLookup,
-  setTrackingHost,
-  gateOutboundLiveSend,
-  normalizeMessageId,
-  matchesFocusSend,
-  planGmailSentSync,
-  outboundSentListSql,
-  SENT_BACKFILL_SINCE
-};
+// src/preflight-registry.ts
+var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
+var registryCache = null;
+function outboundPreflightRegistry() {
+  registryCache ?? (registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] }));
+  return registryCache;
+}
+function outboundBrandRules(input) {
+  return {
+    bannedTerms: [.../* @__PURE__ */ new Set([...input.kit?.generation?.bannedTerms || [], ...voiceDontTerms(input.kit?.voice?.donts), ...input.avoidTerms || [], ...BANNED_MARKETING_PHRASES])],
+    ...input.voice ? { voice: input.voice } : {},
+    ...input.marketingBan ? { marketingBan: input.marketingBan } : {}
+  };
+}
+
+// src/checklist.ts
+var RECIPIENT_ONLY = ["writing.suppression"];
+var catalog = null;
+function outboundPreflightCatalog() {
+  catalog ?? (catalog = preflightCatalog(outboundPreflightRegistry()).filter((e) => !RECIPIENT_ONLY.includes(e.id)));
+  return catalog;
+}
+function copyInput(copy, brand) {
+  return {
+    stage: "approve",
+    draft: { id: copy.id || "draft", subject: copy.subject || "", body: copy.body || "", fromName: copy.fromName || "Sender" },
+    compliance: { requireFooter: false },
+    ...brand ? { brand } : {}
+  };
+}
+async function outboundCopyChecklist(copy, brand) {
+  const live = await evaluatePreflightChecks(outboundPreflightRegistry(), copyInput(copy, brand), OUTBOUND_PREFLIGHT_TARGET);
+  for (const id of RECIPIENT_ONLY) delete live[id];
+  return buildPreflightChecklist({ catalog: outboundPreflightCatalog(), kind: "email", channel: "outbound", live });
+}
+function outboundCopyRequirements(brand) {
+  const out = catalogRequirements(outboundPreflightCatalog(), "email", "outbound");
+  const terms = (brand?.bannedTerms || []).filter(Boolean);
+  if (terms.length) out.push({ group: "Brand voice", text: `Never use: ${terms.slice(0, 20).join(", ")}${terms.length > 20 ? " \u2026" : ""}.` });
+  if (brand?.voice === "i") out.push({ group: "Brand voice", text: "First person singular: I, my, me (never we, our, us)." });
+  return out;
+}
+async function outboundFixGaps(copy, opts = {}) {
+  const out = await writingFixGaps({ registry: outboundPreflightRegistry(), input: copyInput(copy, opts.brand), target: OUTBOUND_PREFLIGHT_TARGET, hooks: opts.hooks, only: opts.only });
+  return { changes: { ...out.changes.subject !== void 0 ? { subject: out.changes.subject } : {}, ...out.changes.body !== void 0 ? { body: out.changes.body } : {} }, applied: out.applied, fixed: out.fixed, remaining: out.remaining };
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  OUTBOUND_PREFLIGHT_TARGET,
+  outboundBrandRules,
+  outboundCopyChecklist,
+  outboundCopyRequirements,
+  outboundFixGaps,
+  outboundPreflightCatalog,
+  outboundPreflightRegistry
+});

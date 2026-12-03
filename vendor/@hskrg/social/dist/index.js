@@ -142,7 +142,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-ZY5X3WJQ.js";
+} from "./chunk-UXKG3K2I.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -439,7 +439,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-5M2WXUTH.js";
+} from "./chunk-GSVXGH6J.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -447,7 +447,7 @@ import {
   imageOverlayFromMeta,
   isTextImagePost,
   postOverlayText
-} from "./chunk-CH52VC6O.js";
+} from "./chunk-JZASZQ4Y.js";
 import {
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -546,6 +546,7 @@ import {
   buildPreflightChecklist,
   buildPreflightRecord,
   catalogEntryApplies,
+  catalogRequirements,
   checklistReadinessProblems,
   conformImageBytes,
   conformImageForChannel,
@@ -593,6 +594,7 @@ import {
   pictureSubject,
   preflightCatalog,
   preflightChecklistSummary,
+  preflightFixGaps,
   preflightGate,
   preflightGroupOf,
   preflightHash,
@@ -642,6 +644,8 @@ import {
   whyFailedText,
   withPngText,
   withSocialUtm,
+  writingDirectiveSupported,
+  writingFixGaps,
   writingImageChecks,
   writingImageSubjects,
   writingJobsReady,
@@ -659,7 +663,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-XBX2AJIY.js";
+} from "./chunk-XTWD5N4G.js";
 import {
   __objRest,
   __spreadProps,
@@ -6114,6 +6118,7 @@ export {
   captionRequiredCheck,
   captionTitleLine,
   catalogEntryApplies,
+  catalogRequirements,
   channelAllowedCheck,
   channelAspectCheck,
   channelCanvas,
@@ -6439,6 +6444,7 @@ export {
   preflightCardSink,
   preflightCatalog,
   preflightChecklistSummary,
+  preflightFixGaps,
   preflightGate,
   preflightGroupOf,
   preflightHash,
@@ -6697,6 +6703,8 @@ export {
   wordUsed,
   workRenderQueue,
   workspaceSocialChannels,
+  writingDirectiveSupported,
+  writingFixGaps,
   writingImageChecks,
   writingImageSubjects,
   writingJobsReady,

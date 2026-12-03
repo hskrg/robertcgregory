@@ -1911,6 +1911,92 @@ function checklistReadinessProblems(checks) {
   }
   return out;
 }
+function catalogRequirements(catalog, kind, channel) {
+  const rows = catalog.filter((e) => catalogEntryApplies(e, kind, channel));
+  return PREFLIGHT_GROUPS.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
+}
+async function preflightFixGaps(opts) {
+  var _a, _b, _c, _d, _e;
+  const supported = opts.supported || (() => true);
+  let input = opts.input;
+  const failing = async () => {
+    const res = await evaluatePreflightChecks(opts.registry, input, opts.target(input));
+    return Object.entries(res).filter(
+      ([id, r]) => {
+        var _a2, _b2;
+        return !r.pass && !r.skipped && (!((_a2 = opts.only) == null ? void 0 : _a2.length) || opts.only.includes(id)) && !((_b2 = opts.skip) == null ? void 0 : _b2.includes(id));
+      }
+    );
+  };
+  let now = await failing();
+  const start = new Set(now.map(([id]) => id));
+  const next = /* @__PURE__ */ new Map();
+  const applied = [];
+  for (let round = 1; round <= ((_a = opts.rounds) != null ? _a : 3) && now.length; round++) {
+    const directives = [];
+    const failures = [];
+    for (const [id, r] of now) {
+      const check = opts.registry.get(id);
+      if (!check) continue;
+      let k = (_b = next.get(id)) != null ? _b : 0;
+      while (k < check.ladder.length) {
+        const step3 = check.ladder[k++];
+        if (step3.directives.every(supported)) {
+          directives.push(...step3.directives);
+          applied.push(step3.label);
+          break;
+        }
+      }
+      next.set(id, k);
+      failures.push({ checkId: id, version: check.version, title: check.title, measured: (_c = r.measured) != null ? _c : null, limit: (_d = r.limit) != null ? _d : null, reason: r.reason, blocker: (_e = r.blocker) != null ? _e : check.ladder[0].blocker });
+    }
+    if (!directives.length) break;
+    const out = await opts.apply(input, directives, failures, round);
+    input = out.input;
+    now = await failing();
+  }
+  const still = new Set(now.map(([id]) => id));
+  return {
+    input,
+    applied: [...new Set(applied)],
+    fixed: [...start].filter((id) => !still.has(id)),
+    remaining: now.map(([id, r]) => {
+      var _a2, _b2;
+      return { id, title: ((_a2 = opts.registry.get(id)) == null ? void 0 : _a2.title) || id, reason: r.reason, howToPass: ((_b2 = opts.registry.get(id)) == null ? void 0 : _b2.howToPass) || "" };
+    })
+  };
+}
+function writingDirectiveSupported(d2, hooks = {}) {
+  const s = d2.set;
+  if (d2.kind === "text") return s.repair === "rewrite" || s.repair === "regenerate" ? Boolean(hooks.rewrite) : true;
+  if (d2.kind === "image") return Boolean(s.addCaption || s.drop === "unconfirmed");
+  if (d2.kind === "link") return s.repair === "unlink-gone";
+  if (d2.kind === "email") {
+    if (s.repair === "footer" || s.repair === "rebuild-footer") return Boolean(hooks.footer);
+    if (s.repair === "unsubscribe-headers") return Boolean(hooks.headers);
+    if (s.refresh) return Boolean(hooks.refresh);
+    return s.senderFallback === "company";
+  }
+  return false;
+}
+async function writingFixGaps(opts) {
+  var _a, _b;
+  const hooks = opts.hooks || {};
+  const out = await preflightFixGaps({
+    registry: opts.registry,
+    input: opts.input,
+    target: () => opts.target,
+    supported: (d2) => writingDirectiveSupported(d2, hooks),
+    apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
+    only: opts.only,
+    skip: ["writing.suppression"]
+  });
+  const before = opts.input.draft;
+  const after = out.input.draft;
+  const changes = {};
+  for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
+  return __spreadProps(__spreadValues({}, out), { changes });
+}
 
 // src/creative-specs.ts
 var CREATIVE_OUTPUT_SAR = "1:1";
@@ -3482,6 +3568,10 @@ export {
   evaluatePreflightChecks,
   measuredVsLimit,
   checklistReadinessProblems,
+  catalogRequirements,
+  preflightFixGaps,
+  writingDirectiveSupported,
+  writingFixGaps,
   CREATIVE_OUTPUT_SAR,
   SHORT_FORM_SAFE_ZONE,
   FEED_SAFE_ZONE,

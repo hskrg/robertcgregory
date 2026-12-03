@@ -214,6 +214,10 @@ function fillSkipLedgerChanged(prev, next) {
   const sig = (list) => list.map((e) => `${e.k}#${e.c}#${e.s}`).sort().join(",");
   return sig(prev) !== sig(next);
 }
+function fillSkipLedgerRetried(prev, next) {
+  const at = new Map(prev.map((e) => [e.k, e.a]));
+  return next.some((e) => at.has(e.k) && Number(e.a) > Number(at.get(e.k)));
+}
 var CHANNEL_LABEL = {
   facebook: "Facebook",
   meta: "Facebook",
@@ -286,7 +290,7 @@ function withFillSkipRows(rows, ledger) {
 }
 function fillRunShouldLog(opts) {
   if (opts.drafted > 0) return true;
-  if (opts.nextLedger) return fillSkipLedgerChanged(opts.prevLedger, opts.nextLedger);
+  if (opts.nextLedger) return fillSkipLedgerChanged(opts.prevLedger, opts.nextLedger) || fillSkipLedgerRetried(opts.prevLedger, opts.nextLedger);
   const prevAt = typeof opts.prevAt === "number" ? opts.prevAt : opts.prevAt ? Date.parse(opts.prevAt) : NaN;
   if (!Number.isFinite(prevAt)) return true;
   if (nowMs(opts.now) - prevAt >= FILL_SKIP_BACKOFF_MS) return true;
@@ -318,6 +322,7 @@ export {
   partitionFillSlots,
   nextFillSkipLedger,
   fillSkipLedgerChanged,
+  fillSkipLedgerRetried,
   parseFillSlotKey,
   fillSkipReason,
   fillSkipSummary,

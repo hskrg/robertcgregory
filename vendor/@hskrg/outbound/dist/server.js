@@ -1,23 +1,25 @@
 import {
-  DEFAULT_SEND_WINDOW,
-  OUTBOUND_BRAND_LABELS,
-  buildReachRegion,
   consentAllowsSend,
-  inboundBodyText,
-  inspectInboundMail,
-  isAddressChangePhrase,
-  isBrandDomainEmail,
   isCanadianProspect,
   normalizeMessageId,
-  normalizeSuggestedEmail,
   outboundMonthKey,
   outboundSentGeneration,
   outboundSentListSql,
   parseTrackingChecks,
   planGmailSentSync,
-  rankSuggestedEmails,
   setTrackingHost
-} from "./chunk-DP34JJHU.js";
+} from "./chunk-GXLYO5TM.js";
+import {
+  DEFAULT_SEND_WINDOW,
+  OUTBOUND_BRAND_LABELS,
+  buildReachRegion,
+  inboundBodyText,
+  inspectInboundMail,
+  isAddressChangePhrase,
+  isBrandDomainEmail,
+  normalizeSuggestedEmail,
+  rankSuggestedEmails
+} from "./chunk-QOAXTVJE.js";
 
 // src/server/tables.ts
 var IDENT = /^[a-z][a-z0-9_]*$/;

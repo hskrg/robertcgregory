@@ -3760,7 +3760,7 @@ function memoryWritingJobsDb(opts = {}) {
   };
 }
 
-// src/preflight.ts
+// src/preflight-registry.ts
 var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
 var registryCache = null;
 function outboundPreflightRegistry() {
@@ -3774,6 +3774,8 @@ function outboundBrandRules(input) {
     ...input.marketingBan ? { marketingBan: input.marketingBan } : {}
   };
 }
+
+// src/preflight.ts
 function outboundConsentRefusal(p) {
   if (!isCanadianProspect(p)) return null;
   const c = consentAllowsSend({ basis: p.consentBasis, source: p.consentSource });

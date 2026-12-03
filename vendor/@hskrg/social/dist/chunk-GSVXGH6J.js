@@ -2,7 +2,7 @@ import {
   IMAGE_OVERLAY_MESSAGE,
   fillSlotKey,
   isTextImagePost
-} from "./chunk-CH52VC6O.js";
+} from "./chunk-JZASZQ4Y.js";
 import {
   SOCIAL_VIDEO_RENDER_VERSION,
   UNAPPROVED_VIDEO_PREFIX,
@@ -59,7 +59,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-XBX2AJIY.js";
+} from "./chunk-XTWD5N4G.js";
 import {
   __objRest,
   __spreadProps,
