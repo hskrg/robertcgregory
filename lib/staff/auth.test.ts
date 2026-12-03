@@ -44,6 +44,23 @@ test('edge check agrees with the server check', async () => {
   assert.equal(await verifySessionEdge(tok.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')), env), null)
 })
 
+test('edge and server agree on every changed last signature character (no unused-bit spellings pass)', async () => {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  const base = Date.parse('2026-12-03T12:00:00Z')
+  // 40 tokens cover many different last characters; each is retried with all 63 other endings.
+  for (let i = 0; i < 40; i++) {
+    const tok = signSession('rob@example.com', base + i, env)
+    assert.deepEqual(await verifySessionEdge(tok, env, base), { email: 'rob@example.com' })
+    for (const c of alphabet) {
+      if (c === tok.slice(-1)) continue
+      const changed = tok.slice(0, -1) + c
+      assert.equal(verifySession(changed, base, env), null)
+      assert.equal(await verifySessionEdge(changed, env, base), null, `ending ${tok.slice(-1)} -> ${c}`)
+    }
+  }
+  for (const extra of ['=', '==', 'A', ' ']) assert.equal(await verifySessionEdge(signSession('rob@example.com', base, env) + extra, env, base), null)
+})
+
 test('page gate: signed out redirects to sign-in with returnTo; non-owner 403; owner passes; sign-in page open', async () => {
   assert.deepEqual(await staffEdgeDecision('/staff/pool?x=1', undefined, env), { kind: 'redirect', to: '/staff/sign-in?returnTo=%2Fstaff%2Fpool%3Fx%3D1' })
   assert.deepEqual(await staffEdgeDecision('/staff', signSession('someone@example.com', Date.now(), env), env), { kind: 'forbidden' })

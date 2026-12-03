@@ -688,6 +688,39 @@ var WRITING_DIRECTIVE = {
   firstPerson: d("text", { repair: "first-person-singular" }),
   mergeFallbacks: d("text", { repair: "merge-fallbacks" })
 };
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp2 = Object.defineProperty;
@@ -3634,6 +3667,28 @@ function blogDraftGreen(post, record, job) {
   const gate = blogPreflightGate(post, record);
   return gate.ok && gate.via === "passed";
 }
+function blogChecklistRows(checks) {
+  const specByRow = new Map(ROW_SPECS.map((s) => [s.row, s]));
+  return checks.map((c) => {
+    var _a, _b;
+    const spec = specByRow.get(c.id);
+    const group = preflightGroupOf({ id: (spec == null ? void 0 : spec.id) || `blog.${c.id}` }) || "Copy";
+    return {
+      id: (spec == null ? void 0 : spec.id) || `blog.${c.id}`,
+      version: 1,
+      title: (spec == null ? void 0 : spec.title) || c.label,
+      group: c.id === "picture" ? "Media" : group,
+      state: c.ok ? "pass" : "fail",
+      source: "live",
+      measured: (_a = c.actual) != null ? _a : null,
+      limit: (_b = c.required) != null ? _b : null,
+      reason: c.detail,
+      howToPass: (spec == null ? void 0 : spec.howToPass) || c.detail,
+      manualFix: (spec == null ? void 0 : spec.manualFix) || "",
+      retries: []
+    };
+  });
+}
 export {
   BLOG_HERO_ASPECT,
   BLOG_IMAGE_CHECKS,
@@ -3646,6 +3701,7 @@ export {
   applyBlogDirectives,
   blogBodyLinks,
   blogBrokenLinksCheck,
+  blogChecklistRows,
   blogDraftGreen,
   blogDuplicateTopicCheck,
   blogFirstPersonCheck,

@@ -22,6 +22,7 @@
     "@hskrg/outbound-staff": "file:vendor/@hskrg/outbound-staff",
     "@hskrg/rcg": "file:vendor/@hskrg/rcg",
     "@hskrg/seo": "file:vendor/@hskrg/seo",
+    "@hskrg/seo-staff": "file:vendor/@hskrg/seo-staff",
     "@hskrg/sign-in": "file:vendor/@hskrg/sign-in",
     "@hskrg/social": "file:vendor/@hskrg/social",
     "@hskrg/social-staff": "file:vendor/@hskrg/social-staff",

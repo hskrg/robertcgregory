@@ -2,7 +2,7 @@
 import "./chunk-5GAXEKHB.js";
 
 // src/staff.tsx
-import { useCallback as useCallback6, useEffect as useEffect14, useMemo as useMemo10, useState as useState25 } from "react";
+import { useCallback as useCallback6, useEffect as useEffect15, useMemo as useMemo10, useState as useState25 } from "react";
 
 // ../social-staff/dist/index.js
 import { jsx, jsxs } from "react/jsx-runtime";
@@ -17,13 +17,13 @@ import { useState as useState5 } from "react";
 import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 import { useState as useState6 } from "react";
 import { Fragment, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
-import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef5, useState as useState16 } from "react";
-import { useEffect as useEffect4, useState as useState9 } from "react";
-import { useEffect as useEffect2, useMemo, useState as useState8 } from "react";
-import { useState as useState7 } from "react";
+import { useEffect as useEffect7, useMemo as useMemo5, useRef as useRef5, useState as useState16 } from "react";
+import { useEffect as useEffect5, useState as useState9 } from "react";
+import { useEffect as useEffect3, useMemo, useState as useState8 } from "react";
+import { useEffect as useEffect2, useState as useState7 } from "react";
 import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 import { jsx as jsx8 } from "react/jsx-runtime";
-import { useEffect as useEffect3, useMemo as useMemo2 } from "react";
+import { useEffect as useEffect4, useMemo as useMemo2 } from "react";
 import { jsx as jsx9, jsxs as jsxs8 } from "react/jsx-runtime";
 import { jsx as jsx10, jsxs as jsxs9 } from "react/jsx-runtime";
 import { jsx as jsx11 } from "react/jsx-runtime";
@@ -37,29 +37,29 @@ import { useState as useState12 } from "react";
 import { jsx as jsx16, jsxs as jsxs14 } from "react/jsx-runtime";
 import { useRef as useRef4, useState as useState13 } from "react";
 import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs15 } from "react/jsx-runtime";
-import { useEffect as useEffect5, useMemo as useMemo4, useState as useState14 } from "react";
+import { useEffect as useEffect6, useMemo as useMemo4, useState as useState14 } from "react";
 import { jsx as jsx18, jsxs as jsxs16 } from "react/jsx-runtime";
 import { useState as useState15 } from "react";
 import { jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
 import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
-import { useEffect as useEffect7, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
 import { jsx as jsx21, jsxs as jsxs19 } from "react/jsx-runtime";
 import { useMemo as useMemo7, useState as useState18 } from "react";
 import { jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
-import { useEffect as useEffect12, useState as useState23 } from "react";
-import { useCallback as useCallback2, useEffect as useEffect9, useState as useState20 } from "react";
-import { useEffect as useEffect8, useMemo as useMemo8, useState as useState19 } from "react";
+import { useEffect as useEffect13, useState as useState23 } from "react";
+import { useCallback as useCallback2, useEffect as useEffect10, useState as useState20 } from "react";
+import { useEffect as useEffect9, useMemo as useMemo8, useState as useState19 } from "react";
 import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
 import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
-import { useCallback as useCallback3, useEffect as useEffect10, useState as useState21 } from "react";
+import { useCallback as useCallback3, useEffect as useEffect11, useState as useState21 } from "react";
 import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
-import { useCallback as useCallback4, useEffect as useEffect11, useState as useState22 } from "react";
+import { useCallback as useCallback4, useEffect as useEffect12, useState as useState22 } from "react";
 import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
 import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
 import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
 import { jsx as jsx29 } from "react/jsx-runtime";
 import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
-import { useCallback as useCallback5, useEffect as useEffect13, useMemo as useMemo9, useState as useState24 } from "react";
+import { useCallback as useCallback5, useEffect as useEffect14, useMemo as useMemo9, useState as useState24 } from "react";
 import { jsx as jsx31, jsxs as jsxs28 } from "react/jsx-runtime";
 import { jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
 var __defProp = Object.defineProperty;
@@ -2707,6 +2707,13 @@ function isShortVideo(input) {
   return false;
 }
 var round = (n, d3 = 2) => Math.round(n * 10 ** d3) / 10 ** d3;
+function paceOverLimitText(wps, limit = SHORT_MAX_WORDS_PER_SECOND) {
+  for (let d3 = 2; d3 <= 4; d3++) {
+    const text = wps.toFixed(d3);
+    if (Number(text) > limit) return { text, value: Number(text) };
+  }
+  return { text: `just over ${limit}`, value: Math.ceil(wps * 1e4) / 1e4 };
+}
 function shortPaceVerdict(input) {
   const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
   const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
@@ -2721,7 +2728,13 @@ function shortPaceVerdict(input) {
   if (words != null && spoken != null) {
     const wps = words / spoken;
     const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
-    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+    const over = ok ? null : paceOverLimitText(wps);
+    out.pace = {
+      ok,
+      measured: over ? over.value : Math.min(round(wps), SHORT_MAX_WORDS_PER_SECOND),
+      limit: SHORT_MAX_WORDS_PER_SECOND,
+      reason: over ? `The voice speaks ${words} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` : "OK"
+    };
   }
   if (scene != null) {
     const ok = scene >= SHORT_MIN_SCENE_SECONDS;
@@ -3898,6 +3911,7 @@ function verdictFor(input) {
   return { verdict: shortPaceVerdict({ words: t2.words, durationSec: t2.durationSec, voiceoverSec: t2.voiceoverSec, minSceneSec: t2.minSceneSec }) };
 }
 var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND = "script-out-of-band";
 var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
 var minDurationCheck = {
   id: "video.min-duration",
@@ -3936,11 +3950,15 @@ var voicePaceCheck = {
     return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
   },
   howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
-  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  manualFix: `Make video again: the same voice is re-timed with wider pauses (no new voice call). Rewrite the script only when it is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words.`,
   ladder: [
-    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+    { label: "Re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Re-time the same voice: wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it in short sentences (75 to 90 words) and voice it once`,
+      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      blocker: "source-material"
+    }
   ]
 };
 var sceneReadableCheck = {
@@ -3958,11 +3976,15 @@ var sceneReadableCheck = {
     return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
   },
   howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
-  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  manualFix: `Make video again with fewer scenes on the same voice (no new voice call). Lengthen the script only when it is under ${SHORT_SCRIPT_WORDS.min} words.`,
   ladder: [
-    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
-    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
-    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+    { label: "Make the video again with fewer, longer scenes on the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: "Merge short scenes into their neighbours and re-time the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer", retime: "slower" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: ${LENGTHEN.label.charAt(0).toLowerCase()}${LENGTHEN.label.slice(1)}, voiced once`,
+      directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(LENGTHEN)), { revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND }) }],
+      blocker: "source-material"
+    }
   ]
 };
 var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
@@ -4792,7 +4814,7 @@ function SeoStaff({ api, notice, error: initialError }) {
       setBusy(false);
     }
   }, []);
-  useEffect14(() => {
+  useEffect15(() => {
     void api.load().then(setState).catch((e) => setError(e instanceof Error ? e.message : String(e))).finally(() => setLoading(false));
   }, [api]);
   const connect = () => run(async () => {

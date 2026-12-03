@@ -34,7 +34,7 @@ var __objRest = (source, exclude) => {
 // src/staff.tsx
 import {
   useCallback as useCallback3,
-  useEffect as useEffect4,
+  useEffect as useEffect5,
   useMemo as useMemo4,
   useState as useState6
 } from "react";
@@ -1606,7 +1606,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
 });
 
 // src/focus.tsx
-import { useCallback, useEffect as useEffect2, useMemo as useMemo3, useRef, useState as useState4 } from "react";
+import { useCallback, useEffect as useEffect3, useMemo as useMemo3, useRef, useState as useState4 } from "react";
 
 // src/email-preview.tsx
 import { useMemo, useState } from "react";
@@ -1725,10 +1725,10 @@ function EmailHtmlPreview({
 }
 
 // src/checklist-panel.tsx
-import { useEffect, useMemo as useMemo2, useState as useState3 } from "react";
+import { useEffect as useEffect2, useMemo as useMemo2, useState as useState3 } from "react";
 
 // ../preflight/dist/ui.js
-import { useState as useState2 } from "react";
+import { useEffect, useState as useState2 } from "react";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
 function preflightChecklistSummary(rows) {
@@ -3115,7 +3115,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-G23LYPRG.js
+// ../outbound/dist/chunk-RVBP7RLJ.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -3879,7 +3879,7 @@ function preflightRetryHistory(record, checkId) {
   return out.sort((a, b) => a.n - b.n);
 }
 function buildPreflightChecklist(input2) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const record = input2.record || null;
   const fresh = record && !input2.recordStale ? record : null;
   const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
@@ -3929,6 +3929,20 @@ function buildPreflightChecklist(input2) {
       limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
       reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
     }));
+  }
+  if (record && input2.includeRecordOnly !== false) {
+    const known = new Set(input2.catalog.map((e) => e.id));
+    for (const id of ran) {
+      if (known.has(id)) continue;
+      const f = fails.get(id);
+      const review = record.review.find((r) => r.checkId === id);
+      const version = Number((_f = record.checks.find((c) => c.replace(/@\d+$/, "") === id)) == null ? void 0 : _f.split("@")[1]) || 1;
+      const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
+      const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
+      if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
+      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
+    }
   }
   return rows;
 }
@@ -4100,7 +4114,7 @@ function OutboundCopyChecklist(props) {
   const [rows, setRows] = useState3(null);
   const [msg, setMsg] = useState3("");
   const rules = useMemo2(() => outboundRulesFor(props.brand, props.workspaceId), [props.brand, props.workspaceId]);
-  useEffect(() => {
+  useEffect2(() => {
     let off = false;
     const t2 = setTimeout(() => {
       outboundCopyChecklist({ subject: props.subject, body: props.body }, rules).then((r) => !off && setRows(r)).catch(() => !off && setRows(null));
@@ -4443,7 +4457,7 @@ function UndoToast({
   onUndo,
   onDone
 }) {
-  useEffect2(() => {
+  useEffect3(() => {
     if (secondsLeft <= 0) onDone();
   }, [secondsLeft, onDone]);
   return /* @__PURE__ */ jsxs4("div", { className: "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#1A1A1A] bg-[#1A1A1A] px-4 py-3 text-sm text-white shadow-lg flex items-center gap-4", children: [
@@ -4566,7 +4580,7 @@ function FocusMode({
     setIndex(0);
     setQueueHydrated(true);
   }, [api, listName, poolNow]);
-  useEffect2(() => {
+  useEffect3(() => {
     setQueueHydrated(false);
     void load().catch((err) => onStatus(err instanceof Error ? err.message : "Focus load failed"));
   }, [load, onStatus]);
@@ -4603,7 +4617,7 @@ function FocusMode({
     },
     [api, intent]
   );
-  useEffect2(() => {
+  useEffect3(() => {
     if (!lead) {
       setSubject("");
       setBody("");
@@ -4809,7 +4823,7 @@ function FocusMode({
     });
     window.location.href = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
   }
-  useEffect2(() => {
+  useEffect3(() => {
     function onKey(e) {
       var _a2;
       const tag = (_a2 = e.target) == null ? void 0 : _a2.tagName;
@@ -5204,7 +5218,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
 }
 
 // src/sent.tsx
-import { useCallback as useCallback2, useEffect as useEffect3, useState as useState5 } from "react";
+import { useCallback as useCallback2, useEffect as useEffect4, useState as useState5 } from "react";
 import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 var SOURCES = [
   ["", "All sources"],
@@ -5316,7 +5330,7 @@ function SentTab({ api }) {
       setLoadedOnce(true);
     }
   }, [api, date, source, status, q]);
-  useEffect3(() => {
+  useEffect4(() => {
     const t2 = window.setTimeout(() => void load(), q ? 250 : 0);
     return () => window.clearTimeout(t2);
   }, [load, q]);
@@ -5779,7 +5793,7 @@ function OutboundStaff({
     if (!r.ok) throw new Error(d2.error || "Could not load Outbound");
     setData(d2);
   }, [api]);
-  useEffect4(() => {
+  useEffect5(() => {
     const fromUrl = tabFromUrl();
     if (fromUrl) setTab(fromUrl);
     const deep = listFromUrl();
@@ -6356,7 +6370,7 @@ function ProspectsTab({
   const [localLinkFilter, setLocalLinkFilter] = useState6(creatorFilter);
   const linkFilter = setCreatorFilter ? creatorFilter : localLinkFilter;
   const setLinkFilter = setCreatorFilter != null ? setCreatorFilter : setLocalLinkFilter;
-  useEffect4(() => {
+  useEffect5(() => {
     if (setCreatorFilter) setLocalLinkFilter(creatorFilter);
   }, [creatorFilter, setCreatorFilter]);
   const [linkRows, setLinkRows] = useState6(null);
@@ -6393,7 +6407,7 @@ function ProspectsTab({
     });
     return copy;
   }, [prospectsRaw, poolSort, showLongForm]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!showLongForm || linkFilter !== "discord_no_email") {
       setLinkRows(null);
       return;
@@ -6409,10 +6423,10 @@ function ProspectsTab({
       cancel = true;
     };
   }, [api, linkFilter, list, poolName, showLongForm]);
-  useEffect4(() => {
+  useEffect5(() => {
     setSelected(/* @__PURE__ */ new Set());
   }, [list]);
-  useEffect4(() => {
+  useEffect5(() => {
     var _a2;
     if (!queueCampaignId && ((_a2 = approvedCampaigns[0]) == null ? void 0 : _a2.id)) setQueueCampaignId(approvedCampaigns[0].id);
   }, [approvedCampaigns, queueCampaignId]);
@@ -6856,7 +6870,7 @@ function CampaignEditor({
     () => JSON.stringify({ name, steps, settings }) !== JSON.stringify({ name: campaign.name, steps: campaign.steps, settings: campaign.settings }),
     [name, steps, settings, campaign]
   );
-  useEffect4(() => {
+  useEffect5(() => {
     void post(api, "", { action: "campaignMetrics", campaignId: campaign.id }).then((d2) => {
       var _a2;
       return setStepStats(((_a2 = d2.metrics) == null ? void 0 : _a2.steps) || []);
@@ -7255,11 +7269,11 @@ function ReviewTab({ api, setStatus }) {
       setLoading(false);
     }
   }, [api, view]);
-  useEffect4(() => {
+  useEffect5(() => {
     setSyncReady(false);
     void load();
   }, [load]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (typeof window === "undefined") return;
     try {
       const url = new URL(window.location.href);
@@ -7433,7 +7447,7 @@ function InboxTab({ api, setStatus }) {
     const d2 = await r.json();
     if (r.ok) setMessages((_a2 = d2.messages) != null ? _a2 : []);
   }, [api, filter]);
-  useEffect4(() => {
+  useEffect5(() => {
     void load();
   }, [load]);
   async function act(body, done) {
@@ -7544,7 +7558,7 @@ function InboxTab({ api, setStatus }) {
 }
 
 // src/messages.tsx
-import { useCallback as useCallback4, useEffect as useEffect5, useState as useState7 } from "react";
+import { useCallback as useCallback4, useEffect as useEffect6, useState as useState7 } from "react";
 import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
   const [from, setFrom] = useState7(null);
@@ -7565,7 +7579,7 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
     if (!r.ok) setMsg(d2.error || "Mailbox unavailable.");
     else setItems(d2.messages || []);
   }, [endpoint, fetcher]);
-  useEffect5(() => {
+  useEffect6(() => {
     void load();
   }, [load]);
   async function open2(email) {

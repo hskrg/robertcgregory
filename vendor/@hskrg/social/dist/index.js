@@ -142,7 +142,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-UXKG3K2I.js";
+} from "./chunk-UK3UXFSR.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -240,6 +240,7 @@ import {
   RECYCLE_MAX_SHARE,
   RECYCLE_MIN_DAYS,
   RECYCLE_WINDOW_DAYS,
+  REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   SOCIAL_PREFLIGHT_CHECKS,
   UNSPLASH_NOT_CONFIGURED,
   YOUTUBE_PLATFORM_TITLE_MAX,
@@ -360,6 +361,7 @@ import {
   poolWords,
   postEngagement,
   postImageMixSource,
+  postScriptWords,
   prePublishCheck,
   preflightCardSink,
   preflightHoldReason,
@@ -383,6 +385,7 @@ import {
   republishNoDuplicateRefusal,
   resolveChannelSpec,
   retiredUiMatch,
+  revoiceRefusal,
   runGbpProfileVideos,
   runMonthFill,
   sceneReadableCheck,
@@ -410,6 +413,7 @@ import {
   specAllowsAiImages,
   specGaps,
   specProblemsAsAvoid,
+  stampedVideoTiming,
   stripEmoji,
   stripHashtags,
   summarizeMonthFill,
@@ -439,7 +443,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-GSVXGH6J.js";
+} from "./chunk-MLHQKHYU.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -486,13 +490,14 @@ import {
   isGbpChannel,
   isLocationHashtag,
   isShortVideo,
+  paceOverLimitText,
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
   socialChannelDayClash,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-YV5QN5XF.js";
+} from "./chunk-EK7EWFP3.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -663,7 +668,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-XTWD5N4G.js";
+} from "./chunk-Q3HB43FB.js";
 import {
   __objRest,
   __spreadProps,
@@ -6061,6 +6066,7 @@ export {
   RENDER_JOB_TABLE,
   RENDER_LEASE_MS,
   RENDER_MAX_ATTEMPTS,
+  REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SHORT_FORM_SAFE_ZONE,
@@ -6507,6 +6513,7 @@ export {
   otherYouTubeClientDeploys,
   outboundAutoMayEnable,
   overridePreflight,
+  paceOverLimitText,
   parkAwaitingApprovalStore,
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
@@ -6551,6 +6558,7 @@ export {
   postEngagement,
   postImageMixSource,
   postOverlayText,
+  postScriptWords,
   prePublishCheck,
   preTtsScriptGate,
   preflightCardSink,
@@ -6668,6 +6676,7 @@ export {
   reviewGrokApproval,
   reviewItemLines,
   reviewOutboundStep,
+  revoiceRefusal,
   revokeGoogleGrantScoped,
   revokeGoogleToken,
   runBufferReconcile,
@@ -6748,6 +6757,7 @@ export {
   staffMediaSpecs,
   staffNetworks,
   stampToSeconds,
+  stampedVideoTiming,
   stepPreflightJob,
   stillFramingProblem,
   storeBufferMapFromEnv,

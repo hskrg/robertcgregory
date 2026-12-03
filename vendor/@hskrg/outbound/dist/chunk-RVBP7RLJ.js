@@ -1369,6 +1369,20 @@ function buildPreflightChecklist(input) {
       reason: l?.skipped ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
     });
   }
+  if (record && input.includeRecordOnly !== false) {
+    const known = new Set(input.catalog.map((e) => e.id));
+    for (const id of ran) {
+      if (known.has(id)) continue;
+      const f = fails.get(id);
+      const review = record.review.find((r) => r.checkId === id);
+      const version = Number(record.checks.find((c) => c.replace(/@\d+$/, "") === id)?.split("@")[1]) || 1;
+      const title = f?.title || review?.title || id;
+      const base = { id, version, title, group: preflightGroupOf({ id }) ?? "Brand voice", howToPass: review?.whatItTakes.criteria || (f ? f.reason : "A brand rule; passed preflight."), manualFix: review?.whatItTakes.manualFix || "", retries: preflightRetryHistory(record, id) };
+      if (!fresh) rows.push({ ...base, state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: f?.measured ?? null, limit: f?.limit ?? null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." });
+      else if (f && record.override) rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
+      else rows.push(f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." });
+    }
+  }
   return rows;
 }
 function kindWords(kind) {

@@ -60,7 +60,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-7RRIO2HV.js";
+} from "./chunk-LRYIY5ZB.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   capabilitiesForBrand,
@@ -181,7 +181,7 @@ import {
   socialChannelDaysTaken,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-YV5QN5XF.js";
+} from "./chunk-EK7EWFP3.js";
 import {
   isBannedPavilionMarketingSource
 } from "./chunk-WPTYTXJM.js";
@@ -198,7 +198,7 @@ import {
   readPngText,
   strictSizeProblem,
   withPngText
-} from "./chunk-XTWD5N4G.js";
+} from "./chunk-Q3HB43FB.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -3761,7 +3761,7 @@ async function conformReusedFeedImage(cfg, input) {
   }
   const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
   const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
-  const { conformImageBytes } = await import("./media-conform-6QB5FROU.js");
+  const { conformImageBytes } = await import("./media-conform-BLAAQJ5K.js");
   let bytes;
   try {
     bytes = await conformImageBytes(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);

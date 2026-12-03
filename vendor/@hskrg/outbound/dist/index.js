@@ -46,7 +46,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-G23LYPRG.js";
+} from "./chunk-RVBP7RLJ.js";
 import {
   BR_DEMO_URL,
   HOUSE_STYLE_SYSTEM_LINES,

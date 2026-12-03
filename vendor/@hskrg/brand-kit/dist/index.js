@@ -1627,6 +1627,8 @@ var brandKitRequiredFieldsCheck = {
   id: "brand-kit.required-fields",
   version: 1,
   title: "Required kit fields",
+  // PLAT-862: the checklist group on the desks.
+  group: "Brand voice",
   appliesTo: { kinds: ["brand-kit"] },
   run(i) {
     const missing = requiredMissing(i.kit);
@@ -1645,6 +1647,8 @@ var brandKitColorsCheck = {
   id: "brand-kit.colors",
   version: 1,
   title: "Brand colors are valid hex",
+  // PLAT-862: the checklist group on the desks.
+  group: "Media",
   appliesTo: { kinds: ["brand-kit"] },
   run(i) {
     var _a, _b;
@@ -1665,6 +1669,8 @@ var brandKitFontsCheck = {
   id: "brand-kit.fonts",
   version: 1,
   title: "Brand fonts are real family names",
+  // PLAT-862: the checklist group on the desks.
+  group: "Media",
   appliesTo: { kinds: ["brand-kit"] },
   run(i) {
     var _a, _b;
@@ -1685,6 +1691,8 @@ var brandKitLogoCheck = {
   id: "brand-kit.logo-url",
   version: 1,
   title: "Logo URL reachable",
+  // PLAT-862: the checklist group on the desks.
+  group: "Media",
   appliesTo: { kinds: ["brand-kit"] },
   run(i) {
     var _a, _b, _c;

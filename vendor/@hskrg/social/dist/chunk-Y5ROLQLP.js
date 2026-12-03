@@ -6,7 +6,7 @@ import {
   socialPreflightFingerprint,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-GSVXGH6J.js";
+} from "./chunk-MLHQKHYU.js";
 import {
   buildPreflightChecklist,
   catalogEntryApplies,
@@ -14,7 +14,7 @@ import {
   preflightCatalog,
   readPreflightRecord,
   socialChannelOf
-} from "./chunk-XTWD5N4G.js";
+} from "./chunk-Q3HB43FB.js";
 import {
   __spreadProps,
   __spreadValues
@@ -78,7 +78,7 @@ async function socialPostChecklist(input) {
       }
     }
   }
-  const rows = buildPreflightChecklist({ catalog: socialPreflightCatalog(), kind, channel, record, recordStale, live });
+  const rows = buildPreflightChecklist({ catalog: [...socialPreflightCatalog(), ...input.extraCatalog || []], kind, channel, record, recordStale, live });
   const note = recordStale ? "Changed since the last preflight: showing a live check here. Approve runs the full preflight again." : !record && live ? "No preflight on this post yet: showing a live check here. Approve runs the full preflight." : (record == null ? void 0 : record.override) ? `Passed review by ${record.override.by}: ${record.override.reason}` : "";
   return { kind, channel, rows, record, recordStale, note, assetOrigin: socialAssetOrigin(post) };
 }

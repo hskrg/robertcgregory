@@ -15,6 +15,12 @@ function fromB64url(s: string): Uint8Array {
   return out
 }
 
+function toB64url(bytes: Uint8Array): string {
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
 export async function verifySessionEdge(raw: string | null | undefined, env: Env, now = Date.now()): Promise<{ email: string } | null> {
   const secret = env.ACCOUNT_SESSION_SECRET?.trim()
   if (!secret || secret.length < 16 || !raw) return null
@@ -22,7 +28,12 @@ export async function verifySessionEdge(raw: string | null | undefined, env: Env
   if (!body || !sig) return null
   try {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
-    const ok = await crypto.subtle.verify('HMAC', key, fromB64url(sig) as BufferSource, new TextEncoder().encode(body))
+    const sigBytes = fromB64url(sig)
+    // The server compares the signature as text (session.ts), so only its one exact spelling passes
+    // there. base64url leaves the last character's low bits unused: a different last character can
+    // decode to the same bytes. Refuse any spelling but the exact one, so both checks agree.
+    if (toB64url(sigBytes) !== sig) return null
+    const ok = await crypto.subtle.verify('HMAC', key, sigBytes as BufferSource, new TextEncoder().encode(body))
     if (!ok) return null
     const p = JSON.parse(new TextDecoder().decode(fromB64url(body))) as { email?: unknown; exp?: unknown }
     if (typeof p.email !== 'string' || !p.email || typeof p.exp !== 'number' || p.exp < now) return null

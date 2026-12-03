@@ -2,8 +2,8 @@ import { a as SocialVideoTimeline, C as CaptionCue, b as CompositorSceneInput, S
 export { A as AssembleBeatSheetVideoInput, c as AssembleBeatSheetVideoResult, B as BuildSceneFilterGraphOpts, d as COMPOSITOR_FFMPEG_THREADS, e as COMPOSITOR_XFADE_DURATION, E as EDGE_CLIP_MAX_ROWS, f as EDGE_STEP, g as EdgeClip, h as EdgeIndex, F as FfmpegFilterCapabilities, G as GrayFrame, L as LEGIBILITY_FRAME, i as LegibilityMode, j as LegibilityPlan, M as MAX_PANEL_UPSCALE, k as MIN_TEXT_PX_AT_1080, l as MeasuredText, P as PANEL_TARGET_TEXT_PX_AT_1080, m as PanelCrop, n as SOCIAL_BODY_SECONDS, o as SOCIAL_CTA_END_SECONDS, p as SOCIAL_HOOK_SECONDS, q as SOCIAL_VIDEO_END_BUFFER_SECONDS, r as SOCIAL_VIDEO_HEIGHT, s as SOCIAL_VIDEO_LAYOUTS, t as SOCIAL_VIDEO_SUPERSAMPLE_MAX, u as SOCIAL_VIDEO_WIDTH, v as SceneLegibilityRow, w as SocialVideoLayout, x as SocialVideoLayoutId, y as SourceKind, T as TEXT_RUN_TO_FONT, U as UI_BODY_TEXT_CSS_PX, V as VOICEOVER_PAUSE_COMMA_MS, z as VOICEOVER_PAUSE_SENTENCE_MS, D as VoiceoverPhrase, H as applyVerticalLegibility, I as assembleBeatSheetVideo, J as beatSheetTotalSeconds, K as buildEdgeIndex, N as buildSceneFilterGraph, O as buildScenePrepFilter, Q as captionCuesForSceneWindow, R as captionCuesFromVoiceover, W as captionsFromSpokenVoiceover, X as checkVerticalUiSource, Y as chunkCaptionLine, Z as coalesceIdenticalImageScenes, _ as cuesFromSceneCaptions, $ as detectFfmpegFilters, a0 as edgeRowsAtCut, a1 as imageSizeFromBytes, a2 as inferUiPixelRatio, a3 as injectSsmlBreaksEscaped, a4 as measureSmallText, a5 as motionSupersample, a6 as normalizeSceneDurationsToVoiceover, a7 as padScenesToDuration, a8 as parseFfmpegVideoSize, a9 as placementScale, aa as planVerticalSource, ab as probeSceneSize, ac as readGrayFrame, ad as resetFfmpegFilterCache, ae as resolveCtaEndSeconds, af as resolveSocialVideoLayout, ag as resolveSocialVideoTimeline, ah as scaleCropFilter, ai as snapPanelToTextGaps, aj as splitVoiceoverPhrases, ak as textClippedAtEdges, al as textLineRuns, am as textPxAt1080, an as wordGapPx } from './compositor-BSdEBt8-.cjs';
 import { S as SocialPostDraft } from './index.d-BKM4hZq4.cjs';
 import { B as BannedTermHit } from './pavilion-marketing-ban-DV4uHMdz.cjs';
-import { g as ConformTarget } from './media-conform-Zl570sw2.cjs';
-export { N as NATURAL_WORDS_PER_SECOND, q as SHORT_MAX_SECONDS, r as SHORT_MAX_WORDS_PER_SECOND, s as SHORT_MIN_SCENE_SECONDS, t as SHORT_MIN_SECONDS, u as SHORT_SCRIPT_HOW_TO_PASS, v as SHORT_SCRIPT_RETRY_STEPS, w as SHORT_SCRIPT_WORDS, x as SHORT_TARGET_SECONDS, y as SHORT_VOICE_CHARS, A as ShortPaceInput, B as ShortPaceVerdict, b as ShortScriptGate, S as ShortScriptRetryStep, O as countScriptWords, V as estimateSpokenSeconds, Z as isShortVideo, a2 as shortPaceVerdict, a3 as shortScriptFits, a4 as shortScriptGate, aa as voiceoverScriptOf } from './media-conform-Zl570sw2.cjs';
+import { g as ConformTarget } from './media-conform-BTODNbE-.cjs';
+export { N as NATURAL_WORDS_PER_SECOND, q as SHORT_MAX_SECONDS, r as SHORT_MAX_WORDS_PER_SECOND, s as SHORT_MIN_SCENE_SECONDS, t as SHORT_MIN_SECONDS, u as SHORT_SCRIPT_HOW_TO_PASS, v as SHORT_SCRIPT_RETRY_STEPS, w as SHORT_SCRIPT_WORDS, x as SHORT_TARGET_SECONDS, y as SHORT_VOICE_CHARS, A as ShortPaceInput, B as ShortPaceVerdict, b as ShortScriptGate, S as ShortScriptRetryStep, O as countScriptWords, V as estimateSpokenSeconds, Z as isShortVideo, $ as paceOverLimitText, a3 as shortPaceVerdict, a4 as shortScriptFits, a5 as shortScriptGate, ab as voiceoverScriptOf } from './media-conform-BTODNbE-.cjs';
 export { V as VIDEO_SHAKE_MAX_PX, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.cjs';
 import './types-4xa7acjd.cjs';
 
@@ -338,6 +338,8 @@ declare function measureVideoShakeBytes(bytes: Buffer, opts: {
     signal?: AbortSignal;
 }): Promise<VideoShake>;
 
+type VoiceRetime = 'pauses' | 'slower';
+
 type CoverTarget = 'youtube-long' | 'youtube-short' | 'instagram-reel';
 /** YouTube long thumb 1920x1080 (min 1280x720); Shorts and Reels covers are 9:16. */
 declare const COVER_SIZES: Record<CoverTarget, {
@@ -485,6 +487,12 @@ type RenderSocialVideoInput = {
     /** Build hook/body stills from the draft when stills are not passed. */
     makeStills?: (draft: SocialPostDraft) => Promise<SocialVideoStillPair>;
     voice?: string;
+    /**
+     * PLAT-860c: a preflight re-time of the SAME voiceover text ('slower' = lower pace target and more
+     * pause room). The text is unchanged, so the platform serves the audio from its cache: no new
+     * voice characters are spent.
+     */
+    voiceRetime?: VoiceRetime;
     /** Path to a saved voiceover MP3 (Rob archive). Prefer over any TTS API. */
     voiceoverFile?: string;
     /** Brand display name (spoken CTA + overlay fallback). */

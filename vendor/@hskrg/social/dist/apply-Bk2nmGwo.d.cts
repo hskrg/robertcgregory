@@ -1,5 +1,5 @@
-import { S as SocialPreflightPost, aG as PreflightBlocker, bk as PreflightUnsupported, bz as SocialPreflightFacts, bA as SocialPreflightInput, aO as PreflightDirective, bB as SocialPreflightSibling } from './image-pool-O-qEm3Ao.js';
-import { S as SocialVideoMotion } from './compositor-CM_H4fpl.js';
+import { S as SocialPreflightPost, aG as PreflightBlocker, bk as PreflightUnsupported, bA as SocialPreflightFacts, bB as SocialPreflightInput, aO as PreflightDirective, bC as SocialPreflightSibling } from './image-pool-B1L2XuQZ.cjs';
+import { S as SocialVideoMotion } from './compositor-BSdEBt8-.cjs';
 
 declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;
 /** The slice of sharp this needs (`(await import('sharp')).default`). */
@@ -111,7 +111,8 @@ type SocialGeneratorHooks = {
     /**
      * Make the video again (renderSocialVideo `motion`, a scene-order seed, or a fresh script).
      * PLAT-860: `script` asks for a Short script rewrite (mode and word band, SHORT_SCRIPT_RETRY_STEPS),
-     * `voiceSpeed: 'natural'` for TTS at speed 1.0, `scenes` for fewer or more scenes. A desk that
+     * `voiceSpeed: 'natural'` for TTS at speed 1.0, `scenes` for fewer or more scenes, `retime` to
+     * re-time the same voice without a new voice call (PLAT-860c). A desk that
      * ignores them still writes a fresh script, which the writer keeps at 70 to 110 words.
      */
     renderVideo?(post: SocialPreflightPost, opts: {
@@ -125,6 +126,12 @@ type SocialGeneratorHooks = {
         };
         voiceSpeed?: 'natural';
         scenes?: 'fewer' | 'more';
+        /**
+         * PLAT-860c: re-time the EXISTING voice (same voiceover text, so no new voice characters):
+         * 'pauses' = wider pauses, 'slower' = wider pauses and playback up to 3% slower. Pass it to
+         * renderSocialVideo as `voiceRetime`. Never set together with `freshScript`.
+         */
+        retime?: 'pauses' | 'slower';
     }): Promise<Patch>;
     /** Move media to the approved public path ('approved') or upload it again ('reupload'). */
     promoteMedia?(post: SocialPreflightPost, mode: 'approved' | 'reupload'): Promise<Patch>;
@@ -223,7 +230,15 @@ declare function nextFreeDay(post: SocialPreflightPost, siblings: readonly Socia
  * sentence drops, link tags, re-slot, format conversion) always can. Steps whose directives all
  * need a missing hook are skipped by the retry engine instead of spending a retry.
  */
-declare function socialDirectiveSupport(d: PreflightDirective, hooks?: SocialGeneratorHooks): PreflightUnsupported | null;
+/** Spoken words of the post's voiceover (the render stamp, else the stored script). 0 = unknown. */
+declare function postScriptWords(post: SocialPreflightPost): number;
+/**
+ * PLAT-860c: a rewrite step marked `revoice: 'script-out-of-band'` runs only when the script is
+ * outside 70 to 110 words. Inside the band the words are not the problem, so a rewrite would spend
+ * voice characters for nothing: the step is refused with this reason.
+ */
+declare function revoiceRefusal(d: PreflightDirective, post: SocialPreflightPost): PreflightUnsupported | null;
+declare function socialDirectiveSupport(d: PreflightDirective, hooks?: SocialGeneratorHooks, post?: SocialPreflightPost): PreflightUnsupported | null;
 /**
  * PLAT-650: why the attached media cannot go out in `format` on this channel ('' when it fits). A
  * format conversion never strands a video on a text + image post: the post goes to review instead.
@@ -234,4 +249,4 @@ declare function applySocialDirectives(input: SocialPreflightInput, directives: 
     now?: number;
 }): Promise<SocialApplyResult>;
 
-export { type FittedThumbnail as F, type RemediatedThumbnail as R, type SocialGeneratorHooks as S, type ThumbnailSharpLike as T, type UploadReadyThumbnail as U, YOUTUBE_THUMBNAIL_MAX_BYTES as Y, type SocialApplyResult as a, YOUTUBE_THUMBNAIL_MIN_WIDTH as b, type YouTubeThumbnailStep as c, applySocialDirectives as d, dropBannedSentences as e, fitYouTubeThumbnail as f, formatMediaMisfit as g, socialDirectiveSupport as h, stripHashtags as i, truncateAtWord as j, youtubeTitleFromCaption as k, nextFreeDay as n, remediateYouTubeThumbnail as r, socialCodeFixBodyProblem as s, thumbnailContentType as t, youtubeThumbnailForUpload as y };
+export { type FittedThumbnail as F, type RemediatedThumbnail as R, type SocialGeneratorHooks as S, type ThumbnailSharpLike as T, type UploadReadyThumbnail as U, YOUTUBE_THUMBNAIL_MAX_BYTES as Y, type SocialApplyResult as a, YOUTUBE_THUMBNAIL_MIN_WIDTH as b, type YouTubeThumbnailStep as c, applySocialDirectives as d, dropBannedSentences as e, fitYouTubeThumbnail as f, formatMediaMisfit as g, revoiceRefusal as h, socialDirectiveSupport as i, stripHashtags as j, truncateAtWord as k, youtubeTitleFromCaption as l, nextFreeDay as n, postScriptWords as p, remediateYouTubeThumbnail as r, socialCodeFixBodyProblem as s, thumbnailContentType as t, youtubeThumbnailForUpload as y };
