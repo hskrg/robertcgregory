@@ -130,6 +130,11 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
     if (req.nextUrl.searchParams.get('view') === 'accounts') return NextResponse.json(await accountsData(g.q, env), { headers: NO_STORE })
     // PLAT-612: RCG Buffer login status (owner rcg). Never the key.
     if (req.nextUrl.searchParams.get('view') === 'buffer') return NextResponse.json(await rcgBufferMap(g.q, env), { headers: NO_STORE })
+    // PLAT-871: the Library (files already on RCG posts). Read only.
+    if (req.nextUrl.searchParams.get('view') === 'library') {
+      const { listRcgLibrary } = await import('./data/social')
+      return NextResponse.json(await listRcgLibrary(g.q), { headers: NO_STORE })
+    }
     const id = req.nextUrl.searchParams.get('post')
     if (id) {
       const post = await getRobPost(g.q, id)

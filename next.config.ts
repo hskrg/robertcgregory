@@ -20,8 +20,16 @@ const nextConfig: NextConfig = {
    * the last rule in lib/site/redirects.ts, after the old paths are sent straight to their new home.
    */
   skipTrailingSlashRedirect: true,
+  /**
+   * PLAT-871: always send <title>, description and canonical inside <head>. Next otherwise streams
+   * them into the body for a page rendered on request, and the Markdown mirror (and any reader
+   * that only parses <head>) then finds no title: /index.md and /about.md lost their header lines.
+   */
+  htmlLimitedBots: /.*/,
   outputFileTracingRoot: path.join(__dirname),
   serverExternalPackages: ["@resvg/resvg-js", "pg"],
+  /** PLAT-871: the Social Spec page reads this file at request time. */
+  outputFileTracingIncludes: { "/staff/social/spec": ["./content/creative-qa-spec.md"] },
   /** Old paths 308 in one hop (lib/site/redirects.ts). Next carries the query string. */
   async redirects() {
     return rcgRedirects();

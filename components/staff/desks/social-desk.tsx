@@ -1,18 +1,47 @@
 "use client";
 
 /**
- * RCG Social desk (PLAT-577 R5): the shared @hskrg/social-staff Queue and Accounts screens on the
+ * RCG Social desk (PLAT-577 R5): the shared @hskrg/social-staff Queue, Calendar, Library and Accounts screens on the
  * RCG adapter (rcg_staff). Write is the RCG form (link choices and YouTube title, PLAT-581).
  */
 import { useMemo } from "react";
-import { SocialAccounts, SocialNotice, SocialQueue, useSocialStaff } from "@hskrg/social-staff";
+import { SocialAccounts, SocialCalendar, SocialLibrary, SocialNotice, SocialQueue, useSocialStaff, type StaffPost } from "@hskrg/social-staff";
 import { rcgSocialApi } from "@/lib/staff/social-adapter";
 import { RcgFillMonthPanel } from "@/components/staff/social/fill-month-panel";
 
-export function RcgSocialDesk({ page }: { page: "queue" | "accounts" }) {
+const editOnWrite = (post: StaffPost) => {
+  window.location.assign(`/staff/social/write?post=${encodeURIComponent(post.id)}`);
+};
+
+export function RcgSocialDesk({ page }: { page: "queue" | "calendar" | "library" | "accounts" }) {
   const api = useMemo(() => rcgSocialApi(), []);
   const state = useSocialStaff(api);
   if (page === "accounts") return <SocialAccounts state={state} admin />;
+  // PLAT-871: the shared month / week Calendar (a chip opens the same drawer as a Queue card).
+  if (page === "calendar") {
+    return (
+      <>
+        <SocialNotice state={state} />
+        <SocialCalendar state={state} onEditAll={editOnWrite} />
+      </>
+    );
+  }
+  // PLAT-871: the shared Library, read only (the files already on my posts).
+  if (page === "library") {
+    return (
+      <>
+        <SocialNotice state={state} />
+        <SocialLibrary
+          state={state}
+          header={
+            <p className="text-sm text-[#4A5568]">
+              Every picture and video already on one of my posts, newest first. To add a file, attach it to a post on Write.
+            </p>
+          }
+        />
+      </>
+    );
+  }
   // PLAT-631: SocialNotice shows the Fill result and action errors (RCG mounted the Queue without
   // it, so Fill finished with no message at all).
   return (
@@ -22,9 +51,7 @@ export function RcgSocialDesk({ page }: { page: "queue" | "accounts" }) {
       <RcgFillMonthPanel />
       <SocialQueue
         state={state}
-        onEditAll={(post) => {
-          window.location.assign(`/staff/social/write?post=${encodeURIComponent(post.id)}`);
-        }}
+        onEditAll={editOnWrite}
       />
     </>
   );
