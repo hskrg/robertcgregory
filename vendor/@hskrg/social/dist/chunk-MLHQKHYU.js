@@ -23,6 +23,7 @@ import {
   SHORT_SCRIPT_WORDS,
   SHORT_TARGET_SECONDS,
   SOCIAL_HASHTAGS_MAX,
+  countScriptWords,
   gbpHashtagMessage,
   gbpSendText,
   isShortVideo,
@@ -33,7 +34,7 @@ import {
   socialSlotDayKey,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-YV5QN5XF.js";
+} from "./chunk-EK7EWFP3.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -59,7 +60,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-XTWD5N4G.js";
+} from "./chunk-Q3HB43FB.js";
 import {
   __objRest,
   __spreadProps,
@@ -913,8 +914,27 @@ function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York", n
   }
   return null;
 }
-function socialDirectiveSupport(d, hooks = {}) {
+function postScriptWords(post) {
+  const m = post.aiMeta || {};
+  const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
+  return countScriptWords(script) || (Number(m.voiceoverWords) > 0 ? Number(m.voiceoverWords) : 0);
+}
+function revoiceRefusal(d, post) {
+  if (d.kind !== "video" || d.set.revoice !== "script-out-of-band") return null;
+  const words2 = postScriptWords(post);
+  if (!words2 || words2 < SHORT_SCRIPT_WORDS.min || words2 > SHORT_SCRIPT_WORDS.max) return null;
+  return {
+    directive: d,
+    reason: `The script is ${words2} words, inside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}, so the words are not the problem: no rewrite and no new voice call.`,
+    blocker: "source-material"
+  };
+}
+function socialDirectiveSupport(d, hooks = {}, post) {
   const s = d.set;
+  if (post) {
+    const refused = revoiceRefusal(d, post);
+    if (refused) return refused;
+  }
   const need = (has, what) => has ? null : nohook(d, what);
   switch (d.kind) {
     case "text":
@@ -1142,6 +1162,11 @@ ${post.title || ""}`;
         if (hooks.copyVideo) merge(await hooks.copyVideo(post));
         else unsupported.push(nohook(d, "copy-video-to-its-own-file"));
       } else {
+        const refused = revoiceRefusal(d, post);
+        if (refused) {
+          unsupported.push(refused);
+          continue;
+        }
         Object.assign(videoSet, s);
         videoDirs.push(d);
       }
@@ -1218,11 +1243,11 @@ ${post.title || ""}`;
       const mode = modes.find((m) => m === scriptMode);
       const script = mode ? { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
       merge(
-        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues({
+        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues(__spreadValues({
           motion: Object.keys(motion).length ? motion : void 0,
           seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
           freshScript: videoSet.regenerate === "script"
-        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}))
+        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}), (videoSet.retime === "pauses" || videoSet.retime === "slower") && videoSet.regenerate !== "script" ? { retime: videoSet.retime } : {}))
       );
       applied.push("video made again");
     }
@@ -1233,6 +1258,19 @@ ${post.title || ""}`;
 // src/preflight/pace-checks.ts
 var pass2 = (reason = "OK") => ({ pass: true, reason });
 var skip2 = (reason) => ({ pass: true, skipped: true, reason });
+function stampedVideoTiming(post) {
+  var _a2, _b;
+  if (!String(post.videoUrl || "").trim()) return null;
+  const m = post.aiMeta || {};
+  const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const durationSec = num(m.videoDurationMs) != null ? num(m.videoDurationMs) / 1e3 : null;
+  const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
+  const words2 = (_a2 = num(m.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num(m.voiceoverSeconds)) != null ? _b : num(m.videoVoiceoverSeconds);
+  const minSceneSec = num(m.videoMinSceneSec);
+  if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
+  return { durationSec, voiceoverSec, words: words2, minSceneSec };
+}
 function socialPostIsShort(post) {
   const m = post.aiMeta || {};
   const w = Number(m.videoWidth);
@@ -1251,6 +1289,7 @@ function verdictFor(input) {
   return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
 }
 var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND = "script-out-of-band";
 var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
 var minDurationCheck = {
   id: "video.min-duration",
@@ -1289,11 +1328,15 @@ var voicePaceCheck = {
     return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
   },
   howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
-  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  manualFix: `Make video again: the same voice is re-timed with wider pauses (no new voice call). Rewrite the script only when it is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words.`,
   ladder: [
-    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+    { label: "Re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Re-time the same voice: wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it in short sentences (75 to 90 words) and voice it once`,
+      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      blocker: "source-material"
+    }
   ]
 };
 var sceneReadableCheck = {
@@ -1311,11 +1354,15 @@ var sceneReadableCheck = {
     return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
   },
   howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
-  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  manualFix: `Make video again with fewer scenes on the same voice (no new voice call). Lengthen the script only when it is under ${SHORT_SCRIPT_WORDS.min} words.`,
   ladder: [
-    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
-    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
-    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+    { label: "Make the video again with fewer, longer scenes on the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: "Merge short scenes into their neighbours and re-time the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer", retime: "slower" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: ${LENGTHEN.label.charAt(0).toLowerCase()}${LENGTHEN.label.slice(1)}, voiced once`,
+      directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(LENGTHEN)), { revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND }) }],
+      blocker: "source-material"
+    }
   ]
 };
 var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
@@ -4854,18 +4901,31 @@ async function preflightSocialPost(opts) {
     env: opts.env
   };
   const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
+  let revoices = 0;
   const out = await runPreflightWithRetries({
     registry: socialPreflightRegistry(),
     input: base,
     target,
     now: opts.now,
     fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
-    supports: (d) => socialDirectiveSupport(d, opts.hooks),
+    supports: (d, i) => socialDirectiveSupport(d, opts.hooks, i.post),
     regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
-      const r = await applySocialDirectives(ctx.input, directives, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
-      const gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      const isRevoice = (d) => d.kind === "video" && d.set.regenerate === "script";
+      const capped = revoices >= 1 ? directives.filter(isRevoice) : [];
+      const run = capped.length ? directives.filter((d) => !isRevoice(d)) : directives;
+      const r = await applySocialDirectives(ctx.input, run, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
+      if (run.some(isRevoice) && !(r.unsupported || []).some((u) => isRevoice(u.directive))) revoices += 1;
+      const unsupported = [
+        ...r.unsupported || [],
+        ...capped.map((directive) => ({ directive, reason: "This preflight run already re-voiced the video once; a second rewrite is not made (one voice call per fix).", blocker: "source-material" }))
+      ];
+      let gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      if (!opts.gatherFacts && r.post !== ctx.input.post && run.some((d) => d.kind === "video")) {
+        const videoTiming = stampedVideoTiming(r.post);
+        if (videoTiming) gathered = __spreadProps(__spreadValues({}, gathered || {}), { videoTiming });
+      }
       const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
-      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
+      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: unsupported.length ? unsupported : void 0 };
     }
   });
   const record = out.record;
@@ -5001,10 +5061,14 @@ export {
   stripHashtags,
   dropBannedSentences,
   nextFreeDay,
+  postScriptWords,
+  revoiceRefusal,
   socialDirectiveSupport,
   formatMediaMisfit,
   applySocialDirectives,
+  stampedVideoTiming,
   socialPostIsShort,
+  REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   minDurationCheck,
   voicePaceCheck,
   sceneReadableCheck,

@@ -245,6 +245,49 @@ type PreflightImageSubject = {
     confirmProblem?: string;
 };
 
+/**
+ * PLAT-862 (Rob 12/3, a requirement): the preflight checklist every producing desk shows on every
+ * item, like the blog editor's "Before this can publish" card. Framework-neutral: this file turns a
+ * check registry (the SAME registry the generators self-check against and preflight runs) plus the
+ * item's stored record and/or a live run into rows; ./ui renders them.
+ *
+ * No rule text lives here: every row's words come from the registered check (title, howToPass,
+ * manualFix, ladder labels) and every state from a real run (live or the stored record).
+ */
+
+/** The groups a checklist is laid out in, in this order. */
+declare const PREFLIGHT_GROUPS: readonly ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+type PreflightGroup = (typeof PREFLIGHT_GROUPS)[number];
+/**
+ * pass / fail, pending = applies but not measured yet (no record, changed since, or a fact that is
+ * only measured later), not_applicable = skipped because it does not apply to this item.
+ */
+type PreflightRowState = 'pass' | 'fail' | 'pending' | 'not_applicable';
+type PreflightRetryLine = {
+    n: number;
+    /** What the retry changed (the ladder step label). */
+    changed: string;
+    /** fixed = the check passed after this retry; failed = it still failed; skipped = no generator option. */
+    outcome: 'fixed' | 'failed' | 'skipped';
+    reason?: string;
+};
+type PreflightChecklistRow = {
+    id: string;
+    version: number;
+    title: string;
+    group: PreflightGroup;
+    state: PreflightRowState;
+    /** Where the state came from: this browser's live run, the stored preflight, or neither. */
+    source: 'live' | 'record' | 'stale-record' | 'none';
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    /** Plain words, measured against the limit (fail), or why it is not checked yet. */
+    reason: string;
+    howToPass: string;
+    manualFix: string;
+    retries: PreflightRetryLine[];
+};
+
 /** Live publish checks for the Staff blog editor. */
 
 type BlogRuleInput = {
@@ -262,6 +305,16 @@ type BlogRuleInput = {
     /** One pillar id. Required only when `requirePillar` is set (Pavilion). */
     pillar?: string;
     requirePillar?: boolean;
+};
+type BlogEditorCheck = {
+    id: 'title' | 'h1' | 'pillar' | 'table' | 'citations' | 'phrase' | 'secondary' | 'internal' | 'snippet' | 'opening' | 'headings' | 'faq' | 'length' | 'cta' | 'picture' | 'dashes';
+    label: string;
+    detail: string;
+    ok: boolean;
+    /** What the post has now, in plain words (PLAT-615: named in the Approve 400). */
+    actual?: string;
+    /** What the rule needs. */
+    required?: string;
 };
 
 type BlogCadencePost = {
@@ -812,4 +865,11 @@ declare function probeBlogLinks(markdown: string, opts?: {
  */
 declare function blogDraftGreen(post: Partial<BlogPreflightPost>, record: unknown, job: unknown): boolean;
 
-export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };
+/**
+ * PLAT-862: the editor's live rule rows (blogEditorChecks) as the shared checklist rows, with each
+ * row's words from the registered blog check (title, how to pass, manual fix, group), so the blog
+ * editor and every other desk show one checklist. A row with no registered check keeps its own words.
+ */
+declare function blogChecklistRows(checks: readonly BlogEditorCheck[]): PreflightChecklistRow[];
+
+export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogChecklistRows, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };

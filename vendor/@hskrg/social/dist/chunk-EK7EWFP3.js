@@ -2201,6 +2201,13 @@ function isShortVideo(input) {
   return false;
 }
 var round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+function paceOverLimitText(wps, limit = SHORT_MAX_WORDS_PER_SECOND) {
+  for (let d = 2; d <= 4; d++) {
+    const text = wps.toFixed(d);
+    if (Number(text) > limit) return { text, value: Number(text) };
+  }
+  return { text: `just over ${limit}`, value: Math.ceil(wps * 1e4) / 1e4 };
+}
 function shortPaceVerdict(input) {
   const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
   const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
@@ -2215,7 +2222,13 @@ function shortPaceVerdict(input) {
   if (words != null && spoken != null) {
     const wps = words / spoken;
     const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
-    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+    const over = ok ? null : paceOverLimitText(wps);
+    out.pace = {
+      ok,
+      measured: over ? over.value : Math.min(round(wps), SHORT_MAX_WORDS_PER_SECOND),
+      limit: SHORT_MAX_WORDS_PER_SECOND,
+      reason: over ? `The voice speaks ${words} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` : "OK"
+    };
   }
   if (scene != null) {
     const ok = scene >= SHORT_MIN_SCENE_SECONDS;
@@ -2333,6 +2346,7 @@ export {
   SHORT_SCRIPT_HOW_TO_PASS,
   shortScriptGate,
   isShortVideo,
+  paceOverLimitText,
   shortPaceVerdict,
   voiceoverScriptOf,
   SHORT_SCRIPT_RETRY_STEPS,

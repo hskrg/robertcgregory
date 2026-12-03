@@ -3143,7 +3143,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-G23LYPRG.js
+// ../outbound/dist/chunk-RVBP7RLJ.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -3907,7 +3907,7 @@ function preflightRetryHistory(record, checkId) {
   return out.sort((a, b) => a.n - b.n);
 }
 function buildPreflightChecklist(input2) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const record = input2.record || null;
   const fresh = record && !input2.recordStale ? record : null;
   const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
@@ -3957,6 +3957,20 @@ function buildPreflightChecklist(input2) {
       limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
       reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
     }));
+  }
+  if (record && input2.includeRecordOnly !== false) {
+    const known = new Set(input2.catalog.map((e) => e.id));
+    for (const id of ran) {
+      if (known.has(id)) continue;
+      const f = fails.get(id);
+      const review = record.review.find((r) => r.checkId === id);
+      const version = Number((_f = record.checks.find((c) => c.replace(/@\d+$/, "") === id)) == null ? void 0 : _f.split("@")[1]) || 1;
+      const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
+      const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
+      if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
+      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
+    }
   }
   return rows;
 }

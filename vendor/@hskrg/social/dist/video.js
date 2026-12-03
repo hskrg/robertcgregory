@@ -31,7 +31,7 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-7RRIO2HV.js";
+} from "./chunk-LRYIY5ZB.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -68,18 +68,19 @@ import {
   countScriptWords,
   estimateSpokenSeconds,
   isShortVideo,
+  paceOverLimitText,
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
   voiceoverScriptOf
-} from "./chunk-YV5QN5XF.js";
+} from "./chunk-EK7EWFP3.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
 } from "./chunk-WPTYTXJM.js";
 import {
   ffmpegConformArgs
-} from "./chunk-XTWD5N4G.js";
+} from "./chunk-Q3HB43FB.js";
 import "./chunk-SFSXJ3OB.js";
 import "./chunk-OFA4A62T.js";
 import {
@@ -1377,6 +1378,24 @@ function normalizeSceneDurationsToVoiceover(scenes, voiceoverSeconds, useXfade) 
   void joined;
   return scaled;
 }
+function enforceMinSceneSeconds(scenes, minSeconds) {
+  if (!(minSeconds > 0) || scenes.length < 2) return scenes;
+  const out = scenes.map((s) => __spreadValues({}, s));
+  const eps = 1e-6;
+  while (out.length > 1) {
+    let i = -1;
+    for (let k = 0; k < out.length; k++) {
+      if (out[k].duration + eps < minSeconds && (i < 0 || out[k].duration < out[i].duration)) i = k;
+    }
+    if (i < 0) break;
+    const prev = i > 0 ? i - 1 : -1;
+    const next = i < out.length - 1 ? i + 1 : -1;
+    const into = prev < 0 ? next : next < 0 ? prev : out[prev].duration <= out[next].duration ? prev : next;
+    out[into] = __spreadProps(__spreadValues({}, out[into]), { duration: Math.round((out[into].duration + out[i].duration) * 100) / 100 });
+    out.splice(i, 1);
+  }
+  return out;
+}
 function padScenesToDuration(scenes, targetSeconds, useXfade) {
   if (!scenes.length) return scenes;
   const target = Number.isFinite(targetSeconds) ? Math.max(0.5, targetSeconds) : 0;
@@ -1729,6 +1748,8 @@ async function assembleBeatSheetVideo(input) {
   if (input.coalesceIdenticalStills !== false) {
     scenes = await coalesceIdenticalImageScenes(scenes);
   }
+  const minScene = isVertical ? SHORT_MIN_SCENE_SECONDS : 0.8;
+  if (isVertical) scenes = enforceMinSceneSeconds(scenes, SHORT_MIN_SCENE_SECONDS);
   let ctaEndSeconds = 0;
   const ctaText = (input.ctaOverlayText || "").trim();
   const lastScene = scenes[scenes.length - 1];
@@ -1756,7 +1777,7 @@ async function assembleBeatSheetVideo(input) {
         scenes,
         want,
         cardPath,
-        0.8,
+        minScene,
         isVertical && (lastScene == null ? void 0 : lastScene.crop) ? { width: layout.width, height: layout.height } : void 0
       );
       scenes = carved.scenes;
@@ -2738,17 +2759,146 @@ async function synthesizeVoiceover(input) {
   });
 }
 
-// src/video/render.ts
-import { mkdir as mkdir6, writeFile as writeFile6 } from "fs/promises";
-import { tmpdir as tmpdir6 } from "os";
-import { join as join7 } from "path";
-import { createHash as createHash5, randomUUID as randomUUID5 } from "crypto";
-
-// src/video/cover-frame.ts
+// src/video/pace-pauses.ts
+import { randomUUID as randomUUID5 } from "crypto";
 import { spawnSync as spawnSync5 } from "child_process";
-import { mkdtemp, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
+import { mkdir as mkdir6, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
 import { tmpdir as tmpdir5 } from "os";
 import { join as join6 } from "path";
+var PACE_PAD_TARGET_WPS = 2.7;
+var PACE_PAD_MAX_PER_GAP = 0.6;
+var PACE_SLOW_MAX = 0.03;
+var PACE_TAIL_MAX_SECONDS = 1;
+var PACE_RETIME_SLOWER = { targetWps: 2.6, maxPerGap: 0.8, maxTail: 1.5 };
+var PACE_GAP_MIN_SECONDS = 0.12;
+function parseSilenceDetect(stderr) {
+  const gaps = [];
+  let start = null;
+  for (const line of String(stderr || "").split("\n")) {
+    const s = /silence_start:\s*(-?[\d.]+)/.exec(line);
+    if (s) {
+      start = Math.max(0, Number(s[1]));
+      continue;
+    }
+    const e = /silence_end:\s*([\d.]+)/.exec(line);
+    if (e && start != null) {
+      const end = Number(e[1]);
+      if (Number.isFinite(end) && end > start) gaps.push({ start, end });
+      start = null;
+    }
+  }
+  return gaps;
+}
+function planPauseInserts(gaps, audioSeconds, needSeconds, maxPerGap = PACE_PAD_MAX_PER_GAP) {
+  if (!(needSeconds > 0)) return { inserts: [], total: 0 };
+  const inner = gaps.filter((g) => g.end - g.start >= PACE_GAP_MIN_SECONDS && g.start > 0.05 && g.end < audioSeconds - 0.05);
+  if (!inner.length) return { inserts: [], total: 0 };
+  const ranked = [...inner].sort((a, b) => b.end - b.start - (a.end - a.start));
+  const per = Math.min(maxPerGap, needSeconds / ranked.length);
+  const count = per < maxPerGap ? ranked.length : Math.min(ranked.length, Math.ceil(needSeconds / maxPerGap));
+  const chosen = ranked.slice(0, count);
+  const each = Math.min(maxPerGap, needSeconds / chosen.length);
+  const inserts = chosen.map((g) => ({ at: Math.round((g.start + g.end) / 2 * 1e3) / 1e3, add: Math.round(each * 1e3) / 1e3 })).sort((a, b) => a.at - b.at);
+  return { inserts, total: Math.round(inserts.reduce((t, x) => t + x.add, 0) * 1e3) / 1e3 };
+}
+function pauseSpliceFilter(inserts, sampleRate = 44100) {
+  const fmt = `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono`;
+  const parts = [];
+  const labels = [];
+  let from = 0;
+  inserts.forEach((ins, i) => {
+    parts.push(`[0:a]atrim=start=${from}:end=${ins.at},asetpts=PTS-STARTPTS,${fmt}[a${i}]`);
+    parts.push(`anullsrc=r=${sampleRate}:cl=mono,atrim=duration=${ins.add},${fmt}[z${i}]`);
+    labels.push(`[a${i}]`, `[z${i}]`);
+    from = ins.at;
+  });
+  parts.push(`[0:a]atrim=start=${from},asetpts=PTS-STARTPTS,${fmt}[a${inserts.length}]`);
+  labels.push(`[a${inserts.length}]`);
+  parts.push(`${labels.join("")}concat=n=${labels.length}:v=0:a=1[out]`);
+  return parts.join(";");
+}
+function planPaceRetime(input) {
+  var _a, _b, _c, _d, _e;
+  const target = (_a = input.targetWps) != null ? _a : PACE_PAD_TARGET_WPS;
+  const before = input.audioSeconds;
+  const none = { inserts: [], gapSeconds: 0, slow: 0, tail: 0, afterSeconds: before, afterWps: before > 0 ? input.words / before : 0 };
+  if (!(input.words > 0) || !(before > 0) || !(target > 0) || input.words / before <= target) return none;
+  const want = input.words / target + 0.02;
+  const plan = planPauseInserts(input.gaps, before, want - before, (_b = input.maxPerGap) != null ? _b : PACE_PAD_MAX_PER_GAP);
+  let length = before + plan.total;
+  let slow = 0;
+  if (length < want - 5e-3) {
+    slow = Math.min((_c = input.maxSlow) != null ? _c : PACE_SLOW_MAX, want / length - 1);
+    slow = Math.max(0, Math.ceil(slow * 1e4) / 1e4);
+    slow = Math.min(slow, (_d = input.maxSlow) != null ? _d : PACE_SLOW_MAX);
+    length *= 1 + slow;
+  }
+  let tail = 0;
+  if (length < want - 5e-3) {
+    tail = Math.min((_e = input.maxTail) != null ? _e : PACE_TAIL_MAX_SECONDS, Math.round((want - length) * 1e3) / 1e3);
+    length += tail;
+  }
+  return { inserts: plan.inserts, gapSeconds: plan.total, slow, tail, afterSeconds: Math.round(length * 1e3) / 1e3, afterWps: input.words / length };
+}
+function paceRetimeFilter(plan, sampleRate = 44100) {
+  const post = [];
+  if (plan.slow > 0) post.push(`atempo=${(1 / (1 + plan.slow)).toFixed(5)}`);
+  if (plan.tail > 0) post.push(`apad=pad_dur=${plan.tail}`);
+  if (!post.length) return pauseSpliceFilter(plan.inserts, sampleRate);
+  if (!plan.inserts.length) return `[0:a]aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono,${post.join(",")}[out]`;
+  return `${pauseSpliceFilter(plan.inserts, sampleRate).replace(/\[out\]$/, "[spliced]")};[spliced]${post.join(",")}[out]`;
+}
+async function widenVoicePauses(input) {
+  var _a, _b;
+  const slower = input.retime === "slower";
+  const target = (_a = input.targetWps) != null ? _a : slower ? PACE_RETIME_SLOWER.targetWps : PACE_PAD_TARGET_WPS;
+  const work = join6(tmpdir5(), `hskrg-pace-${randomUUID5().slice(0, 8)}`);
+  await mkdir6(work, { recursive: true });
+  const src = join6(work, "in.mp3");
+  const out = join6(work, "out.mp3");
+  try {
+    await writeFile5(src, input.bytes);
+    const before = probeMediaDurationSeconds(input.ffmpegPath, src);
+    const beforeWps = before > 0 ? input.words / before : 0;
+    const same = { bytes: input.bytes, added: 0, beforeSeconds: before, afterSeconds: before, beforeWps, afterWps: beforeWps };
+    if (!(before > 0) || beforeWps <= target || beforeWps <= 0) return same;
+    const det = spawnSync5(input.ffmpegPath, ["-hide_banner", "-nostats", "-i", src, "-af", `silencedetect=noise=-32dB:d=${PACE_GAP_MIN_SECONDS}`, "-f", "null", "-"], { encoding: "utf8" });
+    const plan = planPaceRetime(__spreadValues({
+      words: input.words,
+      audioSeconds: before,
+      gaps: parseSilenceDetect(`${det.stderr || ""}`),
+      targetWps: target
+    }, slower ? { maxPerGap: PACE_RETIME_SLOWER.maxPerGap, maxTail: PACE_RETIME_SLOWER.maxTail } : {}));
+    if (!plan.inserts.length && !(plan.slow > 0) && !(plan.tail > 0)) return same;
+    const run = spawnSync5(
+      input.ffmpegPath,
+      ["-y", "-hide_banner", "-i", src, "-filter_complex", paceRetimeFilter(plan), "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "192k", out],
+      { encoding: "utf8" }
+    );
+    if (run.status !== 0) return same;
+    const after = probeMediaDurationSeconds(input.ffmpegPath, out);
+    if (!(after > before)) return same;
+    const afterWps = input.words / after;
+    if (afterWps > ((_b = input.maxWps) != null ? _b : SHORT_MAX_WORDS_PER_SECOND) && afterWps >= beforeWps) return same;
+    return { bytes: await readFile5(out), added: Math.round((after - before) * 100) / 100, slowed: plan.slow, tail: plan.tail, beforeSeconds: before, afterSeconds: after, beforeWps, afterWps };
+  } catch (e) {
+    return { bytes: input.bytes, added: 0, beforeSeconds: 0, afterSeconds: 0, beforeWps: 0, afterWps: 0 };
+  } finally {
+    await rm3(work, { recursive: true, force: true }).catch(() => void 0);
+  }
+}
+
+// src/video/render.ts
+import { mkdir as mkdir7, writeFile as writeFile7 } from "fs/promises";
+import { tmpdir as tmpdir7 } from "os";
+import { join as join8 } from "path";
+import { createHash as createHash5, randomUUID as randomUUID6 } from "crypto";
+
+// src/video/cover-frame.ts
+import { spawnSync as spawnSync6 } from "child_process";
+import { mkdtemp, readFile as readFile6, rm as rm4, writeFile as writeFile6 } from "fs/promises";
+import { tmpdir as tmpdir6 } from "os";
+import { join as join7 } from "path";
 var COVER_SIZES = {
   "youtube-long": { width: 1920, height: 1080 },
   "youtube-short": { width: 1080, height: 1920 },
@@ -2778,21 +2928,21 @@ function coverFrameArgs(input, out, target, atSeconds) {
 }
 async function extractCoverFrame(video, target, atSeconds = 1) {
   const ffmpeg = await ensureFfmpegPath();
-  const dir = await mkdtemp(join6(tmpdir5(), "cover-"));
+  const dir = await mkdtemp(join7(tmpdir6(), "cover-"));
   try {
-    const src = join6(dir, "in.mp4");
-    const out = join6(dir, "cover.jpg");
-    await writeFile5(src, video);
-    const run = spawnSync5(
+    const src = join7(dir, "in.mp4");
+    const out = join7(dir, "cover.jpg");
+    await writeFile6(src, video);
+    const run = spawnSync6(
       /*turbopackIgnore: true*/
       ffmpeg,
       coverFrameArgs(src, out, target, atSeconds),
       { encoding: "utf8" }
     );
     if (run.status !== 0) throw new Error(`Cover frame extraction failed: ${(run.stderr || "").slice(-200)}`);
-    return __spreadValues({ bytes: await readFile5(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+    return __spreadValues({ bytes: await readFile6(out), mime: "image/jpeg" }, COVER_SIZES[target]);
   } finally {
-    await rm3(dir, { recursive: true, force: true });
+    await rm4(dir, { recursive: true, force: true });
   }
 }
 
@@ -2967,11 +3117,11 @@ async function interFontFile() {
       const { loadInter } = await import("./caption-still-QQPIPW42.js");
       const buf = await loadInter();
       if (!buf) return null;
-      const { writeFile: writeFile7 } = await import("fs/promises");
-      const { join: join8 } = await import("path");
-      const { tmpdir: tmpdir7 } = await import("os");
-      const path = join8(tmpdir7(), "hskrg-inter-700.ttf");
-      await writeFile7(path, Buffer.from(buf));
+      const { writeFile: writeFile8 } = await import("fs/promises");
+      const { join: join9 } = await import("path");
+      const { tmpdir: tmpdir8 } = await import("os");
+      const path = join9(tmpdir8(), "hskrg-inter-700.ttf");
+      await writeFile8(path, Buffer.from(buf));
       return path;
     })().catch(() => null);
   }
@@ -3205,6 +3355,16 @@ async function renderSocialVideo(input) {
   if (!target) return result;
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
 }
+async function paceShortVoice(audio, script, layoutId, postId, retime) {
+  var _a;
+  if (layoutId !== "9:16" || !((_a = audio.bytes) == null ? void 0 : _a.length)) return audio;
+  const words = countScriptWords(script);
+  if (!words) return audio;
+  const paced = await widenVoicePauses({ bytes: audio.bytes, words, ffmpegPath: await ensureFfmpegPath(), retime });
+  if (!(paced.added > 0)) return audio;
+  console.info(`social-video: ${postId || "draft"} voice re-timed by ${paced.added}s (${paced.beforeWps.toFixed(3)} to ${paced.afterWps.toFixed(3)} words/s${paced.slowed ? `, ${(paced.slowed * 100).toFixed(1)}% slower` : ""}${paced.tail ? `, ${paced.tail}s tail pause` : ""}), no extra TTS`);
+  return __spreadProps(__spreadValues({}, audio), { bytes: paced.bytes });
+}
 async function renderSocialVideoCore(input) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const draft = input.draft;
@@ -3257,10 +3417,10 @@ async function renderSocialVideoCore(input) {
       titleCard
     });
     if (beatScenes == null ? void 0 : beatScenes.length) {
-      const dir = input.workDir || join7(tmpdir6(), `title-${randomUUID5().slice(0, 8)}`);
-      await mkdir6(dir, { recursive: true });
-      const titlePath = join7(dir, "title-card.png");
-      await writeFile6(titlePath, titleCard);
+      const dir = input.workDir || join8(tmpdir7(), `title-${randomUUID6().slice(0, 8)}`);
+      await mkdir7(dir, { recursive: true });
+      const titlePath = join8(dir, "title-card.png");
+      await writeFile7(titlePath, titleCard);
       beatScenes = [
         {
           filePath: titlePath,
@@ -3355,7 +3515,7 @@ async function renderSocialVideoCore(input) {
     outPath: uniqueVoiceoverOutPath(voiceover)
   };
   if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
-    const audio2 = await synthesizeVoiceover(ttsInput);
+    const audio2 = await paceShortVoice(await synthesizeVoiceover(ttsInput), voiceover, layout.id, input.postId, input.voiceRetime);
     const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
     const assembled2 = await assembleBeatSheetVideo({
       scenes: beatScenes,
@@ -3397,7 +3557,7 @@ async function renderSocialVideoCore(input) {
       }
     });
   }
-  const audioPromise = synthesizeVoiceover(ttsInput);
+  const audioPromise = synthesizeVoiceover(ttsInput).then((a) => paceShortVoice(a, voiceover, layout.id, input.postId, input.voiceRetime));
   const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
   const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
   const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
@@ -3499,16 +3659,16 @@ var AURAFLUX_VIDEO_SCENE_REGISTRY = [
 
 // src/video/conform-video.ts
 async function conformVideo(bytes, action, t, ffmpegPath) {
-  const { mkdtemp: mkdtemp2, readFile: readFile6, rm: rm4, writeFile: writeFile7 } = await import("fs/promises");
-  const { tmpdir: tmpdir7 } = await import("os");
-  const { join: join8 } = await import("path");
+  const { mkdtemp: mkdtemp2, readFile: readFile7, rm: rm5, writeFile: writeFile8 } = await import("fs/promises");
+  const { tmpdir: tmpdir8 } = await import("os");
+  const { join: join9 } = await import("path");
   const { spawn: spawn2 } = await import("child_process");
   const bin = ffmpegPath || await ensureFfmpegPath();
-  const dir = await mkdtemp2(join8(tmpdir7(), "conform-"));
+  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
   try {
-    const input = join8(dir, "in.mp4");
-    const output = join8(dir, "out.mp4");
-    await writeFile7(input, bytes);
+    const input = join9(dir, "in.mp4");
+    const output = join9(dir, "out.mp4");
+    await writeFile8(input, bytes);
     await new Promise((resolve, reject) => {
       const p = spawn2(
         /*turbopackIgnore: true*/
@@ -3526,9 +3686,9 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
         else reject(new Error(`ffmpeg exited ${code}: ${err.slice(-300)}`));
       });
     });
-    return await readFile6(output);
+    return await readFile7(output);
   } finally {
-    await rm4(dir, { recursive: true, force: true });
+    await rm5(dir, { recursive: true, force: true });
   }
 }
 export {
@@ -3661,6 +3821,7 @@ export {
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
+  paceOverLimitText,
   padScenesToDuration,
   parseFfmpegVideoSize,
   parseVideoSize,

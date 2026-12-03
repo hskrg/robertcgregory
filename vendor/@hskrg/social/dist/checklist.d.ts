@@ -1,6 +1,6 @@
-import { S as SocialPreflightPost, a_ as PreflightKind, aM as PreflightChecklistRow, b2 as PreflightRecord, e as ChannelSpec, b6 as PreflightRequirement, by as SocialPreflightBrand, bB as SocialPreflightSibling, bC as SocialPreflightStage, aJ as PreflightCatalogEntry, f as ChannelSpecBrand } from './image-pool-O-qEm3Ao.js';
-export { eT as resolveChannelSpec } from './image-pool-O-qEm3Ao.js';
-import { S as SocialGeneratorHooks } from './apply-Da4Z9Mkb.js';
+import { S as SocialPreflightPost, a_ as PreflightKind, aM as PreflightChecklistRow, b2 as PreflightRecord, e as ChannelSpec, b6 as PreflightRequirement, bz as SocialPreflightBrand, bC as SocialPreflightSibling, bD as SocialPreflightStage, aJ as PreflightCatalogEntry, f as ChannelSpecBrand } from './image-pool-B1L2XuQZ.js';
+export { eU as resolveChannelSpec } from './image-pool-B1L2XuQZ.js';
+import { S as SocialGeneratorHooks } from './apply-Dn3-Wmbc.js';
 import './compositor-CM_H4fpl.js';
 import './index.d-BKM4hZq4.js';
 
@@ -59,6 +59,8 @@ declare function socialPostChecklist(input: {
      * match theirs: by default the record is trusted (Approve's gate checks it again on the server).
      */
     stale?: boolean;
+    /** PLAT-862 phase 9: the brand's own checks as plain data (RCG first person, AF viral flag...). */
+    extraCatalog?: readonly PreflightCatalogEntry[];
     /** Compare fingerprints here (only when the desk post is exactly the server's post). */
     checkFingerprint?: boolean;
     /** The page origin, for same-origin media paths. */

@@ -1247,7 +1247,7 @@ function preflightRetryHistory(record, checkId) {
   return out.sort((a, b) => a.n - b.n);
 }
 function buildPreflightChecklist(input) {
-  var _a2, _b, _c, _d, _e;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
   const record = input.record || null;
   const fresh = record && !input.recordStale ? record : null;
   const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
@@ -1297,6 +1297,20 @@ function buildPreflightChecklist(input) {
       limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
       reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
     }));
+  }
+  if (record && input.includeRecordOnly !== false) {
+    const known = new Set(input.catalog.map((e) => e.id));
+    for (const id of ran) {
+      if (known.has(id)) continue;
+      const f = fails.get(id);
+      const review = record.review.find((r) => r.checkId === id);
+      const version = Number((_f = record.checks.find((c) => c.replace(/@\d+$/, "") === id)) == null ? void 0 : _f.split("@")[1]) || 1;
+      const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
+      const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
+      if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
+      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
+    }
   }
   return rows;
 }
@@ -3694,6 +3708,82 @@ async function remediateYouTubeThumbnail(input, step2, opts = {}) {
   return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
 }
 
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+function countScriptWords(text2) {
+  const t = String(text2 || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
+function paceOverLimitText(wps, limit = SHORT_MAX_WORDS_PER_SECOND) {
+  for (let d2 = 2; d2 <= 4; d2++) {
+    const text2 = wps.toFixed(d2);
+    if (Number(text2) > limit) return { text: text2, value: Number(text2) };
+  }
+  return { text: `just over ${limit}`, value: Math.ceil(wps * 1e4) / 1e4 };
+}
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words != null && spoken != null) {
+    const wps = words / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    const over = ok ? null : paceOverLimitText(wps);
+    out.pace = {
+      ok,
+      measured: over ? over.value : Math.min(round(wps), SHORT_MAX_WORDS_PER_SECOND),
+      limit: SHORT_MAX_WORDS_PER_SECOND,
+      reason: over ? `The voice speaks ${words} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` : "OK"
+    };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+function voiceoverScriptOf(aiMeta) {
+  var _a2, _b;
+  const m = aiMeta || {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj(m.post);
+  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  for (const sb of candidates) {
+    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
+    if (vo) return vo;
+  }
+  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+
 // src/preflight/content-checks.ts
 var ALL2 = ["post-text", "image", "video"];
 var pass2 = (reason = "OK") => ({ pass: true, reason });
@@ -4091,8 +4181,27 @@ function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York", n
   }
   return null;
 }
-function socialDirectiveSupport(d2, hooks = {}) {
+function postScriptWords(post) {
+  const m = post.aiMeta || {};
+  const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
+  return countScriptWords(script) || (Number(m.voiceoverWords) > 0 ? Number(m.voiceoverWords) : 0);
+}
+function revoiceRefusal(d2, post) {
+  if (d2.kind !== "video" || d2.set.revoice !== "script-out-of-band") return null;
+  const words = postScriptWords(post);
+  if (!words || words < SHORT_SCRIPT_WORDS.min || words > SHORT_SCRIPT_WORDS.max) return null;
+  return {
+    directive: d2,
+    reason: `The script is ${words} words, inside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}, so the words are not the problem: no rewrite and no new voice call.`,
+    blocker: "source-material"
+  };
+}
+function socialDirectiveSupport(d2, hooks = {}, post) {
   const s = d2.set;
+  if (post) {
+    const refused = revoiceRefusal(d2, post);
+    if (refused) return refused;
+  }
   const need = (has, what) => has ? null : nohook(d2, what);
   switch (d2.kind) {
     case "text":
@@ -4320,6 +4429,11 @@ ${post.title || ""}`;
         if (hooks.copyVideo) merge(await hooks.copyVideo(post));
         else unsupported.push(nohook(d2, "copy-video-to-its-own-file"));
       } else {
+        const refused = revoiceRefusal(d2, post);
+        if (refused) {
+          unsupported.push(refused);
+          continue;
+        }
         Object.assign(videoSet, s);
         videoDirs.push(d2);
       }
@@ -4396,11 +4510,11 @@ ${post.title || ""}`;
       const mode = modes.find((m) => m === scriptMode);
       const script = mode ? { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
       merge(
-        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues({
+        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues(__spreadValues({
           motion: Object.keys(motion).length ? motion : void 0,
           seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
           freshScript: videoSet.regenerate === "script"
-        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}))
+        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}), (videoSet.retime === "pauses" || videoSet.retime === "slower") && videoSet.regenerate !== "script" ? { retime: videoSet.retime } : {}))
       );
       applied.push("video made again");
     }
@@ -4515,72 +4629,22 @@ function videoObjectKey(url) {
 // src/preflight/checks.ts
 init_video_shake_policy();
 
-// src/video/shorts-pace.ts
-var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
-var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
-var SHORT_MIN_SECONDS = 25;
-var SHORT_MAX_WORDS_PER_SECOND = 2.8;
-var SHORT_MIN_SCENE_SECONDS = 1.5;
-function countScriptWords(text2) {
-  const t = String(text2 || "").trim();
-  return t ? t.split(/\s+/).filter(Boolean).length : 0;
-}
-var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
-function isShortVideo(input) {
-  if (input.aspectRatio === "9:16") return true;
-  if (input.aspectRatio === "16:9") return false;
-  if (input.videoForm === "short") return true;
-  if (input.videoForm === "long") return false;
-  const f = String(input.format || "").toLowerCase();
-  if (f === "short" || f === "reel" || f === "story") return true;
-  if (f === "long") return false;
-  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
-  return false;
-}
-var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
-function shortPaceVerdict(input) {
-  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
-  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
-  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
-  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
-  const out = { duration: null, pace: null, scene: null };
-  if (dur != null) {
-    const ok = dur >= SHORT_MIN_SECONDS;
-    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
-  }
-  const spoken = vo != null ? vo : dur;
-  if (words != null && spoken != null) {
-    const wps = words / spoken;
-    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
-    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
-  }
-  if (scene != null) {
-    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
-    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
-  }
-  return out;
-}
-function voiceoverScriptOf(aiMeta) {
-  var _a2, _b;
-  const m = aiMeta || {};
-  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
-  const post = obj(m.post);
-  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
-  for (const sb of candidates) {
-    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
-    if (vo) return vo;
-  }
-  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
-}
-var SHORT_SCRIPT_RETRY_STEPS = [
-  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
-  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
-  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
-];
-
 // src/preflight/pace-checks.ts
 var pass3 = (reason = "OK") => ({ pass: true, reason });
 var skip3 = (reason) => ({ pass: true, skipped: true, reason });
+function stampedVideoTiming(post) {
+  var _a2, _b;
+  if (!String(post.videoUrl || "").trim()) return null;
+  const m = post.aiMeta || {};
+  const num2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const durationSec = num2(m.videoDurationMs) != null ? num2(m.videoDurationMs) / 1e3 : null;
+  const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
+  const words = (_a2 = num2(m.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num2(m.voiceoverSeconds)) != null ? _b : num2(m.videoVoiceoverSeconds);
+  const minSceneSec = num2(m.videoMinSceneSec);
+  if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
+  return { durationSec, voiceoverSec, words, minSceneSec };
+}
 function socialPostIsShort(post) {
   const m = post.aiMeta || {};
   const w = Number(m.videoWidth);
@@ -4599,6 +4663,7 @@ function verdictFor(input) {
   return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
 }
 var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND = "script-out-of-band";
 var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
 var minDurationCheck = {
   id: "video.min-duration",
@@ -4637,11 +4702,15 @@ var voicePaceCheck = {
     return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
   },
   howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
-  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  manualFix: `Make video again: the same voice is re-timed with wider pauses (no new voice call). Rewrite the script only when it is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words.`,
   ladder: [
-    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+    { label: "Re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Re-time the same voice: wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it in short sentences (75 to 90 words) and voice it once`,
+      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      blocker: "source-material"
+    }
   ]
 };
 var sceneReadableCheck = {
@@ -4659,11 +4728,15 @@ var sceneReadableCheck = {
     return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
   },
   howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
-  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  manualFix: `Make video again with fewer scenes on the same voice (no new voice call). Lengthen the script only when it is under ${SHORT_SCRIPT_WORDS.min} words.`,
   ladder: [
-    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
-    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
-    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+    { label: "Make the video again with fewer, longer scenes on the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: "Merge short scenes into their neighbours and re-time the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer", retime: "slower" } }], blocker: "source-material" },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: ${LENGTHEN.label.charAt(0).toLowerCase()}${LENGTHEN.label.slice(1)}, voiced once`,
+      directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(LENGTHEN)), { revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND }) }],
+      blocker: "source-material"
+    }
   ]
 };
 var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
@@ -5879,18 +5952,31 @@ async function preflightSocialPost(opts) {
     env: opts.env
   };
   const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
+  let revoices = 0;
   const out = await runPreflightWithRetries({
     registry: socialPreflightRegistry(),
     input: base,
     target,
     now: opts.now,
     fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
-    supports: (d2) => socialDirectiveSupport(d2, opts.hooks),
+    supports: (d2, i) => socialDirectiveSupport(d2, opts.hooks, i.post),
     regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
-      const r = await applySocialDirectives(ctx.input, directives, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
-      const gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      const isRevoice = (d2) => d2.kind === "video" && d2.set.regenerate === "script";
+      const capped = revoices >= 1 ? directives.filter(isRevoice) : [];
+      const run2 = capped.length ? directives.filter((d2) => !isRevoice(d2)) : directives;
+      const r = await applySocialDirectives(ctx.input, run2, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
+      if (run2.some(isRevoice) && !(r.unsupported || []).some((u) => isRevoice(u.directive))) revoices += 1;
+      const unsupported = [
+        ...r.unsupported || [],
+        ...capped.map((directive) => ({ directive, reason: "This preflight run already re-voiced the video once; a second rewrite is not made (one voice call per fix).", blocker: "source-material" }))
+      ];
+      let gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      if (!opts.gatherFacts && r.post !== ctx.input.post && run2.some((d2) => d2.kind === "video")) {
+        const videoTiming = stampedVideoTiming(r.post);
+        if (videoTiming) gathered = __spreadProps(__spreadValues({}, gathered || {}), { videoTiming });
+      }
       const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
-      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
+      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: unsupported.length ? unsupported : void 0 };
     }
   });
   const record = out.record;
@@ -8364,7 +8450,7 @@ async function socialPostChecklist(input) {
       }
     }
   }
-  const rows = buildPreflightChecklist({ catalog: socialPreflightCatalog(), kind, channel, record, recordStale, live });
+  const rows = buildPreflightChecklist({ catalog: [...socialPreflightCatalog(), ...input.extraCatalog || []], kind, channel, record, recordStale, live });
   const note = recordStale ? "Changed since the last preflight: showing a live check here. Approve runs the full preflight again." : !record && live ? "No preflight on this post yet: showing a live check here. Approve runs the full preflight." : (record == null ? void 0 : record.override) ? `Passed review by ${record.override.by}: ${record.override.reason}` : "";
   return { kind, channel, rows, record, recordStale, note, assetOrigin: socialAssetOrigin(post) };
 }

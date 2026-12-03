@@ -1,4 +1,4 @@
-import { e as SocialChannel, f as SocialFormat } from './types-4xa7acjd.js';
+import { e as SocialChannel, f as SocialFormat } from './types-4xa7acjd.cjs';
 
 /**
  * PLAT-860 (Rob 12/3: "the one thing i dont want anymore are these 12-13s videos that are crazy
@@ -98,6 +98,14 @@ type ShortPaceVerdict = {
         limit: number;
         reason: string;
     } | null;
+};
+/**
+ * A pace over the limit, written so it never reads as equal to the limit (2.804 is "2.804", not
+ * "2.80"): two decimals, or as many as it takes (up to 4) to show it is over.
+ */
+declare function paceOverLimitText(wps: number, limit?: number): {
+    text: string;
+    value: number;
 };
 /** The three post-render Short rules (null part = not measured). */
 declare function shortPaceVerdict(input: ShortPaceInput): ShortPaceVerdict;
@@ -515,4 +523,4 @@ declare function staffMediaSpecs(channels: ReadonlyArray<{
 /** Registry ids the conform reads, for tests and the QA doc. */
 declare const CONFORM_PRESET_IDS: string[];
 
-export { probeRemoteMedia as $, type ShortPaceInput as A, type ShortPaceVerdict as B, CONFORM_PRESET_IDS as C, type StaffMediaSpec as D, approveCreativeProblems as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, bufferCreativeProblem as H, conformImageBytes as I, conformImageForChannel as J, conformPlan as K, conformTargetFor as L, type MeasuredMedia as M, NATURAL_WORDS_PER_SECOND as N, countScriptWords as O, type ProbedMedia as P, creativeCheckMessage as Q, type Rect as R, type ShortScriptRetryStep as S, creativePresetFor as T, describeMeasured as U, estimateSpokenSeconds as V, ffmpegConformArgs as W, ffmpegConformFilter as X, gbp4x3Enabled as Y, isShortVideo as Z, logoBox as _, type SharpLike as a, publishCreativeProblems as a0, safeBox as a1, shortPaceVerdict as a2, shortScriptFits as a3, shortScriptGate as a4, socialChannelOf as a5, staffMediaSpecs as a6, staffNetworks as a7, strictSizeProblem as a8, validateCreative as a9, voiceoverScriptOf as aa, type ShortScriptGate as b, CREATIVE_OUTPUT_SAR as c, CREATIVE_PRESETS as d, type ConformMode as e, type ConformPlan as f, type ConformTarget as g, type ConformTargetResult as h, type ConformedImage as i, type CreativeAspect as j, type CreativeCheck as k, type CreativeIssue as l, type CreativeMedia as m, type CreativeOverlay as n, type CreativePreset as o, SHORT_FORM_SAFE_ZONE as p, SHORT_MAX_SECONDS as q, SHORT_MAX_WORDS_PER_SECOND as r, SHORT_MIN_SCENE_SECONDS as s, SHORT_MIN_SECONDS as t, SHORT_SCRIPT_HOW_TO_PASS as u, SHORT_SCRIPT_RETRY_STEPS as v, SHORT_SCRIPT_WORDS as w, SHORT_TARGET_SECONDS as x, SHORT_VOICE_CHARS as y, type SafeZone as z };
+export { paceOverLimitText as $, type ShortPaceInput as A, type ShortPaceVerdict as B, CONFORM_PRESET_IDS as C, type StaffMediaSpec as D, approveCreativeProblems as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, bufferCreativeProblem as H, conformImageBytes as I, conformImageForChannel as J, conformPlan as K, conformTargetFor as L, type MeasuredMedia as M, NATURAL_WORDS_PER_SECOND as N, countScriptWords as O, type ProbedMedia as P, creativeCheckMessage as Q, type Rect as R, type ShortScriptRetryStep as S, creativePresetFor as T, describeMeasured as U, estimateSpokenSeconds as V, ffmpegConformArgs as W, ffmpegConformFilter as X, gbp4x3Enabled as Y, isShortVideo as Z, logoBox as _, type SharpLike as a, probeRemoteMedia as a0, publishCreativeProblems as a1, safeBox as a2, shortPaceVerdict as a3, shortScriptFits as a4, shortScriptGate as a5, socialChannelOf as a6, staffMediaSpecs as a7, staffNetworks as a8, strictSizeProblem as a9, validateCreative as aa, voiceoverScriptOf as ab, type ShortScriptGate as b, CREATIVE_OUTPUT_SAR as c, CREATIVE_PRESETS as d, type ConformMode as e, type ConformPlan as f, type ConformTarget as g, type ConformTargetResult as h, type ConformedImage as i, type CreativeAspect as j, type CreativeCheck as k, type CreativeIssue as l, type CreativeMedia as m, type CreativeOverlay as n, type CreativePreset as o, SHORT_FORM_SAFE_ZONE as p, SHORT_MAX_SECONDS as q, SHORT_MAX_WORDS_PER_SECOND as r, SHORT_MIN_SCENE_SECONDS as s, SHORT_MIN_SECONDS as t, SHORT_SCRIPT_HOW_TO_PASS as u, SHORT_SCRIPT_RETRY_STEPS as v, SHORT_SCRIPT_WORDS as w, SHORT_TARGET_SECONDS as x, SHORT_VOICE_CHARS as y, type SafeZone as z };
