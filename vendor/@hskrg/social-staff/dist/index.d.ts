@@ -106,6 +106,19 @@ type StaffGalleryItem = {
     group: string;
     keywords?: string[];
 };
+/**
+ * PLAT-657: what listGallery returns. A plain list still works; the object form adds a notice
+ * (for example "Media library unavailable") that the picker shows beside the other items.
+ */
+type StaffGalleryList = StaffGalleryItem[] | {
+    items: StaffGalleryItem[];
+    notice?: string;
+};
+/** PLAT-657: the items and the optional source notice from either listGallery shape. */
+declare function galleryListParts(list: StaffGalleryList | null | undefined): {
+    items: StaffGalleryItem[];
+    notice?: string;
+};
 /** PLAT-636: one live post on one network. */
 type StaffLiveLink = {
     channel: string;
@@ -504,7 +517,7 @@ type SocialStaffApi = {
     markPostedByHand?(id: string): Promise<void>;
     newImage?(id: string, source: 'ai' | 'site' | 'gallery' | 'confirm', galleryUrl?: string): Promise<void>;
     /** Safe public gallery for this workspace (Staff picks before Approve on image posts). */
-    listGallery?(): Promise<StaffGalleryItem[]>;
+    listGallery?(): Promise<StaffGalleryList>;
     /** Use Make video to turn the script into a video, then approve. Photos alone can't post to YouTube, TikTok or Reels. */
     generateVideo?(id: string): Promise<{
         durationMs?: number;
@@ -1215,6 +1228,8 @@ declare function SocialQueue({ state, onEditAll, directionSlot, }: {
 type Props = {
     open: boolean;
     items: StaffGalleryItem[];
+    /** PLAT-657: a source that could not load (e.g. "Media library unavailable"), shown beside the other items. */
+    notice?: string;
     currentUrl?: string | null;
     busy?: boolean;
     loading?: boolean;
@@ -1229,6 +1244,10 @@ type Props = {
 };
 /** Modal grid to pick a safe public screenshot before Approve. */
 declare function GalleryPicker(props: Props): react_jsx_runtime.JSX.Element | null;
+/** PLAT-657: one gallery source is unavailable; the rest of the gallery still shows below it. */
+declare function GalleryNotice({ notice }: {
+    notice: string;
+}): react_jsx_runtime.JSX.Element;
 
 /** Write: one post by hand, or draft post and image from the brand kit. Saves a draft. */
 declare function SocialWrite({ state, post, onDone, directionSlot, }: {
@@ -1810,4 +1829,4 @@ declare function directivesText(directives: PreflightRecord['attempts'][number][
 /** The written reason an override needs (same floor as @hskrg/preflight). */
 declare const OVERRIDE_REASON_MIN = 10;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

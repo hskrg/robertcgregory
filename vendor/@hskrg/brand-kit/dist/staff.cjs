@@ -737,6 +737,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -818,18 +824,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -880,6 +900,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -915,17 +936,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1048,11 +1086,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1060,15 +1098,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1145,14 +1183,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1263,6 +1301,61 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
 var VIDEO_GENERATING_STALE_MS = 5 * 60 * 1e3;
 var ui = {
   card: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-4",
@@ -1674,8 +1767,8 @@ function normalizeDirection(v) {
   if (r.sourceMode === "referrals" || r.sourceMode === "ugc") out.sourceMode = r.sourceMode;
   return out;
 }
-function isDirectionEmpty(d) {
-  return !d || Object.keys(normalizeDirection(d)).length === 0;
+function isDirectionEmpty(d2) {
+  return !d2 || Object.keys(normalizeDirection(d2)).length === 0;
 }
 function mergeDirection(base, typed) {
   const a = normalizeDirection(base);
@@ -1785,6 +1878,102 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   });
 }
 
+// src/in-page-dialog.ts
+function open(kind, message, opts) {
+  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    var _a, _b, _c, _d;
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-inpage-dialog", kind);
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
+    const panel = document.createElement("div");
+    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    if (opts.title) {
+      const h = document.createElement("p");
+      h.textContent = opts.title;
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      panel.appendChild(h);
+    }
+    const p = document.createElement("p");
+    p.setAttribute("data-inpage-message", "");
+    p.textContent = message;
+    p.style.cssText = "margin:0 0 14px;white-space:pre-line";
+    panel.appendChild(p);
+    let input = null;
+    if (kind === "prompt") {
+      input = document.createElement(opts.multiline ? "textarea" : "input");
+      input.value = (_a = opts.defaultValue) != null ? _a : "";
+      if (opts.placeholder) input.placeholder = opts.placeholder;
+      input.setAttribute("data-inpage-input", "");
+      input.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
+      panel.appendChild(input);
+    }
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
+      return b;
+    };
+    const cancel = kind === "alert" ? null : btn((_b = opts.cancelLabel) != null ? _b : "Cancel", false);
+    const ok = btn((_c = opts.confirmLabel) != null ? _c : kind === "alert" ? "OK" : "Confirm", true);
+    if (cancel) {
+      cancel.setAttribute("data-inpage-cancel", "");
+      row.appendChild(cancel);
+    }
+    ok.setAttribute("data-inpage-confirm", "");
+    row.appendChild(ok);
+    panel.appendChild(row);
+    overlay.appendChild(panel);
+    const min = (_d = opts.minLength) != null ? _d : 0;
+    const sync = () => {
+      if (input) ok.disabled = input.value.trim().length < min;
+      ok.style.opacity = ok.disabled ? ".5" : "1";
+    };
+    sync();
+    let done = false;
+    const finish = (value) => {
+      var _a2;
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      (_a2 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a2.call(prevFocus);
+      resolve(value);
+    };
+    const accept = () => {
+      if (ok.disabled) return;
+      finish(kind === "prompt" ? input.value : "ok");
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(kind === "alert" ? "ok" : null);
+      } else if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        accept();
+      }
+    };
+    input == null ? void 0 : input.addEventListener("input", sync);
+    ok.addEventListener("click", accept);
+    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("mousedown", (e) => {
+      if (e.target === overlay && kind !== "alert") finish(null);
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    (input != null ? input : ok).focus();
+  });
+}
+function promptInPage(message, opts = {}) {
+  return open("prompt", message, opts);
+}
+
 // src/direction-box.tsx
 var import_react23 = require("react");
 var import_jsx_runtime30 = require("react/jsx-runtime");
@@ -1817,22 +2006,22 @@ function DirectionBox({
   title = "Direction",
   disabled = false
 }) {
-  const [open, setOpen] = (0, import_react23.useState)(!isDirectionEmpty(value.direction));
+  const [open2, setOpen] = (0, import_react23.useState)(!isDirectionEmpty(value.direction));
   const [presetName, setPresetName] = (0, import_react23.useState)("");
   const [busy, setBusy] = (0, import_react23.useState)(false);
   const [error, setError] = (0, import_react23.useState)(null);
   const presets = (0, import_react23.useMemo)(() => presetsForDesk(profile || void 0, desk), [profile, desk]);
   const chosen = presets.find((p) => p.id === value.presetId);
-  const d = value.direction;
-  const set = (patch) => onChange(__spreadProps(__spreadValues({}, value), { direction: __spreadValues(__spreadValues({}, d), patch) }));
+  const d2 = value.direction;
+  const set = (patch) => onChange(__spreadProps(__spreadValues({}, value), { direction: __spreadValues(__spreadValues({}, d2), patch) }));
   const ctaLinks = (profile == null ? void 0 : profile.ctaLinks) || [];
-  const empty = isDirectionEmpty(d) && !chosen;
+  const empty = isDirectionEmpty(d2) && !chosen;
   const savePreset = async () => {
     if (!onSavePreset || !presetName.trim()) return;
     setBusy(true);
     setError(null);
     try {
-      await onSavePreset({ name: presetName.trim(), desk, direction: normalizeDirection(mergeDirection(chosen == null ? void 0 : chosen.direction, d)) });
+      await onSavePreset({ name: presetName.trim(), desk, direction: normalizeDirection(mergeDirection(chosen == null ? void 0 : chosen.direction, d2)) });
       setPresetName("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -1844,7 +2033,7 @@ function DirectionBox({
     "details",
     {
       className: `rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2`,
-      open,
+      open: open2,
       onToggle: (e) => setOpen(e.target.open),
       "data-testid": `direction-box-${desk}`,
       children: [
@@ -1879,7 +2068,7 @@ function DirectionBox({
               {
                 className: ui.input,
                 disabled,
-                value: String(d[f.key] || ""),
+                value: String(d2[f.key] || ""),
                 placeholder: (chosen == null ? void 0 : chosen.direction[f.key]) ? String(chosen.direction[f.key]) : f.placeholder,
                 onChange: (e) => set({ [f.key]: e.target.value })
               }
@@ -1887,7 +2076,7 @@ function DirectionBox({
           ] }, f.key)) }),
           ctaLinks.length ? /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("label", { className: ui.label, children: [
             /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { children: "CTA link (from the kit)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("select", { className: ui.input, disabled, value: d.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("select", { className: ui.input, disabled, value: d2.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
               /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { value: "", children: "Kit default" }),
               ctaLinks.map((l) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { value: l.url, children: l.label }, l.url))
             ] })
@@ -1899,7 +2088,7 @@ function DirectionBox({
               {
                 className: `${ui.input} min-h-16`,
                 disabled,
-                value: lines(d[key]),
+                value: lines(d2[key]),
                 onChange: (e) => set({ [key]: toList(e.target.value) })
               }
             )
@@ -1911,7 +2100,7 @@ function DirectionBox({
               {
                 className: ui.input,
                 disabled,
-                value: d.sourceMode || "",
+                value: d2.sourceMode || "",
                 onChange: (e) => set({ sourceMode: e.target.value || void 0 }),
                 children: [
                   /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { value: "", children: "Desk default" }),
@@ -2263,7 +2452,7 @@ function KitEditor({
   var _a, _b, _c, _d, _e;
   const [inputs, setInputs] = (0, import_react24.useState)(() => withThreeCompetitors((kit == null ? void 0 : kit.inputs) || knownInputs || emptyInputs()));
   const [followups, setFollowups] = (0, import_react24.useState)((kit == null ? void 0 : kit.followups) || []);
-  const [step, setStep] = (0, import_react24.useState)((kit == null ? void 0 : kit.outputJson) ? "kit" : ((_a = kit == null ? void 0 : kit.followups) == null ? void 0 : _a.length) ? "questions" : "intake");
+  const [step2, setStep] = (0, import_react24.useState)((kit == null ? void 0 : kit.outputJson) ? "kit" : ((_a = kit == null ? void 0 : kit.followups) == null ? void 0 : _a.length) ? "questions" : "intake");
   const [tab, setTab] = (0, import_react24.useState)("Positioning");
   const [email, setEmail] = (0, import_react24.useState)("");
   const [previous, setPrevious] = (0, import_react24.useState)(null);
@@ -2331,7 +2520,7 @@ function KitEditor({
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (!/Preflight/.test(msg)) throw err;
-      const reason = window.prompt(`${msg}
+      const reason = await promptInPage(`${msg}
 
 Owners only: write why this kit can pass review (10+ characters), or Cancel to fix it.`);
       if (!(reason == null ? void 0 : reason.trim())) throw err;
@@ -2398,14 +2587,14 @@ ${out.summary}` : "Colors refreshed from the website."
         "button",
         {
           type: "button",
-          className: step === s ? ui.pillOn : ui.pillOff,
+          className: step2 === s ? ui.pillOn : ui.pillOff,
           disabled: busy || s === "questions" && !followups.length || s === "kit" && !strategy || s === "fields" && !kit,
           onClick: () => setStep(s),
           children: s === "intake" ? "Intake" : s === "questions" ? "Questions" : s === "kit" ? "Kit" : "Fields"
         },
         s
       )) }),
-      step === "intake" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
+      step2 === "intake" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
         publicMode ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("label", { className: ui.label, children: [
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { children: "Email (needed for the full kit)" }),
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("input", { className: ui.input, type: "email", value: email, placeholder: "you@company.com", onChange: (e) => setEmail(e.target.value) })
@@ -2491,7 +2680,7 @@ ${out.summary}` : "Colors refreshed from the website."
           !publicMode && api.create && !kit ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("button", { type: "button", className: ui.secondary, disabled: busy || !inputs.brandName.trim(), onClick: () => void saveDraft(), children: "Save draft (no AI)" }) : null
         ] })
       ] }) : null,
-      step === "questions" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
+      step2 === "questions" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Answer these three questions.\nThen generate the full kit." }),
         followups.map((f, i) => /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("label", { className: ui.label, children: [
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { children: f.question }),
@@ -2510,7 +2699,7 @@ ${out.summary}` : "Colors refreshed from the website."
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("button", { type: "button", className: ui.primary, disabled: busy || !emailOk, onClick: () => void generate(), children: busy ? "Generating\u2026" : "Generate kit" })
         ] })
       ] }) : null,
-      step === "kit" && kit ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
+      step2 === "kit" && kit ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-3", children: [
         !publicMode ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("p", { className: `text-sm ${ui.muted}`, children: [
           "Status: ",
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("strong", { className: ui.ink, children: kit.status })
@@ -2558,7 +2747,7 @@ ${out.summary}` : "Colors refreshed from the website."
         logoConcepts.length || ((_e = kit.inputs.logoConcepts) == null ? void 0 : _e.length) ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { className: "flex flex-wrap gap-3", children: (logoConcepts.length ? logoConcepts : kit.inputs.logoConcepts || []).map((c) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("a", { href: c.url, target: "_blank", rel: "noreferrer", className: "block", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("img", { src: c.url, alt: "Logo concept", className: "h-24 w-24 rounded border object-contain bg-white" }) }, c.url)) }) : null,
         !lockedColors ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: `text-xs ${ui.muted}`, children: "Lock colors (website pull or no-site palette) before logo or Canva." }) : null
       ] }) : null,
-      step === "fields" && kit && api.saveFields ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+      step2 === "fields" && kit && api.saveFields ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
         KitFields,
         {
           kit,
@@ -2609,13 +2798,13 @@ function BrandKitStaff({
   (0, import_react24.useEffect)(() => {
     void load();
   }, [load]);
-  const open = (id) => {
+  const open2 = (id) => {
     setOpenId(id);
     onKitChange == null ? void 0 : onKitChange(id);
   };
   const saved = (kit) => {
     setKits((prev) => [kit, ...(prev || []).filter((k) => k.id !== kit.id)]);
-    if (openId !== kit.id) open(kit.id);
+    if (openId !== kit.id) open2(kit.id);
   };
   const active = kits ? activeKitId(kits) : void 0;
   const openKit = openId && openId !== "new" ? (kits || []).find((k) => k.id === openId) || null : null;
@@ -2624,7 +2813,7 @@ function BrandKitStaff({
   return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "space-y-4", children: [
     /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
       /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: `text-sm ${ui.muted}`, children: intro }),
-      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("button", { type: "button", className: ui.primary, onClick: () => open("new"), children: "New kit" })
+      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("button", { type: "button", className: ui.primary, onClick: () => open2("new"), children: "New kit" })
     ] }),
     error ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: ui.error, children: error }) : null,
     kits === null && !error ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Loading kits\u2026" }) : null,
@@ -2637,7 +2826,7 @@ function BrandKitStaff({
       "button",
       {
         type: "button",
-        onClick: () => open(k.id),
+        onClick: () => open2(k.id),
         className: `${ui.card} w-full text-left ${openId === k.id ? "ring-2 ring-[var(--social-accent,#0f172a)]" : ""}`,
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [

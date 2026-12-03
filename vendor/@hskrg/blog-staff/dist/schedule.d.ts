@@ -61,6 +61,13 @@ type BlogCadencePost = {
     date: string;
     active?: boolean;
     scheduledAt?: string | null;
+    /**
+     * PLAT-656: a draft the release gate held (or that is otherwise off the schedule). It never
+     * fills a slot, even if a stale scheduledAt is still on the row.
+     */
+    held?: boolean;
+    /** Archived or removed rows never fill a slot. */
+    archived?: boolean;
 };
 type BlogCadenceSlot = {
     /** Eastern wall-clock "YYYY-MM-DDT09:30" (what the picker and forms carry). */
@@ -92,13 +99,23 @@ declare function dayKeyFromLocal(localValue: string): string;
 declare function blogWeekKey(from: Date | string): string;
 /** "Tue, Dec 1 · 9:30 AM ET": every blog list, picker and status line uses this. */
 declare function formatBlogSlotWhen(value: string | Date | null | undefined): string;
+/** The slot for a stored schedule (snapped to 9:30 ET of its Eastern day), or null for bad input. */
+declare function blogCadenceSlotAt(value: string | Date | null | undefined): BlogCadenceSlot | null;
 /** Next Tuesday 9:30 ET (skips “now” if already past that slot). */
 declare function nextBlogCadenceSlot(now?: Date): string;
 /** Snap onto the next Tuesday 9:30 ET (or keep that Tuesday if it is still future). */
 declare function snapToBlogCadenceSlot(localValue: string, now?: Date): string;
 /** Next N Tuesday 9:30 ET slots (default 12 ≈ 12 weeks). */
 declare function listBlogCadenceSlots(count?: number, now?: Date): BlogCadenceSlot[];
-/** Weeks already claimed by a live post or a scheduled draft. */
+/**
+ * Today's Tuesday 9:30 ET slot when today (Eastern) is a Tuesday, even if 9:30 has passed; else
+ * null. PLAT-656: a post held at release and repaired the same day goes back onto this slot.
+ */
+declare function blogTodaySlot(now?: Date): BlogCadenceSlot | null;
+/**
+ * Weeks already claimed by a live post or a scheduled draft. PLAT-656: an unscheduled draft, a
+ * held draft and an archived row never claim a week (only `active` or a set `scheduledAt` does).
+ */
 declare function occupiedBlogWeekKeys(posts: BlogCadencePost[], opts?: {
     excludeId?: string;
 }): Set<string>;
@@ -107,6 +124,11 @@ declare function openBlogCadenceSlots(posts: BlogCadencePost[], opts?: {
     count?: number;
     now?: Date;
     keepLocal?: string;
+    /**
+     * PLAT-656: also offer today's Tuesday slot (first) when its week is open, even once 9:30 has
+     * passed (Approve then publishes right away). Fill and the window count never pass this.
+     */
+    includeToday?: boolean;
 }): BlogCadenceSlot[];
 /** First open Tuesday slot in the Fill window, or null when every week is taken. Cron uses this. */
 declare function nextOpenBlogSlot(posts: BlogCadencePost[], opts?: {
@@ -130,4 +152,4 @@ declare function pickBlogCadenceSlot(posts: BlogCadencePost[], opts?: {
 }): string;
 declare function isBlogScheduled(post: BlogCadencePost, now?: Date): boolean;
 
-export { BLOG_FILL_WINDOW_WEEKS, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, BLOG_POSTING_TIME_ZONE, BLOG_POSTING_WEEKDAY, type BlogCadencePost, type BlogCadenceSlot, type BlogPreflightGate, applyBlogScheduleIntent, blogFillOccupancy, blogSlotInstant, blogSlotIso, blogWeekKey, blogZonedInstant, dayKeyFromLocal, formatBlogSlotWhen, isBlogScheduled, listBlogCadenceSlots, nextBlogCadenceSlot, nextOpenBlogSlot, normalizeBlogSlotIso, occupiedBlogWeekKeys, openBlogCadenceSlots, pickBlogCadenceSlot, snapToBlogCadenceSlot, toLocalInput, uniqueBlogSlug };
+export { BLOG_FILL_WINDOW_WEEKS, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE, BLOG_POSTING_TIME_ZONE, BLOG_POSTING_WEEKDAY, type BlogCadencePost, type BlogCadenceSlot, type BlogPreflightGate, applyBlogScheduleIntent, blogCadenceSlotAt, blogFillOccupancy, blogSlotInstant, blogSlotIso, blogTodaySlot, blogWeekKey, blogZonedInstant, dayKeyFromLocal, formatBlogSlotWhen, isBlogScheduled, listBlogCadenceSlots, nextBlogCadenceSlot, nextOpenBlogSlot, normalizeBlogSlotIso, occupiedBlogWeekKeys, openBlogCadenceSlots, pickBlogCadenceSlot, snapToBlogCadenceSlot, toLocalInput, uniqueBlogSlug };

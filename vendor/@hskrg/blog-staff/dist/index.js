@@ -891,6 +891,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -972,18 +978,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1034,6 +1054,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -1069,17 +1090,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1202,11 +1240,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1214,15 +1252,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1299,14 +1337,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -3785,10 +3823,10 @@ function one(state, node2) {
         data: { quirksMode }
       };
       if (state.file && state.location) {
-        const document3 = String(state.file);
-        const loc = location(document3);
+        const document4 = String(state.file);
+        const loc = location(document4);
         const start = loc.toPoint(0);
-        const end = loc.toPoint(document3.length);
+        const end = loc.toPoint(document4.length);
         ok(start, "expected `start`");
         ok(end, "expected `end`");
         result.position = { start, end };
@@ -8045,7 +8083,7 @@ var OpenElementStack = class {
   get currentTmplContentOrNode() {
     return this._isInTemplate() ? this.treeAdapter.getTemplateContent(this.current) : this.current;
   }
-  constructor(document3, treeAdapter, handler) {
+  constructor(document4, treeAdapter, handler) {
     this.treeAdapter = treeAdapter;
     this.handler = handler;
     this.items = [];
@@ -8053,7 +8091,7 @@ var OpenElementStack = class {
     this.stackTop = -1;
     this.tmplCount = 0;
     this.currentTagId = TAG_ID.UNKNOWN;
-    this.current = document3;
+    this.current = document4;
   }
   //Index of element
   _indexOf(element6) {
@@ -8487,8 +8525,8 @@ var defaultTreeAdapter = {
   getTemplateContent(templateElement) {
     return templateElement.content;
   },
-  setDocumentType(document3, name2, publicId, systemId) {
-    const doctypeNode = document3.childNodes.find((node2) => node2.nodeName === "#documentType");
+  setDocumentType(document4, name2, publicId, systemId) {
+    const doctypeNode = document4.childNodes.find((node2) => node2.nodeName === "#documentType");
     if (doctypeNode) {
       doctypeNode.name = name2;
       doctypeNode.publicId = publicId;
@@ -8501,14 +8539,14 @@ var defaultTreeAdapter = {
         systemId,
         parentNode: null
       };
-      defaultTreeAdapter.appendChild(document3, node2);
+      defaultTreeAdapter.appendChild(document4, node2);
     }
   },
-  setDocumentMode(document3, mode) {
-    document3.mode = mode;
+  setDocumentMode(document4, mode) {
+    document4.mode = mode;
   },
-  getDocumentMode(document3) {
-    return document3.mode;
+  getDocumentMode(document4) {
+    return document4.mode;
   },
   detachNode(node2) {
     if (node2.parentNode) {
@@ -8988,7 +9026,7 @@ var defaultParserOptions = {
   onParseError: null
 };
 var Parser = class {
-  constructor(options, document3, fragmentContext = null, scriptHandler = null) {
+  constructor(options, document4, fragmentContext = null, scriptHandler = null) {
     this.fragmentContext = fragmentContext;
     this.scriptHandler = scriptHandler;
     this.currentToken = null;
@@ -9010,7 +9048,7 @@ var Parser = class {
     if (this.onParseError) {
       this.options.sourceCodeLocationInfo = true;
     }
-    this.document = document3 !== null && document3 !== void 0 ? document3 : this.treeAdapter.createDocument();
+    this.document = document4 !== null && document4 !== void 0 ? document4 : this.treeAdapter.createDocument();
     this.tokenizer = new Tokenizer(this.options, this);
     this.activeFormattingElements = new FormattingElementList(this.treeAdapter);
     this.fragmentContextID = fragmentContext ? getTagID(this.treeAdapter.getTagName(fragmentContext)) : TAG_ID.UNKNOWN;
@@ -12229,13 +12267,13 @@ var knownMdxNames = /* @__PURE__ */ new Set([
 ]);
 var parseOptions = { sourceCodeLocationInfo: true, scriptingEnabled: false };
 function raw(tree, options) {
-  const document3 = documentMode(tree);
+  const document4 = documentMode(tree);
   const one5 = zwitch("type", {
     handlers: { root: root2, element: element3, text: text2, comment: comment2, doctype: doctype2, raw: handleRaw },
     unknown
   });
   const state = {
-    parser: document3 ? new Parser(parseOptions) : Parser.getFragmentParser(void 0, parseOptions),
+    parser: document4 ? new Parser(parseOptions) : Parser.getFragmentParser(void 0, parseOptions),
     handle(node2) {
       one5(node2, state);
     },
@@ -12244,7 +12282,7 @@ function raw(tree, options) {
   };
   one5(tree, state);
   resetTokenizer(state, pointStart());
-  const p5 = document3 ? state.parser.document : state.parser.getFragment();
+  const p5 = document4 ? state.parser.document : state.parser.getFragment();
   const result = fromParse5(p5, {
     // To do: support `space`?
     file: state.options.file
@@ -18369,22 +18407,22 @@ function resolveAllAttention(events, context) {
   let nextEvents;
   while (++index2 < events.length) {
     if (events[index2][0] === "enter" && events[index2][1].type === "attentionSequence" && events[index2][1]._close) {
-      let open = index2;
-      while (open--) {
-        if (events[open][0] === "exit" && events[open][1].type === "attentionSequence" && events[open][1]._open && // If the markers are the same:
-        context.sliceSerialize(events[open][1]).charCodeAt(0) === context.sliceSerialize(events[index2][1]).charCodeAt(0)) {
-          if ((events[open][1]._close || events[index2][1]._open) && (events[index2][1].end.offset - events[index2][1].start.offset) % 3 && !((events[open][1].end.offset - events[open][1].start.offset + events[index2][1].end.offset - events[index2][1].start.offset) % 3)) {
+      let open2 = index2;
+      while (open2--) {
+        if (events[open2][0] === "exit" && events[open2][1].type === "attentionSequence" && events[open2][1]._open && // If the markers are the same:
+        context.sliceSerialize(events[open2][1]).charCodeAt(0) === context.sliceSerialize(events[index2][1]).charCodeAt(0)) {
+          if ((events[open2][1]._close || events[index2][1]._open) && (events[index2][1].end.offset - events[index2][1].start.offset) % 3 && !((events[open2][1].end.offset - events[open2][1].start.offset + events[index2][1].end.offset - events[index2][1].start.offset) % 3)) {
             continue;
           }
-          const use = events[open][1].end.offset - events[open][1].start.offset > 1 && events[index2][1].end.offset - events[index2][1].start.offset > 1 ? 2 : 1;
-          const start = __spreadValues({}, events[open][1].end);
+          const use = events[open2][1].end.offset - events[open2][1].start.offset > 1 && events[index2][1].end.offset - events[index2][1].start.offset > 1 ? 2 : 1;
+          const start = __spreadValues({}, events[open2][1].end);
           const end = __spreadValues({}, events[index2][1].start);
           movePoint(start, -use);
           movePoint(end, use);
           const openingSequence = {
             type: use > 1 ? "strongSequence" : "emphasisSequence",
             start,
-            end: __spreadValues({}, events[open][1].end)
+            end: __spreadValues({}, events[open2][1].end)
           };
           const closingSequence = {
             type: use > 1 ? "strongSequence" : "emphasisSequence",
@@ -18393,7 +18431,7 @@ function resolveAllAttention(events, context) {
           };
           const text10 = {
             type: use > 1 ? "strongText" : "emphasisText",
-            start: __spreadValues({}, events[open][1].end),
+            start: __spreadValues({}, events[open2][1].end),
             end: __spreadValues({}, events[index2][1].start)
           };
           const group = {
@@ -18401,22 +18439,22 @@ function resolveAllAttention(events, context) {
             start: __spreadValues({}, openingSequence.start),
             end: __spreadValues({}, closingSequence.end)
           };
-          events[open][1].end = __spreadValues({}, openingSequence.start);
+          events[open2][1].end = __spreadValues({}, openingSequence.start);
           events[index2][1].start = __spreadValues({}, closingSequence.end);
           nextEvents = [];
-          if (events[open][1].end.offset - events[open][1].start.offset) {
-            nextEvents = push(nextEvents, [["enter", events[open][1], context], ["exit", events[open][1], context]]);
+          if (events[open2][1].end.offset - events[open2][1].start.offset) {
+            nextEvents = push(nextEvents, [["enter", events[open2][1], context], ["exit", events[open2][1], context]]);
           }
           nextEvents = push(nextEvents, [["enter", group, context], ["enter", openingSequence, context], ["exit", openingSequence, context], ["enter", text10, context]]);
-          nextEvents = push(nextEvents, resolveAll(context.parser.constructs.insideSpan.null, events.slice(open + 1, index2), context));
+          nextEvents = push(nextEvents, resolveAll(context.parser.constructs.insideSpan.null, events.slice(open2 + 1, index2), context));
           nextEvents = push(nextEvents, [["exit", text10, context], ["enter", closingSequence, context], ["exit", closingSequence, context], ["exit", group, context]]);
           let offset = 0;
           if (events[index2][1].end.offset - events[index2][1].start.offset) {
             offset = 2;
             nextEvents = push(nextEvents, [["enter", events[index2][1], context], ["exit", events[index2][1], context]]);
           }
-          splice(events, open - 1, index2 - open + 3, nextEvents);
-          index2 = open + nextEvents.length - offset - 2;
+          splice(events, open2 - 1, index2 - open2 + 3, nextEvents);
+          index2 = open2 + nextEvents.length - offset - 2;
           break;
         }
       }
@@ -18448,10 +18486,10 @@ function tokenizeAttention(effects, ok3) {
     }
     const token = effects.exit("attentionSequence");
     const after = classifyCharacter(code4);
-    const open = !after || after === 2 && before || attentionMarkers2.includes(code4) && code4 !== 42 && code4 !== 95;
+    const open2 = !after || after === 2 && before || attentionMarkers2.includes(code4) && code4 !== 42 && code4 !== 95;
     const close = !before || before === 2 && after || attentionMarkers2.includes(previous3) && previous3 !== 42 && previous3 !== 95;
-    token._open = Boolean(marker === 42 ? open : open && (before || !close));
-    token._close = Boolean(marker === 42 ? close : close && (after || !open));
+    token._open = Boolean(marker === 42 ? open2 : open2 && (before || !close));
+    token._close = Boolean(marker === 42 ? close : close && (after || !open2));
     return ok3(code4);
   }
 }
@@ -18475,9 +18513,9 @@ function tokenizeAutolink(effects, ok3, nok) {
     effects.consume(code4);
     effects.exit("autolinkMarker");
     effects.enter("autolinkProtocol");
-    return open;
+    return open2;
   }
-  function open(code4) {
+  function open2(code4) {
     if (asciiAlpha(code4)) {
       effects.consume(code4);
       return schemeOrEmailAtext;
@@ -18722,9 +18760,9 @@ function tokenizeCharacterReference(effects, ok3, nok) {
     effects.enter("characterReferenceMarker");
     effects.consume(code4);
     effects.exit("characterReferenceMarker");
-    return open;
+    return open2;
   }
-  function open(code4) {
+  function open2(code4) {
     if (code4 === 35) {
       effects.enter("characterReferenceMarkerNumeric");
       effects.consume(code4);
@@ -20014,9 +20052,9 @@ function tokenizeHtmlFlow(effects, ok3, nok) {
     effects.enter("htmlFlow");
     effects.enter("htmlFlowData");
     effects.consume(code4);
-    return open;
+    return open2;
   }
-  function open(code4) {
+  function open2(code4) {
     if (code4 === 33) {
       effects.consume(code4);
       return declarationOpen;
@@ -20348,9 +20386,9 @@ function tokenizeHtmlText(effects, ok3, nok) {
     effects.enter("htmlText");
     effects.enter("htmlTextData");
     effects.consume(code4);
-    return open;
+    return open2;
   }
-  function open(code4) {
+  function open2(code4) {
     if (code4 === 33) {
       effects.consume(code4);
       return declarationOpen;
@@ -20675,12 +20713,12 @@ function resolveAllLabelEnd(events) {
 function resolveToLabelEnd(events, context) {
   let index2 = events.length;
   let offset = 0;
-  let open;
+  let open2;
   let close;
   let media;
   while (index2--) {
     const token = events[index2][1];
-    if (open) {
+    if (open2) {
       if (token.type === "link" || token.type === "labelLink" && token._inactive) {
         break;
       }
@@ -20689,7 +20727,7 @@ function resolveToLabelEnd(events, context) {
       }
     } else if (close) {
       if (events[index2][0] === "enter" && (token.type === "labelImage" || token.type === "labelLink") && !token._balanced) {
-        open = index2;
+        open2 = index2;
         if (token.type !== "labelLink") {
           offset = 2;
           break;
@@ -20700,28 +20738,28 @@ function resolveToLabelEnd(events, context) {
     }
   }
   const group = {
-    type: events[open][1].type === "labelLink" ? "link" : "image",
-    start: __spreadValues({}, events[open][1].start),
+    type: events[open2][1].type === "labelLink" ? "link" : "image",
+    start: __spreadValues({}, events[open2][1].start),
     end: __spreadValues({}, events[events.length - 1][1].end)
   };
   const label = {
     type: "label",
-    start: __spreadValues({}, events[open][1].start),
+    start: __spreadValues({}, events[open2][1].start),
     end: __spreadValues({}, events[close][1].end)
   };
   const text10 = {
     type: "labelText",
-    start: __spreadValues({}, events[open + offset + 2][1].end),
+    start: __spreadValues({}, events[open2 + offset + 2][1].end),
     end: __spreadValues({}, events[close - 2][1].start)
   };
   media = [["enter", group, context], ["enter", label, context]];
-  media = push(media, events.slice(open + 1, open + offset + 3));
+  media = push(media, events.slice(open2 + 1, open2 + offset + 3));
   media = push(media, [["enter", text10, context]]);
-  media = push(media, resolveAll(context.parser.constructs.insideSpan.null, events.slice(open + offset + 4, close - 3), context));
+  media = push(media, resolveAll(context.parser.constructs.insideSpan.null, events.slice(open2 + offset + 4, close - 3), context));
   media = push(media, [["exit", text10, context], events[close - 2], events[close - 1], ["exit", label, context]]);
   media = push(media, events.slice(close + 1));
   media = push(media, [["exit", group, context]]);
-  splice(events, open, events.length, media);
+  splice(events, open2, events.length, media);
   return events;
 }
 function tokenizeLabelEnd(effects, ok3, nok) {
@@ -20868,9 +20906,9 @@ function tokenizeLabelStartImage(effects, ok3, nok) {
     effects.enter("labelImageMarker");
     effects.consume(code4);
     effects.exit("labelImageMarker");
-    return open;
+    return open2;
   }
-  function open(code4) {
+  function open2(code4) {
     if (code4 === 91) {
       effects.enter("labelMarker");
       effects.consume(code4);
@@ -21590,30 +21628,30 @@ function gfmStrikethrough(options) {
     let index2 = -1;
     while (++index2 < events.length) {
       if (events[index2][0] === "enter" && events[index2][1].type === "strikethroughSequenceTemporary" && events[index2][1]._close) {
-        let open = index2;
-        while (open--) {
-          if (events[open][0] === "exit" && events[open][1].type === "strikethroughSequenceTemporary" && events[open][1]._open && // If the sizes are the same:
-          events[index2][1].end.offset - events[index2][1].start.offset === events[open][1].end.offset - events[open][1].start.offset) {
+        let open2 = index2;
+        while (open2--) {
+          if (events[open2][0] === "exit" && events[open2][1].type === "strikethroughSequenceTemporary" && events[open2][1]._open && // If the sizes are the same:
+          events[index2][1].end.offset - events[index2][1].start.offset === events[open2][1].end.offset - events[open2][1].start.offset) {
             events[index2][1].type = "strikethroughSequence";
-            events[open][1].type = "strikethroughSequence";
+            events[open2][1].type = "strikethroughSequence";
             const strikethrough2 = {
               type: "strikethrough",
-              start: Object.assign({}, events[open][1].start),
+              start: Object.assign({}, events[open2][1].start),
               end: Object.assign({}, events[index2][1].end)
             };
             const text10 = {
               type: "strikethroughText",
-              start: Object.assign({}, events[open][1].end),
+              start: Object.assign({}, events[open2][1].end),
               end: Object.assign({}, events[index2][1].start)
             };
-            const nextEvents = [["enter", strikethrough2, context], ["enter", events[open][1], context], ["exit", events[open][1], context], ["enter", text10, context]];
+            const nextEvents = [["enter", strikethrough2, context], ["enter", events[open2][1], context], ["exit", events[open2][1], context], ["enter", text10, context]];
             const insideSpan2 = context.parser.constructs.insideSpan.null;
             if (insideSpan2) {
-              splice(nextEvents, nextEvents.length, 0, resolveAll(insideSpan2, events.slice(open + 1, index2), context));
+              splice(nextEvents, nextEvents.length, 0, resolveAll(insideSpan2, events.slice(open2 + 1, index2), context));
             }
             splice(nextEvents, nextEvents.length, 0, [["exit", text10, context], ["enter", events[index2][1], context], ["exit", events[index2][1], context], ["exit", strikethrough2, context]]);
-            splice(events, open - 1, index2 - open + 3, nextEvents);
-            index2 = open + nextEvents.length - 2;
+            splice(events, open2 - 1, index2 - open2 + 3, nextEvents);
+            index2 = open2 + nextEvents.length - 2;
             break;
           }
         }
@@ -22175,8 +22213,8 @@ function gfmTaskListItem() {
 }
 function tokenizeTasklistCheck(effects, ok3, nok) {
   const self2 = this;
-  return open;
-  function open(code4) {
+  return open2;
+  function open2(code4) {
     if (
       // Exit if there’s stuff before.
       self2.previous !== null || // Exit if not in the first content that is the first child of a list
@@ -22314,7 +22352,7 @@ function initializeContent(effects) {
 }
 
 // ../../node_modules/micromark/lib/initialize/document.js
-var document = {
+var document2 = {
   tokenize: initializeDocument
 };
 var containerConstruct = {
@@ -22685,14 +22723,14 @@ __export(constructs_exports, {
   attentionMarkers: () => attentionMarkers,
   contentInitial: () => contentInitial,
   disable: () => disable,
-  document: () => document2,
+  document: () => document3,
   flow: () => flow2,
   flowInitial: () => flowInitial,
   insideSpan: () => insideSpan,
   string: () => string2,
   text: () => text8
 });
-var document2 = {
+var document3 = {
   [42]: list2,
   [43]: list2,
   [45]: list2,
@@ -23091,7 +23129,7 @@ function parse3(options) {
     constructs: constructs2,
     content: create2(content2),
     defined: [],
-    document: create2(document),
+    document: create2(document2),
     flow: create2(flow),
     lazy: {},
     string: create2(string),
@@ -23513,8 +23551,8 @@ function compiler(options) {
     events[start][1]._spread = listSpread;
   }
   function opener(create2, and) {
-    return open;
-    function open(token) {
+    return open2;
+    function open2(token) {
       enter.call(this, create2(token), token);
       if (and) and.call(this, token);
     }
@@ -23546,19 +23584,19 @@ function compiler(options) {
   }
   function exit3(token, onExitError) {
     const node2 = this.stack.pop();
-    const open = this.tokenStack.pop();
-    if (!open) {
+    const open2 = this.tokenStack.pop();
+    if (!open2) {
       throw new Error("Cannot close `" + token.type + "` (" + stringifyPosition({
         start: token.start,
         end: token.end
       }) + "): it\u2019s not open");
     }
-    if (open[0].type !== token.type) {
+    if (open2[0].type !== token.type) {
       if (onExitError) {
-        onExitError.call(this, token, open[0]);
+        onExitError.call(this, token, open2[0]);
       } else {
-        const handler = open[1] || defaultOnError;
-        handler.call(this, token, open[0]);
+        const handler = open2[1] || defaultOnError;
+        handler.call(this, token, open2[0]);
       }
     }
     node2.position.end = point4(token.end);
@@ -26529,6 +26567,10 @@ function slotFor(instant) {
     label: formatBlogSlotWhen(instant)
   };
 }
+function blogCadenceSlotAt(value) {
+  const iso = normalizeBlogSlotIso(value);
+  return iso ? slotFor(new Date(iso)) : null;
+}
 function* tuesdaySlotsAfter(now, maxDays) {
   const start = wallOf(now);
   for (let add = 0; add < maxDays; add++) {
@@ -26555,16 +26597,23 @@ function snapToBlogCadenceSlot(localValue, now = /* @__PURE__ */ new Date()) {
 }
 function listBlogCadenceSlots(count = 12, now = /* @__PURE__ */ new Date()) {
   const out = [];
-  for (const at of tuesdaySlotsAfter(now, 120)) {
+  for (const at of tuesdaySlotsAfter(now, Math.max(120, count * 7 + 7))) {
     if (out.length >= count) break;
     out.push(slotFor(at));
   }
   return out;
 }
+function blogTodaySlot(now = /* @__PURE__ */ new Date()) {
+  const w = wallOf(now);
+  if (weekdayOfDay(w.year, w.month, w.day) !== BLOG_POSTING_WEEKDAY) return null;
+  return slotFor(blogZonedInstant(w.year, w.month, w.day, BLOG_POSTING_HOUR, BLOG_POSTING_MINUTE));
+}
 function occupiedBlogWeekKeys(posts, opts) {
   const keys2 = /* @__PURE__ */ new Set();
   for (const p2 of posts) {
     if ((opts == null ? void 0 : opts.excludeId) && p2.id === opts.excludeId) continue;
+    if (p2.archived) continue;
+    if (!p2.active && p2.held) continue;
     if (p2.scheduledAt) {
       keys2.add(blogWeekKey(p2.scheduledAt));
       continue;
@@ -26577,9 +26626,12 @@ function openBlogCadenceSlots(posts, opts) {
   var _a3;
   const taken = occupiedBlogWeekKeys(posts, opts);
   const keep = (opts == null ? void 0 : opts.keepLocal) ? blogWeekKey(snapToBlogCadenceSlot(opts.keepLocal, opts == null ? void 0 : opts.now)) : null;
-  return listBlogCadenceSlots((_a3 = opts == null ? void 0 : opts.count) != null ? _a3 : 12, opts == null ? void 0 : opts.now).filter(
+  const open2 = listBlogCadenceSlots((_a3 = opts == null ? void 0 : opts.count) != null ? _a3 : 12, opts == null ? void 0 : opts.now).filter(
     (s2) => !taken.has(s2.weekKey) || s2.weekKey === keep
   );
+  const today2 = (opts == null ? void 0 : opts.includeToday) ? blogTodaySlot(opts == null ? void 0 : opts.now) : null;
+  if (today2 && !taken.has(today2.weekKey) && !open2.some((s2) => s2.weekKey === today2.weekKey)) return [today2, ...open2];
+  return open2;
 }
 function nextOpenBlogSlot(posts, opts) {
   var _a3, _b2;
@@ -26600,16 +26652,16 @@ function blogFillOccupancy(posts, opts) {
 }
 function pickBlogCadenceSlot(posts, opts) {
   var _a3;
-  const open = openBlogCadenceSlots(posts, {
+  const open2 = openBlogCadenceSlots(posts, {
     excludeId: opts == null ? void 0 : opts.excludeId,
     keepLocal: (opts == null ? void 0 : opts.keepLocal) || void 0,
     now: opts == null ? void 0 : opts.now
   });
   if (opts == null ? void 0 : opts.keepLocal) {
     const snapped = snapToBlogCadenceSlot(opts.keepLocal, opts == null ? void 0 : opts.now);
-    if (open.some((s2) => s2.value === snapped)) return snapped;
+    if (open2.some((s2) => s2.value === snapped)) return snapped;
   }
-  return ((_a3 = open[0]) == null ? void 0 : _a3.value) || nextBlogCadenceSlot(opts == null ? void 0 : opts.now);
+  return ((_a3 = open2[0]) == null ? void 0 : _a3.value) || nextBlogCadenceSlot(opts == null ? void 0 : opts.now);
 }
 function isBlogScheduled(post, now = /* @__PURE__ */ new Date()) {
   if (post.active) return false;
@@ -26753,8 +26805,9 @@ function BlogCadenceSlotPicker({
   excludeId
 }) {
   var _a3;
-  const open = useMemo(
-    () => openBlogCadenceSlots(posts, { excludeId, keepLocal: value || void 0 }),
+  const open2 = useMemo(
+    // PLAT-656: today's Tuesday stays on offer when its week is open (a held post's own slot).
+    () => openBlogCadenceSlots(posts, { excludeId, keepLocal: value || void 0, includeToday: true }),
     [posts, excludeId, value]
   );
   const bookedLabels = useMemo(() => {
@@ -26763,10 +26816,10 @@ function BlogCadenceSlotPicker({
     return keys2.map((key2) => key2.replace("-W", " week "));
   }, [posts, excludeId]);
   useEffect2(() => {
-    if (!open.length) return;
-    if (value && open.some((s2) => s2.value === value)) return;
+    if (!open2.length) return;
+    if (value && open2.some((s2) => s2.value === value)) return;
     onChange(pickBlogCadenceSlot(posts, { excludeId, keepLocal: value || null }));
-  }, [open, value, onChange, posts, excludeId]);
+  }, [open2, value, onChange, posts, excludeId]);
   return /* @__PURE__ */ jsxs3("div", { className: "space-y-1.5", children: [
     /* @__PURE__ */ jsxs3("label", { className: "block text-xs font-semibold text-[var(--social-ink,#1a1a1a)]", children: [
       /* @__PURE__ */ jsx3("span", { children: "Publish week (one post per week)" }),
@@ -26774,13 +26827,13 @@ function BlogCadenceSlotPicker({
         "select",
         {
           className: "mt-1 w-full rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-3 py-2 text-sm text-[var(--social-ink,#1a1a1a)]",
-          value: open.some((s2) => s2.value === value) ? value : ((_a3 = open[0]) == null ? void 0 : _a3.value) || "",
+          value: open2.some((s2) => s2.value === value) ? value : ((_a3 = open2[0]) == null ? void 0 : _a3.value) || "",
           onChange: (e) => onChange(e.target.value),
           "aria-label": "Open blog publish week",
-          disabled: !open.length,
+          disabled: !open2.length,
           children: [
-            !open.length ? /* @__PURE__ */ jsx3("option", { value: "", children: "No open Tuesday slots" }) : null,
-            open.map((s2) => /* @__PURE__ */ jsx3("option", { value: s2.value, children: s2.label }, s2.value))
+            !open2.length ? /* @__PURE__ */ jsx3("option", { value: "", children: "No open Tuesday slots" }) : null,
+            open2.map((s2) => /* @__PURE__ */ jsx3("option", { value: s2.value, children: blogSlotInstant(s2.iso).getTime() <= Date.now() ? `${s2.label} (today, publishes now)` : s2.label }, s2.value))
           ]
         }
       )
@@ -26869,6 +26922,110 @@ function BlogThemesPanel({ clusters, posts }) {
   ] });
 }
 
+// src/types.ts
+function blogGalleryListParts(list4) {
+  if (Array.isArray(list4)) return { items: list4 };
+  const items = Array.isArray(list4 == null ? void 0 : list4.items) ? list4.items : [];
+  const notice = typeof (list4 == null ? void 0 : list4.notice) === "string" && list4.notice.trim() ? list4.notice.trim() : void 0;
+  return notice ? { items, notice } : { items };
+}
+
+// src/in-page-dialog.ts
+function open(kind, message, opts) {
+  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    var _a3, _b2, _c2, _d2;
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-inpage-dialog", kind);
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
+    const panel = document.createElement("div");
+    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    if (opts.title) {
+      const h2 = document.createElement("p");
+      h2.textContent = opts.title;
+      h2.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      panel.appendChild(h2);
+    }
+    const p2 = document.createElement("p");
+    p2.setAttribute("data-inpage-message", "");
+    p2.textContent = message;
+    p2.style.cssText = "margin:0 0 14px;white-space:pre-line";
+    panel.appendChild(p2);
+    let input = null;
+    if (kind === "prompt") {
+      input = document.createElement(opts.multiline ? "textarea" : "input");
+      input.value = (_a3 = opts.defaultValue) != null ? _a3 : "";
+      if (opts.placeholder) input.placeholder = opts.placeholder;
+      input.setAttribute("data-inpage-input", "");
+      input.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
+      panel.appendChild(input);
+    }
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
+      return b;
+    };
+    const cancel = kind === "alert" ? null : btn((_b2 = opts.cancelLabel) != null ? _b2 : "Cancel", false);
+    const ok3 = btn((_c2 = opts.confirmLabel) != null ? _c2 : kind === "alert" ? "OK" : "Confirm", true);
+    if (cancel) {
+      cancel.setAttribute("data-inpage-cancel", "");
+      row.appendChild(cancel);
+    }
+    ok3.setAttribute("data-inpage-confirm", "");
+    row.appendChild(ok3);
+    panel.appendChild(row);
+    overlay.appendChild(panel);
+    const min = (_d2 = opts.minLength) != null ? _d2 : 0;
+    const sync = () => {
+      if (input) ok3.disabled = input.value.trim().length < min;
+      ok3.style.opacity = ok3.disabled ? ".5" : "1";
+    };
+    sync();
+    let done = false;
+    const finish = (value) => {
+      var _a4;
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      (_a4 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a4.call(prevFocus);
+      resolve(value);
+    };
+    const accept = () => {
+      if (ok3.disabled) return;
+      finish(kind === "prompt" ? input.value : "ok");
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(kind === "alert" ? "ok" : null);
+      } else if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        accept();
+      }
+    };
+    input == null ? void 0 : input.addEventListener("input", sync);
+    ok3.addEventListener("click", accept);
+    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("mousedown", (e) => {
+      if (e.target === overlay && kind !== "alert") finish(null);
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    (input != null ? input : ok3).focus();
+  });
+}
+async function confirmInPage(message, opts = {}) {
+  return await open("confirm", message, opts) !== null;
+}
+
 // src/staff.tsx
 import { Fragment as Fragment2, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
 var RUN_LABEL = {
@@ -26909,6 +27066,13 @@ function formatLastSaved(post) {
     hour: "numeric",
     minute: "2-digit"
   }).format(d)}`;
+}
+var defaultBlogPostPath = (slug) => `/blog/${slug}`;
+function blogSlugHelp(slug, postPath = defaultBlogPostPath) {
+  return `Slug: the last part of the post's URL. This post opens at ${postPath(slug || "your-slug")}.`;
+}
+function blogPostRowMeta(post, postPath = defaultBlogPostPath) {
+  return `${post.category} \xB7 ${publishStamp(post)} \xB7 ${postPath(post.slug)}`;
 }
 function publishStamp(post) {
   var _a3;
@@ -27101,7 +27265,8 @@ function BlogWorkspace({
   onChooseGallery,
   preflight,
   onRunPreflight,
-  onOverridePreflight
+  onOverridePreflight,
+  postPath
 }) {
   const ready = checks2.every((check) => check.ok);
   const blocked = checks2.filter((check) => !check.ok).map((check) => check.detail).join(" ");
@@ -27189,7 +27354,7 @@ function BlogWorkspace({
                   className: `mt-1 ${field} font-mono text-xs`
                 }
               ),
-              /* @__PURE__ */ jsx6("p", { id: "blog-slug-help", className: helpClass, children: `Slug: URL path relative to /blog/. This post opens at /blog/${form.slug || "your-slug"}.` })
+              /* @__PURE__ */ jsx6("p", { id: "blog-slug-help", className: helpClass, children: blogSlugHelp(form.slug, postPath) })
             ] }),
             /* @__PURE__ */ jsxs6("div", { className: twoColumnRowClass, children: [
               /* @__PURE__ */ jsx6("div", { className: fieldCellClass, children: alreadyLive ? /* @__PURE__ */ jsxs6(Fragment2, { children: [
@@ -27474,8 +27639,9 @@ function draftTime(at) {
   return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(at));
 }
 function BlogGalleryModal({
-  open,
+  open: open2,
   items,
+  notice,
   loading,
   busy,
   currentUrl,
@@ -27484,14 +27650,14 @@ function BlogGalleryModal({
 }) {
   const [group, setGroup] = useState2("all");
   useEffect3(() => {
-    if (!open) return;
+    if (!open2) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
+  }, [open2, onClose]);
+  if (!open2) return null;
   const groups = Array.from(new Set(items.map((i) => i.group).filter(Boolean)));
   const visible = group === "all" ? items : items.filter((i) => i.group === group);
   return /* @__PURE__ */ jsx6(
@@ -27528,31 +27694,34 @@ function BlogGalleryModal({
                 ")"
               ] }, g))
             ] }),
-            /* @__PURE__ */ jsx6("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: loading ? /* @__PURE__ */ jsx6(PanelSkeleton, { label: "Loading gallery", rows: 3 }) : visible.length === 0 ? /* @__PURE__ */ jsx6("p", { className: `text-sm ${muted2}`, children: "No gallery images for this workspace yet. Pull Canva or site shots into the media library first." }) : /* @__PURE__ */ jsx6("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
-              const selected = Boolean(
-                currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]
-              );
-              return /* @__PURE__ */ jsx6("li", { children: /* @__PURE__ */ jsxs6(
-                "button",
-                {
-                  type: "button",
-                  disabled: busy,
-                  onClick: () => onPick(item),
-                  className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
-                  children: [
-                    /* @__PURE__ */ jsx6(
-                      "img",
-                      {
-                        src: item.url,
-                        alt: item.label,
-                        className: "aspect-[4/3] w-full bg-[#f3f4f6] object-cover object-top"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx6("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.label })
-                  ]
-                }
-              ) }, item.id);
-            }) }) })
+            /* @__PURE__ */ jsxs6("div", { className: "max-h-[65vh] overflow-y-auto p-4", children: [
+              !loading && notice ? /* @__PURE__ */ jsx6("p", { role: "status", "data-gallery-notice": "", className: "mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900", children: notice }) : null,
+              loading ? /* @__PURE__ */ jsx6(PanelSkeleton, { label: "Loading gallery", rows: 3 }) : visible.length === 0 ? /* @__PURE__ */ jsx6("p", { className: `text-sm ${muted2}`, children: "No gallery images for this workspace yet. Pull Canva or site shots into the media library first." }) : /* @__PURE__ */ jsx6("ul", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3", children: visible.map((item) => {
+                const selected = Boolean(
+                  currentUrl && currentUrl.split("?")[0] === item.url.split("?")[0]
+                );
+                return /* @__PURE__ */ jsx6("li", { children: /* @__PURE__ */ jsxs6(
+                  "button",
+                  {
+                    type: "button",
+                    disabled: busy,
+                    onClick: () => onPick(item),
+                    className: `w-full overflow-hidden rounded-lg border text-left ${selected ? "border-[#1a6bb5] ring-2 ring-[#1a6bb5]/40" : "border-[#e5e7eb]"}`,
+                    children: [
+                      /* @__PURE__ */ jsx6(
+                        "img",
+                        {
+                          src: item.url,
+                          alt: item.label,
+                          className: "aspect-[4/3] w-full bg-[#f3f4f6] object-cover object-top"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx6("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.label })
+                    ]
+                  }
+                ) }, item.id);
+              }) })
+            ] })
           ]
         }
       )
@@ -27575,7 +27744,8 @@ function BlogStaff({
   canOverridePreflight,
   canWriteDraft,
   fillCalendar,
-  pillars
+  pillars,
+  postPath = defaultBlogPostPath
 }) {
   var _a3, _b2, _c2;
   const [posts, setPosts] = useState2([]);
@@ -27599,6 +27769,7 @@ function BlogStaff({
   const [previewLook, setPreviewLook] = useState2("staff");
   const [galleryFor, setGalleryFor] = useState2(null);
   const [galleryItems, setGalleryItems] = useState2([]);
+  const [galleryNotice, setGalleryNotice] = useState2(void 0);
   const [galleryLoading, setGalleryLoading] = useState2(false);
   const workspaceRef = useRef2(null);
   useEffect3(() => {
@@ -27649,9 +27820,9 @@ function BlogStaff({
       recoveredAt ? `Recovered edits you had not saved, from ${draftTime(recoveredAt)}. They are in this browser only until you press Save changes.` : ""
     );
   }
-  function confirmDiscard() {
+  async function confirmDiscard() {
     if (!dirty) return true;
-    return window.confirm("You have edits that are not saved. Throw them away?");
+    return await confirmInPage("You have edits that are not saved. Throw them away?");
   }
   const load = useCallback(async () => {
     var _a4, _b3, _c3, _d2;
@@ -27716,8 +27887,8 @@ function BlogStaff({
       writeBlogUrlState({ post: null, preview: false });
     }
   }, [writing, editing, reviewing]);
-  function startNew() {
-    if (writing && !confirmDiscard()) return;
+  async function startNew() {
+    if (writing && !await confirmDiscard()) return;
     if (writing) clearStoredDraft();
     storeOpen(openKey, "new");
     setEditing(null);
@@ -27733,8 +27904,8 @@ function BlogStaff({
       openForm(base, false);
     }
   }
-  function startEdit(post) {
-    if (writing && (editing == null ? void 0 : editing.id) !== post.id && !confirmDiscard()) return;
+  async function startEdit(post) {
+    if (writing && (editing == null ? void 0 : editing.id) !== post.id && !await confirmDiscard()) return;
     if (writing && (editing == null ? void 0 : editing.id) !== post.id) clearStoredDraft();
     storeOpen(openKey, post.id);
     setEditing(post);
@@ -27891,13 +28062,13 @@ It is now under Scheduled.`);
     try {
       const result = fillCalendar ? await fillCalendar() : await (async () => {
         var _a5, _b3;
-        const open = blogFillOccupancy(posts, { count: BLOG_FILL_WINDOW_WEEKS }).slots;
+        const open2 = blogFillOccupancy(posts, { count: BLOG_FILL_WINDOW_WEEKS }).slots;
         let filled = 0;
-        let left = open.length;
+        let left = open2.length;
         const errors = [];
         const notes = [];
-        for (const [index2, slot] of open.entries()) {
-          setStatus(`Filling ${slot.label} (${index2 + 1} of ${open.length}). Each slot takes about a minute.`);
+        for (const [index2, slot] of open2.entries()) {
+          setStatus(`Filling ${slot.label} (${index2 + 1} of ${open2.length}). Each slot takes about a minute.`);
           try {
             const response = await fetcher(endpoint, {
               method: "PATCH",
@@ -27914,7 +28085,7 @@ It is now under Scheduled.`);
             errors.push(`${slot.label}: ${err instanceof Error ? err.message : "Fill failed"}`);
           }
         }
-        if (!open.length) notes.push(`No open Tuesday slots in the next ${BLOG_FILL_WINDOW_WEEKS} weeks.`);
+        if (!open2.length) notes.push(`No open Tuesday slots in the next ${BLOG_FILL_WINDOW_WEEKS} weeks.`);
         return {
           filled,
           open: left,
@@ -28056,9 +28227,11 @@ It is now under Scheduled.`);
     setGalleryFor(post);
     setGalleryLoading(true);
     setStatus("");
+    setGalleryNotice(void 0);
     try {
-      const items = await listGallery();
+      const { items, notice } = blogGalleryListParts(await listGallery());
       setGalleryItems(items);
+      setGalleryNotice(notice);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Could not load gallery");
       setGalleryFor(null);
@@ -28102,7 +28275,7 @@ It is now under Scheduled.`);
     }
   }
   async function removeDraft(post) {
-    if (!window.confirm("Remove this draft? It leaves Staff and stays off the site.")) return;
+    if (!await confirmInPage("Remove this draft? It leaves Staff and stays off the site.")) return;
     setBusy(true);
     setStatus("");
     try {
@@ -28122,8 +28295,9 @@ It is now under Scheduled.`);
     setStatus("Pick an open Tuesday slot, then Approve and schedule.");
   }
   async function confirmSchedule(post) {
+    var _a4;
     if (!scheduling || scheduling.id !== post.id || !scheduling.when) return;
-    const when = snapToBlogCadenceSlot(scheduling.when);
+    const when = scheduling.when === ((_a4 = blogTodaySlot()) == null ? void 0 : _a4.value) ? scheduling.when : snapToBlogCadenceSlot(scheduling.when);
     const scheduledAt = blogSlotIso(when);
     setBusy(true);
     setStatus("");
@@ -28224,8 +28398,8 @@ ${publishNote}` : ""
         posts,
         editingId: editing == null ? void 0 : editing.id,
         heading: editing ? "Edit post" : "New post",
-        onClose: () => {
-          if (!confirmDiscard()) return;
+        onClose: async () => {
+          if (!await confirmDiscard()) return;
           clearStoredDraft();
           storeOpen(openKey, null);
           setWriting(false);
@@ -28233,6 +28407,7 @@ ${publishNote}` : ""
         },
         onSave: (publish) => void save(publish),
         preflight: editing == null ? void 0 : editing.preflight,
+        postPath,
         onRunPreflight: canRunPreflight && editing ? () => void preflightAction(editing, { action: "runPreflight" }) : void 0,
         onOverridePreflight: canOverridePreflight && editing ? (reason) => void preflightAction(editing, { action: "preflightOverride", reason }) : void 0,
         onFixGaps: canFixGaps ? () => void fixGaps() : void 0,
@@ -28417,13 +28592,7 @@ Nothing goes live until you Approve.` }),
                     ),
                     /* @__PURE__ */ jsx6(BlogPreflightBadge, { summary: post.preflight })
                   ] }),
-                  /* @__PURE__ */ jsxs6("p", { className: muted2, children: [
-                    post.category,
-                    " \xB7 ",
-                    publishStamp(post),
-                    " \xB7 /blog/",
-                    post.slug
-                  ] }),
+                  /* @__PURE__ */ jsx6("p", { className: muted2, children: blogPostRowMeta(post, postPath) }),
                   /* @__PURE__ */ jsx6(BlogThemeLabel, { post })
                 ] }),
                 (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ jsxs6("div", { className: "max-w-sm space-y-2", children: [
@@ -28505,13 +28674,7 @@ Nothing goes live until you Approve.` }),
             /* @__PURE__ */ jsxs6("div", { className: "min-w-0 flex-1 space-y-2", children: [
               /* @__PURE__ */ jsxs6("div", { children: [
                 /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
-                /* @__PURE__ */ jsxs6("p", { className: muted2, children: [
-                  post.category,
-                  " \xB7 ",
-                  publishStamp(post),
-                  " \xB7 /blog/",
-                  post.slug
-                ] }),
+                /* @__PURE__ */ jsx6("p", { className: muted2, children: blogPostRowMeta(post, postPath) }),
                 /* @__PURE__ */ jsx6(BlogThemeLabel, { post })
               ] }),
               (scheduling == null ? void 0 : scheduling.id) === post.id ? /* @__PURE__ */ jsxs6("div", { className: "max-w-sm space-y-2", children: [
@@ -28570,13 +28733,7 @@ Nothing goes live until you Approve.` }),
           children: [
             /* @__PURE__ */ jsxs6("div", { children: [
               /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: post.title }),
-              /* @__PURE__ */ jsxs6("p", { className: muted2, children: [
-                post.category,
-                " \xB7 ",
-                publishStamp(post),
-                " \xB7 /blog/",
-                post.slug
-              ] }),
+              /* @__PURE__ */ jsx6("p", { className: muted2, children: blogPostRowMeta(post, postPath) }),
               /* @__PURE__ */ jsx6(BlogThemeLabel, { post }),
               /* @__PURE__ */ jsx6("p", { className: `mt-0.5 ${muted2}`, children: post.excerpt })
             ] }),
@@ -28605,6 +28762,7 @@ Nothing goes live until you Approve.` }),
       {
         open: Boolean(galleryFor),
         items: galleryItems,
+        notice: galleryNotice,
         loading: galleryLoading,
         busy,
         currentUrl: galleryFor == null ? void 0 : galleryFor.featuredImage,
@@ -28650,15 +28808,19 @@ export {
   BLOG_POSTING_TIME_ZONE,
   BLOG_POSTING_WEEKDAY,
   BlogCadenceSlotPicker,
+  BlogGalleryModal,
   BlogPreflightBadge,
   BlogPreflightPanel,
   BlogStaff,
   applyBlogScheduleIntent,
+  blogCadenceSlotAt,
   blogContentPublishProblems,
   blogDraftIsPublishReady,
   blogEditorChecks,
   blogFillOccupancy,
+  blogGalleryListParts,
   blogNotReadyMessage,
+  blogPostRowMeta,
   blogPreviewHasImage,
   blogPreviewHtml,
   blogPublishProblems,
@@ -28667,8 +28829,11 @@ export {
   blogRuleInputWithStored,
   blogSlotInstant,
   blogSlotIso,
+  blogSlugHelp,
+  blogTodaySlot,
   blogWeekKey,
   dayKeyFromLocal,
+  defaultBlogPostPath,
   ensureBlogInternalLinkFloor,
   formatBlogSlotWhen,
   isBlogScheduled,

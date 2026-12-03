@@ -591,6 +591,11 @@ var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.key_events": def("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_sessions": def("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_key_events": def("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
   "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
@@ -673,6 +678,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -918,18 +929,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1005,6 +1030,7 @@ If timing opens later for {{link_to_url|our page}} and {{offer_url|our offer}}, 
 
 Best,
 {{sender_name|Rob}}`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -1040,17 +1066,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1184,11 +1227,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1196,15 +1239,43 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var AF_DP_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. I am keeping a free 7-day Peaks trial open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+
+Reply yes and I will turn it on. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_DP_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still offering {{company|your channel}} a free 7-day AuraFlux Peaks trial while we finish testing. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_DP_BYE = `Hey {{first_name|there}},
+
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1281,14 +1352,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1309,6 +1380,21 @@ function brandSequenceSteps(brand, starterId) {
       delayDays: 0,
       variants: starter.variants.map((v) => ({ subject: v.subject, body: v.body }))
     });
+  }
+  if (brand === "auraflux" && (starter == null ? void 0 : starter.id) === AF_DESIGN_PARTNER_STARTER_ID) {
+    if (steps[1]) {
+      steps[1] = __spreadProps2(__spreadValues2({}, steps[1]), {
+        variants: [
+          { subject: "Still holding a free 7-day trial for {{company|your channel}}", body: AF_DP_FU_DEFAULT },
+          { subject: "Free 7-day trial still open", body: AF_DP_FU_ENGAGED }
+        ]
+      });
+    }
+    if (steps[2]) {
+      steps[2] = __spreadProps2(__spreadValues2({}, steps[2]), {
+        variants: [{ subject: "Closing the free trial for {{company|your channel}}", body: AF_DP_BYE }]
+      });
+    }
   }
   if ((starter == null ? void 0 : starter.intent) === "backlink") {
     if (steps[1]) {
@@ -1587,12 +1673,12 @@ function EmailHtmlPreview({
   className,
   defaultOpen = true
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open2, setOpen] = useState(defaultOpen);
   const srcDoc = useMemo(
     () => buildEmailPreviewDocument({ subject, fromLabel, toLabel, body, bodyHtml }),
     [subject, fromLabel, toLabel, body, bodyHtml]
   );
-  if (!open) {
+  if (!open2) {
     return /* @__PURE__ */ jsxs(
       "button",
       {
@@ -2754,7 +2840,7 @@ function SentTab({ api }) {
   const [rows, setRows] = useState3([]);
   const [mailboxes, setMailboxes] = useState3([]);
   const [failedToday, setFailedToday] = useState3(0);
-  const [open, setOpen] = useState3(null);
+  const [open2, setOpen] = useState3(null);
   const [error, setError] = useState3("");
   const [loading, setLoading] = useState3(true);
   const [loadedOnce, setLoadedOnce] = useState3(false);
@@ -2918,25 +3004,25 @@ function SentTab({ api }) {
           rows.length === 0 && !loading ? /* @__PURE__ */ jsx3("tr", { children: /* @__PURE__ */ jsx3("td", { colSpan: 5, className: "px-3 py-6 text-sm text-[#5A6070]", children: "No sent mail for that date." }) }) : null
         ] })
       ] }) }),
-      /* @__PURE__ */ jsx3("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: open ? /* @__PURE__ */ jsxs3("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsx3("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: open2 ? /* @__PURE__ */ jsxs3("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsxs3("p", { className: "text-xs text-[#5A6070]", children: [
-          whenEt(open.sentAt),
+          whenEt(open2.sentAt),
           " ET"
         ] }),
-        /* @__PURE__ */ jsx3("h2", { className: `text-base font-semibold ${sentSubject(open.subject, open.status).muted ? "text-[#8A909C]" : "text-[#1A1A1A]"}`, children: sentSubject(open.subject, open.status).text }),
+        /* @__PURE__ */ jsx3("h2", { className: `text-base font-semibold ${sentSubject(open2.subject, open2.status).muted ? "text-[#8A909C]" : "text-[#1A1A1A]"}`, children: sentSubject(open2.subject, open2.status).text }),
         /* @__PURE__ */ jsxs3("p", { className: "text-sm", children: [
-          open.toEmail,
-          open.company ? ` \xB7 ${open.company}` : ""
+          open2.toEmail,
+          open2.company ? ` \xB7 ${open2.company}` : ""
         ] }),
         /* @__PURE__ */ jsxs3("p", { className: "text-xs text-[#5A6070]", children: [
-          sourceLabel(open.source, open.stepIndex),
+          sourceLabel(open2.source, open2.stepIndex),
           " \xB7 ",
-          statusLabel(open.status, open.reason)
+          statusLabel(open2.status, open2.reason)
         ] }),
-        /* @__PURE__ */ jsx3("pre", { className: "whitespace-pre-line rounded-lg bg-[#F7F8FA] p-3 text-sm text-[#1A1A1A]", children: open.body || "(no body)" }),
+        /* @__PURE__ */ jsx3("pre", { className: "whitespace-pre-line rounded-lg bg-[#F7F8FA] p-3 text-sm text-[#1A1A1A]", children: open2.body || "(no body)" }),
         /* @__PURE__ */ jsxs3("div", { children: [
           /* @__PURE__ */ jsx3("p", { className: "text-xs font-semibold text-[#5A6070]", children: "Lead timeline" }),
-          open.timeline.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "mt-1 text-sm text-[#5A6070]", children: "No lead on file for this address." }) : /* @__PURE__ */ jsx3("ul", { className: "mt-2 space-y-2", children: open.timeline.map((ev) => /* @__PURE__ */ jsxs3("li", { className: "text-sm", children: [
+          open2.timeline.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "mt-1 text-sm text-[#5A6070]", children: "No lead on file for this address." }) : /* @__PURE__ */ jsx3("ul", { className: "mt-2 space-y-2", children: open2.timeline.map((ev) => /* @__PURE__ */ jsxs3("li", { className: "text-sm", children: [
             /* @__PURE__ */ jsx3("span", { className: "text-xs text-[#5A6070]", children: whenEt(ev.at) }),
             /* @__PURE__ */ jsxs3("span", { className: "mt-0.5 block", children: [
               ev.kind,
@@ -2949,6 +3035,105 @@ function SentTab({ api }) {
       ] }) : /* @__PURE__ */ jsx3("p", { className: "text-sm text-[#5A6070]", children: "Select a row to read the message and the lead timeline." }) })
     ] })
   ] });
+}
+
+// src/in-page-dialog.ts
+function open(kind, message, opts) {
+  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    var _a, _b, _c, _d;
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-inpage-dialog", kind);
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
+    const panel = document.createElement("div");
+    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    if (opts.title) {
+      const h = document.createElement("p");
+      h.textContent = opts.title;
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      panel.appendChild(h);
+    }
+    const p = document.createElement("p");
+    p.setAttribute("data-inpage-message", "");
+    p.textContent = message;
+    p.style.cssText = "margin:0 0 14px;white-space:pre-line";
+    panel.appendChild(p);
+    let input2 = null;
+    if (kind === "prompt") {
+      input2 = document.createElement(opts.multiline ? "textarea" : "input");
+      input2.value = (_a = opts.defaultValue) != null ? _a : "";
+      if (opts.placeholder) input2.placeholder = opts.placeholder;
+      input2.setAttribute("data-inpage-input", "");
+      input2.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
+      panel.appendChild(input2);
+    }
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
+    const btn = (label, primary) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
+      return b;
+    };
+    const cancel = kind === "alert" ? null : btn((_b = opts.cancelLabel) != null ? _b : "Cancel", false);
+    const ok = btn((_c = opts.confirmLabel) != null ? _c : kind === "alert" ? "OK" : "Confirm", true);
+    if (cancel) {
+      cancel.setAttribute("data-inpage-cancel", "");
+      row.appendChild(cancel);
+    }
+    ok.setAttribute("data-inpage-confirm", "");
+    row.appendChild(ok);
+    panel.appendChild(row);
+    overlay.appendChild(panel);
+    const min = (_d = opts.minLength) != null ? _d : 0;
+    const sync = () => {
+      if (input2) ok.disabled = input2.value.trim().length < min;
+      ok.style.opacity = ok.disabled ? ".5" : "1";
+    };
+    sync();
+    let done = false;
+    const finish = (value) => {
+      var _a2;
+      if (done) return;
+      done = true;
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      (_a2 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a2.call(prevFocus);
+      resolve(value);
+    };
+    const accept = () => {
+      if (ok.disabled) return;
+      finish(kind === "prompt" ? input2.value : "ok");
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(kind === "alert" ? "ok" : null);
+      } else if (e.key === "Enter" && !(input2 instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        accept();
+      }
+    };
+    input2 == null ? void 0 : input2.addEventListener("input", sync);
+    ok.addEventListener("click", accept);
+    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
+    overlay.addEventListener("mousedown", (e) => {
+      if (e.target === overlay && kind !== "alert") finish(null);
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    (input2 != null ? input2 : ok).focus();
+  });
+}
+async function confirmInPage(message, opts = {}) {
+  return await open("confirm", message, opts) !== null;
+}
+function promptInPage(message, opts = {}) {
+  return open("prompt", message, opts);
 }
 
 // src/staff.tsx
@@ -3533,9 +3718,9 @@ function MailboxesTab({
                   size: "sm",
                   variant: "outline",
                   disabled: busy,
-                  onClick: () => {
+                  onClick: async () => {
                     const pausing = m.status !== "paused";
-                    const reason = pausing && typeof window !== "undefined" ? window.prompt("Why pause this mailbox? (optional, shown on Staff)", "") : "";
+                    const reason = pausing && typeof window !== "undefined" ? await promptInPage("Why pause this mailbox? (optional, shown on Staff)", { defaultValue: "" }) : "";
                     if (pausing && reason === null) return;
                     void run(async () => {
                       await post(api, "", { action: "updateMailbox", mailboxId: m.id, status: pausing ? "paused" : "active", reason: reason || "" });
@@ -3551,8 +3736,8 @@ function MailboxesTab({
                   size: "sm",
                   variant: "outline",
                   disabled: busy,
-                  onClick: () => {
-                    if (!window.confirm(`Remove ${m.email}?`)) return;
+                  onClick: async () => {
+                    if (!await confirmInPage(`Remove ${m.email}?`)) return;
                     void run(async () => {
                       await post(api, "", { action: "removeMailbox", mailboxId: m.id });
                     });
@@ -4010,8 +4195,8 @@ ${data.sourcingRun.note}` : ""
             size: "sm",
             variant: "outline",
             disabled: busy || !selected.size,
-            onClick: () => {
-              if (!window.confirm(`Remove ${selected.size} prospect(s) from the pool?`)) return;
+            onClick: async () => {
+              if (!await confirmInPage(`Remove ${selected.size} prospect(s) from the pool?`)) return;
               void run(async () => {
                 const d = await post(api, "", {
                   action: "removeProspects",
@@ -4155,7 +4340,7 @@ function CampaignsTab({ api, data, busy, run, mailboxHint }) {
   const campaigns = (_a = data.campaigns) != null ? _a : [];
   const [openId, setOpenId] = useState4(null);
   const [newName, setNewName] = useState4("");
-  const open = (_b = campaigns.find((c) => c.id === openId)) != null ? _b : null;
+  const open2 = (_b = campaigns.find((c) => c.id === openId)) != null ? _b : null;
   return /* @__PURE__ */ jsxs4("div", { className: "space-y-4", children: [
     /* @__PURE__ */ jsxs4("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
       campaigns.map((c) => {
@@ -4217,7 +4402,7 @@ function CampaignsTab({ api, data, busy, run, mailboxHint }) {
         }
       )
     ] }),
-    open ? /* @__PURE__ */ jsx4(CampaignEditor, { api, campaign: open, data, busy, run, mailboxHint, onDeleted: () => setOpenId(null) }, open.id) : null
+    open2 ? /* @__PURE__ */ jsx4(CampaignEditor, { api, campaign: open2, data, busy, run, mailboxHint, onDeleted: () => setOpenId(null) }, open2.id) : null
   ] });
 }
 function CampaignEditor({
@@ -4280,8 +4465,8 @@ function CampaignEditor({
         "Name",
         /* @__PURE__ */ jsx4("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
       ] }),
-      campaign.status === "active" ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => {
-        const reason = typeof window !== "undefined" ? window.prompt("Why pause this campaign? (optional, shown on Staff)", "") : "";
+      campaign.status === "active" ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
+        const reason = typeof window !== "undefined" ? await promptInPage("Why pause this campaign? (optional, shown on Staff)", { defaultValue: "" }) : "";
         if (reason === null) return;
         void run(async () => {
           await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused", reason: reason || "" });
@@ -4504,7 +4689,18 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
         }), children: "Save" }),
         /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
           if (dirty) await save();
-          await post(api, "", { action: "approveCopy", campaignId: campaign.id });
+          try {
+            await post(api, "", { action: "approveCopy", campaignId: campaign.id });
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "";
+            if (!/Preflight/.test(msg)) throw err;
+            const reason = await promptInPage(`${msg}
+
+Owners only: write why this copy can pass review (10+ characters), or Cancel to fix it.`);
+            if (!(reason == null ? void 0 : reason.trim())) throw err;
+            await post(api, "", { action: "approveCopy", campaignId: campaign.id, overrideReason: reason.trim() });
+            return "Copy approved by owner override (reason recorded).";
+          }
           return "Copy approved. You can queue checked prospects for tomorrow from Prospects.";
         }), children: campaign.settings.copyApproved && !dirty ? "Copy approved" : "Approve copy" }),
         /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
@@ -4512,8 +4708,8 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
           const d = await post(api, "", { action: "preview", campaignId: campaign.id });
           setPreview(d.steps);
         }), children: "Preview" }),
-        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => {
-          if (!window.confirm(`Delete ${campaign.name}?`)) return;
+        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
+          if (!await confirmInPage(`Delete ${campaign.name}?`)) return;
           void run(async () => {
             await post(api, "", { action: "deleteCampaign", campaignId: campaign.id });
             onDeleted();
@@ -4814,7 +5010,7 @@ function InboxTab({ api, setStatus }) {
       setBusy(false);
     }
   }
-  const open = (_a = messages.find((m) => m.id === openId)) != null ? _a : null;
+  const open2 = (_a = messages.find((m) => m.id === openId)) != null ? _a : null;
   return /* @__PURE__ */ jsxs4("div", { className: "space-y-3", children: [
     /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: ["", "unread", ...CLASSES].map((f) => /* @__PURE__ */ jsx4(
       "button",
@@ -4862,26 +5058,26 @@ function InboxTab({ api, setStatus }) {
         }),
         !messages.length ? /* @__PURE__ */ jsx4("li", { className: "p-3 text-sm text-[#5A6070]", children: "No replies here yet." }) : null
       ] }),
-      open ? /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3`, children: [
+      open2 ? /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3`, children: [
         /* @__PURE__ */ jsxs4("div", { children: [
-          /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold", children: open.prospectName ? `${open.prospectName} <${open.fromEmail}>` : open.fromEmail }),
+          /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold", children: open2.prospectName ? `${open2.prospectName} <${open2.fromEmail}>` : open2.fromEmail }),
           /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070]", children: [
-            open.company ? `${open.company}. ` : "",
+            open2.company ? `${open2.company}. ` : "",
             "To ",
-            open.mailboxEmail,
+            open2.mailboxEmail,
             ". ",
-            new Date(open.createdAt).toLocaleString()
+            new Date(open2.createdAt).toLocaleString()
           ] }),
-          /* @__PURE__ */ jsx4("p", { className: "text-sm font-medium mt-2", children: open.subject })
+          /* @__PURE__ */ jsx4("p", { className: "text-sm font-medium mt-2", children: open2.subject })
         ] }),
         /* @__PURE__ */ jsx4(
           EmailHtmlPreview,
           {
             title: "Reply as received",
-            subject: open.subject,
-            fromLabel: open.prospectName ? `${open.prospectName} <${open.fromEmail}>` : open.fromEmail,
+            subject: open2.subject,
+            fromLabel: open2.prospectName ? `${open2.prospectName} <${open2.fromEmail}>` : open2.fromEmail,
             toLabel: "You",
-            body: open.body,
+            body: open2.body,
             minHeight: 280
           }
         ),
@@ -4891,17 +5087,17 @@ function InboxTab({ api, setStatus }) {
             "select",
             {
               className: input,
-              value: (_b = open.classification) != null ? _b : "reply",
+              value: (_b = open2.classification) != null ? _b : "reply",
               disabled: busy,
-              onChange: (e) => void act({ action: "classify", messageId: open.id, classification: e.target.value }),
+              onChange: (e) => void act({ action: "classify", messageId: open2.id, classification: e.target.value }),
               children: CLASSES.map((c) => /* @__PURE__ */ jsx4("option", { value: c, children: CLASS_LABEL[c] }, c))
             }
           )
         ] }),
         /* @__PURE__ */ jsx4("textarea", { className: input, rows: 5, placeholder: "Reply in thread", value: reply, onChange: (e) => setReply(e.target.value) }),
         /* @__PURE__ */ jsxs4("div", { className: "flex gap-2", children: [
-          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", disabled: busy || !reply.trim(), onClick: () => void act({ action: "reply", messageId: open.id, text: reply }, "Reply sent.").then(() => setReply("")), children: "Send reply" }),
-          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void act({ action: "read", messageId: open.id, read: false }), children: "Mark unread" })
+          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", disabled: busy || !reply.trim(), onClick: () => void act({ action: "reply", messageId: open2.id, text: reply }, "Reply sent.").then(() => setReply("")), children: "Send reply" }),
+          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void act({ action: "read", messageId: open2.id, read: false }), children: "Mark unread" })
         ] })
       ] }) : /* @__PURE__ */ jsx4("div", { className: `${card} text-sm text-[#5A6070]`, children: "Pick a reply to read and answer it." })
     ] })
@@ -4933,7 +5129,7 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
   useEffect4(() => {
     void load();
   }, [load]);
-  async function open(email) {
+  async function open2(email) {
     const r = await fetcher(`${endpoint}?with=${encodeURIComponent(email)}`);
     const d = await r.json().catch(() => ({}));
     const list = d.thread || [];
@@ -4958,7 +5154,7 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
       if (!r.ok) throw new Error(d.error || "Send failed.");
       setMsg(`Sent from ${from}. ${(_a = d.remainingToday) != null ? _a : ""} left today.`);
       setBody("");
-      if (thread) await open(recipient);
+      if (thread) await open2(recipient);
       else setComposing(false);
       await load();
     } catch (e) {
@@ -5032,7 +5228,7 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
       ] })
     ] }) : /* @__PURE__ */ jsxs5("ul", { className: "divide-y rounded border", children: [
       items.length === 0 ? /* @__PURE__ */ jsx5("li", { className: "p-3 text-sm text-gray-500", children: "No messages yet." }) : null,
-      items.map((m) => /* @__PURE__ */ jsx5("li", { children: /* @__PURE__ */ jsxs5("button", { type: "button", className: "w-full p-3 text-left hover:bg-gray-50", onClick: () => void open(other(m)), children: [
+      items.map((m) => /* @__PURE__ */ jsx5("li", { children: /* @__PURE__ */ jsxs5("button", { type: "button", className: "w-full p-3 text-left hover:bg-gray-50", onClick: () => void open2(other(m)), children: [
         /* @__PURE__ */ jsx5("span", { className: "block text-xs text-gray-500", children: m.direction === "in" ? m.fromEmail : `To ${m.toEmail}` }),
         /* @__PURE__ */ jsx5("span", { className: "block font-semibold", children: m.subject }),
         /* @__PURE__ */ jsx5("span", { className: "block truncate text-sm text-gray-600", children: m.body })

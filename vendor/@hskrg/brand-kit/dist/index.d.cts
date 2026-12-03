@@ -444,6 +444,18 @@ type PreflightAttempt = {
     /** The raw error when regenerate threw (secrets stripped). */
     error?: string;
 };
+/**
+ * PLAT-650: a ladder step the engine skipped because the desk has no generator option for it (a
+ * desk with no hooks still runs the code-only steps: truncate, convert format, re-slot, strip). A
+ * skipped step is not a retry; it is recorded here as a missing generator option.
+ */
+type PreflightSkippedStep = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+    reason: string;
+    blocker: PreflightBlocker;
+};
 /** Rob's three parts, per failing check. */
 type PreflightReviewItem = {
     checkId: string;
@@ -463,6 +475,8 @@ type PreflightReviewItem = {
             stillFailed: string;
             blocker: PreflightBlocker;
         }>;
+        /** PLAT-650: steps skipped for a missing generator option (not counted as retries). */
+        skipped?: PreflightSkippedStep[];
     };
     /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
     whatItTakes: {
@@ -494,6 +508,8 @@ type PreflightRecord = {
     at: string;
     /** An owner passed it from review with a written reason (audited). */
     override?: PreflightOverride;
+    /** PLAT-650: ladder steps skipped for a missing generator option. */
+    skipped?: PreflightSkippedStep[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;
@@ -537,7 +553,7 @@ declare function findWritingTermHits(text: string, terms: readonly string[] | un
  * ('Don\'t say "cheap"' gives cheap). Free-text don'ts are prompt guidance, not checkable.
  */
 declare function voiceDontTerms(donts: readonly string[] | undefined): string[];
-/** First person plural words in the text (RCG voice: never we, our or us). */
+/** First person plural words in the text (RCG voice: never we, our or us). Links are skipped. */
 declare function findFirstPersonPlural(text: string): WritingBannedHit[];
 /** Code repair: rewrite we/our/us in first person singular (I, my, me). Keeps sentence case. */
 declare function toFirstPersonSingular(text: string): string;

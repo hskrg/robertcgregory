@@ -105,6 +105,18 @@ type PreflightAttempt = {
     /** The raw error when regenerate threw (secrets stripped). */
     error?: string;
 };
+/**
+ * PLAT-650: a ladder step the engine skipped because the desk has no generator option for it (a
+ * desk with no hooks still runs the code-only steps: truncate, convert format, re-slot, strip). A
+ * skipped step is not a retry; it is recorded here as a missing generator option.
+ */
+type PreflightSkippedStep = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+    reason: string;
+    blocker: PreflightBlocker;
+};
 /** Rob's three parts, per failing check. */
 type PreflightReviewItem = {
     checkId: string;
@@ -124,6 +136,8 @@ type PreflightReviewItem = {
             stillFailed: string;
             blocker: PreflightBlocker;
         }>;
+        /** PLAT-650: steps skipped for a missing generator option (not counted as retries). */
+        skipped?: PreflightSkippedStep[];
     };
     /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
     whatItTakes: {
@@ -155,6 +169,8 @@ type PreflightRecord = {
     at: string;
     /** An owner passed it from review with a written reason (audited). */
     override?: PreflightOverride;
+    /** PLAT-650: ladder steps skipped for a missing generator option. */
+    skipped?: PreflightSkippedStep[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;
@@ -245,6 +261,121 @@ type BlogRuleInput = {
     pillar?: string;
     requirePillar?: boolean;
 };
+
+type BlogCadencePost = {
+    id: string;
+    date: string;
+    active?: boolean;
+    scheduledAt?: string | null;
+    /**
+     * PLAT-656: a draft the release gate held (or that is otherwise off the schedule). It never
+     * fills a slot, even if a stale scheduledAt is still on the row.
+     */
+    held?: boolean;
+    /** Archived or removed rows never fill a slot. */
+    archived?: boolean;
+};
+type BlogCadenceSlot = {
+    /** Eastern wall-clock "YYYY-MM-DDT09:30" (what the picker and forms carry). */
+    value: string;
+    /** The same slot as an ISO instant (what the database stores). */
+    iso: string;
+    weekKey: string;
+    dayKey: string;
+    label: string;
+};
+
+/**
+ * PLAT-656: a green blog draft always proceeds (Rob's rule: green items need no human).
+ *
+ * - A post the release gate held and preflight repaired green on the same Eastern day goes back
+ *   onto its original slot. When the 9:30 time has passed, the desk releases it right away.
+ * - Otherwise it takes the slot it was written for (when still open), else the next open Tuesday,
+ *   even past the 4-week Fill window. It is never left at "Ready to approve".
+ * - The sweep (the desk's blog-preflight cron) moves green drafts that are still unscheduled onto
+ *   open slots, and pulls green drafts parked past the window forward when an earlier week opens.
+ *   It is idempotent: a second run finds nothing to move.
+ *
+ * Framework-neutral: the desk passes how to list, schedule and (optionally) release a post.
+ */
+
+/** How far past the Fill window a green draft looks for an open Tuesday (one year). */
+declare const BLOG_OVERFLOW_WEEKS = 52;
+type BlogGreenSlotPlan = {
+    slot: BlogCadenceSlot;
+    /** original: the slot the release gate held it from; wanted: the slot it was written for; next: the first open Tuesday. */
+    via: 'original' | 'wanted' | 'next';
+    /** The slot time has passed (same-day restore): the desk releases it now. */
+    due: boolean;
+    /** The slot is past the Fill window (the window was full). */
+    beyondWindow: boolean;
+};
+type PlanOpts = {
+    /** The slot the release gate held this post from (job.slot when job.reason is 'release'). */
+    heldFrom?: string | null;
+    /** The slot the draft was written for (Fill), if any. */
+    wanted?: string | null;
+    now?: Date;
+    windowWeeks?: number;
+    maxWeeks?: number;
+};
+/** Where a green draft goes. Pure: `posts` is the desk's rows (the draft itself is excluded). */
+declare function planGreenBlogSlot(posts: readonly BlogCadencePost[], id: string, opts?: PlanOpts): BlogGreenSlotPlan | null;
+/** A row the sweep looks at: the cadence fields plus "is this draft green right now". */
+type BlogSlotSweepPost = BlogCadencePost & {
+    green: boolean;
+};
+type BlogSlotMove = {
+    id: string;
+    /** Where it was (null: unscheduled, stuck at "Ready to approve"). */
+    from: string | null;
+    plan: BlogGreenSlotPlan;
+    kind: 'stuck' | 'pull-forward';
+};
+/**
+ * The sweep's moves, in order. Green drafts parked past the window move to the earliest open
+ * window week before their slot (oldest slot first); green unscheduled drafts then take the next
+ * open Tuesday (oldest date first). Never touches a live, archived or red row.
+ */
+declare function planBlogSlotSweep(posts: readonly BlogSlotSweepPost[], opts?: {
+    now?: Date;
+    windowWeeks?: number;
+    maxWeeks?: number;
+    pullForward?: boolean;
+}): BlogSlotMove[];
+/** How a desk lists, schedules and releases its posts for the helpers below. */
+type BlogGreenSlotDesk<P extends {
+    id: string;
+}> = {
+    list(): Promise<P[]>;
+    cadence(post: P): BlogCadencePost;
+    /** Passed preflight for its current content, with no job running (the sweep only). */
+    green(post: P): boolean;
+    /** Save the draft, still inactive, on this future slot. */
+    schedule(post: P, slot: BlogCadenceSlot): Promise<void>;
+    /**
+     * Put the draft live now on its passed slot through the desk's own go-live path (same-day
+     * restore). Without it a passed slot falls through to the next open Tuesday.
+     */
+    releaseNow?(post: P, slot: BlogCadenceSlot): Promise<void>;
+};
+/**
+ * A green draft takes its slot (the desk's onPassed). Re-reads the rows right before the write,
+ * so a retry or a second worker never takes a second slot. Null when it is live, already
+ * scheduled, archived, or there is no open Tuesday within a year.
+ */
+declare function placeGreenBlogDraft<P extends {
+    id: string;
+}>(desk: BlogGreenSlotDesk<P>, id: string, opts?: PlanOpts): Promise<BlogGreenSlotPlan | null>;
+/** The sweep: apply planBlogSlotSweep's moves. Idempotent. */
+declare function sweepGreenBlogDrafts<P extends {
+    id: string;
+}>(desk: BlogGreenSlotDesk<P>, opts?: {
+    now?: Date;
+    windowWeeks?: number;
+    maxWeeks?: number;
+    pullForward?: boolean;
+}): Promise<BlogSlotMove[]>;
 
 /**
  * PLAT-618 P2: the blog preflight gate. Every blog desk (BR company blog, BR client workspaces,
@@ -673,5 +804,10 @@ declare function probeBlogLinks(markdown: string, opts?: {
     max?: number;
     concurrency?: number;
 }): Promise<BlogPreflightFacts>;
+/**
+ * PLAT-656: is this draft green right now? A passing record for its exact content and no job
+ * queued or running. An owner override is not green here (an owner Approves it by hand).
+ */
+declare function blogDraftGreen(post: Partial<BlogPreflightPost>, record: unknown, job: unknown): boolean;
 
-export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, truncateAtWord, unlinkBlogUrls };
+export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };
