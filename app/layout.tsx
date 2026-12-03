@@ -22,7 +22,8 @@ const siteUrl = "https://robertcgregory.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Rob Gregory",
+    // PLAT-871: the home title says who I am (the SEO desk failed the 11-character "Rob Gregory").
+    default: "Rob Gregory · Founder of HSKRG and Business Rocket",
     template: "%s · Rob Gregory",
   },
   description:

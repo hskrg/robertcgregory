@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { rcgMarkdownRewrites } from "./lib/site/markdown";
 import { rcgRedirects } from "./lib/site/redirects";
 import { rcgHeaderRules } from "./lib/site/security-headers";
 
@@ -24,6 +25,10 @@ const nextConfig: NextConfig = {
   /** Old paths 308 in one hop (lib/site/redirects.ts). Next carries the query string. */
   async redirects() {
     return rcgRedirects();
+  },
+  /** PLAT-871: /index.md and /<page>.md serve the Markdown version of that page (app/md). */
+  async rewrites() {
+    return { beforeFiles: rcgMarkdownRewrites(), afterFiles: [], fallback: [] };
   },
   async headers() {
     return rcgHeaderRules(process.env.NODE_ENV === "development");
