@@ -773,7 +773,8 @@ var FOLDER_ICON = {
   trash: "\u{1F5D1}",
   archive: "\u{1F5C4}",
   all: "\u2709",
-  user: "\u{1F3F7}"
+  user: "\u{1F3F7}",
+  virtual: "\u{1F465}"
 };
 async function readJson(r) {
   return await r.json().catch(() => ({}));
@@ -1105,7 +1106,7 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
     return { system: list.filter((f) => f.kind !== "user"), user: list.filter((f) => f.kind === "user") };
   }, [folders]);
   const activeFolder = folders.find((f) => f.id === folderId);
-  const moveTargets = folders.filter((f) => !f.id.startsWith("v:") && (f.kind === "user" || f.kind === "inbox" || f.kind === "spam"));
+  const moveTargets = folders.filter((f) => !f.id.startsWith("v:") && !f.id.startsWith("kind:") && (f.kind === "user" || f.kind === "inbox" || f.kind === "spam"));
   const isVirtual = (id) => Boolean(id && id.startsWith("v:"));
   const threadStarred = Boolean(thread == null ? void 0 : thread.messages.some((m) => m.starred));
   const attachTotal = (_a = compose == null ? void 0 : compose.attachments.reduce((n, a) => n + a.size, 0)) != null ? _a : 0;

@@ -682,7 +682,7 @@ function createGmailProvider(opts) {
     }
   };
 }
-var KIND_ORDER = ["inbox", "starred", "important", "sent", "drafts", "all", "archive", "spam", "trash"];
+var KIND_ORDER = ["inbox", "virtual", "starred", "important", "sent", "drafts", "spam", "trash", "archive", "all"];
 function sortFolders(folders) {
   const rank = (f) => f.kind === "user" ? 100 : KIND_ORDER.indexOf(f.kind);
   return [...folders].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
@@ -710,7 +710,8 @@ var KIND_NAME = {
   trash: "Trash",
   archive: "Archive",
   all: "All mail",
-  user: ""
+  user: "",
+  virtual: ""
 };
 function imapMessageId(path, uid) {
   return `${toBase64Url(path)}.${uid}`;
@@ -765,6 +766,43 @@ function withTimeout(p, ms, what) {
     })
   ]);
 }
+var STARRED_ALIAS = "kind:starred";
+var SYSTEM_KINDS = ["inbox", "starred", "important", "sent", "drafts", "spam", "trash", "archive"];
+var GMAIL_PREFIX = String.raw`^\[(gmail|google mail)\]/`;
+var NAME_FALLBACKS = [
+  ["starred", new RegExp(`${GMAIL_PREFIX}starred$|^(starred|flagged)$`, "i")],
+  ["important", new RegExp(`${GMAIL_PREFIX}important$`, "i")],
+  ["sent", new RegExp(`${GMAIL_PREFIX}sent mail$|^(sent( items| mail| messages)?|inbox\\.sent)$`, "i")],
+  ["drafts", new RegExp(`${GMAIL_PREFIX}drafts$|^(drafts?|inbox\\.drafts)$`, "i")],
+  ["spam", new RegExp(`${GMAIL_PREFIX}spam$|^(spam|junk( e-?mail)?|inbox\\.(spam|junk))$`, "i")],
+  ["trash", new RegExp(`${GMAIL_PREFIX}(trash|bin)$|^(trash|bin|deleted( items| messages)?|inbox\\.trash)$`, "i")],
+  ["all", new RegExp(`${GMAIL_PREFIX}all mail$`, "i")],
+  ["archive", /^archive$/i]
+];
+var GMAIL_DEFAULT_PATHS = [
+  ["starred", "[Gmail]/Starred"],
+  ["important", "[Gmail]/Important"],
+  ["sent", "[Gmail]/Sent Mail"],
+  ["drafts", "[Gmail]/Drafts"],
+  ["spam", "[Gmail]/Spam"],
+  ["trash", "[Gmail]/Trash"],
+  ["all", "[Gmail]/All Mail"]
+];
+function hasFlag(f, flag) {
+  const flags = f.flags;
+  if (!flags) return false;
+  const list = flags instanceof Set ? [...flags] : Array.isArray(flags) ? flags : [];
+  return list.some((x) => String(x).toLowerCase() === flag.toLowerCase());
+}
+function folderKindOf(f) {
+  var _a, _b;
+  if (f.path.toUpperCase() === "INBOX") return "inbox";
+  const special = f.specialUse ? (_b = SPECIAL[f.specialUse]) != null ? _b : SPECIAL[(_a = Object.keys(SPECIAL).find((k) => k.toLowerCase() === f.specialUse.toLowerCase())) != null ? _a : ""] : void 0;
+  if (special) return special;
+  for (const key of Object.keys(SPECIAL)) if (hasFlag(f, key)) return SPECIAL[key];
+  for (const [kind, re] of NAME_FALLBACKS) if (re.test(f.path) || re.test(f.name || "")) return kind;
+  return "user";
+}
 function createImapProvider(opts) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const address = opts.address.trim().toLowerCase();
@@ -792,43 +830,32 @@ function createImapProvider(opts) {
   }
   async function sessionCtx(c) {
     var _a2;
-    const folders = (await c.list()).filter((f) => {
-      var _a3, _b2;
-      return !((_a3 = f.flags) == null ? void 0 : _a3.has("\\Noselect")) && !((_b2 = f.flags) == null ? void 0 : _b2.has("\\NonExistent"));
-    });
+    const caps = c.capabilities;
+    const capGmail = caps ? caps.has("X-GM-EXT-1") : false;
+    const gmail = (_a2 = opts.gmail) != null ? _a2 : capGmail;
+    let listed = [];
+    let listError = null;
+    try {
+      listed = await withTimeout(c.list(), 8e3, "folder list");
+    } catch (err) {
+      listError = err instanceof Error ? err.message : String(err);
+    }
+    const folders = listed.filter((f) => !hasFlag(f, "\\Noselect") && !hasFlag(f, "\\NonExistent"));
     const byKind = /* @__PURE__ */ new Map();
     for (const f of folders) {
-      const kind = f.path.toUpperCase() === "INBOX" ? "inbox" : SPECIAL[f.specialUse || ""];
-      if (kind && !byKind.has(kind)) byKind.set(kind, f.path);
+      const kind = folderKindOf(f);
+      if (kind && kind !== "user" && !byKind.has(kind)) byKind.set(kind, f.path);
     }
     if (!byKind.has("inbox")) byKind.set("inbox", "INBOX");
-    const byName = (re) => {
-      var _a3;
-      return (_a3 = folders.find((f) => re.test(f.name) || re.test(f.path))) == null ? void 0 : _a3.path;
-    };
-    if (!byKind.has("sent")) {
-      const p = byName(/^(sent( items| mail| messages)?|inbox\.sent)$/i);
-      if (p) byKind.set("sent", p);
+    for (const [kind, re] of NAME_FALLBACKS) {
+      if (byKind.has(kind)) continue;
+      const hit = folders.find((f) => re.test(f.path) || re.test(f.name));
+      if (hit) byKind.set(kind, hit.path);
     }
-    if (!byKind.has("drafts")) {
-      const p = byName(/^(drafts?|inbox\.drafts)$/i);
-      if (p) byKind.set("drafts", p);
+    if (!folders.length && gmail) {
+      for (const [kind, path] of GMAIL_DEFAULT_PATHS) if (!byKind.has(kind)) byKind.set(kind, path);
     }
-    if (!byKind.has("trash")) {
-      const p = byName(/^(trash|deleted( items| messages)?|inbox\.trash)$/i);
-      if (p) byKind.set("trash", p);
-    }
-    if (!byKind.has("spam")) {
-      const p = byName(/^(spam|junk( e-?mail)?)$/i);
-      if (p) byKind.set("spam", p);
-    }
-    if (!byKind.has("archive")) {
-      const p = byName(/^archive$/i);
-      if (p) byKind.set("archive", p);
-    }
-    const caps = c.capabilities;
-    const capGmail = caps ? caps instanceof Map ? caps.has("X-GM-EXT-1") : caps.has("X-GM-EXT-1") : false;
-    return { gmail: (_a2 = opts.gmail) != null ? _a2 : capGmail, folders, byKind };
+    return { gmail, folders, byKind, listError };
   }
   async function inFolder(c, path, readOnly, fn) {
     const lock = await c.getMailboxLock(path, { readOnly });
@@ -986,41 +1013,52 @@ function createImapProvider(opts) {
     address,
     async listFolders() {
       return session("folders", async (c, ctx) => {
-        var _a2, _b2;
+        var _a2, _b2, _c2, _d2;
         const out = [];
-        for (const f of ctx.folders) {
-          const kind = f.path.toUpperCase() === "INBOX" ? "inbox" : (_a2 = SPECIAL[f.specialUse || ""]) != null ? _a2 : ctx.byKind.get("sent") === f.path ? "sent" : ctx.byKind.get("drafts") === f.path ? "drafts" : ctx.byKind.get("trash") === f.path ? "trash" : ctx.byKind.get("spam") === f.path ? "spam" : ctx.byKind.get("archive") === f.path ? "archive" : "user";
-          if (kind === "all") continue;
-          let unread = 0;
-          let total;
-          if (kind === "inbox" || kind === "user" || kind === "spam" || kind === "drafts" || kind === "starred") {
-            try {
-              const s = await c.status(f.path, { messages: true, unseen: true });
-              unread = kind === "drafts" ? 0 : (_b2 = s.unseen) != null ? _b2 : 0;
-              total = s.messages;
-            } catch (e) {
-            }
+        const seen = /* @__PURE__ */ new Set();
+        for (const kind of SYSTEM_KINDS) {
+          const path = ctx.byKind.get(kind);
+          if (path) {
+            seen.add(path);
+            out.push({ id: path, name: KIND_NAME[kind], kind, unread: 0 });
+          } else if (kind === "starred") {
+            out.push({ id: STARRED_ALIAS, name: KIND_NAME.starred, kind: "starred", unread: 0 });
           }
-          out.push({ id: f.path, name: kind === "user" ? f.name : KIND_NAME[kind], kind, unread, total });
         }
+        for (const f of ctx.folders) {
+          if (seen.has(f.path)) continue;
+          const kind = (_a2 = folderKindOf(f)) != null ? _a2 : "user";
+          if (kind !== "user") continue;
+          seen.add(f.path);
+          out.push({ id: f.path, name: f.name || f.path, kind: "user", unread: 0 });
+        }
+        for (const f of out) {
+          if (f.id === STARRED_ALIAS || f.kind === "sent" || f.kind === "drafts" || f.kind === "trash") continue;
+          try {
+            const st = await withTimeout(c.status(f.id, { messages: true, unseen: true }), (_c2 = (_b2 = opts.limits) == null ? void 0 : _b2.statusTimeoutMs) != null ? _c2 : 4e3, "folder count");
+            f.unread = (_d2 = st.unseen) != null ? _d2 : 0;
+            f.total = st.messages;
+          } catch (e) {
+          }
+        }
+        if (ctx.listError) console.error(`[workspace-mail] folder list failed for ${address}: ${ctx.listError}`);
         return sortFolders(out);
       });
     },
     async listThreads(q) {
       return session("list", async (c, ctx) => {
         var _a2;
-        const path = q.folderId && q.folderId !== "INBOX" ? q.folderId : ctx.byKind.get("inbox");
+        const flaggedOnly = q.folderId === STARRED_ALIAS;
+        const path = flaggedOnly || !q.folderId || q.folderId === "INBOX" ? ctx.byKind.get("inbox") : q.folderId;
         const offset = Math.max(0, Number(q.pageToken) || 0);
         const scan = Math.min(window, Math.max(10, ((_a2 = q.limit) != null ? _a2 : 25) * 2));
         const { rows, more } = await inFolder(c, path, true, async () => {
           var _a3, _b2;
           const search = (_a3 = q.search) == null ? void 0 : _a3.trim();
           let uids;
-          if (search) {
-            const found = await c.search(
-              ctx.gmail ? { gmraw: search } : { or: [{ subject: search }, { from: search }, { to: search }, { body: search }] },
-              { uid: true }
-            ) || [];
+          if (search || flaggedOnly) {
+            const text = search ? ctx.gmail ? { gmraw: search } : { or: [{ subject: search }, { from: search }, { to: search }, { body: search }] } : {};
+            const found = await c.search(__spreadValues(__spreadValues({}, text), flaggedOnly ? { flagged: true } : {}), { uid: true }) || [];
             uids = found.sort((a, b) => b - a);
           } else {
             const exists = c.mailbox && typeof c.mailbox === "object" ? Number((_b2 = c.mailbox.exists) != null ? _b2 : 0) : 0;
@@ -1701,9 +1739,12 @@ function withVirtualFolders(base, sources) {
     kind: base.kind,
     address: base.address,
     async listFolders() {
-      const real = await base.listFolders();
+      const real = await base.listFolders().catch((err) => {
+        console.error(`[workspace-mail] mailbox folders failed: ${err instanceof Error ? err.message : err}`);
+        return [{ id: "INBOX", name: "Inbox", kind: "inbox", unread: 0 }];
+      });
       const virtual = await Promise.all(
-        sources.map(async (s) => ({ id: s.id, name: s.name, kind: "user", unread: await s.unread().catch(() => 0) }))
+        sources.map(async (s) => ({ id: s.id, name: s.name, kind: "virtual", unread: await s.unread().catch(() => 0) }))
       );
       const inbox = real.filter((f) => f.kind === "inbox");
       return [...inbox, ...virtual, ...real.filter((f) => f.kind !== "inbox")];

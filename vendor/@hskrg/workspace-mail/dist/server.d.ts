@@ -7,7 +7,9 @@ type MailAddress = {
     name?: string;
     address: string;
 };
-type MailFolderKind = 'inbox' | 'starred' | 'important' | 'sent' | 'drafts' | 'spam' | 'trash' | 'archive' | 'all' | 'user';
+type MailFolderKind = 'inbox' | 'starred' | 'important' | 'sent' | 'drafts' | 'spam' | 'trash' | 'archive' | 'all' | 'user'
+/** A folder that is not in the mailbox (BR portal member messages). */
+ | 'virtual';
 type MailFolder = {
     /** Provider folder id: a Gmail label id (INBOX, SENT, Label_12) or an IMAP path (INBOX, [Gmail]/Sent Mail). */
     id: string;
@@ -273,7 +275,7 @@ type GMessage = {
 };
 declare function parseGmailMessage(m: GMessage, mailbox: string, aliases?: string[], full?: boolean): MailMessage | null;
 declare function createGmailProvider(opts: GmailProviderOptions): MailProvider;
-/** Inbox, Starred, Important, Sent, Drafts, (All/Archive), Spam, Trash, then custom folders A-Z. */
+/** SHMS order: Inbox, (virtual folders), Starred, Important, Sent, Drafts, Spam, Trash, Archive, then custom folders A-Z. */
 declare function sortFolders(folders: MailFolder[]): MailFolder[];
 
 type Addr = {
@@ -424,6 +426,8 @@ type ImapProviderOptions = {
         timeoutMs?: number;
         /** Skip bodies bigger than this (default 8 MB). */
         maxSourceBytes?: number;
+        /** Per-folder STATUS (unread count) cap (default 4 s). */
+        statusTimeoutMs?: number;
     };
     now?: () => Date;
 };
