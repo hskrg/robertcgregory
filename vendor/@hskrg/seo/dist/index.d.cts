@@ -994,7 +994,11 @@ declare function defaultMarketingDisallow(extra?: string[]): string[];
 /**
  * Build Next MetadataRoute.Robots-compatible rules:
  * - one * rule with Allow: / and shared disallows
- * - one rule per AI/search bot with Allow: /
+ * - one rule per AI/search bot with Allow: / and the same shared disallows
+ *
+ * PLAT-666: a crawler obeys only the most specific User-agent group that names it,
+ * so a bot group with only "Allow: /" would let Googlebot or OAI-SearchBot into
+ * /staff, /api and the brand's private paths. Every group carries the disallow list.
  */
 declare function buildMarketingRobots(input: MarketingRobotsInput): {
     rules: RobotsRule[];

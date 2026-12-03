@@ -81,17 +81,29 @@ __export(src_exports, {
   BUFFER_FREE_LIFETIME_PER_NETWORK: () => BUFFER_FREE_LIFETIME_PER_NETWORK,
   BUFFER_FREE_QUEUE_CAP: () => BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP: () => BUFFER_FREE_USER_CAP,
+  BUFFER_LIST_MAX_PAGES: () => BUFFER_LIST_MAX_PAGES,
+  BUFFER_LIST_PAGE_SIZE: () => BUFFER_LIST_PAGE_SIZE,
   BUFFER_MAX_SEND_ATTEMPTS: () => BUFFER_MAX_SEND_ATTEMPTS,
   BUFFER_OWNER_WORKSPACE: () => BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS: () => BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES: () => BUFFER_POLL_STATUSES,
+  BUFFER_RECONCILE_CHECK: () => BUFFER_RECONCILE_CHECK,
+  BUFFER_RECONCILE_SENT_LOOKBACK_DAYS: () => BUFFER_RECONCILE_SENT_LOOKBACK_DAYS,
+  BUFFER_RECONCILE_STALE_HOURS: () => BUFFER_RECONCILE_STALE_HOURS,
   BUFFER_RETRY_BASE_MS: () => BUFFER_RETRY_BASE_MS,
+  BUFFER_SENDING_STATUSES: () => BUFFER_SENDING_STATUSES,
   BUSINESS_ROCKET_FACEBOOK_PAGE_ID: () => BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
   BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT: () => BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
   CAPTION_MATCH_MIN: () => CAPTION_MATCH_MIN,
+  CHANNEL_SPEC_SHORT_PACE: () => CHANNEL_SPEC_SHORT_PACE,
+  CHANNEL_SPEC_VOICE_ID: () => CHANNEL_SPEC_VOICE_ID,
   CONFORM_PRESET_IDS: () => CONFORM_PRESET_IDS,
+  CONTENT_PREFLIGHT_CHECKS: () => CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR: () => CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS: () => CREATIVE_PRESETS,
+  DEFAULT_IMAGE_MIX_MAX_SHARE: () => DEFAULT_IMAGE_MIX_MAX_SHARE,
+  DEFAULT_IMAGE_MIX_WEIGHTS: () => DEFAULT_IMAGE_MIX_WEIGHTS,
+  DEFAULT_NO_EMOJI_CHANNELS: () => DEFAULT_NO_EMOJI_CHANNELS,
   DEFAULT_SOCIAL_ADAPTERS: () => DEFAULT_SOCIAL_ADAPTERS,
   DEMO_SOCIAL_WORKSPACES: () => DEMO_SOCIAL_WORKSPACES,
   DESK_LOG_ACTIONS: () => DESK_LOG_ACTIONS,
@@ -99,11 +111,16 @@ __export(src_exports, {
   DESK_LOG_OUTCOMES: () => DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES: () => DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS: () => DESK_STEPS,
+  ELEVENLABS_MONTHLY_CREDITS: () => ELEVENLABS_MONTHLY_CREDITS,
   FCW_FACEBOOK_PAGE_ID: () => FCW_FACEBOOK_PAGE_ID,
+  FEED_IMAGE_REQUIRED_CHANNELS: () => FEED_IMAGE_REQUIRED_CHANNELS,
+  FEED_REUSE_CHANNELS: () => FEED_REUSE_CHANNELS,
   FEED_SAFE_ZONE: () => FEED_SAFE_ZONE,
   FIT_PNG_KEY: () => FIT_PNG_KEY,
   FLEET_BRAND_FIT: () => FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE: () => GBP_API_ACCESS_MESSAGE,
+  GBP_LOCAL_POST_VIDEO: () => GBP_LOCAL_POST_VIDEO,
+  GBP_PROFILE_VIDEO_MAX_ATTEMPTS: () => GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES: () => GOOGLE_IDENTITY_SCOPES,
@@ -112,6 +129,7 @@ __export(src_exports, {
   GROK_BRANDS: () => GROK_BRANDS,
   GROK_WEEKLY_CAP: () => GROK_WEEKLY_CAP,
   GoogleConsentRequiredError: () => GoogleConsentRequiredError,
+  HARD_REMAKE_GUARD: () => HARD_REMAKE_GUARD,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS: () => HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT: () => HSKRG_YOUTUBE_GOOGLE_PROJECT,
   IMAGE_CAPTION_LADDER: () => IMAGE_CAPTION_LADDER,
@@ -119,10 +137,14 @@ __export(src_exports, {
   IMAGE_DIRECTIVE: () => IMAGE_DIRECTIVE,
   IMAGE_FRAMED_LADDER: () => IMAGE_FRAMED_LADDER,
   IMAGE_GALLERY_LADDER: () => IMAGE_GALLERY_LADDER,
+  IMAGE_MIX_SOURCES: () => IMAGE_MIX_SOURCES,
   IMAGE_OVERLAY_MESSAGE: () => IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING: () => IMAGE_OVERLAY_WARNING,
   IMAGE_PICKER_HOSTS: () => IMAGE_PICKER_HOSTS,
+  IMAGE_PROVENANCE_META: () => IMAGE_PROVENANCE_META,
+  IMAGE_SAME_CHANNEL_DAYS: () => IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER: () => IMAGE_SIZE_LADDER,
+  LANE_REUSE_RULES: () => LANE_REUSE_RULES,
   LINKEDIN_API_VERSION: () => LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES: () => LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM: () => LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -130,6 +152,7 @@ __export(src_exports, {
   LINKEDIN_PERSONAL_SCOPES: () => LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES: () => LINKEDIN_SCOPES,
   LINKEDIN_SCOPE_DRIFT_CODE: () => LINKEDIN_SCOPE_DRIFT_CODE,
+  LINKEDIN_VIDEO_POLL: () => LINKEDIN_VIDEO_POLL,
   LIVE_LINK_GRACE_MINUTES: () => LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES: () => META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES: () => META_AUTH_SUBCODES,
@@ -140,10 +163,13 @@ __export(src_exports, {
   META_MESSENGER_WEBHOOK_FIELDS: () => META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES: () => META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES: () => META_PUBLISH_SCOPES,
+  MONTH_FILL_SPEC_FIELDS: () => MONTH_FILL_SPEC_FIELDS,
+  NATURAL_WORDS_PER_SECOND: () => NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS: () => NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS: () => OAUTH_STATE_TTL_MS,
   OVERLAY_PNG_KEY: () => OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX: () => OVERLAY_TEXT_MAX,
+  PACE_PREFLIGHT_CHECKS: () => PACE_PREFLIGHT_CHECKS,
   PAVILION_APPROVED_SHMS_CAPTURE_RE: () => PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE: () => PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_CLASSIC_PAGE_ID: () => PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
@@ -154,15 +180,35 @@ __export(src_exports, {
   PAVILION_MARKETING_BANNED_TERMS: () => PAVILION_MARKETING_BANNED_TERMS,
   PERSONAL_LINKEDIN_WORKSPACES: () => PERSONAL_LINKEDIN_WORKSPACES,
   PREFLIGHT_BLOCKER_LABEL: () => PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_GROUPS: () => PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES: () => PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN: () => PREFLIGHT_OVERRIDE_REASON_MIN,
+  PREFLIGHT_SPEC_FIELDS: () => PREFLIGHT_SPEC_FIELDS,
+  PRE_TTS_GATE_PREFIX: () => PRE_TTS_GATE_PREFIX,
   PUBLISH_LOG_MAX: () => PUBLISH_LOG_MAX,
+  PUBLISH_PLATFORM_ID_CHECK: () => PUBLISH_PLATFORM_ID_CHECK,
   PUBLISH_REASON_MIN: () => PUBLISH_REASON_MIN,
   RECONNECT_REMINDER_OFFSETS: () => RECONNECT_REMINDER_OFFSETS,
+  RECYCLE_MAX_SHARE: () => RECYCLE_MAX_SHARE,
+  RECYCLE_MIN_DAYS: () => RECYCLE_MIN_DAYS,
+  RECYCLE_WINDOW_DAYS: () => RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS: () => REFRESH_MARGIN_MS,
+  RENDER_BACKOFF_MS: () => RENDER_BACKOFF_MS,
+  RENDER_JOB_TABLE: () => RENDER_JOB_TABLE,
+  RENDER_LEASE_MS: () => RENDER_LEASE_MS,
+  RENDER_MAX_ATTEMPTS: () => RENDER_MAX_ATTEMPTS,
   ROB_REFERRALS_FACEBOOK_PAGE_ID: () => ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID: () => ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SHORT_FORM_SAFE_ZONE: () => SHORT_FORM_SAFE_ZONE,
+  SHORT_MAX_SECONDS: () => SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND: () => SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS: () => SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS: () => SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS: () => SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS: () => SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS: () => SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS: () => SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS: () => SHORT_VOICE_CHARS,
   SOCIAL_APP_REGISTRY: () => SOCIAL_APP_REGISTRY,
   SOCIAL_CHANNELS: () => SOCIAL_CHANNELS,
   SOCIAL_CHANNEL_RULES: () => SOCIAL_CHANNEL_RULES,
@@ -189,6 +235,8 @@ __export(src_exports, {
   VERIFY_ON_OPEN_WAIT_MS: () => VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP: () => VERIFY_ROLLBACK_CAP,
   VIDEO_SHAKE_MAX_PX: () => VIDEO_SHAKE_MAX_PX,
+  VOICE_CHARS_LONG: () => VOICE_CHARS_LONG,
+  VOICE_CHARS_SHORT: () => VOICE_CHARS_SHORT,
   WRITING_DIRECTIVE: () => WRITING_DIRECTIVE,
   WRITING_JOBS_SQL: () => WRITING_JOBS_SQL,
   WRITING_JOBS_TABLE: () => WRITING_JOBS_TABLE,
@@ -206,6 +254,8 @@ __export(src_exports, {
   YOUTUBE_TITLE_MAX: () => YOUTUBE_TITLE_MAX,
   accessTokenFresh: () => accessTokenFresh,
   accountNeedsReconnect: () => accountNeedsReconnect,
+  adaptFeedCopy: () => adaptFeedCopy,
+  aiImageRecorded: () => aiImageRecorded,
   alertPausedOverduePosts: () => alertPausedOverduePosts,
   allowlistAlertBrand: () => allowlistAlertBrand,
   altTextFrom: () => altTextFrom,
@@ -228,11 +278,17 @@ __export(src_exports, {
   assertBufferAccountsFitFree: () => assertBufferAccountsFitFree,
   assertPreflightCheck: () => assertPreflightCheck,
   assessPublishedPost: () => assessPublishedPost,
+  assetOriginCounts: () => assetOriginCounts,
+  assetOriginLine: () => assetOriginLine,
+  assetOriginOf: () => assetOriginOf,
+  attachLaneReuseCovers: () => attachLaneReuseCovers,
   authFailureAccountPlatforms: () => authFailureAccountPlatforms,
   authFailureMarksAccount: () => authFailureMarksAccount,
   averageHash: () => averageHash,
   averageHashDistance: () => averageHashDistance,
+  avoidIdeasDirection: () => avoidIdeasDirection,
   backfillAppKeySql: () => backfillAppKeySql,
+  bannedWordsCheck: () => bannedWordsCheck,
   bearer: () => bearer,
   blobExpiryIso: () => blobExpiryIso,
   boardAlertSinkInput: () => boardAlertSinkInput,
@@ -242,20 +298,26 @@ __export(src_exports, {
   brandPublishNowCheck: () => brandPublishNowCheck,
   broadcastGoogleBusinessPost: () => broadcastGoogleBusinessPost,
   bufferAccount: () => bufferAccount,
+  bufferChannelName: () => bufferChannelName,
   bufferConnectionForViewer: () => bufferConnectionForViewer,
   bufferConnectionSteps: () => bufferConnectionSteps,
   bufferCreatePost: () => bufferCreatePost,
   bufferCreativeProblem: () => bufferCreativeProblem,
   bufferCutoverKey: () => bufferCutoverKey,
   bufferCutoverOn: () => bufferCutoverOn,
+  bufferDeletePost: () => bufferDeletePost,
   bufferDeskRow: () => bufferDeskRow,
   bufferDueAtForSend: () => bufferDueAtForSend,
+  bufferEditPost: () => bufferEditPost,
   bufferFleetCounts: () => bufferFleetCounts,
   bufferFleetReportLines: () => bufferFleetReportLines,
+  bufferGraphql: () => bufferGraphql,
   bufferHandoffLabel: () => bufferHandoffLabel,
+  bufferIdsOfMeta: () => bufferIdsOfMeta,
   bufferKeyMissingMessage: () => bufferKeyMissingMessage,
   bufferListChannels: () => bufferListChannels,
   bufferListOrganizations: () => bufferListOrganizations,
+  bufferListPosts: () => bufferListPosts,
   bufferMediaProblem: () => bufferMediaProblem,
   bufferOwnerForWorkspace: () => bufferOwnerForWorkspace,
   bufferOwnsChannel: () => bufferOwnsChannel,
@@ -267,33 +329,52 @@ __export(src_exports, {
   bufferQueueRoom: () => bufferQueueRoom,
   bufferReadPost: () => bufferReadPost,
   bufferReadPostLink: () => bufferReadPostLink,
+  bufferReconcileAlert: () => bufferReconcileAlert,
+  bufferReconcileReportLines: () => bufferReconcileReportLines,
+  bufferReconcileRowClass: () => bufferReconcileRowClass,
+  bufferReconcileRowFromMeta: () => bufferReconcileRowFromMeta,
   bufferRequestHasSecret: () => bufferRequestHasSecret,
   bufferRetryDelayMs: () => bufferRetryDelayMs,
   bufferRollback: () => bufferRollback,
   bufferSentLinkState: () => bufferSentLinkState,
   bufferSlot: () => bufferSlot,
+  bufferSyncMetaPatch: () => bufferSyncMetaPatch,
   bufferWarnings: () => bufferWarnings,
   bufferWorkspaceChannel: () => bufferWorkspaceChannel,
   buildBufferCreateInput: () => buildBufferCreateInput,
   buildConnectionDirectory: () => buildConnectionDirectory,
   buildDeskEvent: () => buildDeskEvent,
+  buildIdeaPool: () => buildIdeaPool,
+  buildImagePool: () => buildImagePool,
+  buildPreflightChecklist: () => buildPreflightChecklist,
   buildPreflightRecord: () => buildPreflightRecord,
+  cadenceLaneMakerProblems: () => cadenceLaneMakerProblems,
+  cadenceWeeklyCap: () => cadenceWeeklyCap,
   canManageBufferConnection: () => canManageBufferConnection,
   captionOverlap: () => captionOverlap,
   captionRequiredCheck: () => captionRequiredCheck,
   captionTitleLine: () => captionTitleLine,
+  catalogEntryApplies: () => catalogEntryApplies,
   channelAllowedCheck: () => channelAllowedCheck,
   channelAspectCheck: () => channelAspectCheck,
+  channelCanvas: () => channelCanvas,
+  channelImageSourceMix: () => channelImageSourceMix,
   channelPolicyCheck: () => channelPolicyCheck,
+  channelSpecHasField: () => channelSpecHasField,
+  channelSpecPrompt: () => channelSpecPrompt,
+  checkAgainstChannelSpec: () => checkAgainstChannelSpec,
   checkMetaPageToken: () => checkMetaPageToken,
   checkRowPageAlias: () => checkRowPageAlias,
   checkSocialAllowlist: () => checkSocialAllowlist,
+  checklistReadinessProblems: () => checklistReadinessProblems,
   claimBufferSend: () => claimBufferSend,
   classifyBufferRemote: () => classifyBufferRemote,
+  cleanIdeaText: () => cleanIdeaText,
   clearReconnectReminders: () => clearReconnectReminders,
   codeFixKeepsBodyCheck: () => codeFixKeepsBodyCheck,
   codeForStatus: () => codeForStatus,
   coerceNetworksForWorkspace: () => coerceNetworksForWorkspace,
+  compactDirectionLines: () => compactDirectionLines,
   composeYoutubeDescription: () => composeYoutubeDescription,
   conformImageBytes: () => conformImageBytes,
   conformImageForChannel: () => conformImageForChannel,
@@ -303,13 +384,17 @@ __export(src_exports, {
   connectionExpiry: () => connectionExpiry,
   connectionInvalidated: () => connectionInvalidated,
   connectionInvalidationEvents: () => connectionInvalidationEvents,
+  countScriptWords: () => countScriptWords,
+  crawlSiteImages: () => crawlSiteImages,
   createPreflightRegistry: () => createPreflightRegistry,
   createTimedCache: () => createTimedCache,
   creativeCheckMessage: () => creativeCheckMessage,
   creativePresetFor: () => creativePresetFor,
   currentSocialRenderVersion: () => currentSocialRenderVersion,
+  currentUiCheck: () => currentUiCheck,
   daysLeft: () => daysLeft,
   dedupeGbpIdenticalText: () => dedupeGbpIdenticalText,
+  dedupeHashtags: () => dedupeHashtags,
   defaultAppKeyForChannel: () => defaultAppKeyForChannel,
   defaultAppScopeForWorkspace: () => defaultAppScopeForWorkspace,
   defaultOutboundAuto: () => defaultOutboundAuto,
@@ -328,19 +413,30 @@ __export(src_exports, {
   dropMarkdownPicture: () => dropMarkdownPicture,
   dropOffBrandSentences: () => dropOffBrandSentences,
   dropSentences: () => dropSentences,
+  dropSentencesWith: () => dropSentencesWith,
   duplicateHashtags: () => duplicateHashtags,
+  emojiPolicyCheck: () => emojiPolicyCheck,
+  emptyMixCounts: () => emptyMixCounts,
   ensureBufferConnectionsTable: () => ensureBufferConnectionsTable,
   errorText: () => errorText,
+  estimateSpokenSeconds: () => estimateSpokenSeconds,
+  estimateVoiceChars: () => estimateVoiceChars,
+  evaluatePreflightChecks: () => evaluatePreflightChecks,
   exchangeGoogleCode: () => exchangeGoogleCode,
   exchangeLinkedInCode: () => exchangeLinkedInCode,
   exchangeMetaCode: () => exchangeMetaCode,
   exchangeTikTokCode: () => exchangeTikTokCode,
+  executeBufferSync: () => executeBufferSync,
   expectProvider: () => expectProvider,
+  expectedFeedPreflight: () => expectedFeedPreflight,
   expiringWindowMs: () => expiringWindowMs,
   expiryIsoFromSeconds: () => expiryIsoFromSeconds,
   expiryMsFromSeconds: () => expiryMsFromSeconds,
+  extractPageImages: () => extractPageImages,
   facebookAdapter: () => facebookAdapter,
   failingSinceText: () => failingSinceText,
+  feedReuseRule: () => feedReuseRule,
+  feedSlotKey: () => feedSlotKey,
   fetchGoogleUserEmail: () => fetchGoogleUserEmail,
   fetchMediaBytes: () => fetchMediaBytes,
   ffmpegConformArgs: () => ffmpegConformArgs,
@@ -349,31 +445,39 @@ __export(src_exports, {
   fillMergeTagFallbacks: () => fillMergeTagFallbacks,
   filterDeskEvents: () => filterDeskEvents,
   findBannedPavilionMarketingTerms: () => findBannedPavilionMarketingTerms,
+  findBannedWords: () => findBannedWords,
+  findComingSoonClaims: () => findComingSoonClaims,
+  findEmoji: () => findEmoji,
   findFirstPersonPlural: () => findFirstPersonPlural,
   findNotificationForMute: () => findNotificationForMute,
   findOffBrandTerms: () => findOffBrandTerms,
   findUnresolvedMergeTags: () => findUnresolvedMergeTags,
   findWritingTermHits: () => findWritingTermHits,
   findYoutubeInternalPageName: () => findYoutubeInternalPageName,
+  finishRenderedPosts: () => finishRenderedPosts,
   fitYouTubeThumbnail: () => fitYouTubeThumbnail,
   flagUnverifiedPublish: () => flagUnverifiedPublish,
   fleetBrandKeyOf: () => fleetBrandKeyOf,
   fleetReportLines: () => fleetReportLines,
   fleetSetupNotifications: () => fleetSetupNotifications,
+  forbiddenMixSourcesForSpec: () => forbiddenMixSourcesForSpec,
   formatDateEt: () => formatDateEt,
   formatEt: () => formatEt,
   formatMediaMisfit: () => formatMediaMisfit,
   formatSocialConnectionsSection: () => formatSocialConnectionsSection,
   framedStillCheck: () => framedStillCheck,
+  freshIdeaPool: () => freshIdeaPool,
   galleryConfirmedCheck: () => galleryConfirmedCheck,
   galleryPickConfirmed: () => galleryPickConfirmed,
   gbp4x3Enabled: () => gbp4x3Enabled,
   gbpHashtagMessage: () => gbpHashtagMessage,
   gbpHashtagReason: () => gbpHashtagReason,
   gbpHashtagsLeft: () => gbpHashtagsLeft,
+  gbpProfileVideosDue: () => gbpProfileVideosDue,
   gbpSendText: () => gbpSendText,
   geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
   googleBusinessAdapter: () => googleBusinessAdapter,
+  googleBusinessLocalPostBody: () => googleBusinessLocalPostBody,
   googleConsentNeeded: () => googleConsentNeeded,
   googleOAuthErrorText: () => googleOAuthErrorText,
   googleOAuthUrl: () => googleOAuthUrl,
@@ -383,18 +487,43 @@ __export(src_exports, {
   grokByHand: () => grokByHand,
   grokDayKey: () => grokDayKey,
   grokIsoWeek: () => grokIsoWeek,
+  groupPreflightRows: () => groupPreflightRows,
+  guardPublishedTransition: () => guardPublishedTransition,
   handoffApprovedBufferPost: () => handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope: () => hasYouTubeAnalyticsScope,
+  hashtagDuplicates: () => hashtagDuplicates,
+  hashtagDuplicatesCheck: () => hashtagDuplicatesCheck,
+  hashtagsIn: () => hashtagsIn,
   healthFromExpiresAt: () => healthFromExpiresAt,
   htmlPictures: () => htmlPictures,
+  ideaCapacityLines: () => ideaCapacityLines,
+  ideaCapacityPreflightEvent: () => ideaCapacityPreflightEvent,
+  ideaKey: () => ideaKey,
+  ideaPoolCapacity: () => ideaPoolCapacity,
+  imageCapacityLines: () => imageCapacityLines,
+  imageCapacityPreflightEvent: () => imageCapacityPreflightEvent,
   imageCaptionCheck: () => imageCaptionCheck,
   imageExactSizeCheck: () => imageExactSizeCheck,
   imageFramedStillCheck: () => imageFramedStillCheck,
   imageGalleryConfirmedCheck: () => imageGalleryConfirmedCheck,
+  imageMatchesCaptionCheck: () => imageMatchesCaptionCheck,
+  imageMixCandidates: () => imageMixCandidates,
+  imageMixRuleFor: () => imageMixRuleFor,
+  imageMixSourceOf: () => imageMixSourceOf,
   imageOverlayFromMeta: () => imageOverlayFromMeta,
+  imagePoolCapacity: () => imagePoolCapacity,
   imagePreflightChecks: () => imagePreflightChecks,
+  imageProvenanceOf: () => imageProvenanceOf,
+  imageRequiredForFeedCheck: () => imageRequiredForFeedCheck,
+  imageRetryHooks: () => imageRetryHooks,
   imageSizeFromBytes: () => imageSizeFromBytes,
+  imageSourceKey: () => imageSourceKey,
+  imageSourceKeysOf: () => imageSourceKeysOf,
+  imageSourceMixLines: () => imageSourceMixLines,
+  imageSourceMixRows: () => imageSourceMixRows,
+  imageSourceOrder: () => imageSourceOrder,
   imageSourceProblem: () => imageSourceProblem,
+  imageSourcesUsedOnChannel: () => imageSourcesUsedOnChannel,
   instagramAdapter: () => instagramAdapter,
   instagramFramingCheck: () => instagramFramingCheck,
   introspectLinkedInToken: () => introspectLinkedInToken,
@@ -413,16 +542,24 @@ __export(src_exports, {
   isGoogleConsentRequired: () => isGoogleConsentRequired,
   isHiddenAnalyticsPost: () => isHiddenAnalyticsPost,
   isLocationHashtag: () => isLocationHashtag,
+  isMediaContentType: () => isMediaContentType,
   isMetaAuthErrorCode: () => isMetaAuthErrorCode,
   isOverduePost: () => isOverduePost,
   isPavilionDemoTenantHost: () => isPavilionDemoTenantHost,
   isPinnedSocialRef: () => isPinnedSocialRef,
   isPublishAuthFailure: () => isPublishAuthFailure,
   isScreenshotStill: () => isScreenshotStill,
+  isShortVideo: () => isShortVideo,
   isSocialLogFailure: () => isSocialLogFailure,
   isTestAlertWorkspace: () => isTestAlertWorkspace,
   isTextImagePost: () => isTextImagePost,
   isUnapprovedVideoUrl: () => isUnapprovedVideoUrl,
+  isVideoPost: () => isVideoPost2,
+  laneDayKey: () => laneDayKey,
+  laneFormat: () => laneFormat,
+  laneReuseDraft: () => laneReuseDraft,
+  laneSlotsInWindow: () => laneSlotsInWindow,
+  laneWeekKey: () => laneWeekKey,
   lastErrorLine: () => lastErrorLine,
   lastOkLine: () => lastOkLine,
   lateBy: () => lateBy,
@@ -438,6 +575,7 @@ __export(src_exports, {
   linkedinPostShape: () => linkedinPostShape,
   linkedinScopeDrift: () => linkedinScopeDrift,
   linkedinScopeLogText: () => linkedinScopeLogText,
+  linkedinVideoScopeMissing: () => linkedinVideoScopeMissing,
   listGoogleBusinessLocations: () => listGoogleBusinessLocations,
   listLinkedInOrganizations: () => listLinkedInOrganizations,
   listMetaPages: () => listMetaPages,
@@ -459,18 +597,30 @@ __export(src_exports, {
   markdownPictures: () => markdownPictures,
   marketingBanCheck: () => marketingBanCheck,
   matchDiscoveredChannels: () => matchDiscoveredChannels,
+  measuredVsLimit: () => measuredVsLimit,
   mediaProblems: () => mediaProblems,
   memoryRefreshLease: () => memoryRefreshLease,
+  memoryRenderQueueStore: () => memoryRenderQueueStore,
   memorySocialAlertStore: () => memorySocialAlertStore,
   memoryWritingJobsDb: () => memoryWritingJobsDb,
   mergeRefreshedCreds: () => mergeRefreshedCreds,
   metaErrorCodeOf: () => metaErrorCodeOf,
   metaOAuthUrl: () => metaOAuthUrl,
   metaPagesFromToken: () => metaPagesFromToken,
+  minDurationCheck: () => minDurationCheck,
+  mixCountsLine: () => mixCountsLine,
+  mixSourceOfPool: () => mixSourceOfPool,
+  monthIdeasToAvoid: () => monthIdeasToAvoid,
+  monthPlanRows: () => monthPlanRows,
+  monthRepeatOnPlatform: () => monthRepeatOnPlatform,
+  monthWordAllowance: () => monthWordAllowance,
+  monthWordBudget: () => monthWordBudget,
   newPreflightJob: () => newPreflightJob,
+  newRenderJob: () => newRenderJob,
   nextDirectives: () => nextDirectives,
   nextFreeDay: () => nextFreeDay,
   nextOpenDailySlots: () => nextOpenDailySlots,
+  noEmojiChannelsOf: () => noEmojiChannelsOf,
   normalizeAlertFingerprint: () => normalizeAlertFingerprint,
   normalizeAlertSlug: () => normalizeAlertSlug,
   normalizeBufferWorkspace: () => normalizeBufferWorkspace,
@@ -491,33 +641,59 @@ __export(src_exports, {
   pauseYoutubeStaff: () => pauseYoutubeStaff,
   pausedOverdueLines: () => pausedOverdueLines,
   peekBufferEnvKey: () => peekBufferEnvKey,
+  pgRenderQueueStore: () => pgRenderQueueStore,
+  pickTopicAvoiding: () => pickTopicAvoiding,
   pickedUnsplashPhoto: () => pickedUnsplashPhoto,
   pictureSubject: () => pictureSubject,
+  planAssetOriginCounts: () => planAssetOriginCounts,
   planBufferConnectionSave: () => planBufferConnectionSave,
+  planBufferReconcile: () => planBufferReconcile,
   planBufferSwitchDryRun: () => planBufferSwitchDryRun,
+  planBufferSync: () => planBufferSync,
   planFalsePublishedRollback: () => planFalsePublishedRollback,
+  planFeedPacks: () => planFeedPacks,
   planGoogleRevoke: () => planGoogleRevoke,
   planGrokPublish: () => planGrokPublish,
+  planIdeasForSlots: () => planIdeasForSlots,
+  planImagesForSlots: () => planImagesForSlots,
   planLiveLinkBackfill: () => planLiveLinkBackfill,
   planPastDueCatchUp: () => planPastDueCatchUp,
+  planRecycle: () => planRecycle,
   planSeoApply: () => planSeoApply,
+  planShortLaneReuse: () => planShortLaneReuse,
   platformPostProof: () => platformPostProof,
   platformPostUrl: () => platformPostUrl,
   pollBufferPost: () => pollBufferPost,
   pollBufferPostWithLink: () => pollBufferPostWithLink,
+  poolAspectFit: () => poolAspectFit,
+  poolImageFromGallery: () => poolImageFromGallery,
+  poolImageFromSite: () => poolImageFromSite,
+  poolImageMeta: () => poolImageMeta,
+  poolImagesFromUnsplash: () => poolImagesFromUnsplash,
+  poolRelevance: () => poolRelevance,
+  poolWords: () => poolWords,
+  postEngagement: () => postEngagement,
+  postImageMixSource: () => postImageMixSource,
   postOverlayText: () => postOverlayText,
   prePublishCheck: () => prePublishCheck,
+  preTtsScriptGate: () => preTtsScriptGate,
   preflightCardSink: () => preflightCardSink,
+  preflightCatalog: () => preflightCatalog,
+  preflightChecklistSummary: () => preflightChecklistSummary,
   preflightGate: () => preflightGate,
+  preflightGroupOf: () => preflightGroupOf,
   preflightHash: () => preflightHash,
+  preflightHoldReason: () => preflightHoldReason,
   preflightJobWaiting: () => preflightJobWaiting,
   preflightNow: () => preflightNow,
+  preflightRetryHistory: () => preflightRetryHistory,
   preflightSocialPost: () => preflightSocialPost,
   preflightSummary: () => preflightSummary,
   preservedBufferCutover: () => preservedBufferCutover,
   probeGoogleToken: () => probeGoogleToken,
   probeHealth: () => probeHealth,
   probeImage: () => probeImage,
+  probeImageSize: () => probeImageSize,
   probeImages: () => probeImages,
   probeLinkedInImageUpload: () => probeLinkedInImageUpload,
   probeLinkedInToken: () => probeLinkedInToken,
@@ -529,6 +705,8 @@ __export(src_exports, {
   probeTikTokToken: () => probeTikTokToken,
   probeWritingImages: () => probeWritingImages,
   probeWritingLinks: () => probeWritingLinks,
+  productFactsCheck: () => productFactsCheck,
+  publicFetchCheck: () => publicFetchCheck,
   publicPathCheck: () => publicPathCheck,
   publicViewHasSecret: () => publicViewHasSecret,
   publishCreativeProblems: () => publishCreativeProblems,
@@ -540,6 +718,8 @@ __export(src_exports, {
   queuePreflightJob: () => queuePreflightJob,
   queueWritingJob: () => queueWritingJob,
   raiseSocialAlert: () => raiseSocialAlert,
+  rankImagePool: () => rankImagePool,
+  rankStillsForChannel: () => rankStillsForChannel,
   readBufferEnvKey: () => readBufferEnvKey,
   readImageCredit: () => readImageCredit,
   readPerVideoStats: () => readPerVideoStats,
@@ -560,6 +740,8 @@ __export(src_exports, {
   reconnectReminderKey: () => reconnectReminderKey,
   reconnectReminderNotifications: () => reconnectReminderNotifications,
   reconnectReminderText: () => reconnectReminderText,
+  recycleEligibility: () => recycleEligibility,
+  recycledPoolImages: () => recycledPoolImages,
   redactBufferSecret: () => redactBufferSecret,
   redactDeskMeta: () => redactDeskMeta,
   redactDeskSecrets: () => redactDeskSecrets,
@@ -576,7 +758,16 @@ __export(src_exports, {
   remediateYouTubeThumbnail: () => remediateYouTubeThumbnail,
   reminderNetwork: () => reminderNetwork,
   removeSocialPost: () => removeSocialPost,
+  renderBackoffMs: () => renderBackoffMs,
+  renderGroupKey: () => renderGroupKey,
+  renderJobClaimable: () => renderJobClaimable,
+  renderMonthFill: () => renderMonthFill,
+  renderMonthFillPreflightPlan: () => renderMonthFillPreflightPlan,
+  renderMonthWordBudget: () => renderMonthWordBudget,
   renderPreflightMarkdown: () => renderPreflightMarkdown,
+  renderQueueLine: () => renderQueueLine,
+  renderQueueProgress: () => renderQueueProgress,
+  renderQueueTableReady: () => renderQueueTableReady,
   renderVersionCheck: () => renderVersionCheck,
   renderedByDesk: () => renderedByDesk,
   replaceWritingDashes: () => replaceWritingDashes,
@@ -589,8 +780,10 @@ __export(src_exports, {
   resetVerifyOnDeskOpen: () => resetVerifyOnDeskOpen,
   resolveAppCredentials: () => resolveAppCredentials,
   resolveBufferApiKey: () => resolveBufferApiKey,
+  resolveChannelSpec: () => resolveChannelSpec,
   resolveSocialAlert: () => resolveSocialAlert,
   resolveSocialContext: () => resolveSocialContext,
+  retiredUiMatch: () => retiredUiMatch,
   reuseGoogleRefreshToken: () => reuseGoogleRefreshToken,
   revertYoutubeStaff: () => revertYoutubeStaff,
   reviewGrokApproval: () => reviewGrokApproval,
@@ -598,7 +791,10 @@ __export(src_exports, {
   reviewOutboundStep: () => reviewOutboundStep,
   revokeGoogleGrantScoped: () => revokeGoogleGrantScoped,
   revokeGoogleToken: () => revokeGoogleToken,
+  runBufferReconcile: () => runBufferReconcile,
   runDueSocialPosts: () => runDueSocialPosts,
+  runGbpProfileVideos: () => runGbpProfileVideos,
+  runMonthFill: () => runMonthFill,
   runPreflight: () => runPreflight,
   runPreflightJob: () => runPreflightJob,
   runPreflightWithRetries: () => runPreflightWithRetries,
@@ -613,6 +809,7 @@ __export(src_exports, {
   safeReturnPath: () => safeReturnPath,
   safeSocialAlertText: () => safeSocialAlertText,
   saveBufferConnectionVault: () => saveBufferConnectionVault,
+  sceneReadableCheck: () => sceneReadableCheck,
   selectBufferSends: () => selectBufferSends,
   setBoardAlertSink: () => setBoardAlertSink,
   setBufferCutoverFlags: () => setBufferCutoverFlags,
@@ -620,8 +817,13 @@ __export(src_exports, {
   setMarkdownPictureAlt: () => setMarkdownPictureAlt,
   setPreflightCardSink: () => setPreflightCardSink,
   shakeCheck: () => shakeCheck,
+  shapeCopyToSpec: () => shapeCopyToSpec,
   sharedVideoCheck: () => sharedVideoCheck,
+  shortPaceVerdict: () => shortPaceVerdict,
+  shortScriptFits: () => shortScriptFits,
+  shortScriptGate: () => shortScriptGate,
   signState: () => signState,
+  sitemapLocs: () => sitemapLocs,
   socialAccountChannels: () => socialAccountChannels,
   socialAccountHealthMigrationSql: () => socialAccountHealthMigrationSql,
   socialAccountNetwork: () => socialAccountNetwork,
@@ -629,19 +831,26 @@ __export(src_exports, {
   socialAccountUsability: () => socialAccountUsability,
   socialAccountUsable: () => socialAccountUsable,
   socialAlertKey: () => socialAlertKey,
+  socialAssetKey: () => socialAssetKey,
   socialChannelOf: () => socialChannelOf,
   socialCodeFixBodyProblem: () => socialCodeFixBodyProblem,
   socialConnectionFailing: () => socialConnectionFailing,
   socialConnectionNotifications: () => socialConnectionNotifications,
   socialConnectionsBannerText: () => socialConnectionsBannerText,
   socialConnectionsDigest: () => socialConnectionsDigest,
+  socialContentHash: () => socialContentHash,
+  socialDeclaredMediaKind: () => socialDeclaredMediaKind,
   socialDirectiveSupport: () => socialDirectiveSupport,
   socialErrorSuperseded: () => socialErrorSuperseded,
   socialFixFieldFor: () => socialFixFieldFor,
   socialHoldReason: () => socialHoldReason,
+  socialIdeaKey: () => socialIdeaKey,
+  socialIdeaText: () => socialIdeaText,
   socialLogLine: () => socialLogLine,
   socialNetworkLabel: () => socialNetworkLabel,
+  socialPostIsShort: () => socialPostIsShort,
   socialPrePublishHold: () => socialPrePublishHold,
+  socialPreflightCheckSet: () => socialPreflightCheckSet,
   socialPreflightFingerprint: () => socialPreflightFingerprint,
   socialPreflightGate: () => socialPreflightGate,
   socialPreflightKind: () => socialPreflightKind,
@@ -652,6 +861,9 @@ __export(src_exports, {
   socialRowPublishVerdict: () => socialRowPublishVerdict,
   socialVideoQuietHours: () => socialVideoQuietHours,
   socialVideoRenderOutdated: () => socialVideoRenderOutdated,
+  specAllowsAiImages: () => specAllowsAiImages,
+  specGaps: () => specGaps,
+  specProblemsAsAvoid: () => specProblemsAsAvoid,
   sqlSocialAlertStore: () => sqlSocialAlertStore,
   stableAlertFingerprint: () => stableAlertFingerprint,
   staffMediaSpecs: () => staffMediaSpecs,
@@ -662,11 +874,15 @@ __export(src_exports, {
   storeBufferMapFromEnv: () => storeBufferMapFromEnv,
   storedLiveLink: () => storedLiveLink,
   strictSizeProblem: () => strictSizeProblem,
+  stripEmoji: () => stripEmoji,
   stripGbpHashtags: () => stripGbpHashtags,
   stripHashtags: () => stripHashtags,
+  summarizeMonthFill: () => summarizeMonthFill,
   sweepPreflightJobs: () => sweepPreflightJobs,
   sweepWritingJobs: () => sweepWritingJobs,
+  syncBufferAfterChange: () => syncBufferAfterChange,
   syncReconnectReminder: () => syncReconnectReminder,
+  targetMatchesPostCheck: () => targetMatchesPostCheck,
   thumbnailContentType: () => thumbnailContentType,
   thumbnailSizeCheck: () => thumbnailSizeCheck,
   tiktokAdapter: () => tiktokAdapter,
@@ -685,9 +901,14 @@ __export(src_exports, {
   unsplashOrientation: () => unsplashOrientation,
   unsplashPhotoUrl: () => unsplashPhotoUrl,
   unsplashPick: () => unsplashPick,
+  unsplashPoolSearch: () => unsplashPoolSearch,
+  unsplashQueryForPost: () => unsplashQueryForPost,
   unsplashSearch: () => unsplashSearch,
   unsplashSearchUrl: () => unsplashSearchUrl,
   unsplashUtm: () => unsplashUtm,
+  unwrapImageUrl: () => unwrapImageUrl,
+  uploadGoogleBusinessLocationVideo: () => uploadGoogleBusinessLocationVideo,
+  uploadLinkedInVideo: () => uploadLinkedInVideo,
   usableSocialChannels: () => usableSocialChannels,
   validateCreative: () => validateCreative,
   validateSocialPost: () => validateSocialPost,
@@ -699,9 +920,13 @@ __export(src_exports, {
   videoShakeMessage: () => videoShakeMessage,
   visibleBufferChannels: () => visibleBufferChannels,
   voiceDontTerms: () => voiceDontTerms,
+  voiceForecast: () => voiceForecast,
+  voicePaceCheck: () => voicePaceCheck,
+  voiceoverScriptOf: () => voiceoverScriptOf,
   waitingWritingJobs: () => waitingWritingJobs,
   whyFailedText: () => whyFailedText,
   withCaptionTitleLine: () => withCaptionTitleLine,
+  withImageProvenance: () => withImageProvenance,
   withPhotoCredit: () => withPhotoCredit,
   withPlatformPostUrl: () => withPlatformPostUrl,
   withPngText: () => withPngText,
@@ -710,6 +935,8 @@ __export(src_exports, {
   withSocialUtm: () => withSocialUtm,
   withoutBufferOwnedConnections: () => withoutBufferOwnedConnections,
   withoutBufferOwnedRows: () => withoutBufferOwnedRows,
+  wordUsed: () => wordUsed,
+  workRenderQueue: () => workRenderQueue,
   workspaceSocialChannels: () => workspaceSocialChannels,
   writingImageChecks: () => writingImageChecks,
   writingImageSubjects: () => writingImageSubjects,
@@ -917,12 +1144,12 @@ function isPageOrRouteLabel(title, surface2) {
   const raw = title.replace(/\s+/g, " ").trim();
   const t = norm(raw);
   if (!t || raw.length > 60) return false;
-  const words2 = t.split(" ").filter(Boolean);
-  if (words2.length > 6) return false;
+  const words3 = t.split(" ").filter(Boolean);
+  if (words3.length > 6) return false;
   const s = norm(surface2 || "");
   if (s && (t === s || s.endsWith(` ${t}`) || s.startsWith(`${t} `))) return true;
-  const screen = words2.filter((w) => SCREEN_WORDS.has(w));
-  const content = words2.filter((w) => !SCREEN_WORDS.has(w) && !SCREEN_FILLER.has(w));
+  const screen = words3.filter((w) => SCREEN_WORDS.has(w));
+  const content = words3.filter((w) => !SCREEN_WORDS.has(w) && !SCREEN_FILLER.has(w));
   return screen.length > 0 && content.length === 0;
 }
 var BUSINESSROCKET = [
@@ -1193,7 +1420,7 @@ function resolveSocialContext(ctx) {
   var _a2, _b;
   return {
     fetch: (_a2 = ctx == null ? void 0 : ctx.fetch) != null ? _a2 : ((input, init) => globalThis.fetch(input, init)),
-    sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+    sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms2) => new Promise((resolve) => setTimeout(resolve, ms2)))
   };
 }
 function expectProvider(creds, provider) {
@@ -1320,7 +1547,7 @@ function metaOAuthUrl(app, opts) {
 }
 async function exchangeMetaCode(app, opts, context) {
   const ctx = resolveSocialContext(context);
-  const short = await graph(ctx, "GET", "/oauth/access_token", {
+  const short2 = await graph(ctx, "GET", "/oauth/access_token", {
     client_id: app.appId,
     client_secret: app.appSecret,
     redirect_uri: opts.redirectUri,
@@ -1330,7 +1557,7 @@ async function exchangeMetaCode(app, opts, context) {
     grant_type: "fb_exchange_token",
     client_id: app.appId,
     client_secret: app.appSecret,
-    fb_exchange_token: short.access_token
+    fb_exchange_token: short2.access_token
   });
   return long.access_token;
 }
@@ -1740,9 +1967,9 @@ function findYoutubeInternalPageName(text2) {
   }
   const unique = [...new Set(hits)];
   const multi = unique.filter((h) => h.includes(" "));
-  const short = unique.filter((h) => !h.includes(" "));
-  if (multi.length >= 1 && short.length >= 2) return unique.slice(0, 3).join(", ");
-  if (short.length >= 4) return unique.slice(0, 3).join(", ");
+  const short2 = unique.filter((h) => !h.includes(" "));
+  if (multi.length >= 1 && short2.length >= 2) return unique.slice(0, 3).join(", ");
+  if (short2.length >= 4) return unique.slice(0, 3).join(", ");
   return null;
 }
 function normTitle(value) {
@@ -1783,10 +2010,10 @@ function fitYoutubeTitle(raw) {
       if (left.length >= 12 && left.length <= YOUTUBE_TITLE_MAX) return left;
     }
   }
-  const words2 = text2.split(" ");
-  while (words2.length > 3 && words2.join(" ").length > YOUTUBE_TITLE_MAX) words2.pop();
-  while (words2.length > 3 && DANGLING_TITLE_WORD.test(words2[words2.length - 1] || "")) words2.pop();
-  return words2.join(" ");
+  const words3 = text2.split(" ");
+  while (words3.length > 3 && words3.join(" ").length > YOUTUBE_TITLE_MAX) words3.pop();
+  while (words3.length > 3 && DANGLING_TITLE_WORD.test(words3[words3.length - 1] || "")) words3.pop();
+  return words3.join(" ");
 }
 function scriptSentences(text2) {
   return text2.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").split(new RegExp("(?<=[.!?])\\s+")).map((s) => s.trim()).filter((s) => s.length > 0);
@@ -1796,8 +2023,8 @@ function stamp(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 function chapterLabel(text2) {
-  const words2 = text2.replace(/[<>]/g, "").split(/\s+/).filter(Boolean).slice(0, 8);
-  return words2.join(" ").replace(/[.!?]+$/, "").slice(0, 48).trim();
+  const words3 = text2.replace(/[<>]/g, "").split(/\s+/).filter(Boolean).slice(0, 8);
+  return words3.join(" ").replace(/[.!?]+$/, "").slice(0, 48).trim();
 }
 function youtubeChapterLines(script, durationSeconds) {
   if (!Number.isFinite(durationSeconds) || durationSeconds < 60) return null;
@@ -1829,12 +2056,12 @@ function youtubeChapterLines(script, durationSeconds) {
   return kept.map(([at, label]) => `${stamp(at)} ${label}`);
 }
 function chunkWords(text2, n) {
-  const words2 = text2.split(/\s+/).filter(Boolean);
-  if (words2.length < n) return [];
-  const size = Math.ceil(words2.length / n);
+  const words3 = text2.split(/\s+/).filter(Boolean);
+  if (words3.length < n) return [];
+  const size = Math.ceil(words3.length / n);
   const out = [];
   for (let i = 0; i < n; i++) {
-    const slice = words2.slice(i * size, (i + 1) * size);
+    const slice = words3.slice(i * size, (i + 1) * size);
     if (slice.length) out.push(slice.join(" "));
   }
   return out;
@@ -2020,10 +2247,10 @@ function titled(core, brand, format) {
   return full.length <= YOUTUBE_TITLE_MAX ? full : fitYoutubeTitle(clean2);
 }
 function fallbackOffers(brand) {
-  const row2 = (long, short, hook) => ({
+  const row2 = (long, short2, hook) => ({
     when: () => true,
     long,
-    short,
+    short: short2,
     hook
   });
   if (brand === "Business Rocket") {
@@ -2488,9 +2715,9 @@ function isLocationHashtag(tag) {
   return false;
 }
 function serviceAreaStems(serviceArea) {
-  const words2 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
-  const joined = words2.join("");
-  return [...words2, ...joined ? [joined] : []];
+  const words3 = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  const joined = words3.join("");
+  return [...words3, ...joined ? [joined] : []];
 }
 function applyGeoHashtagPolicy(tags, opts) {
   const net = (opts.network || "").toLowerCase();
@@ -2627,11 +2854,11 @@ function createPreflightRegistry(checks = []) {
     get: (id) => byId.get(id),
     all: () => [...byId.values()],
     forTarget(kind, channel) {
-      const ch = String(channel || "").toLowerCase();
+      const ch2 = String(channel || "").toLowerCase();
       return [...byId.values()].filter(
         (c) => {
           var _a2;
-          return c.appliesTo.kinds.includes(kind) && (!((_a2 = c.appliesTo.channels) == null ? void 0 : _a2.length) || ch && c.appliesTo.channels.includes(ch));
+          return c.appliesTo.kinds.includes(kind) && (!((_a2 = c.appliesTo.channels) == null ? void 0 : _a2.length) || ch2 && c.appliesTo.channels.includes(ch2));
         }
       );
     }
@@ -3133,8 +3360,8 @@ function isPng(buf) {
   return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
 }
 function latin1(text2) {
-  const safe = text2.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
+  const safe = text2.replace(/[^\x20-\x7e]/g, (ch2) => `\\u${ch2.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return Uint8Array.from(safe, (ch2) => ch2.charCodeAt(0));
 }
 function withPngText(png, key, value) {
   if (!isPng(png)) return png;
@@ -3868,7 +4095,7 @@ function writingPreflightChecks(scope) {
           blocker: "channel-or-brand-rule"
         };
       },
-      howToPass: "No banned name (Stone Hill, SHMS, Riverside, Bank of America...) anywhere in the subject, body or links.",
+      howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
       manualFix: "Rewrite the sentence without the name.",
       ladder: [
         step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
@@ -4301,6 +4528,196 @@ function memoryWritingJobsDb(opts = {}) {
     }
   };
 }
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
+function preflightCatalog(registry2) {
+  const checks = Array.isArray(registry2) ? registry2 : registry2.all();
+  return checks.map((c) => {
+    var _a2, _b;
+    return __spreadProps(__spreadValues({
+      id: c.id,
+      version: c.version,
+      title: c.title,
+      group: (_a2 = preflightGroupOf(c)) != null ? _a2 : "Channel rules",
+      howToPass: c.howToPass,
+      manualFix: c.manualFix,
+      kinds: [...c.appliesTo.kinds]
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+      ladder: c.ladder.map((s) => s.label)
+    });
+  });
+}
+function catalogEntryApplies(entry, kind, channel) {
+  var _a2;
+  const ch2 = String(channel || "").toLowerCase();
+  return entry.kinds.includes(kind) && (!((_a2 = entry.channels) == null ? void 0 : _a2.length) || Boolean(ch2) && entry.channels.includes(ch2));
+}
+function lastFailures(record) {
+  const last = record.attempts[record.attempts.length - 1];
+  return new Map(((last == null ? void 0 : last.failures) || []).map((f) => [f.checkId, f]));
+}
+function ranIds(record) {
+  return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
+}
+function preflightRetryHistory(record, checkId) {
+  if (!record) return [];
+  const out = [];
+  for (const a of record.attempts) {
+    if (a.n < 1) continue;
+    for (const s of a.steps.filter((x) => x.checkId === checkId)) {
+      const still = a.failures.find((f) => f.checkId === checkId);
+      out.push(__spreadValues({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed" }, still ? { reason: still.reason } : {}));
+    }
+  }
+  for (const s of record.skipped || []) {
+    if (s.checkId === checkId) out.push({ n: s.step, changed: s.label, outcome: "skipped", reason: s.reason });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+function buildPreflightChecklist(input) {
+  var _a2, _b, _c, _d, _e;
+  const record = input.record || null;
+  const fresh = record && !input.recordStale ? record : null;
+  const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
+  const ran = record ? ranIds(record) : /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const e of input.catalog) {
+    const applies = catalogEntryApplies(e, input.kind, input.channel);
+    const base = {
+      id: e.id,
+      version: e.version,
+      title: e.title,
+      group: e.group,
+      howToPass: e.howToPass,
+      manualFix: e.manualFix,
+      retries: preflightRetryHistory(record, e.id)
+    };
+    if (!applies) {
+      if (input.includeNotApplicable) {
+        rows.push(__spreadProps(__spreadValues({}, base), { state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` }));
+      }
+      continue;
+    }
+    const f = fails.get(e.id);
+    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+      rows.push(
+        f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
+      );
+      continue;
+    }
+    if (fresh && f && (record == null ? void 0 : record.override)) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      continue;
+    }
+    const l = (_a2 = input.live) == null ? void 0 : _a2[e.id];
+    if (l && !l.skipped) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: l.pass ? "pass" : "fail", source: "live", measured: (_b = l.measured) != null ? _b : null, limit: (_c = l.limit) != null ? _c : null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) }));
+      continue;
+    }
+    if (record && !fresh && f) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` }));
+      continue;
+    }
+    rows.push(__spreadProps(__spreadValues({}, base), {
+      state: "pending",
+      source: "none",
+      measured: (_d = l == null ? void 0 : l.measured) != null ? _d : null,
+      limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
+      reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    }));
+  }
+  return rows;
+}
+function kindWords(kind) {
+  return kind === "post-text" ? "text post" : kind === "brand-kit" ? "brand kit" : kind;
+}
+function preflightChecklistSummary(rows) {
+  const applicable = rows.filter((r) => r.state !== "not_applicable");
+  const passed = applicable.filter((r) => r.state === "pass").length;
+  const failed = applicable.filter((r) => r.state === "fail").length;
+  const pending = applicable.filter((r) => r.state === "pending").length;
+  const parts = [`${passed}/${applicable.length} passed`];
+  if (failed) parts.push(`${failed} ${failed === 1 ? "needs" : "need"} fix`);
+  if (pending) parts.push(`${pending} not checked yet`);
+  return { total: applicable.length, passed, failed, pending, notApplicable: rows.length - applicable.length, line: parts.join(" \xB7 ") };
+}
+function groupPreflightRows(rows) {
+  const rank = { fail: 0, pending: 1, pass: 2, not_applicable: 3 };
+  return PREFLIGHT_GROUPS.map((group) => ({
+    group,
+    rows: rows.filter((r) => r.group === group).sort((a, b) => rank[a.state] - rank[b.state])
+  })).filter((g) => g.rows.length);
+}
+async function evaluatePreflightChecks(registry2, input, target) {
+  const out = {};
+  for (const c of registry2.forTarget(target.kind, target.channel)) {
+    try {
+      out[c.id] = await c.run(input);
+    } catch (err) {
+      out[c.id] = { pass: false, reason: `The check itself errored: ${String(err instanceof Error ? err.message : err).slice(0, 200)}`, blocker: "unknown" };
+    }
+  }
+  return out;
+}
+function measuredVsLimit(row2) {
+  const m = row2.measured;
+  const l = row2.limit;
+  const has = (v) => v !== null && v !== void 0 && v !== "";
+  if (!has(m) && !has(l)) return "";
+  if (typeof m === "boolean") return has(l) ? `${m ? "yes" : "no"} (needs ${l})` : m ? "yes" : "no";
+  if (typeof m === "number" && typeof l === "number") return `${m} / ${l}`;
+  if (has(m) && has(l)) return `${m} (limit ${l})`;
+  return has(m) ? `measured ${m}` : `limit ${l}`;
+}
+function checklistReadinessProblems(checks) {
+  const out = [];
+  for (const c of checks) {
+    const where = c.id || "(no id)";
+    const title = String(c.title || "").trim();
+    const how = String(c.howToPass || "").trim();
+    if (!title) out.push(`${where}: no title.`);
+    else if (title.length > 70) out.push(`${where}: title is ${title.length} characters (70 or fewer reads on a desk).`);
+    if (how.length < 12) out.push(`${where}: howToPass is missing or too short to tell someone how to pass.`);
+    if (!String(c.manualFix || "").trim()) out.push(`${where}: no manualFix.`);
+    if (!preflightGroupOf(c)) out.push(`${where}: no checklist group (set group or use a known id prefix).`);
+    for (const [field, text2] of [["title", title], ["howToPass", how]]) {
+      if (/\b[a-z]+\.[a-z]+-[a-z-]+\b/.test(text2)) out.push(`${where}: ${field} names a check id; say it in plain words.`);
+      if (/\b[a-z]+[A-Z][a-zA-Z]*\(|\$\{|\bundefined\b|\bnull\b/.test(text2)) out.push(`${where}: ${field} has code in it; say it in plain words.`);
+    }
+  }
+  return out;
+}
 
 // src/image-overlay.ts
 var OVERLAY_TEXT_MAX = 48;
@@ -4310,9 +4727,9 @@ function postOverlayText(overlayText, fallback) {
     if (!text2) return "";
     const first = text2.split(new RegExp("(?<=[.!?])\\s"))[0] || text2;
     if (first.length <= OVERLAY_TEXT_MAX) return first.replace(/[.,;:]+$/, "");
-    const words2 = first.split(" ");
+    const words3 = first.split(" ");
     let out = "";
-    for (const w of words2) {
+    for (const w of words3) {
       if ((out ? `${out} ${w}` : w).length > OVERLAY_TEXT_MAX) break;
       out = out ? `${out} ${w}` : w;
     }
@@ -4941,6 +5358,7 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var SOCIAL_HASHTAGS_MAX = 5;
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -5099,6 +5517,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -5180,18 +5604,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -5242,6 +5680,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -5277,17 +5716,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -5410,11 +5866,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -5422,15 +5878,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -5507,14 +5963,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -5589,6 +6045,35 @@ var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
   "crawl_blocked"
 ];
 var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var LONG_VIDEOS_PER_MONTH = 3;
+var SHORT_DAYS = [1, 3, 5];
+var IMAGE_DAYS = [2, 4, 6];
+var LONG_VIDEO_DAYS = [4];
+var GBP_SHORT_DAYS = [1];
+var GBP_IMAGE_DAYS = [4];
+var CHANNEL_CADENCE_V2 = {
+  youtube: [
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS },
+    { kind: "video", perWeek: 1, weekdays: LONG_VIDEO_DAYS, perMonth: LONG_VIDEOS_PER_MONTH }
+  ],
+  tiktok: [{ kind: "short", perWeek: 3, weekdays: SHORT_DAYS }],
+  facebook: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  instagram: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  linkedin: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  google_business: [
+    { kind: "short", perWeek: 1, weekdays: GBP_SHORT_DAYS },
+    { kind: "feed", perWeek: 1, weekdays: GBP_IMAGE_DAYS }
+  ]
+};
 var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
 var SOCIAL_DAY_SLOT_STATUSES = ["scheduled", "publishing", "published"];
 function socialSlotDayKey(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE) {
@@ -5734,51 +6219,58 @@ function bufferOn(workspaceId, org, client, channel2, buffer) {
 function channelSurface(workspaceId, channel2, buffer, clients) {
   const client = findClientOrg(workspaceId, clients);
   const org = staffSurfaceOrg(workspaceId, clients);
-  const ch = String(channel2 || "").trim().toLowerCase();
-  if (ch === "google_business" || ch === "gbp") {
+  const ch2 = String(channel2 || "").trim().toLowerCase();
+  if (ch2 === "google_business" || ch2 === "gbp") {
     if (client == null ? void 0 : client.gbpNotManaged) return surface("not_managed", NOT_MANAGED_LABEL);
     if (!client && org === "pavilion" && isKnownBufferWorkspace(workspaceId, null) && !(buffer && bufferReady(buffer))) {
       return surface("off", PAVILION_GBP_OFF_LABEL);
     }
     return bufferOn(workspaceId, org, client, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
-  if (ch === "tiktok") {
+  if (ch2 === "tiktok") {
     return bufferOn(workspaceId, org, client, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
   }
-  if (NATIVE_CHANNELS.has(ch)) return surface("native", NATIVE_AUTO_LABEL, true);
+  if (NATIVE_CHANNELS.has(ch2)) return surface("native", NATIVE_AUTO_LABEL, true);
   return surface("off", CHANNEL_OFF_LABEL);
 }
 
 // src/grok-approver.ts
 var GROK_APPROVER = "grok-bot";
 var GROK_BRANDS = ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
+function cadenceWeeklyCap(channel) {
+  const rows = CHANNEL_CADENCE_V2[channel] || [];
+  return rows.reduce((n, row2) => n + row2.perWeek, 0);
+}
 var GROK_WEEKLY_CAP = {
-  facebook: 3,
-  instagram: 3,
-  linkedin: 3,
-  tiktok: 3,
-  youtube: 4,
-  google_business: 2
+  facebook: cadenceWeeklyCap("facebook") || 3,
+  instagram: cadenceWeeklyCap("instagram") || 3,
+  linkedin: cadenceWeeklyCap("linkedin") || 3,
+  tiktok: cadenceWeeklyCap("tiktok") || 3,
+  youtube: cadenceWeeklyCap("youtube") || 4,
+  google_business: cadenceWeeklyCap("google_business") || 2
 };
+var IMAGE_SAME_CHANNEL_DAYS = 90;
 var YOUTUBE_SHORT_CAP = 3;
 var YOUTUBE_LONG_CAP = 1;
 var OCCUPIES = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
+var HOLDS_MEDIA = /* @__PURE__ */ new Set(["approved", "scheduled", "publishing", "published", "partial"]);
+var DAY_MS = 24 * 60 * 60 * 1e3;
 var SHORT_CHANNELS = /* @__PURE__ */ new Set(["instagram", "tiktok", "youtube"]);
-function nyParts(iso3) {
+function nyParts(iso4) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).formatToParts(new Date(iso3));
+  }).formatToParts(new Date(iso4));
   const pick3 = (type) => {
     var _a2;
     return Number(((_a2 = parts.find((part) => part.type === type)) == null ? void 0 : _a2.value) || 0);
   };
   return { year: pick3("year"), month: pick3("month"), day: pick3("day") };
 }
-function grokIsoWeek(iso3) {
-  const { year, month, day } = nyParts(iso3);
+function grokIsoWeek(iso4) {
+  const { year, month, day } = nyParts(iso4);
   const date = new Date(Date.UTC(year, month - 1, day));
   const weekday = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - weekday);
@@ -5786,8 +6278,8 @@ function grokIsoWeek(iso3) {
   const week = Math.ceil(((date.getTime() - start.getTime()) / 864e5 + 1) / 7);
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
-function grokDayKey(iso3) {
-  const { year, month, day } = nyParts(iso3);
+function grokDayKey(iso4) {
+  const { year, month, day } = nyParts(iso4);
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 function differenceHash(gray, width, height) {
@@ -5823,6 +6315,9 @@ function occupies(row2) {
 function isShort(row2) {
   return row2.format === "short" || row2.format === "reel";
 }
+function channelName(channel) {
+  return channel === "google_business" ? "Google Business" : channel === "linkedin" ? "LinkedIn" : channel === "tiktok" ? "TikTok" : channel === "youtube" ? "YouTube" : channel.charAt(0).toUpperCase() + channel.slice(1);
+}
 function mediaKey(value) {
   return (value || "").split("?")[0].trim();
 }
@@ -5851,13 +6346,25 @@ function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new 
     remaining
   });
   const image = mediaKey(candidate.imageHash);
-  if (image && others.some((row2) => mediaKey(row2.imageHash) === image)) {
-    return block("This image was already used. An image can be used once per brand.");
+  if (image && !isShort(candidate) && candidate.format !== "video") {
+    const atMs2 = Date.parse(candidate.scheduledAt);
+    const month = grokDayKey(candidate.scheduledAt).slice(0, 7);
+    const clash = others.find((row2) => {
+      if (row2.channel !== candidate.channel || !HOLDS_MEDIA.has(row2.status) || mediaKey(row2.imageHash) !== image) return false;
+      const ms2 = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(ms2) || !Number.isFinite(atMs2)) return true;
+      return Math.abs(atMs2 - ms2) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
+    });
+    if (clash) {
+      return block(
+        `This image is already on ${channelName(candidate.channel)} (${grokDayKey(clash.scheduledAt)}). The same image can run on ${channelName(candidate.channel)} again after ${IMAGE_SAME_CHANNEL_DAYS} days; other channels may use it now.`
+      );
+    }
   }
   const video = mediaKey(candidate.videoKey);
   if (video && SHORT_CHANNELS.has(candidate.channel) && (isShort(candidate) || candidate.channel !== "youtube")) {
     const prior = others.filter(
-      (row2) => mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
+      (row2) => HOLDS_MEDIA.has(row2.status) && mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
     );
     if (prior.some((row2) => row2.channel === candidate.channel)) {
       return block("This video is already on this channel.");
@@ -6041,9 +6548,9 @@ function stampToSeconds(at) {
   const text2 = at.trim();
   const hms = text2.match(/^(\d+):(\d{2}):(\d{2})$/);
   if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
-  const ms = text2.match(/^(\d{1,2}):(\d{2})$/);
-  if (!ms) return null;
-  return Number(ms[1]) * 60 + Number(ms[2]);
+  const ms2 = text2.match(/^(\d{1,2}):(\d{2})$/);
+  if (!ms2) return null;
+  return Number(ms2[1]) * 60 + Number(ms2[2]);
 }
 function chapterProblems(chapters, format, durationSeconds) {
   var _a2;
@@ -6182,12 +6689,12 @@ function youtubeContextFromMeta(meta) {
   const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
   const topic = typeof (meta == null ? void 0 : meta.topic) === "string" && meta.topic || (post && typeof post.topic === "string" ? post.topic : "") || "";
   const brief = typeof (meta == null ? void 0 : meta.brief) === "string" && meta.brief || (post && typeof post.brief === "string" ? post.brief : "") || "";
-  const ms = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
+  const ms2 = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
   const seconds = meta && typeof meta.durationSeconds === "number" ? meta.durationSeconds : 0;
   return {
     topic: topic.trim(),
     brief: brief.trim(),
-    durationSeconds: ms > 0 ? Math.round(ms / 1e3) : seconds > 0 ? Math.round(seconds) : 0
+    durationSeconds: ms2 > 0 ? Math.round(ms2 / 1e3) : seconds > 0 ? Math.round(seconds) : 0
   };
 }
 function tagsFromSpokenTitle(title) {
@@ -6370,8 +6877,8 @@ function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date(
   }
   return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
 }
-function shortDay(iso3) {
-  const t = Date.parse(iso3);
+function shortDay(iso4) {
+  const t = Date.parse(iso4);
   if (!Number.isFinite(t)) return "";
   return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
 }
@@ -6728,7 +7235,7 @@ function memorySocialAlertStore(seed = []) {
 }
 function sqlSocialAlertStore(query, table = "social_connection_alerts") {
   if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid alerts table name");
-  const iso3 = (v) => v instanceof Date ? v.toISOString() : String(v || "");
+  const iso4 = (v) => v instanceof Date ? v.toISOString() : String(v || "");
   const toRec = (r) => ({
     key: String(r.key),
     brand: String(r.brand),
@@ -6736,8 +7243,8 @@ function sqlSocialAlertStore(query, table = "social_connection_alerts") {
     class: String(r.class),
     workspaceId: String(r.workspace_id || ""),
     accountLabel: String(r.account_label || ""),
-    firstFailedAt: iso3(r.first_failed_at),
-    lastFailedAt: iso3(r.last_failed_at),
+    firstFailedAt: iso4(r.first_failed_at),
+    lastFailedAt: iso4(r.last_failed_at),
     lastError: String(r.last_error || ""),
     failures: Number(r.failures || 1)
   });
@@ -6963,9 +7470,9 @@ async function findNotificationForMute(opts) {
   return (_a2 = full.find((n) => n.id === opts.id)) != null ? _a2 : null;
 }
 var ET = "America/New_York";
-function formatEt(iso3) {
-  if (!iso3) return "never";
-  const t = Date.parse(iso3);
+function formatEt(iso4) {
+  if (!iso4) return "never";
+  const t = Date.parse(iso4);
   if (!Number.isFinite(t)) return "unknown";
   const s = new Intl.DateTimeFormat("en-US", {
     timeZone: ET,
@@ -7253,7 +7760,7 @@ var GBP_SQUARE_SAFE_ZONE = {
   right: 0.04,
   note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
 };
-var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_SHORT = { minDurationSec: 25, maxDurationSec: 62 };
 var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
 var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
 var CREATIVE_PRESETS = [
@@ -7788,7 +8295,7 @@ async function approveCreativeProblems(row2, fetchImpl = fetch, opts = {}) {
     const probed = await probeRemoteMedia(url, "image", fetchImpl);
     push(validateCreative({ channel, format, linkUrl: row2.linkUrl, stage: "approve", strict, media: __spreadValues({ kind: "image", url }, probed) }));
   }
-  if (row2.thumbnailUrl && channel === "youtube" && /^https:\/\//i.test(row2.thumbnailUrl)) {
+  if (row2.thumbnailUrl && channel === "youtube" && format === "video" && /^https:\/\//i.test(row2.thumbnailUrl)) {
     const probed = await probeRemoteMedia(row2.thumbnailUrl, "image", fetchImpl);
     push(validateCreative({ channel, format, thumbnail: true, stage: "approve", strict, media: __spreadValues({ kind: "image" }, probed) }));
   }
@@ -7870,12 +8377,31 @@ async function listGoogleBusinessLocations(accessToken, context) {
   }
   return out;
 }
-function localPostBody(opts) {
+var GBP_LOCAL_POST_VIDEO = false;
+function googleBusinessLocalPostBody(opts) {
+  const video = opts.localPostVideo && opts.videoUrl ? opts.videoUrl : "";
   return __spreadValues(__spreadValues({
     languageCode: "en-US",
     topicType: "STANDARD",
     summary: opts.caption
-  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), video ? { media: [{ mediaFormat: "VIDEO", sourceUrl: video }] } : opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+}
+async function uploadGoogleBusinessLocationVideo(accessToken, location, videoUrl, context) {
+  const ctx = resolveSocialContext(context);
+  if (!/^https:\/\//i.test(String(videoUrl || ""))) throw new SocialPublishError("validation", "Google Business video must be a public https URL.");
+  const { data } = await requestJson(
+    ctx,
+    "Google Business video",
+    `${POSTS}/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/media`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": "application/json; charset=UTF-8" }),
+      body: JSON.stringify({ mediaFormat: "VIDEO", locationAssociation: { category: "ADDITIONAL" }, sourceUrl: videoUrl })
+    },
+    gbpApiClassify
+  );
+  if (!(data == null ? void 0 : data.name)) throw new SocialPublishError("platform", "Google Business accepted the video but returned no media id.");
+  return { name: data.name, googleUrl: data.googleUrl || void 0 };
 }
 async function createLocalPost(accessToken, location, body, ctx) {
   const { data } = await requestJson(
@@ -7898,7 +8424,7 @@ async function broadcastGoogleBusinessPost(opts, context) {
     const error = gbpHashtagMessage(gbp.tags);
     return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
   }
-  const body = localPostBody({
+  const body = googleBusinessLocalPostBody({
     caption: gbp.text,
     linkUrl: opts.linkUrl,
     imageUrl: opts.imageUrl
@@ -7928,10 +8454,11 @@ var googleBusinessAdapter = {
     const c = expectProvider(creds, "google_business");
     const gbp = gbpSendText(post.caption);
     if (!gbp.ok) throw new SocialPublishError("validation", gbpHashtagMessage(gbp.tags));
+    const location = { accountId: c.accountId, locationId: c.locationId, title: "" };
     const published = await createLocalPost(
       c.accessToken,
-      { accountId: c.accountId, locationId: c.locationId, title: "" },
-      localPostBody({
+      location,
+      googleBusinessLocalPostBody({
         caption: gbp.text,
         linkUrl: post.linkUrl,
         imageUrl: post.imageUrls[0]
@@ -8620,6 +9147,86 @@ async function uploadImage(token, owner, url, ctx) {
   }, classify);
   return image;
 }
+function linkedinVideoScopeMissing(author, granted) {
+  const list = (Array.isArray(granted) ? granted : String(granted || "").split(/[\s,]+/)).map((x) => String(x).trim()).filter(Boolean);
+  if (!list.length) return "";
+  const need = String(author || "").startsWith("urn:li:person:") ? "w_member_social" : "w_organization_social";
+  return list.includes(need) ? "" : need;
+}
+var LINKEDIN_VIDEO_POLL = { attempts: 30, delayMs: 5e3 };
+async function uploadLinkedInVideo(token, owner, url, context, poll = LINKEDIN_VIDEO_POLL) {
+  var _a2, _b, _c, _d, _e;
+  const ctx = resolveSocialContext(context);
+  const classify = linkedinErrorClassifier(owner);
+  const bytes = await fetchMediaBytes(ctx, "LinkedIn video", url);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn video",
+    `${API3}/videos?action=initializeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ initializeUploadRequest: { owner, fileSizeBytes: bytes.byteLength, uploadCaptions: false, uploadThumbnail: false } })
+    },
+    classify
+  );
+  const video = (_a2 = data == null ? void 0 : data.value) == null ? void 0 : _a2.video;
+  const parts = ((_b = data == null ? void 0 : data.value) == null ? void 0 : _b.uploadInstructions) || [];
+  if (!video || !parts.length) throw new SocialPublishError("platform", "LinkedIn did not return a video upload.");
+  const etags = [];
+  for (const [i, part] of parts.entries()) {
+    const first = Number((_c = part.firstByte) != null ? _c : 0);
+    const last = Number((_d = part.lastByte) != null ? _d : bytes.byteLength - 1);
+    if (!part.uploadUrl || !Number.isFinite(first) || !Number.isFinite(last) || last < first) {
+      throw new SocialPublishError("platform", `LinkedIn video upload part ${i + 1} has no URL or byte range.`);
+    }
+    const { headers } = await requestJson(
+      ctx,
+      `LinkedIn video part ${i + 1}/${parts.length}`,
+      part.uploadUrl,
+      { method: "PUT", headers: bearer(token, { "Content-Type": "application/octet-stream" }), body: bytes.slice(first, last + 1) },
+      classify
+    );
+    const etag = headers.get("etag") || "";
+    if (!etag) throw new SocialPublishError("platform", `LinkedIn video part ${i + 1} returned no ETag.`);
+    etags.push(etag);
+  }
+  await requestJson(
+    ctx,
+    "LinkedIn video finalize",
+    `${API3}/videos?action=finalizeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ finalizeUploadRequest: { video, uploadToken: ((_e = data.value) == null ? void 0 : _e.uploadToken) || "", uploadedPartIds: etags } })
+    },
+    classify
+  );
+  for (let i = 0; i < poll.attempts; i++) {
+    const { data: v } = await requestJson(
+      ctx,
+      "LinkedIn video status",
+      `${API3}/videos/${encodeURIComponent(video)}`,
+      { headers: liHeaders(token) },
+      classify
+    );
+    const status = String((v == null ? void 0 : v.status) || "");
+    if (status === "AVAILABLE") return video;
+    if (status === "PROCESSING_FAILED") {
+      throw new SocialPublishError("validation", `LinkedIn could not process the video: ${(v == null ? void 0 : v.processingFailureReason) || "no reason given"}.`);
+    }
+    if (i < poll.attempts - 1) await ctx.sleep(poll.delayMs);
+  }
+  return video;
+}
+function videoTitle(post) {
+  const t = String(post.title || "").trim() || post.caption.split("\n").map((x) => x.trim()).find(Boolean) || "";
+  return t.slice(0, 200);
+}
+function videoCover(post) {
+  var _a2;
+  return String(post.thumbnailUrl || "").trim() || String(((_a2 = post.imageUrls) == null ? void 0 : _a2.find((u) => String(u || "").trim())) || "");
+}
 var linkedinAdapter = {
   channel: "linkedin",
   async publish(post, creds, ctx) {
@@ -8628,8 +9235,20 @@ var linkedinAdapter = {
     if (!author.startsWith("urn:li:person:") && !author.startsWith("urn:li:organization:")) {
       throw new SocialPublishError("config", "LinkedIn is connected without a member.");
     }
-    const image = post.imageUrls[0];
-    const imageUrn = image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
+    const warnings = [];
+    let videoUrn = "";
+    let image = post.imageUrls[0];
+    if (post.videoUrl) {
+      try {
+        videoUrn = await uploadLinkedInVideo(c.accessToken, linkedinOwnerUrn(author), post.videoUrl, ctx);
+      } catch (err) {
+        const cover = videoCover(post);
+        if (!(err instanceof SocialPublishError) || err.status !== 403 || !cover) throw err;
+        image = cover;
+        warnings.push(`LinkedIn refused the video upload (${err.message}). Posted the cover still with the link instead. Reconnect LinkedIn (needs ${author.startsWith("urn:li:person:") ? "w_member_social" : "w_organization_social"}) to post native video.`);
+      }
+    }
+    const imageUrn = !videoUrn && image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
     const body = {
       author,
       commentary: post.caption,
@@ -8638,7 +9257,10 @@ var linkedinAdapter = {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false
     };
-    if (imageUrn) {
+    if (videoUrn) {
+      body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
+      body.content = { media: { id: videoUrn, title: videoTitle(post) } };
+    } else if (imageUrn) {
       body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
       body.content = { media: { id: imageUrn } };
     } else if (post.linkUrl) {
@@ -8657,11 +9279,11 @@ var linkedinAdapter = {
     }, linkedinErrorClassifier(author));
     const externalId = headers.get("x-restli-id") || "";
     if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
-    return {
+    return __spreadValues(__spreadValues({
       externalId,
       url: `https://www.linkedin.com/feed/update/${encodeURIComponent(externalId)}`,
       visibility: "public"
-    };
+    }, warnings.length ? { warnings } : {}), videoUrn ? { notes: [`native video ${videoUrn}`] } : {});
   },
   async remove(externalId, creds, ctx) {
     const c = expectProvider(creds, "linkedin");
@@ -9793,7 +10415,7 @@ var inflight = /* @__PURE__ */ new Map();
 function refreshLocksInFlight() {
   return inflight.size;
 }
-var defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+var defaultSleep = (ms2) => new Promise((resolve) => setTimeout(resolve, ms2));
 async function runLocked(opts) {
   var _a2, _b, _c, _d, _e;
   const sleep = (_a2 = opts.sleep) != null ? _a2 : defaultSleep;
@@ -9860,7 +10482,7 @@ async function runWithConcurrency(items, fn, opts = {}) {
 }
 
 // src/reconnect-reminders.ts
-var DAY_MS = 24 * 60 * 60 * 1e3;
+var DAY_MS2 = 24 * 60 * 60 * 1e3;
 var RECONNECT_REMINDER_OFFSETS = {
   linkedin: { access: [14, 7, 2], refresh: [30, 7] },
   tiktok: { refresh: [14, 3] },
@@ -9893,12 +10515,12 @@ function reconnectDeadline(input) {
   return null;
 }
 function daysLeft(by, now = Date.now()) {
-  return Math.ceil((Date.parse(by) - now) / DAY_MS);
+  return Math.ceil((Date.parse(by) - now) / DAY_MS2);
 }
 function reconnectReminderDue(deadline, now = Date.now()) {
   const left = Date.parse(deadline.by) - now;
   if (!(left > 0)) return null;
-  const reached = deadline.offsets.filter((d2) => left <= d2 * DAY_MS);
+  const reached = deadline.offsets.filter((d2) => left <= d2 * DAY_MS2);
   return reached.length ? Math.min(...reached) : null;
 }
 function formatDateEt(v) {
@@ -10050,7 +10672,7 @@ async function checkRowPageAlias(row2, probe, deps) {
   const note = check.state === "same" && allow.state === "mismatch" ? `${check.message} Add ${allow.actual} to META_PAGE_ID_ALIASES in @hskrg/social to clear the wrong-Page alert.` : check.message;
   return { probe: note ? __spreadProps(__spreadValues({}, probe), { message: [probe.message, `Page alias: ${note}`].filter(Boolean).join(" ") }) : probe, check };
 }
-var DAY_MS2 = 24 * 60 * 60 * 1e3;
+var DAY_MS3 = 24 * 60 * 60 * 1e3;
 function asAppKey(raw, product, channel, env) {
   const key = String(raw || "").trim();
   if (key && resolveAppCredentials(key, env)) return key;
@@ -10098,7 +10720,7 @@ async function probeRow(row2, deps, appKey, now) {
   }
   let refreshed = false;
   const exp = row2.expiresAt ? Date.parse(row2.expiresAt) : NaN;
-  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a2 = deps.refreshWithinMs) != null ? _a2 : DAY_MS2);
+  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a2 = deps.refreshWithinMs) != null ? _a2 : DAY_MS3);
   if (row2.refreshIfNeeded && (dueSoon || isGoogle(channel))) {
     const r = await row2.refreshIfNeeded();
     if (r.error) return { probe: refreshFailureProbe(channel, r), refreshed: false };
@@ -10710,16 +11332,17 @@ function parseBufferConnectionPublic(row2) {
     if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
     const slot = bufferSlot(item.workspaceId, channel);
     if (!slot || bufferOwnerForWorkspace(slot.workspaceId, slot.channel) !== owner) continue;
-    channels.push(__spreadValues(__spreadValues({
+    channels.push(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
       workspaceId: normalizeBufferWorkspace(item.workspaceId),
       channel,
       bufferChannelId: item.bufferChannelId,
-      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
+      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel
+    }, typeof item.name === "string" && item.name.trim() ? { name: item.name.trim() } : {}), {
       // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
       // with a stored key is sending; the stored flag is kept in the row but no longer read.
       // PLAT-612: a mapped-only slot (RCG Facebook / Instagram) is never sending.
       cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
-    }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
+    }), typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
   return __spreadProps(__spreadValues(__spreadValues({
     owner,
@@ -10821,11 +11444,12 @@ async function saveBufferConnectionVault(input) {
   await ensureBufferConnectionsTable(input.query);
   const keep = await preservedBufferCutover(input.query, input.owner);
   const channelsJson = JSON.stringify(
-    planned.publicView.channels.map((c) => ({
+    planned.publicView.channels.map((c) => __spreadProps(__spreadValues({
       workspaceId: c.workspaceId,
       channel: c.channel,
       bufferChannelId: c.bufferChannelId,
-      label: c.label,
+      label: c.label
+    }, c.name ? { name: c.name } : {}), {
       cutover: keep(c.workspaceId, c.channel, c.bufferChannelId)
     }))
   );
@@ -10877,6 +11501,7 @@ async function storeBufferMapFromEnv(input) {
   return { ok: true };
 }
 function matchDiscoveredSave(input) {
+  var _a2;
   const organizationId = input.organizationId.trim();
   const apiKey = input.apiKey.trim();
   if (!organizationId) return { ok: false, error: "Organization id is required." };
@@ -10889,13 +11514,14 @@ function matchDiscoveredSave(input) {
       (item) => normalizeBufferWorkspace(item.workspaceId) === slot.workspaceId && item.channel === slot.channel
     );
     if (!(row2 == null ? void 0 : row2.bufferChannelId.trim())) return { ok: false, error: `${slot.label} is not mapped.` };
-    channels.push({
+    channels.push(__spreadProps(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       label: slot.label,
-      bufferChannelId: row2.bufferChannelId.trim(),
+      bufferChannelId: row2.bufferChannelId.trim()
+    }, ((_a2 = row2.name) == null ? void 0 : _a2.trim()) ? { name: row2.name.trim() } : {}), {
       cutover: false
-    });
+    }));
   }
   return { ok: true, secret: apiKey, organizationId, channels };
 }
@@ -10908,7 +11534,7 @@ async function loadBufferSecretEnc(query, owner) {
 }
 var MIN_KEY_LENGTH = 20;
 function planBufferConnectionSave(input) {
-  var _a2;
+  var _a2, _b;
   if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) return { ok: false, error: "Unknown Buffer login." };
   if (!canManageBufferConnection(input.viewerWorkspace, input.owner)) {
     return { ok: false, error: "This workspace cannot store that Buffer key." };
@@ -10932,13 +11558,14 @@ function planBufferConnectionSave(input) {
     if (seen.has(key)) return { ok: false, error: "Duplicate channel mapping." };
     if (!row2.bufferChannelId.trim()) return { ok: false, error: "Buffer channel id is missing." };
     seen.add(key);
-    channels.push({
+    channels.push(__spreadProps(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       label: slot.label,
-      bufferChannelId: row2.bufferChannelId.trim(),
-      cutover: ((_a2 = input.cutover) == null ? void 0 : _a2[key]) === true
-    });
+      bufferChannelId: row2.bufferChannelId.trim()
+    }, ((_a2 = row2.name) == null ? void 0 : _a2.trim()) ? { name: row2.name.trim() } : {}), {
+      cutover: ((_b = input.cutover) == null ? void 0 : _b[key]) === true
+    }));
   }
   return {
     ok: true,
@@ -11070,6 +11697,7 @@ async function postGraphql(args) {
   }
   return { ok: true, data: payload };
 }
+var bufferGraphql = postGraphql;
 var ORGS_QUERY = `query GetOrganizations {
   account { organizations { id name } }
 }`;
@@ -11445,9 +12073,9 @@ function bufferDueAtForSend(scheduledAt, nowIso) {
 }
 function planPastDueCatchUp(opts) {
   const nowMs = Date.parse(opts.nowIso);
-  const skip3 = new Set(opts.skipIds || AF_TIKTOK_SKIP_IDS);
+  const skip5 = new Set(opts.skipIds || AF_TIKTOK_SKIP_IDS);
   const due = opts.posts.filter((post) => {
-    if (skip3.has(post.id)) return false;
+    if (skip5.has(post.id)) return false;
     if (post.bufferPostId) return false;
     const at = Date.parse(post.scheduledAt);
     return Number.isFinite(at) && at <= nowMs;
@@ -11458,7 +12086,7 @@ function planPastDueCatchUp(opts) {
     action: "cancel",
     reason: "duplicate"
   }));
-  for (const id of skip3) {
+  for (const id of skip5) {
     if (opts.posts.some((p) => p.id === id)) {
       out.push({ id, action: "skip", reason: "Unaudited TikTok app. Do not auto-publish." });
     }
@@ -11468,7 +12096,7 @@ function planPastDueCatchUp(opts) {
     var _a2;
     let list = slots.get(key);
     if (!list) {
-      list = (opts.openSlots[key] || []).filter((iso3) => Date.parse(iso3) > nowMs).sort((a, b) => Date.parse(a) - Date.parse(b));
+      list = (opts.openSlots[key] || []).filter((iso4) => Date.parse(iso4) > nowMs).sort((a, b) => Date.parse(a) - Date.parse(b));
       slots.set(key, list);
     }
     return (_a2 = list.shift()) != null ? _a2 : null;
@@ -11509,7 +12137,7 @@ function nextOpenDailySlots(opts) {
   const [hh, mm] = (opts.timeUtc || "14:30").split(":").map((n) => Number(n) || 0);
   const nowMs = Date.parse(opts.nowIso);
   const takenDays = new Set(
-    opts.takenIso.filter((iso3) => Date.parse(iso3) > nowMs).map((iso3) => iso3.slice(0, 10))
+    opts.takenIso.filter((iso4) => Date.parse(iso4) > nowMs).map((iso4) => iso4.slice(0, 10))
   );
   const out = [];
   const day = new Date(nowMs);
@@ -11584,6 +12212,13 @@ function looksLikeRobReferralsTikTok(channel) {
   const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
   return /robertcgregory|rob\s*gregory/.test(hay);
 }
+function bufferChannelName(channel) {
+  const username = channel.name.trim().replace(/^@+/, "");
+  const display = channel.displayName.trim();
+  const kind = serviceKind(channel.service);
+  if ((kind === "tiktok" || kind === "instagram") && username) return `@${username}`;
+  return display || username;
+}
 function matchDiscoveredChannels(owner, found) {
   const planned = bufferAccount(owner).channels;
   const blockers = [];
@@ -11618,11 +12253,11 @@ function matchDiscoveredChannels(owner, found) {
     }
     if (!pick3) continue;
     taken.add(pick3.id);
-    channels.push({
+    channels.push(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       bufferChannelId: pick3.id
-    });
+    }, bufferChannelName(pick3) ? { name: bufferChannelName(pick3) } : {}));
   }
   if (channels.length !== planned.length) {
     blockers.push(`${owner} map is incomplete (${channels.length} of ${planned.length}).`);
@@ -11785,6 +12420,487 @@ function bufferDeskRow(workspaceId, channel, state, lastSync = "buffer") {
   }
   if (!state.mapped) return { desk, connection: "Buffer off (not mapped)", lastSync };
   return { desk, connection: state.cutover ? "Buffer on" : "Buffer off", lastSync };
+}
+
+// src/buffer/sync.ts
+var DELETE_MUTATION = `mutation DeletePost($input: DeletePostInput!) {
+  deletePost(input: $input) {
+    ... on DeletePostSuccess { id }
+    ... on VoidMutationError { message }
+  }
+}`;
+var EDIT_MUTATION = `mutation EditPost($input: EditPostInput!) {
+  editPost(input: $input) {
+    ... on PostActionSuccess { post { id dueAt status } }
+    ... on MutationError { message }
+  }
+}`;
+var LIST_QUERY = `query ReconcilePosts($input: PostsInput!, $first: Int!, $after: String) {
+  posts(first: $first, after: $after, input: $input) {
+    edges { node { id status dueAt sentAt channelId externalLink schedulingType error { message } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;
+function looksGone(message) {
+  return /not\s*found|does not exist|no post|could not find|unknown post/i.test(message);
+}
+async function bufferDeletePost(args) {
+  var _a2, _b, _c, _d, _e, _f;
+  const sent = await bufferGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: DELETE_MUTATION, variables: { input: { id: args.id } } });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = ((_b = (_a2 = root.data) == null ? void 0 : _a2.deletePost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) || "";
+  if (message) {
+    const error = redactBufferSecret(message, args.apiKey);
+    if (looksGone(message)) return { ok: true, gone: true };
+    return { ok: false, error, retryable: false };
+  }
+  if (!((_f = (_e = root.data) == null ? void 0 : _e.deletePost) == null ? void 0 : _f.id)) return { ok: false, error: "Buffer did not confirm the delete.", retryable: true };
+  return { ok: true };
+}
+async function bufferEditPost(args) {
+  var _a2, _b, _c, _d, _e, _f, _g;
+  const input = { id: args.input.id };
+  if (args.input.dueAt) {
+    input.dueAt = args.input.dueAt;
+    input.schedulingType = "automatic";
+    input.mode = "customScheduled";
+  }
+  if (typeof args.input.text === "string") input.text = args.input.text;
+  if (args.input.asset) input.assets = [args.input.asset];
+  const sent = await bufferGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: EDIT_MUTATION, variables: { input } });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = ((_b = (_a2 = root.data) == null ? void 0 : _a2.editPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) || "";
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false, gone: looksGone(message) };
+  if (!((_g = (_f = (_e = root.data) == null ? void 0 : _e.editPost) == null ? void 0 : _f.post) == null ? void 0 : _g.id)) return { ok: false, error: "Buffer did not confirm the edit.", retryable: true };
+  return { ok: true, dueAt: String(root.data.editPost.post.dueAt || "") };
+}
+var BUFFER_LIST_PAGE_SIZE = 50;
+var BUFFER_LIST_MAX_PAGES = 6;
+async function bufferListPosts(args) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
+  const posts = [];
+  const maxPages = (_a2 = args.maxPages) != null ? _a2 : BUFFER_LIST_MAX_PAGES;
+  let after = null;
+  let requests = 0;
+  for (let page = 0; page < maxPages; page += 1) {
+    const filter = { status: args.statuses, channelIds: args.channelIds };
+    if (args.dueAfter) filter.dueAt = { start: args.dueAfter };
+    const sent = await bufferGraphql({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      query: LIST_QUERY,
+      variables: {
+        first: (_b = args.pageSize) != null ? _b : BUFFER_LIST_PAGE_SIZE,
+        after,
+        input: { organizationId: args.organizationId, filter, sort: [{ field: "dueAt", direction: "desc" }] }
+      }
+    });
+    requests += 1;
+    if (!sent.ok) return { ok: false, error: sent.error, requests };
+    const root = sent.data;
+    const message = (_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message;
+    if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), requests };
+    for (const edge of ((_f = (_e = root.data) == null ? void 0 : _e.posts) == null ? void 0 : _f.edges) || []) {
+      const n = edge.node;
+      if (!(n == null ? void 0 : n.id)) continue;
+      posts.push({
+        id: String(n.id),
+        status: String(n.status || ""),
+        dueAt: String(n.dueAt || ""),
+        sentAt: String(n.sentAt || ""),
+        channelId: String(n.channelId || ""),
+        externalLink: String(n.externalLink || ""),
+        schedulingType: String(n.schedulingType || ""),
+        error: String(((_g = n.error) == null ? void 0 : _g.message) || "")
+      });
+    }
+    const info = (_i = (_h = root.data) == null ? void 0 : _h.posts) == null ? void 0 : _i.pageInfo;
+    if (!(info == null ? void 0 : info.hasNextPage) || !info.endCursor) return { ok: true, posts, truncated: false, requests };
+    after = info.endCursor;
+  }
+  return { ok: true, posts, truncated: true, requests };
+}
+var BUFFER_SENDING_STATUSES = ["scheduled", "publishing"];
+var DONE_STATUSES = /* @__PURE__ */ new Set(["published", "partial"]);
+function sameInstant(a, b) {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return a === b;
+  return Math.abs(x - y) < 6e4;
+}
+function norm4(text2) {
+  return String(text2 || "").replace(/\s+/g, " ").trim();
+}
+function planBufferSync(before, after) {
+  const id = String((before == null ? void 0 : before.bufferPostId) || "").trim();
+  if (!before || !id) return { action: "none", reason: "Not handed to Buffer." };
+  if (DONE_STATUSES.has(before.status)) return { action: "none", reason: "Already published." };
+  if (!after) return { action: "withdraw", bufferPostId: id, reason: "Post deleted." };
+  if (after.bufferPostId && after.bufferPostId !== id) return { action: "none", reason: "Handed to Buffer again under a new id." };
+  if (DONE_STATUSES.has(after.status)) return { action: "none", reason: "Published." };
+  if (!BUFFER_SENDING_STATUSES.includes(after.status)) {
+    return { action: "withdraw", bufferPostId: id, reason: `Post is now ${after.status}.` };
+  }
+  const edit = { action: "edit", bufferPostId: id, reason: "" };
+  const why = [];
+  if (after.scheduledAt && !sameInstant(before.scheduledAt, after.scheduledAt)) {
+    edit.dueAt = after.scheduledAt;
+    why.push("time");
+  }
+  if (norm4(after.text) && norm4(after.text) !== norm4(before.text)) {
+    edit.text = after.text;
+    why.push("text");
+  }
+  if (after.mediaUrl && after.mediaUrl !== before.mediaUrl) {
+    edit.asset = after.mediaKind === "video" ? { video: { url: after.mediaUrl } } : { image: { url: after.mediaUrl } };
+    why.push("media");
+  }
+  if (!why.length) return { action: "none", reason: "No change Buffer needs." };
+  edit.reason = `Changed ${why.join(", ")}.`;
+  return edit;
+}
+async function executeBufferSync(args) {
+  var _a2;
+  const plan = args.plan;
+  if (plan.action === "none") return { outcome: "none", reason: plan.reason };
+  const id = plan.bufferPostId;
+  try {
+    if (!args.apiKey.trim()) {
+      const error = "Buffer key is not stored, so the Buffer post could not be changed.";
+      return plan.action === "withdraw" ? { outcome: "withdraw_failed", bufferPostId: id, reason: plan.reason, error } : { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error };
+    }
+    const remote = await bufferReadPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: "", id });
+    if (remote.ok && (remote.post.status === "sent" || remote.post.status === "sending")) {
+      const link = remote.post.status === "sent" ? await bufferReadPostLink({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id }) : "";
+      return { outcome: "already_sent", bufferPostId: id, reason: plan.reason, link, sentAt: "" };
+    }
+    if (!remote.ok && looksGone(remote.error)) {
+      return { outcome: "withdrawn", bufferPostId: id, reason: plan.reason, gone: true };
+    }
+    const nowMs = ((_a2 = args.now) != null ? _a2 : /* @__PURE__ */ new Date()).getTime();
+    const pastDue = plan.action === "edit" && plan.dueAt && Date.parse(plan.dueAt) <= nowMs + 6e4;
+    if (plan.action === "withdraw" || pastDue) {
+      const reason = pastDue ? `${plan.reason} New time has passed; withdrawn for the catch-up to hand over again.` : plan.reason;
+      const del = await bufferDeletePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id });
+      if (del.ok) return __spreadValues({ outcome: "withdrawn", bufferPostId: id, reason }, del.gone ? { gone: true } : {});
+      return { outcome: "withdraw_failed", bufferPostId: id, reason, error: del.error };
+    }
+    const edited = await bufferEditPost({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      input: __spreadValues(__spreadValues(__spreadValues({ id }, plan.dueAt ? { dueAt: plan.dueAt } : {}), plan.text ? { text: plan.text } : {}), plan.asset ? { asset: plan.asset } : {})
+    });
+    if (edited.ok) return __spreadValues({ outcome: "edited", bufferPostId: id, reason: plan.reason }, edited.dueAt ? { dueAt: edited.dueAt } : {});
+    return { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error: edited.error };
+  } catch (err) {
+    const error = redactBufferSecret(err instanceof Error ? err.message : String(err), args.apiKey);
+    return plan.action === "withdraw" ? { outcome: "withdraw_failed", bufferPostId: id, reason: plan.reason, error } : { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error };
+  }
+}
+function bufferSyncMetaPatch(outcome, meta = {}, now = /* @__PURE__ */ new Date()) {
+  const at = now.toISOString();
+  const prior = Array.isArray(meta == null ? void 0 : meta.bufferWithdrawnIds) ? meta.bufferWithdrawnIds.map(String) : [];
+  switch (outcome.outcome) {
+    case "none":
+      return null;
+    case "withdrawn":
+      return {
+        bufferPostId: "",
+        bufferStatus: "withdrawn",
+        bufferError: "",
+        bufferWithdrawnAt: at,
+        bufferWithdrawnIds: Array.from(/* @__PURE__ */ new Set([...prior, outcome.bufferPostId]))
+      };
+    case "withdraw_failed":
+      return { bufferStatus: "withdraw_failed", bufferError: `Could not withdraw the Buffer post: ${outcome.error}`.slice(0, 500), bufferSyncAt: at };
+    case "edited":
+      return __spreadValues({ bufferStatus: "queued", bufferError: "", bufferSyncAt: at }, outcome.dueAt ? { bufferDueAt: outcome.dueAt } : {});
+    case "edit_failed":
+      return { bufferStatus: "edit_failed", bufferError: `Could not update the Buffer post: ${outcome.error}`.slice(0, 500), bufferSyncAt: at };
+    case "already_sent":
+      return __spreadValues({ bufferStatus: "published", bufferError: "", bufferSyncAt: at }, outcome.link ? { bufferLink: outcome.link } : {});
+  }
+}
+function bufferIdsOfMeta(meta) {
+  const current = /* @__PURE__ */ new Set();
+  const m = meta || {};
+  if (typeof m.bufferPostId === "string" && m.bufferPostId.trim()) current.add(m.bufferPostId.trim());
+  if (m.bufferPostIds && typeof m.bufferPostIds === "object") {
+    for (const v of Object.values(m.bufferPostIds)) if (typeof v === "string" && v.trim()) current.add(v.trim());
+  }
+  const withdrawn = Array.isArray(m.bufferWithdrawnIds) ? m.bufferWithdrawnIds.map(String).filter((id) => id && !current.has(id)) : [];
+  return { current: [...current], withdrawn };
+}
+async function syncBufferAfterChange(args) {
+  const plan = planBufferSync(args.before, args.after);
+  const outcome = await executeBufferSync({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, plan, now: args.now });
+  return { plan, outcome, metaPatch: bufferSyncMetaPatch(outcome, args.meta, args.now) };
+}
+
+// src/buffer/reconcile.ts
+var BUFFER_RECONCILE_CHECK = { id: "buffer.reconcile", version: 1 };
+var BUFFER_RECONCILE_STALE_HOURS = 26;
+var BUFFER_RECONCILE_SENT_LOOKBACK_DAYS = 14;
+function bufferReconcileRowFromMeta(row2) {
+  const ids = bufferIdsOfMeta(row2.aiMeta);
+  const _a2 = row2, { aiMeta: _meta } = _a2, rest = __objRest(_a2, ["aiMeta"]);
+  void _meta;
+  return __spreadProps(__spreadValues({}, rest), { bufferPostIds: ids.current, withdrawnBufferIds: ids.withdrawn });
+}
+function bufferReconcileRowClass(status) {
+  const s = String(status || "").toLowerCase();
+  if (s === "scheduled" || s === "publishing") return "sending";
+  if (s === "published" || s === "partial") return "published";
+  if (s === "cancelled" || s === "canceled" || s === "removed" || s === "deleted" || s === "draft" || s === "archived") return "withdrawn";
+  if (s === "failed") return "failed";
+  return "other";
+}
+function sameInstant2(a, b) {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return a === b;
+  return Math.abs(x - y) < 6e4;
+}
+function short(iso4) {
+  const t = Date.parse(iso4);
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + "Z" : iso4 || "?";
+}
+function planBufferReconcile(input) {
+  var _a2, _b;
+  const now = (_a2 = input.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const out = [];
+  const current = /* @__PURE__ */ new Map();
+  const withdrawn = /* @__PURE__ */ new Map();
+  for (const row2 of input.rows) {
+    for (const id of row2.bufferPostIds) current.set(id, row2);
+    for (const id of row2.withdrawnBufferIds || []) if (!current.has(id)) withdrawn.set(id, row2);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const post of input.remote) {
+    seen.add(post.id);
+    const row2 = current.get(post.id);
+    const old = row2 ? null : withdrawn.get(post.id);
+    const base = __spreadValues({
+      bufferPostId: post.id,
+      bufferStatus: post.status,
+      bufferDueAt: post.dueAt
+    }, row2 || old ? { rowId: (row2 || old).id, workspaceId: (row2 || old).workspaceId, channel: (row2 || old).channel, rowStatus: (row2 || old).status, rowScheduledAt: (row2 || old).scheduledAt } : {});
+    if (post.status === "sent") {
+      const link = /^https:\/\//i.test(post.externalLink) ? post.externalLink : "";
+      if (old) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "withdrawn_but_sent", action: "flag", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} (${link || "no link"}) although ${old.id} had withdrawn it. Check for a duplicate.` }));
+      } else if (!row2) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_orphan", action: "flag", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} on ${short(post.sentAt || post.dueAt)} (${link || "no link"}) and no post row has it.` }));
+      } else if (bufferReconcileRowClass(row2.status) !== "published") {
+        if (link) {
+          out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_not_published", action: "mark_published", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} on ${short(post.sentAt || post.dueAt)}; ${row2.id} is ${row2.status}. Mark published with ${link}.` }));
+        } else {
+          out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_no_link", action: "flag", sentAt: post.sentAt, detail: `Buffer sent ${post.id} but gave no live link; ${row2.id} is ${row2.status}. Check the channel (publish.platform-id).` }));
+        }
+      }
+      continue;
+    }
+    if (post.status === "scheduled" || post.status === "needs_approval" || post.status === "draft") {
+      if (old) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_withdrawn_id", action: "delete_in_buffer", detail: `Buffer still holds ${post.id} for ${short(post.dueAt)}, which ${old.id} withdrew. Delete it in Buffer.` }));
+        continue;
+      }
+      if (!row2) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_orphan", action: "flag", detail: `Buffer holds ${post.id} for ${short(post.dueAt)} and no post row has it. Check it in Buffer.` }));
+        continue;
+      }
+      const cls = bufferReconcileRowClass(row2.status);
+      if (cls === "withdrawn") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_withdrawn", action: "delete_in_buffer", detail: `${row2.id} is ${row2.status} but Buffer will still send ${post.id} on ${short(post.dueAt)}. Delete it in Buffer.` }));
+      } else if (cls === "published") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_published", action: "flag", detail: `${row2.id} is ${row2.status} but Buffer will send ${post.id} again on ${short(post.dueAt)}. Check for a duplicate.` }));
+      } else if (cls === "failed") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_failed", action: "flag", detail: `${row2.id} is failed but Buffer will send ${post.id} on ${short(post.dueAt)}.` }));
+      } else if (cls === "sending" && row2.scheduledAt && post.dueAt && !sameInstant2(row2.scheduledAt, post.dueAt)) {
+        const future = Date.parse(row2.scheduledAt) > now.getTime() + 6e4;
+        out.push(__spreadProps(__spreadValues({}, base), {
+          kind: "due_mismatch",
+          action: future ? "edit_due" : "flag",
+          detail: `${row2.id} is scheduled for ${short(row2.scheduledAt)} but Buffer has ${post.id} at ${short(post.dueAt)}.${future ? " Move Buffer to the row time." : " Row time has passed; check it."}`
+        }));
+      }
+      continue;
+    }
+    if (post.status === "error") {
+      if (row2 && bufferReconcileRowClass(row2.status) === "sending") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "error_not_failed", action: "mark_failed", error: post.error || "Buffer reported an error.", detail: `Buffer could not send ${post.id}: ${post.error || "error"}. Mark ${row2.id} failed.` }));
+      }
+      continue;
+    }
+  }
+  if (input.listComplete !== false) {
+    for (const row2 of input.rows) {
+      if (bufferReconcileRowClass(row2.status) !== "sending") continue;
+      const due = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(due) || due <= now.getTime()) continue;
+      for (const id of row2.bufferPostIds) {
+        if (seen.has(id)) continue;
+        out.push({
+          kind: "missing_in_buffer",
+          action: "flag",
+          bufferPostId: id,
+          rowId: row2.id,
+          workspaceId: row2.workspaceId,
+          channel: row2.channel,
+          rowStatus: row2.status,
+          rowScheduledAt: row2.scheduledAt,
+          detail: `${row2.id} is scheduled for ${short(row2.scheduledAt)} with Buffer id ${id}, but Buffer does not list it. It will not go out.`
+        });
+      }
+    }
+  }
+  const staleHours = (_b = input.staleHours) != null ? _b : BUFFER_RECONCILE_STALE_HOURS;
+  const lastOk = input.lastOkAt ? Date.parse(input.lastOkAt) : NaN;
+  if (!Number.isFinite(lastOk) || now.getTime() - lastOk > staleHours * 36e5) {
+    out.push({
+      kind: "stale_poll",
+      action: "flag",
+      detail: Number.isFinite(lastOk) ? `Last good Buffer call was ${short(input.lastOkAt)}, more than ${staleHours} hours ago. The Buffer poll is not running.` : "No good Buffer call was ever recorded (last_ok_at is empty). The Buffer poll is not running."
+    });
+  }
+  return out;
+}
+function countActions(findings) {
+  const c = { mark_published: 0, delete_in_buffer: 0, edit_due: 0, mark_failed: 0, flag: 0 };
+  for (const f of findings) c[f.action] += 1;
+  return c;
+}
+async function runBufferReconcile(args) {
+  var _a2, _b, _c, _d, _e, _f;
+  const now = (_a2 = args.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const report = {
+    check: BUFFER_RECONCILE_CHECK,
+    owner: args.owner,
+    dryRun: args.dryRun,
+    at: now.toISOString(),
+    listed: { scheduled: 0, sent: 0, error: 0, truncated: false, requests: 0 },
+    rows: args.rows.length,
+    findings: [],
+    applied: [],
+    counts: countActions([])
+  };
+  if (!args.apiKey.trim() || !args.organizationId || !args.channelIds.length) {
+    report.error = !args.apiKey.trim() ? "No Buffer key for this login." : "No Buffer organization or mapped channel for this login.";
+    return report;
+  }
+  const live = await bufferListChannels({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: args.organizationId });
+  report.listed.requests += 1;
+  const missingChannels = live.ok ? args.channelIds.filter((id) => !live.channels.some((c) => c.id === id)) : [];
+  const channelIds = live.ok ? args.channelIds.filter((id) => live.channels.some((c) => c.id === id)) : args.channelIds;
+  const channelFindings = missingChannels.map((id) => ({
+    kind: "channel_not_in_buffer",
+    action: "flag",
+    detail: `Mapped Buffer channel ${id} is not on the ${args.owner} Buffer login any more (disconnected). Re-link it or remove it from the map; posts handed to it cannot go out.`
+  }));
+  if (!channelIds.length) {
+    report.error = "No mapped channel is on the Buffer login.";
+    report.findings = channelFindings;
+    report.counts = countActions(report.findings);
+    return report;
+  }
+  const since = new Date(now.getTime() - ((_b = args.sentLookbackDays) != null ? _b : BUFFER_RECONCILE_SENT_LOOKBACK_DAYS) * 864e5).toISOString();
+  const common = { fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: args.organizationId, channelIds };
+  const queued = await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["scheduled", "needs_approval", "draft"] }));
+  const sent = queued.ok ? await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["sent"], dueAfter: since })) : null;
+  const errored = queued.ok && (sent == null ? void 0 : sent.ok) ? await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["error"], dueAfter: since })) : null;
+  report.listed.requests += queued.requests + ((sent == null ? void 0 : sent.requests) || 0) + ((errored == null ? void 0 : errored.requests) || 0);
+  const failed = !queued.ok ? queued : sent && !sent.ok ? sent : errored && !errored.ok ? errored : null;
+  if (failed && !failed.ok) {
+    report.error = `Buffer list failed: ${failed.error}`;
+    return report;
+  }
+  const q = queued.ok ? queued.posts : [];
+  const s = sent && sent.ok ? sent.posts : [];
+  const e = errored && errored.ok ? errored.posts : [];
+  report.listed = { scheduled: q.length, sent: s.length, error: e.length, truncated: Boolean(queued.ok && queued.truncated), requests: report.listed.requests };
+  if (!args.dryRun) await ((_d = (_c = args.apply) == null ? void 0 : _c.markOk) == null ? void 0 : _d.call(_c).catch(() => void 0));
+  report.findings = [
+    ...channelFindings,
+    ...planBufferReconcile({
+      remote: [...q, ...s, ...e],
+      rows: args.rows,
+      now,
+      lastOkAt: args.lastOkAt,
+      listComplete: !(queued.ok && queued.truncated)
+    })
+  ];
+  report.counts = countActions(report.findings);
+  if (args.dryRun) return report;
+  for (const f of report.findings) {
+    try {
+      if (f.action === "delete_in_buffer" && f.bufferPostId) {
+        const del = await bufferDeletePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: f.bufferPostId });
+        if (del.ok && f.rowId && f.workspaceId && f.kind === "queued_but_withdrawn") {
+          await ((_f = (_e = args.apply) == null ? void 0 : _e.saveMeta) == null ? void 0 : _f.call(_e, f.rowId, f.workspaceId, { bufferPostId: "", bufferStatus: "withdrawn", bufferError: "", bufferWithdrawnAt: now.toISOString(), bufferWithdrawnIds: [f.bufferPostId] }));
+        }
+        report.applied.push({ finding: f, ok: del.ok, note: del.ok ? del.gone ? "already gone" : "deleted in Buffer" : del.error });
+      } else if (f.action === "edit_due" && f.bufferPostId && f.rowScheduledAt) {
+        const ed = await bufferEditPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: { id: f.bufferPostId, dueAt: f.rowScheduledAt } });
+        report.applied.push({ finding: f, ok: ed.ok, note: ed.ok ? `moved to ${f.rowScheduledAt}` : ed.error });
+      } else if (f.action === "mark_published" && f.rowId && f.link && args.apply) {
+        await args.apply.markPublished(__spreadProps(__spreadValues({}, f), { rowId: f.rowId, link: f.link }));
+        report.applied.push({ finding: f, ok: true, note: "row marked published" });
+      } else if (f.action === "mark_failed" && f.rowId && args.apply) {
+        await args.apply.markFailed(__spreadProps(__spreadValues({}, f), { rowId: f.rowId, error: f.error || "Buffer reported an error." }));
+        report.applied.push({ finding: f, ok: true, note: "row marked failed" });
+      }
+    } catch (err) {
+      report.applied.push({ finding: f, ok: false, note: err instanceof Error ? err.message.slice(0, 200) : "failed" });
+    }
+  }
+  return report;
+}
+function bufferReconcileReportLines(report) {
+  const lines = [
+    `${report.check.id}@${report.check.version} ${report.owner}${report.dryRun ? " (dry run: nothing changed)" : ""} at ${report.at}`,
+    `Buffer listed: ${report.listed.scheduled} queued, ${report.listed.sent} sent (14 days), ${report.listed.error} error${report.listed.truncated ? " (queue list cut off)" : ""}; ${report.rows} rows with a Buffer id.`
+  ];
+  if (report.error) lines.push(`Error: ${report.error}`);
+  const c = report.counts;
+  lines.push(
+    `${report.dryRun ? "Would" : "Did"}: mark published ${c.mark_published}, delete in Buffer ${c.delete_in_buffer}, move in Buffer ${c.edit_due}, mark failed ${c.mark_failed}; flags ${c.flag}.`
+  );
+  for (const f of report.findings) lines.push(`- [${f.action}] ${f.kind}: ${f.detail}`);
+  for (const a of report.applied.filter((x) => !x.ok)) lines.push(`! ${a.finding.kind} ${a.finding.bufferPostId || ""}: ${a.note}`);
+  return lines;
+}
+function bufferReconcileAlert(report) {
+  if (!report.findings.length && !report.error) return null;
+  const day = report.at.slice(0, 10);
+  return {
+    title: `Buffer reconcile ${report.owner}: ${report.findings.length} mismatch${report.findings.length === 1 ? "" : "es"}${report.error ? " (error)" : ""}`,
+    body: `${bufferReconcileReportLines(report).join("\n")}
+
+Check: ${report.check.id}@${report.check.version}.`,
+    fingerprint: `buffer-reconcile:${report.owner}:${day}`
+  };
+}
+
+// src/publish-guard.ts
+var PUBLISH_PLATFORM_ID_CHECK = { id: "publish.platform-id", version: 1 };
+function guardPublishedTransition(input) {
+  var _a2;
+  if (input.nextStatus !== "published") return null;
+  const check = `${PUBLISH_PLATFORM_ID_CHECK.id}@${PUBLISH_PLATFORM_ID_CHECK.version}`;
+  const networks = input.networks.length ? [...input.networks] : [];
+  if (!networks.length) {
+    const reason = "Not verified: the post has no network, so nothing can prove it went out.";
+    return { status: "failed", error: [input.error, reason].filter(Boolean).join("; "), missing: [], proof: { ok: false, reason, check } };
+  }
+  const verdict = socialRowPublishVerdict({ networks, externalPostIds: input.externalPostIds || {}, liveLinks: input.liveLinks || {} });
+  if (verdict.state === "published") {
+    return { status: "published", error: (_a2 = input.error) != null ? _a2 : null, missing: [], proof: { ok: true, reason: "", check } };
+  }
+  const someLive = verdict.missing.length < networks.length;
+  const error = [input.error, verdict.reason].filter((x) => x && String(x).trim()).join("; ");
+  return { status: someLive ? "partial" : "failed", error, missing: verdict.missing, proof: { ok: false, reason: verdict.reason, check } };
 }
 
 // src/media-conform.ts
@@ -12157,6 +13273,335 @@ async function unsplashPick(input) {
   }
 }
 
+// src/preflight/content-checks.ts
+var ALL2 = ["post-text", "image", "video"];
+var pass3 = (reason = "OK") => ({ pass: true, reason });
+var skip2 = (reason) => ({ pass: true, skipped: true, reason });
+var DEFAULT_NO_EMOJI_CHANNELS = ["linkedin", "google_business", "facebook"];
+function channelOf(post) {
+  return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
+}
+function readerText(post) {
+  const meta = post.aiMeta || {};
+  return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : ""].filter(Boolean).join("\n");
+}
+function stripUrls(text2) {
+  return String(text2 || "").replace(/https?:\/\/\S+/g, " ");
+}
+function hashtagsIn(text2) {
+  return stripUrls(text2).match(/[#＃][\p{L}\p{N}_]+/gu) || [];
+}
+function isHashtagLine(line) {
+  const t = line.trim();
+  return Boolean(t) && /^([#＃][\p{L}\p{N}_]+[\s,]*)+$/u.test(t);
+}
+function hashtagDuplicates(text2) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const tag of hashtagsIn(text2)) {
+    const k = tag.slice(1).toLowerCase();
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const repeated = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => `#${k}`);
+  let blocks = 0;
+  let inBlock = false;
+  for (const line of String(text2 || "").split("\n")) {
+    const tagLine = isHashtagLine(line);
+    const trailing = !tagLine && /([#＃][\p{L}\p{N}_]+\s*){3,}$/u.test(line.trim());
+    if (tagLine || trailing) {
+      if (!inBlock) blocks += 1;
+      inBlock = tagLine;
+    } else if (line.trim()) inBlock = false;
+  }
+  return { repeated, blocks };
+}
+function dedupeHashtags(text2) {
+  const seen = /* @__PURE__ */ new Set();
+  const lines = String(text2 || "").split("\n");
+  const blockTags = [];
+  const out = [];
+  for (const line of lines) {
+    if (isHashtagLine(line)) {
+      for (const tag of hashtagsIn(line)) blockTags.push(tag);
+      continue;
+    }
+    const parts = line.split(/(https?:\/\/\S+)/g);
+    const kept = parts.map((part) => {
+      if (/^https?:\/\//.test(part)) return part;
+      const m = part.match(/((?:\s*[#＃][\p{L}\p{N}_]+){3,})\s*$/u);
+      let body2 = part;
+      if (m) {
+        for (const tag of hashtagsIn(m[1])) blockTags.push(tag);
+        body2 = part.slice(0, part.length - m[0].length);
+      }
+      return body2.replace(/(^|\s)([#＃][\p{L}\p{N}_]+)/gu, (all, pre, tag) => {
+        const k = tag.slice(1).toLowerCase();
+        if (seen.has(k)) return pre;
+        seen.add(k);
+        return all;
+      });
+    }).join("");
+    out.push(kept.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/g, ""));
+  }
+  const block = [];
+  for (const tag of blockTags) {
+    const k = tag.slice(1).toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    block.push(tag);
+  }
+  let body = out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (block.length) body = `${body}
+
+${block.join(" ")}`;
+  return body.trim();
+}
+var hashtagDuplicatesCheck = {
+  id: "text.hashtag-duplicates",
+  version: 1,
+  title: "No repeated hashtags or hashtag block",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const { repeated, blocks } = hashtagDuplicates(input.post.caption);
+    if (!repeated.length && blocks <= 1) return pass3();
+    const parts = [];
+    if (repeated.length) parts.push(`${repeated.join(" ")} used more than once`);
+    if (blocks > 1) parts.push(`${blocks} hashtag blocks`);
+    return { pass: false, measured: parts.join("; "), limit: "each hashtag once, one block", reason: `The caption repeats hashtags: ${parts.join("; ")}.`, blocker: "source-material" };
+  },
+  howToPass: "Each hashtag appears once, and the caption has at most one hashtag block (at the end).",
+  manualFix: "Delete the repeated hashtags so one block of unique hashtags is left at the end of the caption.",
+  ladder: [
+    { label: "Remove repeated hashtags in code and fold them into one block", directives: [{ kind: "text", set: { dedupeHashtags: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with one hashtag block", directives: [{ kind: "text", set: { rewrite: "hashtags-once" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function escapeRe2(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRegex(term) {
+  const t = String(term || "").trim();
+  const caps = t.length > 1 && t === t.toUpperCase() && /[A-Z]/.test(t);
+  return new RegExp(`(?<![\\p{L}\\p{N}_#\uFF03])${escapeRe2(t)}(?![\\p{L}\\p{N}_])`, caps ? "gu" : "giu");
+}
+function findBannedWords(text2, words3) {
+  const hay = stripUrls(text2);
+  const out = [];
+  for (const w of words3 || []) {
+    if (!String(w || "").trim()) continue;
+    const re = termRegex(w);
+    const m = re.exec(hay);
+    const caps = w === w.toUpperCase();
+    const tagHit = !caps ? hashtagsIn(hay).find((t) => t.slice(1).toLowerCase().includes(w.toLowerCase())) : void 0;
+    if (m) out.push({ term: w, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + w.length + 25).replace(/\s+/g, " ").trim() });
+    else if (tagHit) out.push({ term: w, excerpt: tagHit });
+  }
+  return out;
+}
+function dropSentencesWith(text2, has) {
+  return String(text2 || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).map((s) => isHashtagLine(s) ? s.split(/\s+/).filter((t) => !has(t)).join(" ") : s).filter((s) => !has(s) || isHashtagLine(s)).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+var bannedWordsCheck = {
+  id: "text.banned-words",
+  version: 1,
+  title: "No banned words",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    var _a2;
+    const words3 = (_a2 = input.brand) == null ? void 0 : _a2.bannedWords;
+    if (!(words3 == null ? void 0 : words3.length)) return pass3("No banned words for this brand.");
+    const hits = findBannedWords(readerText(input.post), words3);
+    if (!hits.length) return pass3();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.term).join(", "),
+      limit: "none",
+      reason: `Banned word${hits.length > 1 ? "s" : ""} in the post: ${hits.map((h) => `"${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "None of the brand's banned words (for AuraFlux: viral, AI) appear in the caption, title, hashtags or on-image text.",
+  manualFix: "Rewrite the sentence without the word (say what the feature does instead), and remove any hashtag that contains it.",
+  ladder: [
+    { label: "Rewrite the copy avoiding the banned words", directives: [{ kind: "text", set: { rewrite: "avoid-banned-words" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence and hashtag that uses a banned word", directives: [{ kind: "text", set: { dropBannedWordSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+var EMOJI_RE = new RegExp("(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\\p{Extended_Pictographic})|[\\u{1F3FB}-\\u{1F3FF}])*", "gu");
+function findEmoji(text2) {
+  return (String(text2 || "").match(EMOJI_RE) || []).filter((e) => !/^[©®™]$/.test(e));
+}
+function stripEmoji(text2) {
+  return String(text2 || "").replace(EMOJI_RE, (e) => /^[©®™]$/.test(e) ? e : "").replace(/️/g, "").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([.!?,])/g, "$1").replace(/[ \t]+\n/g, "\n").trim();
+}
+function noEmojiChannelsOf(input) {
+  var _a2, _b;
+  return (_b = (_a2 = input.brand) == null ? void 0 : _a2.noEmojiChannels) != null ? _b : DEFAULT_NO_EMOJI_CHANNELS;
+}
+var emojiPolicyCheck = {
+  id: "text.emoji-policy",
+  version: 1,
+  title: "Emoji policy for the channel",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const ch2 = channelOf(input.post);
+    const banned = noEmojiChannelsOf(input).map((c) => socialChannelOf(c) || c.toLowerCase());
+    if (!banned.includes(ch2)) return pass3(`Emoji are allowed on ${ch2}.`);
+    const found = findEmoji(readerText(input.post));
+    if (!found.length) return pass3();
+    return { pass: false, measured: found.join(" "), limit: "no emoji", reason: `${found.length} emoji (${found.slice(0, 6).join(" ")}) on ${ch2}, where this brand posts no emoji.`, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "No emoji in the caption or title on channels the brand keeps emoji-free (LinkedIn, Google Business and Facebook unless the brand rules say otherwise).",
+  manualFix: "Delete the emoji from the caption and title.",
+  ladder: [
+    { label: "Strip the emoji in code", directives: [{ kind: "text", set: { stripEmoji: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with no emoji", directives: [{ kind: "text", set: { rewrite: "no-emoji" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function findComingSoonClaims(text2, claims) {
+  const hay = stripUrls(text2);
+  const out = [];
+  for (const c of claims || []) {
+    for (const src of c.patterns) {
+      let re;
+      try {
+        re = new RegExp(src, "iu");
+      } catch (e) {
+        continue;
+      }
+      const m = re.exec(hay);
+      if (m) {
+        out.push({ feature: c.feature, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25).replace(/\s+/g, " ").trim() });
+        break;
+      }
+    }
+  }
+  return out;
+}
+var productFactsCheck = {
+  id: "claims.product-facts",
+  version: 1,
+  title: "Claims match the product facts (nothing coming soon promoted as live)",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    var _a2;
+    const claims = (_a2 = input.brand) == null ? void 0 : _a2.comingSoonClaims;
+    if (!(claims == null ? void 0 : claims.length)) return pass3("Nothing is coming soon for this brand.");
+    const hits = findComingSoonClaims(readerText(input.post), claims);
+    if (!hits.length) return pass3();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.feature).join(", "),
+      limit: "only live features",
+      reason: `The copy promotes ${hits.map((h) => `${h.feature} ("${h.excerpt}")`).join("; ")}, which the product facts list as coming soon.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "The copy only promises what the product does today. Features the product facts list as coming soon (for AuraFlux: Instagram and Reels publishing) are not promoted.",
+  manualFix: "Remove the sentence that promises the coming-soon feature, or name only the live channels (YouTube and TikTok on AuraFlux).",
+  ladder: [
+    { label: "Rewrite the copy to name only live features", directives: [{ kind: "text", set: { rewrite: "live-features-only" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence that promotes a coming-soon feature", directives: [{ kind: "text", set: { dropComingSoonSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function imageOf(post) {
+  var _a2;
+  return String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+}
+function retiredUiMatch(post, ui) {
+  if (!ui) return "";
+  const meta = post.aiMeta || {};
+  const urls = [imageOf(post), typeof meta.imageSourceUrl === "string" ? meta.imageSourceUrl : "", typeof meta.galleryUrl === "string" ? meta.galleryUrl : ""].map((u) => String(u || "").split("?")[0].toLowerCase()).filter(Boolean);
+  for (const f of ui.retiredFiles || []) {
+    const needle = String(f || "").toLowerCase();
+    if (needle && urls.some((u) => u.includes(needle))) return `the image comes from ${needle}, a gallery still of a retired screen`;
+  }
+  const alt = [meta.imageAlt, meta.galleryAlt, meta.imageCaption].filter((v) => typeof v === "string").join(" ").toLowerCase();
+  for (const r of ui.retired) {
+    if (r && alt.includes(r.toLowerCase())) return `the image is described as "${r}", which is a retired screen`;
+  }
+  return "";
+}
+function visionFor(input) {
+  var _a2;
+  const v = (_a2 = input.facts) == null ? void 0 : _a2.imageVision;
+  if (!v) return v;
+  return v.url && v.url.split("?")[0] !== imageOf(input.post).split("?")[0] ? void 0 : v;
+}
+function isImagePost(post) {
+  return Boolean(imageOf(post)) && !post.videoUrl;
+}
+var currentUiCheck = {
+  id: "image.current-ui",
+  version: 1,
+  title: "App screenshots show the current UI",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2, _b;
+    if (!isImagePost(input.post)) return pass3("Not an image post.");
+    const ui = (_a2 = input.brand) == null ? void 0 : _a2.currentUi;
+    const retired = retiredUiMatch(input.post, ui);
+    if (retired) return { pass: false, measured: "retired screen", limit: `current UI${(ui == null ? void 0 : ui.version) ? ` ${ui.version}` : ""}`, reason: `Outdated app screenshot: ${retired}.`, blocker: "missing-asset" };
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if (((_b = input.brand) == null ? void 0 : _b.requireImageVision) && ui) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be checked against the current UI (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not checked against the UI.");
+    }
+    if (!v.outdatedUi) return pass3();
+    return { pass: false, measured: "outdated UI", limit: `current UI${(ui == null ? void 0 : ui.version) ? ` ${ui.version}` : ""}`, reason: `Outdated app screenshot: ${v.outdatedReason || "it shows screens that are no longer in the app"}.`, blocker: "missing-asset" };
+  },
+  howToPass: 'Any app screenshot in the image shows the app as it is today (current navigation, no retired screens or buttons such as the old "Create a video" wizard, "Start production" or the old Help/Assist header).',
+  manualFix: "Replace the image with a current gallery still (or take a new screenshot of the current app), then preflight again.",
+  ladder: [
+    { label: "Pick another gallery image that shows the current UI", directives: [{ kind: "image", set: { source: "gallery", avoid: "outdated-ui" } }], blocker: "missing-asset" },
+    { label: "Make a new image (no app screenshot)", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" },
+    { label: "Pick a gallery image at the exact channel size, current UI only", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "outdated-ui" } }], blocker: "missing-asset" }
+  ]
+};
+var imageMatchesCaptionCheck = {
+  id: "image.matches-caption",
+  version: 1,
+  title: "The image matches the caption's claims",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2;
+    if (!isImagePost(input.post)) return pass3("Not an image post.");
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if ((_a2 = input.brand) == null ? void 0 : _a2.requireImageVision) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be compared with the caption (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not compared with the caption.");
+    }
+    if (v.matchesCaption) return pass3();
+    return { pass: false, measured: "mismatch", limit: "image shows what the caption says", reason: `The image does not match the caption: ${v.mismatchReason || "it shows something the caption does not describe"}.`, blocker: "source-material" };
+  },
+  howToPass: "The image shows the feature or moment the caption talks about (a caption about Shorts from live streams shows that flow, not an unrelated screen).",
+  manualFix: "Pick a gallery image of the feature the caption names, or rewrite the caption to describe the image.",
+  ladder: [
+    { label: "Pick a gallery image that matches the caption", directives: [{ kind: "image", set: { source: "gallery", avoid: "caption-mismatch" } }], blocker: "missing-asset" },
+    { label: "Rewrite the caption to describe what the image shows", directives: [{ kind: "text", set: { rewrite: "match-image" } }], blocker: "missing-generator-option" },
+    { label: "Make a new image for the caption", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" }
+  ]
+};
+var CONTENT_PREFLIGHT_CHECKS = [
+  hashtagDuplicatesCheck,
+  bannedWordsCheck,
+  emojiPolicyCheck,
+  productFactsCheck,
+  currentUiCheck,
+  imageMatchesCaptionCheck
+];
+
 // src/pavilion-marketing-ban.ts
 var PAVILION_MARKETING_BANNED_TERMS = [
   "Stone Hill",
@@ -12247,20 +13692,20 @@ function youtubeTitleFromCaption(caption, max = 70) {
   return truncateAtWord(sentence, max).replace(/[\s.!?…]+$/u, "").trim();
 }
 function socialCodeFixBodyProblem(channel, before, after, opts = {}) {
-  const ch = socialChannelOf(channel) || channel;
-  const rule = SOCIAL_CHANNEL_RULES[ch];
+  const ch2 = socialChannelOf(channel) || channel;
+  const rule = SOCIAL_CHANNEL_RULES[ch2];
   const label = (rule == null ? void 0 : rule.label) || channel;
   const b = String(before || "");
   const a = String(after || "");
   const tags = (t) => new Set((stripHashtagsOff(t).match(/[#＃][\p{L}\p{N}_]+/gu) || []).map((x) => x.slice(1).toLowerCase()));
   const overMax = Boolean((rule == null ? void 0 : rule.captionMax) && b.length > rule.captionMax);
-  if (ch !== "google_business" && !opts.allowSentenceDrops && !overMax) {
+  if (ch2 !== "google_business" && !opts.allowSentenceDrops && !overMax) {
     const kept = tags(a);
     const dropped = [...tags(b)].filter((t) => !kept.has(t));
     if (dropped.length) return `The code fix dropped hashtags ${dropped.map((t) => `#${t}`).join(" ")}, and ${label} allows hashtags.`;
   }
   if (a.length >= b.length || opts.allowSentenceDrops) return null;
-  const base = ch === "google_business" ? stripHashtags(b) : b;
+  const base = ch2 === "google_business" ? stripHashtags(b) : b;
   const max = rule == null ? void 0 : rule.captionMax;
   if (max && base.length > max) {
     if (a.length >= max - 40) return null;
@@ -12283,9 +13728,9 @@ function dropBannedSentences(text2) {
 function nextFreeDay(post, siblings, startDays, timeZone = "America/New_York", notBefore = Number.NEGATIVE_INFINITY) {
   const t = Date.parse(String(post.scheduledAt || ""));
   if (!Number.isFinite(t)) return null;
-  const ch = socialChannelOf(post.channel) || post.channel;
+  const ch2 = socialChannelOf(post.channel) || post.channel;
   const rows = siblings.map((s) => __spreadProps(__spreadValues({}, s), { channel: socialChannelOf(s.channel) || s.channel }));
-  const taken = socialChannelDaysTaken(rows, { id: post.id, channel: ch }, { timeZone });
+  const taken = socialChannelDaysTaken(rows, { id: post.id, channel: ch2 }, { timeZone });
   for (let d2 = startDays; d2 < startDays + 60; d2++) {
     const next = t + d2 * 864e5;
     if (next <= notBefore) continue;
@@ -12299,6 +13744,7 @@ function socialDirectiveSupport(d2, hooks = {}) {
   switch (d2.kind) {
     case "text":
       if (s.titleTruncate === "word" || s.stripHashtags || s.trimToChannelMax || s.dropOffBrandSentences || s.dropBannedSentences || s.restoreBody) return null;
+      if (s.dedupeHashtags || s.stripEmoji || s.dropBannedWordSentences || s.dropComingSoonSentences) return null;
       return need(hooks.rewriteText, "copy rewrite (Write with limits)");
     case "link":
     case "schedule":
@@ -12328,8 +13774,8 @@ var VIDEO_FILE = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
 var VIDEO_FORMATS = /* @__PURE__ */ new Set(["video", "short", "reel", "story"]);
 function formatMediaMisfit(post, format) {
   var _a2;
-  const ch = socialChannelOf(post.channel) || post.channel;
-  const label = ((_a2 = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _a2.label) || String(post.channel);
+  const ch2 = socialChannelOf(post.channel) || post.channel;
+  const label = ((_a2 = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _a2.label) || String(post.channel);
   if (VIDEO_FORMATS.has(format)) return "";
   const hasVideo = Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => VIDEO_FILE.test(String(u)));
   if (hasVideo) return `The attached video does not fit a ${label} ${format} post (text and an image). Attach an image instead, then run preflight again.`;
@@ -12341,7 +13787,7 @@ var nohook = (directive, what) => ({
   blocker: "missing-generator-option"
 });
 async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported2 = [];
   const applied = [];
@@ -12349,7 +13795,7 @@ async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
   const merge = (p) => {
     if (p) post = __spreadProps(__spreadValues(__spreadValues({}, post), p), { imageUrls: p.imageUrls ? [...p.imageUrls] : post.imageUrls });
   };
-  const ch = socialChannelOf(post.channel) || post.channel;
+  const ch2 = socialChannelOf(post.channel) || post.channel;
   const videoSet = {};
   const videoDirs = [];
   for (const d2 of directives) {
@@ -12379,30 +13825,62 @@ async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
         applied.push("stored body put back");
       } else if (s.stripHashtags || s.trimToChannelMax) {
         let next = post.caption;
-        if (s.stripHashtags && ch === "google_business") next = stripHashtags(next);
-        const max = (_b = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _b.captionMax;
+        if (s.stripHashtags && ch2 === "google_business") next = stripHashtags(next);
+        const max = (_b = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _b.captionMax;
         if (s.trimToChannelMax && max && next.length > max) next = truncateAtWord(next, max);
         if (next === post.caption) {
           unsupported2.push({
             directive: d2,
-            reason: `Nothing to strip or trim: ${((_c = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _c.label) || ch} allows hashtags and the caption is within its limit.`,
+            reason: `Nothing to strip or trim: ${((_c = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _c.label) || ch2} allows hashtags and the caption is within its limit.`,
             blocker: "channel-or-brand-rule"
           });
           continue;
         }
-        const problem = socialCodeFixBodyProblem(ch, post.caption, next);
+        const problem = socialCodeFixBodyProblem(ch2, post.caption, next);
         if (problem) {
           unsupported2.push({ directive: d2, reason: problem, blocker: "channel-or-brand-rule" });
           continue;
         }
         post.caption = next;
-        applied.push(ch === "google_business" && s.stripHashtags ? "hashtags stripped (Google Business)" : `caption trimmed to the ${max}-character limit`);
+        applied.push(ch2 === "google_business" && s.stripHashtags ? "hashtags stripped (Google Business)" : `caption trimmed to the ${max}-character limit`);
       } else if (s.dropOffBrandSentences) {
         const rules = { brandKey: (_d = input.brand) == null ? void 0 : _d.brandKey, ownTerms: (_e = input.brand) == null ? void 0 : _e.brandOwnTerms, otherBrands: (_f = input.brand) == null ? void 0 : _f.brandOtherBrands };
         post.caption = dropOffBrandSentences(post.caption, rules);
         facts.sentenceDropApplied = true;
         if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
         applied.push("sentences with another brand's terms dropped");
+      } else if (s.dedupeHashtags) {
+        const next = dedupeHashtags(post.caption);
+        if (next === post.caption) {
+          unsupported2.push({ directive: d2, reason: "No repeated hashtag to remove in code.", blocker: "source-material" });
+          continue;
+        }
+        post.caption = next;
+        applied.push("repeated hashtags removed (one block kept)");
+      } else if (s.stripEmoji) {
+        const before = post.caption;
+        post.caption = stripEmoji(post.caption);
+        if (post.title && findEmoji(post.title).length) post.title = stripEmoji(post.title);
+        if (post.caption === before) {
+          unsupported2.push({ directive: d2, reason: "No emoji to strip in the caption.", blocker: "source-material" });
+          continue;
+        }
+        facts.sentenceDropApplied = true;
+        applied.push("emoji stripped");
+      } else if (s.dropBannedWordSentences) {
+        const words3 = ((_g = input.brand) == null ? void 0 : _g.bannedWords) || [];
+        const has = (t) => findBannedWords(t, words3).length > 0;
+        post.caption = dropSentencesWith(post.caption, has);
+        if (post.title && has(post.title)) post.title = "";
+        facts.sentenceDropApplied = true;
+        applied.push("sentences and hashtags with banned words dropped");
+      } else if (s.dropComingSoonSentences) {
+        const claims = ((_h = input.brand) == null ? void 0 : _h.comingSoonClaims) || [];
+        const has = (t) => findComingSoonClaims(t, claims).length > 0;
+        post.caption = dropSentencesWith(post.caption, has);
+        if (post.title && has(post.title)) post.title = "";
+        facts.sentenceDropApplied = true;
+        applied.push("sentences promoting coming-soon features dropped");
       } else if (s.dropBannedSentences) {
         post.caption = dropBannedSentences(post.caption);
         facts.sentenceDropApplied = true;
@@ -12411,7 +13889,7 @@ async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
       } else if (hooks.rewriteText) {
         const text2 = `${post.caption}
 ${post.title || ""}`;
-        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_g = input.brand) == null ? void 0 : _g.brandKey, ownTerms: (_h = input.brand) == null ? void 0 : _h.brandOwnTerms, otherBrands: (_i = input.brand) == null ? void 0 : _i.brandOtherBrands }).map((h) => h.term) : void 0;
+        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "avoid-banned-words" ? findBannedWords(text2, (_i = input.brand) == null ? void 0 : _i.bannedWords).map((h) => h.term) : s.rewrite === "live-features-only" ? findComingSoonClaims(text2, (_j = input.brand) == null ? void 0 : _j.comingSoonClaims).map((h) => h.feature) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_k = input.brand) == null ? void 0 : _k.brandKey, ownTerms: (_l = input.brand) == null ? void 0 : _l.brandOwnTerms, otherBrands: (_m = input.brand) == null ? void 0 : _m.brandOtherBrands }).map((h) => h.term) : void 0;
         merge(
           await hooks.rewriteText(post, {
             field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
@@ -12432,19 +13910,19 @@ ${post.title || ""}`;
       }
       let target = link;
       if (s.replace === "brand-home") {
-        if (!((_j = input.brand) == null ? void 0 : _j.homeUrl)) {
+        if (!((_n = input.brand) == null ? void 0 : _n.homeUrl)) {
           unsupported2.push({ directive: d2, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
           continue;
         }
         target = input.brand.homeUrl;
       }
       if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch, campaign: ((_k = input.brand) == null ? void 0 : _k.utmCampaign) || "staff", content: post.id });
+        target = withSocialUtm(target, { channel: ch2, campaign: ((_o = input.brand) == null ? void 0 : _o.utmCampaign) || "staff", content: post.id });
       }
       post.linkUrl = target;
       applied.push("link tagged");
     } else if (d2.kind === "schedule") {
-      const tz = ((_l = input.brand) == null ? void 0 : _l.timeZone) || "America/New_York";
+      const tz = ((_p = input.brand) == null ? void 0 : _p.timeZone) || "America/New_York";
       if (s.clear) {
         post.scheduledAt = null;
         applied.push("time cleared");
@@ -12461,15 +13939,15 @@ ${post.title || ""}`;
         if (hooks.conformFormat) {
           const r = await hooks.conformFormat(post);
           if (r && "unsupported" in r && typeof r.unsupported === "string") {
-            unsupported2.push({ directive: d2, reason: r.unsupported, blocker: (_m = r.blocker) != null ? _m : "missing-asset" });
+            unsupported2.push({ directive: d2, reason: r.unsupported, blocker: (_q = r.blocker) != null ? _q : "missing-asset" });
             continue;
           }
           merge(r);
           applied.push("format converted");
         } else {
-          const fmt = (_o = (_n = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _n.formats) == null ? void 0 : _o[0];
-          if ((_q = (_p = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _p.formats) == null ? void 0 : _q.includes(post.format)) {
-            unsupported2.push({ directive: d2, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
+          const fmt = (_s = (_r = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _r.formats) == null ? void 0 : _s[0];
+          if ((_u = (_t = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _t.formats) == null ? void 0 : _u.includes(post.format)) {
+            unsupported2.push({ directive: d2, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch2].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
             continue;
           }
           const misfit = fmt && fmt !== post.format ? formatMediaMisfit(post, fmt) : "";
@@ -12515,13 +13993,13 @@ ${post.title || ""}`;
       } else if (hooks.readBackPublish) {
         const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
         merge(patch);
-        const proof = (_r = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _r.publishProof;
+        const proof = (_v = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _v.publishProof;
         if (proof) facts.publishProof = proof;
         applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
       } else unsupported2.push(nohook(d2, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
     } else if (d2.kind === "thumbnail") {
       const step3 = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_s = post.aiMeta) == null ? void 0 : _s.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      const thumbUrl = typeof ((_w = post.aiMeta) == null ? void 0 : _w.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
@@ -12560,12 +14038,16 @@ ${post.title || ""}`;
       if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
       if (videoSet.kenBurns === "off") motion.mode = "gentle";
       if (videoSet.motion === "static") motion.mode = "static";
+      const scriptMode = String(videoSet.script || "");
+      const modes = ["lengthen", "more-scenes", "fresh-angle", "pauses"];
+      const mode = modes.find((m) => m === scriptMode);
+      const script = mode ? { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
       merge(
-        await hooks.renderVideo(post, {
+        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues({
           motion: Object.keys(motion).length ? motion : void 0,
           seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
           freshScript: videoSet.regenerate === "script"
-        })
+        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}))
       );
       applied.push("video made again");
     }
@@ -12626,27 +14108,240 @@ function videoObjectKey(url) {
   return key;
 }
 
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var NATURAL_WORDS_PER_SECOND = 2.5;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+var SHORT_MAX_SECONDS = 60;
+var SHORT_VOICE_CHARS = { min: 450, max: 650 };
+function countScriptWords(text2) {
+  const t = String(text2 || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+function estimateSpokenSeconds(wordsOrText, wordsPerSecond = NATURAL_WORDS_PER_SECOND) {
+  const words3 = typeof wordsOrText === "number" ? wordsOrText : countScriptWords(wordsOrText);
+  if (!Number.isFinite(words3) || words3 <= 0 || wordsPerSecond <= 0) return 0;
+  return Math.round(words3 / wordsPerSecond * 10) / 10;
+}
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function shortScriptGate(script) {
+  const text2 = String(script || "").trim();
+  const words3 = countScriptWords(text2);
+  const estimatedSeconds = estimateSpokenSeconds(words3);
+  const problems = [];
+  let needs = null;
+  if (!words3) {
+    problems.push("The Short has no voiceover script.");
+    needs = "lengthen";
+  } else if (words3 < SHORT_SCRIPT_WORDS.min) {
+    problems.push(
+      `The script is ${words3} words (about ${estimatedSeconds}s at a natural pace). A Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words so it runs ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s without rushing.`
+    );
+    needs = "lengthen";
+  } else if (words3 > SHORT_SCRIPT_WORDS.max) {
+    problems.push(
+      `The script is ${words3} words (about ${estimatedSeconds}s). A Short carries at most ${SHORT_SCRIPT_WORDS.max} words; more would have to be rushed or run past ${SHORT_TARGET_SECONDS.max}s.`
+    );
+    needs = "shorten";
+  }
+  if (!problems.length && estimatedSeconds < SHORT_MIN_SECONDS) {
+    problems.push(`The script runs about ${estimatedSeconds}s; a Short runs ${SHORT_MIN_SECONDS}s or more.`);
+    needs = "lengthen";
+  }
+  return { ok: problems.length === 0, words: words3, chars: text2.length, estimatedSeconds, needs, problems, howToPass: SHORT_SCRIPT_HOW_TO_PASS };
+}
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words3 = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words3 != null && spoken != null) {
+    const wps = words3 / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words3} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+function voiceoverScriptOf(aiMeta) {
+  var _a2, _b;
+  const m = aiMeta || {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj(m.post);
+  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  for (const sb of candidates) {
+    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
+    if (vo) return vo;
+  }
+  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+function shortScriptFits(script, step3) {
+  var _a2;
+  const w = countScriptWords(script);
+  const min = Math.max(SHORT_SCRIPT_WORDS.min, (_a2 = step3 == null ? void 0 : step3.minWords) != null ? _a2 : SHORT_SCRIPT_WORDS.min);
+  return w >= Math.min(min, SHORT_SCRIPT_WORDS.max) && w <= SHORT_SCRIPT_WORDS.max;
+}
+
+// src/preflight/pace-checks.ts
+var pass4 = (reason = "OK") => ({ pass: true, reason });
+var skip3 = (reason) => ({ pass: true, skipped: true, reason });
+function socialPostIsShort(post) {
+  const m = post.aiMeta || {};
+  const w = Number(m.videoWidth);
+  const h = Number(m.videoHeight);
+  if (w > 0 && h > 0) return h > w;
+  const aspect2 = typeof m.aspectRatio === "string" ? m.aspectRatio : void 0;
+  const form = typeof m.videoForm === "string" ? m.videoForm : void 0;
+  return isShortVideo({ aspectRatio: aspect2, videoForm: form, format: post.format, channel: post.channel });
+}
+function verdictFor(input) {
+  var _a2;
+  if (!String(input.post.videoUrl || "").trim()) return { skip: "No video." };
+  if (!socialPostIsShort(input.post)) return { skip: "Not a Short (long-form keeps its own 60 to 90 s rule)." };
+  const t = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming;
+  if (!t) return { skip: "Video timing not measured (no render stamp and ffmpeg could not read the file)." };
+  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
+}
+var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
+var minDurationCheck = {
+  id: "video.min-duration",
+  version: 1,
+  title: `Short runs ${SHORT_MIN_SECONDS} s or more`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass4(v.skip) : skip3(v.skip);
+    const d2 = v.verdict.duration;
+    if (!d2) return skip3("Video length not measured.");
+    if (d2.ok) return pass4();
+    return { pass: false, measured: (_a2 = d2.measured) != null ? _a2 : 0, limit: d2.limit, reason: d2.reason, blocker: "source-material" };
+  },
+  howToPass: `The Short runs ${SHORT_MIN_SECONDS} seconds or more, measured on the rendered video (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} s): a ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} word script read at the voice's natural speed, with scenes planned to fill the time.`,
+  manualFix: `Rewrite the voiceover to ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words (same idea, a concrete example), then Make video again. Never speed the voice up or pad with silence.`,
+  ladder: [
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: scriptSet(FRESH) }], blocker: "source-material" }
+  ]
+};
+var voicePaceCheck = {
+  id: "video.voice-pace",
+  version: 1,
+  title: `Voice pace ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass4(v.skip) : skip3(v.skip);
+    const p = v.verdict.pace;
+    if (!p) return skip3("Voiceover words or length not measured.");
+    if (p.ok) return pass4();
+    return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
+  },
+  howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
+  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  ladder: [
+    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+  ]
+};
+var sceneReadableCheck = {
+  id: "video.scene-readable",
+  version: 1,
+  title: `Every scene ${SHORT_MIN_SCENE_SECONDS} s or longer`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass4(v.skip) : skip3(v.skip);
+    const s = v.verdict.scene;
+    if (!s) return skip3("Scene lengths not measured.");
+    if (s.ok) return pass4();
+    return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
+  },
+  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
+  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  ladder: [
+    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+  ]
+};
+var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
+
 // src/preflight/checks.ts
-var ALL2 = ["post-text", "image", "video"];
+var ALL3 = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var pass3 = (reason = "OK") => ({ pass: true, reason });
-var skip2 = (reason) => ({ pass: true, skipped: true, reason });
-function channelOf(post) {
+var pass5 = (reason = "OK") => ({ pass: true, reason });
+var skip4 = (reason) => ({ pass: true, skipped: true, reason });
+function channelOf2(post) {
   return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
 }
 function isVideoPost(post) {
   var _a2;
   return Boolean((_a2 = post.videoUrl) == null ? void 0 : _a2.trim()) || ["video", "short", "reel"].includes(String(post.format));
 }
-function socialPreflightKind(post, stage) {
+var FEED_IMAGE_REQUIRED_CHANNELS = ["facebook", "instagram", "linkedin", "google_business"];
+function hasMedia(post) {
+  return Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function isFeedFormat(format) {
+  const f = String(format || "feed").toLowerCase();
+  return f === "feed" || f === "carousel" || f === "";
+}
+function socialDeclaredMediaKind(post, brand = {}) {
+  var _a2;
+  if (["video", "short", "reel", "long"].includes(String(post.format || "").toLowerCase())) return "video";
+  const ch2 = channelOf2(post);
+  const textOk = (brand.textOnlyChannels || []).map((c) => c.toLowerCase()).includes(ch2);
+  if (textOk) return "post-text";
+  if (((_a2 = post.aiMeta) == null ? void 0 : _a2.needsImage) === true) return "image";
+  const required = (brand.imageRequiredChannels || FEED_IMAGE_REQUIRED_CHANNELS).map((c) => c.toLowerCase());
+  if (isFeedFormat(post.format) && required.includes(ch2)) return "image";
+  return "post-text";
+}
+function socialPreflightKind(post, stage, brand = {}) {
   var _a2;
   if (stage === "draft") return "post-text";
   if (isVideoPost(post)) return "video";
   if ((_a2 = post.imageUrls) == null ? void 0 : _a2.length) return "image";
+  if (socialDeclaredMediaKind(post, brand) === "image") return "image";
   return "post-text";
 }
-function dayIn(iso3, timeZone) {
-  const t = Date.parse(iso3);
+function dayIn(iso4, timeZone) {
+  const t = Date.parse(iso4);
   if (!Number.isFinite(t)) return "";
   try {
     return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
@@ -12657,7 +14352,7 @@ function dayIn(iso3, timeZone) {
 function asSocialPost(post) {
   const meta = post.aiMeta || {};
   return {
-    channel: channelOf(post),
+    channel: channelOf2(post),
     format: String(post.format || "feed"),
     caption: String(post.caption || ""),
     title: post.title || void 0,
@@ -12676,13 +14371,13 @@ var channelPolicyCheck = {
   id: "post.channel-policy",
   version: 1,
   title: "Channel publishing rules",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     const stage = input.stage === "draft" ? "draft" : "publish";
     const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
       (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
     );
-    if (!flags.length) return pass3();
+    if (!flags.length) return pass5();
     return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
@@ -12697,11 +14392,11 @@ var youtubeTitleCheck = {
   id: "text.youtube-title-length",
   version: 1,
   title: "YouTube title length",
-  appliesTo: { kinds: ALL2, channels: ["youtube"] },
+  appliesTo: { kinds: ALL3, channels: ["youtube"] },
   run(input) {
     const title = youtubeTitleOf(input);
     if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
-    if (title.length <= YOUTUBE_TITLE_MAX) return pass3();
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass5();
     return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
   },
   howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
@@ -12716,11 +14411,11 @@ var linkUtmCheck = {
   id: "link.valid-utm",
   version: 1,
   title: "Link valid with UTM",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const link = String(input.post.linkUrl || "").trim();
-    if (!link) return pass3("No link.");
+    if (!link) return pass5("No link.");
     let u;
     try {
       u = new URL(link);
@@ -12733,7 +14428,7 @@ var linkUtmCheck = {
     if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
       return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
     }
-    return pass3();
+    return pass5();
   },
   howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
   manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
@@ -12747,15 +14442,15 @@ var marketingBanCheck = {
   id: "text.marketing-ban",
   version: 1,
   title: "Banned names (Pavilion marketing ban)",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
-    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass3("No ban list for this brand.");
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass5("No ban list for this brand.");
     const p = input.post;
     const meta = p.aiMeta || {};
     const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
     const hits = findBannedPavilionMarketingTerms(String(hay));
-    if (!hits.length) return pass3();
+    if (!hits.length) return pass5();
     return {
       pass: false,
       measured: hits.map((h) => h.term).join(", "),
@@ -12776,15 +14471,15 @@ var channelAllowedCheck = {
   id: "channel.allowed-for-brand",
   version: 1,
   title: "Channel allowed for this brand",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
-    if (!(allowed == null ? void 0 : allowed.length)) return pass3("Every channel allowed.");
-    const ch = channelOf(input.post);
-    const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch);
-    if (ok) return pass3();
-    return { pass: false, measured: ch, limit: allowed.join(", "), reason: `This brand does not post to ${ch}.`, blocker: "channel-or-brand-rule" };
+    if (!(allowed == null ? void 0 : allowed.length)) return pass5("Every channel allowed.");
+    const ch2 = channelOf2(input.post);
+    const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch2);
+    if (ok) return pass5();
+    return { pass: false, measured: ch2, limit: allowed.join(", "), reason: `This brand does not post to ${ch2}.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post goes to a channel this brand posts to.",
   manualFix: "Cancel this post, or move its copy to a channel the brand uses.",
@@ -12798,20 +14493,20 @@ var onePerDayCheck = {
   id: "schedule.one-per-channel-per-day",
   version: 1,
   title: "One post per channel per day",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const at = input.post.scheduledAt;
-    if (!at) return pass3("Not scheduled yet.");
+    if (!at) return pass5("Not scheduled yet.");
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
-    const ch = channelOf(input.post);
+    const ch2 = channelOf2(input.post);
     const fmt = String(input.post.format || "");
     const clash = (input.siblings || []).filter(
-      (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch, scheduledAt: at }, { timeZone: tz }))
+      (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
     );
-    if (!clash.length) return pass3();
-    return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
+    if (!clash.length) return pass5();
+    return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
   manualFix: "Move this post to an open day on the calendar.",
@@ -12833,7 +14528,7 @@ var publicPathCheck = {
   run(input) {
     var _a2, _b;
     const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass3("No media.");
+    if (!urls.length) return pass5("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
       const unapproved = isUnapprovedVideoUrl(url);
@@ -12846,7 +14541,7 @@ var publicPathCheck = {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
-    return pass3();
+    return pass5();
   },
   howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
@@ -12856,6 +14551,101 @@ var publicPathCheck = {
     { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
   ]
 };
+function isMediaContentType(contentType, kind = "any") {
+  const t = String(contentType || "").split(";")[0].trim().toLowerCase();
+  if (!t) return false;
+  if (kind === "image") return t.startsWith("image/");
+  if (kind === "video") return t.startsWith("video/") || t === "application/octet-stream";
+  return t.startsWith("image/") || t.startsWith("video/") || t === "application/octet-stream";
+}
+var publicFetchCheck = {
+  id: "media.public-fetch",
+  version: 1,
+  title: "Media fetchable anonymously",
+  appliesTo: { kinds: MEDIA },
+  run(input) {
+    var _a2, _b;
+    const video = String(input.post.videoUrl || "").trim();
+    const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
+    if (!urls.length) return pass5("No media.");
+    const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
+    if (!status) return skip4("Media not fetched.");
+    const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
+    let measured = 0;
+    for (const url of urls) {
+      const code = status[url];
+      if (typeof code !== "number") continue;
+      measured += 1;
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage !== "publish" && unapproved && (code === 401 || code === 403)) continue;
+      if (code !== 200 && code !== 206) {
+        return { pass: false, measured: code, limit: "200 or 206", reason: `Media ${url.slice(0, 160)} answers HTTP ${code} to an anonymous fetch, so Buffer and the networks cannot read it.`, blocker: code === 401 || code === 403 ? "account-or-connection" : "missing-asset" };
+      }
+      const kind = url === video ? "video" : "image";
+      const type = types[url];
+      if (type && !isMediaContentType(type, kind)) {
+        return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
+      }
+    }
+    return measured ? pass5() : skip4("Media could not be reached (network); re-checked before send.");
+  },
+  howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
+  manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
+  ladder: [
+    { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
+    { label: "Re-upload the media to public storage", directives: [{ kind: "video", set: { reupload: "public" } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
+  ]
+};
+var imageRequiredForFeedCheck = {
+  id: "image.required-for-feed",
+  version: 1,
+  title: "Feed post carries an image",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    var _a2;
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass5();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass5("Text-only is allowed here.");
+    const ch2 = channelOf2(input.post);
+    const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
+    return {
+      pass: false,
+      measured: "no image or video",
+      limit: "one image or video",
+      reason: `${ch2} feed post has no image or video${flagged ? " (ai_meta.needsImage is set: the image step failed)" : ""}; it would publish text-only.`,
+      blocker: "missing-asset"
+    };
+  },
+  howToPass: "The post carries an image (a gallery still, a site screenshot or a new image) or a video. Text-only is allowed only on channels the brand lists in textOnlyChannels.",
+  manualFix: "Pick a gallery image on the post (or New image), then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Attach a different gallery still (one not used on this channel)", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "used-on-channel" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var targetMatchesPostCheck = {
+  id: "preflight.target-matches-post",
+  version: 1,
+  title: "Preflight kind matches the post",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    const declared = socialDeclaredMediaKind(input.post, input.brand);
+    const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
+    if (declared === "post-text" || declared === carried) return pass5();
+    if (declared === "image" && carried === "video") return pass5();
+    return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
+  },
+  howToPass: "A video post carries its video; an image post carries its image.",
+  manualFix: "Attach the missing image or Make video on the post, then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
 var sharedVideoCheck = {
   id: "video.not-shared-same-channel",
   version: 1,
@@ -12863,13 +14653,13 @@ var sharedVideoCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     const url = String(input.post.videoUrl || "").trim();
-    if (!url) return pass3("No video.");
-    const ch = channelOf(input.post);
+    if (!url) return pass5("No video.");
+    const ch2 = channelOf2(input.post);
     const twins = (input.siblings || []).filter(
-      (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch && String(s.videoUrl || "").trim() === url
+      (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch2 && String(s.videoUrl || "").trim() === url
     );
-    if (!twins.length) return pass3();
-    return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch} posts use the same video file (${twins.map((t) => t.id).join(", ")} and this one).`, blocker: "source-material" };
+    if (!twins.length) return pass5();
+    return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch2} posts use the same video file (${twins.map((t) => t.id).join(", ")} and this one).`, blocker: "source-material" };
   },
   howToPass: "Each post on a channel has its own video file.",
   manualFix: "Make video again on this post so it gets its own render, or cancel the duplicate.",
@@ -12886,10 +14676,10 @@ var shakeCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     var _a2;
-    if (!input.post.videoUrl) return pass3("No video.");
+    if (!input.post.videoUrl) return pass5("No video.");
     const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
-    if (!s || !Number.isFinite(s.score)) return skip2("Shake not measured (no ffmpeg or the file could not be read).");
-    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass3();
+    if (!s || !Number.isFinite(s.score)) return skip4("Shake not measured (no ffmpeg or the file could not be read).");
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass5();
     return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
   },
   howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
@@ -12906,7 +14696,7 @@ var renderVersionCheck = {
   title: "Render version current",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass3();
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass5();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
     const want = currentSocialRenderVersion(input.env);
     return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
@@ -12941,14 +14731,23 @@ var framedStillCheck = imageFramedStillCheck({
     return [{ url, label: "image", framed: true, stillProblem: (_b = input.facts) == null ? void 0 : _b.stillProblem }];
   }
 });
+function aiImageRecorded(meta) {
+  var _a2;
+  const m = meta || {};
+  if (String(m.imageSource || "") !== "ai") return false;
+  if (!(typeof m.imageModel === "string" && m.imageModel.trim())) return false;
+  const post = m.post && typeof m.post === "object" ? m.post : null;
+  const prompt = typeof m.imagePrompt === "string" ? m.imagePrompt : typeof ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.imagePrompt) === "string" ? post.visual.imagePrompt : "";
+  return Boolean(prompt.trim());
+}
 var galleryConfirmedCheck = imageGalleryConfirmedCheck({
   kinds: ["image"],
   subjects: (input) => {
-    var _a2;
+    var _a2, _b;
     const url = firstStill(input.post);
     const meta = input.post.aiMeta || {};
     if (!((_a2 = input.brand) == null ? void 0 : _a2.requireGalleryConfirmed) || !url || !meta.post || typeof meta.post !== "object" || Array.isArray(meta.post)) return [];
-    const ok = galleryPickConfirmed(meta);
+    const ok = galleryPickConfirmed(meta) || ((_b = input.brand) == null ? void 0 : _b.confirmAiImages) === true && aiImageRecorded(meta);
     return [__spreadValues({ url, label: "image", gallery: true, confirmed: ok }, ok ? {} : { confirmProblem: "the Fill suggestion was never confirmed" })];
   }
 });
@@ -12960,8 +14759,8 @@ var channelAspectCheck = {
   run(input) {
     var _a2;
     const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
-    if (!errs) return skip2("Media size not measured.");
-    if (!errs.length) return pass3();
+    if (!errs) return skip4("Media size not measured.");
+    if (!errs.length) return pass5();
     return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
   },
   howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
@@ -12977,8 +14776,8 @@ var thumbnailSizeCheck = {
   run(input) {
     var _a2;
     const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
-    if (bytes === null || bytes === void 0) return skip2("No thumbnail, or its size could not be read.");
-    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass3();
+    if (bytes === null || bytes === void 0) return skip4("No thumbnail, or its size could not be read.");
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass5();
     const mb3 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb3(bytes), limit: "2 MB", reason: `The thumbnail is ${mb3(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
@@ -13002,7 +14801,7 @@ var thumbnailSizeCheck = {
     }
   ]
 };
-function readerText(post) {
+function readerText2(post) {
   const meta = post.aiMeta || {};
   return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : "", typeof meta.title === "string" ? meta.title : ""].filter(Boolean).join("\n");
 }
@@ -13010,13 +14809,13 @@ var brandFitCheck = {
   id: "text.brand-fit",
   version: 1,
   title: "Copy fits this brand (no other brand's names or audience)",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     const b = input.brand;
     const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
-    if (!key || !FLEET_BRAND_FIT[key]) return pass3("No brand-fit rules for this desk.");
-    const hits = findOffBrandTerms(readerText(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
-    if (!hits.length) return pass3();
+    if (!key || !FLEET_BRAND_FIT[key]) return pass5("No brand-fit rules for this desk.");
+    const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
+    if (!hits.length) return pass5();
     const label = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
@@ -13041,10 +14840,10 @@ var instagramFramingCheck = {
   appliesTo: { kinds: ["image"], channels: ["instagram"] },
   run(input) {
     var _a2;
-    if (!isTextImagePost(input.post)) return pass3("Not an image post.");
+    if (!isTextImagePost(input.post)) return pass5("Not an image post.");
     const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
-    if (p === null || p === void 0) return skip2("Framing not measured.");
-    if (!p) return pass3();
+    if (p === null || p === void 0) return skip4("Framing not measured.");
+    if (!p) return pass5();
     return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
   },
   howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
@@ -13059,12 +14858,12 @@ var publishPlatformIdCheck = {
   id: "publish.platform-id",
   version: 1,
   title: "Published only with a platform post id",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
-    if (!proof) return skip2("Not published yet.");
-    if (proof.ok) return pass3();
+    if (!proof) return skip4("Not published yet.");
+    if (proof.ok) return pass5();
     return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
   },
   howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
@@ -13079,12 +14878,12 @@ var publishNoDuplicateCheck = {
   id: "publish.no-duplicate",
   version: 1,
   title: "Republish never sends a post that is already live",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
-    if (!guard) return skip2("Not a republish.");
-    if (guard.ok) return pass3();
+    if (!guard) return skip4("Not a republish.");
+    if (guard.ok) return pass5();
     return {
       pass: false,
       measured: "live copy or upload in doubt",
@@ -13110,15 +14909,15 @@ var codeFixKeepsBodyCheck = {
   id: "post.code-fix-keeps-body",
   version: 1,
   title: "A code fix keeps the post's body",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2, _b;
     const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
-    if (typeof before !== "string") return skip2("No stored body given.");
+    if (typeof before !== "string") return skip4("No stored body given.");
     const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
       allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
     });
-    if (!problem) return pass3();
+    if (!problem) return pass5();
     return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
@@ -13142,6 +14941,9 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   brandFitCheck,
   onePerDayCheck,
   publicPathCheck,
+  publicFetchCheck,
+  imageRequiredForFeedCheck,
+  targetMatchesPostCheck,
   sharedVideoCheck,
   renderVersionCheck,
   shakeCheck,
@@ -13153,12 +14955,3391 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   thumbnailSizeCheck,
   publishPlatformIdCheck,
   publishNoDuplicateCheck,
-  codeFixKeepsBodyCheck
+  codeFixKeepsBodyCheck,
+  // PLAT-771: hashtags, banned words, emoji, product-fact claims, current UI, image vs caption.
+  ...CONTENT_PREFLIGHT_CHECKS,
+  // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
+  ...PACE_PREFLIGHT_CHECKS
 ];
 var registry = null;
 function socialPreflightRegistry() {
   if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
   return registry;
+}
+
+// src/image-provenance.ts
+var IMAGE_PROVENANCE_META = [
+  "imageSource",
+  "imageSourceUrl",
+  "imageOriginalUrl",
+  "imageAlt",
+  "imageModel",
+  "galleryUrl",
+  "galleryConfirmed",
+  "galleryConfirmedAt",
+  "screenshot",
+  "syntheticMedia",
+  // PLAT-836 source mix: own | unsplash | ai | recycled travels with the image.
+  "imageMixSource"
+];
+function imageProvenanceOf(meta) {
+  const out = {};
+  const m = meta && typeof meta === "object" ? meta : {};
+  for (const k of IMAGE_PROVENANCE_META) if (m[k] !== void 0 && m[k] !== null && m[k] !== "") out[k] = m[k];
+  return out;
+}
+function withImageProvenance(target, source, imageUrl) {
+  const next = __spreadValues({}, target || {});
+  for (const k of IMAGE_PROVENANCE_META) delete next[k];
+  Object.assign(next, imageProvenanceOf(source));
+  if (imageUrl && !next.imageOriginalUrl) next.imageOriginalUrl = imageUrl;
+  next.needsImage = false;
+  next.imageError = null;
+  return next;
+}
+
+// src/ai/cadence-tz.ts
+var SOCIAL_CADENCE_TIME_ZONE = "America/New_York";
+var WEEKDAY_SUN0 = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6
+};
+function zonedParts(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  var _a2;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const get = (type) => {
+    var _a3, _b;
+    return (_b = (_a3 = parts.find((p) => p.type === type)) == null ? void 0 : _a3.value) != null ? _b : "";
+  };
+  return {
+    year: Number(get("year")),
+    month: Number(get("month")),
+    day: Number(get("day")),
+    hour: Number(get("hour")) % 24,
+    minute: Number(get("minute")) % 60,
+    weekdaySun0: (_a2 = WEEKDAY_SUN0[get("weekday")]) != null ? _a2 : 0
+  };
+}
+function dayKeyInTimeZone(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  const p = zonedParts(date, timeZone);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+// src/ai/fill-backoff.ts
+var FILL_SKIP_BACKOFF_MS = 24 * 60 * 60 * 1e3;
+function fillSlotKey(slot) {
+  let day = slot.dayKey || "";
+  if (!day && slot.scheduledAt) {
+    const d2 = slot.scheduledAt instanceof Date ? slot.scheduledAt : new Date(slot.scheduledAt);
+    if (!Number.isNaN(d2.getTime())) day = dayKeyInTimeZone(d2, SOCIAL_CADENCE_TIME_ZONE);
+  }
+  return `${day}|${[...slot.channels].map(String).join("+")}|${slot.kind || "feed"}`;
+}
+
+// src/feed-reuse.ts
+var FEED_REUSE_CHANNELS = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
+var MASTER_ORDER = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
+var LINK_MODE = { instagram: "bio", google_business: "button" };
+var MAX_TAGS = { instagram: SOCIAL_HASHTAGS_MAX, facebook: 3, linkedin: 3, google_business: 0, x: 2, twitter: 2 };
+var X_MAX_CHARS = 280;
+function channelKey2(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  return socialChannelOf(c) || c;
+}
+function feedReuseRule(channel, opts = {}) {
+  var _a2, _b, _c, _d;
+  const ch2 = channelKey2(channel);
+  const noEmoji = ((_a2 = opts.noEmojiChannels) != null ? _a2 : DEFAULT_NO_EMOJI_CHANNELS).map(channelKey2);
+  const known = SOCIAL_CHANNEL_RULES[ch2];
+  const target = known ? conformTargetFor({ channel: ch2, format: "feed", kind: "image", linkUrl: (_b = opts.linkUrl) != null ? _b : null, env: opts.env }) : null;
+  const size = target && target.ok && target.target ? { width: target.target.width, height: target.target.height, label: target.target.label } : null;
+  return {
+    channel: ch2,
+    label: (known == null ? void 0 : known.label) || (ch2 === "x" || ch2 === "twitter" ? "X" : ch2),
+    emoji: !noEmoji.includes(ch2),
+    maxHashtags: (_c = MAX_TAGS[ch2]) != null ? _c : SOCIAL_HASHTAGS_MAX,
+    maxChars: ch2 === "x" || ch2 === "twitter" ? X_MAX_CHARS : (_d = known == null ? void 0 : known.captionMax) != null ? _d : 2200,
+    link: LINK_MODE[ch2] || "inline",
+    size
+  };
+}
+var URL_RE = /https?:\/\/\S+/g;
+function isTagLine(line) {
+  const t = line.trim();
+  return Boolean(t) && /^([#＃][\p{L}\p{N}_]+[\s,]*)+$/u.test(t);
+}
+function cutProse(text2, max) {
+  if (text2.length <= max) return text2;
+  const head = text2.slice(0, Math.max(0, max - 1));
+  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "), head.lastIndexOf("\n"));
+  if (sentence > max * 0.5) return head.slice(0, sentence + 1).trim();
+  const word = head.lastIndexOf(" ");
+  return `${head.slice(0, word > 0 ? word : head.length).trim()}\u2026`;
+}
+function adaptFeedCopy(text2, channel, opts = {}) {
+  const rule = feedReuseRule(channel, opts);
+  const changes = [];
+  let out = String(text2 || "").replace(/\r\n/g, "\n").trim();
+  if (!rule.emoji && findEmoji(out).length) {
+    out = stripEmoji(out);
+    changes.push("emoji removed");
+  }
+  const urls = out.match(URL_RE) || [];
+  if (rule.link === "bio") {
+    if (urls.length) {
+      out = out.replace(URL_RE, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ");
+      changes.push("link moved to bio");
+    }
+    if ((urls.length || opts.linkUrl) && !/link in (our |the )?bio/i.test(out)) {
+      const lines = out.split("\n");
+      const tagAt = lines.length && isTagLine(lines[lines.length - 1]) ? lines.length - 1 : lines.length;
+      lines.splice(tagAt, 0, "Link in bio.");
+      out = lines.join("\n");
+    }
+  } else if (rule.link === "button" && urls.length && opts.linkUrl) {
+    out = out.replace(URL_RE, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ");
+    changes.push("link moved to the button");
+  }
+  if (rule.maxHashtags === 0) {
+    const before = hashtagsIn(out).length;
+    out = stripGbpHashtags(out, "google_business").replace(/(^|\n)[ \t]*[#＃][\p{L}\p{N}_]+[ \t]*(?=\n|$)/gu, "$1");
+    if (before) changes.push("hashtags removed");
+  } else {
+    const deduped = dedupeHashtags(out);
+    if (deduped !== out) changes.push("hashtags deduped");
+    out = deduped;
+    const lines = out.split("\n");
+    const last = lines.length - 1;
+    if (last >= 0 && isTagLine(lines[last])) {
+      const inline = hashtagsIn(lines.slice(0, last).join("\n")).length;
+      const block = hashtagsIn(lines[last]);
+      const keep = Math.max(0, rule.maxHashtags - inline);
+      if (block.length > keep) {
+        changes.push(`hashtags ${inline + block.length} to ${inline + keep}`);
+        lines[last] = block.slice(0, keep).join(" ");
+      }
+      out = lines.join("\n");
+    }
+  }
+  out = out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (out.length > rule.maxChars) {
+    const lines = out.split("\n");
+    const block = lines.length > 1 && isTagLine(lines[lines.length - 1]) ? lines.pop() : "";
+    const room = rule.maxChars - (block ? block.length + 2 : 0);
+    out = [cutProse(lines.join("\n").trim(), Math.max(20, room)), block].filter(Boolean).join("\n\n");
+    if (out.length > rule.maxChars) out = cutProse(out, rule.maxChars);
+    changes.push(`cut to ${rule.maxChars} characters`);
+  }
+  return { text: out, changes, rule };
+}
+function dayOf(slot) {
+  if (slot.dayKey) return slot.dayKey;
+  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, kind: "feed" }).split("|")[0];
+}
+function dayNumber(day) {
+  const t = Date.parse(`${day}T12:00:00Z`);
+  return Number.isFinite(t) ? Math.round(t / 864e5) : NaN;
+}
+function feedSlotKey(slot) {
+  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, dayKey: slot.dayKey, kind: "feed" });
+}
+function planFeedPacks(slots, opts = {}) {
+  var _a2, _b;
+  const maxDays = Math.max(0, (_a2 = opts.maxDaysApart) != null ? _a2 : 0);
+  const allowed = new Set(((_b = opts.channels) != null ? _b : FEED_REUSE_CHANNELS).map(channelKey2));
+  const feed = slots.filter((s) => (s.kind || "feed") === "feed" && s.channels.length === 1).slice().sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || String(a.channels[0]).localeCompare(String(b.channels[0])));
+  const groups = [];
+  for (const s of feed) {
+    const ch2 = channelKey2(s.channels[0]);
+    const day = dayNumber(dayOf(s));
+    const shareable = allowed.has(ch2);
+    let best = null;
+    let bestGap = Infinity;
+    if (shareable) {
+      for (const g of groups) {
+        if (!g.shareable || g.channels.has(ch2)) continue;
+        if (s.week && g.week && s.week !== g.week) continue;
+        const gap = Math.abs(day - g.day);
+        if (!(gap <= maxDays) || gap >= bestGap) continue;
+        best = g;
+        bestGap = gap;
+      }
+    }
+    if (best) {
+      best.members.push(s);
+      best.channels.add(ch2);
+    } else groups.push({ day, week: s.week, members: [s], channels: /* @__PURE__ */ new Set([ch2]), shareable });
+  }
+  return groups.map((g) => {
+    const rank = (m) => {
+      const i = MASTER_ORDER.indexOf(channelKey2(m.channels[0]));
+      return i < 0 ? MASTER_ORDER.length : i;
+    };
+    const master = g.members.slice().sort((a, b) => rank(a) - rank(b) || dayOf(a).localeCompare(dayOf(b)))[0];
+    const siblings = g.members.filter((m) => m !== master);
+    return { id: `feed:${feedSlotKey(master)}`, master, siblings };
+  });
+}
+function expectedFeedPreflight(channel, opts = {}) {
+  const rule = feedReuseRule(channel, opts);
+  const out = [
+    { checkId: "post.channel-policy", expect: "pass", how: `caption cut to ${rule.maxChars} characters${rule.maxHashtags === 0 ? ", no hashtags" : ""}` },
+    { checkId: "text.hashtag-duplicates", expect: "pass", how: rule.maxHashtags ? `one block, each tag once, at most ${rule.maxHashtags}` : "no hashtags" },
+    { checkId: "text.emoji-policy", expect: "pass", how: rule.emoji ? "emoji allowed" : "emoji removed" },
+    {
+      checkId: "media.channel-aspect",
+      expect: "pass",
+      how: rule.size ? `${rule.size.width}x${rule.size.height}: kept when the master already is, else refit or padded from it` : "no registry size; master kept"
+    },
+    { checkId: "month.repeat", expect: "pass", how: "checked before the draft is made: same image or idea already on this channel this month is not reused" }
+  ];
+  if (opts.bannedWords && opts.bannedWords.length) out.push({ checkId: "text.banned-words", expect: "decided at --apply", how: `the copy is checked for ${opts.bannedWords.join(", ")}` });
+  if (opts.vision !== false) {
+    out.push({ checkId: "image.current-ui", expect: "decided at --apply", how: "Gemini vision on the reused image (once per image; a fail holds every placement of it)" });
+    out.push({ checkId: "image.matches-caption", expect: "decided at --apply", how: "Gemini vision on each placement copy" });
+  }
+  return out;
+}
+
+// src/channel-spec.ts
+var CHANNEL_SPEC_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
+var CHANNEL_SPEC_SHORT_PACE = {
+  scriptWords: __spreadValues({}, SHORT_SCRIPT_WORDS),
+  targetSeconds: __spreadValues({}, SHORT_TARGET_SECONDS),
+  minSeconds: SHORT_MIN_SECONDS,
+  maxWordsPerSecond: SHORT_MAX_WORDS_PER_SECOND,
+  minSceneSeconds: SHORT_MIN_SCENE_SECONDS,
+  speed: 1
+};
+var VIDEO_FORMATS2 = /* @__PURE__ */ new Set(["short", "reel", "video"]);
+var YOUTUBE_THUMBNAIL_MAX_BYTES2 = 2 * 1024 * 1024;
+var DEFAULT_NO_EMOJI = ["linkedin", "google_business", "facebook"];
+function ch(c) {
+  return String(c || "").trim().toLowerCase();
+}
+function aspectOf(size) {
+  if (!size) return null;
+  const g = (a, b) => b ? g(b, a % b) : a;
+  const d2 = g(size.width, size.height);
+  const w = size.width / d2;
+  const h = size.height / d2;
+  return w > 50 || h > 50 ? `${(size.width / size.height).toFixed(2)}:1` : `${w}:${h}`;
+}
+function resolveChannelSpec(brand, input) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  const channel = ch(input.channel);
+  const rule = SOCIAL_CHANNEL_RULES[channel];
+  const format = ch(input.format || "") || (channel === "youtube" || channel === "tiktok" ? "short" : "feed");
+  const video = VIDEO_FORMATS2.has(format) || channel === "tiktok" || channel === "youtube";
+  const feed = feedReuseRule(channel, { noEmojiChannels: (_a2 = brand.noEmojiChannels) != null ? _a2 : DEFAULT_NO_EMOJI, linkUrl: (_b = input.linkUrl) != null ? _b : null, env: input.env });
+  const target = conformTargetFor({ channel, format: video ? format : "feed", kind: video ? "video" : "image", linkUrl: (_c = input.linkUrl) != null ? _c : null, env: input.env });
+  const t = target.ok && target.target ? target.target : null;
+  const size = t ? { width: t.width, height: t.height, label: t.label } : null;
+  const textOnly = (brand.textOnlyChannels || []).map(ch);
+  const imageRequired = ((_d = brand.imageRequiredChannels) != null ? _d : FEED_IMAGE_REQUIRED_CHANNELS).map(ch).filter((c) => !textOnly.includes(c));
+  const kind = video ? "video" : imageRequired.includes(channel) ? "image" : (rule == null ? void 0 : rule.media) === "video" ? "video" : "none";
+  const at = input.at || (/* @__PURE__ */ new Date()).toISOString();
+  const probe = { id: "spec:probe", channel, status: "draft", format, scheduledAt: at, caption: "", imageUrls: [], videoUrl: video ? "spec:probe" : "", aiMeta: video ? { needsVideo: true } : {} };
+  const posts = input.posts || [];
+  const avoidIdeas = posts.length ? monthIdeasToAvoid(probe, posts, { timeZone: brand.timeZone }) : [];
+  const avoidAssets = posts.length ? assetsOnChannel(probe, posts, brand.timeZone) : [];
+  const noEmoji = ((_e = brand.noEmojiChannels) != null ? _e : DEFAULT_NO_EMOJI).map(ch);
+  const maxHashtags = (_g = (_f = brand.maxHashtags) == null ? void 0 : _f[channel]) != null ? _g : feed.maxHashtags;
+  return {
+    brand: brand.name,
+    brandKey: (_h = brand.brandKey) != null ? _h : null,
+    channel,
+    format,
+    media: {
+      kind,
+      size,
+      aspect: aspectOf(size),
+      maxWidth: channel === "instagram" && !video ? 1440 : null,
+      thumbnailRequired: channel === "youtube" && format !== "short" && format !== "reel",
+      thumbnailMaxBytes: channel === "youtube" ? YOUTUBE_THUMBNAIL_MAX_BYTES2 : null,
+      // A brand that needs confirmed gallery picks can not use AI scenes (image.gallery-confirmed).
+      // PLAT-836: a brand that counts recorded AI images as confirmed (confirmAiImages) keeps ai.
+      allowedSources: (((_i = brand.imageSources) == null ? void 0 : _i.length) ? [...brand.imageSources] : ["gallery", "screenshots"]).filter((x) => !(brand.requireGalleryConfirmed && !brand.confirmAiImages && x === "ai")),
+      bannedSources: brand.bannedSources || [],
+      publicHttps: true,
+      captionBand: Boolean(brand.requireImageCaption),
+      framedStills: Boolean(brand.requireFramedStills) || channel === "instagram",
+      galleryConfirmed: Boolean(brand.requireGalleryConfirmed),
+      currentUiOnly: Boolean(brand.currentUi),
+      matchCaption: true,
+      ownVideoFile: true,
+      maxShakePx: VIDEO_SHAKE_MAX_PX
+    },
+    text: {
+      maxChars: channel === "youtube" ? (_j = rule == null ? void 0 : rule.captionMax) != null ? _j : 5e3 : feed.maxChars,
+      titleMax: channel === "youtube" ? (_k = rule == null ? void 0 : rule.titleMax) != null ? _k : 70 : null,
+      titleRequired: channel === "youtube",
+      descriptionRequired: channel === "youtube",
+      maxHashtags,
+      hashtagsOnce: true,
+      oneHashtagBlock: true,
+      emoji: !noEmoji.includes(channel),
+      link: feed.link,
+      utmRequired: Boolean(brand.requireUtm),
+      bannedWords: [...brand.bannedWords || []],
+      brandWords: (brand.wordRules || []).map((r) => ({ word: r.word, maxPerPost: 1, maxShare: r.maxShare, prompt: r.prompt, avoid: [...r.avoid || []] })),
+      marketingBan: (_l = brand.marketingBan) != null ? _l : null,
+      brandKey: (_m = brand.brandKey) != null ? _m : null,
+      otherBrands: brand.brandOtherBrands || [],
+      productFacts: [...brand.productFacts || []],
+      comingSoon: (brand.comingSoonClaims || []).map((c) => c.feature).filter(Boolean),
+      notOffered: [...brand.notOffered || []],
+      keepBodyOnFix: true
+    },
+    voice: { voiceIds: [CHANNEL_SPEC_VOICE_ID, ...(brand.voiceIds || []).filter((v) => v && v !== CHANNEL_SPEC_VOICE_ID)], renderVersion: SOCIAL_VIDEO_RENDER_VERSION, shortPace: CHANNEL_SPEC_SHORT_PACE },
+    repetition: {
+      avoidIdeas,
+      avoidAssets,
+      ideaWindow: "month",
+      videoAllTime: true,
+      recycleMinDays: RECYCLE_MIN_DAYS,
+      onePerChannelPerDay: true,
+      timeZone: brand.timeZone || "America/New_York"
+    },
+    publish: { allowed: !brand.allowedChannels || brand.allowedChannels.map(ch).includes(channel), proofRequired: true, noDuplicate: true },
+    preflightBrand: brand
+  };
+}
+function assetsOnChannel(probe, posts, timeZone) {
+  var _a2;
+  const out = /* @__PURE__ */ new Set();
+  for (const p of posts) {
+    if (ch(p.channel) !== probe.channel) continue;
+    const url = String(p.videoUrl || ((_a2 = p.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+    if (!url) continue;
+    const r = monthRepeatOnPlatform(__spreadProps(__spreadValues({}, probe), { imageUrls: p.imageUrls, videoUrl: p.videoUrl || probe.videoUrl, aiMeta: p.aiMeta }), [p], { timeZone });
+    if (r.repeat && r.kind === "asset") out.add(String((p.aiMeta || {}).imageOriginalUrl || url));
+  }
+  return [...out];
+}
+function channelSpecPrompt(spec, opts = {}) {
+  var _a2;
+  const label = spec.channel === "linkedin" ? "LinkedIn" : spec.channel === "tiktok" ? "TikTok" : spec.channel === "youtube" ? "YouTube" : spec.channel === "google_business" ? "Google Business" : spec.channel.charAt(0).toUpperCase() + spec.channel.slice(1);
+  const t = spec.text;
+  const m = spec.media;
+  const mustSay = [
+    `${label} rules (hard requirements): at most ${t.maxChars} characters${t.titleMax ? `, a title of at most ${t.titleMax} characters` : ""}.`,
+    t.maxHashtags ? `At most ${t.maxHashtags} hashtags, each once, in one block at the end.` : "No hashtags.",
+    t.emoji ? "Emoji allowed, sparingly." : "No emoji.",
+    t.link === "bio" ? 'Links do not click here: say "link in bio", no URL in the copy.' : t.link === "button" ? "The link goes on the button, not in the copy." : "One link, in the copy."
+  ];
+  if (m.kind === "image") mustSay.push(`${label} needs an image${m.size ? ` at exactly ${m.size.width}x${m.size.height}` : ""}: describe a picture that shows what the caption says.`);
+  if (m.kind === "video") mustSay.push(`A ${m.size ? `${m.size.width}x${m.size.height} ` : ""}video, voiced by Rob-HSKRG only.`);
+  if (m.kind === "video" && !(m.size && m.size.width > m.size.height)) {
+    const p = spec.voice.shortPace;
+    mustSay.push(`Shorts: a ${p.scriptWords.min} to ${p.scriptWords.max} word voiceover (${p.targetSeconds.min} to ${p.targetSeconds.max} s at natural voice speed, never sped up), scenes planned to fill the time, each on screen ${p.minSceneSeconds} s or more.`);
+  }
+  if (m.kind !== "video" && !m.allowedSources.includes("ai")) mustSay.push(`${label} images: ${imageSourceWords(m.allowedSources)} only, never an AI-made picture.`);
+  if (m.thumbnailRequired) mustSay.push("A custom 16:9 thumbnail (1280x720, 2 MB or less) is attached.");
+  if (t.productFacts.length) mustSay.push(`Only claim these product facts: ${t.productFacts.slice(0, 8).join("; ")}.`);
+  for (const w of t.brandWords) mustSay.push(w.prompt);
+  const mustAvoid = [
+    ...t.bannedWords.map((w) => `"${w}"`),
+    ...t.brandWords.flatMap((w) => w.avoid.map((a) => `"${a}"`)),
+    ...t.comingSoon.map((c) => `Promoting "${c}" (not offered yet)`),
+    ...t.notOffered.map((c) => `Claiming ${c} (not offered)`),
+    ...m.bannedSources.map((b) => b.reason)
+  ];
+  const words3 = mustAvoid.length ? [`Never use or claim: ${mustAvoid.join(", ")}`] : [];
+  const ideas = spec.repetition.avoidIdeas.slice(0, (_a2 = opts.maxIdeas) != null ? _a2 : 12);
+  if (ideas.length) words3.push(`Ideas already used on ${label}, write about a different idea: ${ideas.join(" | ")}`);
+  return { mustSay: compactDirectionLines(mustSay), mustAvoid: compactDirectionLines(words3) };
+}
+function imageSourceWords(sources) {
+  const words3 = sources.filter((x) => x !== "ai").map((x) => x === "gallery" ? "a gallery still" : "a site screenshot");
+  return words3.length ? words3.join(" or ") : "no image";
+}
+function specAllowsAiImages(spec) {
+  return spec.media.allowedSources.includes("ai");
+}
+function compactDirectionLines(lines, maxChars = 390) {
+  const out = [];
+  for (const raw of lines) {
+    const line = raw.trim().slice(0, maxChars);
+    if (!line) continue;
+    const last = out[out.length - 1];
+    if (last && last.length + 1 + line.length <= maxChars) out[out.length - 1] = `${last} ${line}`;
+    else out.push(line);
+  }
+  return out;
+}
+async function checkAgainstChannelSpec(spec, post, opts = {}) {
+  var _a2, _b;
+  const problems = [];
+  const add = (checkId, message) => problems.push({ checkId, field: PREFLIGHT_SPEC_FIELDS[checkId] || MONTH_FILL_SPEC_FIELDS[checkId] || "spec", message });
+  const meta = post.aiMeta || {};
+  const image = String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+  const video = String(post.videoUrl || "").trim();
+  const needsVideo2 = meta.needsVideo === true || meta.videoPending === true;
+  if (spec.media.kind === "image" && !image && !video) add("media.required", `${spec.channel} needs an image or a video.`);
+  if (spec.media.kind === "video" && !video && !needsVideo2) add("media.required", `${spec.channel} needs a video.`);
+  if (spec.media.thumbnailRequired && video && !(typeof meta.thumbnailUrl === "string" && meta.thumbnailUrl.trim())) add("media.thumbnail-required", "YouTube needs a thumbnail.");
+  for (const url of [image, video].filter(Boolean)) {
+    if (!/^https:\/\//i.test(url) || /^https:\/\/(localhost|127\.|0\.0\.0\.0)/i.test(url)) add("media.public-path", `Media must be a public https URL: ${url.slice(0, 120)}.`);
+  }
+  if (image && opts.imageSize && spec.media.size) {
+    const problem = strictSizeProblem(opts.imageSize, __spreadValues({}, spec.media.size));
+    if (problem) add("media.channel-aspect", problem);
+  }
+  if (image && opts.imageSize && spec.media.maxWidth && opts.imageSize.width > spec.media.maxWidth) add("media.channel-aspect", `${spec.channel} image is ${opts.imageSize.width}px wide; the maximum is ${spec.media.maxWidth}px.`);
+  const sourceText = [image, String(meta.imageSourceUrl || ""), String(meta.imageOriginalUrl || ""), String(meta.imageAlt || "")].join("\n");
+  for (const b of spec.media.bannedSources) if (b.pattern.test(sourceText)) add("media.allowed-source", b.reason);
+  if (image && meta.imageSource === "ai" && !spec.media.allowedSources.includes("ai")) add("media.allowed-source", `${spec.brand} posts do not use AI images on ${spec.channel}; use a gallery still or a site screenshot.`);
+  const voice = String(meta.videoVoice || "").trim();
+  if (video && voice && voice !== "platform:elevenlabs" && !spec.voice.voiceIds.includes(voice) && /^[A-Za-z0-9]{16,}$/.test(voice)) add("video.voice", "Only the Rob-HSKRG voice is allowed.");
+  if ((video || needsVideo2) && spec.media.kind === "video" && socialPostIsShort(post)) {
+    const script = voiceoverScriptOf(meta);
+    const gate = script ? shortScriptGate(script) : null;
+    if (gate && !gate.ok) add("video.min-duration", gate.problems.join(" "));
+  }
+  const text2 = `${post.caption || ""}
+${post.title || ""}`;
+  for (const w of spec.text.brandWords) {
+    const hits = text2.toLowerCase().split(w.word.toLowerCase()).length - 1;
+    if (hits > 1 && wordUsed(text2, w.word)) add("text.word-frequency", `"${w.word}" is used ${hits} times; at most once a post.`);
+    for (const a of w.avoid) if (wordUsed(text2, a)) add("text.word-frequency", `"${a}" is not allowed (${w.prompt}).`);
+  }
+  for (const n of spec.text.notOffered) if (n && text2.toLowerCase().includes(n.toLowerCase())) add("claims.product-facts", `Claims "${n}", which is not offered.`);
+  if ((_b = opts.posts) == null ? void 0 : _b.length) {
+    const r = monthRepeatOnPlatform(__spreadProps(__spreadValues({}, post), { status: "draft" }), opts.posts.filter((p) => p.id !== post.id), { timeZone: spec.repetition.timeZone });
+    if (r.repeat) add(`month.repeat-${r.kind}`, r.reason);
+  }
+  const kind = socialPreflightKind(post, "approve", spec.preflightBrand);
+  const run = await runPreflight(socialPreflightRegistry(), { post, stage: "approve", brand: __spreadProps(__spreadValues({}, spec.preflightBrand), { requireImageVision: false }), siblings: opts.siblings, facts: opts.facts }, { kind, channel: spec.channel });
+  for (const f of run.failures) if (!problems.some((p) => p.checkId === f.checkId)) add(f.checkId, f.reason);
+  return { ok: problems.length === 0, problems };
+}
+function shapeCopyToSpec(spec, text2, opts = {}) {
+  var _a2;
+  if (spec.media.kind === "video" || spec.channel === "youtube" || spec.channel === "tiktok") return { text: text2, changes: [] };
+  const noEmoji = spec.text.emoji ? [] : [spec.channel];
+  const out = adaptFeedCopy(text2, spec.channel, { noEmojiChannels: noEmoji, linkUrl: (_a2 = opts.linkUrl) != null ? _a2 : null });
+  return { text: out.text, changes: out.changes };
+}
+function specProblemsAsAvoid(check) {
+  return check.problems.map((p) => `Previous try failed ${p.checkId}: ${p.message}`.slice(0, 240));
+}
+var PREFLIGHT_SPEC_FIELDS = {
+  "channel.allowed-for-brand": "publish.allowed",
+  "post.channel-policy": "media.kind, media.thumbnailRequired, text.maxChars, text.titleRequired, text.descriptionRequired",
+  "text.youtube-title-length": "text.titleMax",
+  "link.valid-utm": "text.link, text.utmRequired",
+  "text.marketing-ban": "text.marketingBan",
+  "text.brand-fit": "text.brandKey, text.otherBrands",
+  "schedule.one-per-channel-per-day": "repetition.onePerChannelPerDay",
+  "media.public-path": "media.publicHttps",
+  "media.public-fetch": "media.publicHttps",
+  "image.required-for-feed": "media.kind",
+  "preflight.target-matches-post": "media.kind",
+  "video.not-shared-same-channel": "media.ownVideoFile",
+  "video.render-version": "voice.renderVersion",
+  "video.shake": "media.maxShakePx",
+  "image.caption-required": "media.captionBand",
+  "image.framed-still": "media.framedStills",
+  "image.gallery-confirmed": "media.galleryConfirmed",
+  "image.instagram-framing": "media.framedStills",
+  "media.channel-aspect": "media.size, media.aspect, media.maxWidth",
+  "media.youtube-thumbnail-size": "media.thumbnailMaxBytes",
+  "publish.platform-id": "publish.proofRequired",
+  "publish.no-duplicate": "publish.noDuplicate",
+  "post.code-fix-keeps-body": "text.keepBodyOnFix",
+  "text.hashtag-duplicates": "text.maxHashtags, text.hashtagsOnce, text.oneHashtagBlock",
+  "text.banned-words": "text.bannedWords",
+  "text.emoji-policy": "text.emoji",
+  "claims.product-facts": "text.productFacts, text.comingSoon, text.notOffered",
+  "image.current-ui": "media.currentUiOnly, media.allowedSources",
+  "image.matches-caption": "media.matchCaption",
+  "video.min-duration": "voice.shortPace.minSeconds, voice.shortPace.scriptWords",
+  "video.voice-pace": "voice.shortPace.maxWordsPerSecond, voice.shortPace.speed",
+  "video.scene-readable": "voice.shortPace.minSceneSeconds"
+};
+var MONTH_FILL_SPEC_FIELDS = {
+  "month.repeat-idea": "repetition.avoidIdeas",
+  "month.repeat-asset": "repetition.avoidAssets",
+  "month.repeat-content": "repetition.avoidIdeas",
+  "text.word-frequency": "text.brandWords",
+  "media.required": "media.kind",
+  "media.thumbnail-required": "media.thumbnailRequired",
+  "media.allowed-source": "media.allowedSources, media.bannedSources",
+  "video.voice": "voice.voiceIds",
+  "video.hard-guard": "media.bannedSources, voice.voiceIds"
+};
+function channelSpecHasField(spec, path) {
+  return path.split(",").map((s) => s.trim()).filter(Boolean).every((p) => {
+    let cur = spec;
+    for (const k of p.split(".")) {
+      if (!cur || typeof cur !== "object" || !(k in cur)) return false;
+      cur = cur[k];
+    }
+    return true;
+  });
+}
+function specGaps(failedChecks, selfCheck) {
+  if (!selfCheck || !selfCheck.ok) return [];
+  return failedChecks.filter((c) => c && c !== "preflight.missing");
+}
+
+// src/idea-pool.ts
+var MIN_IDEA = 8;
+var MAX_IDEA = 160;
+function cleanIdeaText(t) {
+  let v = String(t != null ? t : "").replace(/\s+/g, " ").trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+  v = v.replace(/^simplify\s+/i, "").replace(/\.\s*simplify\s+/i, ": ");
+  v = v.replace(/[.!]+$/, "").trim();
+  if (!v) return "";
+  v = v.charAt(0).toUpperCase() + v.slice(1);
+  return v.length >= MIN_IDEA && v.length <= MAX_IDEA ? v : "";
+}
+var PRODUCT_TEMPLATES = [
+  (n) => `How to choose the right ${n} for your home`,
+  (n) => `${n}: what to check before you buy`,
+  (n) => `${n} care: simple habits that make it last`,
+  (n) => `Where ${n} works best, room by room`,
+  (n) => `${n}: the questions customers ask us most`
+];
+var SERVICE_TEMPLATES = [
+  (n) => `How ${n} works, step by step`,
+  (n) => `${n}: what to have ready before you call`,
+  (n) => `${n}: the questions customers ask us most`,
+  (n) => `${n}: common mistakes to avoid`
+];
+var SEASONAL = {
+  "01": ["New year, new {n} plans: where to start", "January deals on {n}: what to look for", "Winter and {n}: what the cold changes"],
+  "02": ["Planning {n} before the spring rush", "Winter wear and {n}: what to check now"],
+  "03": ["Spring planning for {n}: start here", "Spring cleaning and your {n}"],
+  "04": ["Spring {n} projects that pay off", "Getting ahead of the busy season for {n}"],
+  "05": ["Summer-ready {n}: what to sort out now", "Long weekend {n} projects"],
+  "06": ["Summer {n}: what works in the heat", "Quick summer {n} wins"],
+  "07": ["Mid-summer {n} check-up", "Summer {n} projects before school starts"],
+  "08": ["Back-to-school season and your {n}", "End-of-summer {n} deals"],
+  "09": ["Fall {n} plans before the cold sets in", "Fall checklist for {n}"],
+  "10": ["Before winter: {n} projects to finish now", "Fall weather and {n}: what to know"],
+  "11": ["Getting {n} done before the holidays", "Winter prep for {n}"],
+  "12": ["Holiday season and your {n} plans", "Year-end {n} projects to finish before January", "Winter weather and {n}: what the cold changes", "Planning {n} for the new year"]
+};
+var LOCAL_TEMPLATES = [
+  (n, c) => `${capFirst(n)} in ${c}: what locals ask us most`,
+  (n, c) => `Shopping local for ${n} in ${c}`,
+  (n, c) => `${c} weather and your ${n}`
+];
+function capFirst(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function ideaKey(text2) {
+  return socialContentHash(text2);
+}
+function buildIdeaPool(src) {
+  var _a2, _b, _c, _d, _e;
+  const groups = { kit: [], catalog: [], compare: [], seasonal: [], local: [], blog: [], capability: [], fact: [] };
+  const kit = src.kit || {};
+  const kitLists = [(_b = (_a2 = kit.growth) == null ? void 0 : _a2.smm) == null ? void 0 : _b.angles, (_d = (_c = kit.growth) == null ? void 0 : _c.ads) == null ? void 0 : _d.hooks, (_e = kit.icp) == null ? void 0 : _e.pains].map((l) => (l || []).map(cleanIdeaText).filter(Boolean));
+  for (let i = 0; kitLists.some((l) => i < l.length); i++) for (const l of kitLists) if (l[i]) groups.kit.push(l[i]);
+  const items = (src.catalog || []).map((c) => __spreadProps(__spreadValues({}, c), { name: String(c.name || "").trim() })).filter((c) => c.name);
+  const perItem = items.map((c) => {
+    const lower2 = c.name;
+    const templates = c.kind === "service" ? SERVICE_TEMPLATES : PRODUCT_TEMPLATES;
+    return [...c.angles || [], ...templates.map((t) => t(lower2))].map(cleanIdeaText).filter(Boolean);
+  });
+  for (let i = 0; perItem.some((l) => i < l.length); i++) for (const l of perItem) if (l[i]) groups.catalog.push(l[i]);
+  const products = items.filter((c) => c.kind !== "service");
+  for (let i = 0; i < products.length; i++)
+    for (let j = i + 1; j < products.length; j++) {
+      const v = cleanIdeaText(`${products[i].name} or ${products[j].name}: which fits your space`);
+      if (v) groups.compare.push(v);
+    }
+  const noun = String(src.noun || "").trim();
+  const mm = String(src.month || "").slice(5, 7);
+  if (noun && SEASONAL[mm]) for (const t of SEASONAL[mm]) groups.seasonal.push(cleanIdeaText(t.replace(/\{n\}/g, noun)));
+  const city = String(src.city || "").trim();
+  if (noun && city) for (const t of LOCAL_TEMPLATES) groups.local.push(cleanIdeaText(t(noun, city)));
+  for (const b of src.blogTitles || []) groups.blog.push(cleanIdeaText(b));
+  for (const c of src.capabilities || []) {
+    groups.capability.push(cleanIdeaText(c.problem));
+    if (c.solution) groups.capability.push(cleanIdeaText(`${c.title}: ${c.solution}`));
+  }
+  for (const f of src.facts || []) groups.fact.push(cleanIdeaText(f));
+  const order = ["kit", "catalog", "seasonal", "local", "blog", "compare", "capability", "fact"];
+  const lists = order.map((s) => ({ s, l: groups[s].filter(Boolean) }));
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (let i = 0; lists.some((x) => i < x.l.length); i++) {
+    for (const { s, l } of lists) {
+      const t = l[i];
+      if (!t) continue;
+      const k = ideaKey(t);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push({ text: t, source: s });
+    }
+  }
+  return out;
+}
+var DEAD = /* @__PURE__ */ new Set(["canceled", "cancelled", "failed", "deleted", "rejected", "archived"]);
+var DAY_MS4 = 864e5;
+function monthKey(at, timeZone) {
+  if (!at) return "";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(new Date(t)).slice(0, 7);
+}
+function atMs(p) {
+  const at = String(p.status) === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt;
+  if (!at) return NaN;
+  return at instanceof Date ? at.getTime() : Date.parse(String(at));
+}
+function topicKey(p) {
+  const meta = p.aiMeta || {};
+  const topic = typeof meta.topic === "string" ? meta.topic : "";
+  const hook = String(p.caption || p.title || "").split("\n").find((l) => l.trim()) || "";
+  const basis = topic || hook;
+  return basis ? socialContentHash(basis) : "";
+}
+function channelUses(posts, timeZone) {
+  var _a2;
+  const out = /* @__PURE__ */ new Map();
+  for (const p of posts) {
+    if (DEAD.has(String(p.status || "").toLowerCase())) continue;
+    const k = topicKey(p);
+    if (!k) continue;
+    const ch2 = String(p.channel || "");
+    const u = out.get(ch2) || { month: /* @__PURE__ */ new Map(), last: /* @__PURE__ */ new Map(), video: /* @__PURE__ */ new Set() };
+    out.set(ch2, u);
+    const t = atMs(p);
+    const m = monthKey(Number.isFinite(t) ? new Date(t) : null, timeZone);
+    if (m) {
+      const s = u.month.get(m) || /* @__PURE__ */ new Set();
+      s.add(k);
+      u.month.set(m, s);
+    }
+    if (Number.isFinite(t)) u.last.set(k, Math.max((_a2 = u.last.get(k)) != null ? _a2 : -Infinity, t));
+    if (isVideoPost2(p)) u.video.add(k);
+  }
+  return out;
+}
+function planIdeasForSlots(opts) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const recentMs = ((_a2 = opts.recentDays) != null ? _a2 : 90) * DAY_MS4;
+  const pool = opts.pool.map((p) => typeof p === "string" ? cleanIdeaText(p) || String(p).trim() : p.text).filter(Boolean).map((text2) => ({ text: text2, key: ideaKey(text2) })).filter((p) => p.key);
+  const avoid = new Set((opts.avoid || []).map(ideaKey).filter(Boolean));
+  const uses = channelUses(opts.posts, tz);
+  const planned = /* @__PURE__ */ new Map();
+  const ideas = [];
+  let shortfall = 0;
+  for (const slot of opts.slots) {
+    const at = slot.scheduledAt instanceof Date ? slot.scheduledAt.getTime() : Date.parse(String(slot.scheduledAt));
+    const month = monthKey(Number.isFinite(at) ? new Date(at) : null, tz);
+    const channels = slot.channels.map(String);
+    const blocked = (k) => avoid.has(k) || channels.some((c) => {
+      var _a3, _b;
+      const u = uses.get(c);
+      if ((_a3 = u == null ? void 0 : u.month.get(month)) == null ? void 0 : _a3.has(k)) return true;
+      if (slot.video && (u == null ? void 0 : u.video.has(k))) return true;
+      return Boolean((_b = planned.get(`${c}|${month}`)) == null ? void 0 : _b.has(k));
+    });
+    const lastUse = (k) => Math.max(-Infinity, ...channels.map((c) => {
+      var _a3, _b;
+      return (_b = (_a3 = uses.get(c)) == null ? void 0 : _a3.last.get(k)) != null ? _b : -Infinity;
+    }));
+    const open = pool.filter((p) => !blocked(p.key));
+    const fresh = open.find((p) => !Number.isFinite(lastUse(p.key)) || at - lastUse(p.key) >= recentMs);
+    const fallback = fresh ? void 0 : [...open].sort((a, b) => lastUse(a.key) - lastUse(b.key))[0];
+    const pick3 = fresh || fallback;
+    if (!pick3) {
+      ideas.push("");
+      shortfall += 1;
+      continue;
+    }
+    for (const c of channels) {
+      const key = `${c}|${month}`;
+      const s = planned.get(key) || /* @__PURE__ */ new Set();
+      s.add(pick3.key);
+      planned.set(key, s);
+    }
+    ideas.push(pick3.text);
+  }
+  return { ideas, shortfall };
+}
+function ideaPoolCapacity(opts) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const recentMs = ((_a2 = opts.recentDays) != null ? _a2 : 90) * DAY_MS4;
+  const keys = [...new Set(opts.pool.map((p) => ideaKey(typeof p === "string" ? p : p.text)).filter(Boolean))];
+  const uses = channelUses(opts.posts, tz);
+  const groups = /* @__PURE__ */ new Map();
+  for (const s of opts.slots) {
+    const month = monthKey(s.scheduledAt instanceof Date ? s.scheduledAt : String(s.scheduledAt), tz);
+    for (const c of s.channels.map(String)) {
+      const g = groups.get(`${c}|${month}`) || { channel: c, month, slots: [] };
+      g.slots.push(__spreadProps(__spreadValues({}, s), { channels: [c] }));
+      groups.set(`${c}|${month}`, g);
+    }
+  }
+  const rows = [];
+  for (const g of groups.values()) {
+    const u = uses.get(g.channel);
+    const usedMonth = (u == null ? void 0 : u.month.get(g.month)) || /* @__PURE__ */ new Set();
+    const available = keys.filter((k) => !usedMonth.has(k));
+    const firstAt = Math.min(...g.slots.map((s) => Date.parse(String(s.scheduledAt instanceof Date ? s.scheduledAt.toISOString() : s.scheduledAt))));
+    const fresh = available.filter((k) => {
+      const last = u == null ? void 0 : u.last.get(k);
+      return last === void 0 || firstAt - last >= recentMs;
+    });
+    const plan = planIdeasForSlots({ pool: opts.pool, posts: opts.posts, slots: g.slots, timeZone: tz, recentDays: opts.recentDays });
+    rows.push({ channel: g.channel, month: g.month, open: g.slots.length, available: available.length, fresh: fresh.length, shortfall: plan.shortfall });
+  }
+  return rows.sort((a, b) => a.month.localeCompare(b.month) || a.channel.localeCompare(b.channel));
+}
+function ideaCapacityLines(rows) {
+  return rows.map((r) => `${r.channel} ${r.month}: ${r.open} open, ${r.available} ideas (${r.fresh} not used in 90 days), short ${r.shortfall}`);
+}
+function ideaCapacityPreflightEvent(input) {
+  const short2 = input.rows.filter((r) => r.shortfall > 0);
+  if (!short2.length) return null;
+  const month = short2[0].month;
+  const label = input.brandLabel || input.brand;
+  return __spreadProps(__spreadValues({
+    brand: input.brand
+  }, input.brandLabel ? { brandLabel: input.brandLabel } : {}), {
+    desk: "Social",
+    itemId: `idea-capacity:${month}`,
+    itemTitle: `${label} idea pool is short for ${month}`,
+    itemUrl: input.itemUrl || "",
+    checkIds: ["month.idea-capacity"],
+    body: [
+      `Why it failed: the idea pool cannot fill every open slot without repeating an idea on its channel this month (month.repeat-idea holds).`,
+      ...short2.map((r) => `- ${r.channel} ${r.month}: ${r.open} open slot(s), ${r.available} unused idea(s), short ${r.shortfall}.`),
+      `What it takes to pass: add products or services to the brand's idea catalog, publish blog posts, or add social angles, ad hooks or pains to the brand kit. Then run the fill again.`
+    ].join("\n"),
+    event: "failed"
+  });
+}
+
+// src/image-source-mix.ts
+var IMAGE_MIX_SOURCES = ["own", "unsplash", "ai", "recycled"];
+var DEFAULT_IMAGE_MIX_MAX_SHARE = 0.5;
+var DEFAULT_IMAGE_MIX_WEIGHTS = { own: 1, unsplash: 1, ai: 1, recycled: 0.5 };
+function imageMixRuleFor(policy, channel) {
+  var _a2, _b, _c;
+  const base = policy || {};
+  const ch2 = ((_a2 = base.channels) == null ? void 0 : _a2[String(channel || "").toLowerCase()]) || {};
+  const forbidden = [.../* @__PURE__ */ new Set([...base.forbidden || [], ...ch2.forbidden || []])];
+  return __spreadValues(__spreadValues({
+    maxShare: clampShare((_c = (_b = ch2.maxShare) != null ? _b : base.maxShare) != null ? _c : DEFAULT_IMAGE_MIX_MAX_SHARE),
+    weights: __spreadValues(__spreadValues(__spreadValues({}, DEFAULT_IMAGE_MIX_WEIGHTS), base.weights || {}), ch2.weights || {})
+  }, ch2.allowed || base.allowed ? { allowed: ch2.allowed || base.allowed } : {}), forbidden.length ? { forbidden } : {});
+}
+function clampShare(n) {
+  return Number.isFinite(n) ? Math.min(1, Math.max(0.05, n)) : DEFAULT_IMAGE_MIX_MAX_SHARE;
+}
+function mixSourceOfPool(source) {
+  if (source === "unsplash") return "unsplash";
+  if (source === "recycled") return "recycled";
+  return "own";
+}
+var MIX = new Set(IMAGE_MIX_SOURCES);
+var OWN_SOURCES = /* @__PURE__ */ new Set(["gallery", "screenshot", "screenshots", "site", "wp", "wordpress", "library", "staff_screenshot", "client_site", "feature_proof", "portal"]);
+function imageMixSourceOf(meta) {
+  const m = meta || {};
+  const explicit = String(m.imageMixSource || "");
+  if (MIX.has(explicit)) return explicit;
+  const pool = m.imagePool && typeof m.imagePool === "object" ? m.imagePool : null;
+  if (typeof m.recycledFrom === "string" && m.recycledFrom || m.recycledImageFrom && typeof m.recycledImageFrom === "object" || (pool == null ? void 0 : pool.source) === "recycled") return "recycled";
+  const src = String(m.imageSource || "").toLowerCase();
+  const credit = m.imageCredit && typeof m.imageCredit === "object" ? m.imageCredit : null;
+  if (src === "unsplash" || (credit == null ? void 0 : credit.source) === "unsplash" || (pool == null ? void 0 : pool.source) === "unsplash") return "unsplash";
+  if (src === "ai" || m.syntheticMedia === true) return "ai";
+  if (OWN_SOURCES.has(src) || (pool == null ? void 0 : pool.source) || m.galleryUrl || m.imageSourceUrl || m.screenshot === true) return "own";
+  return null;
+}
+function postImageMixSource(post) {
+  if (isVideoPost2(post)) return null;
+  const hasImage = (post.imageUrls || []).some((u) => String(u || "").trim()) || Boolean((post.aiMeta || {}).imageSourceUrl);
+  return hasImage ? imageMixSourceOf(post.aiMeta) : null;
+}
+var DEAD2 = /* @__PURE__ */ new Set(["canceled", "cancelled", "failed", "deleted", "rejected", "archived"]);
+function monthKey2(at, tz) {
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at || ""));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit" }).format(new Date(t)).slice(0, 7);
+}
+function postTime(p) {
+  return String(p.status || "") === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt;
+}
+function emptyMixCounts() {
+  return { own: 0, unsplash: 0, ai: 0, recycled: 0 };
+}
+function channelImageSourceMix(posts, opts) {
+  const tz = opts.timeZone || "America/New_York";
+  const channel = String(opts.channel || "").toLowerCase();
+  const month = monthKey2(opts.at, tz);
+  const skip5 = new Set(opts.excludeIds || []);
+  const counts = emptyMixCounts();
+  let unknown = 0;
+  for (const p of posts) {
+    if (skip5.has(p.id) || String(p.channel || "").toLowerCase() !== channel || DEAD2.has(String(p.status || "").toLowerCase())) continue;
+    if (!month || monthKey2(postTime(p), tz) !== month) continue;
+    if (isVideoPost2(p)) continue;
+    const s = postImageMixSource(p);
+    if (s) counts[s] += 1;
+    else if ((p.imageUrls || []).some((u) => String(u || "").trim())) unknown += 1;
+  }
+  return { month, counts, total: IMAGE_MIX_SOURCES.reduce((n, s) => n + counts[s], 0), unknown };
+}
+function imageSourceOrder(input) {
+  var _a2;
+  const rule = input.rule || {};
+  const maxShare = clampShare((_a2 = rule.maxShare) != null ? _a2 : DEFAULT_IMAGE_MIX_MAX_SHARE);
+  const weights = __spreadValues(__spreadValues({}, DEFAULT_IMAGE_MIX_WEIGHTS), rule.weights || {});
+  const forbidden = /* @__PURE__ */ new Set([...rule.forbidden || [], ...input.forbidden || []]);
+  const allowedOnly = rule.allowed ? new Set(rule.allowed) : null;
+  const avail = new Set(input.available);
+  const skipped = [];
+  const usable = [];
+  for (const s of IMAGE_MIX_SOURCES) {
+    if (forbidden.has(s)) skipped.push({ source: s, reason: "spec-forbidden on this channel" });
+    else if (allowedOnly && !allowedOnly.has(s)) skipped.push({ source: s, reason: "not in the brand mix for this channel" });
+    else if (!avail.has(s)) skipped.push({ source: s, reason: "not available here" });
+    else if (!(weights[s] > 0)) skipped.push({ source: s, reason: "weight 0 in the brand mix" });
+    else usable.push(s);
+  }
+  const counts = input.counts;
+  const total = IMAGE_MIX_SOURCES.reduce((n, s) => n + (counts[s] || 0), 0);
+  const wsum = usable.reduce((n, s) => n + weights[s], 0) || 1;
+  const score = (s) => {
+    const target = weights[s] / wsum;
+    const after = ((counts[s] || 0) + 1) / (total + 1);
+    return { over: usable.length > 1 && after > maxShare + 1e-9, deficit: (counts[s] || 0) - target * (total + 1), target };
+  };
+  const order = [...usable].sort((a, b) => {
+    const A = score(a);
+    const B = score(b);
+    if (A.over !== B.over) return A.over ? 1 : -1;
+    if (Math.abs(A.deficit - B.deficit) > 1e-9) return A.deficit - B.deficit;
+    return IMAGE_MIX_SOURCES.indexOf(a) - IMAGE_MIX_SOURCES.indexOf(b);
+  });
+  return { order, counts, total, skipped, maxShare };
+}
+function forbiddenMixSourcesForSpec(input) {
+  if (input.allowAi === false) return ["ai"];
+  if (input.allowedSources && !input.allowedSources.includes("ai")) return ["ai"];
+  return [];
+}
+async function imageMixCandidates(opts) {
+  var _a2, _b;
+  const forbidden = [...opts.forbidden || [], ...opts.allowAi === false ? ["ai"] : []];
+  const byMix = (s) => opts.pool.filter((p) => mixSourceOfPool(p.source) === s);
+  const available = [];
+  if (byMix("own").length) available.push("own");
+  if (byMix("recycled").length) available.push("recycled");
+  if (opts.unsplash || byMix("unsplash").length) available.push("unsplash");
+  if (opts.ai) available.push("ai");
+  const mix = channelImageSourceMix(opts.posts, { channel: opts.channel, at: opts.at, timeZone: opts.timeZone, excludeIds: opts.excludeIds });
+  const order = imageSourceOrder({ counts: mix.counts, available, rule: opts.rule, forbidden });
+  const notes = order.skipped.map((s) => ({ source: s.source, reason: s.source === "ai" && s.reason === "not available here" ? "no AI image maker is wired" : s.source === "own" && s.reason === "not available here" ? "no own stills in the pool" : s.source === "recycled" && s.reason === "not available here" ? "no past stills to recycle" : s.source === "unsplash" && s.reason === "not available here" ? "Unsplash is not configured" : s.reason }));
+  const per = Math.max(1, (_a2 = opts.perSource) != null ? _a2 : 3);
+  const need = Math.max(1, (_b = opts.need) != null ? _b : 3);
+  const candidates = [];
+  const rankOpts = __spreadProps(__spreadValues({}, opts), { allowAi: forbidden.includes("ai") ? false : opts.allowAi });
+  for (const s of order.order) {
+    if (s === "ai") {
+      candidates.push({ source: "ai", image: null });
+      continue;
+    }
+    let items = byMix(s);
+    if (s === "unsplash" && opts.unsplash && candidates.length < need) {
+      const found = await opts.unsplash().catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "search failed" }));
+      if (found.ok) items = [...items, ...found.images];
+      else notes.push({ source: "unsplash", reason: `search failed: ${found.error}` });
+      if (found.ok && !found.images.length) notes.push({ source: "unsplash", reason: "the search found no photo for this idea" });
+    }
+    const ranked = rankImagePool(items, rankOpts);
+    if (!ranked.length) {
+      if (items.length) notes.push({ source: s, reason: `no ${s} still is free on ${opts.channel} (all used this month or within 90 days, or already tried)` });
+      continue;
+    }
+    for (const image of ranked.slice(0, per)) candidates.push({ source: s, image });
+  }
+  return { order, candidates, notes };
+}
+function mixCountsLine(counts) {
+  const parts = IMAGE_MIX_SOURCES.filter((s) => (counts[s] || 0) > 0).map((s) => `${s} ${counts[s]}`);
+  return parts.length ? parts.join(", ") : "none";
+}
+function imageSourceMixRows(posts, opts = {}) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const maxShare = clampShare((_a2 = opts.maxShare) != null ? _a2 : DEFAULT_IMAGE_MIX_MAX_SHARE);
+  const groups = /* @__PURE__ */ new Map();
+  for (const p of posts) {
+    const channel = String(p.channel || "").toLowerCase();
+    if (opts.channels && !opts.channels.includes(channel)) continue;
+    const at = postTime(p);
+    const month = monthKey2(at, tz);
+    if (!month || opts.months && !opts.months.includes(month)) continue;
+    if (!groups.has(`${channel}|${month}`)) groups.set(`${channel}|${month}`, { channel, month, at });
+  }
+  const rows = [];
+  for (const g of groups.values()) {
+    const m = channelImageSourceMix(posts, { channel: g.channel, at: g.at, timeZone: tz });
+    if (!m.total && !m.unknown) continue;
+    let topSource = null;
+    for (const s of IMAGE_MIX_SOURCES) if (!topSource || m.counts[s] > m.counts[topSource]) topSource = s;
+    const topShare = m.total ? m.counts[topSource] / m.total : 0;
+    rows.push({ channel: g.channel, month: g.month, counts: m.counts, total: m.total, unknown: m.unknown, topShare: Math.round(topShare * 100) / 100, topSource: m.total ? topSource : null, overShare: m.total >= 3 && topShare > maxShare + 1e-9 });
+  }
+  return rows.sort((a, b) => a.month.localeCompare(b.month) || a.channel.localeCompare(b.channel));
+}
+function imageSourceMixLines(rows) {
+  return rows.map((r) => `${r.channel} ${r.month}: ${mixCountsLine(r.counts)}${r.unknown ? `, no provenance ${r.unknown}` : ""}${r.topSource ? ` (top ${r.topSource} ${Math.round(r.topShare * 100)}%${r.overShare ? ", above the mix cap" : ""})` : ""}`);
+}
+
+// src/image-pool.ts
+var STOP = new Set(
+  "the and for with your you our from that this what when where how why are was were will can into about just than then them they their have has had not but all any its it\u2019s it's out who more most what\u2019s here there one two get got new best tips need know before after day days week month year make made use using some also each every very much many over under only".split(" ")
+);
+function poolWords(text2) {
+  const out = [];
+  for (const raw of String(text2 != null ? text2 : "").toLowerCase().split(/[^a-z0-9]+/)) {
+    if (raw.length < 3 || STOP.has(raw)) continue;
+    out.push(raw.length > 4 && raw.endsWith("s") && !raw.endsWith("ss") ? raw.slice(0, -1) : raw);
+  }
+  return out;
+}
+function words(list) {
+  return [...new Set(list.flatMap(poolWords))];
+}
+function pathWords(url) {
+  var _a2;
+  try {
+    const p = new URL(url).pathname;
+    return poolWords(((_a2 = p.split("/").pop()) == null ? void 0 : _a2.replace(/\.[a-z0-9]+$/i, "")) || "");
+  } catch (e) {
+    return [];
+  }
+}
+function https(url) {
+  const u = String(url || "").trim();
+  return /^https:\/\//i.test(u) ? u : "";
+}
+function poolImageFromGallery(item) {
+  const url = https(item.url);
+  if (!url) return null;
+  const group = String(item.group || "");
+  const screen = group === "brand_staff" || group === "client_staff" || group === "member";
+  const site = group === "marketing_site" || group === "client_site";
+  const source = screen ? "staff_screenshot" : site ? "site" : "gallery";
+  const alt = String(item.alt || "").trim();
+  return __spreadProps(__spreadValues({
+    url,
+    alt,
+    source,
+    keywords: words([alt, ...item.keywords || [], ...pathWords(url)])
+  }, item.page ? { page: item.page } : {}), {
+    hasOwnText: true,
+    provenance: __spreadProps(__spreadValues({
+      imageSource: "gallery",
+      imageSourceUrl: url,
+      galleryUrl: url,
+      galleryConfirmed: true,
+      screenshot: screen || site
+    }, alt ? { imageAlt: alt } : {}), {
+      imagePool: { source, group: group || null }
+    })
+  });
+}
+function poolImageFromSite(img) {
+  const url = https(img.url);
+  if (!url) return null;
+  const alt = String(img.alt || "").trim();
+  return __spreadProps(__spreadValues(__spreadValues({
+    url,
+    alt,
+    source: "site",
+    keywords: words([alt, ...pathWords(url), ...pathWords(img.page || "")])
+  }, img.page ? { page: img.page } : {}), img.width && img.height ? { width: img.width, height: img.height } : {}), {
+    provenance: __spreadProps(__spreadValues({
+      imageSource: "gallery",
+      imageSourceUrl: url,
+      galleryUrl: url,
+      galleryConfirmed: true,
+      syntheticMedia: false
+    }, alt ? { imageAlt: alt } : {}), {
+      imagePool: { source: "site", page: img.page || null, crawledAt: img.crawledAt || null }
+    })
+  });
+}
+var DEAD3 = /* @__PURE__ */ new Set(["canceled", "cancelled", "failed", "deleted", "rejected", "archived"]);
+function recycledPoolImages(posts) {
+  var _a2;
+  const rows = posts.filter((p) => !isVideoPost2(p) && !DEAD3.has(String(p.status || "").toLowerCase()) && String(p.status || "") !== "draft").map((p) => {
+    const m = p.aiMeta || {};
+    const url = https(m.imageSourceUrl) || https(m.galleryUrl) || https(m.imageOriginalUrl);
+    const at = String(p.status) === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt;
+    const ms2 = at ? Date.parse(at instanceof Date ? at.toISOString() : String(at)) : NaN;
+    return { p, m, url, ms: ms2, at: Number.isFinite(ms2) ? new Date(ms2).toISOString() : null };
+  }).filter((r) => r.url).sort((a, b) => (Number.isFinite(b.ms) ? b.ms : 0) - (Number.isFinite(a.ms) ? a.ms : 0));
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const r of rows) {
+    const key = imageSourceKey(r.url);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const alt = String(r.m.imageAlt || "").trim();
+    const prov = imageProvenanceOf(r.m);
+    out.push({
+      url: r.url,
+      alt,
+      source: "recycled",
+      keywords: words([alt, typeof r.m.topic === "string" ? r.m.topic : "", ...pathWords(r.url)]),
+      hasOwnText: r.m.screenshot === true,
+      provenance: __spreadProps(__spreadValues({}, prov), {
+        imageSourceUrl: r.url,
+        recycledImageFrom: { postId: r.p.id, channel: r.p.channel, at: r.at },
+        imagePool: { source: "recycled", originalSource: (_a2 = prov.imageSource) != null ? _a2 : null }
+      }),
+      recycledFrom: { postId: r.p.id, channel: r.p.channel, at: r.at }
+    });
+  }
+  return out;
+}
+function unsplashQueryForPost(input) {
+  const topic = poolWords(input.topic).filter((w) => !/^\d+$/.test(w)).slice(0, 4);
+  const industry = poolWords(input.industry);
+  const city = poolWords(input.city);
+  const all = [.../* @__PURE__ */ new Set([...industry, ...topic.filter((w) => !industry.includes(w)), ...city])];
+  return all.slice(0, 8).join(" ");
+}
+function poolImagesFromUnsplash(json, input) {
+  var _a2, _b, _c;
+  const raw = ((_a2 = json == null ? void 0 : json.results) != null ? _a2 : []).filter((r) => {
+    var _a3, _b2;
+    return r.id && ((_a3 = r.urls) == null ? void 0 : _a3.raw) && ((_b2 = r.links) == null ? void 0 : _b2.download_location);
+  });
+  const byId = new Map(raw.map((r) => [String(r.id), r]));
+  const out = [];
+  for (const r of mapUnsplashResults({ results: raw }, input.utmSource)) {
+    const api = byId.get(r.id);
+    const rawUrl = String(((_b = api == null ? void 0 : api.urls) == null ? void 0 : _b.raw) || "");
+    const url = https(rawUrl.split("?")[0]);
+    if (!url) continue;
+    const credit = { source: "unsplash", photoId: r.id, photographer: r.photographer, profileUrl: r.profileUrl, photoUrl: r.photoUrl };
+    out.push(__spreadProps(__spreadValues({
+      url,
+      alt: r.alt,
+      source: "unsplash",
+      keywords: words([r.alt, input.query])
+    }, r.width && r.height ? { width: r.width, height: r.height } : {}), {
+      provenance: __spreadProps(__spreadValues({
+        imageSource: "unsplash",
+        imageSourceUrl: url,
+        syntheticMedia: false
+      }, r.alt ? { imageAlt: r.alt } : {}), {
+        imageCredit: credit,
+        imagePool: { source: "unsplash", query: input.query }
+      }),
+      unsplash: { photoId: r.id, downloadLocation: String(((_c = api == null ? void 0 : api.links) == null ? void 0 : _c.download_location) || ""), raw: rawUrl, query: input.query }
+    }));
+  }
+  return out;
+}
+async function unsplashPoolSearch(input) {
+  const key = String(input.key || "").trim();
+  const query = String(input.query || "").trim();
+  if (!key) return { ok: false, error: "Unsplash is not configured in this environment." };
+  if (!query) return { ok: false, error: "No Unsplash query for this post." };
+  try {
+    const res = await (input.fetchImpl || fetch)(unsplashSearchUrl(query, input.orientation, input.page || 1), {
+      headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" },
+      signal: AbortSignal.timeout(1e4)
+    });
+    if (!res.ok) return { ok: false, error: `Unsplash did not answer (HTTP ${res.status}).` };
+    return { ok: true, images: poolImagesFromUnsplash(await res.json(), { utmSource: input.utmSource, query }) };
+  } catch (e) {
+    return { ok: false, error: "Unsplash search failed." };
+  }
+}
+function buildImagePool(src) {
+  var _a2;
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const banned = src.bannedSources || [];
+  const push = (img) => {
+    if (!img) return;
+    const key = imageSourceKey(img.url);
+    if (!key || seen.has(key)) return;
+    const hay = `${img.url}
+${img.alt}
+${img.page || ""}`;
+    if (banned.some((b) => b.pattern.test(hay))) return;
+    seen.add(key);
+    out.push(img);
+  };
+  for (const s of src.sitePhotos || []) push(poolImageFromSite(s));
+  for (const g of src.gallery || []) {
+    const img = poolImageFromGallery(g);
+    if (img && src.kind === "client" && img.source === "staff_screenshot") continue;
+    push(img);
+  }
+  if ((_a2 = src.recycle) != null ? _a2 : src.kind === "client") for (const r of recycledPoolImages(src.posts || [])) push(r);
+  for (const u of src.unsplash || []) push(u);
+  return out;
+}
+function channelCanvas(channel) {
+  const r = conformTargetFor({ channel, format: "feed", kind: "image" });
+  return r.ok && r.target ? { width: r.target.width, height: r.target.height } : null;
+}
+function poolAspectFit(img, canvas) {
+  if (!canvas) return 1;
+  if (!img.width || !img.height) return 0.5;
+  const ratio = Math.abs(Math.log(img.width / img.height / (canvas.width / canvas.height)));
+  const aspect2 = Math.max(0, 1 - ratio);
+  const scale = Math.min(img.width / canvas.width, img.height / canvas.height);
+  return Math.round((aspect2 * 0.7 + Math.min(1, scale) * 0.3) * 100) / 100;
+}
+function poolRelevance(img, topic) {
+  const want = new Set(poolWords(topic));
+  if (!want.size) return 0;
+  return new Set(img.keywords.filter((k) => want.has(k))).size;
+}
+var TIER = { site: 0, gallery: 1, staff_screenshot: 2, recycled: 3, unsplash: 4 };
+function rankImagePool(pool, opts) {
+  var _a2;
+  const channel = String(opts.channel || "").toLowerCase();
+  const use = imageSourcesUsedOnChannel(opts.posts, { channel, at: opts.at, timeZone: opts.timeZone, minDays: (_a2 = opts.minDays) != null ? _a2 : RECYCLE_MIN_DAYS, excludeIds: opts.excludeIds });
+  const exclude = new Set((opts.exclude || []).map((u) => imageSourceKey(u) || String(u).toLowerCase()).filter(Boolean));
+  const canvas = channelCanvas(channel);
+  const banned = opts.bannedSources || [];
+  const seen = /* @__PURE__ */ new Set();
+  const ranked = [];
+  pool.forEach((img, i) => {
+    const key = imageSourceKey(img.url);
+    if (!key || seen.has(key) || use.blocked.has(key) || exclude.has(key)) return;
+    if (opts.allowAi === false && String(img.provenance.imageSource || "") === "ai") return;
+    const hay = `${img.url}
+${img.alt}
+${img.page || ""}`;
+    if (banned.some((b) => b.pattern.test(hay))) return;
+    seen.add(key);
+    const u = use.onChannel.get(key);
+    ranked.push(__spreadProps(__spreadValues({}, img), {
+      i,
+      rank: {
+        unused: !u,
+        lastUsedAt: u && u.lastMs ? new Date(u.lastMs).toISOString() : null,
+        relevance: poolRelevance(img, opts.topic),
+        fit: poolAspectFit(img, canvas),
+        channelsThisMonth: use.monthAnyChannel.get(key) || 0
+      }
+    }));
+  });
+  ranked.sort((a, b) => {
+    if (a.rank.unused !== b.rank.unused) return a.rank.unused ? -1 : 1;
+    if (!a.rank.unused) {
+      const la = a.rank.lastUsedAt ? Date.parse(a.rank.lastUsedAt) : 0;
+      const lb = b.rank.lastUsedAt ? Date.parse(b.rank.lastUsedAt) : 0;
+      if (la !== lb) return la - lb;
+    }
+    if (a.rank.relevance !== b.rank.relevance) return b.rank.relevance - a.rank.relevance;
+    if (TIER[a.source] !== TIER[b.source]) return TIER[a.source] - TIER[b.source];
+    if (a.rank.fit !== b.rank.fit) return b.rank.fit - a.rank.fit;
+    if (a.rank.channelsThisMonth !== b.rank.channelsThisMonth) return a.rank.channelsThisMonth - b.rank.channelsThisMonth;
+    return a.i - b.i;
+  });
+  return ranked.map((_b) => {
+    var _c = _b, { i: _i } = _c, r = __objRest(_c, ["i"]);
+    return r;
+  });
+}
+function poolImageMeta(img, at = /* @__PURE__ */ new Date()) {
+  return __spreadProps(__spreadValues({}, img.provenance), {
+    imageSourceUrl: img.url,
+    // PLAT-836 source mix: the post records which source its image came from.
+    imageMixSource: mixSourceOfPool(img.source),
+    galleryConfirmedAt: at.toISOString(),
+    needsImage: false,
+    imageError: null
+  });
+}
+function planImagesForSlots(opts) {
+  const planned = [];
+  const picks = [];
+  let shortfall = 0;
+  opts.slots.forEach((slot, n) => {
+    var _a2, _b, _c;
+    const posts = [...opts.posts, ...planned];
+    const rankOpts = {
+      channel: slot.channel,
+      at: slot.scheduledAt,
+      posts,
+      topic: slot.topic,
+      timeZone: opts.timeZone,
+      minDays: opts.minDays,
+      allowAi: (_a2 = opts.allowAi) == null ? void 0 : _a2.call(opts, slot.channel),
+      bannedSources: opts.bannedSources
+    };
+    let image = null;
+    let source;
+    if (opts.mix) {
+      const m = opts.mix;
+      const forbidden = [...((_b = m.forbidden) == null ? void 0 : _b.call(m, slot.channel)) || [], ...rankOpts.allowAi === false ? ["ai"] : []];
+      const has = (s) => opts.pool.some((p) => mixSourceOfPool(p.source) === s);
+      const available = ["own", "recycled"].filter(has);
+      if (m.stock || has("unsplash")) available.push("unsplash");
+      if ((_c = m.ai) == null ? void 0 : _c.call(m, slot.channel)) available.push("ai");
+      const counts = channelImageSourceMix(posts, { channel: slot.channel, at: slot.scheduledAt, timeZone: opts.timeZone }).counts;
+      const order = imageSourceOrder({ counts, available, rule: imageMixRuleFor(m.policy, slot.channel), forbidden });
+      for (const s of order.order) {
+        if (s === "ai") {
+          source = "ai";
+          break;
+        }
+        const [best] = rankImagePool(
+          opts.pool.filter((p) => mixSourceOfPool(p.source) === s),
+          __spreadProps(__spreadValues({}, rankOpts), { allowAi: forbidden.includes("ai") ? false : rankOpts.allowAi })
+        );
+        if (best) {
+          image = best;
+          source = s;
+          break;
+        }
+        if (s === "unsplash" && m.stock) {
+          source = "unsplash";
+          break;
+        }
+      }
+    } else {
+      image = rankImagePool(opts.pool, rankOpts)[0] || null;
+    }
+    if (!image && !source) shortfall += 1;
+    else
+      planned.push({
+        id: `image-plan-${n}`,
+        channel: slot.channel,
+        status: "draft",
+        scheduledAt: slot.scheduledAt,
+        imageUrls: image ? [image.url] : [`plan:${n}`],
+        aiMeta: __spreadValues(__spreadValues({}, image ? { imageSourceUrl: image.url } : {}), source ? { imageMixSource: source } : image ? { imageMixSource: mixSourceOfPool(image.source) } : {})
+      });
+    picks.push(__spreadValues({ slot, image }, source ? { source } : {}));
+  });
+  return { picks, shortfall };
+}
+function monthOfSlot(at, tz) {
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit" }).format(new Date(t)).slice(0, 7);
+}
+function imagePoolCapacity(opts) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const own = opts.pool.filter((p) => p.source !== "unsplash");
+  const groups = /* @__PURE__ */ new Map();
+  for (const s of opts.slots) {
+    const month = monthOfSlot(s.scheduledAt, tz);
+    const k = `${s.channel}|${month}`;
+    const g = groups.get(k) || { channel: String(s.channel), month, slots: [] };
+    g.slots.push(s);
+    groups.set(k, g);
+  }
+  const rows = [];
+  for (const g of groups.values()) {
+    const first = [...g.slots].sort((a, b) => Date.parse(String(a.scheduledAt instanceof Date ? a.scheduledAt.toISOString() : a.scheduledAt)) - Date.parse(String(b.scheduledAt instanceof Date ? b.scheduledAt.toISOString() : b.scheduledAt)))[0];
+    const avail = rankImagePool(own, { channel: g.channel, at: first.scheduledAt, posts: opts.posts, timeZone: tz, minDays: opts.minDays, allowAi: (_a2 = opts.allowAi) == null ? void 0 : _a2.call(opts, g.channel), bannedSources: opts.bannedSources });
+    const bySource = {};
+    for (const a of avail) bySource[a.source] = (bySource[a.source] || 0) + 1;
+    const plan = planImagesForSlots({ pool: own, posts: opts.posts, slots: g.slots, timeZone: tz, minDays: opts.minDays, allowAi: opts.allowAi, bannedSources: opts.bannedSources });
+    const stock = Boolean(opts.stock);
+    let mixRow = {};
+    let mixShort = null;
+    if (opts.mix) {
+      const mixed = planImagesForSlots({ pool: opts.pool, posts: opts.posts, slots: g.slots, timeZone: tz, minDays: opts.minDays, allowAi: opts.allowAi, bannedSources: opts.bannedSources, mix: __spreadValues({ stock }, opts.mix) });
+      const plannedMix = { own: 0, unsplash: 0, ai: 0, recycled: 0 };
+      for (const p of mixed.picks) if (p.source) plannedMix[p.source] += 1;
+      mixRow = { mix: channelImageSourceMix(opts.posts, { channel: g.channel, at: first.scheduledAt, timeZone: tz }).counts, plannedMix };
+      mixShort = mixed.shortfall;
+    }
+    rows.push(__spreadValues({
+      channel: g.channel,
+      month: g.month,
+      open: g.slots.length,
+      available: avail.length,
+      fresh: avail.filter((a) => a.rank.unused).length,
+      bySource,
+      ownShortfall: plan.shortfall,
+      stock,
+      shortfall: mixShort != null ? mixShort : stock ? 0 : plan.shortfall
+    }, mixRow));
+  }
+  return rows.sort((a, b) => a.month.localeCompare(b.month) || a.channel.localeCompare(b.channel));
+}
+function imageCapacityLines(rows) {
+  return rows.map((r) => {
+    const by = Object.entries(r.bySource).map(([s, n]) => `${s} ${n}`).join(", ");
+    const mix = r.mix && r.plannedMix ? `; source mix so far ${mixCountsLine(r.mix)}, planned ${mixCountsLine(r.plannedMix)}` : "";
+    return `${r.channel} ${r.month}: ${r.open} open, ${r.available} stills (${r.fresh} never used there${by ? `; ${by}` : ""}), own short ${r.ownShortfall}, Unsplash ${r.stock ? "on" : "off"}, short ${r.shortfall}${mix}`;
+  });
+}
+function imageCapacityPreflightEvent(input) {
+  const short2 = input.rows.filter((r) => r.shortfall > 0);
+  if (!short2.length) return null;
+  const month = short2[0].month;
+  const label = input.brandLabel || input.brand;
+  return __spreadProps(__spreadValues({
+    brand: input.brand
+  }, input.brandLabel ? { brandLabel: input.brandLabel } : {}), {
+    desk: "Social",
+    itemId: `image-capacity:${month}`,
+    itemTitle: `${label} image pool is short for ${month}`,
+    itemUrl: input.itemUrl || "",
+    checkIds: ["month.image-capacity"],
+    body: [
+      `Why it failed: the image pool cannot give every open image+text slot a still its channel has not had this month or in the last 90 days (month.repeat-asset holds).`,
+      ...short2.map((r) => `- ${r.channel} ${r.month}: ${r.open} open slot(s), ${r.available} free still(s), short ${r.shortfall}.`),
+      `What it takes to pass: set UNSPLASH_ACCESS_KEY on the deploy that runs the fill, re-crawl the site photos, or add stills to the gallery. Then run the fill again.`
+    ].join("\n"),
+    event: "failed"
+  });
+}
+
+// src/lane-reuse.ts
+var LANE_REUSE_RULES = {
+  facebook: { kinds: ["short"], mode: "video" },
+  linkedin: { kinds: ["short"], mode: "video" },
+  google_business: { kinds: ["short"], mode: "cover" },
+  tiktok: { kinds: ["video"], mode: "video", long: true }
+};
+var DEAD4 = /* @__PURE__ */ new Set(["cancelled", "canceled", "deleted", "archived", "rejected"]);
+var SHORT_HOMES = /* @__PURE__ */ new Set(["youtube", "tiktok", "instagram"]);
+var DAY = 864e5;
+function ms(v) {
+  if (!v) return NaN;
+  return v instanceof Date ? v.getTime() : Date.parse(String(v));
+}
+function laneDayKey(at, timeZone = "America/New_York") {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms(at)));
+}
+function laneWeekKey(at, timeZone = "America/New_York") {
+  const d2 = new Date(ms(at));
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d2);
+  const local = /* @__PURE__ */ new Date(`${ymd}T12:00:00Z`);
+  const dow = (local.getUTCDay() + 6) % 7;
+  local.setUTCDate(local.getUTCDate() - dow);
+  return local.toISOString().slice(0, 10);
+}
+function groupOf(p) {
+  const g = (p.aiMeta || {}).videoGroupId;
+  if (typeof g === "string" && g.trim()) return g.trim();
+  const k = p.videoUrl ? socialAssetKey(p) : "";
+  return k ? `asset:${k}` : "";
+}
+function isShort2(p) {
+  return /^(short|reel)$/i.test(String(p.format || "")) || isVideoPost2(p) && !/^video$/i.test(String(p.format || ""));
+}
+function isLong(p) {
+  return /^video$/i.test(String(p.format || ""));
+}
+function usedOn(posts, channel) {
+  const out = /* @__PURE__ */ new Set();
+  for (const p of posts) {
+    if (p.channel !== channel || DEAD4.has(String(p.status || ""))) continue;
+    const g = groupOf(p);
+    if (g) out.add(g);
+    if (p.videoUrl) out.add(`asset:${socialAssetKey(p)}`);
+    const reuse = (p.aiMeta || {}).laneReuse;
+    if (reuse == null ? void 0 : reuse.groupKey) out.add(reuse.groupKey);
+  }
+  return out;
+}
+function planShortLaneReuse(input) {
+  const tz = input.timeZone || "America/New_York";
+  const posts = input.posts.filter((p) => !DEAD4.has(String(p.status || "")));
+  const picks = [];
+  const leftover = [];
+  const planned = /* @__PURE__ */ new Map();
+  const taken = (channel) => {
+    if (!planned.has(channel)) planned.set(channel, usedOn(posts, channel));
+    return planned.get(channel);
+  };
+  const sorted = [...input.slots].sort((a, b) => ms(a.scheduledAt) - ms(b.scheduledAt));
+  for (const slot of sorted) {
+    for (const channel of slot.channels) {
+      const rule = LANE_REUSE_RULES[channel];
+      if (!rule || !rule.kinds.includes(slot.kind)) {
+        leftover.push({ slot, channel, reason: `no reuse rule for ${channel} ${slot.kind === "video" ? "long video" : "short"}` });
+        continue;
+      }
+      const week = laneWeekKey(slot.scheduledAt, tz);
+      const at = ms(slot.scheduledAt);
+      const used = taken(channel);
+      const repeatsOnChannel = (p) => monthRepeatOnPlatform(__spreadProps(__spreadValues({}, p), { id: `lane:${p.id}`, channel, status: "draft", scheduledAt: slot.scheduledAt, format: laneFormat(channel, rule.mode) }), posts, { timeZone: tz }).repeat;
+      const free = (p) => {
+        const g = groupOf(p);
+        return Boolean(g) && !used.has(g) && !(p.videoUrl && used.has(`asset:${socialAssetKey(p)}`)) && !repeatsOnChannel(p);
+      };
+      const sameWeek = (p) => laneWeekKey(p.scheduledAt || p.publishedAt || /* @__PURE__ */ new Date(0), tz) === week;
+      const byNearest = (a, b) => Math.abs(ms(a.scheduledAt) - at) - Math.abs(ms(b.scheduledAt) - at) || ms(a.scheduledAt) - ms(b.scheduledAt);
+      const shorts = posts.filter((p) => SHORT_HOMES.has(p.channel) && isShort2(p) && groupOf(p));
+      let master;
+      let why = "";
+      if (rule.long) {
+        master = posts.filter((p) => isLong(p) && groupOf(p) && sameWeek(p) && free(p)).sort(byNearest)[0];
+        why = "that week's long video";
+        const month = new Date(at).toISOString().slice(0, 7);
+        if (!master) {
+          master = posts.filter((p) => isLong(p) && groupOf(p) && String(isoOf(p.scheduledAt) || "").slice(0, 7) === month && free(p)).sort(byNearest)[0];
+          why = "a long video from this month that never ran on TikTok";
+        }
+        if (!master) {
+          master = shorts.filter((p) => String(isoOf(p.scheduledAt) || "").slice(0, 7) === month && free(p)).sort(byNearest)[0];
+          why = "a Short from this month that never ran on TikTok";
+        }
+      } else {
+        const byWeek = input.match === "week";
+        const day = laneDayKey(slot.scheduledAt, tz);
+        const pool = shorts.filter((p) => (byWeek ? sameWeek(p) : laneDayKey(p.scheduledAt || p.publishedAt || /* @__PURE__ */ new Date(0), tz) === day) && free(p));
+        master = pool.sort((a, b) => Number(b.channel === "youtube") - Number(a.channel === "youtube") || byNearest(a, b))[0];
+        why = byWeek ? "that week's Short" : "that day's Short";
+        if (!master && (input.spillDays || 0) > 0) {
+          master = shorts.filter((p) => Math.abs(ms(p.scheduledAt) - at) <= (input.spillDays || 0) * DAY && free(p)).sort(byNearest)[0];
+          why = `a Short within ${input.spillDays} days`;
+        }
+      }
+      if (!master) {
+        leftover.push({
+          slot,
+          channel,
+          reason: rule.long ? `no long video that week and no Short this month that is new to ${channel}` : input.match === "week" ? `no Short that week that is new to ${channel} (a video never runs twice on one platform)` : `no Short that day that is new to ${channel} (one asset a day; a video never runs twice on one platform)`
+        });
+        continue;
+      }
+      const groupKey2 = groupOf(master);
+      used.add(groupKey2);
+      picks.push({ slot, channel, mode: rule.mode, master, groupKey: groupKey2, why });
+    }
+  }
+  return { picks, leftover };
+}
+function laneFormat(channel, mode) {
+  if (channel === "tiktok") return "video";
+  void mode;
+  return "feed";
+}
+var COVER_DROP = /* @__PURE__ */ new Set(["videoForm", "beatSheet", "voiceId", "renderVersion", "renderHash"]);
+function laneSlotsInWindow(slots, now, through) {
+  const start = now.getTime();
+  const end = Date.parse(`${through}T23:59:59-05:00`);
+  return slots.filter((s) => {
+    const t = ms(s.scheduledAt);
+    return Number.isFinite(t) && t > start && t <= end;
+  });
+}
+function isoOf(v) {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+function laneReuseDraft(pick3, opts = {}) {
+  var _a2, _b;
+  const m = pick3.master;
+  const mm = m.aiMeta || {};
+  const cover = String(mm.coverUrl || mm.thumbnailUrl || mm.posterUrl || "");
+  const scheduledAt = pick3.slot.scheduledAt instanceof Date ? pick3.slot.scheduledAt.toISOString() : String(pick3.slot.scheduledAt);
+  const carried = {};
+  for (const k of ["topic", "source", "generation", "videoForm", "beatSheet", "voiceId", "renderVersion", "renderHash", "coverUrl", "thumbnailUrl"]) {
+    if (pick3.mode === "cover" && COVER_DROP.has(k)) continue;
+    if (mm[k] !== void 0 && mm[k] !== null) carried[k] = mm[k];
+  }
+  const laneReuse = { masterId: m.id, masterChannel: m.channel, groupKey: pick3.groupKey, mode: pick3.mode, why: pick3.why };
+  if (pick3.mode === "cover") {
+    return {
+      channel: pick3.channel,
+      format: "feed",
+      caption: (_a2 = opts.caption) != null ? _a2 : String(m.caption || ""),
+      title: String(m.title || ""),
+      linkUrl: String(m.linkUrl || ""),
+      imageUrls: cover ? [cover] : [],
+      videoUrl: "",
+      visibility: "public",
+      scheduledAt,
+      aiMeta: __spreadProps(__spreadValues({}, carried), {
+        laneReuse: __spreadProps(__spreadValues({}, laneReuse), { awaitingCover: !cover }),
+        imageSource: "video-cover",
+        imageOriginalUrl: cover || void 0
+      })
+    };
+  }
+  const group = typeof mm.videoGroupId === "string" && mm.videoGroupId ? mm.videoGroupId : "";
+  return {
+    channel: pick3.channel,
+    format: laneFormat(pick3.channel, pick3.mode),
+    caption: (_b = opts.caption) != null ? _b : String(m.caption || ""),
+    title: String(m.title || ""),
+    linkUrl: String(m.linkUrl || ""),
+    imageUrls: [],
+    videoUrl: String(m.videoUrl || ""),
+    visibility: "public",
+    scheduledAt,
+    aiMeta: __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, carried), group ? { videoGroupId: group } : {}), m.videoUrl ? {} : { needsVideo: true }), {
+      laneReuse
+    })
+  };
+}
+function cadenceLaneMakerProblems(input) {
+  const reusedKey = new Set((input.reused || []).map((r) => `${r.channel}|${ms(r.slot.scheduledAt)}`));
+  const open = /* @__PURE__ */ new Map();
+  for (const slot of input.slots) {
+    for (const channel of slot.channels) {
+      if (input.hasMaker(slot, channel)) continue;
+      if (reusedKey.has(`${channel}|${ms(slot.scheduledAt)}`)) continue;
+      const k = `${channel}|${slot.kind}`;
+      open.set(k, (open.get(k) || 0) + 1);
+    }
+  }
+  return [...open.entries()].map(([k, n]) => {
+    const [channel, kind] = k.split("|");
+    const lane = `${channel} ${kind === "video" ? "long video" : kind}`;
+    return { channel, kind, open: n, message: `social.cadence-lane-has-maker: ${lane} has ${n} planned slot(s) and no maker on this brand (no video maker and no Short to reuse). Turn the lane off or add a maker.` };
+  });
+}
+async function attachLaneReuseCovers(store2, workspaceId, postIds, coverOf) {
+  const out = [];
+  if (!store2.updateSocialPost) return out;
+  for (const id of postIds) {
+    const p = await store2.getSocialPost(workspaceId, id);
+    const lr = ((p == null ? void 0 : p.aiMeta) || {}).laneReuse;
+    if (!p || !lr || lr.mode !== "cover" || (p.imageUrls || []).some((u) => String(u || "").trim())) continue;
+    const master = lr.masterId ? await store2.getSocialPost(workspaceId, lr.masterId) : null;
+    if (!master) continue;
+    const mm = master.aiMeta || {};
+    const cover = (coverOf ? await coverOf(master).catch(() => null) : null) || String(mm.coverUrl || mm.thumbnailUrl || mm.posterUrl || "");
+    if (!cover) continue;
+    const ok = await store2.updateSocialPost(workspaceId, id, __spreadProps(__spreadValues({}, p), { imageUrls: [cover], aiMeta: __spreadProps(__spreadValues({}, p.aiMeta || {}), { imageOriginalUrl: cover, imageSource: "video-cover", laneReuse: __spreadProps(__spreadValues({}, lr), { awaitingCover: false }) }) })).catch(() => false);
+    if (ok) out.push(id);
+  }
+  return out;
+}
+var GBP_PROFILE_VIDEO_MAX_ATTEMPTS = 3;
+function profileMeta(p) {
+  const v = (p.aiMeta || {}).gbpProfileVideo;
+  return v && typeof v === "object" ? v : null;
+}
+function gbpProfileVideosDue(input) {
+  const now = (input.now || /* @__PURE__ */ new Date()).getTime();
+  const done = /* @__PURE__ */ new Set();
+  const tries = /* @__PURE__ */ new Map();
+  for (const p of input.posts) {
+    const m = profileMeta(p);
+    const g = groupOf(p);
+    if (!m || !g) continue;
+    if (m.mediaName) done.add(g);
+    tries.set(g, Math.max(tries.get(g) || 0, Number(m.attempts) || 0));
+  }
+  const live = (p) => {
+    const st = String(p.status || "");
+    if (st === "published") return true;
+    return (st === "scheduled" || st === "publishing") && ms(p.scheduledAt) <= now;
+  };
+  const best = /* @__PURE__ */ new Map();
+  for (const p of input.posts) {
+    if (DEAD4.has(String(p.status || "")) || !SHORT_HOMES.has(p.channel) || !isShort2(p) || !live(p)) continue;
+    if (!/^https:\/\//i.test(String(p.videoUrl || ""))) continue;
+    const g = groupOf(p);
+    if (!g || done.has(g) || (tries.get(g) || 0) >= GBP_PROFILE_VIDEO_MAX_ATTEMPTS) continue;
+    const cur = best.get(g);
+    if (!cur || Number(p.channel === "youtube") > Number(cur.channel === "youtube") || cur.channel !== "youtube" && ms(p.scheduledAt) < ms(cur.scheduledAt)) best.set(g, p);
+  }
+  return [...best.entries()].map(([groupKey2, master]) => ({ master, groupKey: groupKey2, videoUrl: String(master.videoUrl) })).sort((a, b) => ms(a.master.scheduledAt) - ms(b.master.scheduledAt));
+}
+async function runGbpProfileVideos(deps) {
+  var _a2;
+  const log = deps.log || (() => void 0);
+  const due = gbpProfileVideosDue({ posts: deps.posts, now: deps.now }).slice(0, Math.max(0, (_a2 = deps.max) != null ? _a2 : 4));
+  const uploaded = [];
+  const failed = [];
+  for (const d2 of due) {
+    const prior = profileMeta(d2.master);
+    try {
+      const media = await deps.upload(d2.videoUrl);
+      await deps.mark(d2.master.id, { videoUrl: d2.videoUrl, mediaName: media.name, uploadedAt: (deps.now || /* @__PURE__ */ new Date()).toISOString(), attempts: (Number(prior == null ? void 0 : prior.attempts) || 0) + 1 });
+      uploaded.push(d2.master.id);
+      log(`gbp profile video ${d2.master.id}: uploaded (${media.name})`);
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      await deps.mark(d2.master.id, { videoUrl: d2.videoUrl, error, attempts: (Number(prior == null ? void 0 : prior.attempts) || 0) + 1 }).catch(() => void 0);
+      failed.push({ id: d2.master.id, error });
+      log(`gbp profile video ${d2.master.id}: failed (${error})`);
+    }
+  }
+  return { uploaded, failed };
+}
+
+// src/fill-month.ts
+var LIVE = /* @__PURE__ */ new Set(["scheduled", "publishing", "published", "partial"]);
+function keyOfUrl(url) {
+  const u = String(url || "").trim();
+  if (!u) return "";
+  return u.split("?")[0].replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/staff-video%2Funapproved%2F/i, "staff-video%2Fapproved%2F").toLowerCase();
+}
+function socialAssetKey(post) {
+  var _a2;
+  const meta = post.aiMeta || {};
+  if (post.videoUrl) return `video:${keyOfUrl(post.videoUrl)}`;
+  const group = typeof meta.videoGroupId === "string" ? meta.videoGroupId : "";
+  if (group) return `pack:${group}`;
+  const pack = meta.feedPack && typeof meta.feedPack === "object" ? meta.feedPack : null;
+  const src = keyOfUrl(pack == null ? void 0 : pack.assetUrl) || keyOfUrl(meta.imageSourceUrl) || keyOfUrl(meta.imageOriginalUrl) || keyOfUrl((_a2 = post.imageUrls) == null ? void 0 : _a2[0]);
+  return src ? `image:${src}` : "";
+}
+function imageSourceKey(url) {
+  return keyOfUrl(url).replace(/^https?:\/\//, "").replace(/^www\./, "");
+}
+function imageSourceKeysOf(post) {
+  var _a2;
+  const meta = post.aiMeta || {};
+  const pack = meta.feedPack && typeof meta.feedPack === "object" ? meta.feedPack : null;
+  const keys = [pack == null ? void 0 : pack.assetUrl, meta.imageSourceUrl, meta.imageOriginalUrl, meta.galleryUrl, (_a2 = post.imageUrls) == null ? void 0 : _a2[0]].map(imageSourceKey).filter(Boolean);
+  return [...new Set(keys)];
+}
+var IMAGE_TAKEN = /* @__PURE__ */ new Set(["draft", "approved", "scheduled", "publishing", "published", "partial"]);
+function imageSourcesUsedOnChannel(posts, opts) {
+  var _a2, _b, _c;
+  const tz = opts.timeZone || "America/New_York";
+  const minDays = (_a2 = opts.minDays) != null ? _a2 : RECYCLE_MIN_DAYS;
+  const channel = String(opts.channel || "").toLowerCase();
+  const atMs2 = opts.at ? opts.at instanceof Date ? opts.at.getTime() : Date.parse(String(opts.at)) : Date.now();
+  const month = monthOf(Number.isFinite(atMs2) ? new Date(atMs2) : null, tz);
+  const day = Number.isFinite(atMs2) ? new Date(atMs2).toISOString().slice(0, 10) : "";
+  const skip5 = new Set(opts.excludeIds || []);
+  const blocked = /* @__PURE__ */ new Set();
+  const onChannel = /* @__PURE__ */ new Map();
+  const monthAnyChannel = /* @__PURE__ */ new Map();
+  for (const p of posts) {
+    if (skip5.has(p.id) || isVideoPost2(p)) continue;
+    const status = String(p.status || "draft");
+    const keys = imageSourceKeysOf(p);
+    if (!keys.length) continue;
+    const ms2 = runAtMs(p);
+    const sameChannel = String(p.channel || "").toLowerCase() === channel;
+    if (IMAGE_TAKEN.has(status)) {
+      const sameMonth = Boolean(month) && monthOf(Number.isFinite(ms2) ? new Date(ms2) : null, tz) === month;
+      if (sameMonth) for (const k of keys) monthAnyChannel.set(k, (monthAnyChannel.get(k) || 0) + 1);
+      if (!sameChannel) continue;
+      for (const k of keys) {
+        const cur = onChannel.get(k);
+        const when = Number.isFinite(ms2) ? ms2 : 0;
+        onChannel.set(k, { lastMs: Math.max((_b = cur == null ? void 0 : cur.lastMs) != null ? _b : 0, when), count: ((_c = cur == null ? void 0 : cur.count) != null ? _c : 0) + 1 });
+      }
+      const near = !Number.isFinite(ms2) || !Number.isFinite(atMs2) || Math.abs(atMs2 - ms2) < minDays * DAY_MS5;
+      if (sameMonth || near) for (const k of keys) blocked.add(k);
+      continue;
+    }
+    const cancel = (p.aiMeta || {}).monthFillCancel;
+    if (sameChannel && status === "cancelled" && cancel && typeof cancel === "object" && day && Number.isFinite(ms2) && new Date(ms2).toISOString().slice(0, 10) === day) {
+      for (const k of keys) blocked.add(k);
+    }
+  }
+  return { blocked, onChannel, monthAnyChannel };
+}
+function rankStillsForChannel(items, opts) {
+  const use = imageSourcesUsedOnChannel(opts.posts, opts);
+  const exclude = new Set((opts.exclude || []).map(imageSourceKey).filter(Boolean));
+  const seen = /* @__PURE__ */ new Set();
+  const ranked = [];
+  items.forEach((item, i) => {
+    const key = imageSourceKey(item.url);
+    if (!key || seen.has(key) || use.blocked.has(key) || exclude.has(key) || opts.banned && opts.banned(item)) return;
+    seen.add(key);
+    ranked.push({ item, i, key });
+  });
+  ranked.sort((a, b) => {
+    const ua = use.onChannel.get(a.key);
+    const ub = use.onChannel.get(b.key);
+    if (!ua !== !ub) return ua ? 1 : -1;
+    if (ua && ub && ua.lastMs !== ub.lastMs) return ua.lastMs - ub.lastMs;
+    const ma = use.monthAnyChannel.get(a.key) || 0;
+    const mb3 = use.monthAnyChannel.get(b.key) || 0;
+    if (ma !== mb3) return ma - mb3;
+    return a.i - b.i;
+  });
+  return ranked.map((r) => r.item);
+}
+function socialContentHash(text2) {
+  const norm6 = String(text2 || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[#＃][\p{L}\p{N}_]+/gu, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 400);
+  return norm6 ? preflightHash(norm6) : "";
+}
+function socialIdeaKey(post) {
+  const meta = post.aiMeta || {};
+  const topic = typeof meta.topic === "string" ? meta.topic : "";
+  const hook = String(post.caption || post.title || "").split("\n").find((l) => l.trim()) || "";
+  const basis = topic || hook;
+  return basis ? socialContentHash(basis) : "";
+}
+function socialIdeaText(post) {
+  const meta = post.aiMeta || {};
+  const topic = typeof meta.topic === "string" ? meta.topic.trim() : "";
+  const hook = String(post.caption || post.title || "").split("\n").find((l) => l.trim()) || "";
+  return (topic || hook.trim()).replace(/\s+/g, " ").slice(0, 160);
+}
+function monthIdeasToAvoid(candidate, existing, opts = {}) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const month = monthOf(candidate.scheduledAt, tz);
+  const video = isVideoPost2(candidate);
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const newestFirst = [...existing].sort((a, b) => (Number.isFinite(runAtMs(b)) ? runAtMs(b) : 0) - (Number.isFinite(runAtMs(a)) ? runAtMs(a) : 0));
+  for (const p of newestFirst) {
+    if (p.id === candidate.id || p.channel !== candidate.channel || !LIVE.has(String(p.status || ""))) continue;
+    const at = runAtMs(p);
+    const sameMonth = Boolean(month) && monthOf(Number.isFinite(at) ? new Date(at) : null, tz) === month;
+    if (!sameMonth && !(video && isVideoPost2(p))) continue;
+    const key = socialIdeaKey(p);
+    const text2 = socialIdeaText(p);
+    if (!key || !text2 || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ text: text2, at: Number.isFinite(at) ? at : 0 });
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, (_a2 = opts.limit) != null ? _a2 : 60).map((o) => o.text);
+}
+function pickTopicAvoiding(topics, avoid, taken = /* @__PURE__ */ new Set()) {
+  const bad = new Set(avoid.map((a) => socialContentHash(a)).filter(Boolean));
+  for (const t of topics) {
+    const k = socialContentHash(t);
+    if (!k || bad.has(k) || taken.has(k)) continue;
+    taken.add(k);
+    return t;
+  }
+  return "";
+}
+function freshIdeaPool(sources) {
+  const out = [];
+  const add = (t) => {
+    const v = String(t || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+    if (v.length >= 8 && v.length <= 160 && !out.some((o) => socialContentHash(o) === socialContentHash(v))) out.push(v);
+  };
+  for (const c of sources.capabilities || []) {
+    add(c.problem);
+    if (c.solution) add(`${c.title}: ${c.solution}`);
+    if (c.surface) add(`${c.title} in ${c.surface}, step by step`);
+  }
+  for (const f of sources.features || []) add(`What ${f} changes for a busy week`);
+  for (const f of sources.productFacts || []) add(f);
+  for (const b of sources.blogTitles || []) add(b);
+  for (const pk of sources.peaks || []) add(pk);
+  return out;
+}
+function avoidIdeasDirection(avoidByChannel, opts = {}) {
+  var _a2, _b;
+  const maxChars = (_a2 = opts.maxChars) != null ? _a2 : 390;
+  const lines = [];
+  for (const [channel, ideas] of Object.entries(avoidByChannel).sort()) {
+    const head = `Ideas already used on ${channel}, write about a different idea:`;
+    let line = head;
+    for (const idea of ideas) {
+      const piece = ` ${idea.replace(/[;\n]+/g, ",").trim()} |`;
+      if (line.length + piece.length > maxChars) {
+        if (line !== head) lines.push(line.replace(/ \|$/, ""));
+        line = head;
+        if (line.length + piece.length > maxChars) continue;
+      }
+      line += piece;
+    }
+    if (line !== head) lines.push(line.replace(/ \|$/, ""));
+  }
+  return lines.slice(0, (_b = opts.maxLines) != null ? _b : 8);
+}
+function monthOf(at, timeZone) {
+  if (!at) return "";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(new Date(t)).slice(0, 7);
+}
+var RECYCLE_MIN_DAYS = 90;
+var RECYCLE_MAX_SHARE = 0.25;
+var DAY_MS5 = 24 * 3600 * 1e3;
+function isVideoPost2(post) {
+  const m = post.aiMeta || {};
+  if (post.videoUrl) return true;
+  if (typeof m.videoGroupId === "string" && m.videoGroupId) return true;
+  if (m.needsVideo === true || m.videoPending === true) return true;
+  return /^(short|reel|video)$/i.test(String(post.format || ""));
+}
+function runAtMs(p) {
+  const at = String(p.status) === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt;
+  if (!at) return NaN;
+  return at instanceof Date ? at.getTime() : Date.parse(String(at));
+}
+function dayOf2(ms2) {
+  return Number.isFinite(ms2) ? new Date(ms2).toISOString().slice(0, 10) : "unknown date";
+}
+function monthRepeatOnPlatform(candidate, existing, opts = {}) {
+  var _a2;
+  const tz = opts.timeZone || "America/New_York";
+  const minDays = (_a2 = opts.minDays) != null ? _a2 : RECYCLE_MIN_DAYS;
+  const month = monthOf(candidate.scheduledAt, tz);
+  const asset = socialAssetKey(candidate);
+  const content = socialContentHash(candidate.caption);
+  const idea = socialIdeaKey(candidate);
+  const video = isVideoPost2(candidate);
+  const candMs = candidate.scheduledAt ? candidate.scheduledAt instanceof Date ? candidate.scheduledAt.getTime() : Date.parse(String(candidate.scheduledAt)) : NaN;
+  for (const p of existing) {
+    if (p.id === candidate.id || p.channel !== candidate.channel) continue;
+    if (!LIVE.has(String(p.status || ""))) continue;
+    const atMs2 = runAtMs(p);
+    const sameMonth = Boolean(month) && monthOf(Number.isFinite(atMs2) ? new Date(atMs2) : null, tz) === month;
+    const sameAsset = Boolean(asset) && socialAssetKey(p) === asset;
+    const sameCopy = Boolean(content) && socialContentHash(p.caption) === content;
+    const sameIdea = Boolean(idea) && socialIdeaKey(p) === idea;
+    if (video && (isVideoPost2(p) || sameAsset)) {
+      const when = `on ${dayOf2(atMs2)}`;
+      if (sameAsset) return { repeat: true, kind: "asset", otherId: p.id, reason: `the same ${asset.split(":")[0]} already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
+      if (sameCopy) return { repeat: true, kind: "content", otherId: p.id, reason: `the same copy already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
+      if (sameIdea) return { repeat: true, kind: "idea", otherId: p.id, reason: `the same idea ${sameMonth ? "is already" : "already ran"} on ${p.channel} ${sameMonth ? "this month" : when} (${p.id}); a video never runs twice on one platform` };
+      continue;
+    }
+    if (sameMonth) {
+      if (sameAsset) return { repeat: true, kind: "asset", otherId: p.id, reason: `the same ${asset.split(":")[0]} is already on ${p.channel} this month (${p.id})` };
+      if (sameCopy) return { repeat: true, kind: "content", otherId: p.id, reason: `the same copy is already on ${p.channel} this month (${p.id})` };
+      if (sameIdea) return { repeat: true, kind: "idea", otherId: p.id, reason: `the same idea is already on ${p.channel} this month (${p.id})` };
+      continue;
+    }
+    if (!video && (sameAsset || sameCopy) && Number.isFinite(atMs2) && Number.isFinite(candMs)) {
+      const days = Math.abs(candMs - atMs2) / DAY_MS5;
+      if (days < minDays) {
+        const what = sameAsset ? `the same ${asset.split(":")[0]}` : "the same copy";
+        return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf2(atMs2)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
+      }
+    }
+  }
+  return { repeat: false };
+}
+function postEngagement(post) {
+  const m = post.aiMeta || {};
+  const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null;
+  const direct = num(m.engagement);
+  if (direct !== null) return direct;
+  for (const key of ["engagement", "metrics", "insights"]) {
+    const o = m[key];
+    if (!o || typeof o !== "object") continue;
+    const r = o;
+    for (const k of ["score", "engagement", "total"]) if (num(r[k]) !== null) return num(r[k]);
+    const parts = ["likes", "reactions", "comments", "shares", "saves", "clicks"].map((k) => num(r[k])).filter((v) => v !== null);
+    if (parts.length) return parts.reduce((a, b) => a + b, 0);
+  }
+  return null;
+}
+var RECYCLE_WINDOW_DAYS = 90;
+function assetOriginOf(p) {
+  const m = p.aiMeta || {};
+  const from = typeof m.recycledFrom === "string" && m.recycledFrom ? m.recycledFrom : "";
+  if (m.assetOrigin === "recycled" || from) return __spreadValues({ assetOrigin: "recycled" }, from ? { recycledFrom: from } : {});
+  return { assetOrigin: "unique" };
+}
+function recycleEligibility(input) {
+  var _a2;
+  const days = (_a2 = input.days) != null ? _a2 : RECYCLE_WINDOW_DAYS;
+  const at = input.at instanceof Date ? input.at.getTime() : Date.parse(String(input.at));
+  const c = input.candidate;
+  const live = input.posts.filter((p) => LIVE.has(String(p.status || "")));
+  const oldest = Math.min(...live.map(runAtMs).filter(Number.isFinite));
+  if (!Number.isFinite(oldest) || at - oldest < days * DAY_MS5) return { ok: false, reason: `before day ${days}: no collateral ${days} days old yet` };
+  if (String(c.status || "") !== "published") return { ok: false, reason: "only published collateral is recycled" };
+  const root = assetOriginOf(c).recycledFrom || c.id;
+  const family = live.filter((p) => p.id === root || assetOriginOf(p).recycledFrom === root || p.id === c.id);
+  const first = Math.min(...family.map(runAtMs).filter(Number.isFinite));
+  if (!Number.isFinite(first) || at - first < days * DAY_MS5) return { ok: false, reason: `first ran less than ${days} days ago` };
+  if (isVideoPost2(c)) {
+    const key = socialAssetKey(c);
+    const group = String((c.aiMeta || {}).videoGroupId || "");
+    const ran = live.some((p) => p.channel === input.channel && (key && socialAssetKey(p) === key || group && String((p.aiMeta || {}).videoGroupId || "") === group));
+    return ran ? { ok: false, reason: `video already ran on ${input.channel} (videos never repeat on one platform)` } : { ok: true };
+  }
+  const keys = [socialAssetKey(c), socialContentHash(c.caption)].filter(Boolean);
+  const last = Math.max(
+    -Infinity,
+    ...live.filter((p) => p.channel === input.channel && [socialAssetKey(p), socialContentHash(p.caption)].some((k) => k && keys.includes(k))).map(runAtMs).filter(Number.isFinite)
+  );
+  if (at - last < days * DAY_MS5) return { ok: false, reason: `image+text ran on ${input.channel} ${Math.floor((at - last) / DAY_MS5)} days ago (needs ${days})` };
+  return { ok: true };
+}
+function assetOriginCounts(posts, month, timeZone = "America/New_York") {
+  const out = { short: { unique: 0, recycled: 0 }, image: { unique: 0, recycled: 0 }, long: { unique: 0, recycled: 0 } };
+  const seen = /* @__PURE__ */ new Set();
+  for (const p of posts) {
+    if (["cancelled", "canceled", "deleted", "archived", "rejected"].includes(String(p.status || ""))) continue;
+    const t = Date.parse(String(isoOf2(p.scheduledAt) || isoOf2(p.publishedAt) || ""));
+    if (!Number.isFinite(t) || monthOf(new Date(t), timeZone) !== month) continue;
+    const m = p.aiMeta || {};
+    const lane = m.laneReuse;
+    const pack = m.feedPack;
+    const type = /^video$/i.test(String(p.format || "")) ? "long" : isVideoPost2(p) || lane ? "short" : "image";
+    const key = typeof m.videoGroupId === "string" && m.videoGroupId ? `g:${m.videoGroupId}` : (lane == null ? void 0 : lane.masterId) ? `m:${lane.masterId}` : (pack == null ? void 0 : pack.id) ? `f:${pack.id}` : `p:${p.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out[type][assetOriginOf(p).assetOrigin] += 1;
+  }
+  return out;
+}
+function planAssetOriginCounts(rows) {
+  const out = { short: { unique: 0, recycled: 0 }, image: { unique: 0, recycled: 0 }, long: { unique: 0, recycled: 0 } };
+  for (const r of rows) {
+    if (!r.slot || !r.assetType) continue;
+    if (r.recycled) out[r.assetType].recycled += 1;
+    else if (r.newAsset) out[r.assetType].unique += 1;
+  }
+  return out;
+}
+function assetOriginLine(c) {
+  const part = (k, label) => `${label} ${c[k].unique} unique / ${c[k].recycled} recycled`;
+  return `assets: ${part("short", "Shorts")}; ${part("image", "image+text")}; ${part("long", "long videos")}`;
+}
+function planRecycle(slots, posts, opts = {}) {
+  var _a2, _b, _c, _d, _e;
+  const tz = opts.timeZone || "America/New_York";
+  const minDays = (_a2 = opts.minDays) != null ? _a2 : RECYCLE_MIN_DAYS;
+  const engagement = opts.engagement || postEngagement;
+  const live = posts.filter((p) => LIVE.has(String(p.status || "")));
+  const slotMs = (s) => s.scheduledAt instanceof Date ? s.scheduledAt.getTime() : Date.parse(String(s.scheduledAt));
+  const groups = /* @__PURE__ */ new Map();
+  for (const s of slots) {
+    if ((s.kind || "feed") !== "feed" || s.channels.length !== 1 || !Number.isFinite(slotMs(s))) continue;
+    const k = `${s.channels[0]}|${monthOf(new Date(slotMs(s)), tz)}`;
+    const g = groups.get(k) || [];
+    g.push(s);
+    groups.set(k, g);
+  }
+  const picks = [];
+  const lastRun = /* @__PURE__ */ new Map();
+  const keysOf = (p) => [socialAssetKey(p), socialContentHash(p.caption)].filter(Boolean).map((k) => `${p.channel}|${k}`);
+  for (const p of live) {
+    const t = runAtMs(p);
+    if (!Number.isFinite(t)) continue;
+    for (const k of keysOf(p)) lastRun.set(k, Math.max((_b = lastRun.get(k)) != null ? _b : -Infinity, t));
+  }
+  const rootOf = (p) => {
+    const r = (p.aiMeta || {}).recycledFrom;
+    return typeof r === "string" && r ? r : p.id;
+  };
+  for (const [key, group] of [...groups.entries()].sort()) {
+    const [channel, month] = key.split("|");
+    const share = (_e = (_d = (_c = opts.maxShareByChannel) == null ? void 0 : _c[channel]) != null ? _d : opts.maxShare) != null ? _e : RECYCLE_MAX_SHARE;
+    const feedLive = live.filter((p) => p.channel === channel && !isVideoPost2(p) && monthOf(Number.isFinite(runAtMs(p)) ? new Date(runAtMs(p)) : null, tz) === month);
+    const already = feedLive.filter((p) => typeof (p.aiMeta || {}).recycledFrom === "string").length;
+    let left = monthWordAllowance(feedLive.length + group.length, { maxShare: share }) - already;
+    if (left <= 0) continue;
+    const candidates = live.filter((p) => {
+      var _a3;
+      return p.channel === channel && String(p.status) === "published" && !isVideoPost2(p) && String(((_a3 = p.imageUrls) == null ? void 0 : _a3[0]) || "").trim();
+    }).map((p) => ({ p, e: engagement(p), root: rootOf(p) })).sort((a, b) => {
+      var _a3, _b2;
+      return ((_a3 = b.e) != null ? _a3 : -Infinity) - ((_b2 = a.e) != null ? _b2 : -Infinity) || runAtMs(a.p) - runAtMs(b.p);
+    });
+    const usedRoots = /* @__PURE__ */ new Set();
+    const sorted = [...group].sort((a, b) => slotMs(a) - slotMs(b));
+    const step3 = Math.max(1, Math.floor(sorted.length / left));
+    for (let i = 0; i < sorted.length && left > 0; i += step3) {
+      const slot = sorted[i];
+      const at = slotMs(slot);
+      const hit = candidates.find((c) => {
+        if (usedRoots.has(c.root)) return false;
+        const last2 = Math.max(...keysOf(c.p).map((k) => {
+          var _a3;
+          return (_a3 = lastRun.get(k)) != null ? _a3 : -Infinity;
+        }));
+        return at - last2 >= minDays * DAY_MS5;
+      });
+      if (!hit) continue;
+      const last = Math.max(...keysOf(hit.p).map((k) => {
+        var _a3;
+        return (_a3 = lastRun.get(k)) != null ? _a3 : -Infinity;
+      }));
+      usedRoots.add(hit.root);
+      for (const k of keysOf(hit.p)) lastRun.set(k, at);
+      picks.push({ slot, slotKey: feedSlotKey(slot), channel, original: hit.p, originalId: hit.root, lastRunAt: new Date(last).toISOString(), daysSince: Math.floor((at - last) / DAY_MS5), engagement: hit.e });
+      left -= 1;
+    }
+  }
+  return picks;
+}
+function summarizeMonthFill(rows) {
+  var _a2, _b;
+  const out = {};
+  for (const r of rows) {
+    const b = out[_a2 = r.brand] || (out[_a2] = {});
+    const c = b[_b = r.channel] || (b[_b] = { slots: 0, generated: 0, newAssets: 0, reused: 0, recycled: 0, passed: 0, held: 0, errors: 0, reasons: [], _r: {} });
+    if (r.slot) c.slots += 1;
+    if (r.generated) c.generated += 1;
+    if (r.newAsset) c.newAssets += 1;
+    if (r.reused) c.reused += 1;
+    if (r.recycled) c.recycled += 1;
+    if (r.outcome === "scheduled") c.passed += 1;
+    if (r.outcome === "held") c.held += 1;
+    if (r.outcome === "error") c.errors += 1;
+    if (r.outcome === "queued") c.queued = (c.queued || 0) + 1;
+    if (r.imageSource) (c.imageSources || (c.imageSources = {}))[r.imageSource] = ((c.imageSources || {})[r.imageSource] || 0) + 1;
+    for (const id of r.failedChecks || []) c._r[id] = (c._r[id] || 0) + 1;
+  }
+  const clean2 = {};
+  for (const [brand, chans] of Object.entries(out)) {
+    clean2[brand] = {};
+    for (const [ch2, c] of Object.entries(chans)) {
+      const _c = c, { _r } = _c, rest = __objRest(_c, ["_r"]);
+      clean2[brand][ch2] = __spreadProps(__spreadValues({}, rest), { reasons: Object.entries(_r).sort((a, b) => b[1] - a[1]).map(([checkId, n]) => ({ checkId, n })) });
+    }
+  }
+  return clean2;
+}
+function renderMonthFill(rows, opts) {
+  const sum = summarizeMonthFill(rows);
+  const lines = [opts.title || (opts.applied ? "Month fill (applied):" : "Month fill plan (dry run, nothing written):")];
+  for (const [brand, chans] of Object.entries(sum)) {
+    lines.push(`${brand}:`);
+    const t = { slots: 0, newAssets: 0, reused: 0, recycled: 0, passed: 0, held: 0, errors: 0 };
+    for (const [ch2, c] of Object.entries(chans).sort()) {
+      const top = c.reasons.slice(0, 4).map((r) => `${r.checkId} x${r.n}`).join(", ");
+      t.slots += c.slots;
+      t.newAssets += c.newAssets;
+      t.reused += c.reused;
+      t.recycled += c.recycled;
+      t.passed += c.passed;
+      t.held += c.held;
+      t.errors += c.errors;
+      lines.push(
+        opts.applied ? `  ${ch2.padEnd(16)} slots ${c.slots}  generated ${c.generated}  new assets ${c.newAssets}  reused ${c.reused}  passed ${c.passed}  held ${c.held}  errors ${c.errors}  recycled ${c.recycled}${c.queued ? `  render queued ${c.queued}` : ""}${c.imageSources ? `  images: ${mixCountsLine(c.imageSources)}` : ""}${top ? `  top: ${top}` : ""}` : `  ${ch2.padEnd(16)} open slots ${c.slots}  new assets ${c.newAssets}  reused placements ${c.reused}  recycled ${c.recycled}`
+      );
+    }
+    lines.push(
+      opts.applied ? `  ${"TOTAL".padEnd(16)} slots ${t.slots}  new assets ${t.newAssets}  reused ${t.reused}  passed ${t.passed}  held ${t.held}  errors ${t.errors}  recycled ${t.recycled}` : `  ${"TOTAL".padEnd(16)} open slots ${t.slots}  new assets ${t.newAssets}  reused placements ${t.reused}  recycled ${t.recycled}`
+    );
+  }
+  if (rows.some((r) => r.assetType)) lines.push(`  ${assetOriginLine(planAssetOriginCounts(rows))}`);
+  return lines.join("\n");
+}
+function monthPlanRows(brand, slots, opts = {}) {
+  const rows = [];
+  const feedRole = /* @__PURE__ */ new Map();
+  const recycled = opts.recycledSlotKeys || /* @__PURE__ */ new Set();
+  const isRecycled = (s) => recycled.size > 0 && (s.kind || "feed") === "feed" && Boolean(s.scheduledAt) && s.channels.length === 1 && recycled.has(feedSlotKey(s));
+  if (opts.feedReuse) {
+    const feed = slots.filter((s) => (s.kind || "feed") === "feed" && s.scheduledAt && s.channels.length === 1 && !isRecycled(s));
+    for (const p of planFeedPacks(feed, { maxDaysApart: opts.maxDaysApart })) {
+      feedRole.set(feedSlotKey(p.master), "master");
+      for (const sib of p.siblings) feedRole.set(feedSlotKey(sib), "reuse");
+    }
+  }
+  const shortDays = /* @__PURE__ */ new Set();
+  for (const s of slots) {
+    s.channels.forEach((channel, i) => {
+      let reused = Boolean(s.pack) && i > 0;
+      if (!s.pack && (s.kind === "short" || s.kind === "video") && s.dayKey) {
+        const key = `${s.dayKey}|${s.kind}`;
+        reused = shortDays.has(key);
+        shortDays.add(key);
+      }
+      if (opts.feedReuse && (s.kind || "feed") === "feed" && s.scheduledAt && s.channels.length === 1) {
+        reused = feedRole.get(feedSlotKey(s)) === "reuse";
+      }
+      const assetType = s.kind === "short" ? "short" : s.kind === "video" ? "long" : "image";
+      if (isRecycled(s)) {
+        rows.push({ brand, channel, slot: true, newAsset: false, reused: false, recycled: true, outcome: "planned", assetType });
+        return;
+      }
+      rows.push({ brand, channel, slot: true, newAsset: !reused, reused, outcome: "planned", assetType });
+    });
+  }
+  return rows;
+}
+function renderMonthFillPreflightPlan(rows, opts = {}) {
+  const lines = ["  expected preflight (each placement is preflighted on its own at --apply):"];
+  const by = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    if (!r.slot) continue;
+    const c = by.get(r.channel) || { n: 0, reused: 0 };
+    c.n += 1;
+    if (r.reused) c.reused += 1;
+    by.set(r.channel, c);
+  }
+  for (const [ch2, c] of [...by.entries()].sort()) {
+    const exp = expectedFeedPreflight(ch2, opts);
+    const pass6 = exp.filter((e) => e.expect === "pass" && e.checkId !== "month.repeat").map((e) => `${e.checkId} (${e.how})`);
+    const later = exp.filter((e) => e.expect !== "pass").map((e) => e.checkId);
+    const rule = feedReuseRule(ch2, opts);
+    const feed = rule.channel !== "youtube" && rule.channel !== "tiktok";
+    lines.push(
+      feed ? `    ${ch2.padEnd(16)} ${c.n} placement(s), ${c.reused} reused: expected pass on ${pass6.join("; ")}; decided at --apply: ${later.join(", ") || "none"}` : `    ${ch2.padEnd(16)} ${c.n} placement(s), ${c.reused} reused: the Short pack's checks (video.render-version, video.shake, media.channel-aspect 9:16, text.*) run per placement at --apply`
+    );
+  }
+  if (opts.waiting) {
+    let passed = 0;
+    let failed = 0;
+    let none = 0;
+    const reasons = {};
+    for (const p of opts.waiting) {
+      const rec = (p.aiMeta || {}).preflight;
+      if (!rec || !rec.status) none += 1;
+      else if (rec.status === "passed") passed += 1;
+      else {
+        failed += 1;
+        for (const r of rec.review || []) if (r && r.checkId) reasons[r.checkId] = (reasons[r.checkId] || 0) + 1;
+      }
+    }
+    const top = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${k} x${n}`).join(", ");
+    lines.push(`    drafts already waiting: ${opts.waiting.length}; stored preflight: passed ${passed}, failed ${failed}${top ? ` (${top})` : ""}, not run yet ${none} (all are preflighted again at --apply)`);
+  }
+  return lines.join("\n");
+}
+function wordUsed(text2, word) {
+  const w = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}\\p{N}_])${w}($|[^\\p{L}\\p{N}_])`, "iu").test(String(text2 || ""));
+}
+function monthWordAllowance(total, rule) {
+  return Math.max(0, Math.round(total * rule.maxShare));
+}
+function monthWordBudget(posts, planned, rule, opts = {}) {
+  const tz = opts.timeZone || "America/New_York";
+  const rows = /* @__PURE__ */ new Map();
+  const row2 = (channel, month) => {
+    const k = `${channel}|${month}`;
+    let r = rows.get(k);
+    if (!r) rows.set(k, r = { channel, month, live: 0, planned: 0, used: 0, allowed: 0, left: 0 });
+    return r;
+  };
+  for (const p of posts) {
+    if (!LIVE.has(String(p.status || ""))) continue;
+    const month = monthOf(String(p.status) === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt, tz);
+    if (!month) continue;
+    const r = row2(p.channel, month);
+    r.live += 1;
+    if (wordUsed(`${p.caption || ""}
+${p.title || ""}`, rule.word)) r.used += 1;
+  }
+  for (const s of planned) {
+    const month = monthOf(s.scheduledAt, tz);
+    if (month) row2(s.channel, month).planned += 1;
+  }
+  for (const r of rows.values()) {
+    r.allowed = monthWordAllowance(r.live + r.planned, rule);
+    r.left = Math.max(0, r.allowed - r.used);
+  }
+  return [...rows.values()].sort((a, b) => a.month.localeCompare(b.month) || a.channel.localeCompare(b.channel));
+}
+function renderMonthWordBudget(rows, rule) {
+  const lines = [`  "${rule.word}" per channel per month (at most about ${Math.round(1 / rule.maxShare)} posts in 1 use it; ${rule.prompt}):`];
+  for (const r of rows) lines.push(`    ${r.month} ${r.channel.padEnd(16)} posts ${r.live + r.planned} (${r.live} live + ${r.planned} planned)  allowed ${r.allowed}  used ${r.used}  left ${r.left}`);
+  return lines.join("\n");
+}
+function preflightHoldReason(record) {
+  if (!record) return "Preflight did not run.";
+  const items = (record.review || []).map((r) => {
+    var _a2, _b;
+    const title = String(r.title || r.checkId || "Check").trim();
+    const why = String(r.whyFailed || "").trim();
+    const how2 = String(((_a2 = r.whatItTakes) == null ? void 0 : _a2.criteria) || "").trim();
+    const fix = String(((_b = r.whatItTakes) == null ? void 0 : _b.manualFix) || "").trim();
+    return `Failed ${title} (${r.checkId})${why ? `: ${why.replace(/\.?$/, ".")}` : "."}${how2 ? ` To pass: ${how2.replace(/\.?$/, ".")}` : ""}${fix ? ` Fix: ${fix.replace(/\.?$/, ".")}` : ""}`;
+  });
+  if (items.length) return items.join(" ");
+  const how = (record.howToPass || []).join(" ").trim();
+  return how ? `Preflight failed. To pass: ${how}` : "Preflight failed.";
+}
+function feedPackOf(p) {
+  const v = (p.aiMeta || {}).feedPack;
+  return v && typeof v === "object" ? v : null;
+}
+var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
+async function reuseFeedPacks(deps, packs, before, log) {
+  var _a2;
+  const fr = deps.feedReuse;
+  const { store: store2, workspaceId } = deps;
+  const all = await store2.listSocialPosts(workspaceId, 2e3);
+  const live = all.filter((p) => LIVE.has(String(p.status || "")));
+  const made = [];
+  const leftover = [];
+  const conformErrors = /* @__PURE__ */ new Map();
+  const sized = /* @__PURE__ */ new Set();
+  const slotOfPost = (p) => feedSlotKey({ channels: [p.channel], scheduledAt: isoOf2(p.scheduledAt) || "", kind: "feed" });
+  for (const pack of packs) {
+    if (!pack.siblings.length) continue;
+    const masterKey = feedSlotKey(pack.master);
+    const master = all.find((p) => !before.has(p.id) && String(p.status) === "draft" && !p.videoUrl && p.scheduledAt && slotOfPost(p) === masterKey);
+    const masterImage = ((_a2 = master == null ? void 0 : master.imageUrls) == null ? void 0 : _a2[0]) || "";
+    if (!master || !masterImage) {
+      log(`feed pack ${pack.id}: no master image drafted, ${pack.siblings.length} slot(s) filled fresh`);
+      leftover.push(...pack.siblings);
+      continue;
+    }
+    const mm = master.aiMeta || {};
+    const assetUrl = String(mm.imageOriginalUrl || mm.imageSourceUrl || masterImage);
+    const topic = typeof mm.topic === "string" ? mm.topic : "";
+    const placed = [];
+    for (const slot of pack.siblings) {
+      const channel = String(slot.channels[0]);
+      const scheduledAt = slot.scheduledAt instanceof Date ? slot.scheduledAt.toISOString() : String(slot.scheduledAt);
+      let copy = master.caption || "";
+      if (fr.writeCopy) {
+        const written = await fr.writeCopy({ channel, topic, master, slot }).catch((err) => {
+          log(`feed pack ${pack.id}: ${channel} writer failed (${err instanceof Error ? err.message : "error"}), master copy adapted`);
+          return null;
+        });
+        if (written && written.trim()) copy = written;
+      }
+      const adapted = adaptFeedCopy(copy, channel, { noEmojiChannels: fr.noEmojiChannels, linkUrl: master.linkUrl || null });
+      const carried = {};
+      for (const k of FEED_MASTER_META) if (mm[k] !== void 0 && mm[k] !== null) carried[k] = mm[k];
+      if (!carried.imageOriginalUrl) carried.imageOriginalUrl = masterImage;
+      const feedPack = { id: pack.id, role: "reuse", masterId: master.id, masterChannel: master.channel, assetUrl, copyChanges: adapted.changes, copyWriter: copy === master.caption ? "adapted" : "rewritten" };
+      const aiMeta = __spreadProps(__spreadValues({}, carried), { week: slot.week || mm.week, staffFormat: "feed", feedPack });
+      const candidate = { id: `pending:${channel}:${scheduledAt}`, channel, status: "draft", scheduledAt, caption: adapted.text, imageUrls: [masterImage], aiMeta };
+      const repeat = monthRepeatOnPlatform(candidate, [...live, ...made], { timeZone: deps.timeZone });
+      if (repeat.repeat) {
+        log(`feed pack ${pack.id}: not reused on ${channel} (${repeat.reason}); slot filled fresh`);
+        leftover.push(slot);
+        continue;
+      }
+      const created = await fr.createDraft({ channel, format: "feed", caption: adapted.text, title: "", linkUrl: String(master.linkUrl || ""), imageUrls: [masterImage], videoUrl: "", visibility: "public", scheduledAt, aiMeta }).catch((err) => {
+        log(`feed pack ${pack.id}: ${channel} draft failed (${err instanceof Error ? err.message : "error"})`);
+        return null;
+      });
+      if (!created) {
+        leftover.push(slot);
+        continue;
+      }
+      made.push(__spreadProps(__spreadValues({}, candidate), { id: created.id, status: "scheduled" }));
+      placed.push(channel);
+      const fit = await fr.conformImage(created.id).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "sizing failed" }));
+      if (!fit.ok) conformErrors.set(created.id, fit.error || "The image could not be sized for the channel.");
+      else sized.add(created.id);
+    }
+    await store2.setSocialPostAiMeta(workspaceId, master.id, __spreadProps(__spreadValues({}, mm), { feedPack: { id: pack.id, role: "master", assetUrl, channels: [master.channel, ...placed] } })).catch(() => void 0);
+    log(`feed pack ${pack.id}: ${master.channel} image reused on ${placed.join(", ") || "no other channel"}`);
+  }
+  return { leftover, conformErrors, sized };
+}
+async function recycleFeedSlots(deps, slots, log) {
+  var _a2, _b, _c;
+  const rc = deps.recycle;
+  const createDraft = rc.createDraft || ((_a2 = deps.feedReuse) == null ? void 0 : _a2.createDraft);
+  const ids = /* @__PURE__ */ new Set();
+  const slotKeys = [];
+  if (!createDraft) {
+    log("recycle: no createDraft wired, skipped");
+    return { slotKeys, ids };
+  }
+  const all = await deps.store.listSocialPosts(deps.workspaceId, 2e3);
+  const picks = planRecycle(slots, all, __spreadProps(__spreadValues({}, rc), { timeZone: rc.timeZone || deps.timeZone }));
+  for (const pick3 of picks) {
+    const o = pick3.original;
+    const scheduledAt = pick3.slot.scheduledAt instanceof Date ? pick3.slot.scheduledAt.toISOString() : String(pick3.slot.scheduledAt);
+    let copy = o.caption || "";
+    let refreshed = false;
+    if (rc.refreshCopy) {
+      const out = await rc.refreshCopy({ channel: pick3.channel, original: o, slot: pick3.slot }).catch((err) => {
+        log(`recycle ${o.id} on ${pick3.channel}: copy refresh failed (${err instanceof Error ? err.message : "error"}), original copy kept`);
+        return null;
+      });
+      if (out && out.trim()) {
+        copy = out;
+        refreshed = true;
+      }
+    }
+    const adapted = adaptFeedCopy(copy, pick3.channel, { noEmojiChannels: (_c = rc.noEmojiChannels) != null ? _c : (_b = deps.feedReuse) == null ? void 0 : _b.noEmojiChannels, linkUrl: o.linkUrl || null });
+    const om = o.aiMeta || {};
+    const carried = {};
+    for (const k of FEED_MASTER_META) if (om[k] !== void 0 && om[k] !== null) carried[k] = om[k];
+    const aiMeta = __spreadProps(__spreadValues({}, carried), {
+      week: pick3.slot.week || om.week,
+      staffFormat: "feed",
+      recycledFrom: pick3.originalId,
+      assetOrigin: "recycled",
+      recycle: { sourceId: o.id, lastRunAt: pick3.lastRunAt, daysSince: pick3.daysSince, engagement: pick3.engagement, copy: refreshed ? "refreshed" : "original", copyChanges: adapted.changes }
+    });
+    const created = await createDraft({ channel: pick3.channel, format: "feed", caption: adapted.text, title: o.title || "", linkUrl: String(o.linkUrl || ""), imageUrls: [...o.imageUrls || []], videoUrl: "", visibility: "public", scheduledAt, aiMeta }).catch((err) => {
+      log(`recycle ${o.id} on ${pick3.channel}: draft failed (${err instanceof Error ? err.message : "error"})`);
+      return null;
+    });
+    if (!created) continue;
+    ids.add(created.id);
+    slotKeys.push(pick3.slotKey);
+    log(`recycle: ${pick3.channel} ${scheduledAt.slice(0, 10)} reuses ${pick3.originalId} (last ran ${pick3.lastRunAt.slice(0, 10)}, ${pick3.daysSince} days)`);
+  }
+  return { slotKeys, ids };
+}
+function needsVideo(p) {
+  const m = p.aiMeta || {};
+  return !p.videoUrl && (m.needsVideo === true || m.videoPending === true);
+}
+function isoOf2(v) {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+async function enforceWordRules(deps, p, all, fresh, scheduledNow, log) {
+  const tz = deps.timeZone || "America/New_York";
+  const month = monthOf(p.scheduledAt, tz);
+  if (!month) return null;
+  for (const rule of deps.wordRules || []) {
+    const text2 = `${p.caption || ""}
+${p.title || ""}`;
+    if (!wordUsed(text2, rule.word)) continue;
+    const inMonth = (x) => x.channel === p.channel && monthOf(String(x.status) === "published" && x.publishedAt ? x.publishedAt : x.scheduledAt, tz) === month;
+    const live = all.filter((x) => x.id !== p.id && LIVE.has(String(x.status || "")) && !scheduledNow.some((s) => s.id === x.id) && inMonth(x));
+    const total = live.length + fresh.filter((x) => inMonth(x)).length;
+    const used = [...live, ...scheduledNow.filter(inMonth)].filter((x) => wordUsed(`${x.caption || ""}
+${x.title || ""}`, rule.word)).length;
+    const allowed = monthWordAllowance(total, rule);
+    if (used < allowed) continue;
+    const has = (s) => wordUsed(s, rule.word);
+    const caption = dropSentencesWith(p.caption || "", has);
+    const title = p.title && has(p.title) ? "" : p.title || "";
+    if (deps.store.updateSocialPost && caption.trim() && !has(caption)) {
+      const full = await deps.store.getSocialPost(deps.workspaceId, p.id) || p;
+      const ok = await deps.store.updateSocialPost(deps.workspaceId, p.id, __spreadProps(__spreadValues({}, full), { caption, title })).catch(() => false);
+      if (ok) {
+        p.caption = caption;
+        p.title = title;
+        log(`${p.id} ${p.channel}: "${rule.word}" dropped (${used} of ${allowed} allowed on ${p.channel} in ${month} already)`);
+        continue;
+      }
+    }
+    return { reason: `"${rule.word}" is already in ${used} of the ${total} ${p.channel} posts for ${month} (about ${allowed} allowed: ${rule.prompt}). Rewrite without it.` };
+  }
+  return null;
+}
+function isFeedImagePost(p) {
+  var _a2;
+  if (isVideoPost2(p)) return false;
+  if (!String(((_a2 = p.imageUrls) == null ? void 0 : _a2[0]) || "").trim()) return false;
+  const f = String(p.format || "feed").toLowerCase();
+  return f === "" || f === "feed";
+}
+var REPEAT_CHECK = /^month\.repeat-/;
+var HARD_REMAKE_GUARD = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed/i;
+var REMAKE_FAIL_CHECKS = /* @__PURE__ */ new Set(["video.hard-guard", "video.render-version"]);
+function missingRequiredImage(p, channels) {
+  if (!channels.includes(String(p.channel || "").toLowerCase())) return false;
+  if (String(p.videoUrl || "").trim() || isVideoPost2(p)) return false;
+  const f = String(p.format || "feed").toLowerCase();
+  if (f !== "" && f !== "feed" && f !== "carousel") return false;
+  return !(p.imageUrls || []).some((u) => String(u || "").trim());
+}
+function channelLabel(channel) {
+  const c = String(channel || "");
+  return c === "linkedin" ? "LinkedIn" : c === "tiktok" ? "TikTok" : c === "youtube" ? "YouTube" : c.charAt(0).toUpperCase() + c.slice(1);
+}
+async function runMonthFill(deps) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const { store: store2, workspaceId, brand } = deps;
+  const log = deps.log || (() => void 0);
+  const before = new Set((await store2.listSocialPosts(workspaceId, 2e3)).map((p) => p.id));
+  const finishing = deps.finishOnly ? new Set(deps.finishOnly) : null;
+  let poolCache;
+  const poolTexts = async () => {
+    if (poolCache !== void 0) return poolCache;
+    if (!deps.ideaPool) return poolCache = null;
+    const raw = await deps.ideaPool().catch((err) => {
+      log(`ideas: pool failed (${err instanceof Error ? err.message : "error"}); the desk's own topics are used`);
+      return null;
+    });
+    return poolCache = raw ? raw.map((p) => typeof p === "string" ? p : p.text).filter(Boolean) : null;
+  };
+  const rules = deps.wordRules || [];
+  const wordAvoid = [...new Set(rules.flatMap((r) => [...r.avoid || []]))];
+  const guidance = rules.length ? { prompts: rules.map((r) => r.prompt), mustAvoid: wordAvoid } : void 0;
+  const channelRulesFor = (posts, avoidIdeas, problems) => {
+    if (!deps.spec) return void 0;
+    const out = {};
+    const channels = /* @__PURE__ */ new Set([...posts.map((p) => String(p.channel)), ...Object.keys(avoidIdeas || {}), "instagram", "facebook", "linkedin", "google_business", "youtube", "tiktok"]);
+    const allowed = deps.spec.allowedChannels;
+    for (const c of channels) {
+      if (allowed && !allowed.includes(c)) continue;
+      const spec = resolveChannelSpec(deps.spec, { channel: c, posts: posts.filter((p) => LIVE.has(String(p.status || ""))), at: `${deps.through.slice(0, 7)}-15T15:00:00Z` });
+      const rules2 = channelSpecPrompt(spec);
+      out[c] = { mustSay: rules2.mustSay, mustAvoid: [...rules2.mustAvoid, ...(problems == null ? void 0 : problems[c]) || []] };
+    }
+    return out;
+  };
+  const fillAll = async (mediaKind, skipSlotKeys, avoidIdeas, extra = {}) => {
+    var _a3, _b2, _c2, _d2;
+    const ideaPool = await poolTexts();
+    let cursor;
+    const total = { drafted: 0, skipped: 0 };
+    const ideaLines = avoidIdeas ? avoidIdeasDirection(avoidIdeas, { maxLines: Math.max(1, 12 - wordAvoid.length) }) : [];
+    const g = ideaLines.length ? { prompts: (guidance == null ? void 0 : guidance.prompts) || [], mustAvoid: [...wordAvoid, ...ideaLines] } : guidance;
+    const channelRules = deps.spec ? channelRulesFor(await store2.listSocialPosts(workspaceId, 2e3), avoidIdeas, extra.problems) : void 0;
+    for (let i = 0; i < ((_a3 = deps.maxChunks) != null ? _a3 : 40); i++) {
+      const out = await deps.fill(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+        mediaKind,
+        sprint: true,
+        through: deps.through,
+        cursor
+      }, skipSlotKeys && skipSlotKeys.length ? { skipSlotKeys } : {}), g ? { guidance: g } : {}), avoidIdeas ? { avoidIdeas } : {}), channelRules ? { channelRules } : {}), extra.freshIdeas ? { freshIdeas: true } : {}), ideaPool ? { ideaPool } : {}), extra.attempt && extra.attempt > 1 ? { attempt: extra.attempt } : {}));
+      total.drafted += (_b2 = out.drafted) != null ? _b2 : 0;
+      total.skipped += (_c2 = out.skipped) != null ? _c2 : 0;
+      const tag = avoidIdeas ? " (re-draft)" : extra.attempt && extra.attempt > 1 ? ` (retry ${extra.attempt})` : "";
+      log(`fill ${mediaKind}${tag} chunk ${i + 1}: ${(_d2 = out.drafted) != null ? _d2 : 0} drafted${out.note ? ` (${out.note})` : ""}`);
+      if (out.done !== false || typeof out.cursor !== "number" || out.cursor === cursor) break;
+      cursor = out.cursor;
+    }
+    return total;
+  };
+  if (deps.ideaPool && !finishing) {
+    const pool = await poolTexts() || [];
+    const slots = deps.ideaSlots ? await deps.ideaSlots() : deps.feedReuse ? (await deps.feedReuse.slots()).map((s) => ({ channels: s.channels, scheduledAt: s.scheduledAt })) : [];
+    const rows = ideaPoolCapacity({ pool, posts: await store2.listSocialPosts(workspaceId, 2e3), slots, timeZone: deps.timeZone });
+    for (const line of ideaCapacityLines(rows)) log(`ideas: ${line}`);
+    if (rows.some((r) => r.shortfall > 0)) {
+      log(`ideas: pool short of the open slots (month.idea-capacity)`);
+      await Promise.resolve((_a2 = deps.onIdeaShortfall) == null ? void 0 : _a2.call(deps, rows)).catch(() => void 0);
+    }
+  }
+  if (deps.imageCapacity) {
+    const rows = await deps.imageCapacity().catch((err) => {
+      log(`images: capacity check failed (${err instanceof Error ? err.message : "error"})`);
+      return [];
+    });
+    for (const line of imageCapacityLines(rows)) log(`images: ${line}`);
+    if (rows.some((r) => r.shortfall > 0)) {
+      log(`images: pool short of the open slots (month.image-capacity)`);
+      await Promise.resolve((_b = deps.onImageShortfall) == null ? void 0 : _b.call(deps, rows)).catch(() => void 0);
+    }
+  }
+  const coverWaits = /* @__PURE__ */ new Map();
+  const placeLaneReuse = async () => {
+    var _a3;
+    const lr = deps.laneReuse;
+    if (!lr) return;
+    const planned = await lr.slots().catch((err) => {
+      log(`lane reuse: slots failed (${err instanceof Error ? err.message : "error"})`);
+      return [];
+    });
+    const slots = laneSlotsInWindow(planned, deps.now || /* @__PURE__ */ new Date(), deps.through);
+    if (planned.length > slots.length) log(`lane reuse: ${planned.length - slots.length} lane slot(s) outside this run's window left for their own run`);
+    if (!slots.length) return;
+    const posts = await store2.listSocialPosts(workspaceId, 2e3);
+    const plan = planShortLaneReuse({ slots, posts, timeZone: deps.timeZone, spillDays: lr.spillDays, match: lr.match });
+    for (const pick3 of plan.picks) {
+      let copy = String(pick3.master.caption || "");
+      if (lr.writeCopy) {
+        const written = await lr.writeCopy({ channel: pick3.channel, master: pick3.master }).catch(() => null);
+        if (written && written.trim()) copy = written;
+      }
+      const adapted = adaptFeedCopy(copy, pick3.channel, { noEmojiChannels: lr.noEmojiChannels, linkUrl: pick3.master.linkUrl || null });
+      const input = laneReuseDraft(pick3, { caption: adapted.text });
+      const made = await lr.createDraft(input).catch((err) => {
+        log(`lane reuse ${pick3.channel} ${String(input.scheduledAt).slice(0, 10)}: draft failed (${err instanceof Error ? err.message : "error"})`);
+        return null;
+      });
+      if (!made) continue;
+      if (pick3.mode === "cover" && !input.imageUrls.length) coverWaits.set(pick3.groupKey, [...coverWaits.get(pick3.groupKey) || [], made.id]);
+      log(`lane reuse ${pick3.channel} ${String(input.scheduledAt).slice(0, 10)}: ${pick3.why} from ${pick3.master.id} (${pick3.mode === "cover" ? "cover still" : "video"})`);
+    }
+    for (const l of plan.leftover) log(`lane reuse ${l.channel} ${(_a3 = isoOf2(l.slot.scheduledAt)) == null ? void 0 : _a3.slice(0, 10)}: open (${l.reason})`);
+  };
+  if (!finishing) {
+    await fillAll("video");
+    await placeLaneReuse();
+  }
+  let lastImage = { drafted: 0, skipped: 0 };
+  let conformErrors = /* @__PURE__ */ new Map();
+  let alreadySized = /* @__PURE__ */ new Set();
+  let recycledKeys = [];
+  const recycledIds = /* @__PURE__ */ new Set();
+  const feedSlots = !finishing && (deps.recycle || deps.feedReuse) ? await (((_c = deps.recycle) == null ? void 0 : _c.slots) || ((_d = deps.feedReuse) == null ? void 0 : _d.slots) || (async () => []))() : [];
+  if (deps.recycle && !finishing) {
+    const out = await recycleFeedSlots(deps, feedSlots, log);
+    recycledKeys = out.slotKeys;
+    for (const id of out.ids) recycledIds.add(id);
+    log(`recycle: ${recycledIds.size} old image+text post(s) mixed in`);
+  }
+  if (finishing) {
+  } else if (deps.feedReuse) {
+    const taken = new Set(recycledKeys);
+    const open = deps.recycle && !deps.recycle.slots ? feedSlots : await deps.feedReuse.slots();
+    const packs = planFeedPacks(open.filter((s) => !taken.has(feedSlotKey(s))), { maxDaysApart: deps.feedReuse.maxDaysApart });
+    const skip5 = packs.flatMap((p) => p.siblings.map(feedSlotKey));
+    log(`feed reuse: ${packs.length} pack(s), ${skip5.length} placement(s) reuse a master image`);
+    lastImage = await fillAll("image", [...skip5, ...recycledKeys]);
+    const out = await reuseFeedPacks(deps, packs, before, log);
+    conformErrors = out.conformErrors;
+    alreadySized = out.sized;
+    if (out.leftover.length) lastImage = await fillAll("image", recycledKeys);
+  } else lastImage = await fillAll("image", recycledKeys.length ? recycledKeys : void 0);
+  const maxRetry = Math.max(0, Math.min(2, Math.floor((_e = deps.retryRefusedSlots) != null ? _e : 2)));
+  for (let r = 0; r < maxRetry && lastImage.skipped > 0; r++) {
+    const attempt = r + 2;
+    log(`retry ${attempt}: ${lastImage.skipped} refused image slot(s) tried again with other stills`);
+    lastImage = await fillAll("image", recycledKeys.length ? recycledKeys : void 0, void 0, { freshIdeas: true, attempt });
+    if (!lastImage.drafted) break;
+  }
+  let all = await store2.listSocialPosts(workspaceId, 2e3);
+  if (!finishing) {
+    const byId = new Map(all.map((p) => [p.id, p]));
+    for (const p of all) {
+      if (before.has(p.id) || String(p.status) !== "draft" || (p.aiMeta || {}).assetOrigin) continue;
+      const m = p.aiMeta || {};
+      const masterId = ((_f = m.laneReuse) == null ? void 0 : _f.masterId) || ((_g = m.feedPack) == null ? void 0 : _g.masterId);
+      const master = masterId ? byId.get(masterId) : void 0;
+      const origin = assetOriginOf(master || p);
+      const meta = __spreadValues(__spreadProps(__spreadValues({}, m), { assetOrigin: origin.assetOrigin }), origin.recycledFrom ? { recycledFrom: origin.recycledFrom } : {});
+      await store2.setSocialPostAiMeta(workspaceId, p.id, meta).catch(() => void 0);
+      p.aiMeta = meta;
+    }
+  }
+  const nowMs = (deps.now || /* @__PURE__ */ new Date()).getTime();
+  const endMs = Date.parse(`${deps.through}T23:59:59-05:00`);
+  const inWindow = (p) => {
+    const t = Date.parse(String(isoOf2(p.scheduledAt) || ""));
+    return Number.isFinite(t) && t > nowMs && t <= endMs;
+  };
+  const waiting = new Set(
+    deps.includeWaitingDrafts ? all.filter((p) => before.has(p.id) && String(p.status) === "draft" && inWindow(p)).map((p) => p.id) : []
+  );
+  const byTime = (a, b) => String(isoOf2(a.scheduledAt)).localeCompare(String(isoOf2(b.scheduledAt)));
+  const fresh = (finishing ? all.filter((p) => String(p.status) === "draft" && finishing.has(p.id)) : all.filter((p) => String(p.status) === "draft" && (!before.has(p.id) || waiting.has(p.id)))).sort(byTime);
+  const pending = new Set(fresh.map((p) => p.id));
+  const rendered = /* @__PURE__ */ new Set();
+  const reused = /* @__PURE__ */ new Set();
+  const videoErrors = /* @__PURE__ */ new Map();
+  const queuedIds = /* @__PURE__ */ new Map();
+  const queuedGroups = /* @__PURE__ */ new Map();
+  const laneOf = (p) => (p.aiMeta || {}).laneReuse ? 1 : 0;
+  const renderFor = async (unordered) => {
+    if (finishing) return;
+    const list = [...unordered].sort((a, b) => laneOf(a) - laneOf(b));
+    const priorLive = all.filter((x) => !pending.has(x.id));
+    const groupErrors = /* @__PURE__ */ new Map();
+    for (const p of list) {
+      const outdated = waiting.has(p.id) && socialVideoRenderOutdated({ videoUrl: p.videoUrl, aiMeta: p.aiMeta });
+      if (!needsVideo(p) && !outdated || !(deps.renderVideo || deps.enqueueRender)) continue;
+      if (monthRepeatOnPlatform(p, priorLive, { timeZone: deps.timeZone }).repeat) continue;
+      const group = String((p.aiMeta || {}).videoGroupId || "");
+      if (group && rendered.has(group)) {
+        reused.add(p.id);
+        continue;
+      }
+      if (group && groupErrors.has(group)) {
+        videoErrors.set(p.id, groupErrors.get(group));
+        continue;
+      }
+      if (deps.enqueueRender) {
+        const key = group || `post:${p.id}`;
+        if (queuedGroups.has(key)) {
+          queuedIds.set(p.id, queuedGroups.get(key));
+          continue;
+        }
+        const covers = new Set(group ? coverWaits.get(group) || [] : []);
+        const siblings = group ? all.filter((x) => x.id !== p.id && String(x.status) === "draft" && (String((x.aiMeta || {}).videoGroupId || "") === group && !x.videoUrl || covers.has(x.id))) : [];
+        const q = await deps.enqueueRender(p, siblings).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "queue failed", jobId: void 0 }));
+        if (!q.ok) {
+          const error = `Render could not be queued: ${q.error || "queue failed"}`;
+          videoErrors.set(p.id, error);
+          if (group) groupErrors.set(group, error);
+          continue;
+        }
+        const jobId = q.jobId || "queued";
+        queuedGroups.set(key, jobId);
+        queuedIds.set(p.id, jobId);
+        for (const s of siblings) queuedIds.set(s.id, jobId);
+        log(`${p.id} ${p.channel}: render queued (${jobId}${siblings.length ? `, ${siblings.length} sibling(s) take the file` : ""})`);
+        continue;
+      }
+      if (!deps.renderVideo) continue;
+      const made = await deps.renderVideo(p.id).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "render failed" }));
+      if (!made.ok) {
+        const error = made.error || "Make video failed.";
+        videoErrors.set(p.id, error);
+        if (group) groupErrors.set(group, error);
+      } else if (group) rendered.add(group);
+    }
+  };
+  await renderFor(fresh);
+  for (const [groupKey2, ids] of coverWaits) {
+    const jobId = queuedGroups.get(groupKey2);
+    if (jobId) for (const id of ids) queuedIds.set(id, jobId);
+  }
+  all = await store2.listSocialPosts(workspaceId, 2e3);
+  const conform = deps.conformFeedImage || ((_h = deps.feedReuse) == null ? void 0 : _h.conformImage);
+  const clampTries = (n) => Math.max(0, Math.min(3, Math.floor(n != null ? n : 0)));
+  const maxRepeatRedraft = clampTries(deps.redraftRepeats);
+  const maxRemakeRedraft = clampTries(deps.redraftFailedRemakes);
+  const maxRedraft = finishing ? 0 : Math.max(maxRepeatRedraft, maxRemakeRedraft);
+  const textOnly = new Set((((_i = deps.spec) == null ? void 0 : _i.textOnlyChannels) || []).map((c) => c.toLowerCase()));
+  const imageRequired = ((_l = (_k = deps.imageRequiredChannels) != null ? _k : (_j = deps.spec) == null ? void 0 : _j.imageRequiredChannels) != null ? _l : FEED_IMAGE_REQUIRED_CHANNELS).map((c) => c.toLowerCase()).filter((c) => !textOnly.has(c));
+  const scheduledNow = [];
+  const handled = [...fresh];
+  const specProblems = /* @__PURE__ */ new Map();
+  const blockedSourcesFor = (p) => {
+    const others = [...all.filter((x) => x.id !== p.id && !scheduledNow.some((s) => s.id === x.id)), ...scheduledNow];
+    return [...imageSourcesUsedOnChannel(others, { channel: p.channel, at: isoOf2(p.scheduledAt), timeZone: deps.timeZone }).blocked];
+  };
+  const aiAllowedOn = (p) => deps.spec ? resolveChannelSpec(deps.spec, { channel: p.channel, format: String(p.format || ""), linkUrl: p.linkUrl || null }).media.allowedSources.includes("ai") : void 0;
+  const giveRequiredImage = async (p) => {
+    var _a3;
+    const pack = feedPackOf(p);
+    if ((pack == null ? void 0 : pack.id) && store2.updateSocialPost) {
+      const mate = all.find(
+        (x) => {
+          var _a4, _b2;
+          return x.id !== p.id && ((_a4 = feedPackOf(x)) == null ? void 0 : _a4.id) === pack.id && !x.videoUrl && String(((_b2 = x.imageUrls) == null ? void 0 : _b2[0]) || "").trim() && ["draft", "scheduled"].includes(String(x.status));
+        }
+      );
+      const url = String(((_a3 = mate == null ? void 0 : mate.imageUrls) == null ? void 0 : _a3[0]) || "");
+      if (url) {
+        const full = await store2.getSocialPost(workspaceId, p.id) || p;
+        const meta = __spreadProps(__spreadValues({}, withImageProvenance(full.aiMeta, mate.aiMeta, url)), { imageOriginalUrl: String((mate.aiMeta || {}).imageOriginalUrl || url), imageFromPackMaster: mate.id });
+        const ok = await store2.updateSocialPost(workspaceId, p.id, __spreadProps(__spreadValues({}, full), { imageUrls: [url], aiMeta: meta })).catch(() => false);
+        if (ok) return { ok: true, how: `feed pack image from ${mate.id}` };
+      }
+    }
+    if (!deps.ensureImage) return { ok: false, error: "no feed pack image and no image maker is wired." };
+    const out = await deps.ensureImage(p, { excludeSources: blockedSourcesFor(p), allowAi: aiAllowedOn(p) }).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "image failed" }));
+    return out.ok ? { ok: true, how: "image made for the post" } : { ok: false, error: out.error };
+  };
+  const processDraft = async (draft, extra = {}) => {
+    const row2 = await processDraftInner(draft, extra);
+    const after = await store2.getSocialPost(workspaceId, draft.id).catch(() => null) || draft;
+    const source = postImageMixSource(after);
+    if (source) row2.imageSource = source;
+    return row2;
+  };
+  const processDraftInner = async (draft, extra = {}) => {
+    var _a3;
+    let p = await store2.getSocialPost(workspaceId, draft.id) || draft;
+    const pack = feedPackOf(p);
+    const feedReused = (pack == null ? void 0 : pack.role) === "reuse";
+    const isReused = reused.has(p.id) || feedReused;
+    const isRecycled = recycledIds.has(p.id);
+    const row2 = __spreadValues(__spreadValues(__spreadValues({
+      brand,
+      channel: p.channel,
+      id: p.id,
+      scheduledAt: isoOf2(p.scheduledAt),
+      slot: true,
+      generated: !waiting.has(p.id) && !isRecycled,
+      newAsset: !waiting.has(p.id) && !isReused && !isRecycled,
+      reused: isReused
+    }, isRecycled ? { recycled: true } : {}), (pack == null ? void 0 : pack.id) ? { feedPackId: pack.id } : {}), extra);
+    const hold = async (reason, checks) => {
+      row2.outcome = "held";
+      row2.reason = `${reason}${row2.redraftAttempt ? ` (re-draft ${row2.redraftAttempt} of ${maxRedraft})` : ""}`.slice(0, 500);
+      row2.failedChecks = checks;
+      await store2.setSocialPostAiMeta(workspaceId, p.id, __spreadProps(__spreadValues({}, p.aiMeta || {}), { monthFillHold: { reason: row2.reason, checks, at: (/* @__PURE__ */ new Date()).toISOString() } })).catch(() => void 0);
+      return row2;
+    };
+    try {
+      if (queuedIds.has(p.id)) {
+        const jobId = queuedIds.get(p.id);
+        row2.outcome = "queued";
+        row2.reason = `Video render queued (${jobId}); preflight runs when the render is done.`;
+        await store2.setSocialPostAiMeta(workspaceId, p.id, __spreadProps(__spreadValues({}, p.aiMeta || {}), { renderQueued: { jobId, at: (/* @__PURE__ */ new Date()).toISOString() } })).catch(() => void 0);
+        return row2;
+      }
+      if (conformErrors.has(p.id)) return await hold(`The reused image could not be sized for ${p.channel}: ${conformErrors.get(p.id)} Use Refit to platform canvas on the post.`, ["media.channel-aspect"]);
+      if (videoErrors.has(p.id)) {
+        const error = videoErrors.get(p.id) || "";
+        return await hold(`Make video failed: ${error}`, HARD_REMAKE_GUARD.test(error) ? ["video.make", "video.hard-guard"] : ["video.make"]);
+      }
+      const overWord = rules.length ? await enforceWordRules(deps, p, all, handled, scheduledNow, log) : null;
+      if (overWord) return await hold(overWord.reason, ["text.word-frequency"]);
+      const swapImage = async (reason) => {
+        if (!deps.ensureImage || !isFeedImagePost(p) || isRecycled || feedReused) return false;
+        const exclude = [...blockedSourcesFor(p), ...imageSourceKeysOf(p)];
+        const out = await deps.ensureImage(p, { excludeSources: exclude, replace: true, reason, allowAi: aiAllowedOn(p) }).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "image failed" }));
+        if (!out.ok) {
+          log(`${p.id} ${p.channel}: no other image could replace it (${reason}): ${out.error || "none"}`);
+          return false;
+        }
+        const before2 = imageSourceKeysOf(p).join("|");
+        all = await store2.listSocialPosts(workspaceId, 2e3);
+        p = await store2.getSocialPost(workspaceId, p.id) || p;
+        if (imageSourceKeysOf(p).join("|") === before2) return false;
+        alreadySized.delete(p.id);
+        log(`${p.id} ${p.channel}: image replaced (${reason})`);
+        return true;
+      };
+      const repeatNow = () => monthRepeatOnPlatform(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      let repeat = repeatNow();
+      if (repeat.repeat && repeat.kind === "asset" && await swapImage("the image is already on this channel")) repeat = repeatNow();
+      if (!repeat.repeat && aiAllowedOn(p) === false && String((p.aiMeta || {}).imageSource || "") === "ai" && String(((_a3 = p.imageUrls) == null ? void 0 : _a3[0]) || "").trim()) {
+        await swapImage(`no AI images on ${p.channel}: a gallery still or a site screenshot`);
+        repeat = repeatNow();
+      }
+      if (repeat.repeat) return await hold(`Not scheduled: ${repeat.reason}. Each asset and idea goes on a platform once a month.`, [`month.repeat-${repeat.kind}`]);
+      if (missingRequiredImage(p, imageRequired)) {
+        const got = await giveRequiredImage(p);
+        p = await store2.getSocialPost(workspaceId, p.id) || p;
+        if (!got.ok || missingRequiredImage(p, imageRequired)) {
+          return await hold(`${channelLabel(p.channel)} needs an image or a video, and none could be added: ${got.error || "no image was made."} Add an image (gallery or New image) on the post.`, ["media.required"]);
+        }
+        log(`${p.id} ${p.channel}: image added (${got.how})`);
+      }
+      const spec = deps.spec ? resolveChannelSpec(deps.spec, { channel: p.channel, format: String(p.format || ""), linkUrl: p.linkUrl || null }) : null;
+      if ((spec == null ? void 0 : spec.media.thumbnailRequired) && String(p.videoUrl || "").trim() && !String((p.aiMeta || {}).thumbnailUrl || "").trim() && deps.makeThumbnail) {
+        const th = await deps.makeThumbnail(p).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "thumbnail failed" }));
+        p = await store2.getSocialPost(workspaceId, p.id) || p;
+        if (!th.ok) return await hold(`YouTube needs a thumbnail, and none could be made: ${th.error || "no frame."}`, ["media.thumbnail-required"]);
+        log(`${p.id} ${p.channel}: thumbnail attached`);
+      }
+      if (conform && isFeedImagePost(p) && !alreadySized.has(p.id)) {
+        const sized = await conform(p.id).catch((err) => ({ ok: false, error: err instanceof Error ? err.message : "sizing failed", action: void 0 }));
+        if (!sized.ok) return await hold(`The image could not be sized for ${p.channel}: ${sized.error || "sizing failed."} Use Refit to platform canvas on the post.`, ["media.channel-aspect"]);
+        if (sized.action && sized.action !== "keep") {
+          log(`${p.id} ${p.channel}: image sized for the channel (${sized.action})`);
+          p = await store2.getSocialPost(workspaceId, p.id) || p;
+        }
+      }
+      let selfCheck = null;
+      if (spec && store2.updateSocialPost) {
+        const shaped = shapeCopyToSpec(spec, String(p.caption || ""), { linkUrl: p.linkUrl || null });
+        if (shaped.changes.length && shaped.text.trim() && shaped.text !== p.caption) {
+          const full = await store2.getSocialPost(workspaceId, p.id) || p;
+          if (await store2.updateSocialPost(workspaceId, p.id, __spreadProps(__spreadValues({}, full), { caption: shaped.text })).catch(() => false)) {
+            p = await store2.getSocialPost(workspaceId, p.id) || __spreadProps(__spreadValues({}, p), { caption: shaped.text });
+            log(`${p.id} ${p.channel}: copy shaped to the spec (${shaped.changes.join(", ")})`);
+          }
+        }
+      }
+      if (spec) {
+        const others = all.filter((x) => x.id !== p.id && !pending.has(x.id) && LIVE.has(String(x.status || "")));
+        selfCheck = await checkAgainstChannelSpec(spec, __spreadProps(__spreadValues({}, p), { caption: String(p.caption || ""), format: String(p.format || "feed"), imageUrls: [...p.imageUrls || []], videoUrl: p.videoUrl || "", linkUrl: p.linkUrl || "", title: p.title || "" }), { posts: [...others, ...scheduledNow] });
+        if (!selfCheck.ok) {
+          specProblems.set(p.id, specProblemsAsAvoid(selfCheck));
+          return await hold(`Did not meet the ${p.channel} spec: ${selfCheck.problems.map((x) => x.message).join(" ")}`, ["spec.self-check", ...new Set(selfCheck.problems.map((x) => x.checkId))]);
+        }
+      }
+      let pf = await store2.runSocialPreflight(workspaceId, p.id, { stage: "approve", hooks: deps.hooks ? deps.hooks() : void 0 });
+      let record = pf == null ? void 0 : pf.record;
+      if (record && record.status !== "passed" && conform && isFeedImagePost(p) && (record.review || []).some((r) => r.checkId === "media.channel-aspect")) {
+        const again = await conform(p.id).catch(() => ({ ok: false, action: void 0 }));
+        if (again.ok && again.action && again.action !== "keep") {
+          log(`${p.id} ${p.channel}: image sized again after a preflight retry (${again.action})`);
+          pf = await store2.runSocialPreflight(workspaceId, p.id, { stage: "approve", hooks: deps.hooks ? deps.hooks() : void 0 });
+          record = pf == null ? void 0 : pf.record;
+        }
+      }
+      if (!record || record.status !== "passed") {
+        p = await store2.getSocialPost(workspaceId, p.id) || p;
+        const failed = record ? (record.review || []).map((r) => r.checkId) : ["preflight.missing"];
+        const gaps = specGaps(failed, selfCheck);
+        if (gaps.length) {
+          row2.specGaps = gaps;
+          log(`spec gap ${p.id} ${p.channel}: preflight failed ${gaps.join(", ")} after the spec self-check passed`);
+        }
+        return await hold(preflightHoldReason(record), failed);
+      }
+      const current = await store2.getSocialPost(workspaceId, p.id) || p;
+      const extraProblem = deps.approveProblem ? deps.approveProblem(current) : "";
+      if (extraProblem) return await hold(extraProblem, ["approve.guard"]);
+      const ok = await store2.approveSocialPost(workspaceId, p.id, deps.approver || "grok-bot");
+      if (!ok) throw new Error("Approve did not change the post.");
+      if (deps.handoff) {
+        const after = await store2.getSocialPost(workspaceId, p.id) || current;
+        const sent = await deps.handoff(after);
+        if (sent && sent.held) {
+          row2.outcome = "held";
+          row2.reason = sent.reason;
+          row2.failedChecks = ["send-gate"];
+          return row2;
+        }
+      }
+      row2.outcome = "scheduled";
+      scheduledNow.push(__spreadProps(__spreadValues({}, current), { status: "scheduled" }));
+    } catch (err) {
+      row2.outcome = "error";
+      row2.reason = err instanceof Error ? err.message.slice(0, 300) : "failed";
+      row2.failedChecks = /^Cannot approve/.test(row2.reason) ? ["approve.refused"] : [];
+    }
+    return row2;
+  };
+  const details = [];
+  for (const draft of fresh) details.push(await processDraft(draft));
+  const triedIdeas = /* @__PURE__ */ new Map();
+  const isRepeatHold = (r) => (r.failedChecks || []).some((c) => REPEAT_CHECK.test(c));
+  const isRemakeHold = (r) => (r.failedChecks || []).some((c) => REMAKE_FAIL_CHECKS.has(c));
+  const isSpecHold = (r) => (r.failedChecks || []).includes("spec.self-check");
+  for (let attempt = 1; attempt <= maxRedraft && store2.cancelSocialPost; attempt++) {
+    const held = details.filter(
+      (r) => r.outcome === "held" && !r.recycled && !(r.failedChecks || []).includes("month.redraft-none") && (attempt <= maxRepeatRedraft && (isRepeatHold(r) || isSpecHold(r)) || attempt <= maxRemakeRedraft && isRemakeHold(r))
+    );
+    if (!held.length) break;
+    all = await store2.listSocialPosts(workspaceId, 2e3);
+    const avoid = {};
+    const problems = {};
+    const freed = [];
+    for (const r of held) {
+      const p = all.find((x) => x.id === r.id);
+      if (!p || String(p.status) !== "draft") continue;
+      const at = isoOf2(p.scheduledAt) || "";
+      const slotKey = `${p.channel}|${at}`;
+      const tried = triedIdeas.get(slotKey) || [];
+      const own = socialIdeaText(p);
+      if (own && !tried.includes(own)) tried.push(own);
+      triedIdeas.set(slotKey, tried);
+      const used = monthIdeasToAvoid(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      const heldIds = new Set(held.map((h) => h.id));
+      const drafted = all.filter((x) => x.id !== p.id && pending.has(x.id) && !heldIds.has(x.id) && x.channel === p.channel && String(x.status) === "draft").map(socialIdeaText).filter(Boolean);
+      avoid[p.channel] = [.../* @__PURE__ */ new Set([...avoid[p.channel] || [], ...tried, ...used, ...drafted])];
+      if (specProblems.has(p.id)) problems[p.channel] = [.../* @__PURE__ */ new Set([...problems[p.channel] || [], ...specProblems.get(p.id)])].slice(0, 6);
+      await store2.setSocialPostAiMeta(workspaceId, p.id, __spreadProps(__spreadValues({}, p.aiMeta || {}), {
+        monthFillCancel: { reason: r.reason || "", checks: r.failedChecks || [], attempt, at: (/* @__PURE__ */ new Date()).toISOString(), by: "month-fill", redraft: true }
+      })).catch(() => void 0);
+      const cancelled = await store2.cancelSocialPost(workspaceId, p.id).catch(() => false);
+      if (!cancelled) continue;
+      freed.push({ row: r, channel: p.channel, at, video: isVideoPost2(p) });
+    }
+    if (!freed.length) break;
+    log(`re-draft ${attempt}: ${freed.length} held repeat(s) freed (${freed.map((f) => `${f.channel} ${f.at.slice(0, 10)}`).join(", ")})`);
+    const known = new Set(all.map((p) => p.id));
+    const extra = { problems, freshIdeas: true };
+    if (freed.some((f) => f.video)) await fillAll("video", void 0, avoid, extra);
+    if (freed.some((f) => !f.video)) await fillAll("image", void 0, avoid, extra);
+    all = await store2.listSocialPosts(workspaceId, 2e3);
+    const redrafts = all.filter((p) => !known.has(p.id) && String(p.status) === "draft").sort(byTime);
+    for (const p of redrafts) pending.add(p.id);
+    handled.push(...redrafts);
+    await renderFor(redrafts);
+    all = await store2.listSocialPosts(workspaceId, 2e3);
+    const matched = /* @__PURE__ */ new Set();
+    for (const d2 of redrafts) {
+      const at = isoOf2(d2.scheduledAt) || "";
+      const f = freed.find((x) => !matched.has(x.row) && x.channel === d2.channel && Date.parse(x.at) === Date.parse(at)) || freed.find((x) => !matched.has(x.row) && x.channel === d2.channel && x.at.slice(0, 10) === at.slice(0, 10));
+      const row2 = await processDraft(d2, f ? { redraftOf: f.row.id, redraftAttempt: attempt } : { redraftAttempt: attempt });
+      if (f) {
+        matched.add(f.row);
+        details[details.indexOf(f.row)] = row2;
+      } else details.push(row2);
+    }
+    for (const f of freed) {
+      if (matched.has(f.row)) continue;
+      if (!(f.row.failedChecks || []).includes("month.redraft-none")) f.row.failedChecks = [...f.row.failedChecks || [], "month.redraft-none"];
+      f.row.reason = `${f.row.reason || ""} Re-draft ${attempt}: no fresh idea was drafted for this slot, so the repeat is cancelled and the slot is open.`.trim().slice(0, 500);
+    }
+  }
+  if (details.length) {
+    const touched = details.filter((d2) => d2.scheduledAt);
+    const months = [...new Set(touched.map((d2) => new Intl.DateTimeFormat("en-CA", { timeZone: deps.timeZone || "America/New_York", year: "numeric", month: "2-digit" }).format(new Date(String(d2.scheduledAt))).slice(0, 7)))];
+    const channels = [...new Set(touched.map((d2) => String(d2.channel).toLowerCase()))];
+    const latest = await store2.listSocialPosts(workspaceId, 2e3).catch(() => []);
+    for (const line of imageSourceMixLines(imageSourceMixRows(latest, { timeZone: deps.timeZone, channels, months }))) log(`image sources: ${line}`);
+  }
+  return details;
+}
+async function finishRenderedPosts(deps, postIds) {
+  return runMonthFill(__spreadProps(__spreadValues({}, deps), { finishOnly: postIds, enqueueRender: void 0, renderVideo: void 0, laneReuse: void 0, recycle: void 0, feedReuse: void 0, ideaPool: void 0 }));
+}
+
+// src/render-queue.ts
+var import_node_crypto2 = require("crypto");
+var RENDER_JOB_TABLE = "hskrg_social_render_jobs";
+var RENDER_LEASE_MS = 8 * 6e4;
+var RENDER_MAX_ATTEMPTS = 4;
+var RENDER_BACKOFF_MS = [2 * 6e4, 8 * 6e4, 30 * 6e4];
+function renderGroupKey(post) {
+  const g = (post.aiMeta || {}).videoGroupId;
+  return typeof g === "string" && g.trim() ? g.trim() : `post:${post.id}`;
+}
+function renderBackoffMs(attempts) {
+  const i = Math.max(0, Math.min(RENDER_BACKOFF_MS.length - 1, attempts - 1));
+  return RENDER_BACKOFF_MS[i];
+}
+var VOICE_CHARS_SHORT = Math.round((SHORT_VOICE_CHARS.min + SHORT_VOICE_CHARS.max) / 2);
+var VOICE_CHARS_LONG = 4200;
+function estimateVoiceChars(kind, script) {
+  const n = String(script || "").trim().length;
+  if (n > 0) return kind === "short" ? Math.max(n, SHORT_VOICE_CHARS.min) : n;
+  return kind === "long" ? VOICE_CHARS_LONG : VOICE_CHARS_SHORT;
+}
+function newRenderJob(input, now = /* @__PURE__ */ new Date()) {
+  var _a2, _b;
+  const at = now.toISOString();
+  const postIds = [...new Set([input.postId, ...input.postIds || []].filter(Boolean))];
+  return {
+    id: `rj_${(0, import_node_crypto2.randomUUID)()}`,
+    brand: input.brand,
+    workspaceId: input.workspaceId,
+    postId: input.postId,
+    postIds,
+    groupKey: input.groupKey || `post:${input.postId}`,
+    kind: input.kind,
+    status: "queued",
+    attempts: 0,
+    maxAttempts: Math.max(1, Math.min(8, Math.floor((_a2 = input.maxAttempts) != null ? _a2 : RENDER_MAX_ATTEMPTS))),
+    runAfter: at,
+    leaseToken: null,
+    leaseUntil: null,
+    lastError: null,
+    voiceChars: Math.max(0, Math.floor((_b = input.voiceChars) != null ? _b : estimateVoiceChars(input.kind))),
+    result: null,
+    createdAt: at,
+    updatedAt: at,
+    finishedAt: null
+  };
+}
+function renderJobClaimable(job, now) {
+  if (job.status === "queued") return Date.parse(job.runAfter) <= now.getTime();
+  if (job.status === "running") return !job.leaseUntil || Date.parse(job.leaseUntil) <= now.getTime();
+  return false;
+}
+function memoryRenderQueueStore(seed = []) {
+  const jobs = seed.map((j) => __spreadValues({}, j));
+  const live = (j) => j.status === "queued" || j.status === "running";
+  return {
+    jobs,
+    async enqueue(job) {
+      const same = jobs.find((j) => live(j) && j.brand === job.brand && j.workspaceId === job.workspaceId && j.groupKey === job.groupKey);
+      if (same) {
+        same.postIds = [.../* @__PURE__ */ new Set([...same.postIds, ...job.postIds])];
+        return { job: __spreadValues({}, same), created: false };
+      }
+      jobs.push(__spreadValues({}, job));
+      return { job: __spreadValues({}, job), created: true };
+    },
+    async claim({ brand, workspaceId, token, now, leaseMs }) {
+      const due = jobs.filter((j) => (!brand || j.brand === brand) && (!workspaceId || j.workspaceId === workspaceId) && renderJobClaimable(j, now)).sort((a, b) => a.runAfter.localeCompare(b.runAfter) || a.createdAt.localeCompare(b.createdAt))[0];
+      if (!due) return null;
+      due.status = "running";
+      due.attempts += 1;
+      due.leaseToken = token;
+      due.leaseUntil = new Date(now.getTime() + leaseMs).toISOString();
+      due.updatedAt = now.toISOString();
+      return __spreadValues({}, due);
+    },
+    async finish(id, token, patch) {
+      const j = jobs.find((x) => x.id === id);
+      if (!j || j.leaseToken !== token) return false;
+      Object.assign(j, patch, { leaseToken: null, leaseUntil: null, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+      return true;
+    },
+    async list({ brand, workspaceId, since }) {
+      return jobs.filter((j) => (!brand || j.brand === brand) && (!workspaceId || j.workspaceId === workspaceId) && (!since || Date.parse(j.createdAt) >= since.getTime())).map((j) => __spreadValues({}, j));
+    },
+    async cancel(id) {
+      const j = jobs.find((x) => x.id === id);
+      if (!j || !live(j)) return false;
+      j.status = "canceled";
+      j.leaseToken = null;
+      j.leaseUntil = null;
+      return true;
+    }
+  };
+}
+var PRE_TTS_GATE_PREFIX = "Pre-TTS gate";
+async function preTtsScriptGate(job, deps) {
+  if (job.kind !== "short" || !deps.script) return null;
+  const first = await deps.script(job);
+  if (first == null) return null;
+  let script = String(first);
+  let gate = shortScriptGate(script);
+  const tries = [];
+  if (gate.ok) return { ok: true, script, gate, tries };
+  if (deps.lengthenScript) {
+    for (const step3 of SHORT_SCRIPT_RETRY_STEPS) {
+      let next = null;
+      let error2;
+      try {
+        next = await deps.lengthenScript(job, gate, step3);
+      } catch (err) {
+        error2 = err instanceof Error ? err.message.slice(0, 200) : "rewrite failed";
+      }
+      if (next != null && String(next).trim()) {
+        script = String(next);
+        gate = shortScriptGate(script);
+      }
+      tries.push(__spreadValues({ step: step3.step, label: step3.label, words: gate.words, ok: gate.ok }, error2 ? { error: error2 } : {}));
+      if (gate.ok) return { ok: true, script, gate, tries };
+    }
+  }
+  const tried = tries.length ? ` Tried: ${tries.map((t) => `${t.step}. ${t.label} (${t.words} words${t.error ? `, ${t.error}` : ""})`).join("; ")}.` : "";
+  const error = `${PRE_TTS_GATE_PREFIX}: ${gate.problems.join(" ")}${tried} How to pass: ${gate.howToPass} No voice credits were spent.`;
+  return { ok: false, script, gate, tries, error };
+}
+async function workRenderQueue(deps) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
+  const clock = deps.now || (() => /* @__PURE__ */ new Date());
+  const started = clock().getTime();
+  const budget = (_a2 = deps.budgetMs) != null ? _a2 : 2e5;
+  const maxJobs = Math.max(1, Math.floor((_b = deps.maxJobs) != null ? _b : 3));
+  const leaseMs = (_c = deps.leaseMs) != null ? _c : RENDER_LEASE_MS;
+  const log = deps.log || (() => void 0);
+  const out = { claimed: 0, done: 0, retried: 0, failed: 0, gated: 0, rows: [] };
+  while (out.claimed < maxJobs && clock().getTime() - started < budget) {
+    const token = (0, import_node_crypto2.randomUUID)();
+    const job = await deps.store.claim({ brand: deps.brand, workspaceId: deps.workspaceId, token, now: clock(), leaseMs });
+    if (!job) break;
+    out.claimed += 1;
+    let gated = null;
+    try {
+      gated = await preTtsScriptGate(job, deps);
+    } catch (err) {
+      gated = null;
+      log(`render ${job.id} ${job.brand} ${job.postId}: pre-TTS gate could not read the script (${err instanceof Error ? err.message : "error"}); rendering`);
+    }
+    if (gated && !gated.ok) {
+      const error2 = String(gated.error || PRE_TTS_GATE_PREFIX).slice(0, 1e3);
+      await deps.store.finish(job.id, token, { status: "failed", lastError: error2, runAfter: job.runAfter, result: { gate: { words: gated.gate.words, estimatedSeconds: gated.gate.estimatedSeconds, tries: gated.tries }, voiceChars: 0 }, finishedAt: clock().toISOString(), postIds: job.postIds });
+      await Promise.resolve((_d = deps.onGiveUp) == null ? void 0 : _d.call(deps, job, error2)).catch(() => void 0);
+      out.failed += 1;
+      out.gated += 1;
+      out.rows.push({ jobId: job.id, postId: job.postId, status: "failed", attempts: job.attempts, error: error2 });
+      log(`render ${job.id} ${job.brand} ${job.postId}: held at the pre-TTS gate (${gated.gate.words} words, about ${gated.gate.estimatedSeconds}s); no voice spent`);
+      continue;
+    }
+    if ((gated == null ? void 0 : gated.ok) && gated.tries.length) log(`render ${job.id} ${job.brand} ${job.postId}: script rewritten to ${gated.gate.words} words before TTS (${gated.tries.length} tr${gated.tries.length === 1 ? "y" : "ies"})`);
+    let outcome;
+    try {
+      outcome = await deps.render(job);
+    } catch (err) {
+      outcome = { ok: false, error: err instanceof Error ? err.message : "render failed" };
+    }
+    const now = clock();
+    if (outcome.ok) {
+      const postIds = [.../* @__PURE__ */ new Set([...((_e = outcome.postIds) == null ? void 0 : _e.length) ? outcome.postIds : job.postIds, ...job.postIds])];
+      let note;
+      if (deps.afterRender) {
+        try {
+          const r = await deps.afterRender(__spreadProps(__spreadValues({}, job), { postIds }), outcome);
+          if (r) note = r.note || `${(_f = r.scheduled) != null ? _f : 0} scheduled, ${(_g = r.held) != null ? _g : 0} held`;
+        } catch (err) {
+          note = `preflight after render failed: ${err instanceof Error ? err.message : "error"}`;
+        }
+      }
+      await deps.store.finish(job.id, token, {
+        status: "done",
+        lastError: null,
+        runAfter: job.runAfter,
+        result: { videoUrl: outcome.videoUrl || null, voiceChars: (_h = outcome.voiceChars) != null ? _h : job.voiceChars, note: note || null },
+        finishedAt: now.toISOString(),
+        postIds
+      });
+      out.done += 1;
+      out.rows.push(__spreadValues({ jobId: job.id, postId: job.postId, status: "done", attempts: job.attempts }, note ? { note } : {}));
+      log(`render ${job.id} ${job.brand} ${job.postId}: done (try ${job.attempts})${note ? `, ${note}` : ""}`);
+      continue;
+    }
+    const error = String(outcome.error || "Make video failed.").slice(0, 500);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
+    if (!hard && job.attempts < job.maxAttempts) {
+      const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
+      await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
+      out.retried += 1;
+      out.rows.push({ jobId: job.id, postId: job.postId, status: "queued", attempts: job.attempts, error });
+      log(`render ${job.id} ${job.brand} ${job.postId}: try ${job.attempts} failed (${error}); again after ${runAfter}`);
+      continue;
+    }
+    await deps.store.finish(job.id, token, { status: "failed", lastError: error, runAfter: job.runAfter, result: null, finishedAt: now.toISOString(), postIds: job.postIds });
+    await Promise.resolve((_i = deps.onGiveUp) == null ? void 0 : _i.call(deps, job, error)).catch(() => void 0);
+    out.failed += 1;
+    out.rows.push({ jobId: job.id, postId: job.postId, status: "failed", attempts: job.attempts, error });
+    log(`render ${job.id} ${job.brand} ${job.postId}: failed for good after ${job.attempts} tr${job.attempts === 1 ? "y" : "ies"} (${error})`);
+  }
+  return out;
+}
+function renderQueueProgress(jobs, now = /* @__PURE__ */ new Date(), minutesPerRender = 3) {
+  var _a2, _b, _c;
+  const p = { queued: 0, running: 0, done: 0, failed: 0, canceled: 0, waitingRetry: 0, pendingVoiceChars: 0, spentVoiceChars: 0, etaMinutes: 0, lastErrors: [], byBrand: {} };
+  for (const j of jobs) {
+    const b = (_a2 = p.byBrand)[_b = j.brand] || (_a2[_b] = { queued: 0, running: 0, done: 0, failed: 0, pendingVoiceChars: 0, spentVoiceChars: 0 });
+    if (j.status === "canceled") {
+      p.canceled += 1;
+      continue;
+    }
+    p[j.status] += 1;
+    b[j.status] += 1;
+    if (j.status === "queued" || j.status === "running") {
+      p.pendingVoiceChars += j.voiceChars;
+      b.pendingVoiceChars += j.voiceChars;
+      if (j.status === "queued" && Date.parse(j.runAfter) > now.getTime()) p.waitingRetry += 1;
+    }
+    if (j.status === "done") {
+      const spent = Number((_c = (j.result || {}).voiceChars) != null ? _c : j.voiceChars) || 0;
+      p.spentVoiceChars += spent;
+      b.spentVoiceChars += spent;
+    }
+    if (j.lastError && (j.status === "failed" || j.status === "queued")) p.lastErrors.push({ jobId: j.id, postId: j.postId, error: j.lastError, attempts: j.attempts });
+  }
+  p.etaMinutes = (p.queued + p.running) * minutesPerRender;
+  p.lastErrors = p.lastErrors.slice(-5);
+  return p;
+}
+function renderQueueLine(p) {
+  const parts = [`${p.queued} queued`, `${p.running} rendering`, `${p.done} done`, `${p.failed} failed`];
+  const retry = p.waitingRetry ? `, ${p.waitingRetry} waiting to retry` : "";
+  const eta = p.queued + p.running ? `, about ${p.etaMinutes} min left` : "";
+  return `Video renders: ${parts.join(", ")}${retry}${eta}. Voice: ${p.pendingVoiceChars.toLocaleString("en-US")} characters to go.`;
+}
+var ELEVENLABS_MONTHLY_CREDITS = 121e3;
+function daysInMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+function voiceForecast(input) {
+  var _a2;
+  const credits = (_a2 = input.credits) != null ? _a2 : ELEVENLABS_MONTHLY_CREDITS;
+  const total = daysInMonth(input.month);
+  const day = Math.max(1, Math.min(total, Math.floor(input.day)));
+  const brands = [.../* @__PURE__ */ new Set([...Object.keys(input.used), ...Object.keys(input.queued || {})])].sort();
+  const rows = brands.map((brand) => {
+    var _a3;
+    const usedChars = Math.max(0, Math.round(input.used[brand] || 0));
+    const queuedChars = Math.max(0, Math.round(((_a3 = input.queued) == null ? void 0 : _a3[brand]) || 0));
+    const runRate = usedChars / day * (total - day);
+    const estimateChars = Math.round(usedChars + Math.max(runRate, queuedChars));
+    return { brand, usedChars, queuedChars, estimateChars, share: credits ? estimateChars / credits : 0 };
+  });
+  const totalEstimate = rows.reduce((t, r) => t + r.estimateChars, 0);
+  const over = totalEstimate > credits;
+  const per = rows.map((r) => `${r.brand} ${r.estimateChars.toLocaleString("en-US")}`).join(", ");
+  const line = `ElevenLabs ${input.month}: about ${totalEstimate.toLocaleString("en-US")} of ${credits.toLocaleString("en-US")} credits by month end${per ? ` (${per})` : ""}${over ? ". Over the plan: slow the render queue." : "."}`;
+  return { month: input.month, credits, rows, totalEstimate, over, line };
+}
+var COLS = "id, brand, workspace_id, post_id, post_ids, group_key, kind, status, attempts, max_attempts, run_after, lease_token, lease_until, last_error, voice_chars, result, created_at, updated_at, finished_at";
+function iso3(v) {
+  if (v == null) return null;
+  const d2 = v instanceof Date ? v : new Date(String(v));
+  return Number.isNaN(d2.getTime()) ? null : d2.toISOString();
+}
+function rowToJob(r) {
+  const ids = Array.isArray(r.post_ids) ? r.post_ids.map(String) : typeof r.post_ids === "string" ? JSON.parse(r.post_ids) : [];
+  const result3 = r.result == null ? null : typeof r.result === "string" ? JSON.parse(r.result) : r.result;
+  return {
+    id: String(r.id),
+    brand: String(r.brand),
+    workspaceId: String(r.workspace_id),
+    postId: String(r.post_id),
+    postIds: ids,
+    groupKey: String(r.group_key),
+    kind: String(r.kind) === "long" ? "long" : "short",
+    status: String(r.status),
+    attempts: Number(r.attempts) || 0,
+    maxAttempts: Number(r.max_attempts) || RENDER_MAX_ATTEMPTS,
+    runAfter: iso3(r.run_after) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    leaseToken: r.lease_token == null ? null : String(r.lease_token),
+    leaseUntil: iso3(r.lease_until),
+    lastError: r.last_error == null ? null : String(r.last_error),
+    voiceChars: Number(r.voice_chars) || 0,
+    result: result3,
+    createdAt: iso3(r.created_at) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    updatedAt: iso3(r.updated_at) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    finishedAt: iso3(r.finished_at)
+  };
+}
+function pgRenderQueueStore(query, table = RENDER_JOB_TABLE) {
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid render job table name");
+  const t = table;
+  return {
+    async enqueue(job) {
+      const ins = await query(
+        `insert into ${t} (id, brand, workspace_id, post_id, post_ids, group_key, kind, status, attempts, max_attempts, run_after, voice_chars, created_at, updated_at)
+         values ($1, $2, $3, $4, $5::jsonb, $6, $7, 'queued', 0, $8, $9::timestamptz, $10, now(), now())
+         on conflict do nothing
+         returning ${COLS}`,
+        [job.id, job.brand, job.workspaceId, job.postId, JSON.stringify(job.postIds), job.groupKey, job.kind, job.maxAttempts, job.runAfter, job.voiceChars]
+      );
+      if (ins.rows[0]) return { job: rowToJob(ins.rows[0]), created: true };
+      const upd = await query(
+        `update ${t} set post_ids = (select coalesce(jsonb_agg(distinct v), '[]'::jsonb) from jsonb_array_elements(post_ids || $4::jsonb) v), updated_at = now()
+         where brand = $1 and workspace_id = $2 and group_key = $3 and status in ('queued', 'running')
+         returning ${COLS}`,
+        [job.brand, job.workspaceId, job.groupKey, JSON.stringify(job.postIds)]
+      );
+      if (!upd.rows[0]) throw new Error("Render job could not be queued.");
+      return { job: rowToJob(upd.rows[0]), created: false };
+    },
+    async claim({ brand, workspaceId, token, now, leaseMs }) {
+      const res = await query(
+        `update ${t} set status = 'running', attempts = attempts + 1, lease_token = $1, lease_until = $2::timestamptz + ($3 || ' milliseconds')::interval, updated_at = $2::timestamptz
+         where id = (
+           select id from ${t}
+           where ($4::text is null or brand = $4) and ($5::text is null or workspace_id = $5)
+             and ((status = 'queued' and run_after <= $2::timestamptz) or (status = 'running' and (lease_until is null or lease_until <= $2::timestamptz)))
+           order by run_after, created_at
+           limit 1
+           for update skip locked
+         )
+         returning ${COLS}`,
+        [token, now.toISOString(), String(Math.floor(leaseMs)), brand || null, workspaceId || null]
+      );
+      return res.rows[0] ? rowToJob(res.rows[0]) : null;
+    },
+    async finish(id, token, patch) {
+      var _a2;
+      const res = await query(
+        `update ${t} set status = $3, last_error = $4, run_after = $5::timestamptz, result = $6::jsonb, finished_at = $7::timestamptz, post_ids = $8::jsonb,
+           lease_token = null, lease_until = null, updated_at = now()
+         where id = $1 and lease_token = $2`,
+        [id, token, patch.status, patch.lastError, patch.runAfter, patch.result == null ? null : JSON.stringify(patch.result), patch.finishedAt, JSON.stringify(patch.postIds)]
+      );
+      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    },
+    async list({ brand, workspaceId, since }) {
+      const res = await query(
+        `select ${COLS} from ${t} where ($1::text is null or brand = $1) and ($2::text is null or workspace_id = $2) and ($3::timestamptz is null or created_at >= $3::timestamptz) order by created_at desc limit 500`,
+        [brand || null, workspaceId || null, since ? since.toISOString() : null]
+      );
+      return res.rows.map(rowToJob);
+    },
+    async cancel(id) {
+      var _a2;
+      const res = await query(`update ${t} set status = 'canceled', lease_token = null, lease_until = null, updated_at = now() where id = $1 and status in ('queued', 'running')`, [id]);
+      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    }
+  };
+}
+async function renderQueueTableReady(query, table = RENDER_JOB_TABLE) {
+  var _a2;
+  const res = await query(`select to_regclass($1) is not null as ok`, [table]).catch(() => ({ rows: [] }));
+  return Boolean((_a2 = res.rows[0]) == null ? void 0 : _a2.ok);
+}
+
+// src/site-image-crawl.ts
+var SKIP = /(logo|icon|favicon|avatar|sprite|badge|placeholder|spinner|loader|pixel|tracking|opengraph-image|twitter-image|gravatar|emoji)/i;
+var RASTER = /\.(jpe?g|png|webp)$/i;
+function sitemapLocs(xml) {
+  const locs = [...String(xml || "").matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const isIndex = /<sitemapindex[\s>]/i.test(xml);
+  return isIndex ? { pages: [], sitemaps: locs } : { pages: locs, sitemaps: [] };
+}
+function decode(s) {
+  return s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
+function attr(tag, name) {
+  var _a2, _b, _c;
+  const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  return m ? decode((_c = (_b = (_a2 = m[1]) != null ? _a2 : m[2]) != null ? _b : m[3]) != null ? _c : "") : "";
+}
+function bareHost(h) {
+  return h.toLowerCase().replace(/^www\./, "");
+}
+function unwrapImageUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.pathname === "/_next/image" && u.searchParams.get("url")) {
+      const inner = new URL(u.searchParams.get("url"), u.origin);
+      return `${inner.origin}${inner.pathname}`;
+    }
+    return `${u.origin}${u.pathname}`;
+  } catch (e) {
+    return "";
+  }
+}
+function largestFromSrcset(srcset) {
+  var _a2;
+  const parts = srcset.split(/,\s+(?=\S)/).map((p) => p.trim().split(/\s+/)).filter((p) => p[0]).map(([u, d2]) => ({ u, w: parseFloat(String(d2 || "1").replace(/[wx]$/, "")) || 1 }));
+  parts.sort((a, b) => b.w - a.w);
+  return ((_a2 = parts[0]) == null ? void 0 : _a2.u) || "";
+}
+function extractPageImages(html, pageUrl) {
+  let base;
+  try {
+    base = new URL(pageUrl);
+  } catch (e) {
+    return [];
+  }
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (raw, alt) => {
+    if (!raw || raw.startsWith("data:")) return;
+    let abs;
+    try {
+      abs = new URL(raw, base);
+    } catch (e) {
+      return;
+    }
+    const url = unwrapImageUrl(abs.toString());
+    if (!url) return;
+    const u = new URL(url);
+    if (bareHost(u.hostname) !== bareHost(base.hostname)) return;
+    if (!RASTER.test(u.pathname)) return;
+    if (SKIP.test(`${u.pathname} ${alt}`)) return;
+    const key = url.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ url: url.replace(/^http:/, "https:"), alt: alt.trim().slice(0, 200), page: `${base.origin}${base.pathname}` });
+  };
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0];
+    const alt = attr(tag, "alt");
+    const srcset = attr(tag, "srcset") || attr(tag, "data-srcset");
+    add(largestFromSrcset(srcset) || attr(tag, "data-src") || attr(tag, "src"), alt);
+  }
+  if (out.length) return out;
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    if (/^og:image$/i.test(attr(tag, "property")) || /^og:image$/i.test(attr(tag, "name"))) add(attr(tag, "content"), attr(tag, "alt") || "");
+  }
+  return out;
+}
+var UA = "Mozilla/5.0 (compatible; HSKRG-SiteImages/1.0)";
+async function getText(f, url) {
+  try {
+    const res = await f(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xml" }, signal: AbortSignal.timeout(12e3) });
+    if (!res.ok) return "";
+    return await res.text();
+  } catch (e) {
+    return "";
+  }
+}
+async function probeImageSize(f, url) {
+  try {
+    const res = await f(url, { headers: { "User-Agent": UA, Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer()).subarray(0, 65536);
+    const s = imageSizeFromBytes(buf);
+    return s ? { width: s.width, height: s.height } : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function crawlSiteImages(input) {
+  var _a2, _b;
+  const f = input.fetchImpl || fetch;
+  const origin = new URL(input.origin).origin;
+  const maxPages = (_a2 = input.maxPages) != null ? _a2 : 40;
+  const crawledAt = (input.now || /* @__PURE__ */ new Date()).toISOString();
+  const pages = [];
+  const queue = [`${origin}/sitemap.xml`];
+  for (let i = 0; i < queue.length && i < 10 && pages.length < maxPages; i++) {
+    const locs = sitemapLocs(await getText(f, queue[i]));
+    for (const p of locs.pages) if (!pages.includes(p) && pages.length < maxPages) pages.push(p);
+    for (const s of locs.sitemaps) if (!queue.includes(s)) queue.push(s);
+  }
+  if (!pages.length) pages.push(`${origin}/`);
+  const byUrl = /* @__PURE__ */ new Map();
+  for (const p of pages) {
+    for (const img of extractPageImages(await getText(f, p), p)) {
+      const prev = byUrl.get(img.url.toLowerCase());
+      if (!prev || !prev.alt && img.alt) byUrl.set(img.url.toLowerCase(), prev ? __spreadProps(__spreadValues({}, prev), { alt: img.alt }) : img);
+    }
+  }
+  const minSide = (_b = input.minSide) != null ? _b : 600;
+  const images = [];
+  for (const img of byUrl.values()) {
+    if (input.probe) {
+      const size = await probeImageSize(f, img.url);
+      if (!size || Math.min(size.width, size.height) < minSide) continue;
+      images.push(__spreadProps(__spreadValues(__spreadValues({}, img), size), { crawledAt }));
+    } else images.push(__spreadProps(__spreadValues({}, img), { crawledAt }));
+  }
+  return { origin, crawledAt, pages: pages.length, images };
 }
 
 // src/publish-now.ts
@@ -13274,11 +18455,17 @@ function withPublishLog(meta, entry) {
 }
 
 // src/preflight/run.ts
+var checkSet = null;
+function socialPreflightCheckSet() {
+  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
+  return checkSet;
+}
 function socialPreflightFingerprint(post, stage) {
   const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
   return preflightHash(
     JSON.stringify([
       stage === "draft" ? "draft" : "final",
+      socialPreflightCheckSet(),
       String(post.channel || ""),
       String(post.format || ""),
       String(post.caption || "").trim(),
@@ -13307,7 +18494,7 @@ async function preflightSocialPost(opts) {
     facts: opts.facts,
     env: opts.env
   };
-  const target = { kind: socialPreflightKind(opts.post, opts.stage), channel: String(opts.post.channel || "").toLowerCase() };
+  const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
   const out = await runPreflightWithRetries({
     registry: socialPreflightRegistry(),
     input: base,
@@ -13394,6 +18581,37 @@ async function flagUnverifiedPublish(opts) {
   const proof = ((_a2 = out.input.facts) == null ? void 0 : _a2.publishProof) || { ok: false, reason: opts.reason };
   if (out.record.status === "needs_review" && opts.notify) await announceNeedsReview(out.record, out.input.post, opts.notify);
   return { record: out.record, post: out.input.post, changed: JSON.stringify(out.input.post) !== JSON.stringify(opts.post), proof };
+}
+
+// src/preflight/image-hooks.ts
+function imageRetryHooks(deps) {
+  const tried = /* @__PURE__ */ new Set();
+  let attempt = 0;
+  const run = async (post, source, exactSize) => {
+    attempt += 1;
+    for (const k of imageSourceKeysOf(post)) tried.add(k);
+    const blocked = deps.blockedSources ? await deps.blockedSources(post).catch(() => []) : [];
+    const got = await deps.pick(post, { source, exclude: [.../* @__PURE__ */ new Set([...blocked, ...tried])], attempt });
+    if (!got.ok) throw new Error(`${source === "gallery" ? "Gallery pick" : "New image"}: ${got.error}`);
+    let next = __spreadProps(__spreadValues({}, post), { imageUrls: [got.url], aiMeta: __spreadProps(__spreadValues(__spreadValues({}, post.aiMeta || {}), got.meta), { needsImage: false, imageError: null }) });
+    for (const k of imageSourceKeysOf(next)) tried.add(k);
+    if (exactSize && deps.size) {
+      const sized = await deps.size(next);
+      if (!sized.ok) throw new Error(`Sizing the new image: ${sized.error}`);
+      next = __spreadProps(__spreadValues({}, next), { imageUrls: [sized.url], aiMeta: sized.meta });
+    }
+    return { imageUrls: next.imageUrls, aiMeta: next.aiMeta };
+  };
+  return __spreadValues({
+    pickGalleryImage: (post, o) => run(post, "gallery", o.exactSize !== false),
+    generateImage: (post, o) => run(post, "new", o.exactSize !== false)
+  }, deps.size ? {
+    async refitImage(post) {
+      const sized = await deps.size(post);
+      if (!sized.ok) throw new Error(`Refit: ${sized.error}`);
+      return { imageUrls: [sized.url], aiMeta: sized.meta };
+    }
+  } : {});
 }
 
 // src/desk-log.ts
@@ -13622,13 +18840,13 @@ function duplicateHashtags(text2) {
   }
   return [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
 }
-function words(s) {
+function words2(s) {
   return s.split(" ").filter(Boolean);
 }
 function captionOverlap(approved, live) {
-  const a = words(normalizeCaption(approved));
+  const a = words2(normalizeCaption(approved));
   if (!a.length) return 1;
-  const b = new Set(words(normalizeCaption(live)));
+  const b = new Set(words2(normalizeCaption(live)));
   return a.filter((w) => b.has(w)).length / a.length;
 }
 var CAPTION_MATCH_MIN = 0.85;
@@ -13730,9 +18948,9 @@ function isFalsePublished(result3) {
   return result3.state === "no_link" || result3.state === "not_found";
 }
 var VERIFY_ROLLBACK_CAP = 3;
-function nyDay(iso3) {
+function nyDay(iso4) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    typeof iso3 === "string" ? new Date(iso3) : iso3
+    typeof iso4 === "string" ? new Date(iso4) : iso4
   );
 }
 function planFalsePublishedRollback(opts) {
@@ -14137,19 +19355,19 @@ function googleOAuthErrorText(e, secrets = []) {
   const text2 = tail ? `${parts[0]}: ${tail}` : parts[0];
   return redactSecrets(text2, secrets).slice(0, 500);
 }
-var norm4 = (s) => String(s || "").trim().toLowerCase();
+var norm5 = (s) => String(s || "").trim().toLowerCase();
 function sameProject(a, b) {
-  const pa = norm4(a.project);
-  const pb = norm4(b.project);
+  const pa = norm5(a.project);
+  const pb = norm5(b.project);
   return !pa || !pb || pa === pb;
 }
 function planGoogleRevoke(input) {
   const target = input.target;
   const others = input.others.filter((o) => o.id !== target.id && sameProject(target, o));
-  const account = norm4(target.googleAccount);
+  const account = norm5(target.googleAccount);
   const keep = "Google access was kept; only this connection was removed here.";
   if (account) {
-    const shared = others.filter((o) => !norm4(o.googleAccount) || norm4(o.googleAccount) === account);
+    const shared = others.filter((o) => !norm5(o.googleAccount) || norm5(o.googleAccount) === account);
     if (shared.length) {
       return {
         revoke: false,
@@ -14213,17 +19431,29 @@ async function revokeGoogleGrantScoped(input) {
   BUFFER_FREE_LIFETIME_PER_NETWORK,
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
+  BUFFER_LIST_MAX_PAGES,
+  BUFFER_LIST_PAGE_SIZE,
   BUFFER_MAX_SEND_ATTEMPTS,
   BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
+  BUFFER_RECONCILE_CHECK,
+  BUFFER_RECONCILE_SENT_LOOKBACK_DAYS,
+  BUFFER_RECONCILE_STALE_HOURS,
   BUFFER_RETRY_BASE_MS,
+  BUFFER_SENDING_STATUSES,
   BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
   BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
   CAPTION_MATCH_MIN,
+  CHANNEL_SPEC_SHORT_PACE,
+  CHANNEL_SPEC_VOICE_ID,
   CONFORM_PRESET_IDS,
+  CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS,
+  DEFAULT_IMAGE_MIX_MAX_SHARE,
+  DEFAULT_IMAGE_MIX_WEIGHTS,
+  DEFAULT_NO_EMOJI_CHANNELS,
   DEFAULT_SOCIAL_ADAPTERS,
   DEMO_SOCIAL_WORKSPACES,
   DESK_LOG_ACTIONS,
@@ -14231,11 +19461,16 @@ async function revokeGoogleGrantScoped(input) {
   DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
+  ELEVENLABS_MONTHLY_CREDITS,
   FCW_FACEBOOK_PAGE_ID,
+  FEED_IMAGE_REQUIRED_CHANNELS,
+  FEED_REUSE_CHANNELS,
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
   FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE,
+  GBP_LOCAL_POST_VIDEO,
+  GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
@@ -14244,6 +19479,7 @@ async function revokeGoogleGrantScoped(input) {
   GROK_BRANDS,
   GROK_WEEKLY_CAP,
   GoogleConsentRequiredError,
+  HARD_REMAKE_GUARD,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT,
   IMAGE_CAPTION_LADDER,
@@ -14251,10 +19487,14 @@ async function revokeGoogleGrantScoped(input) {
   IMAGE_DIRECTIVE,
   IMAGE_FRAMED_LADDER,
   IMAGE_GALLERY_LADDER,
+  IMAGE_MIX_SOURCES,
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
   IMAGE_PICKER_HOSTS,
+  IMAGE_PROVENANCE_META,
+  IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER,
+  LANE_REUSE_RULES,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -14262,6 +19502,7 @@ async function revokeGoogleGrantScoped(input) {
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
   LINKEDIN_SCOPE_DRIFT_CODE,
+  LINKEDIN_VIDEO_POLL,
   LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
@@ -14272,10 +19513,13 @@ async function revokeGoogleGrantScoped(input) {
   META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
+  MONTH_FILL_SPEC_FIELDS,
+  NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
   OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
+  PACE_PREFLIGHT_CHECKS,
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
@@ -14286,15 +19530,35 @@ async function revokeGoogleGrantScoped(input) {
   PAVILION_MARKETING_BANNED_TERMS,
   PERSONAL_LINKEDIN_WORKSPACES,
   PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN,
+  PREFLIGHT_SPEC_FIELDS,
+  PRE_TTS_GATE_PREFIX,
   PUBLISH_LOG_MAX,
+  PUBLISH_PLATFORM_ID_CHECK,
   PUBLISH_REASON_MIN,
   RECONNECT_REMINDER_OFFSETS,
+  RECYCLE_MAX_SHARE,
+  RECYCLE_MIN_DAYS,
+  RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS,
+  RENDER_BACKOFF_MS,
+  RENDER_JOB_TABLE,
+  RENDER_LEASE_MS,
+  RENDER_MAX_ATTEMPTS,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SHORT_FORM_SAFE_ZONE,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
   SOCIAL_APP_REGISTRY,
   SOCIAL_CHANNELS,
   SOCIAL_CHANNEL_RULES,
@@ -14321,6 +19585,8 @@ async function revokeGoogleGrantScoped(input) {
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
   VIDEO_SHAKE_MAX_PX,
+  VOICE_CHARS_LONG,
+  VOICE_CHARS_SHORT,
   WRITING_DIRECTIVE,
   WRITING_JOBS_SQL,
   WRITING_JOBS_TABLE,
@@ -14338,6 +19604,8 @@ async function revokeGoogleGrantScoped(input) {
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  adaptFeedCopy,
+  aiImageRecorded,
   alertPausedOverduePosts,
   allowlistAlertBrand,
   altTextFrom,
@@ -14360,11 +19628,17 @@ async function revokeGoogleGrantScoped(input) {
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assessPublishedPost,
+  assetOriginCounts,
+  assetOriginLine,
+  assetOriginOf,
+  attachLaneReuseCovers,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
   averageHash,
   averageHashDistance,
+  avoidIdeasDirection,
   backfillAppKeySql,
+  bannedWordsCheck,
   bearer,
   blobExpiryIso,
   boardAlertSinkInput,
@@ -14374,20 +19648,26 @@ async function revokeGoogleGrantScoped(input) {
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
   bufferAccount,
+  bufferChannelName,
   bufferConnectionForViewer,
   bufferConnectionSteps,
   bufferCreatePost,
   bufferCreativeProblem,
   bufferCutoverKey,
   bufferCutoverOn,
+  bufferDeletePost,
   bufferDeskRow,
   bufferDueAtForSend,
+  bufferEditPost,
   bufferFleetCounts,
   bufferFleetReportLines,
+  bufferGraphql,
   bufferHandoffLabel,
+  bufferIdsOfMeta,
   bufferKeyMissingMessage,
   bufferListChannels,
   bufferListOrganizations,
+  bufferListPosts,
   bufferMediaProblem,
   bufferOwnerForWorkspace,
   bufferOwnsChannel,
@@ -14399,33 +19679,52 @@ async function revokeGoogleGrantScoped(input) {
   bufferQueueRoom,
   bufferReadPost,
   bufferReadPostLink,
+  bufferReconcileAlert,
+  bufferReconcileReportLines,
+  bufferReconcileRowClass,
+  bufferReconcileRowFromMeta,
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
   bufferSentLinkState,
   bufferSlot,
+  bufferSyncMetaPatch,
   bufferWarnings,
   bufferWorkspaceChannel,
   buildBufferCreateInput,
   buildConnectionDirectory,
   buildDeskEvent,
+  buildIdeaPool,
+  buildImagePool,
+  buildPreflightChecklist,
   buildPreflightRecord,
+  cadenceLaneMakerProblems,
+  cadenceWeeklyCap,
   canManageBufferConnection,
   captionOverlap,
   captionRequiredCheck,
   captionTitleLine,
+  catalogEntryApplies,
   channelAllowedCheck,
   channelAspectCheck,
+  channelCanvas,
+  channelImageSourceMix,
   channelPolicyCheck,
+  channelSpecHasField,
+  channelSpecPrompt,
+  checkAgainstChannelSpec,
   checkMetaPageToken,
   checkRowPageAlias,
   checkSocialAllowlist,
+  checklistReadinessProblems,
   claimBufferSend,
   classifyBufferRemote,
+  cleanIdeaText,
   clearReconnectReminders,
   codeFixKeepsBodyCheck,
   codeForStatus,
   coerceNetworksForWorkspace,
+  compactDirectionLines,
   composeYoutubeDescription,
   conformImageBytes,
   conformImageForChannel,
@@ -14435,13 +19734,17 @@ async function revokeGoogleGrantScoped(input) {
   connectionExpiry,
   connectionInvalidated,
   connectionInvalidationEvents,
+  countScriptWords,
+  crawlSiteImages,
   createPreflightRegistry,
   createTimedCache,
   creativeCheckMessage,
   creativePresetFor,
   currentSocialRenderVersion,
+  currentUiCheck,
   daysLeft,
   dedupeGbpIdenticalText,
+  dedupeHashtags,
   defaultAppKeyForChannel,
   defaultAppScopeForWorkspace,
   defaultOutboundAuto,
@@ -14460,19 +19763,30 @@ async function revokeGoogleGrantScoped(input) {
   dropMarkdownPicture,
   dropOffBrandSentences,
   dropSentences,
+  dropSentencesWith,
   duplicateHashtags,
+  emojiPolicyCheck,
+  emptyMixCounts,
   ensureBufferConnectionsTable,
   errorText,
+  estimateSpokenSeconds,
+  estimateVoiceChars,
+  evaluatePreflightChecks,
   exchangeGoogleCode,
   exchangeLinkedInCode,
   exchangeMetaCode,
   exchangeTikTokCode,
+  executeBufferSync,
   expectProvider,
+  expectedFeedPreflight,
   expiringWindowMs,
   expiryIsoFromSeconds,
   expiryMsFromSeconds,
+  extractPageImages,
   facebookAdapter,
   failingSinceText,
+  feedReuseRule,
+  feedSlotKey,
   fetchGoogleUserEmail,
   fetchMediaBytes,
   ffmpegConformArgs,
@@ -14481,31 +19795,39 @@ async function revokeGoogleGrantScoped(input) {
   fillMergeTagFallbacks,
   filterDeskEvents,
   findBannedPavilionMarketingTerms,
+  findBannedWords,
+  findComingSoonClaims,
+  findEmoji,
   findFirstPersonPlural,
   findNotificationForMute,
   findOffBrandTerms,
   findUnresolvedMergeTags,
   findWritingTermHits,
   findYoutubeInternalPageName,
+  finishRenderedPosts,
   fitYouTubeThumbnail,
   flagUnverifiedPublish,
   fleetBrandKeyOf,
   fleetReportLines,
   fleetSetupNotifications,
+  forbiddenMixSourcesForSpec,
   formatDateEt,
   formatEt,
   formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
+  freshIdeaPool,
   galleryConfirmedCheck,
   galleryPickConfirmed,
   gbp4x3Enabled,
   gbpHashtagMessage,
   gbpHashtagReason,
   gbpHashtagsLeft,
+  gbpProfileVideosDue,
   gbpSendText,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
+  googleBusinessLocalPostBody,
   googleConsentNeeded,
   googleOAuthErrorText,
   googleOAuthUrl,
@@ -14515,18 +19837,43 @@ async function revokeGoogleGrantScoped(input) {
   grokByHand,
   grokDayKey,
   grokIsoWeek,
+  groupPreflightRows,
+  guardPublishedTransition,
   handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope,
+  hashtagDuplicates,
+  hashtagDuplicatesCheck,
+  hashtagsIn,
   healthFromExpiresAt,
   htmlPictures,
+  ideaCapacityLines,
+  ideaCapacityPreflightEvent,
+  ideaKey,
+  ideaPoolCapacity,
+  imageCapacityLines,
+  imageCapacityPreflightEvent,
   imageCaptionCheck,
   imageExactSizeCheck,
   imageFramedStillCheck,
   imageGalleryConfirmedCheck,
+  imageMatchesCaptionCheck,
+  imageMixCandidates,
+  imageMixRuleFor,
+  imageMixSourceOf,
   imageOverlayFromMeta,
+  imagePoolCapacity,
   imagePreflightChecks,
+  imageProvenanceOf,
+  imageRequiredForFeedCheck,
+  imageRetryHooks,
   imageSizeFromBytes,
+  imageSourceKey,
+  imageSourceKeysOf,
+  imageSourceMixLines,
+  imageSourceMixRows,
+  imageSourceOrder,
   imageSourceProblem,
+  imageSourcesUsedOnChannel,
   instagramAdapter,
   instagramFramingCheck,
   introspectLinkedInToken,
@@ -14545,16 +19892,24 @@ async function revokeGoogleGrantScoped(input) {
   isGoogleConsentRequired,
   isHiddenAnalyticsPost,
   isLocationHashtag,
+  isMediaContentType,
   isMetaAuthErrorCode,
   isOverduePost,
   isPavilionDemoTenantHost,
   isPinnedSocialRef,
   isPublishAuthFailure,
   isScreenshotStill,
+  isShortVideo,
   isSocialLogFailure,
   isTestAlertWorkspace,
   isTextImagePost,
   isUnapprovedVideoUrl,
+  isVideoPost,
+  laneDayKey,
+  laneFormat,
+  laneReuseDraft,
+  laneSlotsInWindow,
+  laneWeekKey,
   lastErrorLine,
   lastOkLine,
   lateBy,
@@ -14570,6 +19925,7 @@ async function revokeGoogleGrantScoped(input) {
   linkedinPostShape,
   linkedinScopeDrift,
   linkedinScopeLogText,
+  linkedinVideoScopeMissing,
   listGoogleBusinessLocations,
   listLinkedInOrganizations,
   listMetaPages,
@@ -14591,18 +19947,30 @@ async function revokeGoogleGrantScoped(input) {
   markdownPictures,
   marketingBanCheck,
   matchDiscoveredChannels,
+  measuredVsLimit,
   mediaProblems,
   memoryRefreshLease,
+  memoryRenderQueueStore,
   memorySocialAlertStore,
   memoryWritingJobsDb,
   mergeRefreshedCreds,
   metaErrorCodeOf,
   metaOAuthUrl,
   metaPagesFromToken,
+  minDurationCheck,
+  mixCountsLine,
+  mixSourceOfPool,
+  monthIdeasToAvoid,
+  monthPlanRows,
+  monthRepeatOnPlatform,
+  monthWordAllowance,
+  monthWordBudget,
   newPreflightJob,
+  newRenderJob,
   nextDirectives,
   nextFreeDay,
   nextOpenDailySlots,
+  noEmojiChannelsOf,
   normalizeAlertFingerprint,
   normalizeAlertSlug,
   normalizeBufferWorkspace,
@@ -14623,33 +19991,59 @@ async function revokeGoogleGrantScoped(input) {
   pauseYoutubeStaff,
   pausedOverdueLines,
   peekBufferEnvKey,
+  pgRenderQueueStore,
+  pickTopicAvoiding,
   pickedUnsplashPhoto,
   pictureSubject,
+  planAssetOriginCounts,
   planBufferConnectionSave,
+  planBufferReconcile,
   planBufferSwitchDryRun,
+  planBufferSync,
   planFalsePublishedRollback,
+  planFeedPacks,
   planGoogleRevoke,
   planGrokPublish,
+  planIdeasForSlots,
+  planImagesForSlots,
   planLiveLinkBackfill,
   planPastDueCatchUp,
+  planRecycle,
   planSeoApply,
+  planShortLaneReuse,
   platformPostProof,
   platformPostUrl,
   pollBufferPost,
   pollBufferPostWithLink,
+  poolAspectFit,
+  poolImageFromGallery,
+  poolImageFromSite,
+  poolImageMeta,
+  poolImagesFromUnsplash,
+  poolRelevance,
+  poolWords,
+  postEngagement,
+  postImageMixSource,
   postOverlayText,
   prePublishCheck,
+  preTtsScriptGate,
   preflightCardSink,
+  preflightCatalog,
+  preflightChecklistSummary,
   preflightGate,
+  preflightGroupOf,
   preflightHash,
+  preflightHoldReason,
   preflightJobWaiting,
   preflightNow,
+  preflightRetryHistory,
   preflightSocialPost,
   preflightSummary,
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
   probeImage,
+  probeImageSize,
   probeImages,
   probeLinkedInImageUpload,
   probeLinkedInToken,
@@ -14661,6 +20055,8 @@ async function revokeGoogleGrantScoped(input) {
   probeTikTokToken,
   probeWritingImages,
   probeWritingLinks,
+  productFactsCheck,
+  publicFetchCheck,
   publicPathCheck,
   publicViewHasSecret,
   publishCreativeProblems,
@@ -14672,6 +20068,8 @@ async function revokeGoogleGrantScoped(input) {
   queuePreflightJob,
   queueWritingJob,
   raiseSocialAlert,
+  rankImagePool,
+  rankStillsForChannel,
   readBufferEnvKey,
   readImageCredit,
   readPerVideoStats,
@@ -14692,6 +20090,8 @@ async function revokeGoogleGrantScoped(input) {
   reconnectReminderKey,
   reconnectReminderNotifications,
   reconnectReminderText,
+  recycleEligibility,
+  recycledPoolImages,
   redactBufferSecret,
   redactDeskMeta,
   redactDeskSecrets,
@@ -14708,7 +20108,16 @@ async function revokeGoogleGrantScoped(input) {
   remediateYouTubeThumbnail,
   reminderNetwork,
   removeSocialPost,
+  renderBackoffMs,
+  renderGroupKey,
+  renderJobClaimable,
+  renderMonthFill,
+  renderMonthFillPreflightPlan,
+  renderMonthWordBudget,
   renderPreflightMarkdown,
+  renderQueueLine,
+  renderQueueProgress,
+  renderQueueTableReady,
   renderVersionCheck,
   renderedByDesk,
   replaceWritingDashes,
@@ -14721,8 +20130,10 @@ async function revokeGoogleGrantScoped(input) {
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
   resolveBufferApiKey,
+  resolveChannelSpec,
   resolveSocialAlert,
   resolveSocialContext,
+  retiredUiMatch,
   reuseGoogleRefreshToken,
   revertYoutubeStaff,
   reviewGrokApproval,
@@ -14730,7 +20141,10 @@ async function revokeGoogleGrantScoped(input) {
   reviewOutboundStep,
   revokeGoogleGrantScoped,
   revokeGoogleToken,
+  runBufferReconcile,
   runDueSocialPosts,
+  runGbpProfileVideos,
+  runMonthFill,
   runPreflight,
   runPreflightJob,
   runPreflightWithRetries,
@@ -14745,6 +20159,7 @@ async function revokeGoogleGrantScoped(input) {
   safeReturnPath,
   safeSocialAlertText,
   saveBufferConnectionVault,
+  sceneReadableCheck,
   selectBufferSends,
   setBoardAlertSink,
   setBufferCutoverFlags,
@@ -14752,8 +20167,13 @@ async function revokeGoogleGrantScoped(input) {
   setMarkdownPictureAlt,
   setPreflightCardSink,
   shakeCheck,
+  shapeCopyToSpec,
   sharedVideoCheck,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
   signState,
+  sitemapLocs,
   socialAccountChannels,
   socialAccountHealthMigrationSql,
   socialAccountNetwork,
@@ -14761,19 +20181,26 @@ async function revokeGoogleGrantScoped(input) {
   socialAccountUsability,
   socialAccountUsable,
   socialAlertKey,
+  socialAssetKey,
   socialChannelOf,
   socialCodeFixBodyProblem,
   socialConnectionFailing,
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialContentHash,
+  socialDeclaredMediaKind,
   socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
+  socialIdeaKey,
+  socialIdeaText,
   socialLogLine,
   socialNetworkLabel,
+  socialPostIsShort,
   socialPrePublishHold,
+  socialPreflightCheckSet,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightKind,
@@ -14784,6 +20211,9 @@ async function revokeGoogleGrantScoped(input) {
   socialRowPublishVerdict,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
+  specAllowsAiImages,
+  specGaps,
+  specProblemsAsAvoid,
   sqlSocialAlertStore,
   stableAlertFingerprint,
   staffMediaSpecs,
@@ -14794,11 +20224,15 @@ async function revokeGoogleGrantScoped(input) {
   storeBufferMapFromEnv,
   storedLiveLink,
   strictSizeProblem,
+  stripEmoji,
   stripGbpHashtags,
   stripHashtags,
+  summarizeMonthFill,
   sweepPreflightJobs,
   sweepWritingJobs,
+  syncBufferAfterChange,
   syncReconnectReminder,
+  targetMatchesPostCheck,
   thumbnailContentType,
   thumbnailSizeCheck,
   tiktokAdapter,
@@ -14817,9 +20251,14 @@ async function revokeGoogleGrantScoped(input) {
   unsplashOrientation,
   unsplashPhotoUrl,
   unsplashPick,
+  unsplashPoolSearch,
+  unsplashQueryForPost,
   unsplashSearch,
   unsplashSearchUrl,
   unsplashUtm,
+  unwrapImageUrl,
+  uploadGoogleBusinessLocationVideo,
+  uploadLinkedInVideo,
   usableSocialChannels,
   validateCreative,
   validateSocialPost,
@@ -14831,9 +20270,13 @@ async function revokeGoogleGrantScoped(input) {
   videoShakeMessage,
   visibleBufferChannels,
   voiceDontTerms,
+  voiceForecast,
+  voicePaceCheck,
+  voiceoverScriptOf,
   waitingWritingJobs,
   whyFailedText,
   withCaptionTitleLine,
+  withImageProvenance,
   withPhotoCredit,
   withPlatformPostUrl,
   withPngText,
@@ -14842,6 +20285,8 @@ async function revokeGoogleGrantScoped(input) {
   withSocialUtm,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows,
+  wordUsed,
+  workRenderQueue,
   workspaceSocialChannels,
   writingImageChecks,
   writingImageSubjects,

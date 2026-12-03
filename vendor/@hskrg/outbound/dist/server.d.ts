@@ -170,6 +170,12 @@ type OutboundStoreOptions = {
     newId: (prefix: string) => string;
     dripTables?: OutboundDripTables | null;
     cronAllowWorkspaces?: readonly string[] | null;
+    /**
+     * PLAT-687: the brand's own demo or listing workspaces the outbound cron never sends from. An entry
+     * ending in `*` is a prefix (`org_demo_*`). The package ships none; `demo` is always blocked.
+     * Ignored when cronAllowWorkspaces is set.
+     */
+    cronBlockedWorkspaces?: readonly string[] | null;
     withAdvisoryLock?: <T>(key: number, fn: () => Promise<T>) => Promise<T | null>;
     /** Run fn on one pooled client inside BEGIN/COMMIT (Replace needs this). */
     withTransaction?: <T>(fn: (query: OutboundQuery) => Promise<T>) => Promise<T>;

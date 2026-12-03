@@ -1,4 +1,122 @@
-import { w as SocialChannel, x as SocialFormat } from './types-M_n6LGBi.cjs';
+import { e as SocialChannel, f as SocialFormat } from './types-4xa7acjd.js';
+
+/**
+ * PLAT-860 (Rob 12/3: "the one thing i dont want anymore are these 12-13s videos that are crazy
+ * rushed"): the Shorts pacing rule, shared by the script writer, the render queue's pre-TTS gate,
+ * renderSocialVideo and preflight (video.min-duration, video.voice-pace, video.scene-readable).
+ *
+ * - A Short (9:16 Short, Reel, TikTok) runs about 30 to 45 seconds at the voice's natural speed
+ *   (ElevenLabs speed 1.0, Edge rate +0%): about 70 to 110 spoken words.
+ * - Hard rules on every Short: the rendered video is 25 seconds or longer, the voice speaks 2.8
+ *   words a second or slower, and no scene is shorter than a readable minimum.
+ * - The script length is checked BEFORE TTS, so voice credits are never spent on a script that
+ *   would fail pace or length.
+ * Long-form (16:9, 60 to 90 s, 140 to 220 words) is unchanged.
+ */
+/** Spoken words a Short script carries (the writer's target; the pre-TTS gate's hard band). */
+declare const SHORT_SCRIPT_WORDS: {
+    readonly min: 70;
+    readonly max: 110;
+};
+/** The length a Short is written for (seconds of speech). */
+declare const SHORT_TARGET_SECONDS: {
+    readonly min: 30;
+    readonly max: 45;
+};
+/** Hard floor: a Short under this many seconds fails preflight (measured on the rendered file). */
+declare const SHORT_MIN_SECONDS = 25;
+/** Hard cap on how fast the voice may speak (words a second over the measured voiceover). */
+declare const SHORT_MAX_WORDS_PER_SECOND = 2.8;
+/**
+ * Natural pace of the house voice at speed 1.0 (Rob-HSKRG on ElevenLabs reads about 150 words a
+ * minute). Used only to estimate a script's length before TTS; the checks use the measured audio.
+ */
+declare const NATURAL_WORDS_PER_SECOND = 2.5;
+/** Shortest scene a viewer can read (seconds). */
+declare const SHORT_MIN_SCENE_SECONDS = 1.5;
+/** Hard cap for a Short's rendered length (YouTube Shorts / Reels / TikTok all take 60 s). */
+declare const SHORT_MAX_SECONDS = 60;
+/** ElevenLabs characters one Short spends at 70 to 110 words (1 credit a character). */
+declare const SHORT_VOICE_CHARS: {
+    readonly min: 450;
+    readonly max: 650;
+};
+/** Spoken words in a script (whitespace split, empty-safe). */
+declare function countScriptWords(text: string | null | undefined): number;
+/** Seconds a script takes at the natural pace (estimate, before TTS). */
+declare function estimateSpokenSeconds(wordsOrText: number | string | null | undefined, wordsPerSecond?: number): number;
+type ShortScriptGate = {
+    ok: boolean;
+    words: number;
+    chars: number;
+    /** Seconds at the natural pace. */
+    estimatedSeconds: number;
+    /** 'lengthen' when the script is too short, 'shorten' when it is too long, null when it passes. */
+    needs: 'lengthen' | 'shorten' | null;
+    problems: string[];
+    howToPass: string;
+};
+declare const SHORT_SCRIPT_HOW_TO_PASS: string;
+/**
+ * The pre-TTS gate for a Short: is the script long enough to run 25 s or more at a natural pace,
+ * and short enough that nobody has to speed it up? Never calls TTS.
+ */
+declare function shortScriptGate(script: string | null | undefined): ShortScriptGate;
+/** Is this a Short (vertical short-form), not a long-form video? */
+declare function isShortVideo(input: {
+    aspectRatio?: string | null;
+    format?: string | null;
+    videoForm?: string | null;
+    channel?: string | null;
+}): boolean;
+type ShortPaceInput = {
+    /** Spoken words in the rendered voiceover. */
+    words?: number | null;
+    /** Rendered video length (seconds). */
+    durationSec?: number | null;
+    /** Measured voiceover audio length (seconds). Pace uses this; falls back to durationSec. */
+    voiceoverSec?: number | null;
+    /** Shortest scene in the cut (seconds). */
+    minSceneSec?: number | null;
+};
+type ShortPaceVerdict = {
+    duration: {
+        ok: boolean;
+        measured: number | null;
+        limit: number;
+        reason: string;
+    } | null;
+    pace: {
+        ok: boolean;
+        measured: number | null;
+        limit: number;
+        reason: string;
+    } | null;
+    scene: {
+        ok: boolean;
+        measured: number | null;
+        limit: number;
+        reason: string;
+    } | null;
+};
+/** The three post-render Short rules (null part = not measured). */
+declare function shortPaceVerdict(input: ShortPaceInput): ShortPaceVerdict;
+/** The voiceover a draft will speak, wherever the desk stores its storyboard in ai_meta. */
+declare function voiceoverScriptOf(aiMeta: Record<string, unknown> | null | undefined): string;
+/**
+ * The three different retries when a Short's script fails the gate or a Short fails
+ * video.min-duration / video.voice-pace. Each step asks the writer for something different.
+ */
+type ShortScriptRetryStep = {
+    step: 1 | 2 | 3;
+    label: string;
+    mode: 'lengthen' | 'more-scenes' | 'fresh-angle';
+    minWords: number;
+    maxWords: number;
+};
+declare const SHORT_SCRIPT_RETRY_STEPS: readonly ShortScriptRetryStep[];
+/** Fit a rewritten script to the band for a step (a model that overshoots never lands over max). */
+declare function shortScriptFits(script: string, step?: Pick<ShortScriptRetryStep, 'minWords' | 'maxWords'>): boolean;
 
 /**
  * Per-platform creative presets, safe zones, and the pre-publish creative validator.
@@ -397,44 +515,4 @@ declare function staffMediaSpecs(channels: ReadonlyArray<{
 /** Registry ids the conform reads, for tests and the QA doc. */
 declare const CONFORM_PRESET_IDS: string[];
 
-/**
- * Names that must never appear in Pavilion marketing posts or footage.
- * Riverside / demo-tenant captures are allowed only on demo.onpavilion.com pages.
- * SHMS / Stone Hill (and the rest of this list) are never allowed in marketing.
- */
-declare const PAVILION_MARKETING_BANNED_TERMS: readonly ["Stone Hill", "SHMS", "shmspto.org", "shmspto", "Spring Hill", "Panthers", "The Cove", "Bank of America", "Riverside", "The Perch", "Fairhaven", "Cove Digital Card"];
-/** Case-insensitive matcher for any banned marketing name in a haystack. */
-declare const PAVILION_MARKETING_BANNED_RE: RegExp;
-type BannedTermHit = {
-    term: string;
-    excerpt: string;
-};
-/**
- * Scan filenames, URLs, alts, captions, overlay text, or OCR-able strings
- * for banned Pavilion marketing names.
- */
-/**
- * Screenshots captured in the Riverside demo workspace. Every frame shows the
- * "Demo: Riverside Elementary PTO" banner, so the file path counts as a Riverside hit.
- */
-declare const PAVILION_DEMO_CAPTURE_RE: RegExp;
-/**
- * Pavilion Brand Staff screenshots that show internal data: Customers lists "VIP SHMS" and
- * prospect school names, Social says "by hand", SEO shows a personal inbox and analytics,
- * Home shows internal counts. Never used as marketing footage until they are recaptured.
- */
-declare const PAVILION_INTERNAL_CAPTURE_RE: RegExp;
-/**
- * SHMS PTO captures Rob approved as Pavilion footage (reviewed: no student names, no money, no
- * Cove or bank names on screen). Only these paths are exempt; "SHMS" anywhere else still fails.
- */
-declare const PAVILION_APPROVED_SHMS_CAPTURE_RE: RegExp;
-declare function findBannedPavilionMarketingTerms(text: string): BannedTermHit[];
-declare function isBannedPavilionMarketingSource(text: string): boolean;
-/**
- * True only for the demo tenant origin. Marketing hosts (www, staff, apex)
- * must never use Riverside / demo-tenant captures.
- */
-declare function isPavilionDemoTenantHost(urlOrHost: string): boolean;
-
-export { conformTargetFor as A, type BannedTermHit as B, CONFORM_PRESET_IDS as C, creativeCheckMessage as D, creativePresetFor as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, describeMeasured as H, ffmpegConformArgs as I, ffmpegConformFilter as J, findBannedPavilionMarketingTerms as K, gbp4x3Enabled as L, type MeasuredMedia as M, isBannedPavilionMarketingSource as N, isPavilionDemoTenantHost as O, PAVILION_APPROVED_SHMS_CAPTURE_RE as P, logoBox as Q, type Rect as R, SHORT_FORM_SAFE_ZONE as S, probeRemoteMedia as T, publishCreativeProblems as U, safeBox as V, socialChannelOf as W, staffMediaSpecs as X, staffNetworks as Y, strictSizeProblem as Z, validateCreative as _, CREATIVE_OUTPUT_SAR as a, CREATIVE_PRESETS as b, type ConformMode as c, type ConformPlan as d, type ConformTarget as e, type ConformTargetResult as f, type ConformedImage as g, type CreativeAspect as h, type CreativeCheck as i, type CreativeIssue as j, type CreativeMedia as k, type CreativeOverlay as l, type CreativePreset as m, PAVILION_DEMO_CAPTURE_RE as n, PAVILION_INTERNAL_CAPTURE_RE as o, PAVILION_MARKETING_BANNED_RE as p, PAVILION_MARKETING_BANNED_TERMS as q, type ProbedMedia as r, type SafeZone as s, type SharpLike as t, type StaffMediaSpec as u, approveCreativeProblems as v, bufferCreativeProblem as w, conformImageBytes as x, conformImageForChannel as y, conformPlan as z };
+export { probeRemoteMedia as $, type ShortPaceInput as A, type ShortPaceVerdict as B, CONFORM_PRESET_IDS as C, type StaffMediaSpec as D, approveCreativeProblems as E, FEED_SAFE_ZONE as F, GBP_SQUARE_SAFE_ZONE as G, bufferCreativeProblem as H, conformImageBytes as I, conformImageForChannel as J, conformPlan as K, conformTargetFor as L, type MeasuredMedia as M, NATURAL_WORDS_PER_SECOND as N, countScriptWords as O, type ProbedMedia as P, creativeCheckMessage as Q, type Rect as R, type ShortScriptRetryStep as S, creativePresetFor as T, describeMeasured as U, estimateSpokenSeconds as V, ffmpegConformArgs as W, ffmpegConformFilter as X, gbp4x3Enabled as Y, isShortVideo as Z, logoBox as _, type SharpLike as a, publishCreativeProblems as a0, safeBox as a1, shortPaceVerdict as a2, shortScriptFits as a3, shortScriptGate as a4, socialChannelOf as a5, staffMediaSpecs as a6, staffNetworks as a7, strictSizeProblem as a8, validateCreative as a9, voiceoverScriptOf as aa, type ShortScriptGate as b, CREATIVE_OUTPUT_SAR as c, CREATIVE_PRESETS as d, type ConformMode as e, type ConformPlan as f, type ConformTarget as g, type ConformTargetResult as h, type ConformedImage as i, type CreativeAspect as j, type CreativeCheck as k, type CreativeIssue as l, type CreativeMedia as m, type CreativeOverlay as n, type CreativePreset as o, SHORT_FORM_SAFE_ZONE as p, SHORT_MAX_SECONDS as q, SHORT_MAX_WORDS_PER_SECOND as r, SHORT_MIN_SCENE_SECONDS as s, SHORT_MIN_SECONDS as t, SHORT_SCRIPT_HOW_TO_PASS as u, SHORT_SCRIPT_RETRY_STEPS as v, SHORT_SCRIPT_WORDS as w, SHORT_TARGET_SECONDS as x, SHORT_VOICE_CHARS as y, type SafeZone as z };

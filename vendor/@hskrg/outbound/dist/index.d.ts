@@ -607,6 +607,8 @@ type PreflightCheck<I = unknown> = {
     version: number;
     /** Short name for the desk and the board card. */
     title: string;
+    /** PLAT-862: the checklist group on the desks. Omit to derive it from the id prefix. */
+    group?: 'Copy' | 'Media' | 'Channel rules' | 'Schedule' | 'Brand voice' | 'Compliance';
     appliesTo: {
         kinds: readonly PreflightKind[];
         /** Omit for every channel. */
@@ -654,6 +656,18 @@ type PreflightAttempt = {
     /** The raw error when regenerate threw (secrets stripped). */
     error?: string;
 };
+/**
+ * PLAT-650: a ladder step the engine skipped because the desk has no generator option for it (a
+ * desk with no hooks still runs the code-only steps: truncate, convert format, re-slot, strip). A
+ * skipped step is not a retry; it is recorded here as a missing generator option.
+ */
+type PreflightSkippedStep = {
+    checkId: string;
+    step: 1 | 2 | 3;
+    label: string;
+    reason: string;
+    blocker: PreflightBlocker;
+};
 /** Rob's three parts, per failing check. */
 type PreflightReviewItem = {
     checkId: string;
@@ -673,6 +687,8 @@ type PreflightReviewItem = {
             stillFailed: string;
             blocker: PreflightBlocker;
         }>;
+        /** PLAT-650: steps skipped for a missing generator option (not counted as retries). */
+        skipped?: PreflightSkippedStep[];
     };
     /** 3. What it takes to pass: the exact criteria plus a suggested manual fix. */
     whatItTakes: {
@@ -704,6 +720,8 @@ type PreflightRecord = {
     at: string;
     /** An owner passed it from review with a written reason (audited). */
     override?: PreflightOverride;
+    /** PLAT-650: ladder steps skipped for a missing generator option. */
+    skipped?: PreflightSkippedStep[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;

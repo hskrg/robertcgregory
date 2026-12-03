@@ -1,0 +1,127 @@
+import { S as SocialPreflightPost, aZ as PreflightKind, aM as PreflightChecklistRow, b1 as PreflightRecord, e as ChannelSpec, b5 as PreflightRequirement, bx as SocialPreflightBrand, bA as SocialPreflightSibling, bB as SocialPreflightStage, aJ as PreflightCatalogEntry, f as ChannelSpecBrand } from './image-pool-BhgHAn3J.js';
+export { eQ as resolveChannelSpec } from './image-pool-BhgHAn3J.js';
+import { S as SocialGeneratorHooks } from './apply-WQPpzewi.js';
+import './compositor-CM_H4fpl.js';
+import './index.d-BKM4hZq4.js';
+
+/**
+ * PLAT-862: the social preflight checklist the desks show on every post (Queue, Write, Calendar
+ * detail; image and video posts) and the "what this will need" view before generating.
+ *
+ * Built only from what the generator and preflight already use: the social check registry
+ * (socialPreflightRegistry, so a new check such as the PLAT-860 pacing checks shows up here the day
+ * it is registered), the post's stored preflight record, and the channel spec (resolveChannelSpec,
+ * the same spec channelSpecPrompt hands the writer). Browser-safe: the @hskrg/social/checklist entry.
+ */
+
+/** Every social check as plain data (title, group, how to pass, manual fix, ladder labels). */
+declare function socialPreflightCatalog(): PreflightCatalogEntry[];
+/**
+ * Checks whose rule comes from the brand (an omitted brand rule turns them off). On a desk that has
+ * not passed its brand rules, a live pass on these means nothing, so they stay "not checked yet"
+ * until the server's preflight (which has the brand rules) runs them.
+ */
+declare const SOCIAL_BRAND_RULE_CHECKS: readonly string[];
+/**
+ * Desks show same-origin media paths (Business Rocket: /api/social/media/...). The browser's origin
+ * makes them the public https URL the server publishes, so the live URL checks read them right.
+ */
+declare function withAbsoluteMedia(post: SocialPreflightPost, origin?: string | null): SocialPreflightPost;
+type SocialPostChecklist = {
+    kind: PreflightKind;
+    channel: string;
+    rows: PreflightChecklistRow[];
+    record: PreflightRecord | null;
+    /** The record was made for different content (or a different check set). */
+    recordStale: boolean;
+    /** One plain line for under the summary, or ''. */
+    note: string;
+    /** PLAT-860/861: the asset is new (unique) or reused (recycled). Null when the post does not say. */
+    assetOrigin: 'unique' | 'recycled' | null;
+};
+/** The post's asset origin from ai_meta (assetOrigin / recycledFrom), or null when it does not say. */
+declare function socialAssetOrigin(post: Pick<SocialPreflightPost, 'aiMeta'>): 'unique' | 'recycled' | null;
+/**
+ * The checklist for one post. State: the stored record when it was made for this exact content, else
+ * a live run in the browser (stage approve: what Approve will run), else not checked yet.
+ */
+declare function socialPostChecklist(input: {
+    post: SocialPreflightPost;
+    /** The brand's preflight rules when the desk has them. Without them brand-rule checks stay pending. */
+    brand?: SocialPreflightBrand | null;
+    siblings?: readonly SocialPreflightSibling[];
+    /** Run the checks live here (default true for drafts, failed and scheduled posts). */
+    live?: boolean;
+    stage?: SocialPreflightStage;
+    /**
+     * The server says the stored record was made for other content. Desks map posts differently from
+     * the server (same-origin media paths, combined channels), so a fingerprint made here does not
+     * match theirs: by default the record is trusted (Approve's gate checks it again on the server).
+     */
+    stale?: boolean;
+    /** Compare fingerprints here (only when the desk post is exactly the server's post). */
+    checkFingerprint?: boolean;
+    /** The page origin, for same-origin media paths. */
+    origin?: string | null;
+}): Promise<SocialPostChecklist>;
+/**
+ * The channel spec as grouped plain-words requirements: the same values channelSpecPrompt gives the
+ * writer and checkAgainstChannelSpec self-checks against, laid out for people.
+ */
+declare function channelSpecRequirements(spec: ChannelSpec): PreflightRequirement[];
+/** The checks that will run on a post for this channel and format (all "not checked yet"). */
+declare function socialChecksFor(channel: string, format: string, brand?: SocialPreflightBrand | null): PreflightChecklistRow[];
+/**
+ * "What this will need" before generating: the channel spec as requirements (from the brand's spec
+ * when the desk has it, else the channel defaults) plus the checks that will run.
+ */
+declare function socialWriteRequirements(input: {
+    channel: string;
+    format?: string;
+    brand?: ChannelSpecBrand | null;
+    workspaceName?: string;
+}): {
+    channel: string;
+    spec: ChannelSpec;
+    requirements: PreflightRequirement[];
+    checks: PreflightChecklistRow[];
+    brandRules: boolean;
+};
+type SocialFixGapsResult = {
+    /** The post with the fixes applied. NOT saved: the desk puts it in the form for the user to approve. */
+    post: SocialPreflightPost;
+    /** Plain lines of what changed ("repeated hashtags removed (one block kept)"). */
+    applied: string[];
+    /** Checks that were failing and pass now. */
+    fixed: string[];
+    /** Checks still failing, with why and how to pass. */
+    remaining: Array<{
+        id: string;
+        title: string;
+        reason: string;
+        howToPass: string;
+    }>;
+    /** Changed fields only (caption, title, linkUrl, imageUrls, videoUrl, scheduledAt, format, aiMeta). */
+    changes: Partial<SocialPreflightPost>;
+};
+/**
+ * PLAT-862 "Fix the gaps for me" (the blog's Fix gaps, for social): only the FAILING checks, each
+ * walked down its own registered ladder (step 1, then 2, then 3; a step needing a generator the desk
+ * did not give is skipped), re-checking after every round. Deterministic code repairs (hashtags,
+ * emoji, trims, banned-word sentences, title cut, UTM, re-slot) run everywhere, even in the browser;
+ * a server passes `hooks` for the writer rewrite, an image swap through the image-source mix and a
+ * video re-render. Never saves or publishes: the caller shows the result for the user to approve.
+ */
+declare function socialFixGaps(input: {
+    post: SocialPreflightPost;
+    brand?: SocialPreflightBrand | null;
+    siblings?: readonly SocialPreflightSibling[];
+    hooks?: SocialGeneratorHooks;
+    /** Limit to these check ids (the red rows the desk showed). Default every failing check. */
+    only?: readonly string[];
+    stage?: SocialPreflightStage;
+    /** The page origin, for same-origin media paths (browser). */
+    origin?: string | null;
+}): Promise<SocialFixGapsResult>;
+
+export { ChannelSpec, ChannelSpecBrand, SOCIAL_BRAND_RULE_CHECKS, type SocialFixGapsResult, type SocialPostChecklist, channelSpecRequirements, socialAssetOrigin, socialChecksFor, socialFixGaps, socialPostChecklist, socialPreflightCatalog, socialWriteRequirements, withAbsoluteMedia };

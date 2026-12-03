@@ -1,440 +1,147 @@
-// src/generation-audit.ts
-var MAX_JSON = 4e3;
-function str(v, max = 200) {
-  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+// src/geo-hashtags.ts
+var TAG_RE = /^#[\p{L}\p{N}_]+$/u;
+function normalizeHashtag(raw) {
+  const cleaned = String(raw || "").trim().replace(/^#+/, "").replace(/[\s-]+/g, "").replace(/[^\p{L}\p{N}_]/gu, "");
+  if (!cleaned) return null;
+  const tag = `#${cleaned}`;
+  return TAG_RE.test(tag) ? tag : null;
 }
-function strList(v) {
-  if (!Array.isArray(v)) return void 0;
-  const out = v.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200));
-  return out.length ? out.slice(0, 20) : void 0;
-}
-function plainDirection(v) {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  const out = {};
-  for (const [k, x] of Object.entries(v)) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
-    if (typeof x === "string") {
-      if (x.trim()) out[k] = x.trim().slice(0, 600);
-    } else if (Array.isArray(x)) {
-      const list = strList(x);
-      if (list) out[k] = list;
-    } else if (typeof x === "number" || typeof x === "boolean") {
-      out[k] = x;
-    }
-  }
-  return out;
-}
-function outboundSentGeneration(raw, opts = {}) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw;
-  const kitId = str(r.kitId, 120);
-  const direction = plainDirection(r.direction);
-  if (!kitId && !Object.keys(direction).length) return null;
-  const out = {
-    kitId,
-    kitUpdatedAt: str(r.kitUpdatedAt, 40),
-    presetId: str(r.presetId, 64),
-    desk: str(r.desk, 20) || "outbound",
-    direction,
-    at: str(r.at, 40) || ""
-  };
-  if (opts.edited ?? r.edited === true) out.edited = true;
-  const warnings = strList(r.warnings);
-  if (warnings) out.warnings = warnings;
-  const dropped = strList(r.dropped);
-  if (dropped) out.dropped = dropped;
-  if (JSON.stringify(out).length > MAX_JSON) {
-    return { kitId: out.kitId, kitUpdatedAt: out.kitUpdatedAt, presetId: out.presetId, desk: out.desk, direction: {}, at: out.at, ...out.edited ? { edited: true } : {} };
-  }
-  return out;
-}
-function readOutboundSentGeneration(v) {
-  if (typeof v === "string") {
-    try {
-      return outboundSentGeneration(JSON.parse(v));
-    } catch {
-      return null;
-    }
-  }
-  return outboundSentGeneration(v);
-}
-function outboundGenerationColumnSql(table = "outbound_messages") {
-  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid outbound table name");
-  return `alter table ${table} add column if not exists generation_json jsonb`;
-}
-
-// src/casl.ts
-var CA_PROVINCES = /* @__PURE__ */ new Set([
-  "ab",
-  "bc",
-  "mb",
-  "nb",
-  "nl",
-  "ns",
-  "nt",
-  "nu",
-  "on",
-  "pe",
-  "qc",
-  "sk",
-  "yt",
+var LOCATION_STEMS = [
+  "calgary",
+  "ashburn",
+  "virginia",
+  "northernvirginia",
+  "nova",
   "alberta",
-  "british columbia",
-  "manitoba",
-  "new brunswick",
-  "newfoundland",
-  "newfoundland and labrador",
-  "nova scotia",
-  "northwest territories",
-  "nunavut",
-  "ontario",
-  "prince edward island",
-  "quebec",
-  "saskatchewan",
-  "yukon"
-]);
-var CA_POSTAL = /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/i;
-function isCanadianProspect(input) {
-  const email = String(input.email || "").trim().toLowerCase();
-  if (email.endsWith(".ca")) return true;
-  const country = String(input.country || input.fields?.country || "").trim().toLowerCase();
-  if (country === "ca" || country === "canada" || country === "can") return true;
-  const region = String(input.province || input.state || input.fields?.province || input.fields?.state || "").trim().toLowerCase();
-  if (region && CA_PROVINCES.has(region)) return true;
-  const postal = String(input.postalCode || input.fields?.postalCode || input.fields?.postal || "");
-  if (CA_POSTAL.test(postal)) return true;
+  "toronto",
+  "ottawa",
+  "vancouver",
+  "montreal",
+  "edmonton",
+  "texas",
+  "florida",
+  "california",
+  "newyork",
+  "nyc",
+  "maryland",
+  "washington",
+  "district"
+];
+function geoHashtagPolicyForBrand(brandName) {
+  const brand = brandName.toLowerCase();
+  if (brand.includes("junk") || brand.includes("cfjc") || brand.includes("cash for") || brand.includes("flooring") || brand.includes("fcw")) {
+    return { mode: "calgary", allowedStems: ["calgary"] };
+  }
+  if (brand.includes("pavilion") || brand.includes("business rocket") || brand.includes("businessrocket") || brand.includes("auraflux") || brand === "br" || brand.includes("aura flux")) {
+    return { mode: "none", allowedStems: [] };
+  }
+  return { mode: "open", allowedStems: [] };
+}
+function isLocationHashtag(tag) {
+  const original = String(tag || "").replace(/^#/, "");
+  const raw = original.toLowerCase();
+  if (!raw) return false;
+  if (LOCATION_STEMS.some((stem) => raw.includes(stem))) return true;
+  if (original.length >= 5 && /[A-Za-z]{3,}(VA|AB|ON|BC|TX|FL|CA|NY|MD|DC|NC|SC|GA|IL|OH|PA|NJ|WA|OR|AZ|CO|NV)$/.test(original)) {
+    return true;
+  }
   return false;
 }
-function consentAllowsSend(input) {
-  const basis = String(input.basis || "none").trim().toLowerCase();
-  if (basis === "express" || basis === "implied_ebr") return { ok: true };
-  if (basis === "implied_published") {
-    const src = String(input.source || "").trim();
-    if (!/^https?:\/\//i.test(src)) {
-      return { ok: false, reason: "Canadian prospect needs a public source URL for implied consent." };
+function serviceAreaStems(serviceArea) {
+  const words = String(serviceArea || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  const joined = words.join("");
+  return [...words, ...joined ? [joined] : []];
+}
+function applyGeoHashtagPolicy(tags, opts) {
+  const net = (opts.network || "").toLowerCase();
+  if (net.includes("google")) return [];
+  const policy = geoHashtagPolicyForBrand(opts.brandName);
+  const localOk = Boolean(opts.local) && Boolean(String(opts.serviceArea || "").trim());
+  const localStems = localOk ? serviceAreaStems(opts.serviceArea) : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of tags) {
+    const tag = normalizeHashtag(raw);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    if (isLocationHashtag(tag)) {
+      if (policy.mode === "open") {
+      } else if (policy.mode === "calgary") {
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!policy.allowedStems.some((stem) => body.includes(stem))) continue;
+      } else if (policy.mode === "none") {
+        if (!localOk) continue;
+        const body = tag.replace(/^#/, "").toLowerCase();
+        if (!localStems.some((stem) => body.includes(stem))) continue;
+      }
     }
-    return { ok: true };
-  }
-  return { ok: false, reason: "Canadian prospect needs a valid CASL consent basis before send." };
-}
-function complianceFooterLines(input) {
-  const lines = ["", "--", input.senderCompany.trim(), input.postalAddress.trim()];
-  if (input.canadian) {
-    const contact = String(input.contactLine || "").trim();
-    if (contact) lines.push(contact);
-  }
-  lines.push(`Not a fit? Unsubscribe here: ${input.unsubscribeUrl}`);
-  return lines;
-}
-
-// src/usage.ts
-var OUTBOUND_DEFAULT_MONTHLY_CAPS = {
-  fill: 500,
-  places: 0
-};
-function outboundMonthKey(d = /* @__PURE__ */ new Date()) {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-function remainingOutboundUsage(limit, used) {
-  return Math.max(0, limit - Math.max(0, used));
-}
-function placesEnrichmentEnabled() {
-  return false;
-}
-function fillUsageLine(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  return `Fill ${Math.max(0, Math.floor(used))} of ${cap} this month`;
-}
-function placesUsageLine() {
-  return "Places is off. Cap 0.";
-}
-function fillCapAllows(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  const n = Math.max(0, Math.floor(used));
-  if (n >= cap) return { ok: false, message: `Fill cap reached. ${n} of ${cap} this month.` };
-  return { ok: true };
-}
-
-// src/tracking-gate.ts
-function sendingDomainOf(email) {
-  const domain = String(email || "").split("@")[1]?.trim().toLowerCase().replace(/\.$/, "") || "";
-  return domain;
-}
-function isDedicatedTrackingHost(host, sendingDomain) {
-  const h = String(host || "").trim().toLowerCase().replace(/\.$/, "");
-  const d = String(sendingDomain || "").trim().toLowerCase().replace(/\.$/, "");
-  if (!h || !d || h === d) return false;
-  if (h.includes("/") || h.includes(" ") || h.includes(":")) return false;
-  return h.endsWith(`.${d}`);
-}
-function parseTrackingChecks(raw) {
-  if (!raw || typeof raw !== "object") return {};
-  const out = {};
-  for (const [domain, value] of Object.entries(raw)) {
-    if (!value || typeof value !== "object") continue;
-    const row = value;
-    const host = String(row.host || "").trim().toLowerCase();
-    const record = row.record === "A" || row.record === "CNAME" ? row.record : null;
-    if (!host || !record) continue;
-    const key = domain.trim().toLowerCase();
-    if (!key) continue;
-    out[key] = {
-      host,
-      record,
-      ok: row.ok === true,
-      checkedAt: String(row.checkedAt || "")
-    };
+    seen.add(key);
+    out.push(tag);
   }
   return out;
 }
-function trackingCheckFromLookup(input) {
-  const host = String(input.host || "").trim().toLowerCase();
-  const checkedAt = String(input.checkedAt || "");
-  if (input.cnames.length > 0) return { host, record: "CNAME", ok: true, checkedAt };
-  if (input.addresses.length > 0) return { host, record: "A", ok: true, checkedAt };
-  return { host, record: "CNAME", ok: false, checkedAt };
-}
-function setTrackingHost(checks, sendingDomain, host) {
-  const domain = sendingDomain.trim().toLowerCase();
-  const nextHost = host.trim().toLowerCase();
-  if (!domain) return { ok: false, message: "Enter a sending domain before saving a tracking host." };
-  if (!isDedicatedTrackingHost(nextHost, domain)) {
-    return {
-      ok: false,
-      message: `The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
-  }
-  return {
-    ok: true,
-    checks: {
-      ...checks,
-      [domain]: { host: nextHost, record: "CNAME", ok: false, checkedAt: "" }
-    }
-  };
-}
-function gateOutboundLiveSend(input) {
-  const domain = sendingDomainOf(input.sendingEmail);
-  if (!domain) {
-    return { ok: false, message: "Live send refused. The From address has no sending domain." };
-  }
-  const check = input.checks?.[domain];
-  if (!check?.host) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} has no tracking host. Add one in Settings and record a passed CNAME or A check.`
-    };
-  }
-  if (!isDedicatedTrackingHost(check.host, domain)) {
-    return {
-      ok: false,
-      message: `Live send refused. The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
-  }
-  const passed = check.ok === true && (check.record === "CNAME" || check.record === "A") && Boolean(check.checkedAt);
-  if (!passed) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} needs a passed CNAME or A check on ${check.host} before a live send.`
-    };
-  }
-  return { ok: true, host: check.host };
-}
+function applyGeoHashtagsToCaption(text, opts) {
+  if (isGbpChannel(opts.network)) return { text: stripGbpHashtags(String(text || ""), "google_business"), hashtags: [] };
+  const sourceTags = opts.hashtags && opts.hashtags.length ? opts.hashtags : Array.from(String(text || "").match(/#[\p{L}\p{N}_]+/gu) || []);
+  const hashtags = applyGeoHashtagPolicy(sourceTags, opts);
+  const keep = new Set(hashtags.map((t) => t.toLowerCase()));
+  let next = String(text || "").replace(/#[\p{L}\p{N}_]+/gu, (tag) => keep.has(tag.toLowerCase()) ? tag : "");
+  next = next.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  if (hashtags.length && !/#[\p{L}\p{N}_]/u.test(next)) {
+    next = `${next}
 
-// src/gmail-sent.ts
-function normalizeMessageId(id) {
-  return String(id || "").trim().replace(/[<>\s]/g, "").toLowerCase();
-}
-var FIVE_MINUTES_MS = 5 * 60 * 1e3;
-function matchesFocusSend(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const email = String(input.toEmail || "").trim().toLowerCase();
-  const at = input.sentAt ? new Date(input.sentAt).getTime() : NaN;
-  return input.focusSends.some((send) => {
-    const sendId = normalizeMessageId(send.messageId);
-    if (mid && sendId && mid === sendId) return true;
-    const sendEmail = String(send.toEmail || "").trim().toLowerCase();
-    const sendAt = send.sentAt ? new Date(send.sentAt).getTime() : NaN;
-    return Boolean(
-      email && email === sendEmail && Number.isFinite(at) && Number.isFinite(sendAt) && Math.abs(at - sendAt) <= FIVE_MINUTES_MS
-    );
-  });
-}
-function planGmailSentSync(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const ledger = new Set(input.ledgerMessageIds.map((id) => normalizeMessageId(id)).filter(Boolean));
-  if (mid && ledger.has(mid)) return { record: false, tagReply: false, source: "manual_gmail" };
-  const focus = matchesFocusSend({
-    messageId: input.messageId,
-    toEmail: input.toEmail,
-    sentAt: input.sentAt,
-    focusSends: input.focusSends || []
-  });
-  if (focus) {
-    const sameId = (input.focusSends || []).some((send) => {
-      const sendId = normalizeMessageId(send.messageId);
-      return Boolean(mid && sendId && mid === sendId);
-    });
-    if (sameId) return { record: true, tagReply: false, source: "focus" };
-    return { record: false, tagReply: false, source: "focus" };
+${hashtags.join(" ")}`.trim();
   }
-  const inbound = new Set(input.inboundMessageIdsFromLead.map((id) => normalizeMessageId(id)).filter(Boolean));
-  const refs = [input.inReplyTo, ...input.references || []].map((id) => normalizeMessageId(id)).filter(Boolean);
-  const tagReply = refs.some((id) => inbound.has(id));
-  return { record: true, tagReply, source: "manual_gmail" };
+  return { text: next, hashtags };
 }
-
-// src/sent-desk.ts
-var IDENT = /^[a-z_][a-z0-9_]*$/;
-function ident(name) {
-  if (!IDENT.test(name)) throw new Error("Bad table name");
-  return name;
+function isGbpChannel(channel) {
+  return String(channel || "").toLowerCase().includes("google");
 }
-function messageStatus(messages, suppressions) {
-  return `case
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'bounce'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('bounce', 'bounced')
-    ) then 'bounced'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'unsubscribe'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('unsubscribe', 'unsubscribed')
-    ) then 'unsubscribed'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason = 'reply'
-    ) then 'replied'
-    else 'sent'
-  end`;
-}
-function messageSource() {
-  return `case
-    when m.source = 'manual_gmail' then 'manual_gmail'
-    when m.source = 'focus' then 'focus'
-    when m.source = 'campaign' then 'campaign'
-    when m.source = 'crm_drip' then 'crm_drip'
-    when m.campaign_id is null then 'manual_gmail'
-    when m.step_index is not null and m.step_index > 0 then 'campaign'
-    when exists (
-      select 1 from ${"ACTIVITIES"} a
-      join ${"PROSPECTS"} p2 on p2.id = a.prospect_id
-      where p2.workspace_id = m.workspace_id and lower(p2.email) = lower(m.to_email)
-        and a.kind = 'email'
-        and a.created_at between m.created_at - interval '2 minutes' and m.created_at + interval '2 minutes'
-    ) then 'focus'
-    else 'campaign'
-  end`;
-}
-function outboundSentListSql(t) {
-  const messages = ident(t.messages);
-  const prospects = ident(t.prospects);
-  const suppressions = ident(t.suppressions);
-  const failures = ident(t.failures);
-  const activities = ident(t.activities);
-  const sourceExpr = messageSource().replaceAll("ACTIVITIES", activities).replaceAll("PROSPECTS", prospects);
-  const statusExpr = messageStatus(messages, suppressions);
-  const ledger = `
-    select m.id,
-           m.created_at as sent_at,
-           m.to_email,
-           coalesce(nullif(p.company, ''), nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), '') as company,
-           m.subject,
-           ${sourceExpr} as source,
-           coalesce(m.step_index, 0) as step_index,
-           ${statusExpr} as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${messages} m
-      left join lateral (
-        select id, company, first_name, last_name
-          from ${prospects}
-         where workspace_id = m.workspace_id and lower(email) = lower(m.to_email)
-         limit 1
-      ) p on true
-     where m.workspace_id = $1 and m.direction = 'out'`;
-  const failed = `
-    select f.id,
-           f.created_at as sent_at,
-           f.to_email,
-           f.company,
-           f.subject,
-           f.source,
-           coalesce(f.step_index, 0) as step_index,
-           'failed' as status,
-           f.reason,
-           f.prospect_id
-      from ${failures} f
-     where f.workspace_id = $1`;
-  let drip = "";
-  if (t.dripEvents && t.dripOptins && t.dripSteps) {
-    const events = ident(t.dripEvents);
-    const optins = ident(t.dripOptins);
-    const steps = ident(t.dripSteps);
-    drip = `
-    union all
-    select 'drip:' || e.id::text as id,
-           e.created_at as sent_at,
-           o.email as to_email,
-           coalesce(nullif(p.company, ''), nullif(o.first_name, ''), '') as company,
-           coalesce(st.subject, '') as subject,
-           'crm_drip' as source,
-           e.step_index,
-           case
-             when exists (
-               select 1 from ${events} b
-                where b.subscriber_id = e.subscriber_id and b.campaign_id = e.campaign_id
-                  and b.step_index = e.step_index and b.event_type in ('bounced', 'bounce')
-             ) then 'bounced'
-             when exists (
-               select 1 from ${events} u
-                where u.subscriber_id = e.subscriber_id and u.event_type in ('unsubscribed', 'unsubscribe')
-             ) or o.status = 'unsubscribed' then 'unsubscribed'
-             else 'sent'
-           end as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${events} e
-      join ${optins} o on o.id = e.subscriber_id
-      left join ${steps} st on st.campaign_id = e.campaign_id and st.step_index = e.step_index
-      left join lateral (
-        select id, company from ${prospects}
-         where lower(email) = lower(o.email)
-         limit 1
-      ) p on true
-     where e.event_type = 'sent'`;
+var URL_TOKEN = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+/giu;
+function outsideUrls(text, fn) {
+  var _a;
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(URL_TOKEN)) {
+    out += fn(text.slice(at, m.index)) + m[0];
+    at = ((_a = m.index) != null ? _a : 0) + m[0].length;
   }
-  return `
-    select id, sent_at, to_email, company, subject, source, step_index, status, reason, prospect_id
-      from (
-        ${ledger}
-        union all
-        ${failed}
-        ${drip}
-      ) sent
-     where ($2::date is null or (sent_at at time zone 'America/New_York')::date = $2::date)
-       and ($3::text = '' or source = $3)
-       and ($4::text = '' or status = $4)
-       and (
-         $5::text = ''
-         or position(lower($5) in lower(to_email)) > 0
-         or position(lower($5) in lower(company)) > 0
-       )
-     order by sent_at desc
-     limit $6`;
+  return out + fn(text.slice(at));
 }
-var SENT_BACKFILL_SINCE = "2026-11-01";
+var GBP_HASHTAG = new RegExp("(?<![\\p{L}\\p{N}_&])[#\uFF03](?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu");
+function stripGbpHashtags(text, channel) {
+  const src = String(text != null ? text : "");
+  if (!isGbpChannel(channel)) return src;
+  return outsideUrls(src, (part) => part.replace(GBP_HASHTAG, "")).replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function gbpHashtagsLeft(text) {
+  const found = [];
+  outsideUrls(String(text != null ? text : ""), (part) => {
+    for (const m of part.matchAll(new RegExp("[#\uFF03][\\p{L}\\p{N}_]*\\p{L}[\\p{L}\\p{N}_]*", "gu"))) found.push(m[0]);
+    return part;
+  });
+  return found;
+}
+function gbpSendText(text) {
+  const next = stripGbpHashtags(text, "google_business");
+  const tags = gbpHashtagsLeft(next);
+  return tags.length ? { ok: false, text: next, tags } : { ok: true, text: next };
+}
+function gbpHashtagMessage(tags) {
+  return `Google Business Profile posts cannot carry hashtags. Remove ${tags.join(" ")} from the caption.`;
+}
+function brandNameForGeoPolicy(workspaceOrBrand) {
+  const id = workspaceOrBrand.toLowerCase();
+  if (id === "pavilion" || id.includes("pavilion")) return "Pavilion";
+  if (id === "auraflux" || id.includes("auraflux") || id.includes("aura flux")) return "AuraFlux";
+  if (id === "br" || id === "businessrocket" || id.includes("business rocket")) return "Business Rocket";
+  if (id.includes("flooring") || id === "fcw") return "Flooring Clearance Warehouse";
+  if (id.includes("junk") || id === "cfjc" || id.includes("cashforjunk") || id.includes("cash for")) {
+    return "Cash for Junk Cars Calgary";
+  }
+  return workspaceOrBrand;
+}
 
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp = Object.defineProperty;
@@ -956,6 +663,525 @@ function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_CLUSTER_MIN_POSTS = 4;
+var BLOG_CLUSTER_MAX_POSTS = 6;
+function blogClusterLinkPlan(total) {
+  const links = [];
+  for (let position = 2; position <= total; position++) {
+    links.push({ from: position, to: 1, kind: "up" });
+    if (position < total) links.push({ from: position, to: position + 1, kind: "across" });
+    links.push({ from: 1, to: position, kind: "down" });
+  }
+  return links;
+}
+function blogPostClusterRef(cluster, position) {
+  const post = cluster.posts.find((p) => p.position === position);
+  return post ? { clusterId: cluster.id, theme: cluster.theme, role: post.role, position, total: cluster.posts.length } : void 0;
+}
+var SOCIAL_POST_CONTRACT_VERSION = "social-post.v1";
+var SOCIAL_VISUAL_TYPES = ["image", "carousel", "infographic", "video", "gif"];
+var SOCIAL_ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9", "1.91:1", "4:3"];
+var SOCIAL_VIDEO_SCENE_SOURCES = [
+  "canva_asset",
+  "portal_clip",
+  "ai_gallery",
+  "site_ui"
+];
+var SOCIAL_VIDEO_CAMERA_MOTIONS = ["zoom-in", "pan-left", "static-ui"];
+var SOCIAL_VIDEO_TRANSITIONS = [
+  "smoothleft",
+  "wiperight",
+  "slideup",
+  "fade",
+  "concat"
+];
+var SOCIAL_VIDEO_SHORTS_SCENE_MIN = 8;
+var SOCIAL_VIDEO_SHORTS_SCENE_MAX = 12;
+var SOCIAL_VIDEO_SHORTS_DURATION_MIN = 2.5;
+var SOCIAL_VIDEO_SHORTS_DURATION_MAX = 4.2;
+var SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS = 12;
+var SOCIAL_HOOK_MAX = 120;
+var SOCIAL_HASHTAGS_MIN = 3;
+var SOCIAL_HASHTAGS_MAX = 5;
+var WEAK_CTA_PATTERNS = [
+  /what do you think/i,
+  /hope this helps/i,
+  /let us know in the comments/i,
+  /\bto learn more\b/i,
+  /^\s*learn more\.?\s*$/i,
+  /\bvisit (our|the) (site|website)\b/i,
+  /\bcheck (us|it) out\b/i,
+  /\b(discover|explore)\b/i,
+  /\bfind out more\b/i
+];
+var DASH = /[\u2013\u2014]/;
+function validateSocialPostDraft(draft) {
+  const problems = [];
+  const need = (field, value) => {
+    if (typeof value !== "string" || !value.trim()) problems.push({ field, message: "required" });
+  };
+  need("hook", draft.hook);
+  need("body", draft.body);
+  need("cta", draft.cta);
+  if (draft.hook && draft.hook.trim().length > SOCIAL_HOOK_MAX) {
+    problems.push({ field: "hook", message: `over ${SOCIAL_HOOK_MAX} characters` });
+  }
+  if (draft.cta && WEAK_CTA_PATTERNS.some((p) => p.test(draft.cta))) {
+    problems.push({ field: "cta", message: "weak call to action; ask for one specific action" });
+  }
+  const v = draft.visual;
+  if (!v) {
+    problems.push({ field: "visual", message: "required" });
+  } else {
+    if (!SOCIAL_VISUAL_TYPES.includes(v.type)) problems.push({ field: "visual.type", message: "unknown type" });
+    if (!SOCIAL_ASPECT_RATIOS.includes(v.aspectRatio)) {
+      problems.push({ field: "visual.aspectRatio", message: "unknown aspect ratio" });
+    }
+    need("visual.concept", v.concept);
+    need("visual.overlayText", v.overlayText);
+    need("visual.imagePrompt", v.imagePrompt);
+    if (v.type === "video") {
+      need("visual.videoPrompt", v.videoPrompt);
+      if (!v.storyboard) problems.push({ field: "visual.storyboard", message: "required for video" });
+      else if (v.storyboard.beats) {
+        problems.push(
+          ...validateSocialVideoBeatSheet(v.storyboard.beats, v.aspectRatio).map((p) => ({
+            field: `visual.storyboard.beats.${p.field}`,
+            message: p.message
+          }))
+        );
+      }
+    }
+  }
+  const tags = Array.isArray(draft.hashtags) ? draft.hashtags : [];
+  if (tags.length < SOCIAL_HASHTAGS_MIN || tags.length > SOCIAL_HASHTAGS_MAX) {
+    problems.push({ field: "hashtags", message: `need ${SOCIAL_HASHTAGS_MIN} to ${SOCIAL_HASHTAGS_MAX}` });
+  }
+  if (tags.some((t) => !/^#[\p{L}\p{N}_]+$/u.test(t))) {
+    problems.push({ field: "hashtags", message: "each must be # plus letters or numbers, no spaces" });
+  }
+  const text3 = [draft.hook, draft.body, draft.cta, v == null ? void 0 : v.overlayText].filter(Boolean).join("\n");
+  if (DASH.test(text3)) problems.push({ field: "copy", message: "no em or en dashes" });
+  return problems;
+}
+function validateSocialVideoBeatSheet(beats, aspectRatio = "9:16") {
+  var _a, _b, _c, _d;
+  const problems = [];
+  const scenes = Array.isArray(beats == null ? void 0 : beats.scenes) ? beats.scenes : [];
+  if (!scenes.length) {
+    problems.push({ field: "scenes", message: "required" });
+    return problems;
+  }
+  const isShorts = aspectRatio === "9:16";
+  if (isShorts) {
+    if (scenes.length < SOCIAL_VIDEO_SHORTS_SCENE_MIN || scenes.length > SOCIAL_VIDEO_SHORTS_SCENE_MAX) {
+      problems.push({
+        field: "scenes",
+        message: `need ${SOCIAL_VIDEO_SHORTS_SCENE_MIN} to ${SOCIAL_VIDEO_SHORTS_SCENE_MAX} scenes for Shorts`
+      });
+    }
+  }
+  let portalRun = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const prefix = `scenes[${i}]`;
+    if (!SOCIAL_VIDEO_SCENE_SOURCES.includes(scene.source)) {
+      problems.push({ field: `${prefix}.source`, message: "unknown source" });
+    }
+    if (!SOCIAL_VIDEO_CAMERA_MOTIONS.includes(scene.cameraMotion)) {
+      problems.push({ field: `${prefix}.cameraMotion`, message: "unknown camera motion" });
+    }
+    if (!SOCIAL_VIDEO_TRANSITIONS.includes(scene.transitionIn)) {
+      problems.push({ field: `${prefix}.transitionIn`, message: "unknown transition" });
+    }
+    if (!Number.isFinite(scene.duration) || scene.duration <= 0) {
+      problems.push({ field: `${prefix}.duration`, message: "must be a positive number" });
+    } else if (isShorts) {
+      if (scene.duration < SOCIAL_VIDEO_SHORTS_DURATION_MIN || scene.duration > SOCIAL_VIDEO_SHORTS_DURATION_MAX) {
+        problems.push({
+          field: `${prefix}.duration`,
+          message: `Shorts scenes must be ${SOCIAL_VIDEO_SHORTS_DURATION_MIN} to ${SOCIAL_VIDEO_SHORTS_DURATION_MAX}s`
+        });
+      }
+    }
+    if (scene.source === "portal_clip" && !((_a = scene.portalRoute) == null ? void 0 : _a.trim()) && !((_b = scene.assetId) == null ? void 0 : _b.trim())) {
+      problems.push({ field: `${prefix}`, message: "portal_clip needs portalRoute or assetId" });
+    }
+    if (scene.source !== "portal_clip" && !((_c = scene.assetId) == null ? void 0 : _c.trim()) && !((_d = scene.portalRoute) == null ? void 0 : _d.trim())) {
+    }
+    if (i > 0 && scenes[i - 1].source === scene.source) {
+      problems.push({
+        field: `${prefix}.source`,
+        message: "never place two assets of the same source back-to-back"
+      });
+    }
+    if (scene.source === "portal_clip") {
+      portalRun += scene.duration;
+      if (portalRun > SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS + 1e-6) {
+        problems.push({
+          field: `${prefix}.duration`,
+          message: `portal_clip run exceeds ${SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS}s without B-roll`
+        });
+      }
+    } else {
+      portalRun = 0;
+    }
+  }
+  return problems;
+}
+function composeSocialPostText(draft) {
+  return [draft.hook, draft.body, draft.cta, draft.hashtags.join(" ")].map((part) => part.trim()).filter(Boolean).join("\n\n");
+}
+var BLOG_PILLARS = [
+  {
+    id: "strategic-leadership",
+    name: "Strategic Leadership & Stack Audits",
+    audience: "Board chairs, treasurers, tool consolidation",
+    focus: "Tech audits, financial continuity, Square merchant setups, eliminating tool sprawl.",
+    keywords: ["PTO tech stack audit", "booster club treasurer handoff", "school non-profit merchant setup"]
+  },
+  {
+    id: "parent-experience",
+    name: "Parent Experience & Conversion",
+    audience: "Enrolled families, volunteer chairs",
+    focus: "Reducing app fatigue, mobile checkout optimization, family portals, shift signup conversion.",
+    keywords: ["school parent app fatigue", "PTO mobile volunteer signup", "family portal user experience"]
+  },
+  {
+    id: "regional-authority",
+    name: "Regional & District Authority",
+    audience: "Hyper-local PTOs and regional groups",
+    focus: "District-specific compliance, regional community standards, localized multi-school coordination.",
+    keywords: ["Fairfax County PTO technology guidelines", "regional booster club management"]
+  },
+  {
+    id: "tactical-how-to",
+    name: "Tactical How-To & Action Checklists",
+    audience: "Incoming committee chairs",
+    focus: "Step-by-step administrative guides, June officer handoff workflows, roster migration.",
+    keywords: ["fall PTO dues checklist", "June PTO officer handoff guide", "migrating spreadsheets to portal"]
+  }
+];
+function isBlogPillarId(value) {
+  return typeof value === "string" && BLOG_PILLARS.some((pillar) => pillar.id === value);
+}
+function productRequiresBlogPillar(product) {
+  return product === "pavilion";
+}
+function blogPillarsForProduct(product) {
+  return productRequiresBlogPillar(product) ? BLOG_PILLARS : [];
+}
+var BLOG_TITLE_MAX = 60;
+var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by step|turn|turns|turning|simplify|simplifies|simplifying|streamline|streamlines|build|builds|building|grow|grows|growing|boost|boosts|fix|fixes|fixing|run|runs|running|manage|manages|managing|migrat\w+|move|moves|moving|switch|switches|get|gets|getting|start|starts|starting|stop|stops|cut|cuts|fill|fills|filling|win|wins|save|saves|saving|plan|plans|planning|launch|set up|setup|organize|organizes|recruit|recruits|keep|keeps|keeping|make|makes|making|create|creates|ditch|replace|replaces|bring|brings|sell|sells|book|books|booking|raise|raises|collect|collects|track|tracks|end|ends|eliminate|eliminates|eliminating|reduce|reduces|reducing|avoid|avoids|avoiding|without)\b/i;
+function blogTitlePromisesBenefit(title) {
+  return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
+}
+var BLOG_TARGET_QUERY_MAX = BLOG_TITLE_MAX;
+function fitBlogTargetQuery(phrase, maxLen = BLOG_TARGET_QUERY_MAX) {
+  const clean = phrase.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  const clipped = clean.slice(0, maxLen + 1);
+  const at = clipped.lastIndexOf(" ");
+  const shortened = (at > 12 ? clipped.slice(0, at) : clean.slice(0, maxLen)).trim();
+  return shortened.replace(/[,:;.-]+$/g, "").trim() || clean.slice(0, maxLen).trim();
+}
+var BLOG_SEO_DESCRIPTION_MIN = 120;
+var BLOG_SEO_DESCRIPTION_MAX = 155;
+var BLOG_ANSWER_MAX_WORDS = 150;
+var BLOG_SECTIONS_MIN = 5;
+var BLOG_SECTIONS_MAX = 8;
+var BLOG_CONCLUSION_HEADING = "Conclusion and next steps";
+var BLOG_FAQ_MIN = 4;
+var BLOG_FAQ_MAX = 5;
+var BLOG_WORDS_MIN = 1200;
+var BLOG_WORDS_MAX = 2500;
+var BLOG_INTERNAL_LINKS_MIN = 3;
+var BLOG_INTERNAL_LINKS_SHORT_MAX = 5;
+var BLOG_INTERNAL_LINKS_LONG_MAX = 8;
+var BLOG_INTERNAL_LINKS_MAX = 10;
+var BLOG_INTERNAL_LINKS_LONG_WORDS = 1e3;
+var BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS = 2e3;
+function blogInternalLinksMax(wordCount) {
+  if (wordCount > BLOG_INTERNAL_LINKS_EXTRA_LONG_WORDS) return BLOG_INTERNAL_LINKS_MAX;
+  if (wordCount > BLOG_INTERNAL_LINKS_LONG_WORDS) return BLOG_INTERNAL_LINKS_LONG_MAX;
+  return BLOG_INTERNAL_LINKS_SHORT_MAX;
+}
+var BLOG_EXTERNAL_LINKS_MIN = 2;
+var BLOG_EXTERNAL_LINKS_MAX = 3;
+var DASH2 = /[\u2013\u2014]/;
+function countWords(text3) {
+  return text3.trim() ? text3.trim().split(/\s+/).length : 0;
+}
+function blogLinkHosts(ctx) {
+  const hosts = /* @__PURE__ */ new Set();
+  for (const host of (ctx == null ? void 0 : ctx.siteHosts) || []) hosts.add(host.replace(/^www\./, "").toLowerCase());
+  for (const url of (ctx == null ? void 0 : ctx.offerUrls) || []) {
+    try {
+      hosts.add(new URL(url).hostname.replace(/^www\./, "").toLowerCase());
+    } catch (e) {
+    }
+  }
+  return hosts;
+}
+function blogLinkPath(href, hosts) {
+  if (href.startsWith("/")) return href.split(/[?#]/)[0];
+  try {
+    const url = new URL(href);
+    if (!hosts.has(url.hostname.replace(/^www\./, "").toLowerCase())) return null;
+    return url.pathname;
+  } catch (e) {
+    return null;
+  }
+}
+function normalizeBlogPath(path) {
+  if (!path) return path;
+  const trimmed = path.split(/[?#]/)[0];
+  if (trimmed.length > 1 && /\/+$/.test(trimmed)) return trimmed.replace(/\/+$/, "") || "/";
+  return trimmed;
+}
+function blogOfferPaths(ctx) {
+  const paths = [];
+  for (const url of (ctx == null ? void 0 : ctx.offerUrls) || []) {
+    if (url.startsWith("/")) paths.push(normalizeBlogPath(url));
+    else {
+      try {
+        paths.push(normalizeBlogPath(new URL(url).pathname));
+      } catch (e) {
+      }
+    }
+  }
+  return paths.filter(Boolean);
+}
+function pathMatchesOffer(path, offer) {
+  const p = normalizeBlogPath(path);
+  const o = normalizeBlogPath(offer);
+  if (o === "/") return p === "/";
+  return p === o || p.startsWith(`${o}/`);
+}
+function isBlogInternalTarget(href, ctx) {
+  const path = blogLinkPath(href, blogLinkHosts(ctx));
+  if (!path) return false;
+  const normalized = normalizeBlogPath(path);
+  if (normalized === "/blog" || normalized.startsWith("/blog/")) return true;
+  const offers = blogOfferPaths(ctx);
+  if (offers.length) return offers.some((offer) => pathMatchesOffer(normalized, offer));
+  return pathMatchesOffer(normalized, "/pricing") || pathMatchesOffer(normalized, "/product") || pathMatchesOffer(normalized, "/solutions/pto-pta");
+}
+function validateBlogPostDraft(draft, ctx) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const problems = [];
+  const need = (field, value) => {
+    if (typeof value !== "string" || !value.trim()) problems.push({ field, message: "required" });
+  };
+  need("title", draft.title);
+  need("seoDescription", draft.seoDescription);
+  need("excerpt", draft.excerpt);
+  need("category", draft.category);
+  need("targetQuery", draft.targetQuery);
+  need("answer", draft.answer);
+  need("cta.text", (_a = draft.cta) == null ? void 0 : _a.text);
+  need("cta.url", (_b = draft.cta) == null ? void 0 : _b.url);
+  if (draft.title && draft.title.trim().length > BLOG_TITLE_MAX) {
+    problems.push({ field: "title", message: `over ${BLOG_TITLE_MAX} characters` });
+  }
+  if (draft.title && /^(why choose|best |top \d+|is )\b/i.test(draft.title.trim())) {
+    problems.push({ field: "title", message: "do not start with Why choose, Best, Top, or Is" });
+  }
+  if (draft.title && /\balternative\b/i.test(draft.title)) {
+    problems.push({ field: "title", message: "state the benefit; do not use a formulaic Alternative title" });
+  }
+  if (draft.title && ((_c = draft.targetQuery) == null ? void 0 : _c.trim()) && !draft.title.toLowerCase().includes(draft.targetQuery.trim().toLowerCase())) {
+    problems.push({ field: "title", message: "title must contain the primary search phrase" });
+  }
+  if (draft.title && !blogTitlePromisesBenefit(draft.title)) {
+    problems.push({
+      field: "title",
+      message: "title must promise a clear, action-oriented benefit (lead with the outcome or a verb like Simplify, Build, or Migrate)"
+    });
+  }
+  if (draft.pillar !== void 0 && !isBlogPillarId(draft.pillar)) {
+    problems.push({ field: "pillar", message: "assign exactly one content pillar" });
+  }
+  const desc = ((_d = draft.seoDescription) == null ? void 0 : _d.trim()) || "";
+  if (desc && (desc.length < BLOG_SEO_DESCRIPTION_MIN || desc.length > BLOG_SEO_DESCRIPTION_MAX)) {
+    problems.push({
+      field: "seoDescription",
+      message: `${BLOG_SEO_DESCRIPTION_MIN} to ${BLOG_SEO_DESCRIPTION_MAX} characters`
+    });
+  }
+  if (draft.answer && countWords(draft.answer) > BLOG_ANSWER_MAX_WORDS) {
+    problems.push({ field: "answer", message: `answer the query in ${BLOG_ANSWER_MAX_WORDS} words or fewer` });
+  }
+  if (draft.answer && /^#(?!#)[ \t]+\S/.test(draft.answer.trimStart())) {
+    problems.push({ field: "body", message: "body must not start with an H1 heading; the title is the H1" });
+  }
+  const sections = Array.isArray(draft.sections) ? draft.sections : [];
+  if (sections.length < BLOG_SECTIONS_MIN || sections.length > BLOG_SECTIONS_MAX) {
+    problems.push({ field: "sections", message: `need ${BLOG_SECTIONS_MIN} to ${BLOG_SECTIONS_MAX}` });
+  }
+  sections.forEach((s, i) => {
+    need(`sections[${i}].heading`, s == null ? void 0 : s.heading);
+    need(`sections[${i}].body`, s == null ? void 0 : s.body);
+  });
+  if (sections.some((s) => {
+    var _a2;
+    return (_a2 = s == null ? void 0 : s.heading) == null ? void 0 : _a2.trim().endsWith("?");
+  })) {
+    problems.push({ field: "sections", message: "headings state the solution; do not phrase them as questions" });
+  }
+  const bodies = sections.map((s) => (s == null ? void 0 : s.body) || "").join("\n");
+  const conclusion = ((_f = (_e = sections[sections.length - 1]) == null ? void 0 : _e.heading) == null ? void 0 : _f.trim()) || "";
+  if (sections.length >= BLOG_SECTIONS_MIN && !/^\s*>\s+\S/m.test(bodies)) {
+    problems.push({ field: "sections", message: "one section needs a blockquote" });
+  }
+  if (sections.length >= BLOG_SECTIONS_MIN && conclusion.toLowerCase() !== BLOG_CONCLUSION_HEADING.toLowerCase()) {
+    problems.push({ field: "sections", message: `last heading is ${BLOG_CONCLUSION_HEADING}` });
+  }
+  const faq = Array.isArray(draft.faq) ? draft.faq : [];
+  if (faq.length < BLOG_FAQ_MIN || faq.length > BLOG_FAQ_MAX) {
+    problems.push({ field: "faq", message: `need ${BLOG_FAQ_MIN} to ${BLOG_FAQ_MAX}` });
+  }
+  faq.forEach((f, i) => {
+    need(`faq[${i}].question`, f == null ? void 0 : f.question);
+    need(`faq[${i}].answer`, f == null ? void 0 : f.answer);
+  });
+  if (((_g = draft.cta) == null ? void 0 : _g.text) && WEAK_CTA_PATTERNS.some((p) => p.test(draft.cta.text))) {
+    problems.push({ field: "cta.text", message: "weak call to action; ask for one specific action" });
+  }
+  if (((_h = draft.cta) == null ? void 0 : _h.url) && !/^https:\/\//.test(draft.cta.url.trim())) {
+    problems.push({ field: "cta.url", message: "must be an https URL" });
+  }
+  const body = blogBodyText(draft);
+  const words = countWords(body);
+  if (words < BLOG_WORDS_MIN || words > BLOG_WORDS_MAX) {
+    problems.push({ field: "body", message: `${BLOG_WORDS_MIN} to ${BLOG_WORDS_MAX} words (has ${words})` });
+  }
+  if ((_i = draft.targetQuery) == null ? void 0 : _i.trim()) {
+    const phrase = draft.targetQuery.trim().toLowerCase();
+    if (!draft.answer.toLowerCase().includes(phrase)) {
+      problems.push({ field: "answer", message: "use the primary search phrase in the introduction" });
+    }
+    if (!(draft.seoDescription || "").toLowerCase().includes(phrase)) {
+      problems.push({ field: "seoDescription", message: "use the primary search phrase in the search snippet" });
+    }
+  }
+  const all = [draft.title, draft.seoDescription, draft.excerpt, body, (_j = draft.cta) == null ? void 0 : _j.text].filter(Boolean).join("\n");
+  if (DASH2.test(all)) problems.push({ field: "copy", message: "no em or en dashes" });
+  const linked = [...sections, ...faq].map((part) => ("body" in part ? part.body : part.answer) || "").join("\n");
+  const hrefs = [...linked.replace(/!\[[^\]]*\]\([^)\s]+\)/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+  const ctaUrl = ((_l = (_k = draft.cta) == null ? void 0 : _k.url) == null ? void 0 : _l.trim()) || "";
+  const ownHosts = blogLinkHosts(ctx);
+  const ctaPath = ctaUrl ? normalizeBlogPath(blogLinkPath(ctaUrl, ownHosts) || "") : null;
+  const internal = hrefs.filter((href) => {
+    if (href === ctaUrl) return false;
+    const path = blogLinkPath(href, ownHosts);
+    if (ctaPath && path && normalizeBlogPath(path) === ctaPath) return false;
+    return isBlogInternalTarget(href, ctx);
+  });
+  const external = hrefs.filter((href) => {
+    if (!href.startsWith("https://") || href === ctaUrl) return false;
+    try {
+      return !ownHosts.has(new URL(href).hostname.replace(/^www\./, "").toLowerCase());
+    } catch (e) {
+      return false;
+    }
+  });
+  const internalMax = blogInternalLinksMax(words);
+  if (internal.length < BLOG_INTERNAL_LINKS_MIN || internal.length > internalMax) {
+    problems.push({
+      field: "links",
+      message: `link ${BLOG_INTERNAL_LINKS_MIN} to ${internalMax} pages on this site (offer pages or other posts) for a ${words}-word post (has ${internal.length})`
+    });
+  }
+  if (external.length < BLOG_EXTERNAL_LINKS_MIN || external.length > BLOG_EXTERNAL_LINKS_MAX) {
+    problems.push({
+      field: "links",
+      message: `cite ${BLOG_EXTERNAL_LINKS_MIN} to ${BLOG_EXTERNAL_LINKS_MAX} outside sources (has ${external.length})`
+    });
+  }
+  return problems;
+}
+function blogBodyText(draft) {
+  return [
+    draft.answer,
+    ...(draft.sections || []).flatMap((s) => [s == null ? void 0 : s.heading, s == null ? void 0 : s.body]),
+    ...(draft.faq || []).flatMap((f) => [f == null ? void 0 : f.question, f == null ? void 0 : f.answer])
+  ].filter((part) => typeof part === "string" && Boolean(part.trim())).join("\n");
+}
+function stripLeadingBlogH1(markdown) {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const first = lines.findIndex((line) => line.trim());
+  if (first === -1 || !/^#(?!#)[ \t]+\S/.test(lines[first].trim())) return markdown;
+  lines.splice(first, 1);
+  return lines.join("\n").replace(/^\n+/, "");
+}
+function composeBlogMarkdown(draft) {
+  const parts = [stripLeadingBlogH1(draft.answer.trim())];
+  for (const s of draft.sections) parts.push(`## ${s.heading.trim()}`, s.body.trim());
+  if (draft.faq.length) {
+    parts.push("## Frequently asked questions");
+    for (const f of draft.faq) parts.push(`### ${f.question.trim()}`, f.answer.trim());
+  }
+  parts.push(`**[${draft.cta.text.trim()}](${draft.cta.url.trim()})**`);
+  return parts.join("\n\n");
+}
+var escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var inlineHtml = (s) => escapeHtml(s.trim()).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+function blockHtml(body) {
+  const out = [];
+  for (const chunk of body.trim().split(/\n\s*\n/)) {
+    const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
+    let para = [];
+    let items = [];
+    const flush = () => {
+      if (para.length) out.push(`<p>${para.map(inlineHtml).join(" ")}</p>`);
+      if (items.length) out.push(`<ul>${items.map((i) => `<li>${inlineHtml(i)}</li>`).join("")}</ul>`);
+      para = [];
+      items = [];
+    };
+    for (const line of lines) {
+      const bullet = /^[-*]\s+(.*)$/.exec(line);
+      if (bullet) {
+        if (para.length) flush();
+        items.push(bullet[1]);
+      } else {
+        if (items.length) flush();
+        para.push(line);
+      }
+    }
+    flush();
+  }
+  return out.join("\n");
+}
+function composeBlogHtml(draft) {
+  const parts = [`<p>${inlineHtml(stripLeadingBlogH1(draft.answer))}</p>`];
+  for (const s of draft.sections) parts.push(`<h2>${inlineHtml(s.heading)}</h2>`, blockHtml(s.body));
+  if (draft.faq.length) {
+    parts.push("<h2>Frequently asked questions</h2>");
+    for (const f of draft.faq) parts.push(`<h3>${inlineHtml(f.question)}</h3>`, blockHtml(f.answer));
+  }
+  parts.push(`<p><strong><a href="${escapeHtml(draft.cta.url.trim())}">${inlineHtml(draft.cta.text)}</a></strong></p>`);
+  return parts.join("\n");
+}
+function blogReadingMinutes(draft) {
+  return Math.max(2, Math.round(countWords(blogBodyText(draft)) / 220));
+}
+function blogFaqJsonLd(faq) {
+  const items = faq.filter((f) => {
+    var _a, _b;
+    return ((_a = f.question) == null ? void 0 : _a.trim()) && ((_b = f.answer) == null ? void 0 : _b.trim());
+  });
+  if (!items.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({
+      "@type": "Question",
+      name: f.question.trim(),
+      acceptedAnswer: { "@type": "Answer", text: f.answer.trim() }
+    }))
+  };
+}
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -985,6 +1211,19 @@ function onClientOrgsChange(listener) {
 }
 function resolveClientOrgs(clients) {
   return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
+function findClientOrg(workspaceId, clients) {
+  var _a, _b;
+  const id = cleanId(String(workspaceId || ""));
+  if (!id) return null;
+  const list = resolveClientOrgs(clients);
+  for (const p of list) {
+    if (p.id === id || ((_a = p.aliases) == null ? void 0 : _a.includes(id))) return p;
+  }
+  for (const p of list) {
+    if ((_b = p.aliasFragments) == null ? void 0 : _b.some((frag) => id.includes(frag))) return p;
+  }
+  return null;
 }
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
@@ -1101,6 +1340,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -1124,9 +1369,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-function cleanMarketingCopy(text3, max = 8e3) {
-  return String(text3 || "").replace(/[\u2013\u2014]/g, "-").replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(BANNED_RE, "").replace(/\bIn today's fast-paced world[,.]?\s*/gi, "").replace(/[ \t]{2,}/g, " ").trim().slice(0, max);
-}
 var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var MARKETING_BRAND_LABELS = {
   pavilion: "Pavilion",
@@ -1210,313 +1452,6 @@ var ORDER_BILLING_EVENTS = [
 ];
 var productSet2 = new Set(ORDER_PRODUCTS);
 var eventSet = new Set(ORDER_BILLING_EVENTS);
-var OUTBOUND_RAMP = { startPerDay: 5, stepPerDay: 3, maxPerMailbox: 50 };
-var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
-var OUTBOUND_BRAND_DAILY_CAP = 50;
-function emailDomain(email) {
-  var _a;
-  return ((_a = email.split("@")[1]) != null ? _a : "").trim().toLowerCase();
-}
-function isBrandDomainEmail(email) {
-  return OUTBOUND_BRAND_DOMAINS.includes(emailDomain(email));
-}
-function mailboxCapLimit(email) {
-  return isBrandDomainEmail(email) ? OUTBOUND_BRAND_DAILY_CAP : OUTBOUND_RAMP.maxPerMailbox;
-}
-var DEFAULT_SEND_WINDOW = {
-  timezone: "America/New_York",
-  startHour: 9,
-  endHour: 17,
-  days: [1, 2, 3, 4, 5]
-};
-function buildReachRegion(input) {
-  const crawlOk = Math.max(0, input.crawlOk | 0);
-  const deducedActive = Math.max(0, input.deducedActive | 0);
-  const pendingEmailResolve = Math.max(0, input.pendingEmailResolve | 0);
-  return {
-    region: input.region,
-    crawlOk,
-    deducedActive,
-    pendingEmailResolve,
-    metroTotal: crawlOk + deducedActive + pendingEmailResolve
-  };
-}
-function stripQuoted(text3) {
-  const lines = text3.replace(/\r\n/g, "\n").split("\n");
-  const out = [];
-  for (const line of lines) {
-    if (/^On .+wrote:\s*$/i.test(line.trim()) || /^-{2,}\s*Original Message/i.test(line.trim())) break;
-    if (/^From:\s/i.test(line.trim()) && out.length > 0) break;
-    if (line.trim().startsWith(">")) continue;
-    out.push(line);
-  }
-  return out.join("\n").trim();
-}
-var RULES = [
-  ["unsubscribe", /\b(unsubscribe|remove me|take me off|stop emailing|stop contacting|opt[ -]?out|do not (email|contact))\b/i],
-  ["not_interested", /\b(not interested|no thanks|no thank you|not a fit|we('re| are) all set|not for us|please don'?t)\b/i],
-  ["not_now", /\b(not right now|maybe later|next (quarter|year|month)|reach (back )?out in|circle back|check back|bad time)\b/i],
-  ["interested", /\b(interested|let'?s (talk|chat|connect)|book|schedule|call me|a call|demo|send (me )?(more|info|details)|sounds good|pricing|how much|tell me more|yes)\b/i]
-];
-var BOUNCE_FROM = /mailer-daemon|postmaster|mail-daemon|mail delivery subsystem|noreply-dmarc|bounce[@.]/i;
-var BOUNCE_SUBJECT = /undeliverable|delivery status notification|delivery has failed|mail delivery (failed|subsystem)|returned mail|address not found|user unknown|mailbox (not found|unavailable)|no such user|dns error|domain.*couldn'?t be found|failure notice|non[- ]delivery/i;
-var BOUNCE_BODY = /\b(address not found|user unknown|mailbox (does )?not exist|no such user|recipient rejected|550\s*5\.\d\.\d|5\.1\.1|5\.1\.2|5\.4\.4|dns type ['"]?mx['"]?|had no relevant answers|domain .* couldn'?t be found|unable to receive mail)\b/i;
-function isBounceNotice(input) {
-  const from = String(input.from || "").toLowerCase();
-  const subject = String(input.subject || "").toLowerCase();
-  const text3 = String(input.text || "");
-  if (BOUNCE_FROM.test(from) || BOUNCE_SUBJECT.test(subject)) return true;
-  if (BOUNCE_BODY.test(text3) && (BOUNCE_SUBJECT.test(subject) || BOUNCE_FROM.test(from) || /delivery status|undeliver/i.test(subject))) {
-    return true;
-  }
-  if (/550\s*5\.[0-9]\.[0-9]/.test(text3) && /address|recipient|mailbox|user|domain/i.test(text3)) return true;
-  return false;
-}
-function headerValue(headers, name) {
-  if (!headers) return "";
-  const want = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === want && value) return String(value).trim();
-  }
-  return "";
-}
-function dsnField(blob, name) {
-  var _a;
-  const match = blob.match(new RegExp(`(?:^|\\n)\\s*${name}\\s*:\\s*(.+)`, "i"));
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function brandDomain(email) {
-  var _a;
-  const host = ((_a = email.split("@")[1]) != null ? _a : "").toLowerCase();
-  return /^(auraflux\.co|onpavilion\.com|businessrocket\.ai|hskrg\.com)$/i.test(host);
-}
-function inboundBodyText(input) {
-  var _a, _b;
-  const plain = String((_a = input.text) != null ? _a : "").trim();
-  const html = String((_b = input.html) != null ? _b : "");
-  if (!html.trim()) return plain;
-  const stripped = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
-  if (!stripped) return plain;
-  if (!plain) return stripped;
-  if (extractSuggestedEmail(stripped) && !extractSuggestedEmail(plain)) return stripped;
-  return stripped.length > plain.length ? stripped : plain;
-}
-function isAddressChangePhrase(text3) {
-  return /\b(migrating our emails?|new email is|now reachable at|has moved to|please use|update your contacts|no longer (using|monitor)|please contact)\b/i.test(
-    text3
-  );
-}
-var EMAIL_TOKEN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
-var BOARDISH_LOCAL = /^(board|info|office|pta|pto|contact|hello|admin)$/i;
-var ROLE_LOCAL = /^(president|chair|treasurer|secretary|vp|vicepresident|vice-president)$/i;
-var GOES_TO_ALL = /\bgoes to all\b/i;
-function normalizeSuggestedEmail(raw) {
-  let s = String(raw || "").trim();
-  if (!s) return "";
-  try {
-    s = decodeURIComponent(s.replace(/\+/g, "%20"));
-  } catch (e) {
-  }
-  s = s.trim().replace(/^mailto:/i, "").split("?")[0].trim();
-  s = s.replace(/^[^a-zA-Z0-9]+/, "").replace(/[^a-zA-Z0-9._+-]+$/g, "");
-  return s.trim().toLowerCase();
-}
-function isUsableSuggestedEmail(email, skip) {
-  const addr = normalizeSuggestedEmail(email);
-  if (!addr.includes("@") || skip.has(addr)) return false;
-  if (brandDomain(addr) || BOUNCE_FROM.test(addr)) return false;
-  if (/@(?:www\.)/i.test(addr)) return false;
-  if (/%[0-9a-f]{2}/i.test(addr) || /\s/.test(addr)) return false;
-  return true;
-}
-function extractSuggestedEmails(text3, avoid = []) {
-  var _a;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const match of text3.matchAll(EMAIL_TOKEN)) {
-    const addr = normalizeSuggestedEmail((_a = match[0]) != null ? _a : "");
-    if (!isUsableSuggestedEmail(addr, skip) || seen.has(addr)) continue;
-    seen.add(addr);
-    found.push(addr);
-  }
-  return found;
-}
-function rankSuggestedEmails(text3, avoid = []) {
-  var _a, _b, _c;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const directed = [
-    /update your contacts to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\s+instead/i,
-    /(?:please use|reach (?:us|me) at|write to)\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /migrating our emails? to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /new email is\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /now reachable at\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /has moved to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please use\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i
-  ];
-  const directedHits = [];
-  for (const pattern of directed) {
-    const found = normalizeSuggestedEmail(((_a = text3.match(pattern)) == null ? void 0 : _a[1]) || "");
-    if (found && isUsableSuggestedEmail(found, skip) && !directedHits.includes(found)) {
-      directedHits.push(found);
-    }
-  }
-  const all = extractSuggestedEmails(text3, avoid);
-  const candidates = [.../* @__PURE__ */ new Set([...directedHits, ...all])];
-  if (!candidates.length) return { suggestedEmail: "", alternatives: [] };
-  const scored = candidates.map((addr, index) => {
-    var _a2, _b2;
-    const local = (_a2 = addr.split("@")[0]) != null ? _a2 : "";
-    const domain = (_b2 = addr.split("@")[1]) != null ? _b2 : "";
-    const nearGoesToAll = (() => {
-      const idx = text3.toLowerCase().indexOf(addr);
-      if (idx < 0) return false;
-      const window = text3.slice(Math.max(0, idx - 80), idx + addr.length + 80);
-      return GOES_TO_ALL.test(window);
-    })();
-    const boardish = BOARDISH_LOCAL.test(local) ? 1 : 0;
-    const role = ROLE_LOCAL.test(local) ? 1 : 0;
-    const oldDomains = [...skip].map((e) => {
-      var _a3;
-      return (_a3 = e.split("@")[1]) != null ? _a3 : "";
-    }).filter(Boolean);
-    const newDomain = domain && !oldDomains.includes(domain) ? 1 : 0;
-    let score = 0;
-    if (boardish && newDomain) score += 300;
-    else if (boardish) score += 200;
-    if (nearGoesToAll && boardish) score += 50;
-    if (role) score += 100;
-    if (directedHits.includes(addr)) score += 25;
-    score += Math.max(0, 20 - index);
-    return { addr, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  const suggestedEmail = (_c = (_b = scored[0]) == null ? void 0 : _b.addr) != null ? _c : "";
-  const alternatives = scored.map((s) => s.addr).filter((addr) => addr !== suggestedEmail);
-  return { suggestedEmail, alternatives };
-}
-function extractSuggestedEmail(text3, avoid = []) {
-  return rankSuggestedEmails(text3, avoid).suggestedEmail;
-}
-function extractOooUntil(text3) {
-  var _a;
-  const match = text3.match(
-    /\b(?:until|back on|return(?:ing)? on|returning)\s+([A-Za-z]{3,9}\.?\s+\d{1,2}(?:,\s*\d{4})?|\d{4}-\d{2}-\d{2})/i
-  );
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function mailboxGone(diagnostic) {
-  return /no mail-enabled subscriptions|mailbox (is )?unavailable|user unknown|does not exist|no such user|address not found|tenant (has no|does not have)/i.test(
-    diagnostic
-  );
-}
-function inspectInboundMail(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const from = String((_a = input.from) != null ? _a : "").trim();
-  const subject = String((_b = input.subject) != null ? _b : "").trim();
-  const text3 = String((_c = input.text) != null ? _c : "").trim();
-  const blob = `${subject}
-${text3}`;
-  const headers = (_d = input.headers) != null ? _d : {};
-  const contentType = `${(_e = input.contentType) != null ? _e : ""} ${headerValue(headers, "content-type")}`.toLowerCase();
-  const autoSubmitted = headerValue(headers, "auto-submitted").toLowerCase();
-  const precedence = headerValue(headers, "precedence").toLowerCase();
-  const hasAutoHeader = autoSubmitted !== "" && autoSubmitted !== "no" || headerValue(headers, "x-autoreply") !== "" || headerValue(headers, "x-autorespond") !== "" || headerValue(headers, "x-auto-response-suppress") !== "" || /^(auto_reply|bulk|junk)$/.test(precedence);
-  const autoSubject = /^(automatic reply|auto:|out of office|autoreply|please update your contacts)\b/i.test(subject);
-  const autoBody = /\b(no longer (using|monitor\w*) this email|no-longer-monitored|has left|out of (the )?office|automatic reply|auto-?reply|migrating our emails?|new email is|now reachable at|has moved to|please use)\b/i.test(
-    text3
-  );
-  const fromDaemon = BOUNCE_FROM.test(from);
-  const action = dsnField(blob, "Action").toLowerCase();
-  const statusLine = dsnField(blob, "Status");
-  const statusCode = (_i = (_h = (_f = statusLine.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _f[1]) != null ? _h : (_g = blob.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _g[1]) != null ? _i : "";
-  const diagnostic = dsnField(blob, "Diagnostic-Code") || dsnField(blob, "Diagnostic");
-  const finalRaw = dsnField(blob, "Final-Recipient") || dsnField(blob, "Original-Recipient");
-  const finalRecipient = ((_j = finalRaw.split(";").pop()) != null ? _j : finalRaw).replace(/[<>]/g, "").trim().toLowerCase();
-  const isDsn = fromDaemon || contentType.includes("multipart/report") || contentType.includes("delivery-status") || Boolean(action || statusCode || diagnostic) && (fromDaemon || BOUNCE_SUBJECT.test(subject));
-  const gone = mailboxGone(`${diagnostic}
-${text3}
-${subject}`);
-  const hard = action.startsWith("fail") || statusCode.startsWith("5.") || gone || /\bfailure\b/i.test(subject) && isDsn;
-  const soft = !hard && (action.startsWith("delay") || statusCode.startsWith("4."));
-  const pauseImmediately = hard || soft && gone;
-  const pick2 = rankSuggestedEmails(blob, [finalRecipient, from]);
-  const suggestedEmail = pick2.suggestedEmail;
-  const suggestedAlternatives = pick2.alternatives;
-  const oooUntil = extractOooUntil(blob);
-  const reasonLine = isDsn ? (diagnostic || text3.split("\n").map((line) => line.trim()).find(Boolean) || subject).slice(0, 4e3) : (text3.replace(/\s+/g, " ").trim() || subject).slice(0, 4e3);
-  const base = {
-    finalRecipient,
-    action,
-    status: statusCode || statusLine,
-    diagnostic,
-    reasonLine,
-    suggestedEmail,
-    suggestedAlternatives,
-    oooUntil,
-    pauseImmediately
-  };
-  if (isDsn && (hard || isBounceNotice({ from, subject, text: text3 }))) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "bounce",
-      replyClass: "bounce",
-      countsAsReply: false,
-      suppress: true,
-      pauseImmediately: true,
-      reviewType: "Bounced"
-    });
-  }
-  if (isDsn && soft) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "deferred",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      reviewType: "Deferred"
-    });
-  }
-  if (hasAutoHeader || autoSubject || autoBody) {
-    const addressChange = Boolean(suggestedEmail) || isAddressChangePhrase(blob);
-    return __spreadProps(__spreadValues({}, base), {
-      kind: addressChange ? "address_change" : oooUntil ? "ooo" : "auto",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      pauseImmediately: false,
-      reviewType: addressChange ? "Address change" : oooUntil ? `Out of office until ${oooUntil}` : "Auto-reply"
-    });
-  }
-  const body = stripQuoted(text3);
-  let replyClass = "reply";
-  for (const [cls, re] of RULES) {
-    if (re.test(body)) {
-      replyClass = cls;
-      break;
-    }
-  }
-  return __spreadProps(__spreadValues({}, base), {
-    kind: "human",
-    replyClass,
-    countsAsReply: true,
-    suppress: suppressesAddress(replyClass),
-    pauseImmediately: false,
-    reviewType: ""
-  });
-}
-function suppressesAddress(cls) {
-  return cls !== "out_of_office";
-}
-var OUTBOUND_BRAND_LABELS = {
-  auraflux: "AuraFlux",
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket"
-};
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1534,18 +1469,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1596,6 +1545,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -1631,17 +1581,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1764,11 +1731,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1776,15 +1743,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1861,14 +1828,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1943,6 +1910,133 @@ var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
   "crawl_blocked"
 ];
 var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var SOCIAL_CADENCE_CONTRACT_VERSION = "social-cadence.v1";
+var SOCIAL_CADENCE_SHORT_PACK = "pack:shorts";
+function isShortPackRef(channels) {
+  return channels === SOCIAL_CADENCE_SHORT_PACK;
+}
+var VIDEO_ONLY_CHANNELS = ["youtube", "tiktok"];
+function imagePostAllowedOnChannel(channel2) {
+  return !VIDEO_ONLY_CHANNELS.includes(String(channel2).trim().toLowerCase());
+}
+var DEFAULT_SHORT_PACK_WEEKDAYS = [1, 3, 5];
+var DEFAULT_SHORT_PACKS_PER_WEEK = 3;
+var DEFAULT_FEED_WEEKDAYS = [1, 3, 5];
+var DEFAULT_FEED_PER_WEEK = 3;
+var DEFAULT_GBP_WEEKDAYS = [2, 4];
+var DEFAULT_GBP_PER_WEEK = 2;
+var DEFAULT_LONG_FORM_WEEKDAYS = [5];
+var DEFAULT_LONG_FORM_PER_WEEK = 1;
+var DEFAULT_CADENCE_SLOT_HOUR = 9;
+var DEFAULT_CADENCE_SLOT_MINUTE = 30;
+var DEFAULT_LONG_FORM_HOUR = 11;
+var DEFAULT_LONG_FORM_MINUTE = 0;
+var DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+var LONG_VIDEOS_PER_MONTH = 3;
+var SHORTS_PER_MONTH = 12;
+var SHORT_DAYS = [1, 3, 5];
+var IMAGE_DAYS = [2, 4, 6];
+var LONG_VIDEO_DAYS = [4];
+var GBP_SHORT_DAYS = [1];
+var GBP_IMAGE_DAYS = [4];
+var CHANNEL_CADENCE_V2 = {
+  youtube: [
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS },
+    { kind: "video", perWeek: 1, weekdays: LONG_VIDEO_DAYS, perMonth: LONG_VIDEOS_PER_MONTH }
+  ],
+  tiktok: [{ kind: "short", perWeek: 3, weekdays: SHORT_DAYS }],
+  facebook: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  instagram: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  linkedin: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  google_business: [
+    { kind: "short", perWeek: 1, weekdays: GBP_SHORT_DAYS },
+    { kind: "feed", perWeek: 1, weekdays: GBP_IMAGE_DAYS }
+  ]
+};
+var CLIENT_IMAGE_DAYS = [2, 4, 6];
+var CLIENT_GBP_DAYS = [2, 4];
+var CHANNEL_CADENCE_CLIENT = {
+  facebook: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  instagram: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  linkedin: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  google_business: [{ kind: "feed", perWeek: 2, weekdays: CLIENT_GBP_DAYS }]
+};
+var SHORT_CARRIAGE = {
+  youtube: "home",
+  tiktok: "home",
+  instagram: "home",
+  facebook: "video",
+  linkedin: "video",
+  google_business: "cover"
+};
+var CADENCE_MONTH_WEEKS = 4;
+function monthlyLaneTarget(lane) {
+  var _a;
+  if (lane.perMonth) return lane.perMonth;
+  return Math.round(lane.perWeek * CADENCE_MONTH_WEEKS / Math.max(1, (_a = lane.everyWeeks) != null ? _a : 1));
+}
+var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
+var SOCIAL_DAY_SLOT_STATUSES = ["scheduled", "publishing", "published"];
+function socialSlotDayKey(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+  } catch (e) {
+    return new Date(t).toISOString().slice(0, 10);
+  }
+}
+function networkOf(value) {
+  const n = value.trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  return n;
+}
+function socialSlotNetworks(channel2) {
+  return String(channel2 || "").split("+").map(networkOf).filter(Boolean);
+}
+function socialSlotChannelsOverlap(a, b) {
+  const left = socialSlotNetworks(a);
+  if (!left.length) return false;
+  const right = new Set(socialSlotNetworks(b));
+  return left.some((n) => right.has(n));
+}
+function socialChannelDayClash(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const day = socialSlotDayKey(candidate.scheduledAt, tz);
+  if (!day) return null;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row.channel, candidate.channel)) continue;
+    if (socialSlotDayKey(row.scheduledAt, tz) === day) return row;
+  }
+  return null;
+}
+function socialChannelDaysTaken(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  const out = /* @__PURE__ */ new Set();
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row.channel, candidate.channel)) continue;
+    const day = socialSlotDayKey(row.scheduledAt, tz);
+    if (day) out.add(day);
+  }
+  return out;
+}
 var ENTERPRISE_ROLES = Object.freeze({
   CUSTOMER: "customer",
   STAFF: "staff",
@@ -1979,46 +2073,268 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
+var BUFFER_LABEL = "Buffer";
+var NATIVE_AUTO_LABEL = "Native auto-publish";
+var CHANNEL_OFF_LABEL = "Off";
+var PAVILION_GBP_OFF_LABEL = "Off (awaiting Google verification)";
+var NOT_MANAGED_LABEL = "Not managed";
+function staffSurfaceOrg(workspaceId, clients) {
+  const id = String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
+  const client = findClientOrg(id, clients);
+  if (client) return client.id;
+  if (id === "auraflux" || id === "af") return "auraflux";
+  if (id === "rcg" || id === "robertcgregory") return "rcg";
+  if (id === "businessrocket" || id === "br" || id === "business-rocket") return "businessrocket";
+  if (id === "pavilion" || id === "op") return "pavilion";
+  return "pavilion";
+}
+var BUFFER_CUTOVER_DEFAULTS = {
+  businessrocket: { tiktok: true, google_business: true },
+  pavilion: { tiktok: true },
+  auraflux: { tiktok: true, google_business: true },
+  // PLAT-577: RCG TikTok goes through Buffer (PLAT-241 default carried over).
+  rcg: { tiktok: true }
+};
+function bufferReady(state) {
+  return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
+}
+var NATIVE_CHANNELS = /* @__PURE__ */ new Set(["facebook", "instagram", "linkedin", "youtube"]);
+function surface(mode, label, canConnect = false) {
+  return {
+    mode,
+    label,
+    applicable: mode === "buffer" || mode === "native",
+    buffer: mode === "buffer",
+    native: mode === "native",
+    byHand: false,
+    canConnect
+  };
+}
+var BRAND_BUFFER_WORKSPACES = /* @__PURE__ */ new Set(["businessrocket", "br", "business-rocket", "pavilion", "op", "auraflux", "af", "rcg", "robertcgregory"]);
+function cleanWorkspace(workspaceId) {
+  return String(workspaceId || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function isKnownBufferWorkspace(workspaceId, client) {
+  var _a;
+  const id = cleanWorkspace(workspaceId);
+  if (client) return Boolean((_a = client.bufferWorkspaces) == null ? void 0 : _a.includes(id));
+  return BRAND_BUFFER_WORKSPACES.has(id);
+}
+function bufferOn(workspaceId, org, client, channel2, buffer) {
+  if (buffer && typeof buffer.cutover === "boolean") return bufferReady(buffer);
+  if (!isKnownBufferWorkspace(workspaceId, client)) return false;
+  const defaults = client ? client.bufferDefaults : BUFFER_CUTOVER_DEFAULTS[org];
+  return (defaults == null ? void 0 : defaults[channel2]) === true;
+}
+function channelSurface(workspaceId, channel2, buffer, clients) {
+  const client = findClientOrg(workspaceId, clients);
+  const org = staffSurfaceOrg(workspaceId, clients);
+  const ch = String(channel2 || "").trim().toLowerCase();
+  if (ch === "google_business" || ch === "gbp") {
+    if (client == null ? void 0 : client.gbpNotManaged) return surface("not_managed", NOT_MANAGED_LABEL);
+    if (!client && org === "pavilion" && isKnownBufferWorkspace(workspaceId, null) && !(buffer && bufferReady(buffer))) {
+      return surface("off", PAVILION_GBP_OFF_LABEL);
+    }
+    return bufferOn(workspaceId, org, client, "google_business", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+  }
+  if (ch === "tiktok") {
+    return bufferOn(workspaceId, org, client, "tiktok", buffer) ? surface("buffer", BUFFER_LABEL) : surface("off", CHANNEL_OFF_LABEL);
+  }
+  if (NATIVE_CHANNELS.has(ch)) return surface("native", NATIVE_AUTO_LABEL, true);
+  return surface("off", CHANNEL_OFF_LABEL);
+}
+
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var NATURAL_WORDS_PER_SECOND = 2.5;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+var SHORT_MAX_SECONDS = 60;
+var SHORT_VOICE_CHARS = { min: 450, max: 650 };
+function countScriptWords(text) {
+  const t = String(text || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+function estimateSpokenSeconds(wordsOrText, wordsPerSecond = NATURAL_WORDS_PER_SECOND) {
+  const words = typeof wordsOrText === "number" ? wordsOrText : countScriptWords(wordsOrText);
+  if (!Number.isFinite(words) || words <= 0 || wordsPerSecond <= 0) return 0;
+  return Math.round(words / wordsPerSecond * 10) / 10;
+}
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function shortScriptGate(script) {
+  const text = String(script || "").trim();
+  const words = countScriptWords(text);
+  const estimatedSeconds = estimateSpokenSeconds(words);
+  const problems = [];
+  let needs = null;
+  if (!words) {
+    problems.push("The Short has no voiceover script.");
+    needs = "lengthen";
+  } else if (words < SHORT_SCRIPT_WORDS.min) {
+    problems.push(
+      `The script is ${words} words (about ${estimatedSeconds}s at a natural pace). A Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words so it runs ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s without rushing.`
+    );
+    needs = "lengthen";
+  } else if (words > SHORT_SCRIPT_WORDS.max) {
+    problems.push(
+      `The script is ${words} words (about ${estimatedSeconds}s). A Short carries at most ${SHORT_SCRIPT_WORDS.max} words; more would have to be rushed or run past ${SHORT_TARGET_SECONDS.max}s.`
+    );
+    needs = "shorten";
+  }
+  if (!problems.length && estimatedSeconds < SHORT_MIN_SECONDS) {
+    problems.push(`The script runs about ${estimatedSeconds}s; a Short runs ${SHORT_MIN_SECONDS}s or more.`);
+    needs = "lengthen";
+  }
+  return { ok: problems.length === 0, words, chars: text.length, estimatedSeconds, needs, problems, howToPass: SHORT_SCRIPT_HOW_TO_PASS };
+}
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words != null && spoken != null) {
+    const wps = words / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+function voiceoverScriptOf(aiMeta) {
+  var _a, _b;
+  const m = aiMeta || {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj(m.post);
+  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  for (const sb of candidates) {
+    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
+    if (vo) return vo;
+  }
+  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+function shortScriptFits(script, step) {
+  var _a;
+  const w = countScriptWords(script);
+  const min = Math.max(SHORT_SCRIPT_WORDS.min, (_a = step == null ? void 0 : step.minWords) != null ? _a : SHORT_SCRIPT_WORDS.min);
+  return w >= Math.min(min, SHORT_SCRIPT_WORDS.max) && w <= SHORT_SCRIPT_WORDS.max;
+}
 
 export {
-  BANNED_MARKETING_PHRASES,
+  geoHashtagPolicyForBrand,
+  isLocationHashtag,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  isGbpChannel,
+  stripGbpHashtags,
+  gbpHashtagsLeft,
+  gbpSendText,
+  gbpHashtagMessage,
+  brandNameForGeoPolicy,
+  BLOG_CLUSTER_MIN_POSTS,
+  BLOG_CLUSTER_MAX_POSTS,
+  blogClusterLinkPlan,
+  blogPostClusterRef,
+  SOCIAL_POST_CONTRACT_VERSION,
+  SOCIAL_VISUAL_TYPES,
+  SOCIAL_ASPECT_RATIOS,
+  SOCIAL_VIDEO_SHORTS_SCENE_MIN,
+  SOCIAL_VIDEO_SHORTS_SCENE_MAX,
+  SOCIAL_HASHTAGS_MIN,
+  SOCIAL_HASHTAGS_MAX,
+  WEAK_CTA_PATTERNS,
+  validateSocialPostDraft,
+  composeSocialPostText,
+  BLOG_PILLARS,
+  isBlogPillarId,
+  productRequiresBlogPillar,
+  blogPillarsForProduct,
+  BLOG_TITLE_MAX,
+  blogTitlePromisesBenefit,
+  fitBlogTargetQuery,
+  BLOG_WORDS_MIN,
+  BLOG_WORDS_MAX,
+  BLOG_INTERNAL_LINKS_MIN,
+  blogInternalLinksMax,
+  BLOG_EXTERNAL_LINKS_MAX,
+  countWords,
+  normalizeBlogPath,
+  isBlogInternalTarget,
+  validateBlogPostDraft,
+  composeBlogMarkdown,
+  composeBlogHtml,
+  blogReadingMinutes,
+  blogFaqJsonLd,
   HOUSE_STYLE_SYSTEM_LINES,
-  cleanMarketingCopy,
   assertMarketingWriteAllowed,
-  isBrandDomainEmail,
-  mailboxCapLimit,
-  DEFAULT_SEND_WINDOW,
-  buildReachRegion,
-  inboundBodyText,
-  isAddressChangePhrase,
-  normalizeSuggestedEmail,
-  rankSuggestedEmails,
-  inspectInboundMail,
-  OUTBOUND_BRAND_LABELS,
-  BR_DEMO_URL,
-  PAV_DEMO_URL,
-  outboundSentGeneration,
-  readOutboundSentGeneration,
-  outboundGenerationColumnSql,
-  isCanadianProspect,
-  consentAllowsSend,
-  complianceFooterLines,
-  OUTBOUND_DEFAULT_MONTHLY_CAPS,
-  outboundMonthKey,
-  remainingOutboundUsage,
-  placesEnrichmentEnabled,
-  fillUsageLine,
-  placesUsageLine,
-  fillCapAllows,
-  sendingDomainOf,
-  isDedicatedTrackingHost,
-  parseTrackingChecks,
-  trackingCheckFromLookup,
-  setTrackingHost,
-  gateOutboundLiveSend,
-  normalizeMessageId,
-  matchesFocusSend,
-  planGmailSentSync,
-  outboundSentListSql,
-  SENT_BACKFILL_SINCE
+  SOCIAL_CADENCE_CONTRACT_VERSION,
+  SOCIAL_CADENCE_SHORT_PACK,
+  isShortPackRef,
+  imagePostAllowedOnChannel,
+  DEFAULT_SHORT_PACK_WEEKDAYS,
+  DEFAULT_SHORT_PACKS_PER_WEEK,
+  DEFAULT_FEED_WEEKDAYS,
+  DEFAULT_FEED_PER_WEEK,
+  DEFAULT_GBP_WEEKDAYS,
+  DEFAULT_GBP_PER_WEEK,
+  DEFAULT_LONG_FORM_WEEKDAYS,
+  DEFAULT_LONG_FORM_PER_WEEK,
+  DEFAULT_CADENCE_SLOT_HOUR,
+  DEFAULT_CADENCE_SLOT_MINUTE,
+  DEFAULT_LONG_FORM_HOUR,
+  DEFAULT_LONG_FORM_MINUTE,
+  DEFAULT_CADENCE_WINDOW_WEEKS,
+  SHORTS_PER_MONTH,
+  CHANNEL_CADENCE_V2,
+  CHANNEL_CADENCE_CLIENT,
+  SHORT_CARRIAGE,
+  monthlyLaneTarget,
+  socialSlotDayKey,
+  socialChannelDayClash,
+  socialChannelDaysTaken,
+  channelSurface,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  NATURAL_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MAX_SECONDS,
+  SHORT_VOICE_CHARS,
+  countScriptWords,
+  estimateSpokenSeconds,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  shortScriptGate,
+  isShortVideo,
+  shortPaceVerdict,
+  voiceoverScriptOf,
+  SHORT_SCRIPT_RETRY_STEPS,
+  shortScriptFits
 };

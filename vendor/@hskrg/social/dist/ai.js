@@ -1,4 +1,34 @@
 import {
+  CLIENT_PORTFOLIO_MIRROR_URLS,
+  CLIENT_SITE_PROOF_IMAGES,
+  CLIENT_SITE_PROOF_PATH,
+  FEATURE_PROOF_GROUPS,
+  FEATURE_PROOF_IMAGES,
+  FEATURE_PROOF_PATH,
+  FIELDLANE_RATIOS,
+  clientSiteProofForDomain,
+  clientSiteProofForWorkspace,
+  clientSiteProofPreferUrls,
+  featureProofBrandForDomain,
+  featureProofByGroup,
+  featureProofForBrand,
+  featureProofPreferUrls,
+  fieldlaneVariant,
+  galleryCatalogFor,
+  galleryCatalogSize,
+  galleryGroupLabel,
+  galleryGroups,
+  galleryItemByUrl,
+  isClientSiteAssetUrl,
+  isGalleryUrlAllowed,
+  nextClientSiteProofImage,
+  nextFeatureProofImage
+} from "./chunk-GLUETDUS.js";
+import {
+  isCfjcWorkspace,
+  isFcwWorkspace
+} from "./chunk-FIRCQWPM.js";
+import {
   BROLL_TOPICS,
   PAVILION_FEED_HASHTAGS,
   applyResearchedHashtags,
@@ -14,6 +44,7 @@ import {
   generationPromptSuffix,
   hashtagPolicyForPlatform,
   isLinkedInNarrativeNetwork,
+  lengthenShortVoiceover,
   loadOfferUrls,
   lockedHashtagsForBrand,
   matchOfferUrl,
@@ -29,7 +60,8 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-YG664S26.js";
+} from "./chunk-7RRIO2HV.js";
+import "./chunk-KKGRVQ5E.js";
 import {
   capabilitiesForBrand,
   capabilityBrandForWorkspace,
@@ -57,11 +89,36 @@ import {
   weightsForShare
 } from "./chunk-WG7OO7GM.js";
 import {
-  OVERLAY_TEXT_MAX,
-  postOverlayText,
   socialAccountChannels,
   socialAccountUsable
-} from "./chunk-FDCWADM5.js";
+} from "./chunk-7CYA2744.js";
+import {
+  FILL_SKIP_BACKOFF_MS,
+  FILL_SKIP_CODES,
+  FILL_SKIP_LEDGER_MAX,
+  OVERLAY_TEXT_MAX,
+  SOCIAL_CADENCE_TIME_ZONE,
+  addCalendarDays,
+  cadenceChannelsEquivalent,
+  dayKeyInTimeZone,
+  fillRunShouldLog,
+  fillSkipActive,
+  fillSkipLedgerChanged,
+  fillSkipReason,
+  fillSkipState,
+  fillSkipSummary,
+  fillSlotKey,
+  nextFillSkipLedger,
+  parseFillSkipLedger,
+  parseFillSlotKey,
+  partitionFillSlots,
+  planChannelForNetwork,
+  postOverlayText,
+  startOfIsoWeekYmd,
+  storeNetworkForPlanChannel,
+  withFillSkipRows,
+  zonedWallTime
+} from "./chunk-CH52VC6O.js";
 import {
   BLOG_CLUSTER_MAX_POSTS,
   BLOG_CLUSTER_MIN_POSTS,
@@ -71,6 +128,7 @@ import {
   BLOG_TITLE_MAX,
   BLOG_WORDS_MAX,
   BLOG_WORDS_MIN,
+  CHANNEL_CADENCE_CLIENT,
   CHANNEL_CADENCE_V2,
   DEFAULT_CADENCE_SLOT_HOUR,
   DEFAULT_CADENCE_SLOT_MINUTE,
@@ -85,11 +143,9 @@ import {
   DEFAULT_LONG_FORM_WEEKDAYS,
   DEFAULT_SHORT_PACKS_PER_WEEK,
   DEFAULT_SHORT_PACK_WEEKDAYS,
-  FEED_SAFE_ZONE,
-  FIT_PNG_KEY,
   HOUSE_STYLE_SYSTEM_LINES,
-  OVERLAY_PNG_KEY,
-  SHORT_FORM_SAFE_ZONE,
+  SHORTS_PER_MONTH,
+  SHORT_CARRIAGE,
   SOCIAL_ASPECT_RATIOS,
   SOCIAL_CADENCE_CONTRACT_VERSION,
   SOCIAL_CADENCE_SHORT_PACK,
@@ -110,29 +166,38 @@ import {
   composeBlogHtml,
   composeBlogMarkdown,
   composeSocialPostText,
-  conformTargetFor,
   countWords,
   fitBlogTargetQuery,
-  galleryPickConfirmed,
-  gbp4x3Enabled,
   geoHashtagPolicyForBrand,
   imagePostAllowedOnChannel,
-  imageSizeFromBytes,
   isBlogInternalTarget,
   isBlogPillarId,
   isLocationHashtag,
   isShortPackRef,
-  logoBox,
   monthlyLaneTarget,
   normalizeBlogPath,
   productRequiresBlogPillar,
-  readPngText,
   socialChannelDaysTaken,
-  strictSizeProblem,
   validateBlogPostDraft,
-  validateSocialPostDraft,
+  validateSocialPostDraft
+} from "./chunk-YV5QN5XF.js";
+import {
+  isBannedPavilionMarketingSource
+} from "./chunk-WPTYTXJM.js";
+import {
+  FEED_SAFE_ZONE,
+  FIT_PNG_KEY,
+  OVERLAY_PNG_KEY,
+  SHORT_FORM_SAFE_ZONE,
+  conformTargetFor,
+  galleryPickConfirmed,
+  gbp4x3Enabled,
+  imageSizeFromBytes,
+  logoBox,
+  readPngText,
+  strictSizeProblem,
   withPngText
-} from "./chunk-KXLKL3OT.js";
+} from "./chunk-XBX2AJIY.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -141,36 +206,6 @@ import {
   visionModel
 } from "./chunk-SFSXJ3OB.js";
 import "./chunk-OFA4A62T.js";
-import {
-  CLIENT_PORTFOLIO_MIRROR_URLS,
-  CLIENT_SITE_PROOF_IMAGES,
-  CLIENT_SITE_PROOF_PATH,
-  FEATURE_PROOF_GROUPS,
-  FEATURE_PROOF_IMAGES,
-  FEATURE_PROOF_PATH,
-  FIELDLANE_RATIOS,
-  clientSiteProofForDomain,
-  clientSiteProofForWorkspace,
-  clientSiteProofPreferUrls,
-  featureProofBrandForDomain,
-  featureProofByGroup,
-  featureProofForBrand,
-  featureProofPreferUrls,
-  fieldlaneVariant,
-  galleryCatalogFor,
-  galleryCatalogSize,
-  galleryGroupLabel,
-  galleryGroups,
-  galleryItemByUrl,
-  isClientSiteAssetUrl,
-  isGalleryUrlAllowed,
-  nextClientSiteProofImage,
-  nextFeatureProofImage
-} from "./chunk-GLUETDUS.js";
-import {
-  isBannedPavilionMarketingSource
-} from "./chunk-WPTYTXJM.js";
-import "./chunk-KKGRVQ5E.js";
 import {
   __objRest,
   __spreadProps,
@@ -1540,6 +1575,22 @@ function fitHeadlineBand(input) {
   }
   return { band: maxBand, fontSize: minFont, padX, textMaxWidth };
 }
+function sceneImageFormat(bytes, mime = "") {
+  if (bytes.length >= 8 && bytes[0] === 137 && bytes.toString("ascii", 1, 4) === "PNG") return "png";
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "jpeg";
+  if (bytes.length >= 6 && bytes.toString("ascii", 0, 3) === "GIF") return "gif";
+  if (bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
+  if (bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp" && /avi[fs]/.test(bytes.toString("ascii", 8, 12))) return "avif";
+  const m = mime.toLowerCase();
+  return m.includes("webp") ? "webp" : m.includes("avif") ? "avif" : "other";
+}
+async function sceneForCompose(scene, sceneMime, deps = {}) {
+  const format = sceneImageFormat(scene, sceneMime);
+  if (format === "png") return { scene, sceneMime: "image/png" };
+  if (format === "jpeg") return { scene, sceneMime: "image/jpeg" };
+  const sharp = deps.sharp || (await import("sharp")).default;
+  return { scene: await sharp(scene).png().toBuffer(), sceneMime: "image/png" };
+}
 async function composePostImage(input) {
   var _a;
   const { width, height, band: bandShare } = POST_CANVAS[input.ratio] || POST_CANVAS["1:1"];
@@ -1549,7 +1600,8 @@ async function composePostImage(input) {
   const layout = input.headline ? fitHeadlineBand({ width, height, bandShare, headline: input.headline }) : { band: 0, fontSize: 0, padX: 0, textMaxWidth: width };
   const band = layout.band;
   const fontSize = layout.fontSize;
-  const src = `data:${input.sceneMime};base64,${input.scene.toString("base64")}`;
+  const ready = await sceneForCompose(input.scene, input.sceneMime);
+  const src = `data:${ready.sceneMime};base64,${ready.scene.toString("base64")}`;
   const fit = input.fit || "cover";
   const objectPosition = input.objectPosition || (fit === "cover" ? "center top" : "center");
   const topInset = input.headline && input.ratio === "9:16" ? Math.round(height * SHORT_FORM_SAFE_ZONE.top) : 0;
@@ -2233,91 +2285,6 @@ async function pickBlogPictures(cfg, input) {
   return out;
 }
 
-// src/ai/cadence-tz.ts
-var SOCIAL_CADENCE_TIME_ZONE = "America/New_York";
-var WEEKDAY_SUN0 = {
-  Sun: 0,
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6
-};
-function zonedParts(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
-  var _a;
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(date);
-  const get = (type) => {
-    var _a2, _b;
-    return (_b = (_a2 = parts.find((p) => p.type === type)) == null ? void 0 : _a2.value) != null ? _b : "";
-  };
-  return {
-    year: Number(get("year")),
-    month: Number(get("month")),
-    day: Number(get("day")),
-    hour: Number(get("hour")) % 24,
-    minute: Number(get("minute")) % 60,
-    weekdaySun0: (_a = WEEKDAY_SUN0[get("weekday")]) != null ? _a : 0
-  };
-}
-function dayKeyInTimeZone(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
-  const p = zonedParts(date, timeZone);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
-}
-function zonedWallTime(year, month, day, hour, minute, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
-  let utcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
-  for (let i = 0; i < 4; i++) {
-    const got = zonedParts(new Date(utcMs), timeZone);
-    const gotAsUtc = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute, 0);
-    const wantAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
-    const delta = wantAsUtc - gotAsUtc;
-    if (delta === 0) break;
-    utcMs += delta;
-  }
-  return new Date(utcMs);
-}
-function addCalendarDays(year, month, day, deltaDays) {
-  const utc = new Date(Date.UTC(year, month - 1, day + deltaDays));
-  return { year: utc.getUTCFullYear(), month: utc.getUTCMonth() + 1, day: utc.getUTCDate() };
-}
-function startOfIsoWeekYmd(now, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
-  const p = zonedParts(now, timeZone);
-  const iso = p.weekdaySun0 === 0 ? 7 : p.weekdaySun0;
-  return addCalendarDays(p.year, p.month, p.day, -(iso - 1));
-}
-function cadenceChannelsEquivalent(a, b) {
-  const left = String(a || "").trim().toLowerCase();
-  const right = String(b || "").trim().toLowerCase();
-  if (!left || !right) return false;
-  if (left === right) return true;
-  const facebookish = (x) => x === "facebook" || x === "meta";
-  return facebookish(left) && facebookish(right);
-}
-function planChannelForNetwork(network) {
-  const n = String(network || "").trim().toLowerCase();
-  if (n === "meta") return "facebook";
-  return n;
-}
-function storeNetworkForPlanChannel(planChannel, connected) {
-  const plan = String(planChannel || "").trim().toLowerCase();
-  if (plan === "facebook") {
-    if (connected.includes("meta")) return "meta";
-    if (connected.includes("facebook")) return "facebook";
-  }
-  if (connected.includes(plan)) return plan;
-  return plan;
-}
-
 // src/ai/calendar.ts
 var CALENDAR_DRAFT_SOURCE = "ai-calendar";
 var DEFAULT_CALENDAR_WEEKS = 4;
@@ -2536,27 +2503,87 @@ function brandCadencePlan(channels) {
   planChannels.set(plan, list);
   return plan;
 }
-function channelCadencePlan(channels) {
+function isNoVideoClientWorkspace(workspaceId) {
+  const ws = String(workspaceId || "").trim();
+  return Boolean(ws) && (isFcwWorkspace(ws) || isCfjcWorkspace(ws));
+}
+function channelCadenceTable(opts) {
+  if (opts == null ? void 0 : opts.table) return opts.table;
+  return isNoVideoClientWorkspace(opts == null ? void 0 : opts.workspaceId) ? CHANNEL_CADENCE_CLIENT : CHANNEL_CADENCE_V2;
+}
+function channelCadencePlan(channels, opts) {
   const list = channelsOf(channels);
+  const table = channelCadenceTable(opts);
   const lanes = [];
   for (const channel of list) {
-    const rows = CHANNEL_CADENCE_V2[planChannelForNetwork(channel)] || [];
+    const rows = table[planChannelForNetwork(channel)] || [];
     for (const row of rows) {
       if (row.kind === "feed" && !imagePostAllowedOnChannel(channel)) continue;
       const long = row.kind === "video";
-      lanes.push(__spreadValues({
+      lanes.push(__spreadValues(__spreadValues({
         kind: row.kind,
         channels: [channel],
         weekdays: row.weekdays,
         hour: long ? DEFAULT_LONG_FORM_HOUR : DEFAULT_CADENCE_SLOT_HOUR,
         minute: long ? DEFAULT_LONG_FORM_MINUTE : DEFAULT_CADENCE_SLOT_MINUTE,
         perWeek: row.perWeek
-      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}));
+      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}), row.perMonth ? { perMonth: row.perMonth } : {}));
     }
   }
   const plan = { version: SOCIAL_CADENCE_CONTRACT_VERSION, product: "configured", lanes };
   planChannels.set(plan, list);
   return plan;
+}
+var SHORT_VOICE_CHARS = 600;
+var LONG_VOICE_CHARS = 4200;
+function shortsLanePlan(channels, opts) {
+  var _a, _b;
+  const table = channelCadenceTable(opts);
+  const list = [...new Set(channels.map((c) => planChannelForNetwork(c)))];
+  const rows = [];
+  let makes = false;
+  for (const channel of list) {
+    const row = (table[channel] || []).find((r) => r.kind === "short");
+    const carriage = SHORT_CARRIAGE[channel];
+    if (!row || !carriage) continue;
+    if (carriage === "home") makes = true;
+    rows.push({ channel, perMonth: monthlyLaneTarget(row), carriage, weekdays: row.weekdays });
+  }
+  const shortsPerMonth = makes ? Math.max(0, ...rows.filter((r) => r.carriage === "home").map((r) => r.perMonth)) : 0;
+  const long = list.includes("youtube") ? (table.youtube || []).filter((r) => r.kind === "video").reduce((n, r) => n + monthlyLaneTarget(r), 0) : 0;
+  const voiceChars = shortsPerMonth * ((_a = opts == null ? void 0 : opts.shortChars) != null ? _a : SHORT_VOICE_CHARS) + long * ((_b = opts == null ? void 0 : opts.longChars) != null ? _b : LONG_VOICE_CHARS);
+  const gbpProfileVideosPerMonth = rows.some((r) => r.carriage === "cover") ? shortsPerMonth : 0;
+  const per = rows.map((r) => `${r.channel} ${r.perMonth}${r.carriage === "cover" ? " (cover posts)" : r.carriage === "video" ? " (native video)" : ""}`).join(", ");
+  const profile = gbpProfileVideosPerMonth ? ` All ${gbpProfileVideosPerMonth} go to the Google Business profile videos.` : "";
+  const line = shortsPerMonth ? `${shortsPerMonth} Shorts a month, on: ${per}.${profile} ${long} long video(s). Voice about ${voiceChars.toLocaleString("en-US")} characters a month.` : "No Shorts made on this workspace (no YouTube, TikTok or Instagram lane).";
+  return { shortsPerMonth, longPerMonth: long, rows, gbpProfileVideosPerMonth, voiceChars, line };
+}
+function cadenceDayPlan(channels, month, opts) {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) return [];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const start = zonedWallTime(y, mo, 1, 0, 0, SOCIAL_CADENCE_TIME_ZONE);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const through = `${month}-${String(last).padStart(2, "0")}`;
+  const slots = listRequiredSlots(channelCadencePlan(channels, opts), { weeks: 6, now: new Date(start.getTime() - 1), through });
+  const kindOf = { short: "short", feed: "image", video: "long" };
+  const days = /* @__PURE__ */ new Map();
+  for (const s of slots) {
+    if (s.dayKey.slice(0, 7) !== month) continue;
+    const d = days.get(s.dayKey) || { kinds: /* @__PURE__ */ new Set(), channels: /* @__PURE__ */ new Set(), long: /* @__PURE__ */ new Set() };
+    if (s.kind === "video") for (const c of s.channels) d.long.add(c);
+    else {
+      d.kinds.add(kindOf[s.kind]);
+      for (const c of s.channels) d.channels.add(c);
+    }
+    days.set(s.dayKey, d);
+  }
+  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([dayKey, d]) => __spreadValues({
+    dayKey,
+    kind: d.kinds.size === 0 ? "long" : d.kinds.size === 1 ? [...d.kinds][0] : "mixed",
+    channels: d.kinds.size ? [...d.channels].sort() : [...d.long].sort()
+  }, d.long.size && d.kinds.size ? { long: [...d.long].sort() } : {}));
 }
 var EVERY_N_EPOCH_MONDAY_UTC = Date.UTC(2025, 11, 29);
 function weeksSinceEpoch(year, month, day) {
@@ -2602,6 +2629,7 @@ function listRequiredSlots(plan, opts) {
       if (every > 1 && (weeksSinceEpoch(monday.year, monday.month, monday.day) % every + every) % every !== 0) continue;
       for (const weekday of weekdays) {
         const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
+        if (lane.perMonth && Math.ceil(ymd.day / 7) > lane.perMonth) continue;
         const when = zonedWallTime(
           ymd.year,
           ymd.month,
@@ -2779,8 +2807,9 @@ function slotOccupancy(posts, plan, opts) {
     )
   };
 }
+var MONTH_FILL_SLOT_CEILING = 400;
 function planFillFromOpenSlots(posts, plan, opts) {
-  var _a, _b;
+  var _a;
   const occ = slotOccupancy(posts, plan, {
     weeks: opts == null ? void 0 : opts.weeks,
     now: opts == null ? void 0 : opts.now,
@@ -2789,7 +2818,7 @@ function planFillFromOpenSlots(posts, plan, opts) {
   });
   const media = opts == null ? void 0 : opts.mediaKind;
   const channel = (_a = opts == null ? void 0 : opts.channel) == null ? void 0 : _a.trim();
-  const max = Math.max(1, Math.min(MAX_CALENDAR_POSTS, (_b = opts == null ? void 0 : opts.max) != null ? _b : MAX_CALENDAR_POSTS));
+  const max = Math.max(1, (opts == null ? void 0 : opts.max) != null ? Math.min(MONTH_FILL_SLOT_CEILING, opts.max) : MAX_CALENDAR_POSTS);
   const filtered = occ.open.filter((s) => {
     if (media === "image" && s.kind !== "feed") return false;
     if (media === "video" && s.kind === "feed") return false;
@@ -2841,7 +2870,7 @@ function channelCadenceSnapshot(channels, posts, opts) {
   const configured = channelsOf(channels);
   const baseAllow = ((_a = opts == null ? void 0 : opts.channels) == null ? void 0 : _a.length) ? opts.channels : configured;
   const allowList = baseAllow.filter((c) => !isOff(planChannelForNetwork(c)));
-  const plan = channelCadencePlan(configured);
+  const plan = channelCadencePlan(configured, { workspaceId: opts == null ? void 0 : opts.workspaceId, table: opts == null ? void 0 : opts.table });
   const occ = allowList.length ? slotOccupancy(posts, plan, __spreadProps(__spreadValues({}, opts), { channels: allowList })) : { windowWeeks: Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS)), required: [], open: [], rows: [] };
   const month = (opts == null ? void 0 : opts.month) || dayKeyInTimeZone((_c = opts == null ? void 0 : opts.now) != null ? _c : /* @__PURE__ */ new Date(), SOCIAL_CADENCE_TIME_ZONE).slice(0, 7);
   const monthly = monthlyCadenceGrid(plan, posts, month).filter(
@@ -3205,171 +3234,40 @@ function runMonthlySocialSprintPlan(opts) {
   };
 }
 
-// src/ai/fill-backoff.ts
-var FILL_SKIP_BACKOFF_MS = 24 * 60 * 60 * 1e3;
-var FILL_SKIP_LEDGER_MAX = 30;
-var FILL_SKIP_CODES = [
-  "no_video_maker",
-  "no_account",
-  "day_held",
-  "no_topic",
-  "duplicate",
-  "draft_failed"
-];
-function fillSlotKey(slot) {
-  let day = slot.dayKey || "";
-  if (!day && slot.scheduledAt) {
-    const d = slot.scheduledAt instanceof Date ? slot.scheduledAt : new Date(slot.scheduledAt);
-    if (!Number.isNaN(d.getTime())) day = dayKeyInTimeZone(d, SOCIAL_CADENCE_TIME_ZONE);
-  }
-  return `${day}|${[...slot.channels].map(String).join("+")}|${slot.kind || "feed"}`;
-}
-function stableJson(value) {
-  if (value === void 0) return "null";
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (value instanceof Date) return JSON.stringify(value.toISOString());
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  const obj = value;
-  return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${stableJson(obj[k])}`).join(",")}}`;
-}
-function fillSkipState(...parts) {
-  const text = stableJson(parts);
-  let h2 = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h2 ^= text.charCodeAt(i);
-    h2 = Math.imul(h2, 16777619) >>> 0;
-  }
-  return h2.toString(36);
-}
-function parseFillSkipLedger(raw) {
-  if (!Array.isArray(raw)) return [];
-  const out = [];
-  for (const row of raw) {
-    if (!row || typeof row !== "object") continue;
-    const r = row;
-    const k = typeof r.k === "string" ? r.k : "";
-    const c = r.c;
-    const s = typeof r.s === "string" ? r.s : "";
-    const a = typeof r.a === "number" && Number.isFinite(r.a) ? r.a : NaN;
-    if (!k || !FILL_SKIP_CODES.includes(c) || !Number.isFinite(a)) continue;
-    out.push(__spreadValues({ k, c, s, a }, typeof r.d === "string" && r.d ? { d: r.d.slice(0, 80) } : {}));
-  }
-  return out;
-}
-function nowMs(now) {
-  if (typeof now === "number") return now;
-  return (now != null ? now : /* @__PURE__ */ new Date()).getTime();
-}
-function fillSkipActive(entry, opts) {
-  const age = nowMs(opts.now) - entry.a;
-  return entry.s === opts.state && age >= 0 && age < FILL_SKIP_BACKOFF_MS;
-}
-function partitionFillSlots(slots, ledger, opts) {
-  const byKey = new Map(ledger.map((e) => [e.k, e]));
-  const fresh = [];
-  const waiting = [];
-  for (const slot of slots) {
-    const entry = byKey.get(opts.keyOf(slot));
-    if (entry && fillSkipActive(entry, { now: opts.now, state: opts.stateOf(slot) })) waiting.push({ slot, entry });
-    else fresh.push(slot);
-  }
-  return { fresh, waiting };
-}
-function nextFillSkipLedger(prev, opts) {
-  const now = nowMs(opts.now);
-  const today = dayKeyInTimeZone(new Date(now), SOCIAL_CADENCE_TIME_ZONE);
-  const touched = /* @__PURE__ */ new Set([...opts.attempted, ...opts.skips.map((s) => s.k)]);
-  const out = /* @__PURE__ */ new Map();
-  for (const e of prev) {
-    if (touched.has(e.k)) continue;
-    if (now - e.a >= FILL_SKIP_BACKOFF_MS || now < e.a) continue;
-    if (opts.openKeys && !opts.openKeys.has(e.k)) continue;
-    out.set(e.k, e);
-  }
-  for (const s of opts.skips) out.set(s.k, s);
-  return [...out.values()].filter((e) => (e.k.split("|")[0] || "") >= today).sort((a, b) => a.k.localeCompare(b.k)).slice(0, FILL_SKIP_LEDGER_MAX);
-}
-function fillSkipLedgerChanged(prev, next) {
-  const sig = (list) => list.map((e) => `${e.k}#${e.c}#${e.s}`).sort().join(",");
-  return sig(prev) !== sig(next);
-}
-var CHANNEL_LABEL = {
-  facebook: "Facebook",
-  meta: "Facebook",
-  instagram: "Instagram",
-  linkedin: "LinkedIn",
-  google_business: "Google Business",
-  youtube: "YouTube",
-  tiktok: "TikTok"
-};
-function kindLabel2(kind) {
-  return kind === "video" ? "long video" : kind === "short" ? "short" : "post";
-}
-function dayLabel(dayKey) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
-  if (!m) return dayKey || "no day";
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12))).replace(",", "");
-}
-function parseFillSlotKey(key) {
-  const [dayKey = "", channels = "", kind = "feed"] = key.split("|");
-  return { dayKey, channels: channels.split("+").filter(Boolean), kind };
-}
-var REASON = {
-  no_video_maker: (c, k) => `Fill has no ${kindLabel2(k)} maker for ${c}. Post it by hand, or turn this lane off.`,
-  no_account: (c) => `${c} has no connected, healthy account. Connect it and Fill tries again.`,
-  day_held: (c) => `another ${c} post holds the day. Move or remove it and Fill tries again.`,
-  no_topic: () => "the brand kit gave no topic. Add audience pains, social angles or ad hooks.",
-  duplicate: () => "the topic is already drafted that week.",
-  draft_failed: () => "the writer refused the draft."
-};
-function fillSkipReason(entry) {
-  const { dayKey, channels, kind } = parseFillSlotKey(entry.k);
-  const channel = channels.map((c) => CHANNEL_LABEL[c] || c).join(" + ") || "This channel";
-  const why = REASON[entry.c](channel, kind);
-  const detail = entry.c === "draft_failed" && entry.d ? ` (${entry.d})` : "";
-  return `${channel} ${kindLabel2(kind)} ${dayLabel(dayKey)}: ${why}${detail}`;
-}
-function fillSkipSummary(ledger, opts) {
+// src/ai/pool-image.ts
+async function drawPoolImage(cfg, input) {
   var _a, _b;
-  const groups = /* @__PURE__ */ new Map();
-  for (const e of ledger) {
-    const { dayKey, channels, kind } = parseFillSlotKey(e.k);
-    const channel = channels.map((c) => CHANNEL_LABEL[c] || c).join(" + ") || "This channel";
-    const key = `${channel}|${kind}|${e.c}`;
-    const g = (_a = groups.get(key)) != null ? _a : { channel, kind, code: e.c, days: [], detail: e.d };
-    g.days.push(dayKey);
-    groups.set(key, g);
+  const img = input.image;
+  if (img.source === "unsplash" && ((_a = input.imageSources) == null ? void 0 : _a.length) && !input.imageSources.includes("unsplash") && !input.imageSources.includes("gallery")) {
+    return { ok: false, error: "This brand kit does not allow stock photos." };
   }
-  const lines = [...groups.values()].map((g) => {
-    const days = [...new Set(g.days)].sort().map(dayLabel);
-    const shown = days.length > 3 ? `${days.slice(0, 3).join(", ")} +${days.length - 3}` : days.join(", ");
-    const detail = g.code === "draft_failed" && g.detail ? ` (${g.detail})` : "";
-    return `${g.channel} ${kindLabel2(g.kind)} (${shown}): ${REASON[g.code](g.channel, g.kind)}${detail}`;
+  let bytes = input.bytes;
+  let mime = input.mime || "image/jpeg";
+  if (!bytes) {
+    if (img.source === "unsplash") return { ok: false, error: "An Unsplash photo is attached through unsplashPick (download tracking)." };
+    try {
+      const res = await (input.fetchImpl || fetch)(img.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; HSKRG-Social/1.0)" }, signal: AbortSignal.timeout(15e3) });
+      const type = (res.headers.get("content-type") || "").split(";")[0].trim();
+      if (!res.ok || !type.startsWith("image/")) return { ok: false, error: "Could not download the pool still." };
+      mime = type;
+      bytes = Buffer.from(await res.arrayBuffer());
+    } catch (e) {
+      return { ok: false, error: "Could not download the pool still." };
+    }
+  }
+  if (!bytes.length) return { ok: false, error: "Could not download the pool still." };
+  const sources = ((_b = input.imageSources) == null ? void 0 : _b.length) ? [.../* @__PURE__ */ new Set([...input.imageSources, "gallery"])] : void 0;
+  const out = await generatePostImage(cfg, {
+    visual: input.visual,
+    style: input.style,
+    store: input.store,
+    siteScene: { bytes, mime, url: img.url, hasOwnText: Boolean(img.hasOwnText) },
+    visualStyle: input.visualStyle,
+    imageSources: sources,
+    overlayFallback: input.overlayFallback
   });
-  const max = Math.max(1, (_b = opts == null ? void 0 : opts.max) != null ? _b : 6);
-  return lines.length > max ? [...lines.slice(0, max), `${lines.length - max} more.`] : lines;
-}
-function entriesForRow(ledger, channel, kind) {
-  return ledger.filter((e) => {
-    const p = parseFillSlotKey(e.k);
-    return p.kind === kind && p.channels.includes(channel);
-  });
-}
-function withFillSkipRows(rows, ledger) {
-  return rows.map((r) => {
-    const hits = entriesForRow(ledger, r.channel, r.kind);
-    if (!hits.length) return __spreadValues({}, r);
-    const note = fillSkipSummary(hits, { max: 1 })[0] || "";
-    return __spreadProps(__spreadValues({}, r), { fillSkipped: hits.length, fillSkipNote: note });
-  });
-}
-function fillRunShouldLog(opts) {
-  if (opts.drafted > 0) return true;
-  if (opts.nextLedger) return fillSkipLedgerChanged(opts.prevLedger, opts.nextLedger);
-  const prevAt = typeof opts.prevAt === "number" ? opts.prevAt : opts.prevAt ? Date.parse(opts.prevAt) : NaN;
-  if (!Number.isFinite(prevAt)) return true;
-  if (nowMs(opts.now) - prevAt >= FILL_SKIP_BACKOFF_MS) return true;
-  return (opts.note || "") !== (opts.prevNote || "");
+  if (!out.ok) return out;
+  return __spreadProps(__spreadValues({}, out), { source: "gallery", sourceUrl: img.url });
 }
 
 // src/ai/draft.ts
@@ -3726,7 +3624,16 @@ async function addCaptionToSocialPost(cfg, input) {
 
 // src/ai/refit.ts
 var REFIT_STATUSES = ["draft", "failed", "scheduled"];
-async function download2(url, fetchImpl) {
+async function download2(url, fetchImpl, readImage) {
+  var _a;
+  if (readImage && url && !url.startsWith("data:")) {
+    const own = await readImage(url).catch(() => null);
+    if (own && ((_a = own.bytes) == null ? void 0 : _a.length)) {
+      const size = imageSizeFromBytes(own.bytes);
+      if (!size) return { error: "That file is not a PNG, JPEG, WebP or GIF image." };
+      return { bytes: own.bytes, mime: size.mime };
+    }
+  }
   if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
   try {
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
@@ -3773,8 +3680,8 @@ async function refitSocialPostImage(cfg, input) {
   const meta = p.aiMeta || {};
   const source = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl || typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl) && meta.imageSourceUrl || checked.from;
   const fetchImpl = cfg.fetch || fetch;
-  let got = await download2(source, fetchImpl);
-  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl);
+  let got = await download2(source, fetchImpl, cfg.readImage);
+  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl, cfg.readImage);
   if ("error" in got) return { ok: false, error: got.error };
   const stamp = meta.imageOverlay;
   const draft = meta.post;
@@ -3815,7 +3722,7 @@ async function replaceSocialPostImage(cfg, input) {
   const p = post;
   const newUrl = input.newUrl.trim();
   if (!/^https:\/\//i.test(newUrl)) return { ok: false, error: "Upload the new image first; it needs a public https URL." };
-  const got = await download2(newUrl, cfg.fetch || fetch);
+  const got = await download2(newUrl, cfg.fetch || fetch, cfg.readImage);
   if ("error" in got) return { ok: false, error: got.error };
   const size = imageSizeFromBytes(got.bytes);
   const sizeProblem = strictSizeProblem(size, targetFor(p));
@@ -3830,6 +3737,47 @@ async function replaceSocialPostImage(cfg, input) {
     return { ok: false, error: "That post changed while the image was replaced. Reload and check it." };
   }
   return { ok: true, url: newUrl, width: size.width, height: size.height, note: `Replaced with ${size.width}x${size.height} as is. Time, copy and status unchanged.` };
+}
+async function conformReusedFeedImage(cfg, input) {
+  var _a;
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const target = targetFor(p);
+  const fetchImpl = cfg.fetch || fetch;
+  const got = await download2(checked.from, fetchImpl, cfg.readImage);
+  if ("error" in got) return { ok: false, error: got.error };
+  const size = imageSizeFromBytes(got.bytes);
+  if (!target || !strictSizeProblem(size, target)) {
+    return { ok: true, action: "keep", url: checked.from, width: size.width, height: size.height, note: `Kept the master image (${size.width}x${size.height}).` };
+  }
+  const meta = p.aiMeta || {};
+  const still = typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl);
+  if (still) {
+    const out = await refitSocialPostImage(cfg, { desk: input.desk, workspaceId: input.workspaceId, postId: input.postId, store: input.store, kit: input.kit, styleFallback: input.styleFallback, style: input.style });
+    return out.ok ? __spreadProps(__spreadValues({}, out), { action: "refit" }) : out;
+  }
+  const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
+  const { conformImageBytes } = await import("./media-conform-ERBP6G4W.js");
+  let bytes;
+  try {
+    bytes = await conformImageBytes(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);
+  } catch (err) {
+    return { ok: false, error: `Could not pad the image to ${target.width}x${target.height}. ${err instanceof Error ? err.message : ""}`.trim() };
+  }
+  const png = got.mime === "image/png";
+  const saved = await input.store({ filename: `reuse-${Date.now()}.${png ? "png" : "jpg"}`, mimeType: png ? "image/png" : "image/jpeg", bytes, width: target.width, height: target.height });
+  if (!saved.ok) return { ok: false, error: saved.error || "The padded image could not be stored." };
+  const stamp = meta.imageOverlay;
+  const nextMeta = __spreadProps(__spreadValues({}, meta), { imageFit: { url: saved.url, fit: "frame", at: (/* @__PURE__ */ new Date()).toISOString() } });
+  if (!(typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl)) nextMeta.imageOriginalUrl = checked.from;
+  if (stamp && stamp.text) nextMeta.imageOverlay = { text: stamp.text, url: saved.url };
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, saved.url, nextMeta)) {
+    return { ok: false, error: "That post changed while its image was sized. Reload and check it." };
+  }
+  return { ok: true, action: "pad", url: saved.url, width: target.width, height: target.height, note: `Padded the master ${size.width}x${size.height} to ${target.width}x${target.height}.` };
 }
 
 // src/ai/r2.ts
@@ -4065,6 +4013,7 @@ export {
   FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS,
   LINKEDIN_WEIGHTS,
+  LONG_VOICE_CHARS,
   MAX_CALENDAR_POSTS,
   MAX_WAITING_AI_DRAFTS,
   MONTHLY_SPRINT_BRANDS,
@@ -4073,12 +4022,15 @@ export {
   MONTHLY_SPRINT_CHUNK_SLOTS,
   MONTHLY_SPRINT_SOURCE,
   MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
+  MONTH_FILL_SLOT_CEILING,
   PAVILION_FEED_HASHTAGS,
   PAVILION_PRODUCT_GALLERY,
   POST_CANVAS,
   SAFE_ENVIRONMENT_SCENE,
   SCENE_VARIETY_HINT,
+  SHORTS_PER_MONTH,
   SHORT_VIDEO_REPURPOSE_NETWORKS,
+  SHORT_VOICE_CHARS,
   SOCIAL_ASPECT_RATIOS,
   SOCIAL_CADENCE_TIME_ZONE,
   SOCIAL_POST_CONTRACT_VERSION,
@@ -4108,6 +4060,7 @@ export {
   burnCaptionOnImage,
   cadenceChannelsEquivalent,
   cadenceChannelsWithHealthyAccounts,
+  cadenceDayPlan,
   cadenceKindForFormat,
   cadenceSnapshotForBrand,
   cadenceWindowEnd,
@@ -4120,6 +4073,7 @@ export {
   captionedAiMeta,
   channelCadencePlan,
   channelCadenceSnapshot,
+  channelCadenceTable,
   clientSiteProofForDomain,
   clientSiteProofForWorkspace,
   clientSiteProofPreferUrls,
@@ -4130,11 +4084,13 @@ export {
   composeBlogHtml,
   composePostImage,
   composeSocialPostText,
+  conformReusedFeedImage,
   contrastRatio,
   countBlogInlineImages,
   countWaitingDrafts,
   detectHashtagPlatform,
   draftAiPost,
+  drawPoolImage,
   dropBlockedHashtags,
   emptyMonthlySprintProgress,
   ensureBlogBodyPictures,
@@ -4183,9 +4139,11 @@ export {
   isLinkedInNarrativeNetwork,
   isLocationHashtag,
   isMonthlySprintSource,
+  isNoVideoClientWorkspace,
   isPageOrRouteLabel,
   isoWeekKey,
   ledgerEntriesFromUse,
+  lengthenShortVoiceover,
   limitDraftLinks,
   limitExactPhrase,
   listRequiredSlots,
@@ -4250,8 +4208,10 @@ export {
   resolveLaneChannels,
   resolveSecondaryKeywords,
   runMonthlySocialSprintPlan,
+  sceneForCompose,
   sceneHasBlankFacingScreen,
   sceneHasText,
+  sceneImageFormat,
   scenePrompt,
   sceneShape,
   scoreAssetForTopics,
@@ -4260,6 +4220,7 @@ export {
   shortPackChannelsForBrand,
   shortVideoGroupId,
   shortVideoSeenKey,
+  shortsLanePlan,
   shouldPauseForWaitingDrafts,
   signV4,
   siteImageKey,

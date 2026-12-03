@@ -14,11 +14,11 @@ import satoriImport from "satori";
 var VERTICAL_UI_VIEWPORT = { width: 430, height: 932, deviceScaleFactor: 2 };
 var CTA_RE = /^(tap|book|get|claim|start|save|comment|watch|open|try)\b/i;
 var MAX_BEATS = 5;
-var MIN_SPOKEN_WORDS = 32;
+var MIN_SPOKEN_WORDS = 70;
 var MAX_LINE_WORDS = 11;
 var MAX_VOICEOVER_WORDS = 24;
 var MAX_CAPTION_WORDS = 14;
-var MAX_SPOKEN_WORDS = 42;
+var MAX_SPOKEN_WORDS = 110;
 function clean(text) {
   return (text || "").replace(/\s+/g, " ").replace(/[\u2013\u2014]/g, ",").trim();
 }

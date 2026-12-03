@@ -654,6 +654,520 @@ var init_feature_proof = __esm({
   }
 });
 
+// ../preflight/dist/index.js
+function crc32(bytes) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c2 = n;
+      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+      crcTable[n] = c2 >>> 0;
+    }
+  }
+  let c = 4294967295;
+  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function latin1(text) {
+  const safe = text.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
+}
+function withPngText(png, key, value) {
+  if (!isPng(png)) return png;
+  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
+  const afterIhdr = 8 + 12 + ihdrLen;
+  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
+  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
+  const chunk = new Uint8Array(12 + data.length);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(type, 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
+  const out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, afterIhdr), 0);
+  out.set(chunk, afterIhdr);
+  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
+  return out;
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h2) => String.fromCharCode(parseInt(h2, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+function galleryPickConfirmed(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  if (m.galleryConfirmed === true) return true;
+  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
+  return attached.startsWith("https://");
+}
+var OVERLAY_PNG_KEY, FIT_PNG_KEY, PNG_SIG, crcTable, imageDirective, IMAGE_DIRECTIVE, step, IMAGE_CAPTION_LADDER, IMAGE_FRAMED_LADDER, IMAGE_SIZE_LADDER, IMAGE_GALLERY_LADDER, d, WRITING_DIRECTIVE;
+var init_dist = __esm({
+  "../preflight/dist/index.js"() {
+    "use strict";
+    OVERLAY_PNG_KEY = "hskrg:overlay";
+    FIT_PNG_KEY = "hskrg:fit";
+    PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+    crcTable = null;
+    imageDirective = (set) => ({ kind: "image", set });
+    IMAGE_DIRECTIVE = {
+      addCaption: imageDirective({ addCaption: true }),
+      refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+      generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+      refitFramed: imageDirective({ refit: "framed" }),
+      gallery: imageDirective({ source: "gallery" }),
+      generateExact: imageDirective({ source: "generate", exactSize: true }),
+      refitCanvas: imageDirective({ refit: "canvas" }),
+      galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+      galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+      generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+      dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+    };
+    step = (label2, directives, blocker) => ({ label: label2, directives, blocker });
+    IMAGE_CAPTION_LADDER = [
+      step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+      step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+      step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+    ];
+    IMAGE_FRAMED_LADDER = [
+      step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+      step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+      step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+    ];
+    IMAGE_SIZE_LADDER = [
+      step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+      step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+      step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+    ];
+    IMAGE_GALLERY_LADDER = [
+      step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+      step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+      step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+    ];
+    d = (kind, set) => ({ kind, set });
+    WRITING_DIRECTIVE = {
+      footer: d("email", { repair: "footer" }),
+      headers: d("email", { repair: "unsubscribe-headers" }),
+      rebuild: d("email", { repair: "rebuild-footer" }),
+      refreshSettings: d("email", { refresh: "settings" }),
+      refreshSender: d("email", { refresh: "sender" }),
+      senderCompany: d("email", { senderFallback: "company" }),
+      refreshSuppression: d("publish", { refresh: "suppression" }),
+      skipRecipient: d("publish", { skipRecipient: true }),
+      stopRecipient: d("publish", { stopRecipient: true }),
+      holdSettings: d("publish", { hold: "settings" }),
+      unlink: d("link", { repair: "unlink-gone" }),
+      rewrite: (target) => d("text", { repair: "rewrite", target }),
+      regenerate: d("text", { repair: "regenerate", strict: true }),
+      drop: (target) => d("text", { repair: "drop-sentences", target }),
+      dashes: d("text", { repair: "dashes" }),
+      firstPerson: d("text", { repair: "first-person-singular" }),
+      mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+    };
+  }
+});
+
+// src/creative-specs.ts
+function gbp4x3Enabled(env = process.env) {
+  return !/^(0|false|no|off)$/i.test(String(env.SOCIAL_GBP_4X3 || "").trim());
+}
+function creativePresetFor(input) {
+  const byId = (id) => CREATIVE_PRESETS.find((p) => p.id === id) || null;
+  const fmt = String(input.format || "feed");
+  if (input.thumbnail) return input.channel === "youtube" ? byId("youtube-thumbnail") : null;
+  if (input.channel === "linkedin" && input.kind === "image") {
+    return input.linkUrl ? byId("linkedin-link") : byId("linkedin-image");
+  }
+  if (input.channel === "google_business") {
+    if (input.kind !== "image") return null;
+    return gbp4x3Enabled(input.env) ? byId("gbp-photo-4x3") : byId("gbp-photo");
+  }
+  if (input.channel === "youtube") {
+    if (input.kind !== "video") return null;
+    return fmt === "short" ? byId("youtube-short") : byId("youtube-long");
+  }
+  if (input.channel === "instagram") {
+    if (fmt === "story") return input.kind === "video" ? byId("instagram-story-video") : byId("instagram-story-image");
+    if (input.kind === "video") return byId("instagram-reel");
+    return byId("instagram-feed");
+  }
+  if (input.channel === "tiktok") return input.kind === "video" ? byId("tiktok-video") : null;
+  if (input.channel === "facebook") return input.kind === "image" ? byId("facebook-feed") : null;
+  return null;
+}
+function safeBox(preset, width, height) {
+  const z = preset.safeZone;
+  const x = Math.round(width * z.left);
+  const y = Math.round(height * z.top);
+  return { x, y, w: Math.round(width * (1 - z.left - z.right)), h: Math.round(height * (1 - z.top - z.bottom)) };
+}
+function logoBox(preset, width, height, markAspect = 1) {
+  const box = safeBox(preset, width, height);
+  const w = Math.round(width * 0.1);
+  const h2 = Math.round(w / Math.max(0.2, markAspect));
+  const clear = Math.round(h2 * 0.5);
+  return { x: box.x + clear, y: box.y + box.h - h2 - clear, w, h: h2 };
+}
+var MB, GB, SHORT_FORM_SAFE_ZONE, FEED_SAFE_ZONE, GBP_SQUARE_SAFE_ZONE, HOUSE_SHORT, HOUSE_LONG, VERTICAL_720_FALLBACK, CREATIVE_PRESETS;
+var init_creative_specs = __esm({
+  "src/creative-specs.ts"() {
+    "use strict";
+    init_dist();
+    MB = 1024 * 1024;
+    GB = 1024 * MB;
+    SHORT_FORM_SAFE_ZONE = {
+      top: 0.125,
+      bottom: 0.34,
+      left: 0.11,
+      right: 0.28,
+      note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
+    };
+    FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
+    GBP_SQUARE_SAFE_ZONE = {
+      top: 0.125,
+      bottom: 0.125,
+      left: 0.04,
+      right: 0.04,
+      note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
+    };
+    HOUSE_SHORT = { minDurationSec: 25, maxDurationSec: 62 };
+    HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
+    VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
+    CREATIVE_PRESETS = [
+      {
+        id: "tiktok-video",
+        label: "TikTok video",
+        channel: "tiktok",
+        formats: ["short", "reel"],
+        kind: "video",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        accept: [VERTICAL_720_FALLBACK],
+        // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
+        mimes: ["video/mp4", "video/quicktime", "video/webm"],
+        caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
+        house: HOUSE_SHORT,
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
+      },
+      {
+        id: "instagram-reel",
+        label: "Instagram Reel",
+        channel: "instagram",
+        formats: ["reel", "short"],
+        kind: "video",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        accept: [VERTICAL_720_FALLBACK],
+        // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+        // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
+        mimes: ["video/mp4", "video/quicktime"],
+        caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
+        house: HOUSE_SHORT,
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
+      },
+      {
+        id: "instagram-story-video",
+        label: "Instagram Story video",
+        channel: "instagram",
+        formats: ["story"],
+        kind: "video",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        accept: [VERTICAL_720_FALLBACK],
+        // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+        mimes: ["video/mp4", "video/quicktime"],
+        caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
+        house: HOUSE_SHORT,
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
+      },
+      {
+        id: "instagram-story-image",
+        label: "Instagram Story image",
+        channel: "instagram",
+        formats: ["story"],
+        kind: "image",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+        mimes: ["image/jpeg"],
+        caps: { maxBytes: 8 * MB },
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
+      },
+      {
+        id: "instagram-feed",
+        label: "Instagram feed image",
+        channel: "instagram",
+        formats: ["feed", "carousel"],
+        kind: "image",
+        width: 1080,
+        height: 1350,
+        aspect: "4:5",
+        // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+        // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
+        // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
+        mimes: ["image/jpeg", "image/png"],
+        caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
+        safeZone: FEED_SAFE_ZONE,
+        source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
+      },
+      {
+        id: "youtube-short",
+        label: "YouTube Short",
+        channel: "youtube",
+        formats: ["short"],
+        kind: "video",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        accept: [VERTICAL_720_FALLBACK],
+        // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
+        mimes: ["video/mp4", "video/quicktime", "video/webm"],
+        caps: { maxDurationSec: 180 },
+        house: HOUSE_SHORT,
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
+      },
+      {
+        id: "youtube-long",
+        label: "YouTube video",
+        channel: "youtube",
+        formats: ["video", "feed"],
+        kind: "video",
+        width: 1920,
+        height: 1080,
+        aspect: "16:9",
+        accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
+        // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
+        mimes: ["video/mp4", "video/quicktime", "video/webm"],
+        caps: {},
+        house: HOUSE_LONG,
+        safeZone: FEED_SAFE_ZONE,
+        source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
+      },
+      {
+        id: "youtube-thumbnail",
+        label: "YouTube thumbnail",
+        channel: "youtube",
+        // Selected with `thumbnail: true`, not by format.
+        formats: ["video"],
+        kind: "image",
+        width: 1920,
+        height: 1080,
+        aspect: "16:9",
+        accept: [
+          { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
+          { width: 1600, height: 900, note: "current 16:9 canvas" }
+        ],
+        // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
+        // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
+        mimes: ["image/jpeg", "image/png"],
+        // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
+        caps: { maxBytes: 2 * MB, minWidth: 640 },
+        safeZone: FEED_SAFE_ZONE,
+        source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
+      },
+      {
+        id: "facebook-feed",
+        label: "Facebook feed image",
+        channel: "facebook",
+        formats: ["feed", "carousel"],
+        kind: "image",
+        width: 1080,
+        height: 1080,
+        aspect: "1:1",
+        accept: [
+          { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
+          { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
+        ],
+        // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
+        mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
+        caps: { maxBytes: 10 * MB },
+        safeZone: FEED_SAFE_ZONE,
+        source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
+      },
+      {
+        id: "linkedin-image",
+        label: "LinkedIn image",
+        channel: "linkedin",
+        formats: ["feed"],
+        kind: "image",
+        width: 1080,
+        height: 1080,
+        aspect: "1:1",
+        accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
+        // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
+        mimes: ["image/jpeg", "image/png", "image/gif"],
+        caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
+        safeZone: FEED_SAFE_ZONE,
+        source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
+      },
+      {
+        id: "linkedin-link",
+        label: "LinkedIn link preview",
+        channel: "linkedin",
+        formats: ["feed"],
+        kind: "image",
+        width: 1200,
+        height: 627,
+        aspect: "1.91:1",
+        // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
+        mimes: ["image/jpeg", "image/png"],
+        caps: { maxBytes: 5 * MB, minWidth: 200 },
+        safeZone: FEED_SAFE_ZONE,
+        source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
+      },
+      {
+        id: "gbp-photo",
+        label: "Google Business photo",
+        channel: "google_business",
+        formats: ["feed"],
+        kind: "image",
+        width: 1080,
+        height: 1080,
+        aspect: "1:1",
+        // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
+        // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
+        mimes: ["image/jpeg", "image/png"],
+        // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
+        caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+        safeZone: GBP_SQUARE_SAFE_ZONE,
+        source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
+      },
+      {
+        id: "gbp-photo-4x3",
+        label: "Google Business photo (4:3)",
+        channel: "google_business",
+        formats: ["feed"],
+        kind: "image",
+        width: 1200,
+        height: 900,
+        aspect: "4:3",
+        // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
+        mimes: ["image/jpeg", "image/png"],
+        caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+        safeZone: FEED_SAFE_ZONE,
+        source: "Google Business photos file rules; 4:3 canvas is the default."
+      },
+      // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
+      // empty and verified is false. Fill them in only from the platform's own page.
+      {
+        id: "linkedin-video",
+        label: "LinkedIn video (unverified)",
+        channel: "linkedin",
+        formats: ["video"],
+        kind: "video",
+        width: 1080,
+        height: 1080,
+        aspect: "1:1",
+        mimes: ["video/mp4"],
+        caps: {},
+        safeZone: FEED_SAFE_ZONE,
+        source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
+        rendererWired: false,
+        verified: false
+      },
+      {
+        id: "facebook-reel",
+        label: "Facebook Reel (unverified)",
+        channel: "facebook",
+        formats: ["reel", "short"],
+        kind: "video",
+        width: 1080,
+        height: 1920,
+        aspect: "9:16",
+        mimes: ["video/mp4"],
+        caps: {},
+        safeZone: SHORT_FORM_SAFE_ZONE,
+        source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
+        rendererWired: false,
+        verified: false
+      },
+      {
+        id: "gbp-video",
+        label: "Google Business video (unverified)",
+        channel: "google_business",
+        formats: ["video"],
+        kind: "video",
+        width: 1920,
+        height: 1080,
+        aspect: "16:9",
+        mimes: ["video/mp4"],
+        caps: {},
+        safeZone: FEED_SAFE_ZONE,
+        source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
+        rendererWired: false,
+        verified: false
+      }
+    ];
+  }
+});
+
 // src/ai/gallery-catalog.ts
 var gallery_catalog_exports = {};
 __export(gallery_catalog_exports, {
@@ -789,6 +1303,312 @@ var init_gallery_catalog = __esm({
   }
 });
 
+// src/policy.ts
+var SOCIAL_CHANNEL_RULES;
+var init_policy = __esm({
+  "src/policy.ts"() {
+    "use strict";
+    SOCIAL_CHANNEL_RULES = {
+      facebook: {
+        label: "Facebook",
+        provider: "meta",
+        formats: ["feed", "carousel"],
+        captionMax: 63206,
+        maxImages: 10,
+        media: "none",
+        supportsPrivate: true,
+        canDelete: true,
+        available: true
+      },
+      instagram: {
+        label: "Instagram",
+        provider: "meta",
+        formats: ["feed", "carousel", "story", "reel"],
+        captionMax: 2200,
+        maxImages: 10,
+        media: "image_or_video",
+        supportsPrivate: false,
+        canDelete: false,
+        available: true
+      },
+      youtube: {
+        label: "YouTube",
+        provider: "youtube",
+        formats: ["video", "short"],
+        captionMax: 5e3,
+        titleMax: 100,
+        maxImages: 0,
+        media: "video",
+        supportsPrivate: true,
+        canDelete: true,
+        available: true
+      },
+      tiktok: {
+        label: "TikTok",
+        provider: "tiktok",
+        formats: ["video"],
+        captionMax: 2200,
+        maxImages: 0,
+        media: "video",
+        supportsPrivate: true,
+        canDelete: false,
+        available: true
+      },
+      google_business: {
+        label: "Google Business Profile",
+        provider: "google_business",
+        formats: ["feed"],
+        captionMax: 1500,
+        maxImages: 1,
+        media: "none",
+        supportsPrivate: false,
+        canDelete: true,
+        available: true
+      },
+      linkedin: {
+        label: "LinkedIn",
+        provider: "linkedin",
+        formats: ["feed"],
+        captionMax: 3e3,
+        maxImages: 1,
+        media: "none",
+        supportsPrivate: false,
+        canDelete: true,
+        available: true
+      }
+    };
+  }
+});
+
+// src/media-conform.ts
+var media_conform_exports = {};
+__export(media_conform_exports, {
+  CONFORM_PRESET_IDS: () => CONFORM_PRESET_IDS,
+  conformImageBytes: () => conformImageBytes,
+  conformImageForChannel: () => conformImageForChannel,
+  conformPlan: () => conformPlan,
+  conformTargetFor: () => conformTargetFor,
+  describeMeasured: () => describeMeasured,
+  ffmpegConformArgs: () => ffmpegConformArgs,
+  ffmpegConformFilter: () => ffmpegConformFilter,
+  socialChannelOf: () => socialChannelOf,
+  staffMediaSpecs: () => staffMediaSpecs,
+  staffNetworks: () => staffNetworks,
+  strictSizeProblem: () => strictSizeProblem
+});
+function describeMeasured(m) {
+  const sar = m.sar && Math.abs(m.sar - 1) > 1e-6 ? m.sar : 1;
+  const coded = m.codedWidth && m.codedHeight ? `${m.codedWidth}x${m.codedHeight}` : `${m.width}x${m.height}`;
+  if (m.kind === "image") return `${m.width}x${m.height}`;
+  return sar === 1 ? `${coded} (SAR 1:1)` : `coded ${coded}, SAR ${sar.toFixed(4)}, display ${m.width}x${m.height}`;
+}
+function aspectLabel(w, h2) {
+  const g = (a, b) => b ? g(b, a % b) : a;
+  const d2 = g(w, h2);
+  return `${w / d2}:${h2 / d2}`;
+}
+function exactSizes(t) {
+  return [{ width: t.width, height: t.height }, ...t.accept || []];
+}
+function conformPlan(m, t, mode = "auto") {
+  if (m.kind !== t.kind) {
+    return { action: "reject", reason: `${t.label} needs ${t.kind === "video" ? "a video" : "an image"}.`, canCropOrPad: false };
+  }
+  const squarePixels = m.kind === "image" || !m.sar || Math.abs(m.sar - 1) < 1e-6;
+  const codedW = m.codedWidth || m.width;
+  const codedH = m.codedHeight || m.height;
+  const exact = exactSizes(t).some((s) => s.width === codedW && s.height === codedH);
+  if (exact && squarePixels) return { action: "keep" };
+  const ratio = m.width / m.height;
+  const want = t.width / t.height;
+  const off = Math.abs(ratio - want) / want;
+  if (off <= NEAR) {
+    return { action: "scale", note: `Scaled ${describeMeasured(m)} to ${t.width}x${t.height}${squarePixels ? "" : ", SAR 1:1"}.` };
+  }
+  if (mode === "crop") return { action: "crop", note: `Cropped ${describeMeasured(m)} to fill ${t.width}x${t.height}.` };
+  if (mode === "pad") return { action: "pad", note: `Padded ${describeMeasured(m)} to fit ${t.width}x${t.height}.` };
+  return {
+    action: "reject",
+    reason: `${t.label} must be exactly ${t.width}x${t.height} (${aspectLabel(t.width, t.height)}, square pixels). This file is ${describeMeasured(m)}. Choose Crop to fill or Pad to fit, or upload a file at that size.`,
+    canCropOrPad: true
+  };
+}
+function ffmpegConformFilter(action, t) {
+  const { width: w, height: h2 } = t;
+  if (action === "pad") {
+    return `scale=${w}:${h2}:force_original_aspect_ratio=decrease,pad=${w}:${h2}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`;
+  }
+  if (action === "crop") return `scale=${w}:${h2}:force_original_aspect_ratio=increase,crop=${w}:${h2},setsar=1`;
+  return `scale=${w}:${h2},setsar=1`;
+}
+function ffmpegConformArgs(input, output, action, t) {
+  return [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-i",
+    input,
+    "-vf",
+    ffmpegConformFilter(action, t),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "20",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    output
+  ];
+}
+function socialChannelOf(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  if (n === "instagram" || n === "linkedin" || n === "youtube" || n === "tiktok") return n;
+  return null;
+}
+function staffNetworks(channelId) {
+  return String(channelId || "").split("+").map((s) => s.trim()).filter(Boolean);
+}
+function presetsFor(input) {
+  const out = [];
+  for (const network of staffNetworks(input.channel)) {
+    const channel = socialChannelOf(network);
+    if (!channel) continue;
+    const preset = creativePresetFor({ channel, format: input.format, kind: input.kind, linkUrl: input.linkUrl, env: input.env });
+    if (preset && preset.verified !== false && !out.includes(preset)) out.push(preset);
+  }
+  return out;
+}
+function conformTargetFor(input) {
+  const presets = presetsFor(input);
+  if (!presets.length) return { ok: true, target: null, presets };
+  const sizes = (p) => exactSizes(p);
+  const key = (s) => `${s.width}x${s.height}`;
+  let shared = sizes(presets[0]);
+  for (const p of presets.slice(1)) {
+    const keys = new Set(sizes(p).map(key));
+    shared = shared.filter((s) => keys.has(key(s)));
+  }
+  if (!shared.length) {
+    const each = presets.map((p) => `${p.label} ${p.width}x${p.height}`).join(", ");
+    return {
+      ok: false,
+      presets,
+      error: `These channels need different exact sizes (${each}). Split the post into one per channel so each file can match.`
+    };
+  }
+  const preferred = presets.map((p) => ({ width: p.width, height: p.height })).find((s) => shared.some((x) => key(x) === key(s))) || shared[0];
+  const label2 = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
+  return {
+    ok: true,
+    presets,
+    target: {
+      kind: input.kind,
+      width: preferred.width,
+      height: preferred.height,
+      label: label2,
+      accept: shared.filter((s) => key(s) !== key(preferred))
+    }
+  };
+}
+function strictSizeProblem(measured, target) {
+  if (!target) return null;
+  if (exactSizes(target).some((s) => s.width === measured.width && s.height === measured.height)) return null;
+  return `${target.label} must be exactly ${target.width}x${target.height}. The attached file is ${measured.width}x${measured.height}. Use Conform in Write or upload it again so Staff conforms it.`;
+}
+async function conformImageBytes(sharp, bytes, action, t, png = false, padColor) {
+  const hex = /^#[0-9a-f]{6}$/i.test(padColor || "") ? padColor : "#000000";
+  const background = { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16), alpha: 1 };
+  const img2 = sharp(bytes, { failOn: "error" }).rotate().resize({
+    width: t.width,
+    height: t.height,
+    // A near miss crops at most 2% rather than stretching.
+    fit: action === "pad" ? "contain" : "cover",
+    position: "attention",
+    background
+  });
+  return png ? img2.png().toBuffer() : img2.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+}
+async function conformImageForChannel(input) {
+  const size = imageSizeFromBytes(input.bytes);
+  if (!size) return { ok: false, error: "That file is not a PNG, JPEG, WebP or GIF image.", canCropOrPad: false };
+  const resolved = conformTargetFor({ channel: input.channel, format: input.format, kind: "image", linkUrl: input.linkUrl, env: input.env });
+  if (!resolved.ok) return { ok: false, error: resolved.error, canCropOrPad: false };
+  const target = resolved.target;
+  if (!target) return { ok: true, bytes: input.bytes, mime: size.mime, width: size.width, height: size.height, note: "", target: null };
+  const plan = conformPlan({ kind: "image", width: size.width, height: size.height }, target, input.mode || "auto");
+  if (plan.action === "reject") return { ok: false, error: plan.reason, canCropOrPad: plan.canCropOrPad };
+  if (plan.action === "keep" && (size.mime === "image/png" || size.mime === "image/jpeg")) {
+    return { ok: true, bytes: input.bytes, mime: size.mime, width: size.width, height: size.height, note: "", target };
+  }
+  const action = plan.action === "keep" ? "scale" : plan.action;
+  const png = size.mime === "image/png";
+  const bytes = await conformImageBytes(input.sharp, input.bytes, action, target, png, input.padColor);
+  const note = plan.action === "keep" ? `Re-encoded ${size.mime.replace("image/", "").toUpperCase()} as JPEG.` : plan.note;
+  return { ok: true, bytes, mime: png ? "image/png" : "image/jpeg", width: target.width, height: target.height, note, target };
+}
+function captionMaxFor(channel) {
+  const limits = staffNetworks(channel).map((n) => socialChannelOf(n)).filter((c) => Boolean(c)).map((c) => SOCIAL_CHANNEL_RULES[c].captionMax);
+  return limits.length ? Math.min(...limits) : 0;
+}
+function mergedSafeZone(presets) {
+  if (presets.length === 1) return presets[0].safeZone;
+  const z = presets.map((p) => p.safeZone);
+  return {
+    top: Math.max(...z.map((s) => s.top)),
+    bottom: Math.max(...z.map((s) => s.bottom)),
+    left: Math.max(...z.map((s) => s.left)),
+    right: Math.max(...z.map((s) => s.right)),
+    note: [...new Set(z.map((s) => s.note))].join(" ")
+  };
+}
+function staffMediaSpecs(channels, opts = {}) {
+  const out = [];
+  for (const c of channels) {
+    for (const format of c.formats) {
+      for (const kind of ["image", "video"]) {
+        const resolved = conformTargetFor({ channel: c.id, format, kind, env: opts.env });
+        if (!resolved.presets.length) continue;
+        const base = {
+          channel: c.id,
+          format,
+          kind,
+          safeZone: mergedSafeZone(resolved.presets),
+          source: [...new Set(resolved.presets.map((p) => p.source))].join(" "),
+          captionMax: captionMaxFor(c.id)
+        };
+        if (!resolved.ok) {
+          const p = resolved.presets[0];
+          out.push(__spreadProps(__spreadValues({}, base), { label: resolved.presets.map((x) => x.label).join(" + "), width: p.width, height: p.height, accept: [], error: resolved.error }));
+        } else if (resolved.target) {
+          const t = resolved.target;
+          out.push(__spreadProps(__spreadValues({}, base), { label: t.label, width: t.width, height: t.height, accept: [...t.accept || []] }));
+        }
+      }
+    }
+  }
+  return out;
+}
+var NEAR, CONFORM_PRESET_IDS;
+var init_media_conform = __esm({
+  "src/media-conform.ts"() {
+    "use strict";
+    init_creative_specs();
+    init_policy();
+    NEAR = 0.02;
+    CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+  }
+});
+
 // src/ai/index.ts
 var ai_exports = {};
 __export(ai_exports, {
@@ -826,6 +1646,7 @@ __export(ai_exports, {
   FILL_SKIP_LEDGER_MAX: () => FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS: () => IMAGE_WINDOW_DAYS,
   LINKEDIN_WEIGHTS: () => LINKEDIN_WEIGHTS,
+  LONG_VOICE_CHARS: () => LONG_VOICE_CHARS,
   MAX_CALENDAR_POSTS: () => MAX_CALENDAR_POSTS,
   MAX_WAITING_AI_DRAFTS: () => MAX_WAITING_AI_DRAFTS,
   MONTHLY_SPRINT_BRANDS: () => MONTHLY_SPRINT_BRANDS,
@@ -834,12 +1655,15 @@ __export(ai_exports, {
   MONTHLY_SPRINT_CHUNK_SLOTS: () => MONTHLY_SPRINT_CHUNK_SLOTS,
   MONTHLY_SPRINT_SOURCE: () => MONTHLY_SPRINT_SOURCE,
   MONTHLY_SPRINT_WAITING_DRAFT_LIMIT: () => MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
+  MONTH_FILL_SLOT_CEILING: () => MONTH_FILL_SLOT_CEILING,
   PAVILION_FEED_HASHTAGS: () => PAVILION_FEED_HASHTAGS,
   PAVILION_PRODUCT_GALLERY: () => PAVILION_PRODUCT_GALLERY,
   POST_CANVAS: () => POST_CANVAS,
   SAFE_ENVIRONMENT_SCENE: () => SAFE_ENVIRONMENT_SCENE,
   SCENE_VARIETY_HINT: () => SCENE_VARIETY_HINT,
+  SHORTS_PER_MONTH: () => SHORTS_PER_MONTH,
   SHORT_VIDEO_REPURPOSE_NETWORKS: () => SHORT_VIDEO_REPURPOSE_NETWORKS,
+  SHORT_VOICE_CHARS: () => SHORT_VOICE_CHARS,
   SOCIAL_ASPECT_RATIOS: () => SOCIAL_ASPECT_RATIOS,
   SOCIAL_CADENCE_TIME_ZONE: () => SOCIAL_CADENCE_TIME_ZONE,
   SOCIAL_POST_CONTRACT_VERSION: () => SOCIAL_POST_CONTRACT_VERSION,
@@ -869,6 +1693,7 @@ __export(ai_exports, {
   burnCaptionOnImage: () => burnCaptionOnImage,
   cadenceChannelsEquivalent: () => cadenceChannelsEquivalent,
   cadenceChannelsWithHealthyAccounts: () => cadenceChannelsWithHealthyAccounts,
+  cadenceDayPlan: () => cadenceDayPlan,
   cadenceKindForFormat: () => cadenceKindForFormat,
   cadenceSnapshotForBrand: () => cadenceSnapshotForBrand,
   cadenceWindowEnd: () => cadenceWindowEnd,
@@ -881,6 +1706,7 @@ __export(ai_exports, {
   captionedAiMeta: () => captionedAiMeta,
   channelCadencePlan: () => channelCadencePlan,
   channelCadenceSnapshot: () => channelCadenceSnapshot,
+  channelCadenceTable: () => channelCadenceTable,
   clientSiteProofForDomain: () => clientSiteProofForDomain,
   clientSiteProofForWorkspace: () => clientSiteProofForWorkspace,
   clientSiteProofPreferUrls: () => clientSiteProofPreferUrls,
@@ -891,11 +1717,13 @@ __export(ai_exports, {
   composeBlogHtml: () => composeBlogHtml,
   composePostImage: () => composePostImage,
   composeSocialPostText: () => composeSocialPostText,
+  conformReusedFeedImage: () => conformReusedFeedImage,
   contrastRatio: () => contrastRatio,
   countBlogInlineImages: () => countBlogInlineImages,
   countWaitingDrafts: () => countWaitingDrafts,
   detectHashtagPlatform: () => detectHashtagPlatform,
   draftAiPost: () => draftAiPost,
+  drawPoolImage: () => drawPoolImage,
   dropBlockedHashtags: () => dropBlockedHashtags,
   emptyMonthlySprintProgress: () => emptyMonthlySprintProgress,
   ensureBlogBodyPictures: () => ensureBlogBodyPictures,
@@ -944,9 +1772,11 @@ __export(ai_exports, {
   isLinkedInNarrativeNetwork: () => isLinkedInNarrativeNetwork,
   isLocationHashtag: () => isLocationHashtag,
   isMonthlySprintSource: () => isMonthlySprintSource,
+  isNoVideoClientWorkspace: () => isNoVideoClientWorkspace,
   isPageOrRouteLabel: () => isPageOrRouteLabel,
   isoWeekKey: () => isoWeekKey,
   ledgerEntriesFromUse: () => ledgerEntriesFromUse,
+  lengthenShortVoiceover: () => lengthenShortVoiceover,
   limitDraftLinks: () => limitDraftLinks,
   limitExactPhrase: () => limitExactPhrase,
   listRequiredSlots: () => listRequiredSlots,
@@ -1011,8 +1841,10 @@ __export(ai_exports, {
   resolveLaneChannels: () => resolveLaneChannels,
   resolveSecondaryKeywords: () => resolveSecondaryKeywords,
   runMonthlySocialSprintPlan: () => runMonthlySocialSprintPlan,
+  sceneForCompose: () => sceneForCompose,
   sceneHasBlankFacingScreen: () => sceneHasBlankFacingScreen,
   sceneHasText: () => sceneHasText,
+  sceneImageFormat: () => sceneImageFormat,
   scenePrompt: () => scenePrompt,
   sceneShape: () => sceneShape,
   scoreAssetForTopics: () => scoreAssetForTopics,
@@ -1021,6 +1853,7 @@ __export(ai_exports, {
   shortPackChannelsForBrand: () => shortPackChannelsForBrand,
   shortVideoGroupId: () => shortVideoGroupId,
   shortVideoSeenKey: () => shortVideoSeenKey,
+  shortsLanePlan: () => shortsLanePlan,
   shouldPauseForWaitingDrafts: () => shouldPauseForWaitingDrafts,
   signV4: () => signV4,
   siteImageKey: () => siteImageKey,
@@ -2236,6 +3069,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -2359,18 +3198,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -2421,6 +3274,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -2456,17 +3310,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -2589,11 +3460,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -2601,15 +3472,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -2686,14 +3557,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -2790,35 +3661,56 @@ var DEFAULT_CADENCE_SLOT_MINUTE = 30;
 var DEFAULT_LONG_FORM_HOUR = 11;
 var DEFAULT_LONG_FORM_MINUTE = 0;
 var DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+var LONG_VIDEOS_PER_MONTH = 3;
+var SHORTS_PER_MONTH = 12;
+var SHORT_DAYS = [1, 3, 5];
+var IMAGE_DAYS = [2, 4, 6];
+var LONG_VIDEO_DAYS = [4];
+var GBP_SHORT_DAYS = [1];
+var GBP_IMAGE_DAYS = [4];
 var CHANNEL_CADENCE_V2 = {
   youtube: [
-    { kind: "short", perWeek: 3, weekdays: [1, 3, 5] },
-    { kind: "video", perWeek: 1, weekdays: [4] }
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS },
+    { kind: "video", perWeek: 1, weekdays: LONG_VIDEO_DAYS, perMonth: LONG_VIDEOS_PER_MONTH }
   ],
-  tiktok: [
-    { kind: "short", perWeek: 4, weekdays: [1, 2, 4, 5] },
-    { kind: "video", perWeek: 1, weekdays: [6], everyWeeks: 2 }
-  ],
+  tiktok: [{ kind: "short", perWeek: 3, weekdays: SHORT_DAYS }],
   facebook: [
-    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
-    { kind: "short", perWeek: 1, weekdays: [2] }
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
   ],
   instagram: [
-    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
-    { kind: "short", perWeek: 2, weekdays: [2, 4] }
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
   ],
   linkedin: [
-    { kind: "feed", perWeek: 3, weekdays: [1, 3, 5] },
-    { kind: "short", perWeek: 1, weekdays: [4] }
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
   ],
   google_business: [
-    { kind: "feed", perWeek: 2, weekdays: [2, 4] },
-    { kind: "short", perWeek: 1, weekdays: [5] }
+    { kind: "short", perWeek: 1, weekdays: GBP_SHORT_DAYS },
+    { kind: "feed", perWeek: 1, weekdays: GBP_IMAGE_DAYS }
   ]
+};
+var CLIENT_IMAGE_DAYS = [2, 4, 6];
+var CLIENT_GBP_DAYS = [2, 4];
+var CHANNEL_CADENCE_CLIENT = {
+  facebook: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  instagram: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  linkedin: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  google_business: [{ kind: "feed", perWeek: 2, weekdays: CLIENT_GBP_DAYS }]
+};
+var SHORT_CARRIAGE = {
+  youtube: "home",
+  tiktok: "home",
+  instagram: "home",
+  facebook: "video",
+  linkedin: "video",
+  google_business: "cover"
 };
 var CADENCE_MONTH_WEEKS = 4;
 function monthlyLaneTarget(lane) {
   var _a;
+  if (lane.perMonth) return lane.perMonth;
   return Math.round(lane.perWeek * CADENCE_MONTH_WEEKS / Math.max(1, (_a = lane.everyWeeks) != null ? _a : 1));
 }
 var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
@@ -3636,6 +4528,11 @@ function ensureVoiceoverEndsWithCta(voiceover, ctaOverlay) {
   return `${base}. ${cta}!`;
 }
 
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+
 // src/ai/broll-topics.ts
 var BROLL_TOPICS = [
   {
@@ -3986,11 +4883,12 @@ function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
     "storyboard.beats: optional multi-scene beat sheet. Prefer omitting beats so Staff Generate video fills an alternating canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui sheet. Never invent paid B-roll APIs.",
     "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
   ].join(" ") : [
-    "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (~15 seconds of speech).",
-    'storyboard.voiceover: 35 to 42 words, spoken aloud (fills ~14s at natural pace; never write short enough that Staff would need to slow audio). Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 sentence) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
+    "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (30 to 45 seconds of speech at a natural, unhurried pace; never a rushed 12 to 15 second cut).",
+    'storyboard.voiceover: 70 to 110 words (count them; aim ~85 to 95), spoken aloud at natural speed. Never under 70 words and never over 110: the voice is never sped up to fit. Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 or 2 sentences) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 one concrete example or how it works (2 or 3 sentences) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
     "storyboard.captions: 8 to 16 words for on-screen lower third. Punchy, not the full voiceover.",
     "storyboard.hookVisual: photoreal prompt for 0 to 3s. Pain or frustration beat. Prefer no devices. If a laptop appears: lid closed or screen turned away from the camera (never a blank glowing face-on monitor, never readable UI). --ar 9:16",
     "storyboard.bodyVisual: photoreal prompt for the rest. Win or product beat. If a tablet or phone appears: face-down on the desk or angled so the screen is not visible to the camera. No floating chrome. --ar 9:16",
+    "Plan scenes to fill the time: about one scene every 3 to 4 seconds (8 to 12 scenes for 30 to 45 seconds), each on screen long enough to read. No cramming.",
     "storyboard.beats: optional. Prefer omitting so Generate video builds 8 to 12 alternating scenes (canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui). Never place two of the same source back-to-back.",
     "When the voiceover names a product surface (Job Wizard, Social Queue, Calendar, Peaks, Channels), proof beats must use portal_clip or site_ui, never an AI closed-laptop still.",
     "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
@@ -4276,9 +5174,9 @@ async function writeSocialPost(cfg, input) {
           `storyboard.voiceover: long-form needs 140 to 220 words for a 60 to 90s YouTube cut (has ${words2})`
         );
       }
-      if (input.videoForm === "short" && (words2 < 30 || words2 > 48)) {
+      if (input.videoForm === "short" && (words2 < SHORT_SCRIPT_WORDS.min || words2 > SHORT_SCRIPT_WORDS.max)) {
         problems.push(
-          `storyboard.voiceover: Shorts need 35 to 42 spoken words for a ~15s cut (has ${words2})`
+          `storyboard.voiceover: Shorts need ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words for a 30 to 45s cut at a natural pace (has ${words2})`
         );
       }
     }
@@ -4290,7 +5188,7 @@ async function writeSocialPost(cfg, input) {
       { role: "assistant", content },
       {
         role: "user",
-        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words. link must be copied exactly from OFFER PAGES.`
+        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words; for a Short, 70 to 110. link must be copied exactly from OFFER PAGES.`
       }
     );
   }
@@ -4373,17 +5271,21 @@ ${input.captions.trim()}` : ""
   };
 }
 async function polishShortVideoStoryboard(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
   const voiceover = (input.voiceover || "").trim();
   if (!voiceover) return { ok: false, error: "voiceover is required" };
   const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
   const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
   const spokenCta = ctaOverlay || "Book your demo today";
+  const minWords = Math.max(SHORT_SCRIPT_WORDS.min, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_b = input.minWords) != null ? _b : SHORT_SCRIPT_WORDS.min)));
+  const maxWords = Math.max(minWords, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_c = input.maxWords) != null ? _c : SHORT_SCRIPT_WORDS.max)));
+  const modeLine = input.mode === "lengthen" ? "The current script is too short. Keep its idea and facts and lengthen it: add a concrete example, a how-it-works step, or the result for the customer. Do not pad with filler." : input.mode === "more-scenes" ? "Plan 10 to 12 scenes of about 3 to 4 seconds each and write one or two spoken sentences for each so the voiceover fills them at a natural pace." : input.mode === "fresh-angle" ? "Write the script again from a fresh angle on the same topic (a customer story, a common mistake, or a quick how-to), keeping every fact true." : input.mode === "pauses" ? "The voice ran too fast. Rewrite in short sentences, one idea each, so the voice pauses naturally between them. Keep every fact true." : "";
   const system = [
-    "You rewrite short-form ad voiceover for a 9:16 social video (~15 seconds spoken).",
+    `You rewrite short-form ad voiceover for a 9:16 social video (${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds spoken at a natural, unhurried pace).`,
     'Return only JSON: {"voiceover":"","captions":""}.',
-    "voiceover: 35 to 42 words (fills ~14s at natural 1.05x pace without slowing audio). Structure: Hook \u2192 Problem \u2192 Solution \u2192 spoken CTA.",
+    `voiceover: ${minWords} to ${maxWords} words (count them). It is read at natural speed (1.0), never sped up, so never write fewer than ${minWords} words. Structure: Hook \u2192 Problem \u2192 Solution \u2192 a concrete example \u2192 spoken CTA.`,
+    modeLine,
     "Say the BRAND name exactly once in the solution sentence.",
     `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
     "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
@@ -4396,10 +5298,10 @@ async function polishShortVideoStoryboard(cfg, input) {
     input.topic ? `TOPIC: ${input.topic}` : "",
     input.offerHint ? `OFFER: ${input.offerHint}` : "",
     `ON_SCREEN_CTA: ${spokenCta}`,
-    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
-    `CURRENT VOICEOVER:
+    ((_d = input.voiceDos) == null ? void 0 : _d.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; write ${minWords} to ${maxWords}):
 ${voiceover}`,
-    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+    ((_e = input.captions) == null ? void 0 : _e.trim()) ? `CURRENT CAPTIONS:
 ${input.captions.trim()}` : ""
   ].filter(Boolean).join("\n");
   let res;
@@ -4428,21 +5330,25 @@ ${input.captions.trim()}` : ""
   const json = await res.json();
   let raw = {};
   try {
-    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+    raw = JSON.parse(((_h = (_g = (_f = json.choices) == null ? void 0 : _f[0]) == null ? void 0 : _g.message) == null ? void 0 : _h.content) || "{}");
   } catch (e) {
     raw = {};
   }
   const nextVo = dashless(raw.voiceover);
   const nextCap = dashless(raw.captions);
   const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
-  if (!nextVo || voWords < 30) {
-    return { ok: false, error: "Polished voiceover was too short or empty (need ~35 to 42 words for a 15s Short)." };
+  if (!nextVo || voWords < SHORT_SCRIPT_WORDS.min) {
+    return { ok: false, error: `Rewritten voiceover was too short (${voWords} words; a Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}).` };
   }
   const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  const syncedWords = syncedVo.split(/\s+/).filter(Boolean).length;
+  if (syncedWords > SHORT_SCRIPT_WORDS.max) {
+    return { ok: false, error: `Rewritten voiceover was too long (${syncedWords} words; a Short carries at most ${SHORT_SCRIPT_WORDS.max}).` };
+  }
   return {
     ok: true,
     voiceover: syncedVo,
-    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 80)) || syncedVo.slice(0, 80),
+    captions: nextCap || ((_i = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _i.trim().slice(0, 80)) || syncedVo.slice(0, 80),
     model
   };
 }
@@ -4499,6 +5405,9 @@ async function loadOfferUrls(domain, opts = {}) {
     if (childXml) pages.push(...sitemapLocs(childXml));
   }
   return finish(pages);
+}
+async function lengthenShortVoiceover(cfg, input, step2) {
+  return polishShortVideoStoryboard(cfg, __spreadProps(__spreadValues({}, input), { mode: step2.mode, minWords: step2.minWords, maxWords: step2.maxWords }));
 }
 
 // src/ai/blog.ts
@@ -5758,509 +6667,10 @@ async function fetchSiteScene(cfg, url, hasOwnText) {
 // src/ai/image.ts
 var import_resvg_js = require("@resvg/resvg-js");
 var import_satori = __toESM(require("satori"), 1);
-
-// ../preflight/dist/index.js
-var OVERLAY_PNG_KEY = "hskrg:overlay";
-var FIT_PNG_KEY = "hskrg:fit";
-var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
-var crcTable = null;
-function crc32(bytes) {
-  if (!crcTable) {
-    crcTable = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c2 = n;
-      for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-      crcTable[n] = c2 >>> 0;
-    }
-  }
-  let c = 4294967295;
-  for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ c >>> 8;
-  return (c ^ 4294967295) >>> 0;
-}
-function isPng(buf) {
-  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
-}
-function latin1(text) {
-  const safe = text.replace(/[^\x20-\x7e]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  return Uint8Array.from(safe, (ch) => ch.charCodeAt(0));
-}
-function withPngText(png, key, value) {
-  if (!isPng(png)) return png;
-  const ihdrLen = png[8] << 24 | png[9] << 16 | png[10] << 8 | png[11];
-  const afterIhdr = 8 + 12 + ihdrLen;
-  const data = new Uint8Array([...latin1(key), 0, ...latin1(value)]);
-  const type = Uint8Array.from("tEXt", (c) => c.charCodeAt(0));
-  const chunk = new Uint8Array(12 + data.length);
-  const view = new DataView(chunk.buffer);
-  view.setUint32(0, data.length);
-  chunk.set(type, 4);
-  chunk.set(data, 8);
-  view.setUint32(8 + data.length, crc32(new Uint8Array([...type, ...data])));
-  const out = new Uint8Array(png.length + chunk.length);
-  out.set(png.subarray(0, afterIhdr), 0);
-  out.set(chunk, afterIhdr);
-  out.set(png.subarray(afterIhdr), afterIhdr + chunk.length);
-  return out;
-}
-function readPngText(png, key) {
-  if (!isPng(png)) return null;
-  let at = 8;
-  while (at + 8 <= png.length) {
-    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
-    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
-    if (type === "IDAT" || type === "IEND") return null;
-    if (type === "tEXt" && at + 8 + len <= png.length) {
-      const body = png.subarray(at + 8, at + 8 + len);
-      const zero = body.indexOf(0);
-      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
-        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h2) => String.fromCharCode(parseInt(h2, 16)));
-      }
-    }
-    at += 12 + len;
-  }
-  return null;
-}
-function imageSizeFromBytes(buf) {
-  const u8 = buf;
-  const be16 = (i) => u8[i] << 8 | u8[i + 1];
-  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
-  const le16 = (i) => u8[i] | u8[i + 1] << 8;
-  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
-    return { width: be32(16), height: be32(20), mime: "image/png" };
-  }
-  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
-    return { width: le16(6), height: le16(8), mime: "image/gif" };
-  }
-  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
-    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
-    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
-    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
-    if (chunk === "VP8L") {
-      const b = (i) => u8[21 + i];
-      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
-    }
-    return null;
-  }
-  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
-    let i = 2;
-    while (i + 9 < u8.length) {
-      if (u8[i] !== 255) {
-        i += 1;
-        continue;
-      }
-      const marker = u8[i + 1];
-      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
-        i += 2;
-        continue;
-      }
-      const len = be16(i + 2);
-      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
-      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
-      i += 2 + len;
-    }
-    return null;
-  }
-  return null;
-}
-function galleryPickConfirmed(meta) {
-  const m = meta && typeof meta === "object" ? meta : {};
-  if (m.galleryConfirmed === true) return true;
-  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
-  return attached.startsWith("https://");
-}
-var imageDirective = (set) => ({ kind: "image", set });
-var IMAGE_DIRECTIVE = {
-  addCaption: imageDirective({ addCaption: true }),
-  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
-  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
-  refitFramed: imageDirective({ refit: "framed" }),
-  gallery: imageDirective({ source: "gallery" }),
-  generateExact: imageDirective({ source: "generate", exactSize: true }),
-  refitCanvas: imageDirective({ refit: "canvas" }),
-  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
-  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
-  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
-  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
-};
-var step = (label2, directives, blocker) => ({ label: label2, directives, blocker });
-var IMAGE_CAPTION_LADDER = [
-  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
-  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
-  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
-];
-var IMAGE_FRAMED_LADDER = [
-  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
-  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
-  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
-];
-var IMAGE_SIZE_LADDER = [
-  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
-  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
-  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
-];
-var IMAGE_GALLERY_LADDER = [
-  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
-  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
-  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
-];
-var d = (kind, set) => ({ kind, set });
-var WRITING_DIRECTIVE = {
-  footer: d("email", { repair: "footer" }),
-  headers: d("email", { repair: "unsubscribe-headers" }),
-  rebuild: d("email", { repair: "rebuild-footer" }),
-  refreshSettings: d("email", { refresh: "settings" }),
-  refreshSender: d("email", { refresh: "sender" }),
-  senderCompany: d("email", { senderFallback: "company" }),
-  refreshSuppression: d("publish", { refresh: "suppression" }),
-  skipRecipient: d("publish", { skipRecipient: true }),
-  stopRecipient: d("publish", { stopRecipient: true }),
-  holdSettings: d("publish", { hold: "settings" }),
-  unlink: d("link", { repair: "unlink-gone" }),
-  rewrite: (target) => d("text", { repair: "rewrite", target }),
-  regenerate: d("text", { repair: "regenerate", strict: true }),
-  drop: (target) => d("text", { repair: "drop-sentences", target }),
-  dashes: d("text", { repair: "dashes" }),
-  firstPerson: d("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
-};
-
-// src/creative-specs.ts
-var MB = 1024 * 1024;
-var GB = 1024 * MB;
-var SHORT_FORM_SAFE_ZONE = {
-  top: 0.125,
-  bottom: 0.34,
-  left: 0.11,
-  right: 0.28,
-  note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
-};
-var FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
-var GBP_SQUARE_SAFE_ZONE = {
-  top: 0.125,
-  bottom: 0.125,
-  left: 0.04,
-  right: 0.04,
-  note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
-};
-var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
-var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
-var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
-var CREATIVE_PRESETS = [
-  {
-    id: "tiktok-video",
-    label: "TikTok video",
-    channel: "tiktok",
-    formats: ["short", "reel"],
-    kind: "video",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    accept: [VERTICAL_720_FALLBACK],
-    // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
-    mimes: ["video/mp4", "video/quicktime", "video/webm"],
-    caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
-    house: HOUSE_SHORT,
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
-  },
-  {
-    id: "instagram-reel",
-    label: "Instagram Reel",
-    channel: "instagram",
-    formats: ["reel", "short"],
-    kind: "video",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    accept: [VERTICAL_720_FALLBACK],
-    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
-    // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
-    mimes: ["video/mp4", "video/quicktime"],
-    caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
-    house: HOUSE_SHORT,
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
-  },
-  {
-    id: "instagram-story-video",
-    label: "Instagram Story video",
-    channel: "instagram",
-    formats: ["story"],
-    kind: "video",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    accept: [VERTICAL_720_FALLBACK],
-    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
-    mimes: ["video/mp4", "video/quicktime"],
-    caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
-    house: HOUSE_SHORT,
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
-  },
-  {
-    id: "instagram-story-image",
-    label: "Instagram Story image",
-    channel: "instagram",
-    formats: ["story"],
-    kind: "image",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
-    mimes: ["image/jpeg"],
-    caps: { maxBytes: 8 * MB },
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
-  },
-  {
-    id: "instagram-feed",
-    label: "Instagram feed image",
-    channel: "instagram",
-    formats: ["feed", "carousel"],
-    kind: "image",
-    width: 1080,
-    height: 1350,
-    aspect: "4:5",
-    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
-    // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
-    // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
-    mimes: ["image/jpeg", "image/png"],
-    caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
-    safeZone: FEED_SAFE_ZONE,
-    source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
-  },
-  {
-    id: "youtube-short",
-    label: "YouTube Short",
-    channel: "youtube",
-    formats: ["short"],
-    kind: "video",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    accept: [VERTICAL_720_FALLBACK],
-    // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
-    mimes: ["video/mp4", "video/quicktime", "video/webm"],
-    caps: { maxDurationSec: 180 },
-    house: HOUSE_SHORT,
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
-  },
-  {
-    id: "youtube-long",
-    label: "YouTube video",
-    channel: "youtube",
-    formats: ["video", "feed"],
-    kind: "video",
-    width: 1920,
-    height: 1080,
-    aspect: "16:9",
-    accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
-    // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
-    mimes: ["video/mp4", "video/quicktime", "video/webm"],
-    caps: {},
-    house: HOUSE_LONG,
-    safeZone: FEED_SAFE_ZONE,
-    source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
-  },
-  {
-    id: "youtube-thumbnail",
-    label: "YouTube thumbnail",
-    channel: "youtube",
-    // Selected with `thumbnail: true`, not by format.
-    formats: ["video"],
-    kind: "image",
-    width: 1920,
-    height: 1080,
-    aspect: "16:9",
-    accept: [
-      { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
-      { width: 1600, height: 900, note: "current 16:9 canvas" }
-    ],
-    // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
-    // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
-    mimes: ["image/jpeg", "image/png"],
-    // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
-    caps: { maxBytes: 2 * MB, minWidth: 640 },
-    safeZone: FEED_SAFE_ZONE,
-    source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
-  },
-  {
-    id: "facebook-feed",
-    label: "Facebook feed image",
-    channel: "facebook",
-    formats: ["feed", "carousel"],
-    kind: "image",
-    width: 1080,
-    height: 1080,
-    aspect: "1:1",
-    accept: [
-      { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
-      { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
-    ],
-    // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
-    mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
-    caps: { maxBytes: 10 * MB },
-    safeZone: FEED_SAFE_ZONE,
-    source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
-  },
-  {
-    id: "linkedin-image",
-    label: "LinkedIn image",
-    channel: "linkedin",
-    formats: ["feed"],
-    kind: "image",
-    width: 1080,
-    height: 1080,
-    aspect: "1:1",
-    accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
-    // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
-    mimes: ["image/jpeg", "image/png", "image/gif"],
-    caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
-    safeZone: FEED_SAFE_ZONE,
-    source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
-  },
-  {
-    id: "linkedin-link",
-    label: "LinkedIn link preview",
-    channel: "linkedin",
-    formats: ["feed"],
-    kind: "image",
-    width: 1200,
-    height: 627,
-    aspect: "1.91:1",
-    // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
-    mimes: ["image/jpeg", "image/png"],
-    caps: { maxBytes: 5 * MB, minWidth: 200 },
-    safeZone: FEED_SAFE_ZONE,
-    source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
-  },
-  {
-    id: "gbp-photo",
-    label: "Google Business photo",
-    channel: "google_business",
-    formats: ["feed"],
-    kind: "image",
-    width: 1080,
-    height: 1080,
-    aspect: "1:1",
-    // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
-    // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
-    mimes: ["image/jpeg", "image/png"],
-    // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
-    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
-    safeZone: GBP_SQUARE_SAFE_ZONE,
-    source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
-  },
-  {
-    id: "gbp-photo-4x3",
-    label: "Google Business photo (4:3)",
-    channel: "google_business",
-    formats: ["feed"],
-    kind: "image",
-    width: 1200,
-    height: 900,
-    aspect: "4:3",
-    // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
-    mimes: ["image/jpeg", "image/png"],
-    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
-    safeZone: FEED_SAFE_ZONE,
-    source: "Google Business photos file rules; 4:3 canvas is the default."
-  },
-  // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
-  // empty and verified is false. Fill them in only from the platform's own page.
-  {
-    id: "linkedin-video",
-    label: "LinkedIn video (unverified)",
-    channel: "linkedin",
-    formats: ["video"],
-    kind: "video",
-    width: 1080,
-    height: 1080,
-    aspect: "1:1",
-    mimes: ["video/mp4"],
-    caps: {},
-    safeZone: FEED_SAFE_ZONE,
-    source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
-    rendererWired: false,
-    verified: false
-  },
-  {
-    id: "facebook-reel",
-    label: "Facebook Reel (unverified)",
-    channel: "facebook",
-    formats: ["reel", "short"],
-    kind: "video",
-    width: 1080,
-    height: 1920,
-    aspect: "9:16",
-    mimes: ["video/mp4"],
-    caps: {},
-    safeZone: SHORT_FORM_SAFE_ZONE,
-    source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
-    rendererWired: false,
-    verified: false
-  },
-  {
-    id: "gbp-video",
-    label: "Google Business video (unverified)",
-    channel: "google_business",
-    formats: ["video"],
-    kind: "video",
-    width: 1920,
-    height: 1080,
-    aspect: "16:9",
-    mimes: ["video/mp4"],
-    caps: {},
-    safeZone: FEED_SAFE_ZONE,
-    source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
-    rendererWired: false,
-    verified: false
-  }
-];
-function gbp4x3Enabled(env = process.env) {
-  return !/^(0|false|no|off)$/i.test(String(env.SOCIAL_GBP_4X3 || "").trim());
-}
-function creativePresetFor(input) {
-  const byId = (id) => CREATIVE_PRESETS.find((p) => p.id === id) || null;
-  const fmt = String(input.format || "feed");
-  if (input.thumbnail) return input.channel === "youtube" ? byId("youtube-thumbnail") : null;
-  if (input.channel === "linkedin" && input.kind === "image") {
-    return input.linkUrl ? byId("linkedin-link") : byId("linkedin-image");
-  }
-  if (input.channel === "google_business") {
-    if (input.kind !== "image") return null;
-    return gbp4x3Enabled(input.env) ? byId("gbp-photo-4x3") : byId("gbp-photo");
-  }
-  if (input.channel === "youtube") {
-    if (input.kind !== "video") return null;
-    return fmt === "short" ? byId("youtube-short") : byId("youtube-long");
-  }
-  if (input.channel === "instagram") {
-    if (fmt === "story") return input.kind === "video" ? byId("instagram-story-video") : byId("instagram-story-image");
-    if (input.kind === "video") return byId("instagram-reel");
-    return byId("instagram-feed");
-  }
-  if (input.channel === "tiktok") return input.kind === "video" ? byId("tiktok-video") : null;
-  if (input.channel === "facebook") return input.kind === "image" ? byId("facebook-feed") : null;
-  return null;
-}
-function safeBox(preset, width, height) {
-  const z = preset.safeZone;
-  const x = Math.round(width * z.left);
-  const y = Math.round(height * z.top);
-  return { x, y, w: Math.round(width * (1 - z.left - z.right)), h: Math.round(height * (1 - z.top - z.bottom)) };
-}
-function logoBox(preset, width, height, markAspect = 1) {
-  const box = safeBox(preset, width, height);
-  const w = Math.round(width * 0.1);
-  const h2 = Math.round(w / Math.max(0.2, markAspect));
-  const clear = Math.round(h2 * 0.5);
-  return { x: box.x + clear, y: box.y + box.h - h2 - clear, w, h: h2 };
-}
+init_creative_specs();
 
 // src/image-overlay.ts
+init_dist();
 var OVERLAY_TEXT_MAX = 48;
 function postOverlayText(overlayText, fallback) {
   const pick = (raw) => {
@@ -6398,6 +6808,22 @@ function fitHeadlineBand(input) {
   }
   return { band: maxBand, fontSize: minFont, padX, textMaxWidth };
 }
+function sceneImageFormat(bytes, mime = "") {
+  if (bytes.length >= 8 && bytes[0] === 137 && bytes.toString("ascii", 1, 4) === "PNG") return "png";
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "jpeg";
+  if (bytes.length >= 6 && bytes.toString("ascii", 0, 3) === "GIF") return "gif";
+  if (bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
+  if (bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp" && /avi[fs]/.test(bytes.toString("ascii", 8, 12))) return "avif";
+  const m = mime.toLowerCase();
+  return m.includes("webp") ? "webp" : m.includes("avif") ? "avif" : "other";
+}
+async function sceneForCompose(scene, sceneMime, deps = {}) {
+  const format = sceneImageFormat(scene, sceneMime);
+  if (format === "png") return { scene, sceneMime: "image/png" };
+  if (format === "jpeg") return { scene, sceneMime: "image/jpeg" };
+  const sharp = deps.sharp || (await import("sharp")).default;
+  return { scene: await sharp(scene).png().toBuffer(), sceneMime: "image/png" };
+}
 async function composePostImage(input) {
   var _a;
   const { width, height, band: bandShare } = POST_CANVAS[input.ratio] || POST_CANVAS["1:1"];
@@ -6407,7 +6833,8 @@ async function composePostImage(input) {
   const layout = input.headline ? fitHeadlineBand({ width, height, bandShare, headline: input.headline }) : { band: 0, fontSize: 0, padX: 0, textMaxWidth: width };
   const band = layout.band;
   const fontSize = layout.fontSize;
-  const src = `data:${input.sceneMime};base64,${input.scene.toString("base64")}`;
+  const ready = await sceneForCompose(input.scene, input.sceneMime);
+  const src = `data:${ready.sceneMime};base64,${ready.scene.toString("base64")}`;
   const fit = input.fit || "cover";
   const objectPosition = input.objectPosition || (fit === "cover" ? "center top" : "center");
   const topInset = input.headline && input.ratio === "9:16" ? Math.round(height * SHORT_FORM_SAFE_ZONE.top) : 0;
@@ -7315,6 +7742,28 @@ function topicsForSocialCalendar(opts) {
   });
 }
 
+// src/client-networks.ts
+var CFJC_IDS2 = /* @__PURE__ */ new Set([
+  "cashforjunkcarscalgary",
+  "cash-for-junk-cars-calgary",
+  "cfjc"
+]);
+var FCW_IDS = /* @__PURE__ */ new Set([
+  "flooringclearancewarehouse",
+  "flooring-clearance-warehouse",
+  "fcw"
+]);
+function isCfjcWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (CFJC_IDS2.has(key)) return true;
+  return key.includes("cashforjunk") || key.includes("cash-for-junk");
+}
+function isFcwWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (FCW_IDS.has(key)) return true;
+  return key.includes("flooringclearance") || key.includes("flooring-clearance");
+}
+
 // src/ai/cadence-plan.ts
 var OCCUPIES = /* @__PURE__ */ new Set(["draft", "scheduled", "publishing", "failed"]);
 function normalizeFormat(format) {
@@ -7396,27 +7845,87 @@ function brandCadencePlan(channels) {
   planChannels.set(plan, list);
   return plan;
 }
-function channelCadencePlan(channels) {
+function isNoVideoClientWorkspace(workspaceId) {
+  const ws = String(workspaceId || "").trim();
+  return Boolean(ws) && (isFcwWorkspace(ws) || isCfjcWorkspace(ws));
+}
+function channelCadenceTable(opts) {
+  if (opts == null ? void 0 : opts.table) return opts.table;
+  return isNoVideoClientWorkspace(opts == null ? void 0 : opts.workspaceId) ? CHANNEL_CADENCE_CLIENT : CHANNEL_CADENCE_V2;
+}
+function channelCadencePlan(channels, opts) {
   const list = channelsOf(channels);
+  const table = channelCadenceTable(opts);
   const lanes = [];
   for (const channel of list) {
-    const rows = CHANNEL_CADENCE_V2[planChannelForNetwork(channel)] || [];
+    const rows = table[planChannelForNetwork(channel)] || [];
     for (const row of rows) {
       if (row.kind === "feed" && !imagePostAllowedOnChannel(channel)) continue;
       const long = row.kind === "video";
-      lanes.push(__spreadValues({
+      lanes.push(__spreadValues(__spreadValues({
         kind: row.kind,
         channels: [channel],
         weekdays: row.weekdays,
         hour: long ? DEFAULT_LONG_FORM_HOUR : DEFAULT_CADENCE_SLOT_HOUR,
         minute: long ? DEFAULT_LONG_FORM_MINUTE : DEFAULT_CADENCE_SLOT_MINUTE,
         perWeek: row.perWeek
-      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}));
+      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}), row.perMonth ? { perMonth: row.perMonth } : {}));
     }
   }
   const plan = { version: SOCIAL_CADENCE_CONTRACT_VERSION, product: "configured", lanes };
   planChannels.set(plan, list);
   return plan;
+}
+var SHORT_VOICE_CHARS = 600;
+var LONG_VOICE_CHARS = 4200;
+function shortsLanePlan(channels, opts) {
+  var _a, _b;
+  const table = channelCadenceTable(opts);
+  const list = [...new Set(channels.map((c) => planChannelForNetwork(c)))];
+  const rows = [];
+  let makes = false;
+  for (const channel of list) {
+    const row = (table[channel] || []).find((r) => r.kind === "short");
+    const carriage = SHORT_CARRIAGE[channel];
+    if (!row || !carriage) continue;
+    if (carriage === "home") makes = true;
+    rows.push({ channel, perMonth: monthlyLaneTarget(row), carriage, weekdays: row.weekdays });
+  }
+  const shortsPerMonth = makes ? Math.max(0, ...rows.filter((r) => r.carriage === "home").map((r) => r.perMonth)) : 0;
+  const long = list.includes("youtube") ? (table.youtube || []).filter((r) => r.kind === "video").reduce((n, r) => n + monthlyLaneTarget(r), 0) : 0;
+  const voiceChars = shortsPerMonth * ((_a = opts == null ? void 0 : opts.shortChars) != null ? _a : SHORT_VOICE_CHARS) + long * ((_b = opts == null ? void 0 : opts.longChars) != null ? _b : LONG_VOICE_CHARS);
+  const gbpProfileVideosPerMonth = rows.some((r) => r.carriage === "cover") ? shortsPerMonth : 0;
+  const per = rows.map((r) => `${r.channel} ${r.perMonth}${r.carriage === "cover" ? " (cover posts)" : r.carriage === "video" ? " (native video)" : ""}`).join(", ");
+  const profile = gbpProfileVideosPerMonth ? ` All ${gbpProfileVideosPerMonth} go to the Google Business profile videos.` : "";
+  const line = shortsPerMonth ? `${shortsPerMonth} Shorts a month, on: ${per}.${profile} ${long} long video(s). Voice about ${voiceChars.toLocaleString("en-US")} characters a month.` : "No Shorts made on this workspace (no YouTube, TikTok or Instagram lane).";
+  return { shortsPerMonth, longPerMonth: long, rows, gbpProfileVideosPerMonth, voiceChars, line };
+}
+function cadenceDayPlan(channels, month, opts) {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) return [];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const start = zonedWallTime(y, mo, 1, 0, 0, SOCIAL_CADENCE_TIME_ZONE);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const through = `${month}-${String(last).padStart(2, "0")}`;
+  const slots = listRequiredSlots(channelCadencePlan(channels, opts), { weeks: 6, now: new Date(start.getTime() - 1), through });
+  const kindOf = { short: "short", feed: "image", video: "long" };
+  const days = /* @__PURE__ */ new Map();
+  for (const s of slots) {
+    if (s.dayKey.slice(0, 7) !== month) continue;
+    const d2 = days.get(s.dayKey) || { kinds: /* @__PURE__ */ new Set(), channels: /* @__PURE__ */ new Set(), long: /* @__PURE__ */ new Set() };
+    if (s.kind === "video") for (const c of s.channels) d2.long.add(c);
+    else {
+      d2.kinds.add(kindOf[s.kind]);
+      for (const c of s.channels) d2.channels.add(c);
+    }
+    days.set(s.dayKey, d2);
+  }
+  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([dayKey, d2]) => __spreadValues({
+    dayKey,
+    kind: d2.kinds.size === 0 ? "long" : d2.kinds.size === 1 ? [...d2.kinds][0] : "mixed",
+    channels: d2.kinds.size ? [...d2.channels].sort() : [...d2.long].sort()
+  }, d2.long.size && d2.kinds.size ? { long: [...d2.long].sort() } : {}));
 }
 var EVERY_N_EPOCH_MONDAY_UTC = Date.UTC(2025, 11, 29);
 function weeksSinceEpoch(year, month, day) {
@@ -7462,6 +7971,7 @@ function listRequiredSlots(plan, opts) {
       if (every > 1 && (weeksSinceEpoch(monday.year, monday.month, monday.day) % every + every) % every !== 0) continue;
       for (const weekday of weekdays) {
         const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
+        if (lane.perMonth && Math.ceil(ymd.day / 7) > lane.perMonth) continue;
         const when = zonedWallTime(
           ymd.year,
           ymd.month,
@@ -7639,8 +8149,9 @@ function slotOccupancy(posts, plan, opts) {
     )
   };
 }
+var MONTH_FILL_SLOT_CEILING = 400;
 function planFillFromOpenSlots(posts, plan, opts) {
-  var _a, _b;
+  var _a;
   const occ = slotOccupancy(posts, plan, {
     weeks: opts == null ? void 0 : opts.weeks,
     now: opts == null ? void 0 : opts.now,
@@ -7649,7 +8160,7 @@ function planFillFromOpenSlots(posts, plan, opts) {
   });
   const media = opts == null ? void 0 : opts.mediaKind;
   const channel = (_a = opts == null ? void 0 : opts.channel) == null ? void 0 : _a.trim();
-  const max = Math.max(1, Math.min(MAX_CALENDAR_POSTS, (_b = opts == null ? void 0 : opts.max) != null ? _b : MAX_CALENDAR_POSTS));
+  const max = Math.max(1, (opts == null ? void 0 : opts.max) != null ? Math.min(MONTH_FILL_SLOT_CEILING, opts.max) : MAX_CALENDAR_POSTS);
   const filtered = occ.open.filter((s) => {
     if (media === "image" && s.kind !== "feed") return false;
     if (media === "video" && s.kind === "feed") return false;
@@ -7701,7 +8212,7 @@ function channelCadenceSnapshot(channels, posts, opts) {
   const configured = channelsOf(channels);
   const baseAllow = ((_a = opts == null ? void 0 : opts.channels) == null ? void 0 : _a.length) ? opts.channels : configured;
   const allowList = baseAllow.filter((c) => !isOff(planChannelForNetwork(c)));
-  const plan = channelCadencePlan(configured);
+  const plan = channelCadencePlan(configured, { workspaceId: opts == null ? void 0 : opts.workspaceId, table: opts == null ? void 0 : opts.table });
   const occ = allowList.length ? slotOccupancy(posts, plan, __spreadProps(__spreadValues({}, opts), { channels: allowList })) : { windowWeeks: Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS)), required: [], open: [], rows: [] };
   const month = (opts == null ? void 0 : opts.month) || dayKeyInTimeZone((_c = opts == null ? void 0 : opts.now) != null ? _c : /* @__PURE__ */ new Date(), SOCIAL_CADENCE_TIME_ZONE).slice(0, 7);
   const monthly = monthlyCadenceGrid(plan, posts, month).filter(
@@ -8373,8 +8884,45 @@ function fillRunShouldLog(opts) {
   return (opts.note || "") !== (opts.prevNote || "");
 }
 
+// src/ai/pool-image.ts
+async function drawPoolImage(cfg, input) {
+  var _a, _b;
+  const img2 = input.image;
+  if (img2.source === "unsplash" && ((_a = input.imageSources) == null ? void 0 : _a.length) && !input.imageSources.includes("unsplash") && !input.imageSources.includes("gallery")) {
+    return { ok: false, error: "This brand kit does not allow stock photos." };
+  }
+  let bytes = input.bytes;
+  let mime = input.mime || "image/jpeg";
+  if (!bytes) {
+    if (img2.source === "unsplash") return { ok: false, error: "An Unsplash photo is attached through unsplashPick (download tracking)." };
+    try {
+      const res = await (input.fetchImpl || fetch)(img2.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; HSKRG-Social/1.0)" }, signal: AbortSignal.timeout(15e3) });
+      const type = (res.headers.get("content-type") || "").split(";")[0].trim();
+      if (!res.ok || !type.startsWith("image/")) return { ok: false, error: "Could not download the pool still." };
+      mime = type;
+      bytes = Buffer.from(await res.arrayBuffer());
+    } catch (e) {
+      return { ok: false, error: "Could not download the pool still." };
+    }
+  }
+  if (!bytes.length) return { ok: false, error: "Could not download the pool still." };
+  const sources = ((_b = input.imageSources) == null ? void 0 : _b.length) ? [.../* @__PURE__ */ new Set([...input.imageSources, "gallery"])] : void 0;
+  const out = await generatePostImage(cfg, {
+    visual: input.visual,
+    style: input.style,
+    store: input.store,
+    siteScene: { bytes, mime, url: img2.url, hasOwnText: Boolean(img2.hasOwnText) },
+    visualStyle: input.visualStyle,
+    imageSources: sources,
+    overlayFallback: input.overlayFallback
+  });
+  if (!out.ok) return out;
+  return __spreadProps(__spreadValues({}, out), { source: "gallery", sourceUrl: img2.url });
+}
+
 // src/ai/draft.ts
 init_pavilion_marketing_ban();
+init_creative_specs();
 
 // src/ai/media-pick.ts
 var import_node_crypto = require("crypto");
@@ -8840,72 +9388,20 @@ async function addCaptionToSocialPost(cfg, input) {
   return out;
 }
 
-// src/media-conform.ts
-function exactSizes(t) {
-  return [{ width: t.width, height: t.height }, ...t.accept || []];
-}
-function socialChannelOf(network) {
-  const n = String(network || "").trim().toLowerCase();
-  if (n === "meta" || n === "facebook") return "facebook";
-  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
-  if (n === "instagram" || n === "linkedin" || n === "youtube" || n === "tiktok") return n;
-  return null;
-}
-function staffNetworks(channelId) {
-  return String(channelId || "").split("+").map((s) => s.trim()).filter(Boolean);
-}
-function presetsFor(input) {
-  const out = [];
-  for (const network of staffNetworks(input.channel)) {
-    const channel = socialChannelOf(network);
-    if (!channel) continue;
-    const preset = creativePresetFor({ channel, format: input.format, kind: input.kind, linkUrl: input.linkUrl, env: input.env });
-    if (preset && preset.verified !== false && !out.includes(preset)) out.push(preset);
-  }
-  return out;
-}
-function conformTargetFor(input) {
-  const presets = presetsFor(input);
-  if (!presets.length) return { ok: true, target: null, presets };
-  const sizes = (p) => exactSizes(p);
-  const key = (s) => `${s.width}x${s.height}`;
-  let shared = sizes(presets[0]);
-  for (const p of presets.slice(1)) {
-    const keys = new Set(sizes(p).map(key));
-    shared = shared.filter((s) => keys.has(key(s)));
-  }
-  if (!shared.length) {
-    const each = presets.map((p) => `${p.label} ${p.width}x${p.height}`).join(", ");
-    return {
-      ok: false,
-      presets,
-      error: `These channels need different exact sizes (${each}). Split the post into one per channel so each file can match.`
-    };
-  }
-  const preferred = presets.map((p) => ({ width: p.width, height: p.height })).find((s) => shared.some((x) => key(x) === key(s))) || shared[0];
-  const label2 = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
-  return {
-    ok: true,
-    presets,
-    target: {
-      kind: input.kind,
-      width: preferred.width,
-      height: preferred.height,
-      label: label2,
-      accept: shared.filter((s) => key(s) !== key(preferred))
-    }
-  };
-}
-function strictSizeProblem(measured, target) {
-  if (!target) return null;
-  if (exactSizes(target).some((s) => s.width === measured.width && s.height === measured.height)) return null;
-  return `${target.label} must be exactly ${target.width}x${target.height}. The attached file is ${measured.width}x${measured.height}. Use Conform in Write or upload it again so Staff conforms it.`;
-}
-var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
-
 // src/ai/refit.ts
+init_creative_specs();
+init_media_conform();
 var REFIT_STATUSES = ["draft", "failed", "scheduled"];
-async function download2(url, fetchImpl) {
+async function download2(url, fetchImpl, readImage) {
+  var _a;
+  if (readImage && url && !url.startsWith("data:")) {
+    const own = await readImage(url).catch(() => null);
+    if (own && ((_a = own.bytes) == null ? void 0 : _a.length)) {
+      const size = imageSizeFromBytes(own.bytes);
+      if (!size) return { error: "That file is not a PNG, JPEG, WebP or GIF image." };
+      return { bytes: own.bytes, mime: size.mime };
+    }
+  }
   if (!/^https:\/\//i.test(url) && !url.startsWith("data:")) return { error: "The image must be a public https URL." };
   try {
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(15e3) });
@@ -8952,8 +9448,8 @@ async function refitSocialPostImage(cfg, input) {
   const meta = p.aiMeta || {};
   const source = typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl || typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl) && meta.imageSourceUrl || checked.from;
   const fetchImpl = cfg.fetch || fetch;
-  let got = await download2(source, fetchImpl);
-  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl);
+  let got = await download2(source, fetchImpl, cfg.readImage);
+  if ("error" in got && source !== checked.from) got = await download2(checked.from, fetchImpl, cfg.readImage);
   if ("error" in got) return { ok: false, error: got.error };
   const stamp = meta.imageOverlay;
   const draft = meta.post;
@@ -8994,7 +9490,7 @@ async function replaceSocialPostImage(cfg, input) {
   const p = post;
   const newUrl = input.newUrl.trim();
   if (!/^https:\/\//i.test(newUrl)) return { ok: false, error: "Upload the new image first; it needs a public https URL." };
-  const got = await download2(newUrl, cfg.fetch || fetch);
+  const got = await download2(newUrl, cfg.fetch || fetch, cfg.readImage);
   if ("error" in got) return { ok: false, error: got.error };
   const size = imageSizeFromBytes(got.bytes);
   const sizeProblem = strictSizeProblem(size, targetFor(p));
@@ -9009,6 +9505,47 @@ async function replaceSocialPostImage(cfg, input) {
     return { ok: false, error: "That post changed while the image was replaced. Reload and check it." };
   }
   return { ok: true, url: newUrl, width: size.width, height: size.height, note: `Replaced with ${size.width}x${size.height} as is. Time, copy and status unchanged.` };
+}
+async function conformReusedFeedImage(cfg, input) {
+  var _a;
+  const post = await input.desk.getSocialPost(input.workspaceId, input.postId);
+  const checked = checkPost(post);
+  if ("error" in checked) return { ok: false, error: checked.error };
+  const p = post;
+  const target = targetFor(p);
+  const fetchImpl = cfg.fetch || fetch;
+  const got = await download2(checked.from, fetchImpl, cfg.readImage);
+  if ("error" in got) return { ok: false, error: got.error };
+  const size = imageSizeFromBytes(got.bytes);
+  if (!target || !strictSizeProblem(size, target)) {
+    return { ok: true, action: "keep", url: checked.from, width: size.width, height: size.height, note: `Kept the master image (${size.width}x${size.height}).` };
+  }
+  const meta = p.aiMeta || {};
+  const still = typeof meta.imageSourceUrl === "string" && /^https:\/\//i.test(meta.imageSourceUrl);
+  if (still) {
+    const out = await refitSocialPostImage(cfg, { desk: input.desk, workspaceId: input.workspaceId, postId: input.postId, store: input.store, kit: input.kit, styleFallback: input.styleFallback, style: input.style });
+    return out.ok ? __spreadProps(__spreadValues({}, out), { action: "refit" }) : out;
+  }
+  const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
+  const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
+  const { conformImageBytes: conformImageBytes2 } = await Promise.resolve().then(() => (init_media_conform(), media_conform_exports));
+  let bytes;
+  try {
+    bytes = await conformImageBytes2(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);
+  } catch (err) {
+    return { ok: false, error: `Could not pad the image to ${target.width}x${target.height}. ${err instanceof Error ? err.message : ""}`.trim() };
+  }
+  const png = got.mime === "image/png";
+  const saved = await input.store({ filename: `reuse-${Date.now()}.${png ? "png" : "jpg"}`, mimeType: png ? "image/png" : "image/jpeg", bytes, width: target.width, height: target.height });
+  if (!saved.ok) return { ok: false, error: saved.error || "The padded image could not be stored." };
+  const stamp = meta.imageOverlay;
+  const nextMeta = __spreadProps(__spreadValues({}, meta), { imageFit: { url: saved.url, fit: "frame", at: (/* @__PURE__ */ new Date()).toISOString() } });
+  if (!(typeof meta.imageOriginalUrl === "string" && meta.imageOriginalUrl)) nextMeta.imageOriginalUrl = checked.from;
+  if (stamp && stamp.text) nextMeta.imageOverlay = { text: stamp.text, url: saved.url };
+  if (!await input.desk.refitSocialPostImage(input.workspaceId, input.postId, checked.from, saved.url, nextMeta)) {
+    return { ok: false, error: "That post changed while its image was sized. Reload and check it." };
+  }
+  return { ok: true, action: "pad", url: saved.url, width: target.width, height: target.height, note: `Padded the master ${size.width}x${size.height} to ${target.width}x${target.height}.` };
 }
 
 // src/ai/index.ts
@@ -9162,6 +9699,7 @@ function r2ImageStore(cfg) {
 }
 
 // src/ai/staff.ts
+init_dist();
 var AI_META_MAX = 4e4;
 function parseAiMeta(v) {
   if (v === void 0) return void 0;
@@ -9250,6 +9788,7 @@ function needsGalleryConfirm(meta, opts) {
   FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS,
   LINKEDIN_WEIGHTS,
+  LONG_VOICE_CHARS,
   MAX_CALENDAR_POSTS,
   MAX_WAITING_AI_DRAFTS,
   MONTHLY_SPRINT_BRANDS,
@@ -9258,12 +9797,15 @@ function needsGalleryConfirm(meta, opts) {
   MONTHLY_SPRINT_CHUNK_SLOTS,
   MONTHLY_SPRINT_SOURCE,
   MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
+  MONTH_FILL_SLOT_CEILING,
   PAVILION_FEED_HASHTAGS,
   PAVILION_PRODUCT_GALLERY,
   POST_CANVAS,
   SAFE_ENVIRONMENT_SCENE,
   SCENE_VARIETY_HINT,
+  SHORTS_PER_MONTH,
   SHORT_VIDEO_REPURPOSE_NETWORKS,
+  SHORT_VOICE_CHARS,
   SOCIAL_ASPECT_RATIOS,
   SOCIAL_CADENCE_TIME_ZONE,
   SOCIAL_POST_CONTRACT_VERSION,
@@ -9293,6 +9835,7 @@ function needsGalleryConfirm(meta, opts) {
   burnCaptionOnImage,
   cadenceChannelsEquivalent,
   cadenceChannelsWithHealthyAccounts,
+  cadenceDayPlan,
   cadenceKindForFormat,
   cadenceSnapshotForBrand,
   cadenceWindowEnd,
@@ -9305,6 +9848,7 @@ function needsGalleryConfirm(meta, opts) {
   captionedAiMeta,
   channelCadencePlan,
   channelCadenceSnapshot,
+  channelCadenceTable,
   clientSiteProofForDomain,
   clientSiteProofForWorkspace,
   clientSiteProofPreferUrls,
@@ -9315,11 +9859,13 @@ function needsGalleryConfirm(meta, opts) {
   composeBlogHtml,
   composePostImage,
   composeSocialPostText,
+  conformReusedFeedImage,
   contrastRatio,
   countBlogInlineImages,
   countWaitingDrafts,
   detectHashtagPlatform,
   draftAiPost,
+  drawPoolImage,
   dropBlockedHashtags,
   emptyMonthlySprintProgress,
   ensureBlogBodyPictures,
@@ -9368,9 +9914,11 @@ function needsGalleryConfirm(meta, opts) {
   isLinkedInNarrativeNetwork,
   isLocationHashtag,
   isMonthlySprintSource,
+  isNoVideoClientWorkspace,
   isPageOrRouteLabel,
   isoWeekKey,
   ledgerEntriesFromUse,
+  lengthenShortVoiceover,
   limitDraftLinks,
   limitExactPhrase,
   listRequiredSlots,
@@ -9435,8 +9983,10 @@ function needsGalleryConfirm(meta, opts) {
   resolveLaneChannels,
   resolveSecondaryKeywords,
   runMonthlySocialSprintPlan,
+  sceneForCompose,
   sceneHasBlankFacingScreen,
   sceneHasText,
+  sceneImageFormat,
   scenePrompt,
   sceneShape,
   scoreAssetForTopics,
@@ -9445,6 +9995,7 @@ function needsGalleryConfirm(meta, opts) {
   shortPackChannelsForBrand,
   shortVideoGroupId,
   shortVideoSeenKey,
+  shortsLanePlan,
   shouldPauseForWaitingDrafts,
   signV4,
   siteImageKey,
