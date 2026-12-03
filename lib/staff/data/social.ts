@@ -285,10 +285,13 @@ export const RCG_FILL_NETWORKS = ['linkedin', 'facebook', 'instagram', 'youtube'
 
 export async function loadSocial(
   q: Query,
-): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string; cadence: StaffCadenceSnapshot }> {
+): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string; cadence: StaffCadenceSnapshot; preflightBrand: Record<string, unknown> }> {
   const [posts, connected] = await Promise.all([listRobPosts(q), connectedNetworks(q)])
+  const { RCG_PREFLIGHT_BRAND } = await import('./fix-gaps')
   return {
     workspaceId: WS,
+    // PLAT-862: RCG's preflight rules, so the desk checklist runs them live (records here are always fresh).
+    preflightBrand: { ...RCG_PREFLIGHT_BRAND },
     channels: staffChannels(connected),
     // PLAT-631: the slot panel other desks show (open days in Fill's window per channel and lane).
     cadence: robFillWindowRows({

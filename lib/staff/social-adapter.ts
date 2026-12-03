@@ -47,7 +47,7 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     return data
   }
   const post = <T>(body: Record<string, unknown>) => call<T>('/api/staff/social', body)
-  return {
+  const api: SocialStaffApi = {
     load: () => call('/api/staff/social'),
     saveDraft: async (input) => {
       if (!input.id) throw new Error('Write new posts on the Write tab.')
@@ -89,4 +89,15 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     connectUrl: (channel) =>
       channel === 'linkedin' || channel === 'youtube' ? robConnectStartUrl(channel) : 'https://publish.buffer.com',
   }
+  // PLAT-862: Fix the gaps (code repairs + the RCG voice fix). Never saves. Assigned here so it
+  // type-checks before and after the social-staff re-vendor; on an error the desk still runs the
+  // code repairs in the browser.
+  ;(api as SocialStaffApi & { fixGaps?: unknown }).fixGaps = (id: string, input: { post: Record<string, unknown>; only: string[] }) =>
+    post<{ changes: Record<string, unknown>; applied: string[]; fixed: string[]; remaining: Array<{ id: string; title: string; reason: string; howToPass: string }> }>({
+      action: 'fixGaps',
+      id,
+      post: input.post,
+      only: input.only,
+    })
+  return api
 }
