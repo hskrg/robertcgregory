@@ -138,13 +138,16 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
       const youtube = post.network === 'youtube' ? rcgYoutubeEditFields(post, await rcgHasTitleColumn(g.q)) : null
       return NextResponse.json({ post, ...etFields(post.scheduledAt), ...(youtube ? { youtube } : {}) }, { headers: NO_STORE })
     }
-    return NextResponse.json(await loadSocial(g.q), { headers: NO_STORE })
+    // PLAT-861: voice used vs the soft cap on hskrg.com (never blocks the desk).
+    const { readRcgVoiceCap } = await import('./data/voice-cap')
+    const [desk, voiceCap] = await Promise.all([loadSocial(g.q), readRcgVoiceCap(env).catch(() => null)])
+    return NextResponse.json({ ...desk, voiceCap }, { headers: NO_STORE })
   } catch (err) {
     return errorOut(err)
   }
 }
 
-type Body = WriteInput & { action?: string; id?: string; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string; preflightOverride?: string }
+type Body = WriteInput & { action?: string; id?: string; chars?: number; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string; preflightOverride?: string }
 
 export async function socialPost(req: NextRequest, env: Env, q: Query | null, media: R2Config | null) {
   const g = guard(req, env, q)
@@ -153,6 +156,17 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
   const exists = (name: string) => robMediaExists(name, media)
   try {
     switch (body.action) {
+      case 'approveVoiceOverage': {
+        // PLAT-861: Rob's "Approve over cap" (owners only here; the platform accepts only Rob).
+        const chars = body.chars === undefined ? undefined : Math.floor(Number(body.chars))
+        if (chars !== undefined && (!Number.isFinite(chars) || chars <= 0 || chars > 100_000)) {
+          return NextResponse.json({ error: 'chars must be 1 to 100,000' }, { status: 400, headers: NO_STORE })
+        }
+        const { approveRcgVoiceOverage } = await import('./data/voice-cap')
+        const out = await approveRcgVoiceOverage(env, { approvedBy: g.email, chars })
+        if (!out.ok) return NextResponse.json({ error: out.error }, { status: out.status, headers: NO_STORE })
+        return NextResponse.json({ ok: true, voiceCap: out.voiceCap, line: out.line }, { headers: NO_STORE })
+      }
       case 'write':
         return NextResponse.json({ ok: true, ...(await writeDraft(g.q, g.email, body, exists)) }, { headers: NO_STORE })
       case 'edit': {
