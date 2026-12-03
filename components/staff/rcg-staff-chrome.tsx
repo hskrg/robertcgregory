@@ -1,18 +1,22 @@
 "use client";
 
 /** Client wrapper for the shared Staff bar: supplies the current path to StaffShellChrome. */
+import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { StaffShellChrome } from "@hskrg/staff-app/shell";
-import { RCG_STAFF, RCG_VIEWER } from "@/lib/staff/rcg-brand";
+import { rcgStaffBrand } from "@/lib/staff/rcg-brand";
 import type { HoldcoBrandItem } from "@/lib/staff/holdco";
 
-export function RcgStaffChrome({ person, brands, children }: { person: string; brands: HoldcoBrandItem[]; children: React.ReactNode }) {
+/** `modules` comes from the server layout (rcgStaffModules): env-switched desks are not known in the browser. */
+export function RcgStaffChrome({ person, brands, modules, children }: { person: string; brands: HoldcoBrandItem[]; modules: readonly string[]; children: React.ReactNode }) {
+  const brand = useMemo(() => rcgStaffBrand(modules), [modules]);
+  const viewer = useMemo(() => ({ owner: true, modules }), [modules]);
   const pathname = usePathname() || "/staff";
   const search = useSearchParams()?.toString() || "";
   return (
     <StaffShellChrome
-      brand={RCG_STAFF}
-      viewer={RCG_VIEWER}
+      brand={brand}
+      viewer={viewer}
       pathname={pathname}
       search={search ? `?${search}` : ""}
       person={person}
