@@ -29,7 +29,9 @@ type MailAddress = {
     name?: string;
     address: string;
 };
-type MailFolderKind = 'inbox' | 'starred' | 'important' | 'sent' | 'drafts' | 'spam' | 'trash' | 'archive' | 'all' | 'user';
+type MailFolderKind = 'inbox' | 'starred' | 'important' | 'sent' | 'drafts' | 'spam' | 'trash' | 'archive' | 'all' | 'user'
+/** A folder that is not in the mailbox (BR portal member messages). */
+ | 'virtual';
 type MailFolder = {
     /** Provider folder id: a Gmail label id (INBOX, SENT, Label_12) or an IMAP path (INBOX, [Gmail]/Sent Mail). */
     id: string;

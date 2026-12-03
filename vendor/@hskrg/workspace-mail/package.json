@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/workspace-mail",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The SHMS-style three-pane Staff Messages mailbox for every HSKRG brand: folders, conversation list, thread pane and full editor (React), plus a MailProvider interface with Gmail API and IMAP/SMTP providers and a framework-neutral handler (./server).",
   "license": "UNLICENSED",
   "type": "module",
