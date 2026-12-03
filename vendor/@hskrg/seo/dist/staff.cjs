@@ -24,7 +24,7 @@ __export(staff_exports, {
   SeoStaff: () => SeoStaff
 });
 module.exports = __toCommonJS(staff_exports);
-var import_react25 = require("react");
+var import_react26 = require("react");
 
 // ../social-staff/dist/index.js
 var import_jsx_runtime = require("react/jsx-runtime");
@@ -61,27 +61,29 @@ var import_react15 = require("react");
 var import_jsx_runtime17 = require("react/jsx-runtime");
 var import_react16 = require("react");
 var import_jsx_runtime18 = require("react/jsx-runtime");
-var import_jsx_runtime19 = require("react/jsx-runtime");
 var import_react17 = require("react");
+var import_jsx_runtime19 = require("react/jsx-runtime");
 var import_jsx_runtime20 = require("react/jsx-runtime");
 var import_react18 = require("react");
 var import_jsx_runtime21 = require("react/jsx-runtime");
 var import_react19 = require("react");
+var import_jsx_runtime22 = require("react/jsx-runtime");
 var import_react20 = require("react");
 var import_react21 = require("react");
-var import_jsx_runtime22 = require("react/jsx-runtime");
-var import_jsx_runtime23 = require("react/jsx-runtime");
 var import_react22 = require("react");
+var import_jsx_runtime23 = require("react/jsx-runtime");
 var import_jsx_runtime24 = require("react/jsx-runtime");
 var import_react23 = require("react");
 var import_jsx_runtime25 = require("react/jsx-runtime");
+var import_react24 = require("react");
 var import_jsx_runtime26 = require("react/jsx-runtime");
 var import_jsx_runtime27 = require("react/jsx-runtime");
 var import_jsx_runtime28 = require("react/jsx-runtime");
 var import_jsx_runtime29 = require("react/jsx-runtime");
-var import_react24 = require("react");
 var import_jsx_runtime30 = require("react/jsx-runtime");
+var import_react25 = require("react");
 var import_jsx_runtime31 = require("react/jsx-runtime");
+var import_jsx_runtime32 = require("react/jsx-runtime");
 var __defProp2 = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -4735,7 +4737,7 @@ function publicAccountLabel(label, opts = {}) {
 }
 
 // src/staff.tsx
-var import_jsx_runtime32 = require("react/jsx-runtime");
+var import_jsx_runtime33 = require("react/jsx-runtime");
 var ROWS_SHOWN = 50;
 function pct(n) {
   return `${(n * 100).toFixed(1)}%`;
@@ -4762,41 +4764,41 @@ function HealthCard({
 }) {
   var _a2;
   const ga4 = (_a2 = health == null ? void 0 : health.ga4) != null ? _a2 : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google health" }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: health ? `Checked ${new Date(health.checkedAt).toLocaleString()}.
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google health" }),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: health ? `Checked ${new Date(health.checkedAt).toLocaleString()}.
 Runs every morning. New issues are emailed.` : "Not checked yet.\nRuns every morning, or check now." })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-      onCheck ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: onCheck, children: busy ? "Checking\u2026" : "Check now" }) : null,
-      !ga4Linked && onConnect ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: onConnect, children: "Connect Analytics" }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+      onCheck ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: onCheck, children: busy ? "Checking\u2026" : "Check now" }) : null,
+      !ga4Linked && onConnect ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: onConnect, children: "Connect Analytics" }) : null
     ] }),
-    health && health.alerts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm font-semibold ${ui.ink}`, children: "No issues found." }) : null,
-    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: `font-semibold ${ui.ink}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: a.severity === "high" ? "text-red-700" : "text-amber-700", children: a.severity === "high" ? "Fix now" : "Check soon" }),
+    health && health.alerts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm font-semibold ${ui.ink}`, children: "No issues found." }) : null,
+    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: `font-semibold ${ui.ink}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: a.severity === "high" ? "text-red-700" : "text-amber-700", children: a.severity === "high" ? "Fix now" : "Check soon" }),
         `: ${a.title}`
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: ui.muted, children: a.detail }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: ui.ink, children: a.fix }),
-      a.url ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("a", { className: "break-all text-xs underline", href: a.url, target: "_blank", rel: "noreferrer", children: a.url }) : null
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: ui.muted, children: a.detail }),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: ui.ink, children: a.fix }),
+      a.url ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("a", { className: "break-all text-xs underline", href: a.url, target: "_blank", rel: "noreferrer", children: a.url }) : null
     ] }, a.key)) }) : null,
-    ga4 ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.ink}`, children: `Google Analytics, last ${ga4.days} days:
+    ga4 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.ink}`, children: `Google Analytics, last ${ga4.days} days:
 ${GA4_STATS.map(
       (s) => `${s.label} ${num(ga4.totals[s.key])}${change(ga4.totals[s.key], ga4.previous[s.key])}`
     ).join(". ")}.` }) : null,
-    (health == null ? void 0 : health.skipped.length) ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("ul", { className: `list-disc space-y-1 pl-5 text-xs ${ui.muted}`, children: health.skipped.map((s) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("li", { children: s }, s)) }) : null
+    (health == null ? void 0 : health.skipped.length) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: `list-disc space-y-1 pl-5 text-xs ${ui.muted}`, children: health.skipped.map((s) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("li", { children: s }, s)) }) : null
   ] });
 }
 function SeoStaff({ api, notice, error: initialError }) {
   var _a2;
-  const [state, setState] = (0, import_react25.useState)(null);
-  const [busy, setBusy] = (0, import_react25.useState)(false);
-  const [error, setError] = (0, import_react25.useState)(initialError != null ? initialError : null);
-  const [message, setMessage] = (0, import_react25.useState)(notice != null ? notice : null);
-  const [loading, setLoading] = (0, import_react25.useState)(true);
-  const run = (0, import_react25.useCallback)(async (fn, done, pending) => {
+  const [state, setState] = (0, import_react26.useState)(null);
+  const [busy, setBusy] = (0, import_react26.useState)(false);
+  const [error, setError] = (0, import_react26.useState)(initialError != null ? initialError : null);
+  const [message, setMessage] = (0, import_react26.useState)(notice != null ? notice : null);
+  const [loading, setLoading] = (0, import_react26.useState)(true);
+  const run = (0, import_react26.useCallback)(async (fn, done, pending) => {
     setBusy(true);
     setError(null);
     setMessage(pending != null ? pending : null);
@@ -4812,14 +4814,14 @@ function SeoStaff({ api, notice, error: initialError }) {
       setBusy(false);
     }
   }, []);
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     void api.load().then(setState).catch((e) => setError(e instanceof Error ? e.message : String(e))).finally(() => setLoading(false));
   }, [api]);
   const connect = () => run(async () => {
     window.location.href = await api.connectUrl();
   });
   const snap = (_a2 = state == null ? void 0 : state.snapshot) != null ? _a2 : null;
-  const filteredRows = (0, import_react25.useMemo)(
+  const filteredRows = (0, import_react26.useMemo)(
     () => filterGscQueryRows((snap == null ? void 0 : snap.rows) || [], (state == null ? void 0 : state.queryExclusions) || []),
     [snap == null ? void 0 : snap.rows, state == null ? void 0 : state.queryExclusions]
   );
@@ -4828,10 +4830,10 @@ function SeoStaff({ api, notice, error: initialError }) {
   const staleDays = Number.isFinite(pulledAtMs) ? Math.floor((Date.now() - pulledAtMs) / 864e5) : null;
   const gscStale = staleDays != null && staleDays > 3;
   const showConnectPrompt = Boolean((state == null ? void 0 : state.configured) && !state.connected && !snap);
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "space-y-4", children: [
-    message ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: ui.notice, children: message }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: ui.error, children: error }) : null,
-    gscStale && snap ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "space-y-4", children: [
+    message ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: ui.notice, children: message }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: ui.error, children: error }) : null,
+    gscStale && snap ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
       "Search Console data is stale (",
       staleDays,
       " days old, pulled",
@@ -4839,7 +4841,7 @@ function SeoStaff({ api, notice, error: initialError }) {
       new Date(snap.importedAt).toLocaleString(),
       "). Reconnect Google if needed, then Pull now."
     ] }) : null,
-    (state == null ? void 0 : state.connected) && state.health !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+    (state == null ? void 0 : state.connected) && state.health !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
       HealthCard,
       {
         health: state.health,
@@ -4849,41 +4851,41 @@ function SeoStaff({ api, notice, error: initialError }) {
         onConnect: () => void connect()
       }
     ) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google Search Console" }),
-      !state && loading ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" }) : null,
-      !state && !loading ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Could not load Search Console status. Reload to try again." }) : null,
-      state && !state.configured ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Google sign-in is not set up on this deploy.\nAdd the Google OAuth client, then come back to connect." }) : null,
-      showConnectPrompt ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Connect the Google account that owns ${(state == null ? void 0 : state.domain) || "this site"} in Search Console.
+    /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google Search Console" }),
+      !state && loading ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" }) : null,
+      !state && !loading ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Could not load Search Console status. Reload to try again." }) : null,
+      state && !state.configured ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Google sign-in is not set up on this deploy.\nAdd the Google OAuth client, then come back to connect." }) : null,
+      showConnectPrompt ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Connect the Google account that owns ${(state == null ? void 0 : state.domain) || "this site"} in Search Console.
 We pull rankings and can resubmit sitemaps. We never edit your site content.` }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Connect Google" })
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Connect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: "font-semibold", children: "Google Search Console needs reconnecting" }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { children: "Last pulled data stays visible below. Connect Google again to refresh." }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Reconnect Google" })
+      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "font-semibold", children: "Google Search Console needs reconnecting" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { children: "Last pulled data stays visible below. Connect Google again to refresh." }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Reconnect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "space-y-3", children: [
+      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "space-y-3", children: [
         (() => {
           const who = publicAccountLabel(state.email, { property: state.siteUrl });
-          return who ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: `text-sm ${ui.muted}`, children: [
+          return who ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: `text-sm ${ui.muted}`, children: [
             "Connected as ",
-            /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("strong", { className: ui.ink, children: who }),
-            state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(import_jsx_runtime32.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("strong", { className: ui.ink, children: who }),
+            state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
               " \xB7 ",
-              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("strong", { className: ui.ink, children: state.siteUrl })
+              /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("strong", { className: ui.ink, children: state.siteUrl })
             ] }) : null,
             "."
-          ] }) : state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: `text-sm ${ui.muted}`, children: [
+          ] }) : state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: `text-sm ${ui.muted}`, children: [
             "Property ",
-            /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("strong", { className: ui.ink, children: state.siteUrl }),
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("strong", { className: ui.ink, children: state.siteUrl }),
             "."
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Connected." });
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Connected." });
         })(),
-        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("label", { className: ui.label, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { children: "Property" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
+        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: ui.label, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { children: "Property" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
             "select",
             {
               className: ui.input,
@@ -4891,15 +4893,15 @@ We pull rankings and can resubmit sitemaps. We never edit your site content.` })
               disabled: busy,
               onChange: (e) => void run(() => api.setProperty(e.target.value), "Property saved."),
               children: [
-                !state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("option", { value: "", children: "Pick a property" }) : null,
-                state.sites.map((s) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("option", { value: s, children: s }, s))
+                !state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", children: "Pick a property" }) : null,
+                state.sites.map((s) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: s, children: s }, s))
               ]
             }
           )
-        ] }) : state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Mapped property is saved. Pull to refresh rankings." }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `This Google account has no verified Search Console properties.
+        ] }) : state.siteUrl ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Mapped property is saved. Pull to refresh rankings." }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `This Google account has no verified Search Console properties.
 Add ${state.domain} in Search Console, or connect the account that owns it.` }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
             "button",
             {
               type: "button",
@@ -4909,89 +4911,89 @@ Add ${state.domain} in Search Console, or connect the account that owns it.` }),
               children: busy ? "Pulling\u2026" : "Pull now"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Switch Google account" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("button", { type: "button", className: ui.danger, disabled: busy, onClick: () => void run(() => api.disconnect(), "Disconnected."), children: "Disconnect" })
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Switch Google account" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { type: "button", className: ui.danger, disabled: busy, onClick: () => void run(() => api.disconnect(), "Disconnected."), children: "Disconnect" })
         ] })
       ] }) : null
     ] }),
-    snap ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Rankings" }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Last ${snap.days} days on ${snap.siteUrl}: ${num(snap.totals.clicks)} clicks, ${num(snap.totals.impressions)} impressions, ${num(filteredRows.length || snap.totals.queries)} queries.
+    snap ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Rankings" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Last ${snap.days} days on ${snap.siteUrl}: ${num(snap.totals.clicks)} clicks, ${num(snap.totals.impressions)} impressions, ${num(filteredRows.length || snap.totals.queries)} queries.
 Top-10 keywords: ${top10Count}.
 Pulled ${new Date(snap.importedAt).toLocaleString()}.` })
       ] }),
-      filteredRows.length ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 font-semibold", children: "Query" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 text-right font-semibold", children: "Position" })
+      filteredRows.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 font-semibold", children: "Query" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3", children: r.query }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3", children: r.query }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
         ] }, r.query)) })
-      ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "No search queries in this window yet." })
+      ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "No search queries in this window yet." })
     ] }) : null,
-    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Top pages" }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Search Analytics by page for the same window as Rankings." })
+    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Top pages" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Search Analytics by page for the same window as Rankings." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 font-semibold", children: "Page" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("th", { className: "py-2 text-right font-semibold", children: "Position" })
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 font-semibold", children: "Page" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "max-w-[28rem] truncate py-2 pr-3", title: r.page, children: r.page }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "max-w-[28rem] truncate py-2 pr-3", title: r.page, children: r.page }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
         ] }, r.page)) })
       ] }) })
     ] }) : null,
-    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Index sample" }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `URL Inspection grouped by coverage state.
+    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Index sample" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `URL Inspection grouped by coverage state.
 This is a sample, not the full Pages report in Search Console.` })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("li", { className: ui.ink, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: "font-semibold", children: b.count }),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { className: ui.ink, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "font-semibold", children: b.count }),
         ` \xB7 ${b.coverageState}`
       ] }, b.coverageState)) })
     ] }) : null,
-    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Sitemaps" }),
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Resubmit tells Google to fetch the feed again.
+    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Sitemaps" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Resubmit tells Google to fetch the feed again.
 Same as Indexing \u2192 Sitemaps \u2192 Submit in Search Console.
 If Google rejects the token, use Switch Google account once.` })
       ] }),
-      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
+      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
         "li",
         {
           className: "flex flex-col gap-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 sm:flex-row sm:items-center sm:justify-between",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "min-w-0 space-y-1 text-sm", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `break-all font-medium ${ui.ink}`, children: s.path }),
-              /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: ui.muted, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "min-w-0 space-y-1 text-sm", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `break-all font-medium ${ui.ink}`, children: s.path }),
+              /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: ui.muted, children: [
                 s.isPending ? "Pending Google fetch" : s.lastDownloaded ? `Last read ${new Date(s.lastDownloaded).toLocaleString()}` : s.lastSubmitted ? `Last submitted ${new Date(s.lastSubmitted).toLocaleString()}` : "Submitted",
                 s.errors ? ` \xB7 ${s.errors} errors` : "",
                 s.warnings ? ` \xB7 ${s.warnings} warnings` : ""
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
               "button",
               {
                 type: "button",
@@ -5004,8 +5006,8 @@ If Google rejects the token, use Switch Google account once.` })
           ]
         },
         s.path
-      )) }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Pull now to load submitted sitemaps, or submit the default feed below." }),
-      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+      )) }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `text-sm ${ui.muted}`, children: "Pull now to load submitted sitemaps, or submit the default feed below." }),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
         "button",
         {
           type: "button",

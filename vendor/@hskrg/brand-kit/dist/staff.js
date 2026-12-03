@@ -5,7 +5,7 @@ import {
 } from "./chunk-POAUPWPD.js";
 
 // src/staff.tsx
-import { useCallback as useCallback6, useEffect as useEffect15, useMemo as useMemo11, useState as useState25 } from "react";
+import { useCallback as useCallback6, useEffect as useEffect15, useMemo as useMemo11, useState as useState26 } from "react";
 
 // ../social-staff/dist/index.js
 import { jsx, jsxs } from "react/jsx-runtime";
@@ -20,7 +20,7 @@ import { useState as useState5 } from "react";
 import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 import { useState as useState6 } from "react";
 import { Fragment, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
-import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef5, useState as useState15 } from "react";
+import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef5, useState as useState16 } from "react";
 import { useEffect as useEffect4, useState as useState9 } from "react";
 import { useEffect as useEffect2, useMemo, useState as useState8 } from "react";
 import { useState as useState7 } from "react";
@@ -42,27 +42,29 @@ import { useRef as useRef4, useState as useState13 } from "react";
 import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs15 } from "react/jsx-runtime";
 import { useEffect as useEffect5, useMemo as useMemo4, useState as useState14 } from "react";
 import { jsx as jsx18, jsxs as jsxs16 } from "react/jsx-runtime";
-import { Fragment as Fragment5, jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
-import { useEffect as useEffect7, useMemo as useMemo6, useRef as useRef6, useState as useState16 } from "react";
-import { jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
-import { useMemo as useMemo7, useState as useState17 } from "react";
+import { useState as useState15 } from "react";
+import { jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
+import { useEffect as useEffect7, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
 import { jsx as jsx21, jsxs as jsxs19 } from "react/jsx-runtime";
-import { useEffect as useEffect12, useState as useState22 } from "react";
-import { useCallback as useCallback2, useEffect as useEffect9, useState as useState19 } from "react";
-import { useEffect as useEffect8, useMemo as useMemo8, useState as useState18 } from "react";
-import { Fragment as Fragment6, jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
-import { Fragment as Fragment7, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
-import { useCallback as useCallback3, useEffect as useEffect10, useState as useState20 } from "react";
-import { Fragment as Fragment8, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
-import { useCallback as useCallback4, useEffect as useEffect11, useState as useState21 } from "react";
-import { jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
-import { Fragment as Fragment9, jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
-import { Fragment as Fragment10, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
-import { jsx as jsx28 } from "react/jsx-runtime";
-import { Fragment as Fragment11, jsx as jsx29, jsxs as jsxs26 } from "react/jsx-runtime";
-import { useCallback as useCallback5, useEffect as useEffect13, useMemo as useMemo9, useState as useState23 } from "react";
-import { jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
+import { useMemo as useMemo7, useState as useState18 } from "react";
+import { jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
+import { useEffect as useEffect12, useState as useState23 } from "react";
+import { useCallback as useCallback2, useEffect as useEffect9, useState as useState20 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo8, useState as useState19 } from "react";
+import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
+import { useCallback as useCallback3, useEffect as useEffect10, useState as useState21 } from "react";
+import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { useCallback as useCallback4, useEffect as useEffect11, useState as useState22 } from "react";
+import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx29 } from "react/jsx-runtime";
+import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
+import { useCallback as useCallback5, useEffect as useEffect13, useMemo as useMemo9, useState as useState24 } from "react";
 import { jsx as jsx31, jsxs as jsxs28 } from "react/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -5238,8 +5240,8 @@ function promptInPage(message, opts = {}) {
 }
 
 // src/direction-box.tsx
-import { useEffect as useEffect14, useMemo as useMemo10, useState as useState24 } from "react";
-import { Fragment as Fragment12, jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
+import { useEffect as useEffect14, useMemo as useMemo10, useState as useState25 } from "react";
+import { Fragment as Fragment12, jsx as jsx33, jsxs as jsxs30 } from "react/jsx-runtime";
 var EMPTY_DIRECTION = { direction: {}, presetId: null };
 var LIST_KEYS = ["references", "mustSay", "mustAvoid"];
 function lines(v) {
@@ -5269,10 +5271,10 @@ function DirectionBox({
   title = "Direction",
   disabled = false
 }) {
-  const [open2, setOpen] = useState24(!isDirectionEmpty(value.direction));
-  const [presetName, setPresetName] = useState24("");
-  const [busy, setBusy] = useState24(false);
-  const [error, setError] = useState24(null);
+  const [open2, setOpen] = useState25(!isDirectionEmpty(value.direction));
+  const [presetName, setPresetName] = useState25("");
+  const [busy, setBusy] = useState25(false);
+  const [error, setError] = useState25(null);
   const presets = useMemo10(() => presetsForDesk(profile || void 0, desk), [profile, desk]);
   const chosen = presets.find((p) => p.id === value.presetId);
   const d3 = value.direction;
@@ -5292,7 +5294,7 @@ function DirectionBox({
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ jsxs29(
+  return /* @__PURE__ */ jsxs30(
     "details",
     {
       className: `rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2`,
@@ -5300,14 +5302,14 @@ function DirectionBox({
       onToggle: (e) => setOpen(e.target.open),
       "data-testid": `direction-box-${desk}`,
       children: [
-        /* @__PURE__ */ jsxs29("summary", { className: `cursor-pointer text-sm font-semibold ${ui.ink}`, children: [
+        /* @__PURE__ */ jsxs30("summary", { className: `cursor-pointer text-sm font-semibold ${ui.ink}`, children: [
           title,
-          /* @__PURE__ */ jsx32("span", { className: `ml-2 text-xs font-normal ${ui.muted}`, children: empty ? "Empty: uses the approved kit as is." : chosen ? `Preset: ${chosen.name}` : "Custom direction" })
+          /* @__PURE__ */ jsx33("span", { className: `ml-2 text-xs font-normal ${ui.muted}`, children: empty ? "Empty: uses the approved kit as is." : chosen ? `Preset: ${chosen.name}` : "Custom direction" })
         ] }),
-        /* @__PURE__ */ jsxs29("div", { className: "mt-3 space-y-3", children: [
-          presets.length ? /* @__PURE__ */ jsxs29("label", { className: ui.label, children: [
-            /* @__PURE__ */ jsx32("span", { children: "Saved preset" }),
-            /* @__PURE__ */ jsxs29(
+        /* @__PURE__ */ jsxs30("div", { className: "mt-3 space-y-3", children: [
+          presets.length ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+            /* @__PURE__ */ jsx33("span", { children: "Saved preset" }),
+            /* @__PURE__ */ jsxs30(
               "select",
               {
                 className: ui.input,
@@ -5315,8 +5317,8 @@ function DirectionBox({
                 value: value.presetId || "",
                 onChange: (e) => onChange(__spreadProps(__spreadValues({}, value), { presetId: e.target.value || null })),
                 children: [
-                  /* @__PURE__ */ jsx32("option", { value: "", children: "None" }),
-                  presets.map((p) => /* @__PURE__ */ jsxs29("option", { value: p.id, children: [
+                  /* @__PURE__ */ jsx33("option", { value: "", children: "None" }),
+                  presets.map((p) => /* @__PURE__ */ jsxs30("option", { value: p.id, children: [
                     p.name,
                     p.desk === "any" ? " (all desks)" : ""
                   ] }, p.id))
@@ -5324,9 +5326,9 @@ function DirectionBox({
               }
             )
           ] }) : null,
-          /* @__PURE__ */ jsx32("div", { className: "grid gap-2 sm:grid-cols-2", children: FIELDS.filter((f) => !f.desks || f.desks.includes(desk)).map((f) => /* @__PURE__ */ jsxs29("label", { className: ui.label, children: [
-            /* @__PURE__ */ jsx32("span", { children: f.label }),
-            /* @__PURE__ */ jsx32(
+          /* @__PURE__ */ jsx33("div", { className: "grid gap-2 sm:grid-cols-2", children: FIELDS.filter((f) => !f.desks || f.desks.includes(desk)).map((f) => /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+            /* @__PURE__ */ jsx33("span", { children: f.label }),
+            /* @__PURE__ */ jsx33(
               "input",
               {
                 className: ui.input,
@@ -5337,16 +5339,16 @@ function DirectionBox({
               }
             )
           ] }, f.key)) }),
-          ctaLinks.length ? /* @__PURE__ */ jsxs29("label", { className: ui.label, children: [
-            /* @__PURE__ */ jsx32("span", { children: "CTA link (from the kit)" }),
-            /* @__PURE__ */ jsxs29("select", { className: ui.input, disabled, value: d3.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
-              /* @__PURE__ */ jsx32("option", { value: "", children: "Kit default" }),
-              ctaLinks.map((l) => /* @__PURE__ */ jsx32("option", { value: l.url, children: l.label }, l.url))
+          ctaLinks.length ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+            /* @__PURE__ */ jsx33("span", { children: "CTA link (from the kit)" }),
+            /* @__PURE__ */ jsxs30("select", { className: ui.input, disabled, value: d3.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
+              /* @__PURE__ */ jsx33("option", { value: "", children: "Kit default" }),
+              ctaLinks.map((l) => /* @__PURE__ */ jsx33("option", { value: l.url, children: l.label }, l.url))
             ] })
           ] }) : null,
-          /* @__PURE__ */ jsx32("div", { className: "grid gap-2 sm:grid-cols-3", children: LIST_KEYS.map((key) => /* @__PURE__ */ jsxs29("label", { className: ui.label, children: [
-            /* @__PURE__ */ jsx32("span", { children: key === "mustSay" ? "Must say (one per line)" : key === "mustAvoid" ? "Must avoid (one per line)" : "References (one per line)" }),
-            /* @__PURE__ */ jsx32(
+          /* @__PURE__ */ jsx33("div", { className: "grid gap-2 sm:grid-cols-3", children: LIST_KEYS.map((key) => /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+            /* @__PURE__ */ jsx33("span", { children: key === "mustSay" ? "Must say (one per line)" : key === "mustAvoid" ? "Must avoid (one per line)" : "References (one per line)" }),
+            /* @__PURE__ */ jsx33(
               "textarea",
               {
                 className: `${ui.input} min-h-16`,
@@ -5356,9 +5358,9 @@ function DirectionBox({
               }
             )
           ] }, key)) }),
-          showSourceMode ? /* @__PURE__ */ jsxs29("label", { className: ui.label, children: [
-            /* @__PURE__ */ jsx32("span", { children: "Content source" }),
-            /* @__PURE__ */ jsxs29(
+          showSourceMode ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+            /* @__PURE__ */ jsx33("span", { children: "Content source" }),
+            /* @__PURE__ */ jsxs30(
               "select",
               {
                 className: ui.input,
@@ -5366,18 +5368,18 @@ function DirectionBox({
                 value: d3.sourceMode || "",
                 onChange: (e) => set({ sourceMode: e.target.value || void 0 }),
                 children: [
-                  /* @__PURE__ */ jsx32("option", { value: "", children: "Desk default" }),
-                  /* @__PURE__ */ jsx32("option", { value: "referrals", children: "Referrals" }),
-                  /* @__PURE__ */ jsx32("option", { value: "ugc", children: "UGC" })
+                  /* @__PURE__ */ jsx33("option", { value: "", children: "Desk default" }),
+                  /* @__PURE__ */ jsx33("option", { value: "referrals", children: "Referrals" }),
+                  /* @__PURE__ */ jsx33("option", { value: "ugc", children: "UGC" })
                 ]
               }
             )
           ] }) : null,
-          /* @__PURE__ */ jsx32("p", { className: `text-xs ${ui.muted}`, children: "Direction steers topic, angle, format, and source. Guards stay on: no invented stats or offers, banned terms, platform specs, and disclosures." }),
-          /* @__PURE__ */ jsxs29("div", { className: "flex flex-wrap items-end gap-2", children: [
-            /* @__PURE__ */ jsx32("button", { type: "button", className: ui.secondary, disabled: disabled || empty, onClick: () => onChange({ direction: {}, presetId: null }), children: "Clear" }),
-            onSavePreset ? /* @__PURE__ */ jsxs29(Fragment12, { children: [
-              /* @__PURE__ */ jsx32(
+          /* @__PURE__ */ jsx33("p", { className: `text-xs ${ui.muted}`, children: "Direction steers topic, angle, format, and source. Guards stay on: no invented stats or offers, banned terms, platform specs, and disclosures." }),
+          /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap items-end gap-2", children: [
+            /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: disabled || empty, onClick: () => onChange({ direction: {}, presetId: null }), children: "Clear" }),
+            onSavePreset ? /* @__PURE__ */ jsxs30(Fragment12, { children: [
+              /* @__PURE__ */ jsx33(
                 "input",
                 {
                   className: `${ui.input} max-w-56`,
@@ -5387,9 +5389,9 @@ function DirectionBox({
                   onChange: (e) => setPresetName(e.target.value)
                 }
               ),
-              /* @__PURE__ */ jsx32("button", { type: "button", className: ui.secondary, disabled: disabled || busy || !presetName.trim() || empty, onClick: () => void savePreset(), children: "Save as preset" })
+              /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: disabled || busy || !presetName.trim() || empty, onClick: () => void savePreset(), children: "Save as preset" })
             ] }) : null,
-            onDeletePreset && chosen ? /* @__PURE__ */ jsx32(
+            onDeletePreset && chosen ? /* @__PURE__ */ jsx33(
               "button",
               {
                 type: "button",
@@ -5403,7 +5405,7 @@ function DirectionBox({
               }
             ) : null
           ] }),
-          error ? /* @__PURE__ */ jsx32("p", { className: ui.error, children: error }) : null
+          error ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: error }) : null
         ] })
       ]
     }
@@ -5424,8 +5426,8 @@ function KitDirectionBox({
   disabled
 }) {
   var _a2;
-  const [kit, setKit] = useState24(null);
-  const [loaded, setLoaded] = useState24(false);
+  const [kit, setKit] = useState25(null);
+  const [loaded, setLoaded] = useState25(false);
   useEffect14(() => {
     let cancel = false;
     loadKit().then((k) => {
@@ -5446,9 +5448,9 @@ function KitDirectionBox({
     setKit(await savePresets(kit.id, next));
   };
   if (loaded && !kit) {
-    return /* @__PURE__ */ jsx32("p", { className: `text-xs ${ui.muted}`, children: "No approved brand kit yet, so there is no direction box. Approve a kit in Brand kit." });
+    return /* @__PURE__ */ jsx33("p", { className: `text-xs ${ui.muted}`, children: "No approved brand kit yet, so there is no direction box. Approve a kit in Brand kit." });
   }
-  return /* @__PURE__ */ jsx32(
+  return /* @__PURE__ */ jsx33(
     DirectionBox,
     {
       desk,
@@ -5468,7 +5470,7 @@ function KitDirectionBox({
 }
 
 // src/staff.tsx
-import { Fragment as Fragment13, jsx as jsx33, jsxs as jsxs30 } from "react/jsx-runtime";
+import { Fragment as Fragment13, jsx as jsx34, jsxs as jsxs31 } from "react/jsx-runtime";
 var TABS = ["Positioning", "Customer", "Competition", "Voice", "Archetype", "Growth"];
 function emptyInputs() {
   return {
@@ -5527,22 +5529,22 @@ function Diff({ before, after }) {
     ["UVP", before.positioning.uvp || "None", after.positioning.uvp || "None"],
     ["SEO pillars", pillars(before), pillars(after)]
   ];
-  return /* @__PURE__ */ jsxs30("details", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2 text-sm", open: true, children: [
-    /* @__PURE__ */ jsx33("summary", { className: `cursor-pointer text-xs font-semibold ${ui.ink}`, children: "Previous vs current" }),
-    /* @__PURE__ */ jsx33("dl", { className: "mt-2 grid gap-2 md:grid-cols-2", children: rows.map(([label, a, b]) => /* @__PURE__ */ jsxs30("div", { className: "contents", children: [
-      /* @__PURE__ */ jsxs30("div", { children: [
-        /* @__PURE__ */ jsxs30("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
+  return /* @__PURE__ */ jsxs31("details", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2 text-sm", open: true, children: [
+    /* @__PURE__ */ jsx34("summary", { className: `cursor-pointer text-xs font-semibold ${ui.ink}`, children: "Previous vs current" }),
+    /* @__PURE__ */ jsx34("dl", { className: "mt-2 grid gap-2 md:grid-cols-2", children: rows.map(([label, a, b]) => /* @__PURE__ */ jsxs31("div", { className: "contents", children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
+        /* @__PURE__ */ jsxs31("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
           "Previous ",
           label
         ] }),
-        /* @__PURE__ */ jsx33("dd", { className: ui.ink, children: a })
+        /* @__PURE__ */ jsx34("dd", { className: ui.ink, children: a })
       ] }),
-      /* @__PURE__ */ jsxs30("div", { children: [
-        /* @__PURE__ */ jsxs30("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
+        /* @__PURE__ */ jsxs31("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
           "Current ",
           label
         ] }),
-        /* @__PURE__ */ jsx33("dd", { className: ui.ink, children: b })
+        /* @__PURE__ */ jsx34("dd", { className: ui.ink, children: b })
       ] })
     ] }, label)) })
   ] });
@@ -5578,7 +5580,7 @@ function KitFields({
     var _a2;
     return normalizeGenerationProfile((_a2 = kit.outputJson) == null ? void 0 : _a2.generation);
   }, [kit]);
-  const [f, setF] = useState25(() => {
+  const [f, setF] = useState26(() => {
     var _a2, _b, _c, _d, _e;
     return {
       statement: s.positioning.statement,
@@ -5608,15 +5610,15 @@ function KitFields({
       body: ((_e = s.tokens.fonts) == null ? void 0 : _e.body) || ""
     };
   });
-  const [presets, setPresets] = useState25(g.presets || []);
+  const [presets, setPresets] = useState26(g.presets || []);
   const set = (patch) => setF(__spreadValues(__spreadValues({}, f), patch));
-  const area = (key, label, hint) => /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-    /* @__PURE__ */ jsx33("span", { children: label }),
-    /* @__PURE__ */ jsx33("textarea", { className: `${ui.input} min-h-16`, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
+  const area = (key, label, hint) => /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+    /* @__PURE__ */ jsx34("span", { children: label }),
+    /* @__PURE__ */ jsx34("textarea", { className: `${ui.input} min-h-16`, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
   ] });
-  const line = (key, label, hint) => /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-    /* @__PURE__ */ jsx33("span", { children: label }),
-    /* @__PURE__ */ jsx33("input", { className: ui.input, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
+  const line = (key, label, hint) => /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+    /* @__PURE__ */ jsx34("span", { children: label }),
+    /* @__PURE__ */ jsx34("input", { className: ui.input, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
   ] });
   const save = () => onSave({
     positioning: { statement: f.statement, uvp: f.uvp },
@@ -5641,8 +5643,8 @@ function KitFields({
       ctaLinks: textToLinks(f.ctaLinks)
     }
   });
-  return /* @__PURE__ */ jsxs30("div", { className: "space-y-3", "data-testid": "brand-kit-fields", children: [
-    /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Edit the saved kit field by field. Real facts only.\nOffers and proof listed here are the only ones writers may use." }),
+  return /* @__PURE__ */ jsxs31("div", { className: "space-y-3", "data-testid": "brand-kit-fields", children: [
+    /* @__PURE__ */ jsx34("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Edit the saved kit field by field. Real facts only.\nOffers and proof listed here are the only ones writers may use." }),
     line("statement", "Positioning statement"),
     line("uvp", "UVP"),
     line("audience", "Audience", "Who every writer speaks to"),
@@ -5659,10 +5661,10 @@ function KitFields({
     area("banned", "Banned terms (one per line)"),
     area("visualStyle", "Visual style"),
     line("logoUrl", "Logo URL", "https://"),
-    /* @__PURE__ */ jsxs30("fieldset", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx33("legend", { className: `text-xs font-medium ${ui.ink}`, children: "Image sources" }),
-      /* @__PURE__ */ jsx33("div", { className: "flex flex-wrap gap-3", children: BRAND_IMAGE_SOURCES.map((src) => /* @__PURE__ */ jsxs30("label", { className: "flex items-center gap-1 text-sm", children: [
-        /* @__PURE__ */ jsx33(
+    /* @__PURE__ */ jsxs31("fieldset", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx34("legend", { className: `text-xs font-medium ${ui.ink}`, children: "Image sources" }),
+      /* @__PURE__ */ jsx34("div", { className: "flex flex-wrap gap-3", children: BRAND_IMAGE_SOURCES.map((src) => /* @__PURE__ */ jsxs31("label", { className: "flex items-center gap-1 text-sm", children: [
+        /* @__PURE__ */ jsx34(
           "input",
           {
             type: "checkbox",
@@ -5672,36 +5674,36 @@ function KitFields({
         ),
         src === "ai" ? "AI" : src === "screenshots" ? "Screenshots" : src === "unsplash" ? "Unsplash" : "Gallery"
       ] }, src)) }),
-      /* @__PURE__ */ jsx33("span", { className: `text-xs ${ui.muted}`, children: "None checked allows every source." })
+      /* @__PURE__ */ jsx34("span", { className: `text-xs ${ui.muted}`, children: "None checked allows every source." })
     ] }),
     line("voiceId", "Voice ID (video narration)"),
     area("ctaLinks", "CTA links: label | url (one per line)"),
     line("offerUrl", "Default offer URL", "https://"),
-    /* @__PURE__ */ jsxs30("div", { className: "grid gap-2 sm:grid-cols-3", children: [
+    /* @__PURE__ */ jsxs31("div", { className: "grid gap-2 sm:grid-cols-3", children: [
       line("primary", "Primary color", "#rrggbb"),
       line("secondary", "Secondary color", "#rrggbb"),
       line("accent", "Accent color", "#rrggbb")
     ] }),
-    /* @__PURE__ */ jsxs30("div", { className: "grid gap-2 sm:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs31("div", { className: "grid gap-2 sm:grid-cols-2", children: [
       line("display", "Display font"),
       line("body", "Body font")
     ] }),
-    /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: save, children: busy ? "Saving\u2026" : "Save fields" }),
-    onSavePresets ? /* @__PURE__ */ jsxs30("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
-      /* @__PURE__ */ jsx33("p", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: "Direction presets" }),
-      presets.length ? /* @__PURE__ */ jsx33("ul", { className: "space-y-1 text-sm", children: presets.map((p) => /* @__PURE__ */ jsxs30("li", { className: "flex items-center justify-between gap-2", children: [
-        /* @__PURE__ */ jsxs30("span", { className: ui.ink, children: [
+    /* @__PURE__ */ jsx34("button", { type: "button", className: ui.primary, disabled: busy, onClick: save, children: busy ? "Saving\u2026" : "Save fields" }),
+    onSavePresets ? /* @__PURE__ */ jsxs31("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
+      /* @__PURE__ */ jsx34("p", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: "Direction presets" }),
+      presets.length ? /* @__PURE__ */ jsx34("ul", { className: "space-y-1 text-sm", children: presets.map((p) => /* @__PURE__ */ jsxs31("li", { className: "flex items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxs31("span", { className: ui.ink, children: [
           p.name,
           " ",
-          /* @__PURE__ */ jsxs30("span", { className: ui.muted, children: [
+          /* @__PURE__ */ jsxs31("span", { className: ui.muted, children: [
             "(",
             p.desk,
             ")"
           ] })
         ] }),
-        /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setPresets(presets.filter((x) => x.id !== p.id)), children: "Remove" })
-      ] }, p.id)) }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "No presets yet. Save one from the Direction box on any desk." }),
-      /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => onSavePresets(presets), children: "Save presets" })
+        /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setPresets(presets.filter((x) => x.id !== p.id)), children: "Remove" })
+      ] }, p.id)) }) : /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: "No presets yet. Save one from the Direction box on any desk." }),
+      /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => onSavePresets(presets), children: "Save presets" })
     ] }) : null
   ] });
 }
@@ -5713,18 +5715,18 @@ function KitEditor({
   publicMode
 }) {
   var _a2, _b, _c, _d, _e;
-  const [inputs, setInputs] = useState25(() => withThreeCompetitors((kit == null ? void 0 : kit.inputs) || knownInputs || emptyInputs()));
-  const [followups, setFollowups] = useState25((kit == null ? void 0 : kit.followups) || []);
-  const [step3, setStep] = useState25((kit == null ? void 0 : kit.outputJson) ? "kit" : ((_a2 = kit == null ? void 0 : kit.followups) == null ? void 0 : _a2.length) ? "questions" : "intake");
-  const [tab, setTab] = useState25("Positioning");
-  const [email, setEmail] = useState25("");
-  const [previous, setPrevious] = useState25(null);
-  const [busy, setBusy] = useState25(false);
-  const [error, setError] = useState25(null);
-  const [notice, setNotice] = useState25(null);
-  const [warning, setWarning] = useState25(null);
-  const [paletteId, setPaletteId] = useState25("");
-  const [logoConcepts, setLogoConcepts] = useState25((kit == null ? void 0 : kit.inputs.logoConcepts) || []);
+  const [inputs, setInputs] = useState26(() => withThreeCompetitors((kit == null ? void 0 : kit.inputs) || knownInputs || emptyInputs()));
+  const [followups, setFollowups] = useState26((kit == null ? void 0 : kit.followups) || []);
+  const [step3, setStep] = useState26((kit == null ? void 0 : kit.outputJson) ? "kit" : ((_a2 = kit == null ? void 0 : kit.followups) == null ? void 0 : _a2.length) ? "questions" : "intake");
+  const [tab, setTab] = useState26("Positioning");
+  const [email, setEmail] = useState26("");
+  const [previous, setPrevious] = useState26(null);
+  const [busy, setBusy] = useState26(false);
+  const [error, setError] = useState26(null);
+  const [notice, setNotice] = useState26(null);
+  const [warning, setWarning] = useState26(null);
+  const [paletteId, setPaletteId] = useState26("");
+  const [logoConcepts, setLogoConcepts] = useState26((kit == null ? void 0 : kit.inputs.logoConcepts) || []);
   const strategy = useMemo11(() => (kit == null ? void 0 : kit.outputJson) ? normalizeStrategy(kit.outputJson) : null, [kit]);
   const emailOk = !publicMode || email.includes("@");
   const canEditFields = !publicMode && Boolean(api.saveFields);
@@ -5844,9 +5846,9 @@ ${out.summary}` : "Colors refreshed from the website."
     competitors[i] = __spreadValues(__spreadValues({}, competitors[i]), patch);
     setInputs(__spreadProps(__spreadValues({}, inputs), { competitors }));
   };
-  return /* @__PURE__ */ jsxs30("div", { className: "grid gap-4 lg:grid-cols-2", children: [
-    /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-4`, children: [
-      /* @__PURE__ */ jsx33("div", { className: "flex flex-wrap gap-2", children: ["intake", "questions", "kit", ...canEditFields ? ["fields"] : []].map((s) => /* @__PURE__ */ jsx33(
+  return /* @__PURE__ */ jsxs31("div", { className: "grid gap-4 lg:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-4`, children: [
+      /* @__PURE__ */ jsx34("div", { className: "flex flex-wrap gap-2", children: ["intake", "questions", "kit", ...canEditFields ? ["fields"] : []].map((s) => /* @__PURE__ */ jsx34(
         "button",
         {
           type: "button",
@@ -5857,18 +5859,18 @@ ${out.summary}` : "Colors refreshed from the website."
         },
         s
       )) }),
-      step3 === "intake" ? /* @__PURE__ */ jsxs30("div", { className: "space-y-3", children: [
-        publicMode ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Email (needed for the full kit)" }),
-          /* @__PURE__ */ jsx33("input", { className: ui.input, type: "email", value: email, placeholder: "you@company.com", onChange: (e) => setEmail(e.target.value) })
+      step3 === "intake" ? /* @__PURE__ */ jsxs31("div", { className: "space-y-3", children: [
+        publicMode ? /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Email (needed for the full kit)" }),
+          /* @__PURE__ */ jsx34("input", { className: ui.input, type: "email", value: email, placeholder: "you@company.com", onChange: (e) => setEmail(e.target.value) })
         ] }) : null,
-        /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Brand name" }),
-          /* @__PURE__ */ jsx33("input", { className: ui.input, value: inputs.brandName, onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { brandName: e.target.value })) })
+        /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Brand name" }),
+          /* @__PURE__ */ jsx34("input", { className: ui.input, value: inputs.brandName, onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { brandName: e.target.value })) })
         ] }),
-        /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Website" }),
-          /* @__PURE__ */ jsx33(
+        /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Website" }),
+          /* @__PURE__ */ jsx34(
             "input",
             {
               className: ui.input,
@@ -5878,14 +5880,14 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }),
-        ((_c = inputs.socials) == null ? void 0 : _c.length) ? /* @__PURE__ */ jsxs30("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ jsx33("p", { className: `text-xs font-medium ${ui.ink}`, children: "Socials on the site" }),
-          /* @__PURE__ */ jsx33("ul", { className: "space-y-1 text-sm", children: inputs.socials.map((item) => /* @__PURE__ */ jsx33("li", { children: /* @__PURE__ */ jsx33("a", { className: "underline", href: item.url, target: "_blank", rel: "noreferrer", children: item.network }) }, item.network)) })
+        ((_c = inputs.socials) == null ? void 0 : _c.length) ? /* @__PURE__ */ jsxs31("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsx34("p", { className: `text-xs font-medium ${ui.ink}`, children: "Socials on the site" }),
+          /* @__PURE__ */ jsx34("ul", { className: "space-y-1 text-sm", children: inputs.socials.map((item) => /* @__PURE__ */ jsx34("li", { children: /* @__PURE__ */ jsx34("a", { className: "underline", href: item.url, target: "_blank", rel: "noreferrer", children: item.network }) }, item.network)) })
         ] }) : null,
-        inputs.websiteContext ? /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Pulled from the live site and its social links.\nEdit anything that is wrong, then generate." }) : null,
-        /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Pitch" }),
-          /* @__PURE__ */ jsx33(
+        inputs.websiteContext ? /* @__PURE__ */ jsx34("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Pulled from the live site and its social links.\nEdit anything that is wrong, then generate." }) : null,
+        /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Pitch" }),
+          /* @__PURE__ */ jsx34(
             "textarea",
             {
               className: `${ui.input} min-h-24`,
@@ -5895,16 +5897,16 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }),
-        /* @__PURE__ */ jsxs30("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ jsx33("p", { className: `text-xs font-medium ${ui.ink}`, children: "Competitors" }),
-          inputs.competitors.slice(0, 3).map((c, i) => /* @__PURE__ */ jsxs30("div", { className: "grid gap-2 sm:grid-cols-2", children: [
-            /* @__PURE__ */ jsx33("input", { className: ui.input, placeholder: `Competitor ${i + 1}`, value: c.name, onChange: (e) => setCompetitor(i, { name: e.target.value }) }),
-            /* @__PURE__ */ jsx33("input", { className: ui.input, placeholder: "URL (optional)", value: c.url || "", onChange: (e) => setCompetitor(i, { url: e.target.value }) })
+        /* @__PURE__ */ jsxs31("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsx34("p", { className: `text-xs font-medium ${ui.ink}`, children: "Competitors" }),
+          inputs.competitors.slice(0, 3).map((c, i) => /* @__PURE__ */ jsxs31("div", { className: "grid gap-2 sm:grid-cols-2", children: [
+            /* @__PURE__ */ jsx34("input", { className: ui.input, placeholder: `Competitor ${i + 1}`, value: c.name, onChange: (e) => setCompetitor(i, { name: e.target.value }) }),
+            /* @__PURE__ */ jsx34("input", { className: ui.input, placeholder: "URL (optional)", value: c.url || "", onChange: (e) => setCompetitor(i, { url: e.target.value }) })
           ] }, i))
         ] }),
-        /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Vibe" }),
-          /* @__PURE__ */ jsx33(
+        /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Vibe" }),
+          /* @__PURE__ */ jsx34(
             "select",
             {
               className: ui.input,
@@ -5915,39 +5917,39 @@ ${out.summary}` : "Colors refreshed from the website."
                 const first = palettesForVibe(vibe)[0];
                 if (noWebsite && first) applyPalette(first.id);
               },
-              children: BRAND_VIBES.map((v) => /* @__PURE__ */ jsx33("option", { children: v }, v))
+              children: BRAND_VIBES.map((v) => /* @__PURE__ */ jsx34("option", { children: v }, v))
             }
           )
         ] }),
-        noWebsite ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Color palette (no website)" }),
-          /* @__PURE__ */ jsx33(
+        noWebsite ? /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Color palette (no website)" }),
+          /* @__PURE__ */ jsx34(
             "select",
             {
               className: ui.input,
               value: paletteId || ((_d = vibePalettes[0]) == null ? void 0 : _d.id) || "",
               onChange: (e) => applyPalette(e.target.value),
-              children: vibePalettes.map((p) => /* @__PURE__ */ jsx33("option", { value: p.id, children: p.name }, p.id))
+              children: vibePalettes.map((p) => /* @__PURE__ */ jsx34("option", { value: p.id, children: p.name }, p.id))
             }
           ),
-          /* @__PURE__ */ jsx33("span", { className: `mt-1 text-xs ${ui.muted}`, children: "Pick a palette so logo concepts and Canva have locked hex colors." })
+          /* @__PURE__ */ jsx34("span", { className: `mt-1 text-xs ${ui.muted}`, children: "Pick a palette so logo concepts and Canva have locked hex colors." })
         ] }) : null,
-        /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: "Tone notes" }),
-          /* @__PURE__ */ jsx33("textarea", { className: `${ui.input} min-h-16`, value: inputs.vibeNotes || "", onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { vibeNotes: e.target.value })) })
+        /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: "Tone notes" }),
+          /* @__PURE__ */ jsx34("textarea", { className: `${ui.input} min-h-16`, value: inputs.vibeNotes || "", onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { vibeNotes: e.target.value })) })
         ] }),
-        publicMode && !emailOk ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Add your email to generate the kit." }) : null,
-        /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy || !intakeOk || !emailOk, onClick: () => void generate(), children: busy ? "Working\u2026" : "Generate kit" }),
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy || !intakeOk, onClick: () => void askQuestions(), children: "Sharpen with three questions" }),
-          !publicMode && api.create && !kit ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy || !inputs.brandName.trim(), onClick: () => void saveDraft(), children: "Save draft (no AI)" }) : null
+        publicMode && !emailOk ? /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: "Add your email to generate the kit." }) : null,
+        /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.primary, disabled: busy || !intakeOk || !emailOk, onClick: () => void generate(), children: busy ? "Working\u2026" : "Generate kit" }),
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy || !intakeOk, onClick: () => void askQuestions(), children: "Sharpen with three questions" }),
+          !publicMode && api.create && !kit ? /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy || !inputs.brandName.trim(), onClick: () => void saveDraft(), children: "Save draft (no AI)" }) : null
         ] })
       ] }) : null,
-      step3 === "questions" ? /* @__PURE__ */ jsxs30("div", { className: "space-y-3", children: [
-        /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Answer these three questions.\nThen generate the full kit." }),
-        followups.map((f, i) => /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx33("span", { children: f.question }),
-          /* @__PURE__ */ jsx33(
+      step3 === "questions" ? /* @__PURE__ */ jsxs31("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsx34("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Answer these three questions.\nThen generate the full kit." }),
+        followups.map((f, i) => /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx34("span", { children: f.question }),
+          /* @__PURE__ */ jsx34(
             "textarea",
             {
               className: `${ui.input} min-h-16`,
@@ -5956,21 +5958,21 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }, i)),
-        publicMode && !emailOk ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Add your email on the Intake step to generate the kit." }) : null,
-        /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Back" }),
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy || !emailOk, onClick: () => void generate(), children: busy ? "Generating\u2026" : "Generate kit" })
+        publicMode && !emailOk ? /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: "Add your email on the Intake step to generate the kit." }) : null,
+        /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Back" }),
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.primary, disabled: busy || !emailOk, onClick: () => void generate(), children: busy ? "Generating\u2026" : "Generate kit" })
         ] })
       ] }) : null,
-      step3 === "kit" && kit ? /* @__PURE__ */ jsxs30("div", { className: "space-y-3", children: [
-        !publicMode ? /* @__PURE__ */ jsxs30("p", { className: `text-sm ${ui.muted}`, children: [
+      step3 === "kit" && kit ? /* @__PURE__ */ jsxs31("div", { className: "space-y-3", children: [
+        !publicMode ? /* @__PURE__ */ jsxs31("p", { className: `text-sm ${ui.muted}`, children: [
           "Status: ",
-          /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: kit.status })
+          /* @__PURE__ */ jsx34("strong", { className: ui.ink, children: kit.status })
         ] }) : null,
-        /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
-          api.approve ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy || kit.status === "approved", onClick: () => void approve(), children: kit.status === "approved" ? "Approved" : "Approve kit" }) : null,
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy || !strategy, onClick: download, children: "Download brand-guidelines.md" }),
-          api.exportDocxUrl ? /* @__PURE__ */ jsx33(
+        /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap gap-2", children: [
+          api.approve ? /* @__PURE__ */ jsx34("button", { type: "button", className: ui.primary, disabled: busy || kit.status === "approved", onClick: () => void approve(), children: kit.status === "approved" ? "Approved" : "Approve kit" }) : null,
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy || !strategy, onClick: download, children: "Download brand-guidelines.md" }),
+          api.exportDocxUrl ? /* @__PURE__ */ jsx34(
             "button",
             {
               type: "button",
@@ -5982,11 +5984,11 @@ ${out.summary}` : "Colors refreshed from the website."
               children: "Download Word file"
             }
           ) : null,
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Edit intake and regenerate" }),
-          canEditFields ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("fields"), children: "Edit fields" }) : null,
-          api.clone ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void clone(), children: "Clone kit" }) : null,
-          api.refreshColors ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy || !kit, onClick: () => void refreshColors(), children: "Pull colors from website" }) : null,
-          api.generateLogos ? /* @__PURE__ */ jsx33(
+          /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Edit intake and regenerate" }),
+          canEditFields ? /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("fields"), children: "Edit fields" }) : null,
+          api.clone ? /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void clone(), children: "Clone kit" }) : null,
+          api.refreshColors ? /* @__PURE__ */ jsx34("button", { type: "button", className: ui.secondary, disabled: busy || !kit, onClick: () => void refreshColors(), children: "Pull colors from website" }) : null,
+          api.generateLogos ? /* @__PURE__ */ jsx34(
             "button",
             {
               type: "button",
@@ -5996,7 +5998,7 @@ ${out.summary}` : "Colors refreshed from the website."
               children: "Generate logo concepts"
             }
           ) : null,
-          api.canvaBrief ? /* @__PURE__ */ jsx33(
+          api.canvaBrief ? /* @__PURE__ */ jsx34(
             "button",
             {
               type: "button",
@@ -6007,10 +6009,10 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           ) : null
         ] }),
-        logoConcepts.length || ((_e = kit.inputs.logoConcepts) == null ? void 0 : _e.length) ? /* @__PURE__ */ jsx33("div", { className: "flex flex-wrap gap-3", children: (logoConcepts.length ? logoConcepts : kit.inputs.logoConcepts || []).map((c) => /* @__PURE__ */ jsx33("a", { href: c.url, target: "_blank", rel: "noreferrer", className: "block", children: /* @__PURE__ */ jsx33("img", { src: c.url, alt: "Logo concept", className: "h-24 w-24 rounded border object-contain bg-white" }) }, c.url)) }) : null,
-        !lockedColors ? /* @__PURE__ */ jsx33("p", { className: `text-xs ${ui.muted}`, children: "Lock colors (website pull or no-site palette) before logo or Canva." }) : null
+        logoConcepts.length || ((_e = kit.inputs.logoConcepts) == null ? void 0 : _e.length) ? /* @__PURE__ */ jsx34("div", { className: "flex flex-wrap gap-3", children: (logoConcepts.length ? logoConcepts : kit.inputs.logoConcepts || []).map((c) => /* @__PURE__ */ jsx34("a", { href: c.url, target: "_blank", rel: "noreferrer", className: "block", children: /* @__PURE__ */ jsx34("img", { src: c.url, alt: "Logo concept", className: "h-24 w-24 rounded border object-contain bg-white" }) }, c.url)) }) : null,
+        !lockedColors ? /* @__PURE__ */ jsx34("p", { className: `text-xs ${ui.muted}`, children: "Lock colors (website pull or no-site palette) before logo or Canva." }) : null
       ] }) : null,
-      step3 === "fields" && kit && api.saveFields ? /* @__PURE__ */ jsx33(
+      step3 === "fields" && kit && api.saveFields ? /* @__PURE__ */ jsx34(
         KitFields,
         {
           kit,
@@ -6025,16 +6027,16 @@ ${out.summary}` : "Colors refreshed from the website."
           }) : void 0
         }
       ) : null,
-      notice ? /* @__PURE__ */ jsx33("p", { className: ui.notice, children: notice }) : null,
-      warning ? /* @__PURE__ */ jsx33("p", { className: ui.warning, children: warning }) : null,
-      error ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: error }) : null
+      notice ? /* @__PURE__ */ jsx34("p", { className: ui.notice, children: notice }) : null,
+      warning ? /* @__PURE__ */ jsx34("p", { className: ui.warning, children: warning }) : null,
+      error ? /* @__PURE__ */ jsx34("p", { className: ui.error, children: error }) : null
     ] }),
-    /* @__PURE__ */ jsx33("section", { className: `${ui.card} space-y-3`, children: strategy ? /* @__PURE__ */ jsxs30(Fragment13, { children: [
-      /* @__PURE__ */ jsx33("div", { className: "flex flex-wrap gap-1.5", children: TABS.map((t) => /* @__PURE__ */ jsx33("button", { type: "button", className: tab === t ? ui.pillOn : ui.pillOff, onClick: () => setTab(t), children: t }, t)) }),
-      /* @__PURE__ */ jsx33("h3", { className: `text-lg font-semibold ${ui.ink}`, children: tab }),
-      /* @__PURE__ */ jsx33("div", { className: `whitespace-pre-wrap text-sm leading-relaxed ${ui.ink}`, children: preview(tab, strategy) }),
-      previous ? /* @__PURE__ */ jsx33(Diff, { before: previous, after: strategy }) : null
-    ] }) : /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: busy ? "Working\u2026" : "Check the intake, then Generate kit.\nThe kit shows here for you to approve." }) })
+    /* @__PURE__ */ jsx34("section", { className: `${ui.card} space-y-3`, children: strategy ? /* @__PURE__ */ jsxs31(Fragment13, { children: [
+      /* @__PURE__ */ jsx34("div", { className: "flex flex-wrap gap-1.5", children: TABS.map((t) => /* @__PURE__ */ jsx34("button", { type: "button", className: tab === t ? ui.pillOn : ui.pillOff, onClick: () => setTab(t), children: t }, t)) }),
+      /* @__PURE__ */ jsx34("h3", { className: `text-lg font-semibold ${ui.ink}`, children: tab }),
+      /* @__PURE__ */ jsx34("div", { className: `whitespace-pre-wrap text-sm leading-relaxed ${ui.ink}`, children: preview(tab, strategy) }),
+      previous ? /* @__PURE__ */ jsx34(Diff, { before: previous, after: strategy }) : null
+    ] }) : /* @__PURE__ */ jsx34("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: busy ? "Working\u2026" : "Check the intake, then Generate kit.\nThe kit shows here for you to approve." }) })
   ] });
 }
 function BrandKitStaff({
@@ -6046,10 +6048,10 @@ function BrandKitStaff({
   publicMode = false
 }) {
   var _a2;
-  const [kits, setKits] = useState25(publicMode ? [] : null);
-  const [chosenId, setOpenId] = useState25(publicMode ? "new" : initialKitId != null ? initialKitId : null);
+  const [kits, setKits] = useState26(publicMode ? [] : null);
+  const [chosenId, setOpenId] = useState26(publicMode ? "new" : initialKitId != null ? initialKitId : null);
   const openId = chosenId != null ? chosenId : knownInputs && (kits == null ? void 0 : kits.length) === 0 ? "new" : null;
-  const [error, setError] = useState25(null);
+  const [error, setError] = useState26(null);
   const load = useCallback6(async () => {
     if (publicMode) return;
     try {
@@ -6071,32 +6073,32 @@ function BrandKitStaff({
   };
   const active = kits ? activeKitId(kits) : void 0;
   const openKit = openId && openId !== "new" ? (kits || []).find((k) => k.id === openId) || null : null;
-  const editor = kits && (openId === "new" || openKit) ? /* @__PURE__ */ jsx33(KitEditor, { api, kit: openKit, knownInputs, onSaved: saved, publicMode }, (_a2 = openKit == null ? void 0 : openKit.id) != null ? _a2 : "new") : null;
+  const editor = kits && (openId === "new" || openKit) ? /* @__PURE__ */ jsx34(KitEditor, { api, kit: openKit, knownInputs, onSaved: saved, publicMode }, (_a2 = openKit == null ? void 0 : openKit.id) != null ? _a2 : "new") : null;
   if (publicMode) return editor;
-  return /* @__PURE__ */ jsxs30("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-      /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: intro }),
-      /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, onClick: () => open2("new"), children: "New kit" })
+  return /* @__PURE__ */ jsxs31("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+      /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: intro }),
+      /* @__PURE__ */ jsx34("button", { type: "button", className: ui.primary, onClick: () => open2("new"), children: "New kit" })
     ] }),
-    error ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: error }) : null,
-    kits === null && !error ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Loading kits\u2026" }) : null,
-    kits && openId && openId !== "new" && !openKit ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: "That kit was not found in this workspace." }) : null,
-    kits && kits.length === 0 && openId === null ? /* @__PURE__ */ jsxs30("div", { className: `${ui.card} text-center`, children: [
-      /* @__PURE__ */ jsx33("p", { className: `font-semibold ${ui.ink}`, children: "No kits yet" }),
-      /* @__PURE__ */ jsx33("p", { className: `mt-1 whitespace-pre-line text-sm ${ui.muted}`, children: "Start a kit with New kit.\nApprove it so Staff can write posts from it." })
+    error ? /* @__PURE__ */ jsx34("p", { className: ui.error, children: error }) : null,
+    kits === null && !error ? /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: "Loading kits\u2026" }) : null,
+    kits && openId && openId !== "new" && !openKit ? /* @__PURE__ */ jsx34("p", { className: ui.error, children: "That kit was not found in this workspace." }) : null,
+    kits && kits.length === 0 && openId === null ? /* @__PURE__ */ jsxs31("div", { className: `${ui.card} text-center`, children: [
+      /* @__PURE__ */ jsx34("p", { className: `font-semibold ${ui.ink}`, children: "No kits yet" }),
+      /* @__PURE__ */ jsx34("p", { className: `mt-1 whitespace-pre-line text-sm ${ui.muted}`, children: "Start a kit with New kit.\nApprove it so Staff can write posts from it." })
     ] }) : null,
-    kits && kits.length ? /* @__PURE__ */ jsx33("ul", { className: "grid gap-2 sm:grid-cols-2 lg:grid-cols-3", children: kits.map((k) => /* @__PURE__ */ jsx33("li", { children: /* @__PURE__ */ jsxs30(
+    kits && kits.length ? /* @__PURE__ */ jsx34("ul", { className: "grid gap-2 sm:grid-cols-2 lg:grid-cols-3", children: kits.map((k) => /* @__PURE__ */ jsx34("li", { children: /* @__PURE__ */ jsxs31(
       "button",
       {
         type: "button",
         onClick: () => open2(k.id),
         className: `${ui.card} w-full text-left ${openId === k.id ? "ring-2 ring-[var(--social-accent,#0f172a)]" : ""}`,
         children: [
-          /* @__PURE__ */ jsxs30("div", { className: "flex items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsx33("strong", { className: `truncate text-sm ${ui.ink}`, children: k.title }),
-            /* @__PURE__ */ jsx33("span", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: k.id === active ? "active" : k.status })
+          /* @__PURE__ */ jsxs31("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsx34("strong", { className: `truncate text-sm ${ui.ink}`, children: k.title }),
+            /* @__PURE__ */ jsx34("span", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: k.id === active ? "active" : k.status })
           ] }),
-          /* @__PURE__ */ jsxs30("p", { className: `mt-1 text-xs ${ui.muted}`, children: [
+          /* @__PURE__ */ jsxs31("p", { className: `mt-1 text-xs ${ui.muted}`, children: [
             "Updated ",
             new Date(k.updatedAt).toLocaleDateString()
           ] })
@@ -6118,13 +6120,13 @@ function ClientBrandKitStaff({
   var _a2;
   const options = useMemo11(() => clientKitTargets(targets), [targets]);
   const initial = ((_a2 = options.find((o) => o.id === String(initialWorkspaceId || "").trim().toLowerCase())) == null ? void 0 : _a2.id) || "";
-  const [workspaceId, setWorkspaceId] = useState25(initial);
+  const [workspaceId, setWorkspaceId] = useState26(initial);
   const api = useMemo11(() => workspaceId ? workspaceBrandKitApi(workspaceId, { base, docx }) : null, [workspaceId, base, docx]);
   const known = useMemo11(() => workspaceId ? knownInputsFor == null ? void 0 : knownInputsFor(workspaceId) : void 0, [workspaceId, knownInputsFor]);
-  return /* @__PURE__ */ jsxs30("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs30("label", { className: `block text-sm ${ui.ink}`, children: [
-      /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: "Client workspace" }),
-      /* @__PURE__ */ jsxs30(
+  return /* @__PURE__ */ jsxs31("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs31("label", { className: `block text-sm ${ui.ink}`, children: [
+      /* @__PURE__ */ jsx34("span", { className: "font-semibold", children: "Client workspace" }),
+      /* @__PURE__ */ jsxs31(
         "select",
         {
           className: "mt-1 block w-full rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-3 py-2 text-sm",
@@ -6134,14 +6136,14 @@ function ClientBrandKitStaff({
             onWorkspaceChange == null ? void 0 : onWorkspaceChange(e.target.value);
           },
           children: [
-            /* @__PURE__ */ jsx33("option", { value: "", children: "Pick the new client\u2026" }),
-            options.map((o) => /* @__PURE__ */ jsx33("option", { value: o.id, children: o.label }, o.id))
+            /* @__PURE__ */ jsx34("option", { value: "", children: "Pick the new client\u2026" }),
+            options.map((o) => /* @__PURE__ */ jsx34("option", { value: o.id, children: o.label }, o.id))
           ]
         }
       )
     ] }),
-    !options.length ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "No client workspaces to set up yet." }) : null,
-    api ? /* @__PURE__ */ jsx33(BrandKitStaff, { api, knownInputs: known, intro }, workspaceId) : null
+    !options.length ? /* @__PURE__ */ jsx34("p", { className: `text-sm ${ui.muted}`, children: "No client workspaces to set up yet." }) : null,
+    api ? /* @__PURE__ */ jsx34(BrandKitStaff, { api, knownInputs: known, intro }, workspaceId) : null
   ] });
 }
 export {

@@ -5292,7 +5292,9 @@ function memoryRenderQueueStore(seed = []) {
     async finish(id, token, patch) {
       const j = jobs.find((x) => x.id === id);
       if (!j || j.leaseToken !== token) return false;
-      Object.assign(j, patch, { leaseToken: null, leaseUntil: null, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+      const _a = patch, { refundAttempt } = _a, fields = __objRest(_a, ["refundAttempt"]);
+      Object.assign(j, fields, { leaseToken: null, leaseUntil: null, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+      if (refundAttempt) j.attempts = Math.max(0, j.attempts - 1);
       return true;
     },
     async list({ brand, workspaceId, since }) {
@@ -5402,7 +5404,7 @@ async function workRenderQueue(deps) {
       continue;
     }
     const error = String(outcome.error || "Make video failed.").slice(0, 500);
-    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
     if (!hard && job.attempts < job.maxAttempts) {
       const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
       await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
@@ -5550,9 +5552,10 @@ function pgRenderQueueStore(query, table = RENDER_JOB_TABLE) {
       var _a;
       const res = await query(
         `update ${t} set status = $3, last_error = $4, run_after = $5::timestamptz, result = $6::jsonb, finished_at = $7::timestamptz, post_ids = $8::jsonb,
+           attempts = case when $9::boolean then greatest(0, attempts - 1) else attempts end,
            lease_token = null, lease_until = null, updated_at = now()
          where id = $1 and lease_token = $2`,
-        [id, token, patch.status, patch.lastError, patch.runAfter, patch.result == null ? null : JSON.stringify(patch.result), patch.finishedAt, JSON.stringify(patch.postIds)]
+        [id, token, patch.status, patch.lastError, patch.runAfter, patch.result == null ? null : JSON.stringify(patch.result), patch.finishedAt, JSON.stringify(patch.postIds), Boolean(patch.refundAttempt)]
       );
       return ((_a = res.rowCount) != null ? _a : 0) > 0;
     },
@@ -5821,6 +5824,104 @@ async function revokeGoogleGrantScoped(input) {
     return { plan, revoked: false, skipped: false, status: -1, lastError: `Google revoke failed: ${msg}` };
   }
 }
+
+// src/voice-cap.ts
+var VOICE_CAP_WARN_SHARE = 0.8;
+var VOICE_CAP_CEILING_MULTIPLE = 2;
+var VOICE_CAP_DEFAULT_GRANT = 6e3;
+var VOICE_USD_PER_CHAR = 3e-4;
+function voiceUsd(chars) {
+  return Math.round(Math.max(0, chars) * VOICE_USD_PER_CHAR * 1e4) / 1e4;
+}
+function grantedChars(grants) {
+  return (grants || []).reduce((n, g) => n + Math.max(0, Math.floor(Number(g.chars) || 0)), 0);
+}
+function effectiveVoiceCap(baseCap, grants) {
+  const ceiling = Math.floor(baseCap * VOICE_CAP_CEILING_MULTIPLE);
+  return { cap: Math.min(ceiling, baseCap + grantedChars(grants)), ceiling };
+}
+function voiceCapDecision(input) {
+  var _a;
+  const used = Math.max(0, Math.floor(input.used));
+  const need = Math.max(0, Math.floor(input.need));
+  const { cap, ceiling } = effectiveVoiceCap(input.baseCap, input.grants);
+  const usdCeiling = input.usdCap * VOICE_CAP_CEILING_MULTIPLE;
+  const usdCap = Math.min(usdCeiling, input.usdCap + voiceUsd(grantedChars(input.grants)));
+  const usedUsd = (_a = input.usedUsd) != null ? _a : voiceUsd(used);
+  const projected = used + need;
+  const projectedUsd = usedUsd + Math.max(0.01, voiceUsd(need));
+  const warnAt = cap * VOICE_CAP_WARN_SHARE;
+  const crossesWarn = used < warnAt && projected >= warnAt;
+  let state = "ok";
+  if (projected > ceiling || projectedUsd > usdCeiling) state = "ceiling";
+  else if (projected > cap || projectedUsd > usdCap) state = "awaiting_approval";
+  else if (projected >= warnAt) state = "warn";
+  return { state, cap, baseCap: input.baseCap, ceiling, used, need, projected, usdCap, usdCeiling, usedUsd, projectedUsd, crossesWarn };
+}
+function recordOverageRequest(prior, input) {
+  const d = input.decision;
+  return {
+    brand: input.brand,
+    workspace: input.workspace,
+    month: input.month,
+    used: d.used,
+    need: d.need,
+    projected: d.projected,
+    cap: d.cap,
+    at: input.at || (/* @__PURE__ */ new Date()).toISOString(),
+    asks: (prior && prior.month === input.month ? prior.asks : 0) + 1
+  };
+}
+function approvalGrant(input) {
+  var _a;
+  const { cap, ceiling } = effectiveVoiceCap(input.baseCap, input.grants);
+  const shortBy = input.request ? Math.max(0, input.request.projected - cap) : 0;
+  const wanted = Math.max(Math.floor((_a = input.chars) != null ? _a : VOICE_CAP_DEFAULT_GRANT), shortBy);
+  const room = ceiling - cap;
+  const chars = Math.min(wanted, room);
+  if (chars <= 0) return null;
+  return __spreadValues({ chars, by: input.by, at: input.at || (/* @__PURE__ */ new Date()).toISOString() }, input.note ? { note: input.note } : {});
+}
+var VOICE_AWAITING_APPROVAL = /awaiting rob'?s approval|voice cap reached/i;
+var VOICE_SAFETY_CEILING = /voice safety ceiling/i;
+function voiceAwaitingMessage(d, brand, month) {
+  return `Voice cap reached for ${brand} ${month} (${d.used.toLocaleString("en-US")} used, this render needs ${d.need.toLocaleString("en-US")}, ${d.projected.toLocaleString("en-US")} of ${d.cap.toLocaleString("en-US")}): awaiting Rob's approval. The render waits; no voice was spent.`;
+}
+function voiceCeilingMessage(d, brand, month) {
+  return `Voice safety ceiling reached for ${brand} ${month} (${d.projected.toLocaleString("en-US")} would pass the hard ceiling of ${d.ceiling.toLocaleString("en-US")}, 2x the cap). Hard stop: nothing was synthesized.`;
+}
+function voiceCapLine(s) {
+  const pct = s.cap ? Math.round(s.used / s.cap * 100) : 0;
+  const extra = s.cap > s.baseCap ? ` (cap ${s.baseCap.toLocaleString("en-US")} + ${(s.cap - s.baseCap).toLocaleString("en-US")} approved)` : "";
+  const wait = s.pending ? ` Over the cap: a render needs ${s.pending.need.toLocaleString("en-US")} more, awaiting Rob's approval.` : pct >= VOICE_CAP_WARN_SHARE * 100 ? " Near the cap." : "";
+  return `Voice ${s.month}: ${s.used.toLocaleString("en-US")} of ${s.cap.toLocaleString("en-US")} characters (${pct}%)${extra}.${wait}`;
+}
+var VOICE_PARK_RECHECK_MS = 60 * 60 * 1e3;
+function renderJobAwaitingApproval(job) {
+  return job.status === "queued" && Boolean(job.result && job.result.awaitingApproval);
+}
+function parkAwaitingApprovalStore(store, opts = {}) {
+  const parked = /* @__PURE__ */ new Set();
+  const clock = opts.now || (() => /* @__PURE__ */ new Date());
+  return __spreadProps(__spreadValues({}, store), {
+    parked,
+    enqueue: (job) => store.enqueue(job),
+    claim: (input) => store.claim(input),
+    list: (input) => store.list(input),
+    cancel: (id) => store.cancel(id),
+    async finish(id, token, patch) {
+      var _a, _b;
+      const error = String(patch.lastError || "");
+      const waits = (patch.status === "failed" || patch.status === "queued") && VOICE_AWAITING_APPROVAL.test(error) && !VOICE_SAFETY_CEILING.test(error);
+      if (!waits) return store.finish(id, token, patch);
+      const at = patch.finishedAt ? new Date(patch.finishedAt) : clock();
+      const runAfter = new Date(at.getTime() + ((_a = opts.recheckMs) != null ? _a : VOICE_PARK_RECHECK_MS)).toISOString();
+      parked.add(id);
+      (_b = opts.log) == null ? void 0 : _b.call(opts, `render ${id}: awaiting Rob's approval (voice cap); asks again after ${runAfter}`);
+      return store.finish(id, token, __spreadProps(__spreadValues({}, patch), { status: "queued", runAfter, finishedAt: null, refundAttempt: true, result: { awaitingApproval: { at: at.toISOString(), error: error.slice(0, 300) } } }));
+    }
+  });
+}
 export {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
@@ -5998,8 +6099,15 @@ export {
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
   VIDEO_SHAKE_MAX_PX,
+  VOICE_AWAITING_APPROVAL,
+  VOICE_CAP_CEILING_MULTIPLE,
+  VOICE_CAP_DEFAULT_GRANT,
+  VOICE_CAP_WARN_SHARE,
   VOICE_CHARS_LONG,
   VOICE_CHARS_SHORT,
+  VOICE_PARK_RECHECK_MS,
+  VOICE_SAFETY_CEILING,
+  VOICE_USD_PER_CHAR,
   WRITING_DIRECTIVE,
   WRITING_JOBS_SQL,
   WRITING_JOBS_TABLE,
@@ -6037,6 +6145,7 @@ export {
   applySocialDirectives,
   applyWritingDirectives,
   applyYoutubeStaffEdit,
+  approvalGrant,
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
@@ -6179,6 +6288,7 @@ export {
   dropSentences,
   dropSentencesWith,
   duplicateHashtags,
+  effectiveVoiceCap,
   emojiPolicyCheck,
   emptyMixCounts,
   ensureBufferConnectionsTable,
@@ -6247,6 +6357,7 @@ export {
   googleOAuthUrl,
   googlePrompt,
   googleTokenClassify,
+  grantedChars,
   grokBrandForWorkspace,
   grokByHand,
   grokDayKey,
@@ -6396,6 +6507,7 @@ export {
   otherYouTubeClientDeploys,
   outboundAutoMayEnable,
   overridePreflight,
+  parkAwaitingApprovalStore,
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
@@ -6505,6 +6617,7 @@ export {
   reconnectReminderKey,
   reconnectReminderNotifications,
   reconnectReminderText,
+  recordOverageRequest,
   recycleEligibility,
   recycledPoolImages,
   redactBufferSecret,
@@ -6525,6 +6638,7 @@ export {
   removeSocialPost,
   renderBackoffMs,
   renderGroupKey,
+  renderJobAwaitingApproval,
   renderJobClaimable,
   renderMonthFill,
   renderMonthFillPreflightPlan,
@@ -6684,9 +6798,14 @@ export {
   videoShakeFor,
   videoShakeMessage,
   visibleBufferChannels,
+  voiceAwaitingMessage,
+  voiceCapDecision,
+  voiceCapLine,
+  voiceCeilingMessage,
   voiceDontTerms,
   voiceForecast,
   voicePaceCheck,
+  voiceUsd,
   voiceoverScriptOf,
   waitingWritingJobs,
   whyFailedText,

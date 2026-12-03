@@ -3514,6 +3514,9 @@ async function synthesizeViaHskrgPlatform(input) {
       status: res.status,
       body: message.slice(0, 500)
     });
+    if (res.status === 409) {
+      throw new Error(message || "Voice cap reached: awaiting Rob's approval.");
+    }
     if (res.status === 429) {
       throw new Error(message || "This workspace is over its monthly voice cap.");
     }

@@ -2247,8 +2247,12 @@ interface RenderQueueStore {
         now: Date;
         leaseMs: number;
     }): Promise<RenderJob | null>;
-    /** Save the result and release the lease (token must match). */
-    finish(id: string, token: string, patch: Pick<RenderJob, 'status' | 'lastError' | 'runAfter' | 'result' | 'finishedAt' | 'postIds'>): Promise<boolean>;
+    /**
+     * Save the result and release the lease (token must match). PLAT-861: `refundAttempt` gives back
+     * the attempt the claim counted (a render parked for Rob's voice approval never ran, so its
+     * hourly re-asks must not use up its retries).
+     */
+    finish(id: string, token: string, patch: RenderFinishPatch): Promise<boolean>;
     list(input: {
         brand?: string;
         workspaceId?: string;
@@ -2256,6 +2260,10 @@ interface RenderQueueStore {
     }): Promise<RenderJob[]>;
     cancel(id: string): Promise<boolean>;
 }
+type RenderFinishPatch = Pick<RenderJob, 'status' | 'lastError' | 'runAfter' | 'result' | 'finishedAt' | 'postIds'> & {
+    /** PLAT-861: give back the attempt this claim counted (attempts never go below 0). */
+    refundAttempt?: boolean;
+};
 /** Groups a post renders under: its videoGroupId, else the post itself. */
 declare function renderGroupKey(post: {
     id: string;
@@ -2805,4 +2813,144 @@ declare function revokeGoogleGrantScoped(input: {
     fetch?: typeof fetch;
 }): Promise<ScopedRevokeResult>;
 
-export { AF_TIKTOK_SKIP_IDS, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_RECONCILE_CHECK, BUFFER_RECONCILE_SENT_LOOKBACK_DAYS, BUFFER_RECONCILE_STALE_HOURS, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, BufferChannelKind, type BufferChannelMapping, type BufferConnectionPublic, BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferKeySource, BufferListedPost, type BufferMatchResult, BufferOwner, type BufferPollUpdate, BufferQueuePost, type BufferReconcileAction, type BufferReconcileApply, type BufferReconcileFinding, type BufferReconcileReport, type BufferReconcileRow, type BufferSecretVault, BufferSentLinkState, type CrawledSiteImage, DeskLogInput, ELEVENLABS_MONTHLY_CREDITS, type ErrorClassifier, GBP_API_ACCESS_MESSAGE, GBP_LOCAL_POST_VIDEO, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GOOGLE_INVALID_GRANT_HINT, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, type GoogleBusinessMediaItem, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, IMAGE_OVERLAY_MESSAGE, IMAGE_OVERLAY_WARNING, IMAGE_PROVENANCE_META, IMAGE_SAME_CHANNEL_DAYS, type ImageOverlayStamp, type ImageRetryDeps, type ImageRetryPick, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, LINKEDIN_SCOPE_DRIFT_CODE, LINKEDIN_VIDEO_POLL, type LinkedInApp, type LinkedInIntrospection, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageAliasCheck, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, OVERLAY_TEXT_MAX, PRE_TTS_GATE_PREFIX, PUBLISH_PLATFORM_ID_CHECK, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type PreTtsGateResult, type ProbeCommon, type ProviderTokenGrant, type PublishTransitionGuard, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, RENDER_BACKOFF_MS, RENDER_JOB_TABLE, RENDER_LEASE_MS, RENDER_MAX_ATTEMPTS, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, type RenderJob, type RenderJobInput, type RenderJobKind, type RenderJobStatus, type RenderOutcome, type RenderQueueProgress, type RenderQueueStore, ResolvedSocialContext, type RowClass, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, ShortScriptGate, ShortScriptRetryStep, type SiteImageCache, SocialAdapter, SocialAlertRecord, SocialAlertSend, SocialAlertStore, SocialAllowlist, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, SocialContext, SocialCredentials, SocialErrorCode, SocialFormat, SocialGeneratorHooks, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, SocialPreflightPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, VOICE_CHARS_LONG, VOICE_CHARS_SHORT, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, type VoiceForecast, type VoiceForecastRow, type WorkRenderQueueDeps, type WorkRenderQueueResult, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, applyBufferEnvKeyFallback, applyProbeResult, applyYoutubeStaffEdit, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferChannelName, bufferConnectionForViewer, bufferDeskRow, bufferDueAtForSend, bufferKeyMissingMessage, bufferReconcileAlert, bufferReconcileReportLines, bufferReconcileRowClass, bufferReconcileRowFromMeta, bufferWarnings, cadenceWeeklyCap, checkMetaPageToken, checkRowPageAlias, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, crawlSiteImages, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, differenceHash, draftNetworksForWorkspace, ensureBufferConnectionsTable, errorText, estimateVoiceChars, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, extractPageImages, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, fleetReportLines, formatDateEt, googleBusinessAdapter, googleBusinessLocalPostBody, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, guardPublishedTransition, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, imageOverlayFromMeta, imageProvenanceOf, imageRetryHooks, instagramAdapter, introspectLinkedInToken, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, isTextImagePost, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinMissingPostingScopes, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, linkedinVideoScopeMissing, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memoryRenderQueueStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, newRenderJob, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pgRenderQueueStore, planBufferConnectionSave, planBufferReconcile, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, postOverlayText, preTtsScriptGate, preservedBufferCutover, probeGoogleToken, probeHealth, probeImageSize, probeLinkedInImageUpload, probeLinkedInToken, probeLinkedInTokenWithIntrospection, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, pullBufferLogin, readBufferEnvKey, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderBackoffMs, renderGroupKey, renderJobClaimable, renderQueueLine, renderQueueProgress, renderQueueTableReady, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runBufferReconcile, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, setBoardAlertSink, setBufferCutoverFlags, signState, sitemapLocs, socialLogLine, socialRenderVersionOf, socialVideoRenderOutdated, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unwrapImageUrl, uploadGoogleBusinessLocationVideo, uploadLinkedInVideo, verifyMetaPageAlias, verifyState, voiceForecast, withImageProvenance, workRenderQueue, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };
+/**
+ * Soft voice caps (PLAT-861, Rob 12/3: "we should make this soft caps rob's approval just in case
+ * especially now that we are doing this right with scheduling and awareness").
+ *
+ * The brand social voice cap (SOCIAL_TTS_MONTHLY_CHAR_CAP characters and the
+ * SOCIAL_ELEVENLABS_MONTHLY_USD_CAP dollars, per brand workspace per New York month) is SOFT:
+ * - under the cap: unchanged;
+ * - at 80% of the cap: a heads-up (board comment, desk header);
+ * - a render that would go over the cap is NOT refused and NOT pushed to next month: it waits for
+ *   Rob's approval (`awaiting_approval`, no voice spent) and an overage request is recorded;
+ * - Rob approves an extra allowance for that brand and month (recorded with who and when), and the
+ *   waiting renders go on;
+ * - an absolute SAFETY CEILING of 2x the cap (characters and dollars) still hard-stops, so a
+ *   runaway loop can never spend more than twice the plan, whatever was approved.
+ * Pure: the platform TTS ledger (usage.ts) and the brands' render queues use it.
+ */
+
+/** Heads-up share of the cap. */
+declare const VOICE_CAP_WARN_SHARE = 0.8;
+/** The hard safety ceiling, as a multiple of the base cap. */
+declare const VOICE_CAP_CEILING_MULTIPLE = 2;
+/** Extra characters one approval grants when Rob does not say how many. */
+declare const VOICE_CAP_DEFAULT_GRANT = 6000;
+/** ElevenLabs price used for the dollar cap. */
+declare const VOICE_USD_PER_CHAR = 0.0003;
+type VoiceCapGrant = {
+    chars: number;
+    by: string;
+    at: string;
+    note?: string;
+};
+type VoiceOverageRequest = {
+    brand: string;
+    workspace: string;
+    month: string;
+    /** Characters spent this month when the render asked. */
+    used: number;
+    /** Characters this render needs. */
+    need: number;
+    /** used + need. */
+    projected: number;
+    /** The cap in force when it asked (base + grants). */
+    cap: number;
+    at: string;
+    /** How many renders asked while waiting (the latest numbers are kept). */
+    asks: number;
+};
+type VoiceCapState = 'ok' | 'warn' | 'awaiting_approval' | 'ceiling';
+type VoiceCapDecision = {
+    state: VoiceCapState;
+    /** Base cap plus approved grants, never above the ceiling. */
+    cap: number;
+    baseCap: number;
+    ceiling: number;
+    used: number;
+    need: number;
+    projected: number;
+    usdCap: number;
+    usdCeiling: number;
+    usedUsd: number;
+    projectedUsd: number;
+    /** This render takes usage across 80% of the cap (post the heads-up once). */
+    crossesWarn: boolean;
+};
+declare function voiceUsd(chars: number): number;
+declare function grantedChars(grants: readonly VoiceCapGrant[] | null | undefined): number;
+/** The cap in force: base plus grants, clamped to the ceiling. */
+declare function effectiveVoiceCap(baseCap: number, grants?: readonly VoiceCapGrant[] | null): {
+    cap: number;
+    ceiling: number;
+};
+/**
+ * What a render of `need` characters may do. Characters and dollars both count: the dollar cap
+ * scales with the grants the same way (an approval of N characters adds N x the per-char price).
+ */
+declare function voiceCapDecision(input: {
+    used: number;
+    usedUsd?: number;
+    need: number;
+    baseCap: number;
+    usdCap: number;
+    grants?: readonly VoiceCapGrant[] | null;
+}): VoiceCapDecision;
+/** Record (or refresh) the overage request: one per brand workspace and month, latest numbers kept. */
+declare function recordOverageRequest(prior: VoiceOverageRequest | null | undefined, input: {
+    brand: string;
+    workspace: string;
+    month: string;
+    decision: VoiceCapDecision;
+    at?: string;
+}): VoiceOverageRequest;
+/**
+ * Rob's approval: a grant of `chars` (default VOICE_CAP_DEFAULT_GRANT, and at least what the
+ * waiting request needs), clamped so base + grants never pass the ceiling. Returns the grant, or
+ * null when the ceiling leaves no room.
+ */
+declare function approvalGrant(input: {
+    baseCap: number;
+    grants?: readonly VoiceCapGrant[] | null;
+    request?: VoiceOverageRequest | null;
+    chars?: number;
+    by: string;
+    at?: string;
+    note?: string;
+}): VoiceCapGrant | null;
+/** The TTS error a waiting render carries (the render queue parks on it). */
+declare const VOICE_AWAITING_APPROVAL: RegExp;
+/** The TTS error past the safety ceiling (a hard stop: never parked, never retried). */
+declare const VOICE_SAFETY_CEILING: RegExp;
+declare function voiceAwaitingMessage(d: Pick<VoiceCapDecision, 'used' | 'need' | 'projected' | 'cap'>, brand: string, month: string): string;
+declare function voiceCeilingMessage(d: Pick<VoiceCapDecision, 'projected' | 'ceiling'>, brand: string, month: string): string;
+/** One line for the desk and calendar header. */
+declare function voiceCapLine(s: {
+    used: number;
+    cap: number;
+    baseCap: number;
+    ceiling: number;
+    pending?: VoiceOverageRequest | null;
+    month: string;
+}): string;
+/** How long a parked render waits before it asks again (an approval lets it through on the next ask). */
+declare const VOICE_PARK_RECHECK_MS: number;
+/** A render job that is waiting for Rob's approval (queued, parked, result.awaitingApproval). */
+declare function renderJobAwaitingApproval(job: Pick<RenderJob, 'status' | 'result'>): boolean;
+/**
+ * The render queue store for soft voice caps: a render the TTS answered "awaiting Rob's approval"
+ * is written back as queued (`awaiting_approval`: result.awaitingApproval, no voice spent) and asks
+ * again after VOICE_PARK_RECHECK_MS, instead of failing or waiting for next month. Each park gives
+ * back the attempt its claim counted (refundAttempt), so waiting never uses up retries. `parked` collects
+ * the job ids so the worker's onGiveUp skips them (their drafts are not held). The safety ceiling
+ * is not parked: it fails for good.
+ */
+declare function parkAwaitingApprovalStore(store: RenderQueueStore, opts?: {
+    now?: () => Date;
+    recheckMs?: number;
+    log?: (line: string) => void;
+}): RenderQueueStore & {
+    parked: Set<string>;
+};
+
+export { AF_TIKTOK_SKIP_IDS, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_RECONCILE_CHECK, BUFFER_RECONCILE_SENT_LOOKBACK_DAYS, BUFFER_RECONCILE_STALE_HOURS, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, BufferChannelKind, type BufferChannelMapping, type BufferConnectionPublic, BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferKeySource, BufferListedPost, type BufferMatchResult, BufferOwner, type BufferPollUpdate, BufferQueuePost, type BufferReconcileAction, type BufferReconcileApply, type BufferReconcileFinding, type BufferReconcileReport, type BufferReconcileRow, type BufferSecretVault, BufferSentLinkState, type CrawledSiteImage, DeskLogInput, ELEVENLABS_MONTHLY_CREDITS, type ErrorClassifier, GBP_API_ACCESS_MESSAGE, GBP_LOCAL_POST_VIDEO, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GOOGLE_INVALID_GRANT_HINT, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, type GoogleBusinessMediaItem, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, IMAGE_OVERLAY_MESSAGE, IMAGE_OVERLAY_WARNING, IMAGE_PROVENANCE_META, IMAGE_SAME_CHANNEL_DAYS, type ImageOverlayStamp, type ImageRetryDeps, type ImageRetryPick, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, LINKEDIN_SCOPE_DRIFT_CODE, LINKEDIN_VIDEO_POLL, type LinkedInApp, type LinkedInIntrospection, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageAliasCheck, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, OVERLAY_TEXT_MAX, PRE_TTS_GATE_PREFIX, PUBLISH_PLATFORM_ID_CHECK, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type PreTtsGateResult, type ProbeCommon, type ProviderTokenGrant, type PublishTransitionGuard, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, RENDER_BACKOFF_MS, RENDER_JOB_TABLE, RENDER_LEASE_MS, RENDER_MAX_ATTEMPTS, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, type RenderFinishPatch, type RenderJob, type RenderJobInput, type RenderJobKind, type RenderJobStatus, type RenderOutcome, type RenderQueueProgress, type RenderQueueStore, ResolvedSocialContext, type RowClass, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, ShortScriptGate, ShortScriptRetryStep, type SiteImageCache, SocialAdapter, SocialAlertRecord, SocialAlertSend, SocialAlertStore, SocialAllowlist, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, SocialContext, SocialCredentials, SocialErrorCode, SocialFormat, SocialGeneratorHooks, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, SocialPreflightPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, VOICE_AWAITING_APPROVAL, VOICE_CAP_CEILING_MULTIPLE, VOICE_CAP_DEFAULT_GRANT, VOICE_CAP_WARN_SHARE, VOICE_CHARS_LONG, VOICE_CHARS_SHORT, VOICE_PARK_RECHECK_MS, VOICE_SAFETY_CEILING, VOICE_USD_PER_CHAR, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, type VoiceCapDecision, type VoiceCapGrant, type VoiceCapState, type VoiceForecast, type VoiceForecastRow, type VoiceOverageRequest, type WorkRenderQueueDeps, type WorkRenderQueueResult, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, applyBufferEnvKeyFallback, applyProbeResult, applyYoutubeStaffEdit, approvalGrant, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferChannelName, bufferConnectionForViewer, bufferDeskRow, bufferDueAtForSend, bufferKeyMissingMessage, bufferReconcileAlert, bufferReconcileReportLines, bufferReconcileRowClass, bufferReconcileRowFromMeta, bufferWarnings, cadenceWeeklyCap, checkMetaPageToken, checkRowPageAlias, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, crawlSiteImages, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, differenceHash, draftNetworksForWorkspace, effectiveVoiceCap, ensureBufferConnectionsTable, errorText, estimateVoiceChars, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, extractPageImages, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, fleetReportLines, formatDateEt, googleBusinessAdapter, googleBusinessLocalPostBody, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grantedChars, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, guardPublishedTransition, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, imageOverlayFromMeta, imageProvenanceOf, imageRetryHooks, instagramAdapter, introspectLinkedInToken, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, isTextImagePost, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinMissingPostingScopes, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, linkedinVideoScopeMissing, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memoryRenderQueueStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, newRenderJob, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parkAwaitingApprovalStore, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pgRenderQueueStore, planBufferConnectionSave, planBufferReconcile, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, postOverlayText, preTtsScriptGate, preservedBufferCutover, probeGoogleToken, probeHealth, probeImageSize, probeLinkedInImageUpload, probeLinkedInToken, probeLinkedInTokenWithIntrospection, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, pullBufferLogin, readBufferEnvKey, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, recordOverageRequest, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderBackoffMs, renderGroupKey, renderJobAwaitingApproval, renderJobClaimable, renderQueueLine, renderQueueProgress, renderQueueTableReady, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runBufferReconcile, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, setBoardAlertSink, setBufferCutoverFlags, signState, sitemapLocs, socialLogLine, socialRenderVersionOf, socialVideoRenderOutdated, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unwrapImageUrl, uploadGoogleBusinessLocationVideo, uploadLinkedInVideo, verifyMetaPageAlias, verifyState, voiceAwaitingMessage, voiceCapDecision, voiceCapLine, voiceCeilingMessage, voiceForecast, voiceUsd, withImageProvenance, workRenderQueue, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };
