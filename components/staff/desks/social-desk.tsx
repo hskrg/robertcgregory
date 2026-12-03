@@ -7,6 +7,7 @@
 import { useMemo } from "react";
 import { SocialAccounts, SocialNotice, SocialQueue, useSocialStaff } from "@hskrg/social-staff";
 import { rcgSocialApi } from "@/lib/staff/social-adapter";
+import { RcgFillMonthPanel } from "@/components/staff/social/fill-month-panel";
 
 export function RcgSocialDesk({ page }: { page: "queue" | "accounts" }) {
   const api = useMemo(() => rcgSocialApi(), []);
@@ -17,6 +18,8 @@ export function RcgSocialDesk({ page }: { page: "queue" | "accounts" }) {
   return (
     <>
       <SocialNotice state={state} />
+      {/* PLAT-774: RCG on the month fill, like the other brands. */}
+      <RcgFillMonthPanel />
       <SocialQueue
         state={state}
         onEditAll={(post) => {

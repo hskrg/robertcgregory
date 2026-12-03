@@ -200,6 +200,17 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
         return NextResponse.json({ ok: true }, { headers: NO_STORE })
       case 'fill':
         return NextResponse.json({ ok: true, ...(await fillDrafts(g.q, g.email, body)) }, { headers: NO_STORE })
+      case 'fill-month': {
+        // PLAT-774: Fill the rest of my month (runs on hskrg.com: voice, media, render queue, checks).
+        const { rcgFillMonth, RcgFillMonthError } = await import('./rcg-fill-month')
+        try {
+          const out = await rcgFillMonth(env, g.email, { through: body.scheduledAt, mode: body.mode, ugcPercent: body.ugcPercent, dryRun: body.weeks === 0 })
+          return NextResponse.json({ ok: true, ...out }, { headers: NO_STORE })
+        } catch (err) {
+          if (err instanceof RcgFillMonthError) return NextResponse.json({ error: err.message }, { status: err.status, headers: NO_STORE })
+          throw err
+        }
+      }
       default:
         return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: NO_STORE })
     }
