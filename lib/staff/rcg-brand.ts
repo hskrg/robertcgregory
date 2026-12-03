@@ -44,7 +44,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
 /**
  * Rob's on/off list (accepted defaults, PLAT-577 11/29). To turn a desk off, delete its line.
  * PLAT-862 turned on SEO (robertcgregory.com; reads the public site, never writes to it).
- * Off by default: Customers, Messages, Ads, Partnerships, Marketing scorecard, Nurture,
+ * Messages is not in this list: it switches on by env (rcgStaffModules below, PLAT-871).
+ * Off by default: Customers, Ads, Partnerships, Marketing scorecard, Nurture,
  * Chat, SMS and Discounts. PLAT-649 turned on Health (Admin group), which only reads settings.
  */
 export const RCG_STAFF_MODULES: readonly string[] = [
@@ -62,6 +63,21 @@ export const RCG_STAFF_MODULES: readonly string[] = [
   'staff.health',
   'staff.seo',
 ]
+
+/**
+ * PLAT-871: Messages switches itself on when my mailbox is set (RCG_MAILBOX_EMAIL and
+ * RCG_MAILBOX_APP_PASSWORD, the same two lib/staff/messages/mailbox.ts needs). Until then the desk
+ * stays off the bar and Health says which of the two is missing. Server only: these are not
+ * public env names, so the browser gets the module list from the layout.
+ */
+export function rcgMailboxSet(env: Record<string, string | undefined>): boolean {
+  return String(env.RCG_MAILBOX_EMAIL || '').includes('@') && String(env.RCG_MAILBOX_APP_PASSWORD || '').replace(/\s/g, '') !== ''
+}
+
+/** The modules that are on for this deploy: Rob's list, plus the desks that switch on by env. */
+export function rcgStaffModules(env: Record<string, string | undefined> = process.env): readonly string[] {
+  return rcgMailboxSet(env) ? [...RCG_STAFF_MODULES, 'staff.messages'] : RCG_STAFF_MODULES
+}
 
 const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'pool', label: 'Pool', moduleId: 'rcg.pool', onBar: true, blurb: 'Company and expert prospects, contacts and the free email check.', pages: [{ label: 'Pool', href: '/staff/pool' }] },

@@ -90,3 +90,44 @@ test('a reply goes out from my mailbox over SMTP', async () => {
   assert.equal(r.status, 200)
   assert.deepEqual(sent, [`${ME} -> ${THEM}`])
 })
+
+// PLAT-871: Messages switches on by env.
+import { buildStaffShell } from '@hskrg/staff-app'
+import { rcgSettingsChecks } from '@/lib/site/health'
+import { rcgShell } from '../desks'
+import { RCG_STAFF_MODULES, rcgMailboxSet, rcgStaffBrand, rcgStaffModules } from '../rcg-brand'
+
+const MAIL_ENV = { RCG_MAILBOX_EMAIL: 'rob@example.com', RCG_MAILBOX_APP_PASSWORD: 'abcd efgh ijkl mnop' }
+
+test('PLAT-871: Messages is off with no mailbox env and on when both names are set', () => {
+  assert.equal(rcgShell({}).desks.some((d) => d.id === 'messages'), false)
+  assert.deepEqual(rcgStaffModules({}), RCG_STAFF_MODULES)
+  for (const partial of [{ RCG_MAILBOX_EMAIL: 'rob@example.com' }, { RCG_MAILBOX_APP_PASSWORD: 'x' }, { RCG_MAILBOX_EMAIL: 'not-an-address', RCG_MAILBOX_APP_PASSWORD: 'x' }, { RCG_MAILBOX_EMAIL: 'rob@example.com', RCG_MAILBOX_APP_PASSWORD: '   ' }]) {
+    assert.equal(rcgMailboxSet(partial), false)
+    // The switch and the mailbox agree: never a desk that is on with no mailbox behind it.
+    assert.equal(rcgMailConfig(partial), null)
+    assert.equal(rcgShell(partial).desks.some((d) => d.id === 'messages'), false)
+  }
+  assert.equal(rcgMailboxSet(MAIL_ENV), true)
+  assert.ok(rcgMailConfig(MAIL_ENV))
+  const on = rcgShell(MAIL_ENV)
+  const desk = on.desks.find((d) => d.id === 'messages')
+  assert.ok(desk)
+  assert.deepEqual(desk!.pages.map((p) => p.href), ['/staff/messages'])
+  // Every other desk is unchanged by the switch.
+  assert.deepEqual(on.desks.map((d) => d.id).filter((id) => id !== 'messages').sort(), rcgShell({}).desks.map((d) => d.id).sort())
+  // The browser builds the same shell from the module list the layout hands it.
+  const mods = rcgStaffModules(MAIL_ENV)
+  assert.ok(buildStaffShell(rcgStaffBrand(mods), { owner: true, modules: mods }).desks.some((d) => d.id === 'messages'))
+})
+
+test('PLAT-871: Health names the missing mailbox setting and never shows a value', () => {
+  const row = (env: Record<string, string>) => rcgSettingsChecks(env).find((c) => c.id === 'mailbox')!
+  assert.equal(row({}).ok, false)
+  assert.match(row({}).detail, /Missing: RCG_MAILBOX_EMAIL and RCG_MAILBOX_APP_PASSWORD \(a Google app password\)\./)
+  assert.match(row({ RCG_MAILBOX_EMAIL: 'rob@example.com' }).detail, /Missing: RCG_MAILBOX_APP_PASSWORD/)
+  assert.doesNotMatch(row({ RCG_MAILBOX_EMAIL: 'rob@example.com' }).detail, /RCG_MAILBOX_EMAIL and/)
+  const ok = row(MAIL_ENV)
+  assert.equal(ok.ok, true)
+  assert.doesNotMatch(JSON.stringify(rcgSettingsChecks(MAIL_ENV)), /abcd|rob@example\.com/)
+})

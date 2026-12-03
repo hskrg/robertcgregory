@@ -6,6 +6,7 @@
  */
 import type { Query } from '@/lib/staff/data/query'
 import { robMediaR2Config } from '@/lib/staff/data/media-store'
+import { rcgMailboxSet } from '@/lib/staff/rcg-brand'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -86,6 +87,14 @@ export function rcgSettingsChecks(env: Env): HealthCheck[] {
       env.ROB_REFERRALS_SENDS_AUTHORIZED === 'yes',
       'Sends are authorized (ROB_REFERRALS_SENDS_AUTHORIZED=yes).',
       'Sends are not authorized (ROB_REFERRALS_SENDS_AUTHORIZED). Referral email stays paused.',
+    ),
+    // PLAT-871: Messages switches on when both are set. Names only, never the values.
+    check(
+      'mailbox',
+      'Messages mailbox',
+      rcgMailboxSet(env),
+      'RCG_MAILBOX_EMAIL and RCG_MAILBOX_APP_PASSWORD are set: Messages is on.',
+      `Messages is off. Missing: ${[!String(env.RCG_MAILBOX_EMAIL || '').includes('@') ? 'RCG_MAILBOX_EMAIL' : '', !String(env.RCG_MAILBOX_APP_PASSWORD || '').replace(/\s/g, '') ? 'RCG_MAILBOX_APP_PASSWORD (a Google app password)' : ''].filter(Boolean).join(' and ')}.`,
     ),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.'),
   ]

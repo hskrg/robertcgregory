@@ -1,9 +1,11 @@
-/** Which RCG desks are on, from RCG_STAFF_MODULES (PLAT-577 R1). */
+/** Which RCG desks are on, from RCG_STAFF_MODULES (PLAT-577 R1) plus the env-switched desks. */
 import { buildStaffShell } from '@hskrg/staff-app'
-import { RCG_STAFF, RCG_VIEWER } from './rcg-brand'
+import { rcgStaffBrand, rcgStaffModules } from './rcg-brand'
 
-export function rcgShell() {
-  return buildStaffShell(RCG_STAFF, RCG_VIEWER)
+/** Server side: the shell for this deploy's modules (PLAT-871: Messages is on when its env is set). */
+export function rcgShell(env: Record<string, string | undefined> = process.env) {
+  const modules = rcgStaffModules(env)
+  return buildStaffShell(rcgStaffBrand(modules), { owner: true, modules })
 }
 
 export function deskOn(deskId: string): boolean {
