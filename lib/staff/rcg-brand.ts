@@ -79,11 +79,15 @@ export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): S
   if (on.has('staff.social')) {
     pages.social = [
       { label: 'Queue', href: '/staff/social' },
+      // PLAT-871: Calendar, Library and Spec, like the other brands.
+      { label: 'Calendar', href: '/staff/social/calendar' },
       { label: 'Write', href: '/staff/social/write' },
       ...(on.has('rcg.social_extras')
         ? [
+            { label: 'Library', href: '/staff/social/library' },
             { label: 'Assets', href: '/staff/social/assets' },
             { label: 'Accounts', href: '/staff/social/accounts' },
+            { label: 'Spec', href: '/staff/social/spec' },
           ]
         : []),
     ]

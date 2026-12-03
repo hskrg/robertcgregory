@@ -87,6 +87,42 @@ export async function listRobPosts(q: Query): Promise<RobSocialPostRow[]> {
   return r.rows.map(mapRow)
 }
 
+/** PLAT-871: one file in the Social Library (the shared desk's shape). */
+export type RcgLibraryAsset = { id: string; name: string; url: string; kind: 'image' | 'video'; createdAt?: string }
+
+const RAW_ID = /^(sp|spo|rj)_[a-z0-9]+$/i
+
+/**
+ * PLAT-871: the Library is every picture and video already on an RCG post (newest first, one row
+ * per file). Read only: there is no Library table, files are added on Write. Cancelled posts are
+ * left out; a YouTube cover is listed as a picture. Names are the post title or first caption
+ * line, never a raw id.
+ */
+export function rcgLibraryAssets(rows: readonly Row[]): RcgLibraryAsset[] {
+  const seen = new Set<string>()
+  const out: RcgLibraryAsset[] = []
+  const sorted = [...rows].sort((a, b) => String(iso(b.created_at) || iso(b.scheduled_at) || '').localeCompare(String(iso(a.created_at) || iso(a.scheduled_at) || '')))
+  for (const r of sorted) {
+    if (str(r.status) === 'cancelled') continue
+    const urls = [...(Array.isArray(r.media_urls) ? (r.media_urls as unknown[]).map(str) : []), str(r.cover_url)].filter((u) => /^https:\/\//i.test(u))
+    const first = str(r.title).trim() || str(r.caption).split('\n').map((l) => l.trim()).find(Boolean) || ''
+    for (const url of urls) {
+      if (seen.has(url)) continue
+      seen.add(url)
+      const kind = VIDEO.test(url) ? 'video' : 'image'
+      const name = first && !RAW_ID.test(first) ? first.replace(/\s+/g, ' ').slice(0, 120) : kind === 'video' ? 'Untitled video' : 'Untitled picture'
+      const createdAt = iso(r.created_at) || iso(r.scheduled_at) || undefined
+      out.push({ id: `${str(r.id)}:${out.length}`, name, url, kind, ...(createdAt ? { createdAt } : {}) })
+    }
+  }
+  return out
+}
+
+export async function listRcgLibrary(q: Query): Promise<{ assets: RcgLibraryAsset[]; canUpload: false }> {
+  const r = await q(`select * from rcg.social_posts order by scheduled_at desc limit 500`)
+  return { assets: rcgLibraryAssets(r.rows), canUpload: false }
+}
+
 export async function getRobPost(q: Query, id: string): Promise<RobSocialPostRow | null> {
   const r = await q(`select * from rcg.social_posts where id = $1`, [id])
   return r.rows[0] ? mapRow(r.rows[0]) : null
