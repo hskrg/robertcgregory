@@ -1,56 +1,69 @@
 import {
   SOCIAL_UNVERIFIED_CODE,
-  announcePreflightOverride,
   applyRollback,
   buildConnectionDirectory,
   buildDeskEvent,
   deskDailyCounts,
   deskLogSchemaSql,
-  flagUnverifiedPublish,
   nextOpenDailySlots,
   openDeskDiscrepancies,
   planFalsePublishedRollback,
   platformPostProof,
-  prePublishCheck,
-  preflightSocialPost,
-  publicPathCheck,
-  socialPreflightFingerprint,
-  socialPreflightGate,
-  socialPreflightRecordOf,
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-EHTKDWVH.js";
+} from "./chunk-UXKG3K2I.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
 import {
+  isPublishAuthFailure
+} from "./chunk-7CYA2744.js";
+import {
+  socialFixGaps,
+  socialPostChecklist
+} from "./chunk-JDFXOF4I.js";
+import {
+  announcePreflightOverride,
+  flagUnverifiedPublish,
+  prePublishCheck,
+  preflightSocialPost,
+  publicFetchCheck,
+  publicPathCheck,
+  socialPreflightFingerprint,
+  socialPreflightGate,
+  socialPreflightRecordOf
+} from "./chunk-GSVXGH6J.js";
+import {
   imageOverlayFromMeta,
-  isPublishAuthFailure,
   isTextImagePost
-} from "./chunk-FDCWADM5.js";
+} from "./chunk-JZASZQ4Y.js";
 import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
 } from "./chunk-4YJTYG4G.js";
+import {
+  applyGeoHashtagsToCaption,
+  brandNameForGeoPolicy,
+  countScriptWords,
+  stripGbpHashtags,
+  voiceoverScriptOf
+} from "./chunk-YV5QN5XF.js";
+import "./chunk-WPTYTXJM.js";
 import {
   OVERLAY_PNG_KEY,
   PREFLIGHT_OVERRIDE_REASON_MIN,
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   UNPUBLISHED_SOCIAL_WORKSPACES,
-  applyGeoHashtagsToCaption,
   approveCreativeProblems,
-  brandNameForGeoPolicy,
   overridePreflight,
   readPngText,
   readStillFit,
   socialChannelOf,
   stillFramingProblem,
-  stripGbpHashtags,
   youtubeSeoFromAiMeta
-} from "./chunk-KXLKL3OT.js";
-import "./chunk-WPTYTXJM.js";
+} from "./chunk-XTWD5N4G.js";
 import {
   __spreadProps,
   __spreadValues
@@ -285,7 +298,6 @@ function businessRocketQueueSql() {
 
 // ../board-notify/dist/index.js
 import { createHash } from "crypto";
-var PREFLIGHT_CARDS_PER_BRAND_PER_DAY = 20;
 var TEST_BRAND = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
 function slug(v) {
   return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -293,18 +305,15 @@ function slug(v) {
 function oneLine(v, max) {
   return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
 }
-function preflightItemMarker(brand, desk, itemId) {
-  return `<!-- preflight-item:${alertKey(`${slug(brand)}:${slug(desk)}:${itemId}`)} -->`;
+function preflightRollMarker(brand, day, desk = "Social") {
+  const d = slug(desk);
+  return !d || d === "social" ? `<!-- preflight-day-roll:${slug(brand)}:${day} -->` : `<!-- preflight-day-roll:${slug(brand)}:${d}:${day} -->`;
 }
-function preflightDayMarker(brand, day) {
-  return `<!-- preflight-day:${slug(brand)}:${day} -->`;
+function preflightRollSeenMarker(desk, itemId) {
+  return `<!-- preflight-roll-seen:${alertKey(`${slug(desk)}:${itemId}`)} -->`;
 }
-function preflightOverflowMarker(brand, day) {
-  return `<!-- preflight-overflow:${slug(brand)}:${day} -->`;
-}
-function preflightCardTitle(e) {
-  const item = oneLine(e.itemTitle || e.itemId, 80);
-  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk}: ${item} failed ${e.checkIds.join(", ")}`, 180);
+function preflightRollTitle(e, day) {
+  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk || "Social"} ${day}`, 180);
 }
 function preflightCardLabels(e) {
   return ["preflight", `brand:${slug(e.brand)}`, `desk:${slug(e.desk)}`, "owner:claude"];
@@ -313,10 +322,26 @@ function redact(text, apiKey) {
   const out = String(text || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|token)=([^&\s]+)/gi, "$1=[redacted]");
   return apiKey ? out.split(apiKey).join("[redacted]") : out;
 }
+function stripMd(v) {
+  return v.replace(/\*\*|__|`/g, "").replace(/^#+\s*/, "");
+}
+function preflightOneLineReason(body) {
+  const text = String(body || "");
+  const why = text.match(/Why it failed:\**\s*(.+)/i);
+  if (why) return oneLine(stripMd(why[1]), 240);
+  const first = text.split(/\r?\n/).map((l) => l.trim()).find(Boolean) || "";
+  return oneLine(stripMd(first), 240);
+}
+function channelOf(e) {
+  if (e.channel) return oneLine(e.channel, 40);
+  const m = String(e.body || "").match(/^Target: [^\n]*? on ([^\s.]+)\./m);
+  return m ? m[1] : "";
+}
 function preflightBoardClient(cfg) {
   const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  const send = (method, path, body) => cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
   const call = async (method, path, body) => {
-    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
+    const res = await send(method, path, body);
     if (!res.ok) throw new Error(`board ${method} ${path.split("?")[0]} -> ${res.status}`);
     return res.json().catch(() => ({}));
   };
@@ -336,83 +361,120 @@ function preflightBoardClient(cfg) {
       }
       return out;
     },
+    async get(idOrKey) {
+      var _a;
+      const res = await send("GET", `/api/issues/${encodeURIComponent(idOrKey)}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`board GET /api/issues/{id} -> ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      return ((_a = data == null ? void 0 : data.issue) == null ? void 0 : _a.id) ? data.issue : null;
+    },
     async create(card) {
       var _a;
       const made = await call("POST", "/api/issues", __spreadProps(__spreadValues({}, card), { status: "new" }));
       if (!((_a = made == null ? void 0 : made.issue) == null ? void 0 : _a.id)) throw new Error("board create returned no id");
       return { id: made.issue.id };
     },
+    async update(id, patch) {
+      await call("PATCH", `/api/issues/${encodeURIComponent(id)}`, patch);
+    },
     async comment(id, body) {
       await call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body });
     }
   };
 }
+var parentCache = /* @__PURE__ */ new Map();
+async function resolveParent(client, ref, cacheKey, log) {
+  var _a, _b;
+  if (parentCache.has(cacheKey)) return (_a = parentCache.get(cacheKey)) != null ? _a : null;
+  let id;
+  try {
+    id = ((_b = await client.get(ref)) == null ? void 0 : _b.id) || null;
+  } catch (e) {
+    log(`[preflight] parent ${ref} lookup failed; filing this card without a parent`);
+    return null;
+  }
+  parentCache.set(cacheKey, id);
+  if (!id) log(`[preflight] parent ${ref} does not resolve on the board; filing preflight cards without a parent`);
+  return id;
+}
+function failureLine(e, stamp, apiKey) {
+  const channel = channelOf(e);
+  const reason = redact(preflightOneLineReason(e.body), apiKey) || "(no reason given)";
+  return [
+    `Failed preflight (${stamp}): post ${oneLine(e.itemId, 80)}${channel ? ` on ${channel}` : ""}`,
+    `checks ${e.checkIds.join(", ") || "(none)"}`,
+    reason,
+    `Staff: ${e.itemUrl || "(no link)"}`
+  ].join(" | ");
+}
+function eventLine(e, stamp, apiKey) {
+  const who = oneLine(e.by || "unknown", 120);
+  const why = oneLine(redact(e.reason || "", apiKey), 1e3);
+  const item = `post ${oneLine(e.itemId, 80)}${e.itemUrl ? ` (Staff: ${e.itemUrl})` : ""}`;
+  return e.event === "overridden" ? `Overridden by ${who} (${stamp}): ${item}. Reason: ${why || "(none given)"}` : `Passed preflight (${stamp}): ${item}${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`;
+}
 async function filePreflightCard(e, opts = {}) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e, _f;
   const config = opts.config || {};
   const apiKey = ((_b = (_a = config.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
   if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
   if (!opts.client && !apiKey) return { status: "skipped", reason: "no-key" };
-  const client = opts.client || preflightBoardClient({
-    apiKey,
-    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
-    org: config.org || "hskrg",
-    fetchImpl: config.fetchImpl || fetch
-  });
+  const baseUrl = (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
+  const org = config.org || "hskrg";
+  const client = opts.client || preflightBoardClient({ apiKey, baseUrl, org, fetchImpl: config.fetchImpl || fetch });
+  const log = opts.log || ((m) => console.warn(m));
   const now = (_c = opts.now) != null ? _c : /* @__PURE__ */ new Date();
   const day = now.toISOString().slice(0, 10);
-  const stamp = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const body = redact(e.body, apiKey).slice(0, 12e3);
+  const stamp = `${now.toISOString().slice(11, 16)} UTC`;
+  const desk = e.desk || "Social";
+  const label = e.brandLabel || e.brand;
   try {
-    const marker = preflightItemMarker(e.brand, e.desk, e.itemId);
-    const open = (await client.search(marker)).filter((c) => c.status !== "done");
-    const card = open[0];
+    const marker = preflightRollMarker(e.brand, day, desk);
+    const seen = preflightRollSeenMarker(desk, e.itemId);
+    const card = (await client.search(marker)).find((c) => c.status !== "done");
     if (card) {
-      if (e.event === "failed") {
-        await client.comment(card.id, `Failed preflight again (${stamp}): ${e.checkIds.join(", ")}.
-
-${body}`);
-      } else {
-        const who = oneLine(e.by || "unknown", 120);
-        const why = oneLine(redact(e.reason || "", apiKey), 1e3);
-        await client.comment(
-          card.id,
-          e.event === "overridden" ? `Overridden by ${who} (${stamp}). Reason: ${why || "(none given)"}` : `Passed preflight (${stamp})${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`
-        );
+      if (e.event !== "failed") {
+        await client.comment(card.id, eventLine(e, stamp, apiKey));
+        return { status: "commented", cardId: card.id };
       }
+      let description = String(card.description || "");
+      if (!description.includes(marker)) description = String(((_d = await client.get(card.id)) == null ? void 0 : _d.description) || "");
+      if (description.includes(seen)) return { status: "duplicate", cardId: card.id };
+      const next = description.includes(marker) ? description.replace(marker, `${seen}
+${marker}`) : `${description}
+
+${seen}
+${marker}`;
+      await client.update(card.id, { description: next });
+      await client.comment(card.id, failureLine(e, stamp, apiKey));
       return { status: "commented", cardId: card.id };
     }
     if (e.event !== "failed") return { status: "skipped", reason: "no-card" };
-    const dayMarker = preflightDayMarker(e.brand, day);
-    const today = await client.search(dayMarker, { includeDone: true });
-    const cap = (_d = opts.dailyCap) != null ? _d : PREFLIGHT_CARDS_PER_BRAND_PER_DAY;
-    if (today.length >= cap) {
-      const overflowMarker = preflightOverflowMarker(e.brand, day);
-      let overflow = (await client.search(overflowMarker)).find((c) => c.status !== "done");
-      if (!overflow) {
-        overflow = await client.create({
-          title: `[Preflight] overflow ${e.brandLabel || e.brand} ${day}`,
-          description: `More than ${cap} items failed preflight for ${e.brandLabel || e.brand} on ${day} (UTC). Each one after the first ${cap} is a comment below.
-
-${overflowMarker}`,
-          labels: ["preflight", `brand:${slug(e.brand)}`, "owner:claude"]
-        });
-      }
-      await client.comment(overflow.id, `${preflightCardTitle(e)}
-
-${body}`);
-      return { status: "overflow", cardId: overflow.id };
-    }
     const made = await client.create({
-      title: preflightCardTitle(e),
-      description: `${body}
-
-Staff: ${e.itemUrl}
-
-${marker}
-${dayMarker}`,
-      labels: preflightCardLabels(e)
+      title: preflightRollTitle({ brand: e.brand, brandLabel: e.brandLabel, desk }, day),
+      description: [
+        `Preflight failures for ${label} ${desk} on ${day} (UTC). One rolling card for the day: each item that fails preflight after its 3 retries is one comment below (post id, channel, check ids, reason, Staff link). Passes and owner overrides are comments too. Open the Staff link for the full review and what it takes to pass.`,
+        "",
+        seen,
+        marker
+      ].join("\n"),
+      labels: preflightCardLabels({ brand: e.brand, desk })
     });
+    const parentRef = String((_f = (_e = config.parentIssue) != null ? _e : process.env.PREFLIGHT_PARENT_ISSUE) != null ? _f : "").trim();
+    if (!parentRef) {
+      log(`[preflight] PREFLIGHT_PARENT_ISSUE not set; filed the ${label} ${day} preflight card without a parent`);
+    } else {
+      const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
+      if (parentId) {
+        try {
+          await client.update(made.id, { parentIssueId: parentId });
+        } catch (e2) {
+          log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
+        }
+      }
+    }
+    await client.comment(made.id, failureLine(e, stamp, apiKey));
     return { status: "created", cardId: made.id };
   } catch (err) {
     return { status: "failed", error: redact(err instanceof Error ? err.message : "board call failed", apiKey).slice(0, 200) };
@@ -430,16 +492,58 @@ function alertKey(id) {
 }
 
 // src/preflight/facts.ts
-async function head(url, fetchImpl, bytes = 65535) {
-  var _a;
+var num = (v) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+async function ffmpegDuration(url) {
   try {
-    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, signal: AbortSignal.timeout(12e3) });
+    const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
+    const { spawnSync } = await import("child_process");
+    let ffmpegPath = "";
+    try {
+      ffmpegPath = resolveFfmpegPath();
+    } catch (e) {
+      return null;
+    }
+    const run = spawnSync(ffmpegPath, ["-hide_banner", "-i", url], { encoding: "utf8", timeout: 3e4 });
+    const m = `${run.stderr || ""}${run.stdout || ""}`.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const sec = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    return sec > 0 ? sec : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function gatherVideoTiming(post, probes = {}) {
+  var _a, _b;
+  const video = String(post.videoUrl || "").trim();
+  if (!video) return null;
+  const meta = post.aiMeta || {};
+  let durationSec = num(meta.videoDurationMs) != null ? num(meta.videoDurationMs) / 1e3 : null;
+  if (durationSec == null) {
+    if (probes.probeVideoDuration) durationSec = await probes.probeVideoDuration(video).catch(() => null);
+    else if (probes.network !== false && /^https:\/\//i.test(video)) durationSec = await ffmpegDuration(video);
+  }
+  const script = typeof meta.voiceoverScript === "string" && meta.voiceoverScript.trim() ? meta.voiceoverScript : voiceoverScriptOf(meta);
+  const words = (_a = num(meta.voiceoverWords)) != null ? _a : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num(meta.voiceoverSeconds)) != null ? _b : num(meta.videoVoiceoverSeconds);
+  const minSceneSec = num(meta.videoMinSceneSec);
+  if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
+  return { durationSec, voiceoverSec, words, minSceneSec };
+}
+async function head(url, fetchImpl, bytes = 65535) {
+  var _a, _b;
+  try {
+    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, credentials: "omit", redirect: "follow", signal: AbortSignal.timeout(12e3) });
     const total = (_a = res.headers.get("content-range")) == null ? void 0 : _a.split("/")[1];
     const length = Number(total || res.headers.get("content-length"));
+    const contentType = String(res.headers.get("content-type") || "");
     const body = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null };
+    if (!res.ok) await ((_b = res.body) == null ? void 0 : _b.cancel().catch(() => void 0));
+    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null, contentType };
   } catch (e) {
-    return { status: 0, body: null, length: null };
+    return { status: 0, body: null, length: null, contentType: "" };
   }
 }
 async function measureShake(url, probes) {
@@ -533,11 +637,24 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
       facts.creativeErrors = null;
     }
     const status = {};
+    const types = {};
     for (const url of [video, ...post.imageUrls || []].filter((u) => /^https:\/\//i.test(String(u)))) {
       const h = await head(url, fetchImpl, 1);
-      if (h.status) status[url] = h.status;
+      if (h.status) {
+        status[url] = h.status;
+        types[url] = h.contentType;
+      }
     }
     facts.mediaStatus = status;
+    facts.mediaContentType = types;
+  }
+  if (video) facts.videoTiming = await gatherVideoTiming(post, probes);
+  if (probes.probeImageVision && image && !video) {
+    try {
+      facts.imageVision = await probes.probeImageVision(post, brand);
+    } catch (e) {
+      facts.imageVision = null;
+    }
   }
   if (network && thumb && /^https:\/\//i.test(thumb)) {
     const h = await head(thumb, fetchImpl, 1);
@@ -551,15 +668,25 @@ async function socialMediaPublishCheck(post, probes = {}) {
   const urls = [post.videoUrl, ...post.imageUrls || []].map((u) => String(u || "").trim()).filter((u) => /^https:\/\//i.test(u));
   if (!urls.length) return { ok: true };
   const mediaStatus = {};
-  for (const url2 of urls) {
-    const h = await head(url2, fetchImpl, 1);
-    if (h.status) mediaStatus[url2] = h.status;
+  const mediaContentType = {};
+  for (const url of urls) {
+    const h = await head(url, fetchImpl, 1);
+    if (h.status) {
+      mediaStatus[url] = h.status;
+      mediaContentType[url] = h.contentType;
+    }
   }
   const checked = { id: "", channel: "", format: "", caption: "", videoUrl: post.videoUrl || void 0, imageUrls: [...post.imageUrls || []] };
-  const r = await publicPathCheck.run({ post: checked, stage: "publish", facts: { mediaStatus } });
-  if (r.pass) return { ok: true };
-  const url = typeof r.measured === "string" ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0];
-  return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a = mediaStatus[url]) != null ? _a : null };
+  for (const check of [publicPathCheck, publicFetchCheck]) {
+    const r = await check.run({ post: checked, stage: "publish", facts: { mediaStatus, mediaContentType } });
+    if (r.pass) continue;
+    const url = urls.find((u) => {
+      var _a2;
+      return (_a2 = r.reason) == null ? void 0 : _a2.includes(u.slice(0, 160));
+    }) || (typeof r.measured === "string" && urls.includes(r.measured) ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0]);
+    return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a = mediaStatus[url]) != null ? _a : null, checkId: check.id };
+  }
+  return { ok: true };
 }
 async function socialMediaPublishHoldReason(post, probes = {}) {
   const r = await socialMediaPublishCheck(post, probes);
@@ -635,6 +762,45 @@ function createSocialStore(opts) {
   async function q(text, params) {
     await gate();
     return opts.query(text, params);
+  }
+  async function bufferSnapshot(id, workspaceId) {
+    if (!opts.bufferSync) return null;
+    const res = await q(
+      `select id, workspace_id, channel, status, scheduled_at, caption, ai_meta from ${posts}
+       where id = $1${workspaceId ? " and workspace_id = $2" : ""}`,
+      workspaceId ? [id, workspaceId] : [id]
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    let meta = {};
+    const raw = r.ai_meta;
+    if (raw && typeof raw === "object") meta = raw;
+    else if (typeof raw === "string") {
+      try {
+        meta = JSON.parse(raw) || {};
+      } catch (e) {
+        meta = {};
+      }
+    }
+    return {
+      id: String(r.id),
+      status: String(r.status || ""),
+      scheduledAt: iso(r.scheduled_at) || "",
+      text: String(r.caption || ""),
+      channel: String(r.channel || ""),
+      workspaceId: String(r.workspace_id || ""),
+      bufferPostId: typeof meta.bufferPostId === "string" ? meta.bufferPostId : "",
+      aiMeta: meta
+    };
+  }
+  async function afterBufferChange(before, deleted = false) {
+    if (!opts.bufferSync || !(before == null ? void 0 : before.bufferPostId)) return;
+    try {
+      const after = deleted ? null : await bufferSnapshot(before.id, before.workspaceId || void 0);
+      return await opts.bufferSync({ workspaceId: before.workspaceId, id: before.id, before, after });
+    } catch (err) {
+      console.error("[buffer.sync] hook failed", before.id, err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
   }
   async function acquireRefreshLease(id, ttlMs) {
     const res = await q(
@@ -785,6 +951,7 @@ function createSocialStore(opts) {
     return shake;
   }
   async function holdForFix(id, hold) {
+    const bufferBefore = await bufferSnapshot(id);
     const res = await q(
       `update ${posts} set status = 'draft', approved_by = '', approved_at = null, error_code = 'held',
          last_error = $2, attempts = 0,
@@ -796,6 +963,7 @@ function createSocialStore(opts) {
     );
     const row = res.rows[0];
     if (!row) return false;
+    await afterBufferChange(bufferBefore);
     const workspaceId = String(row.workspace_id || "");
     const channel = String(row.channel || "");
     try {
@@ -878,7 +1046,8 @@ function createSocialStore(opts) {
     strictMedia: opts.strictMedia !== false,
     measureVideoShake: opts.measureVideoShake,
     probeImageOverlay: opts.probeImageOverlay,
-    probeStillFit: opts.probeStillFit
+    probeStillFit: opts.probeStillFit,
+    probeImageVision: opts.probeImageVision
   });
   async function savePreflight(workspaceId, id, record, extraMeta) {
     await q(
@@ -1187,6 +1356,7 @@ function createSocialStore(opts) {
     },
     async updateSocialPost(workspaceId, id, input) {
       var _a2;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set channel = $3, format = $4, caption = $5, title = $6, link_url = $7,
            image_urls = $8::jsonb, video_url = $9, visibility = $10, scheduled_at = $11, status = 'draft',
@@ -1210,7 +1380,9 @@ function createSocialStore(opts) {
           input.aiMeta ? JSON.stringify(input.aiMeta) : null
         ]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      const changed = ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     async saveYoutubeStaffRow(workspaceId, id, row) {
       var _a2;
@@ -1238,13 +1410,16 @@ function createSocialStore(opts) {
     },
     async editSocialPostText(workspaceId, id, edits, statuses) {
       var _a2;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set caption = case when channel ilike '%google%' then $6 else $3 end,
            scheduled_at = $4, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, edits.caption, edits.scheduledAt, statuses, stripGbpHashtags(edits.caption, "google_business")]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      const changed = ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     /**
      * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
@@ -1561,15 +1736,23 @@ function createSocialStore(opts) {
     },
     async cancelSocialPost(workspaceId, id) {
       var _a2;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set status = 'cancelled', updated_at = now()
          where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed')`,
         [workspaceId, id]
       );
-      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      const changed = ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     async deleteSocialPostRow(workspaceId, id) {
       var _a2;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
+      if ((bufferBefore == null ? void 0 : bufferBefore.bufferPostId) && ["draft", "scheduled", "failed", "cancelled"].includes(bufferBefore.status)) {
+        const synced = await afterBufferChange(bufferBefore, true);
+        if (synced && synced.outcome === "already_sent") return false;
+      }
       const res = await q(
         `delete from ${posts} where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed', 'cancelled')`,
         [workspaceId, id]
@@ -2295,11 +2478,14 @@ export {
   deskSnapshotSql,
   gatherInstagramFraming,
   gatherSocialPreflightFacts,
+  gatherVideoTiming,
   instagramFramingProblem,
   sameNameDeskColumns,
   socialClaimLockKey,
+  socialFixGaps,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason,
+  socialPostChecklist,
   socialPreflightAction,
   socialPreflightNotify
 };

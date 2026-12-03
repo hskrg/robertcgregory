@@ -1,7 +1,11 @@
-import { c as SocialVideoTimeline, C as CaptionCue, d as CompositorSceneInput, b as SocialVideoMotion } from './compositor-CMtilE13.cjs';
-export { A as AssembleBeatSheetVideoInput, e as AssembleBeatSheetVideoResult, B as BuildSceneFilterGraphOpts, f as COMPOSITOR_FFMPEG_THREADS, g as COMPOSITOR_XFADE_DURATION, E as EDGE_CLIP_MAX_ROWS, h as EDGE_STEP, i as EdgeClip, j as EdgeIndex, F as FfmpegFilterCapabilities, G as GrayFrame, L as LEGIBILITY_FRAME, k as LegibilityMode, l as LegibilityPlan, M as MAX_PANEL_UPSCALE, m as MIN_TEXT_PX_AT_1080, n as MeasuredText, P as PANEL_TARGET_TEXT_PX_AT_1080, o as PanelCrop, p as SOCIAL_BODY_SECONDS, q as SOCIAL_CTA_END_SECONDS, r as SOCIAL_HOOK_SECONDS, s as SOCIAL_VIDEO_END_BUFFER_SECONDS, t as SOCIAL_VIDEO_HEIGHT, u as SOCIAL_VIDEO_LAYOUTS, w as SOCIAL_VIDEO_SUPERSAMPLE_MAX, x as SOCIAL_VIDEO_WIDTH, y as SceneLegibilityRow, z as SocialVideoLayout, D as SocialVideoLayoutId, H as SourceKind, T as TEXT_RUN_TO_FONT, U as UI_BODY_TEXT_CSS_PX, V as VIDEO_SHAKE_MAX_PX, I as VOICEOVER_PAUSE_COMMA_MS, J as VOICEOVER_PAUSE_SENTENCE_MS, K as VoiceoverPhrase, N as applyVerticalLegibility, O as assembleBeatSheetVideo, Q as beatSheetTotalSeconds, R as buildEdgeIndex, W as buildSceneFilterGraph, X as buildScenePrepFilter, Y as captionCuesForSceneWindow, Z as captionCuesFromVoiceover, _ as captionsFromSpokenVoiceover, $ as checkVerticalUiSource, a0 as chunkCaptionLine, a1 as coalesceIdenticalImageScenes, a2 as cuesFromSceneCaptions, a3 as detectFfmpegFilters, a4 as edgeRowsAtCut, a5 as imageSizeFromBytes, a6 as inferUiPixelRatio, a7 as injectSsmlBreaksEscaped, a8 as measureSmallText, a9 as motionSupersample, aa as normalizeSceneDurationsToVoiceover, ab as padScenesToDuration, ac as parseFfmpegVideoSize, ad as placementScale, ae as planVerticalSource, af as probeSceneSize, ag as readGrayFrame, ah as resetFfmpegFilterCache, ai as resolveCtaEndSeconds, aj as resolveSocialVideoLayout, ak as resolveSocialVideoTimeline, al as scaleCropFilter, am as snapPanelToTextGaps, an as splitVoiceoverPhrases, ao as textClippedAtEdges, ap as textLineRuns, aq as textPxAt1080, a as videoShakeMessage, ar as wordGapPx } from './compositor-CMtilE13.cjs';
-import { a as SocialPostDraft } from './types-M_n6LGBi.cjs';
-import { B as BannedTermHit, e as ConformTarget } from './pavilion-marketing-ban-D245bIbP.cjs';
+import { a as SocialVideoTimeline, C as CaptionCue, b as CompositorSceneInput, S as SocialVideoMotion } from './compositor-BSdEBt8-.cjs';
+export { A as AssembleBeatSheetVideoInput, c as AssembleBeatSheetVideoResult, B as BuildSceneFilterGraphOpts, d as COMPOSITOR_FFMPEG_THREADS, e as COMPOSITOR_XFADE_DURATION, E as EDGE_CLIP_MAX_ROWS, f as EDGE_STEP, g as EdgeClip, h as EdgeIndex, F as FfmpegFilterCapabilities, G as GrayFrame, L as LEGIBILITY_FRAME, i as LegibilityMode, j as LegibilityPlan, M as MAX_PANEL_UPSCALE, k as MIN_TEXT_PX_AT_1080, l as MeasuredText, P as PANEL_TARGET_TEXT_PX_AT_1080, m as PanelCrop, n as SOCIAL_BODY_SECONDS, o as SOCIAL_CTA_END_SECONDS, p as SOCIAL_HOOK_SECONDS, q as SOCIAL_VIDEO_END_BUFFER_SECONDS, r as SOCIAL_VIDEO_HEIGHT, s as SOCIAL_VIDEO_LAYOUTS, t as SOCIAL_VIDEO_SUPERSAMPLE_MAX, u as SOCIAL_VIDEO_WIDTH, v as SceneLegibilityRow, w as SocialVideoLayout, x as SocialVideoLayoutId, y as SourceKind, T as TEXT_RUN_TO_FONT, U as UI_BODY_TEXT_CSS_PX, V as VOICEOVER_PAUSE_COMMA_MS, z as VOICEOVER_PAUSE_SENTENCE_MS, D as VoiceoverPhrase, H as applyVerticalLegibility, I as assembleBeatSheetVideo, J as beatSheetTotalSeconds, K as buildEdgeIndex, N as buildSceneFilterGraph, O as buildScenePrepFilter, Q as captionCuesForSceneWindow, R as captionCuesFromVoiceover, W as captionsFromSpokenVoiceover, X as checkVerticalUiSource, Y as chunkCaptionLine, Z as coalesceIdenticalImageScenes, _ as cuesFromSceneCaptions, $ as detectFfmpegFilters, a0 as edgeRowsAtCut, a1 as imageSizeFromBytes, a2 as inferUiPixelRatio, a3 as injectSsmlBreaksEscaped, a4 as measureSmallText, a5 as motionSupersample, a6 as normalizeSceneDurationsToVoiceover, a7 as padScenesToDuration, a8 as parseFfmpegVideoSize, a9 as placementScale, aa as planVerticalSource, ab as probeSceneSize, ac as readGrayFrame, ad as resetFfmpegFilterCache, ae as resolveCtaEndSeconds, af as resolveSocialVideoLayout, ag as resolveSocialVideoTimeline, ah as scaleCropFilter, ai as snapPanelToTextGaps, aj as splitVoiceoverPhrases, ak as textClippedAtEdges, al as textLineRuns, am as textPxAt1080, an as wordGapPx } from './compositor-BSdEBt8-.cjs';
+import { S as SocialPostDraft } from './index.d-BKM4hZq4.cjs';
+import { B as BannedTermHit } from './pavilion-marketing-ban-DV4uHMdz.cjs';
+import { g as ConformTarget } from './media-conform-Zl570sw2.cjs';
+export { N as NATURAL_WORDS_PER_SECOND, q as SHORT_MAX_SECONDS, r as SHORT_MAX_WORDS_PER_SECOND, s as SHORT_MIN_SCENE_SECONDS, t as SHORT_MIN_SECONDS, u as SHORT_SCRIPT_HOW_TO_PASS, v as SHORT_SCRIPT_RETRY_STEPS, w as SHORT_SCRIPT_WORDS, x as SHORT_TARGET_SECONDS, y as SHORT_VOICE_CHARS, A as ShortPaceInput, B as ShortPaceVerdict, b as ShortScriptGate, S as ShortScriptRetryStep, O as countScriptWords, V as estimateSpokenSeconds, Z as isShortVideo, a2 as shortPaceVerdict, a3 as shortScriptFits, a4 as shortScriptGate, aa as voiceoverScriptOf } from './media-conform-Zl570sw2.cjs';
+export { V as VIDEO_SHAKE_MAX_PX, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.cjs';
+import './types-4xa7acjd.cjs';
 
 /**
  * 9:16 UI stills: capture size and Ken Burns bounds.
@@ -58,10 +62,6 @@ declare const SOCIAL_VIDEO_GENERATING_STALE_MS: number;
 declare function isSocialVideoGeneratingBusy(aiMeta: Record<string, unknown> | null | undefined, now?: number): boolean;
 declare function markSocialVideoGenerating(aiMeta: Record<string, unknown> | null | undefined, now?: Date): Record<string, unknown>;
 
-/**
- * Shared duration gates for Staff Generate + Approve.
- * Shorts ~15s (hard max 18s encode). YouTube long 60 to 90s.
- */
 type SocialVideoDurationIssueInput = {
     durationMs?: number | null;
     aspectRatio?: string | null;
@@ -463,6 +463,12 @@ type PreRenderValidationResult = {
     issues: PreRenderValidationIssue[];
     bannedHits: BannedTermHit[];
 };
+/**
+ * PLAT-772: the Staff screen a Pavilion marketing source shows ("Staff home", a staff-pavilion- or
+ * client-staff- capture, the member hub), or null. The same rule validateShortsPreRender holds a
+ * render for, so a brand can drop these stills before it picks scenes instead of failing Make video.
+ */
+declare function pavilionStaffUiSource(source: PreRenderSourceRef): string | null;
 declare function validateShortsPreRender(input: PreRenderValidationInput): PreRenderValidationResult;
 declare function assertShortsPreRender(input: PreRenderValidationInput): PreRenderValidationResult;
 
@@ -585,10 +591,27 @@ type RenderAiMeta = {
     videoRenderVersion: number;
     /** PLAT-545: frame jitter measured on the rendered file (no videoUrl yet: add it when stored). */
     videoShake?: VideoShake;
+    /** PLAT-860: rendered length (ms), measured on the assembled file. */
+    videoDurationMs?: number;
+    /** PLAT-860: measured voiceover audio length (seconds) and its spoken words (video.voice-pace). */
+    voiceoverSeconds?: number;
+    voiceoverWords?: number;
+    /** PLAT-860: the shortest scene in the cut (seconds), for video.scene-readable. */
+    videoMinSceneSec?: number;
+    /** PLAT-860: the script the voice spoke (after a pre-TTS lengthen it differs from the draft's). */
+    voiceoverScript?: string;
 };
-type RenderBody = Omit<RenderSocialVideoResult, 'aiMeta'>;
+type RenderBody = Omit<RenderSocialVideoResult, 'aiMeta'> & {
+    /** PLAT-860 timing measured during the render. */
+    timing?: {
+        voiceoverSeconds?: number;
+        voiceoverWords?: number;
+        minSceneSec?: number;
+        script?: string;
+    };
+};
 /** Fail a render with no end card; stamp aiMeta from what was actually measured. */
-declare function stampRender(renderHash: string, body: RenderBody): RenderSocialVideoResult;
+declare function stampRender(renderHash: string, input: RenderBody): RenderSocialVideoResult;
 /**
  * The house voice check, before any TTS or ffmpeg spend. Brand desks narrate with Rob-HSKRG, or a
  * kit voice Rob approved (allowedVoiceIds, PLAT-496). Client desks on Edge / local clone are exempt.
@@ -668,8 +691,13 @@ declare function synthesizeViaHskrgPlatform(input: PlatformTtsInput): Promise<Pl
  * Override with SOCIAL_TTS_VOICE=en-US-AvaNeural (or any Edge Neural id).
  */
 declare const DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
-/** High-energy Shorts pace for Edge prosody. Never slow below 1.0x in assemble. */
-declare const DEFAULT_SOCIAL_VOICE_RATE = "+8%";
+/**
+ * PLAT-860: natural pace (1.0x). Shorts are never sped up; a script that does not fit is rewritten
+ * (shorts-pace.ts), never read faster.
+ */
+declare const DEFAULT_SOCIAL_VOICE_RATE = "+0%";
+/** PLAT-860: an Edge prosody rate with any speed-up removed ('+8%' becomes '+0%'; slower is kept). */
+declare function naturalVoiceRate(rate: string | null | undefined): string;
 /** Slight upward pitch for livelier Edge delivery. */
 declare const DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
 /** Bundled filename for optional Rob / Bobby G archive sample (explicit opt-in only). */
@@ -965,4 +993,4 @@ declare function postersAreUnique(a: PosterFrameResult, b: PosterFrameResult): b
 
 declare function conformVideo(bytes: Buffer, action: 'scale' | 'crop' | 'pad', t: Pick<ConformTarget, 'width' | 'height'>, ffmpegPath?: string): Promise<Buffer>;
 
-export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, COVER_SIZES, CaptionCue, CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_VIDEO_GENERATING_STALE_MS, type SocialVideoDurationIssueInput, SocialVideoMotion, type SocialVideoStillPair, SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, approvedVideoKey, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, buildEdgeVoiceoverSsml, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionFromLine, captionSafeBottomPx, clearOvernightGenerateFailures, conformVideo, coverFrameArgs, coverTargetFor, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, overnightGenerateExhausted, overnightGenerateFailureCount, parseVideoSize, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveFfmpegPath, rewriteVideoUrl, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };
+export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, COVER_SIZES, CaptionCue, CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_VIDEO_GENERATING_STALE_MS, type SocialVideoDurationIssueInput, SocialVideoMotion, type SocialVideoStillPair, SocialVideoTimeline, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, approvedVideoKey, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, buildEdgeVoiceoverSsml, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionFromLine, captionSafeBottomPx, clearOvernightGenerateFailures, conformVideo, coverFrameArgs, coverTargetFor, ensureFfmpegPath, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, ffmpegAvailable, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, naturalVoiceRate, overnightGenerateExhausted, overnightGenerateFailureCount, parseVideoSize, pavilionStaffUiSource, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, resolveFfmpegPath, rewriteVideoUrl, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceoverFromBeats, wrapCtaOverlayLines };

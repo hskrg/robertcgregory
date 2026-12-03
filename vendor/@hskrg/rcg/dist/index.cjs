@@ -51,6 +51,7 @@ __export(src_exports, {
   RCG_ACCOUNTS_RETURN: () => RCG_ACCOUNTS_RETURN,
   RCG_RETURN_ORIGIN: () => RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS: () => RCG_RETURN_PATHS,
+  RCG_VOICE_DIRECTION: () => RCG_VOICE_DIRECTION,
   ROB_BUFFER_NETWORKS: () => ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED: () => ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER: () => ROB_BUFFER_OWNER,
@@ -192,7 +193,10 @@ __export(src_exports, {
   publicDirectories: () => publicDirectories,
   publishApprovedRobPost: () => publishApprovedRobPost,
   rankExperts: () => rankExperts,
+  rcgFirstPersonFix: () => rcgFirstPersonFix,
   rcgReturnUrl: () => rcgReturnUrl,
+  rcgSocialVoiceProblems: () => rcgSocialVoiceProblems,
+  rcgVoiceGate: () => rcgVoiceGate,
   readContentSource: () => readContentSource,
   readEnvAny: () => readEnvAny,
   readImageCredit: () => readImageCredit,
@@ -3272,6 +3276,79 @@ No post or send was made from this file.
 
 // src/rob-fill.ts
 var import_social7 = require("@hskrg/social");
+
+// src/rob-social-voice.ts
+var RCG_VOICE_DIRECTION = [
+  "Write as Rob Gregory, one person, in the first person singular: I, my, me.",
+  "Never write we, our, ours, us or ourselves; never refer to Rob in the third person.",
+  "Plain, warm and specific; no hype, no income or job promises."
+];
+var QUOTED = /"[^"\n]*"|“[^”\n]*”/g;
+var PLURAL = /\b(?:[Ww]e(?:['’](?:re|ve|ll|d))?|[Oo]urs?|[Oo]urselves|us|Us)\b/;
+var THIRD_PERSON = /\b(?:Rob(?:ert)?(?:\s+C\.?)?(?:\s+Gregory)?)\s+(?:is|has|thinks|believes|recommends|says|helps|offers|shares|knows|wants)\b/;
+function unquoted(text) {
+  return String(text || "").replace(QUOTED, " ");
+}
+function rcgSocialVoiceProblems(text) {
+  const t = unquoted(text);
+  const out = [];
+  const plural = t.match(PLURAL);
+  if (plural) out.push(`RCG copy is first person singular: use I, my or me, never "${plural[0]}".`);
+  const third = t.match(THIRD_PERSON);
+  if (third) out.push(`RCG copy is Rob speaking: write "I", not "${third[0]}".`);
+  return out;
+}
+var SWAPS = [
+  [/\bwe['’]re\b/g, "I'm"],
+  [/\bWe['’]re\b/g, "I'm"],
+  [/\bwe['’]ve\b/g, "I've"],
+  [/\bWe['’]ve\b/g, "I've"],
+  [/\bwe['’]ll\b/g, "I'll"],
+  [/\bWe['’]ll\b/g, "I'll"],
+  [/\bwe['’]d\b/g, "I'd"],
+  [/\bWe['’]d\b/g, "I'd"],
+  [/\bwe are\b/g, "I am"],
+  [/\bWe are\b/g, "I am"],
+  [/\bwe were\b/g, "I was"],
+  [/\bWe were\b/g, "I was"],
+  [/\bourselves\b/g, "myself"],
+  [/\bOurselves\b/g, "Myself"],
+  [/\bours\b/g, "mine"],
+  [/\bOurs\b/g, "Mine"],
+  [/\bour\b/g, "my"],
+  [/\bOur\b/g, "My"],
+  [/\bwe\b/g, "I"],
+  [/\bWe\b/g, "I"],
+  [/\bUs\b(?![.A-Z])/g, "Me"],
+  [/\bus\b/g, "me"]
+];
+function rcgFirstPersonFix(text) {
+  const src = String(text || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(QUOTED)) {
+    parts.push(swap(src.slice(last, m.index)), m[0]);
+    last = (m.index || 0) + m[0].length;
+  }
+  parts.push(swap(src.slice(last)));
+  const out = parts.join("");
+  return { text: out, changed: out !== src };
+}
+function swap(s) {
+  let t = s;
+  for (const [re, to] of SWAPS) t = t.replace(re, to);
+  return t;
+}
+function rcgVoiceGate(text) {
+  const first = rcgSocialVoiceProblems(text);
+  if (!first.length) return { ok: true, text, fixed: false };
+  const fixed = rcgFirstPersonFix(text);
+  const again = rcgSocialVoiceProblems(fixed.text);
+  if (!again.length) return { ok: true, text: fixed.text, fixed: true };
+  return { ok: false, problems: again };
+}
+
+// src/rob-fill.ts
 var ROB_FILL_MAX_WEEKS = 4;
 var ROB_FILL_DEFAULT_WEEKS = 2;
 var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
@@ -3577,8 +3654,9 @@ function robFillMediaProblem(draft, media) {
   if (draft.format === "image") {
     return urls.some((u) => !ROB_VIDEO_FILE.test(u)) ? null : `Missing image (${mediaSpec(draft.network, draft.format)})`;
   }
-  if (!urls.some((u) => ROB_VIDEO_FILE.test(u))) return `Missing video (${mediaSpec(draft.network, draft.format)})`;
   const voice = String(media?.voiceId || "").trim();
+  if (media?.renderQueued && voice === ROB_REFERRALS_VOICE_ID) return null;
+  if (!urls.some((u) => ROB_VIDEO_FILE.test(u))) return `Missing video (${mediaSpec(draft.network, draft.format)})`;
   if (voice !== ROB_REFERRALS_VOICE_ID) {
     return `Voice fail: ${voice || "missing"}. Need ${ROB_REFERRALS_VOICE_ID} (${ROB_REFERRALS_VOICE_NAME})`;
   }
@@ -3597,9 +3675,19 @@ async function completeRobFillMedia(drafts, maker, opts) {
   const tries = Math.max(1, Math.min(ROB_FILL_MEDIA_TRIES, Math.floor(opts?.tries ?? ROB_FILL_MEDIA_TRIES)));
   const ready = [];
   const flagged = [];
-  for (const draft of drafts) {
-    const slot = { network: draft.network, format: draft.format, scheduledAt: draft.scheduledAt, date: draft.date };
-    const lane = `${draft.date} ${draft.network} ${LANE_LABEL[draft.format] || draft.format}`;
+  for (const original of drafts) {
+    const slot = { network: original.network, format: original.format, scheduledAt: original.scheduledAt, date: original.date };
+    const lane = `${original.date} ${original.network} ${LANE_LABEL[original.format] || original.format}`;
+    let draft = original;
+    if (opts?.voiceRules) {
+      const cap = rcgVoiceGate(original.caption);
+      const title = rcgVoiceGate(original.title);
+      if (!cap.ok || !title.ok) {
+        flagged.push({ slot, reason: `${lane}: ${(!cap.ok ? cap.problems : !title.ok ? title.problems : [])[0]} No draft was written.` });
+        continue;
+      }
+      draft = { ...original, caption: cap.text, title: title.text };
+    }
     if (!maker && opts?.keepWithoutMedia?.(draft)) {
       ready.push({ ...draft, holdReason: `${draft.holdReason} ${robFillMediaHowToPass(draft)}`, media: { mediaUrls: [] } });
       continue;
@@ -3797,6 +3885,7 @@ async function publishApprovedRobPost(row, deps) {
   RCG_ACCOUNTS_RETURN,
   RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS,
+  RCG_VOICE_DIRECTION,
   ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER,
@@ -3938,7 +4027,10 @@ async function publishApprovedRobPost(row, deps) {
   publicDirectories,
   publishApprovedRobPost,
   rankExperts,
+  rcgFirstPersonFix,
   rcgReturnUrl,
+  rcgSocialVoiceProblems,
+  rcgVoiceGate,
   readContentSource,
   readEnvAny,
   readImageCredit,

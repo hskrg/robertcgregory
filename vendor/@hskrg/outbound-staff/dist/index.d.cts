@@ -33,6 +33,61 @@ declare function BrandMessages({ endpoint, fetcher }: BrandMessagesProps): react
 declare const OUTBOUND_BRAND_IDS: readonly ["auraflux", "pavilion", "businessrocket"];
 type OutboundBrandId = (typeof OUTBOUND_BRAND_IDS)[number];
 
+type WritingBannedHit = {
+    term: string;
+    excerpt: string;
+};
+type WritingBrandRules = {
+    /** Words or names that must never appear (brand kit generation.bannedTerms, house phrases). */
+    bannedTerms?: readonly string[];
+    /** 'i' = first person singular only (RCG). */
+    voice?: 'i' | 'we';
+    /** The brand's marketing ban finder (Pavilion: findBannedPavilionMarketingTerms). */
+    marketingBan?: ((text: string) => WritingBannedHit[]) | null;
+    /** Off for desks that do not follow the house dash rule. Default on. */
+    dashes?: boolean;
+    /**
+     * P3b: hosts whose pictures count as confirmed (the brand gallery, its storage, its site). Set to
+     * turn on image.gallery-confirmed for pictures in the copy; picture libraries are always allowed.
+     */
+    imageHosts?: readonly string[];
+};
+
+/** The brand's writing rules as the desk gets them (load: preflightBrand). JSON only. */
+type OutboundPreflightBrand = {
+    bannedTerms?: string[];
+    voice?: 'i' | 'we';
+} | null | undefined;
+/** The rules the checks run with: the brand's when the desk sends them, else the house rules. */
+declare function outboundRulesFor(brand: OutboundPreflightBrand, workspaceId?: string): WritingBrandRules;
+type OutboundFix = {
+    subject?: string;
+    body?: string;
+    message: string;
+};
+/** Fix the gaps on one variant: only the red ids. Returns the new copy (not saved) and a message. */
+declare function fixOutboundGaps(copy: {
+    subject: string;
+    body: string;
+}, only: string[], brand: OutboundPreflightBrand, workspaceId?: string): Promise<OutboundFix>;
+/** The live checklist on one step variant. */
+declare function OutboundCopyChecklist(props: {
+    subject: string;
+    body: string;
+    brand?: OutboundPreflightBrand;
+    workspaceId?: string;
+    title?: string;
+    disabled?: boolean;
+    /** Gets the fixed copy; the editor puts it in the form (never saved here). */
+    onFix?: (fix: OutboundFix) => void;
+}): react_jsx_runtime.JSX.Element | null;
+/** "What this will need" for a step, before Compose / Fill writes it. */
+declare function OutboundRequirements(props: {
+    brand?: OutboundPreflightBrand;
+    workspaceId?: string;
+    defaultOpen?: boolean;
+}): react_jsx_runtime.JSX.Element;
+
 type Client = {
     get(path: string): Promise<Response>;
     post<T>(path: string, body: unknown): Promise<T>;
@@ -56,12 +111,14 @@ type FocusModeProps = {
     /** Staff workspace id. Resolves brand for cheat sheet and AI context. */
     workspaceId?: string;
     onStatus: (msg: string) => void;
+    /** PLAT-862: the brand's writing rules for the touch checklist. */
+    preflightBrand?: OutboundPreflightBrand;
 };
 /** Messaging guardrails that flip with the active brand Staff. */
 declare function BrandCheatSheet({ brand }: {
     brand: OutboundBrandId;
 }): react_jsx_runtime.JSX.Element;
-declare function FocusMode({ api, mailboxes, valueProp, lists, poolNow, workspaceId, onStatus, }: FocusModeProps): react_jsx_runtime.JSX.Element;
+declare function FocusMode({ api, mailboxes, valueProp, lists, poolNow, workspaceId, onStatus, preflightBrand, }: FocusModeProps): react_jsx_runtime.JSX.Element;
 
 /** Match send-path wrap: plain → br; existing tags kept; bare https linked. */
 declare function bodyToEmailFragment(body: string, bodyHtml?: string | null): string;
@@ -90,4 +147,4 @@ type EmailHtmlPreviewProps = {
 /** Visual email preview: rendered HTML creative in an iframe, not plain text. */
 declare function EmailHtmlPreview({ subject, fromLabel, toLabel, body, bodyHtml, title, minHeight, className, defaultOpen, }: EmailHtmlPreviewProps): react_jsx_runtime.JSX.Element;
 
-export { BrandCheatSheet, BrandMessages, type BrandMessagesProps, EmailHtmlPreview, type EmailHtmlPreviewProps, type FocusMailbox, FocusMode, type FocusModeProps, type OutboundFetcher, OutboundStaff, type OutboundStaffProps, bodyToEmailFragment, buildEmailPreviewDocument };
+export { BrandCheatSheet, BrandMessages, type BrandMessagesProps, EmailHtmlPreview, type EmailHtmlPreviewProps, type FocusMailbox, FocusMode, type FocusModeProps, OutboundCopyChecklist, type OutboundFetcher, type OutboundPreflightBrand, OutboundRequirements, OutboundStaff, type OutboundStaffProps, bodyToEmailFragment, buildEmailPreviewDocument, fixOutboundGaps, outboundRulesFor };

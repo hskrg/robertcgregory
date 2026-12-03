@@ -1,0 +1,2172 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/checklist.ts
+var checklist_exports = {};
+__export(checklist_exports, {
+  OUTBOUND_PREFLIGHT_TARGET: () => OUTBOUND_PREFLIGHT_TARGET,
+  outboundBrandRules: () => outboundBrandRules,
+  outboundCopyChecklist: () => outboundCopyChecklist,
+  outboundCopyRequirements: () => outboundCopyRequirements,
+  outboundFixGaps: () => outboundFixGaps,
+  outboundPreflightCatalog: () => outboundPreflightCatalog,
+  outboundPreflightRegistry: () => outboundPreflightRegistry
+});
+module.exports = __toCommonJS(checklist_exports);
+
+// ../preflight/dist/index.js
+function directivesKey(directives) {
+  const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
+  return [...new Set(directives.map(one))].sort().join(";");
+}
+function assertPreflightCheck(check) {
+  const where = `Preflight check ${check?.id || "(no id)"}`;
+  if (!check || typeof check.id !== "string" || !/^[a-z0-9][a-z0-9.-]*$/.test(check.id)) throw new Error(`${where}: id must be lowercase dotted words.`);
+  if (!Number.isInteger(check.version) || check.version < 1) throw new Error(`${where}: version must be a positive integer.`);
+  if (!check.title?.trim()) throw new Error(`${where}: needs a title.`);
+  if (!check.howToPass?.trim()) throw new Error(`${where}: needs a plain-language howToPass.`);
+  if (!check.manualFix?.trim()) throw new Error(`${where}: needs a suggested manualFix.`);
+  if (!check.appliesTo?.kinds?.length) throw new Error(`${where}: appliesTo.kinds is empty.`);
+  if (typeof check.run !== "function") throw new Error(`${where}: run is not a function.`);
+  if (!Array.isArray(check.ladder) || check.ladder.length !== 3) throw new Error(`${where}: the ladder needs exactly 3 steps.`);
+  const keys = check.ladder.map((s, i) => {
+    if (!s.label?.trim()) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
+    if (!s.directives?.length) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
+    return directivesKey(s.directives);
+  });
+  if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
+}
+function createPreflightRegistry(checks = []) {
+  const byId = /* @__PURE__ */ new Map();
+  const registry = {
+    register(check) {
+      assertPreflightCheck(check);
+      if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
+      byId.set(check.id, check);
+      return registry;
+    },
+    get: (id) => byId.get(id),
+    all: () => [...byId.values()],
+    forTarget(kind, channel) {
+      const ch = String(channel || "").toLowerCase();
+      return [...byId.values()].filter(
+        (c) => c.appliesTo.kinds.includes(kind) && (!c.appliesTo.channels?.length || ch && c.appliesTo.channels.includes(ch))
+      );
+    }
+  };
+  for (const c of checks) registry.register(c);
+  return registry;
+}
+var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+function hostMatches(host, pattern) {
+  const p = pattern.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!p) return false;
+  if (p.startsWith("*.")) return host === p.slice(2) || host.endsWith(p.slice(1));
+  return host === p || host === `www.${p}` || `www.${host}` === p;
+}
+function imageSourceProblem(url, hosts) {
+  const u = String(url || "").trim();
+  if (!u) return "no image URL";
+  if (u.startsWith("/") && !u.startsWith("//")) return "";
+  const host = hostOf(u);
+  if (!host) return `"${u.slice(0, 80)}" is not a URL`;
+  if (!/^https:/i.test(u)) return `${host} is not https`;
+  if ([...hosts, ...IMAGE_PICKER_HOSTS].some((h) => hostMatches(host, h))) return "";
+  return `${host} is not the brand gallery, the brand's own storage or site, or a picture library`;
+}
+function markdownPictures(markdown) {
+  const out = [];
+  const re = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+  let m;
+  while (m = re.exec(String(markdown || ""))) out.push({ url: m[2], alt: m[1].trim() });
+  return out;
+}
+function htmlPictures(html) {
+  const out = [];
+  const re = /<img\b[^>]*>/gi;
+  let m;
+  while (m = re.exec(String(html || ""))) {
+    const tag = m[0];
+    const src = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] || "";
+    const alt = /\salt\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] || "";
+    const w = /\swidth\s*=\s*["']?(\d+)/i.exec(tag)?.[1];
+    if (!src || w === "1") continue;
+    out.push({ url: src, alt: alt.trim() });
+  }
+  return out;
+}
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setMarkdownPictureAlt(markdown, url, alt) {
+  const clean = alt.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
+  return String(markdown || "").replace(new RegExp(`!\\[[^\\]]*\\]\\((\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*)\\)`, "g"), (_m, rest) => `![${clean}](${rest})`);
+}
+function dropMarkdownPicture(markdown, url) {
+  return String(markdown || "").replace(new RegExp(`[ \\t]*!\\[[^\\]]*\\]\\(\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*\\)[ \\t]*\\n?`, "g"), "").replace(/\n{3,}/g, "\n\n");
+}
+function setHtmlPictureAlt(html, url, alt) {
+  const clean = alt.replace(/["<>]/g, "").replace(/\s+/g, " ").trim();
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => {
+    if (!new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag)) return tag;
+    return /\salt\s*=/i.test(tag) ? tag.replace(/\salt\s*=\s*["'][^"']*["']/i, ` alt="${clean}"`) : tag.replace(/<img\b/i, `<img alt="${clean}"`);
+  });
+}
+function dropHtmlPicture(html, url) {
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag) ? "" : tag);
+}
+function altTextFrom(...candidates) {
+  for (const c of candidates) {
+    const t = String(c || "").replace(/[#*_`>[\]()!]/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    if (t.length >= 3) return t.length > 120 ? `${t.slice(0, 117).replace(/\s+\S*$/, "")}...` : t;
+  }
+  return "";
+}
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var ESC = /[.*+?^${}()|[\]\\]/g;
+function textOf(d2) {
+  return [d2.subject, d2.body].filter(Boolean).join("\n");
+}
+function norm(s) {
+  return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  return text.slice(start, index + len + 30).replace(/\s+/g, " ").trim();
+}
+function findWritingTermHits(text, terms) {
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of terms || []) {
+    const term = String(raw || "").trim();
+    if (term.length < 3 || seen.has(term.toLowerCase())) continue;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}-])(${term.replace(ESC, "\\$&").replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}-])`, "iu");
+    const m = re.exec(text);
+    if (m) {
+      seen.add(term.toLowerCase());
+      hits.push({ term, excerpt: excerptAround(text, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+function voiceDontTerms(donts) {
+  const out = [];
+  for (const d2 of donts || []) {
+    for (const m of String(d2 || "").matchAll(/["“”']([^"“”']{3,40})["“”']/g)) out.push(m[1].trim());
+  }
+  return [...new Set(out)];
+}
+var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+var URLISH = /\]\([^)]*\)|https?:\/\/[^\s<>"')\]]+|\b[\w.-]+@[\w.-]+\.[a-z]{2,}\b/gi;
+function maskUrls(text) {
+  return String(text || "").replace(URLISH, (m) => " ".repeat(m.length));
+}
+function findFirstPersonPlural(text) {
+  const hits = [];
+  const src = String(text || "");
+  for (const m of maskUrls(src).matchAll(PLURAL)) {
+    if (m[0] === "US") continue;
+    hits.push({ term: m[0], excerpt: excerptAround(src, m.index ?? 0, m[0].length) });
+  }
+  return hits;
+}
+var SINGULAR = {
+  "we're": "I'm",
+  "we've": "I've",
+  "we'll": "I'll",
+  "we'd": "I'd",
+  "we are": "I am",
+  "we were": "I was",
+  we: "I",
+  our: "my",
+  ours: "mine",
+  ourselves: "myself",
+  us: "me"
+};
+function toFirstPersonSingular(text) {
+  const src = String(text || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(URLISH)) {
+    parts.push(singularOf(src.slice(last, m.index)), m[0]);
+    last = (m.index ?? 0) + m[0].length;
+  }
+  parts.push(singularOf(src.slice(last)));
+  return parts.join("");
+}
+function singularOf(text) {
+  return String(text || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    if (word === "US") return word;
+    const lower = word.toLowerCase().replace(/\s+/g, " ");
+    const next = SINGULAR[lower] ?? word;
+    const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
+    if (next.startsWith("I")) return next;
+    return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
+  });
+}
+var DASH = /\s*[–—]\s*/g;
+function replaceWritingDashes(text) {
+  return String(text || "").replace(DASH, ", ");
+}
+function findUnresolvedMergeTags(text) {
+  return [...new Set([...String(text || "").matchAll(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi)].map((m) => m[0]))];
+}
+function fillMergeTagFallbacks(text) {
+  return String(text || "").replace(/\{\{\s*[a-z_.]+\s*\|\s*([^{}]*?)\s*\}\}/gi, "$1").replace(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi, "").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+}
+function dropSentences(text, match) {
+  return String(text || "").split("\n").map((line) => {
+    if (!line.trim()) return line;
+    const parts = line.split(/(?<=[.!?])\s+/);
+    const kept = parts.filter((p) => !match(p));
+    return kept.length === parts.length ? line : kept.join(" ");
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function writingLinks(draft) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of String(draft.body || "").matchAll(/https?:\/\/[^\s<>"')\]]+/gi)) out.add(m[0].replace(/[.,;:!?]+$/, ""));
+  for (const m of String(draft.html || "").matchAll(/href\s*=\s*"(https?:\/\/[^"]+)"/gi)) out.add(m[1]);
+  return [...out];
+}
+function isGoneLink(status) {
+  return status === 404 || status === 410;
+}
+function writingLinkWarnings(input) {
+  const linked = new Set(writingLinks(input.draft));
+  return (input.facts?.brokenLinks || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
+}
+var d = (kind, set) => ({ kind, set });
+var step2 = (label, directives, blocker) => ({ label, directives, blocker });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
+var pass2 = (reason = "Passed.") => ({ pass: true, reason });
+function writingPreflightChecks(scope) {
+  const appliesTo2 = { kinds: scope.kinds, ...scope.channels ? { channels: scope.channels } : {} };
+  return [
+    {
+      id: "writing.suppression",
+      version: 1,
+      title: "Recipient not suppressed",
+      appliesTo: appliesTo2,
+      run(i) {
+        const r = i.recipient;
+        if (!r) return { pass: true, skipped: true, reason: "No recipient at this stage." };
+        if (r.suppressed) {
+          const why = typeof r.suppressed === "string" ? r.suppressed : "suppressed";
+          return { pass: false, measured: why, limit: "not suppressed", reason: `${r.email} is on the suppression list (${why}).`, blocker: "channel-or-brand-rule" };
+        }
+        if (r.consentRefusal) return { pass: false, measured: "no consent", limit: "consent on file", reason: `${r.email}: ${r.consentRefusal}`, blocker: "channel-or-brand-rule" };
+        return pass2();
+      },
+      howToPass: "The recipient is not unsubscribed, bounced, complained or CRM-blocked, and has the consent basis this list needs.",
+      manualFix: "Do not mail this address. If the suppression is wrong, the person has to opt in again.",
+      ladder: [
+        step2("Re-read the suppression list and CRM before deciding", [WRITING_DIRECTIVE.refreshSuppression], "channel-or-brand-rule"),
+        step2("Skip this recipient and move on", [WRITING_DIRECTIVE.skipRecipient], "channel-or-brand-rule"),
+        step2("Stop this recipient's sequence", [WRITING_DIRECTIVE.stopRecipient], "channel-or-brand-rule")
+      ]
+    },
+    {
+      id: "writing.unsubscribe",
+      version: 1,
+      title: "Unsubscribe link and header",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        const url = String(i.compliance.unsubscribeUrl || "").trim();
+        if (!url) return { pass: false, measured: "none", limit: "a signed unsubscribe link", reason: "There is no unsubscribe link for this message (the unsubscribe secret is missing).", blocker: "missing-asset" };
+        const inBody = i.draft.body.includes(url) || (i.draft.html || "").includes(url);
+        const header = Object.entries(i.draft.headers || {}).find(([k]) => k.toLowerCase() === "list-unsubscribe")?.[1] || "";
+        const missing = [!inBody && "the link in the body", !header.includes(url) && "the List-Unsubscribe header"].filter(Boolean);
+        if (!missing.length) return pass2();
+        return { pass: false, measured: `missing ${missing.join(" and ")}`, limit: "link in body and List-Unsubscribe header", reason: `The message is missing ${missing.join(" and ")}.`, blocker: "unknown" };
+      },
+      howToPass: "The body (or html) shows the signed unsubscribe link and the message carries List-Unsubscribe and List-Unsubscribe-Post (one-click).",
+      manualFix: "Set the unsubscribe secret on the deploy, then send again; the desk adds the link and headers.",
+      ladder: [
+        step2("Append the compliance footer and the List-Unsubscribe headers in code", [WRITING_DIRECTIVE.footer, WRITING_DIRECTIVE.headers], "missing-asset"),
+        step2("Rebuild the footer and headers (replace any old footer)", [WRITING_DIRECTIVE.rebuild], "missing-asset"),
+        step2("Reload the unsubscribe link and settings, then rebuild", [WRITING_DIRECTIVE.refreshSettings, WRITING_DIRECTIVE.rebuild], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.postal-address",
+      version: 1,
+      title: "Postal address in the footer",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        const address = String(i.compliance.postalAddress || "").trim();
+        if (!address) return { pass: false, measured: "none", limit: "a postal address", reason: "The workspace has no postal address, so the footer cannot carry one.", blocker: "missing-asset" };
+        if (norm(i.draft.body).includes(norm(address)) || norm(i.draft.html || "").includes(norm(address))) return pass2();
+        return { pass: false, measured: "not in the message", limit: address, reason: "The postal address is not in the message footer.", blocker: "unknown" };
+      },
+      howToPass: "The footer shows the sender's physical postal address (CAN-SPAM and CASL).",
+      manualFix: "Enter the postal address in the desk settings, then send again.",
+      ladder: [
+        step2("Append the compliance footer in code", [WRITING_DIRECTIVE.footer], "missing-asset"),
+        step2("Reload the postal address from the workspace settings", [WRITING_DIRECTIVE.refreshSettings], "missing-asset"),
+        step2("Hold the send until the settings have a postal address", [WRITING_DIRECTIVE.holdSettings], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.sender-name",
+      version: 1,
+      title: "Sender name",
+      appliesTo: appliesTo2,
+      run(i) {
+        const from = String(i.draft.fromName || i.compliance?.senderName || "").trim();
+        if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (i.compliance?.requireFooter && !String(i.compliance.senderCompany || "").trim()) {
+          return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
+        }
+        return pass2();
+      },
+      howToPass: "The From name is a real person or brand name (not an email address), and the footer names the sending company.",
+      manualFix: "Set the mailbox From name and the sender company in the desk settings.",
+      ladder: [
+        step2("Use the mailbox's From name", [WRITING_DIRECTIVE.refreshSender], "missing-asset"),
+        step2("Use the brand's sender company as the From name", [WRITING_DIRECTIVE.senderCompany], "missing-asset"),
+        step2("Hold the send until the settings have a sender", [WRITING_DIRECTIVE.holdSettings, WRITING_DIRECTIVE.refreshSender], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.links",
+      version: 1,
+      title: "No gone links",
+      appliesTo: appliesTo2,
+      run(i) {
+        const broken = i.facts?.brokenLinks;
+        if (!broken) return { pass: true, skipped: true, reason: "Links were not probed at this stage." };
+        const linked = new Set(writingLinks(i.draft));
+        const gone = broken.filter((b) => linked.has(b.url) && isGoneLink(b.status));
+        if (!gone.length) {
+          const warn = writingLinkWarnings(i);
+          return { pass: true, measured: 0, limit: 0, reason: warn.length ? `No link is gone. ${warn.length} did not answer this time (warning only).` : "Every link answered." };
+        }
+        return {
+          pass: false,
+          measured: gone.length,
+          limit: 0,
+          reason: `${gone.length} link${gone.length === 1 ? " is" : "s are"} gone (404 or 410): ${gone.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.`,
+          blocker: "source-material"
+        };
+      },
+      howToPass: "No link answers 404 or 410 (the page is gone). A 5xx, a timeout or an unreachable host does not fail the check; it is a warning.",
+      manualFix: "Replace each gone link with a live page, or remove it and keep the words.",
+      ladder: [
+        step2("Unlink the gone (404 or 410) links in code (keep the words)", [WRITING_DIRECTIVE.unlink], "source-material"),
+        step2("Targeted rewrite of the sentences with gone links", [WRITING_DIRECTIVE.rewrite("links")], "source-material"),
+        step2("Drop the sentences that carry a gone link", [WRITING_DIRECTIVE.drop("links")], "source-material")
+      ]
+    },
+    {
+      id: "writing.banned-terms",
+      version: 1,
+      title: "Brand kit banned terms and voice",
+      appliesTo: appliesTo2,
+      run(i) {
+        const hits = findWritingTermHits(textOf(i.draft), i.brand?.bannedTerms);
+        if (!hits.length) return pass2(i.brand?.bannedTerms?.length ? "No banned term." : "No banned terms for this brand.");
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned term${hits.length > 1 ? "s" : ""} from the brand kit: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No word or phrase on the brand kit's banned list, its quoted voice don'ts, or the house banned phrases appears in the subject or body.",
+      manualFix: "Rewrite the sentence without the term.",
+      ladder: [
+        step2("Drop the sentences that use a banned term (code)", [WRITING_DIRECTIVE.drop("banned-terms")], "source-material"),
+        step2("Targeted rewrite of those sentences without the terms", [WRITING_DIRECTIVE.rewrite("banned-terms")], "source-material"),
+        step2("Regenerate the copy with the banned list as a hard rule", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.dashes",
+      version: 1,
+      title: "No em or en dashes",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.brand?.dashes === false) return pass2("Not a rule here.");
+        const n = (textOf(i.draft).match(/[–—]/g) || []).length;
+        return n ? { pass: false, measured: n, limit: 0, reason: `${n} em or en dash${n === 1 ? "" : "es"} in the copy (house voice rule).`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "The subject and body have no em (\u2014) or en (\u2013) dashes.",
+      manualFix: "Use a comma or a period instead.",
+      ladder: [
+        step2("Replace the dashes with commas in code", [WRITING_DIRECTIVE.dashes], "source-material"),
+        step2("Targeted rewrite of the sentences with dashes", [WRITING_DIRECTIVE.rewrite("dashes")], "source-material"),
+        step2("Drop the sentences that still have dashes", [WRITING_DIRECTIVE.drop("dashes")], "source-material")
+      ]
+    },
+    {
+      id: "writing.marketing-ban",
+      version: 1,
+      title: "Banned names (marketing ban)",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (!i.brand?.marketingBan) return pass2("No ban list for this brand.");
+        const hits = i.brand.marketingBan([textOf(i.draft), i.draft.html || ""].join("\n"));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned name${hits.length > 1 ? "s" : ""} in the copy: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
+      manualFix: "Rewrite the sentence without the name.",
+      ladder: [
+        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
+        step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
+      ]
+    },
+    {
+      id: "writing.merge-tags",
+      version: 1,
+      title: "No unfilled merge tags",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.stage !== "send") return pass2("Tags are filled at send.");
+        const tags = findUnresolvedMergeTags(textOf(i.draft));
+        return tags.length ? { pass: false, measured: tags.join(", "), limit: "none", reason: `Unfilled merge tag${tags.length > 1 ? "s" : ""}: ${tags.join(", ")}.`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "Every {{tag}} is filled (or has a fallback) before the message is sent.",
+      manualFix: "Give the tag a fallback ({{first_name|there}}) or fill the field on the contact.",
+      ladder: [
+        step2("Use each tag fallback, remove bare tags (code)", [WRITING_DIRECTIVE.mergeFallbacks], "source-material"),
+        step2("Targeted rewrite of the sentences with tags", [WRITING_DIRECTIVE.rewrite("merge-tags")], "source-material"),
+        step2("Drop the sentences that still have tags", [WRITING_DIRECTIVE.drop("merge-tags")], "source-material")
+      ]
+    },
+    {
+      id: "writing.first-person-singular",
+      version: 1,
+      title: "First person singular (I, never we/our/us)",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.brand?.voice !== "i") return pass2("Not a rule here.");
+        const hits = findFirstPersonPlural(textOf(i.draft));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: [...new Set(hits.map((h) => h.term.toLowerCase()))].join(", "),
+          limit: "I, my, me",
+          reason: `The copy says ${hits.slice(0, 3).map((h) => `"${h.excerpt}"`).join("; ")}. It must be first person singular.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "Copy is first person singular: I, my, me. Never we, our, ours, ourselves or us.",
+      manualFix: "Rewrite each we/our/us as I/my/me.",
+      ladder: [
+        step2("Rewrite we/our/us as I/my/me in code", [WRITING_DIRECTIVE.firstPerson], "source-material"),
+        step2("Targeted rewrite of those sentences in first person singular", [WRITING_DIRECTIVE.rewrite("voice")], "source-material"),
+        step2("Drop the sentences that still say we, our or us", [WRITING_DIRECTIVE.drop("voice")], "source-material")
+      ]
+    }
+  ];
+}
+function writingPictures(draft) {
+  const seen = /* @__PURE__ */ new Set();
+  return [...markdownPictures(draft.body), ...htmlPictures(draft.html || "")].filter((p) => seen.has(p.url) ? false : (seen.add(p.url), true));
+}
+function writingPreflightRegistry(scope, extra = []) {
+  return createPreflightRegistry([...writingPreflightChecks(scope), ...extra]);
+}
+var unsupported = (directive, reason, blocker = "missing-generator-option") => ({ directive, reason, blocker });
+function dropFor(target, input) {
+  switch (target) {
+    case "links": {
+      const gone = (input.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      return (s) => gone.some((u) => s.includes(u));
+    }
+    case "banned-terms":
+      return (s) => findWritingTermHits(s, input.brand?.bannedTerms).length > 0;
+    case "marketing-ban":
+      return (s) => Boolean(input.brand?.marketingBan && input.brand.marketingBan(s).length);
+    case "dashes":
+      return (s) => /[–—]/.test(s);
+    case "merge-tags":
+      return (s) => findUnresolvedMergeTags(s).length > 0;
+    case "voice":
+      return (s) => findFirstPersonPlural(s).length > 0;
+    default:
+      return () => false;
+  }
+}
+function withoutFooter(body, footer) {
+  const f = footer.trim();
+  if (!f) return body;
+  const at = body.lastIndexOf(f);
+  return at >= 0 ? body.slice(0, at).trimEnd() : body;
+}
+async function applyWritingDirectives(input, directives, failures, hooks = {}, attempt = 1) {
+  let next = { ...input, draft: { ...input.draft, headers: { ...input.draft.headers || {} } } };
+  const out = [];
+  const draft = () => next.draft;
+  const setBody = (body) => next = { ...next, draft: { ...next.draft, body } };
+  const writer = directives.filter((x) => x.kind === "text" && (x.set.repair === "rewrite" || x.set.repair === "regenerate"));
+  if (writer.length) {
+    const regenerate = writer.some((x) => x.set.repair === "regenerate");
+    if (!hooks.rewrite) {
+      for (const x of writer) out.push(unsupported(x, "This desk has no writer hook for a rewrite, so a person has to edit the copy."));
+    } else {
+      const res = await hooks.rewrite({
+        draft: draft(),
+        mode: regenerate ? "regenerate" : "rewrite",
+        targets: writer.map((x) => String(x.set.target || "copy")),
+        problems: failures.map((f) => f.reason),
+        attempt
+      });
+      if (res) next = { ...next, draft: { ...next.draft, subject: res.subject, body: res.body } };
+      else for (const x of writer) out.push(unsupported(x, "The writer gave nothing back.", "unknown"));
+    }
+  }
+  for (const x of directives) {
+    const set = x.set;
+    if (x.kind === "text") {
+      if (set.repair === "dashes") next = { ...next, draft: { ...draft(), subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) } };
+      else if (set.repair === "first-person-singular") next = { ...next, draft: { ...draft(), subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) } };
+      else if (set.repair === "merge-fallbacks") next = { ...next, draft: { ...draft(), subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) } };
+      else if (set.repair === "drop-sentences") {
+        const match = dropFor(String(set.target || ""), next);
+        const footer = hooks.footer && next.compliance?.requireFooter ? hooks.footer(next).trim() : "";
+        const head = footer ? withoutFooter(draft().body, footer) : draft().body;
+        const kept = dropSentences(head, match);
+        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        else setBody(footer && head !== draft().body ? `${kept}
+${footer}` : kept);
+        if (match(draft().subject)) next = { ...next, draft: { ...draft(), subject: dropSentences(draft().subject, match) || draft().subject } };
+      }
+    } else if (x.kind === "image") {
+      const pics = writingPictures(draft());
+      if (set.addCaption) {
+        let body = draft().body;
+        let html = draft().html;
+        const alt = altTextFrom(draft().subject, draft().title);
+        for (const p of pics.filter((q) => q.alt.length < 3)) {
+          body = setMarkdownPictureAlt(body, p.url, alt);
+          if (html !== void 0) html = setHtmlPictureAlt(html, p.url, alt);
+        }
+        if (alt) next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+        else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
+      } else if (set.drop === "unconfirmed") {
+        const hosts = next.brand?.imageHosts;
+        const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
+        let body = draft().body;
+        let html = draft().html;
+        for (const p of bad) {
+          body = dropMarkdownPicture(body, p.url);
+          if (html !== void 0) html = dropHtmlPicture(html, p.url);
+        }
+        next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+      } else {
+        out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
+      }
+    } else if (x.kind === "link" && set.repair === "unlink-gone") {
+      const gone = (next.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      let body = draft().body;
+      for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
+      let html = draft().html;
+      if (html) for (const u of gone) html = html.replace(new RegExp(`<a[^>]*href="${u.replace(ESC, "\\$&")}"[^>]*>([\\s\\S]*?)</a>`, "gi"), "$1");
+      next = { ...next, draft: { ...draft(), body: body.replace(/[ \t]{2,}/g, " "), ...html !== void 0 ? { html } : {} } };
+    } else if (x.kind === "email") {
+      if (set.repair === "footer" || set.repair === "rebuild-footer") {
+        if (!hooks.footer) out.push(unsupported(x, "This desk has no footer builder."));
+        else {
+          const footer = hooks.footer(next).trim();
+          const base = set.repair === "rebuild-footer" ? withoutFooter(draft().body, footer) : draft().body;
+          if (footer && !base.includes(footer)) setBody(`${base.trimEnd()}
+
+${footer}`);
+          if (set.repair === "rebuild-footer" && hooks.headers) next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+        }
+      } else if (set.repair === "unsubscribe-headers") {
+        if (!hooks.headers) out.push(unsupported(x, "This desk has no List-Unsubscribe header builder."));
+        else next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+      } else if (set.refresh === "settings" || set.refresh === "sender") {
+        const got = hooks.refresh ? await hooks.refresh(set.refresh, next).catch(() => null) : null;
+        if (got) next = { ...next, ...got, draft: { ...next.draft, ...got.draft || {} }, compliance: { ...next.compliance || {}, ...got.compliance || {} } };
+        else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
+      } else if (set.senderFallback === "company") {
+        const company = String(next.compliance?.senderCompany || "").trim();
+        if (company) next = { ...next, draft: { ...draft(), fromName: company } };
+        else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
+      }
+    } else if (x.kind === "publish") {
+      if (set.refresh === "suppression") {
+        const got = hooks.refresh ? await hooks.refresh("suppression", next).catch(() => null) : null;
+        if (got?.recipient) next = { ...next, recipient: got.recipient };
+        else out.push(unsupported(x, "The suppression list still has this address.", "channel-or-brand-rule"));
+      } else if (set.hold) {
+        out.push(unsupported(x, "Held until the desk settings are complete; nothing in the copy can fix it.", "missing-asset"));
+      } else {
+        out.push(unsupported(x, "The send path skips this recipient; nothing in the copy can change that.", "channel-or-brand-rule"));
+      }
+    }
+  }
+  if (hooks.facts && JSON.stringify(writingLinks(draft())) !== JSON.stringify(writingLinks(input.draft))) {
+    const facts = await hooks.facts(draft()).catch(() => null);
+    if (facts) next = { ...next, facts };
+  }
+  return { input: next, unsupported: out };
+}
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
+function preflightCatalog(registry) {
+  const checks = Array.isArray(registry) ? registry : registry.all();
+  return checks.map((c) => ({
+    id: c.id,
+    version: c.version,
+    title: c.title,
+    group: preflightGroupOf(c) ?? "Channel rules",
+    howToPass: c.howToPass,
+    manualFix: c.manualFix,
+    kinds: [...c.appliesTo.kinds],
+    ...c.appliesTo.channels?.length ? { channels: [...c.appliesTo.channels] } : {},
+    ladder: c.ladder.map((s) => s.label)
+  }));
+}
+function catalogEntryApplies(entry, kind, channel) {
+  const ch = String(channel || "").toLowerCase();
+  return entry.kinds.includes(kind) && (!entry.channels?.length || Boolean(ch) && entry.channels.includes(ch));
+}
+function lastFailures(record) {
+  const last = record.attempts[record.attempts.length - 1];
+  return new Map((last?.failures || []).map((f) => [f.checkId, f]));
+}
+function ranIds(record) {
+  return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
+}
+function preflightRetryHistory(record, checkId) {
+  if (!record) return [];
+  const out = [];
+  for (const a of record.attempts) {
+    if (a.n < 1) continue;
+    for (const s of a.steps.filter((x) => x.checkId === checkId)) {
+      const still = a.failures.find((f) => f.checkId === checkId);
+      out.push({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed", ...still ? { reason: still.reason } : {} });
+    }
+  }
+  for (const s of record.skipped || []) {
+    if (s.checkId === checkId) out.push({ n: s.step, changed: s.label, outcome: "skipped", reason: s.reason });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+function buildPreflightChecklist(input) {
+  const record = input.record || null;
+  const fresh = record && !input.recordStale ? record : null;
+  const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
+  const ran = record ? ranIds(record) : /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const e of input.catalog) {
+    const applies = catalogEntryApplies(e, input.kind, input.channel);
+    const base = {
+      id: e.id,
+      version: e.version,
+      title: e.title,
+      group: e.group,
+      howToPass: e.howToPass,
+      manualFix: e.manualFix,
+      retries: preflightRetryHistory(record, e.id)
+    };
+    if (!applies) {
+      if (input.includeNotApplicable) {
+        rows.push({ ...base, state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` });
+      }
+      continue;
+    }
+    const f = fails.get(e.id);
+    if (fresh && ran.has(e.id) && !(record?.override && f)) {
+      rows.push(
+        f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }
+      );
+      continue;
+    }
+    if (fresh && f && record?.override) {
+      rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
+      continue;
+    }
+    const l = input.live?.[e.id];
+    if (l && !l.skipped) {
+      rows.push({ ...base, state: l.pass ? "pass" : "fail", source: "live", measured: l.measured ?? null, limit: l.limit ?? null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) });
+      continue;
+    }
+    if (record && !fresh && f) {
+      rows.push({ ...base, state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` });
+      continue;
+    }
+    rows.push({
+      ...base,
+      state: "pending",
+      source: "none",
+      measured: l?.measured ?? null,
+      limit: l?.limit ?? null,
+      reason: l?.skipped ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    });
+  }
+  return rows;
+}
+function kindWords(kind) {
+  return kind === "post-text" ? "text post" : kind === "brand-kit" ? "brand kit" : kind;
+}
+async function evaluatePreflightChecks(registry, input, target) {
+  const out = {};
+  for (const c of registry.forTarget(target.kind, target.channel)) {
+    try {
+      out[c.id] = await c.run(input);
+    } catch (err) {
+      out[c.id] = { pass: false, reason: `The check itself errored: ${String(err instanceof Error ? err.message : err).slice(0, 200)}`, blocker: "unknown" };
+    }
+  }
+  return out;
+}
+function catalogRequirements(catalog2, kind, channel) {
+  const rows = catalog2.filter((e) => catalogEntryApplies(e, kind, channel));
+  return PREFLIGHT_GROUPS.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
+}
+async function preflightFixGaps(opts) {
+  const supported = opts.supported || (() => true);
+  let input = opts.input;
+  const failing = async () => {
+    const res = await evaluatePreflightChecks(opts.registry, input, opts.target(input));
+    return Object.entries(res).filter(
+      ([id, r]) => !r.pass && !r.skipped && (!opts.only?.length || opts.only.includes(id)) && !opts.skip?.includes(id)
+    );
+  };
+  let now = await failing();
+  const start = new Set(now.map(([id]) => id));
+  const next = /* @__PURE__ */ new Map();
+  const applied = [];
+  for (let round = 1; round <= (opts.rounds ?? 3) && now.length; round++) {
+    const directives = [];
+    const failures = [];
+    for (const [id, r] of now) {
+      const check = opts.registry.get(id);
+      if (!check) continue;
+      let k = next.get(id) ?? 0;
+      while (k < check.ladder.length) {
+        const step3 = check.ladder[k++];
+        if (step3.directives.every(supported)) {
+          directives.push(...step3.directives);
+          applied.push(step3.label);
+          break;
+        }
+      }
+      next.set(id, k);
+      failures.push({ checkId: id, version: check.version, title: check.title, measured: r.measured ?? null, limit: r.limit ?? null, reason: r.reason, blocker: r.blocker ?? check.ladder[0].blocker });
+    }
+    if (!directives.length) break;
+    const out = await opts.apply(input, directives, failures, round);
+    input = out.input;
+    now = await failing();
+  }
+  const still = new Set(now.map(([id]) => id));
+  return {
+    input,
+    applied: [...new Set(applied)],
+    fixed: [...start].filter((id) => !still.has(id)),
+    remaining: now.map(([id, r]) => ({ id, title: opts.registry.get(id)?.title || id, reason: r.reason, howToPass: opts.registry.get(id)?.howToPass || "" }))
+  };
+}
+function writingDirectiveSupported(d2, hooks = {}) {
+  const s = d2.set;
+  if (d2.kind === "text") return s.repair === "rewrite" || s.repair === "regenerate" ? Boolean(hooks.rewrite) : true;
+  if (d2.kind === "image") return Boolean(s.addCaption || s.drop === "unconfirmed");
+  if (d2.kind === "link") return s.repair === "unlink-gone";
+  if (d2.kind === "email") {
+    if (s.repair === "footer" || s.repair === "rebuild-footer") return Boolean(hooks.footer);
+    if (s.repair === "unsubscribe-headers") return Boolean(hooks.headers);
+    if (s.refresh) return Boolean(hooks.refresh);
+    return s.senderFallback === "company";
+  }
+  return false;
+}
+async function writingFixGaps(opts) {
+  const hooks = opts.hooks || {};
+  const out = await preflightFixGaps({
+    registry: opts.registry,
+    input: opts.input,
+    target: () => opts.target,
+    supported: (d2) => writingDirectiveSupported(d2, hooks),
+    apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
+    only: opts.only,
+    skip: ["writing.suppression"]
+  });
+  const before = opts.input.draft;
+  const after = out.input.draft;
+  const changes = {};
+  for (const k of ["subject", "body", "fromName", "html"]) if ((after[k] ?? "") !== (before[k] ?? "")) changes[k] = after[k];
+  return { ...out, changes };
+}
+
+// ../contracts/dist/chunk-N3ETBM74.js
+var __defProp2 = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+
+// ../contracts/dist/index.js
+var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY.catalog,
+      PROGRAM_MODULE_CAPABILITY.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION,
+    capabilities: [PROGRAM_MODULE_CAPABILITY.roster]
+  }
+};
+var MODULE_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MODULE_GROUPS = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL = ["pavilion", "businessrocket", "auraflux"];
+var PAVILION = ["pavilion"];
+var PAVILION_BR = ["pavilion", "businessrocket"];
+var BR = ["businessrocket"];
+var AF = ["auraflux"];
+var RCG = ["rcg"];
+var MODULE_DEFINITIONS = [
+  ["site.home", "Public home", "website", PAVILION_BR, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG, "Referral social caps and Fill kits", ["staff"]]
+];
+function defaultSurfaces(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG = MODULE_DEFINITIONS.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues(__spreadValues({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO = {
+  id: "pavilion-demo",
+  label: "Pavilion demo",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("pavilion") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("businessrocket") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG.filter(
+    (module2) => module2.products.includes("auraflux") && module2.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS = [
+  MODULE_PRESET_CEDAR_GROVE,
+  MODULE_PRESET_FIELDLANE
+];
+var FLIPPA_MARKETPLACE_PRESETS = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE,
+  MODULE_PRESET_FLIPPA_TRADES_OS,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP,
+  MODULE_PRESET_FLIPPA_PROGRAMS,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER,
+  MODULE_PRESET_FLIPPA_RETAIL,
+  MODULE_PRESET_FLIPPA_FUNDRAISING,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL
+];
+var MODULE_PRESETS = [
+  MODULE_PRESET_PAVILION_DEMO,
+  MODULE_PRESET_PAVILION_CUSTOMER,
+  MODULE_PRESET_DEDICATED_SCHOOL,
+  MODULE_PRESET_BR_STARTER,
+  MODULE_PRESET_AF_STARTER,
+  ...FLIPPA_MARKETPLACE_PRESETS,
+  ...LISTING_BASELINE_PRESETS
+];
+var productSet = new Set(MODULE_PRODUCTS);
+var moduleSet = new Set(PRODUCT_MODULE_IDS);
+var groupSet = new Set(MODULE_GROUPS);
+var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store() {
+  const g = globalThis;
+  let s = g[STORE_KEY];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY] = s;
+  }
+  return s;
+}
+function cleanId(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile(p) {
+  return __spreadProps(__spreadValues({}, p), {
+    id: cleanId(p.id),
+    aliases: (p.aliases || []).map(cleanId).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId).filter(Boolean)
+  });
+}
+function configuredClientOrgs() {
+  return store().config.orgs;
+}
+function onClientOrgsChange(listener) {
+  store().listeners.add(listener);
+}
+function resolveClientOrgs(clients) {
+  return clients ? clients.map(cleanProfile) : configuredClientOrgs();
+}
+var GSC_STALE_DAYS = 4;
+var GA4_STALE_DAYS = 2;
+var ADS_STALE_DAYS = 2;
+function def(label, unit, direction, desk, source, staleDays, window) {
+  return { label, unit, direction, desk, source, staleDays, window };
+}
+var KPI_METRICS = {
+  "seo.health_open": def("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS, "snapshot"),
+  "seo.organic_clicks": def("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_impressions": def("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS, "week7"),
+  "seo.organic_sessions": def("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.posts_published": def("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "outbound.replies": def("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS = {
+  "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.key_events": def("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_sessions": def("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_key_events": def("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.users_week7": def("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
+  "blog.avg_engagement_sec": def("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.engagement_rate": def("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.scroll90_pct": def("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.cta_clicks": def("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.conversions": def("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
+  "blog.gsc_clicks": def("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_impressions": def("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.gsc_avg_position": def("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS, "week7"),
+  "blog.posts_published_day": def("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.clicks": def("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversions": def("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.impressions": def("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.daily_budget": def("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.pacing_pct": def("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.ctr": def("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpc": def("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpm": def("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_rate": def("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.cpa": def("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.conversion_value": def("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.roas": def("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.frequency": def("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.reach": def("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS, "day"),
+  "ads.spend_week7": def("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.clicks_week7": def("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.conversions_week7": def("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
+  "ads.meta_spend_week7": def("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_clicks_week7": def("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "ads.meta_leads_week7": def("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS, "week7"),
+  "nurture.sends_day": def("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_unique_week7": def("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_engagements_week7": def("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.page_views_prior": def("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_unique_prior": def("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.page_engagements_prior": def("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_reach_week7": def("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_reach_prior": def("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS, "prior7"),
+  "meta.ig_media": def("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "meta.ig_engagement": def("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS, "week7"),
+  "social_desk.scheduled": def("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
+};
+var METRICS = __spreadValues(__spreadValues({}, KPI_METRICS), EXTRA_METRICS);
+var METRIC_IDS = Object.keys(METRICS);
+var BANNED_MARKETING_PHRASES = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
+var BR_DEMO_URL = "https://homeservicesportal.com";
+var PAV_DEMO_URL = "https://communityboardhq.com";
+var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
+var PAV_DEMO_LINE = `Here's an example of what your new website could look like: ${PAV_DEMO_URL}`;
+var BR_COLD_BODY = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY = `Hi {{first_name|there}},
+
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
+
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
+
+Reply yes to this email and I will send you the sign-up. No links to click.`;
+var AF_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
+
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
+var OUTBOUND_COLD_STARTERS = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
+
+Reply yes and I will send it over. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE = `Hey {{first_name|there}},
+
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
+var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES = [
+  ...NOVA_PROSPECT_COUNTIES,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}press.com`,
+  `${SITE_BUILDER_LABEL}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var ENTERPRISE_ROLES = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
+  }
+});
+
+// src/preflight-registry.ts
+var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
+var registryCache = null;
+function outboundPreflightRegistry() {
+  registryCache ?? (registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] }));
+  return registryCache;
+}
+function outboundBrandRules(input) {
+  return {
+    bannedTerms: [.../* @__PURE__ */ new Set([...input.kit?.generation?.bannedTerms || [], ...voiceDontTerms(input.kit?.voice?.donts), ...input.avoidTerms || [], ...BANNED_MARKETING_PHRASES])],
+    ...input.voice ? { voice: input.voice } : {},
+    ...input.marketingBan ? { marketingBan: input.marketingBan } : {}
+  };
+}
+
+// src/checklist.ts
+var RECIPIENT_ONLY = ["writing.suppression"];
+var catalog = null;
+function outboundPreflightCatalog() {
+  catalog ?? (catalog = preflightCatalog(outboundPreflightRegistry()).filter((e) => !RECIPIENT_ONLY.includes(e.id)));
+  return catalog;
+}
+function copyInput(copy, brand) {
+  return {
+    stage: "approve",
+    draft: { id: copy.id || "draft", subject: copy.subject || "", body: copy.body || "", fromName: copy.fromName || "Sender" },
+    compliance: { requireFooter: false },
+    ...brand ? { brand } : {}
+  };
+}
+async function outboundCopyChecklist(copy, brand) {
+  const live = await evaluatePreflightChecks(outboundPreflightRegistry(), copyInput(copy, brand), OUTBOUND_PREFLIGHT_TARGET);
+  for (const id of RECIPIENT_ONLY) delete live[id];
+  return buildPreflightChecklist({ catalog: outboundPreflightCatalog(), kind: "email", channel: "outbound", live });
+}
+function outboundCopyRequirements(brand) {
+  const out = catalogRequirements(outboundPreflightCatalog(), "email", "outbound");
+  const terms = (brand?.bannedTerms || []).filter(Boolean);
+  if (terms.length) out.push({ group: "Brand voice", text: `Never use: ${terms.slice(0, 20).join(", ")}${terms.length > 20 ? " \u2026" : ""}.` });
+  if (brand?.voice === "i") out.push({ group: "Brand voice", text: "First person singular: I, my, me (never we, our, us)." });
+  return out;
+}
+async function outboundFixGaps(copy, opts = {}) {
+  const out = await writingFixGaps({ registry: outboundPreflightRegistry(), input: copyInput(copy, opts.brand), target: OUTBOUND_PREFLIGHT_TARGET, hooks: opts.hooks, only: opts.only });
+  return { changes: { ...out.changes.subject !== void 0 ? { subject: out.changes.subject } : {}, ...out.changes.body !== void 0 ? { body: out.changes.body } : {} }, applied: out.applied, fixed: out.fixed, remaining: out.remaining };
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  OUTBOUND_PREFLIGHT_TARGET,
+  outboundBrandRules,
+  outboundCopyChecklist,
+  outboundCopyRequirements,
+  outboundFixGaps,
+  outboundPreflightCatalog,
+  outboundPreflightRegistry
+});

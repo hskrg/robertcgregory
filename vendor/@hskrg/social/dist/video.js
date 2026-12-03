@@ -1,4 +1,21 @@
 import {
+  VERTICAL_UI_VIEWPORT,
+  assignBeatTimestamps,
+  burnCaptionOnStill,
+  burnCtaBannerOnStill,
+  captionFromLine,
+  captionSafeBottomPx,
+  focusTransformForBox,
+  logVideoBeatManifest,
+  planVideoBeats,
+  renderCaptionOverlayPng,
+  shortOfferLabel,
+  splitCopyLines,
+  spokenClauseForBeat,
+  verbatimClause,
+  voiceoverFromBeats
+} from "./chunk-QLZFXT64.js";
+import {
   ensureFfmpegPath,
   ffmpegAvailable,
   resolveFfmpegPath
@@ -12,8 +29,15 @@ import {
   shakeFromShifts
 } from "./chunk-4GV2CHHK.js";
 import {
-  expandLongFormVoiceover
-} from "./chunk-YG664S26.js";
+  expandLongFormVoiceover,
+  lengthenShortVoiceover
+} from "./chunk-7RRIO2HV.js";
+import {
+  ensureVoiceoverEndsWithCta,
+  videoCtaOverlayText,
+  videoCtaPillText,
+  wrapCtaOverlayLines
+} from "./chunk-KKGRVQ5E.js";
 import "./chunk-JNG5MFEG.js";
 import {
   APPROVED_VIDEO_PREFIX,
@@ -31,38 +55,35 @@ import {
   videoShakeMessage
 } from "./chunk-4YJTYG4G.js";
 import {
-  ffmpegConformArgs
-} from "./chunk-KXLKL3OT.js";
-import "./chunk-SFSXJ3OB.js";
-import "./chunk-OFA4A62T.js";
+  NATURAL_WORDS_PER_SECOND,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
+  countScriptWords,
+  estimateSpokenSeconds,
+  isShortVideo,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
+  voiceoverScriptOf
+} from "./chunk-YV5QN5XF.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
 } from "./chunk-WPTYTXJM.js";
 import {
-  VERTICAL_UI_VIEWPORT,
-  assignBeatTimestamps,
-  burnCaptionOnStill,
-  burnCtaBannerOnStill,
-  captionFromLine,
-  captionSafeBottomPx,
-  focusTransformForBox,
-  logVideoBeatManifest,
-  planVideoBeats,
-  renderCaptionOverlayPng,
-  shortOfferLabel,
-  splitCopyLines,
-  spokenClauseForBeat,
-  verbatimClause,
-  voiceoverFromBeats
-} from "./chunk-L4GIPTX6.js";
+  ffmpegConformArgs
+} from "./chunk-XTWD5N4G.js";
+import "./chunk-SFSXJ3OB.js";
+import "./chunk-OFA4A62T.js";
 import {
-  ensureVoiceoverEndsWithCta,
-  videoCtaOverlayText,
-  videoCtaPillText,
-  wrapCtaOverlayLines
-} from "./chunk-KKGRVQ5E.js";
-import {
+  __objRest,
   __spreadProps,
   __spreadValues
 } from "./chunk-ORMEWXMH.js";
@@ -121,16 +142,13 @@ function socialVideoDurationIssue(input) {
     return null;
   }
   if (isShortForm(input)) {
-    if (sec < 12) {
-      return `Short cut is only ${sec.toFixed(1)}s. Need about 15s. Generate video again (do not Approve).`;
+    if (sec < SHORT_MIN_SECONDS) {
+      return `Short cut is only ${sec.toFixed(1)}s. Need 30 to 45s (at least ${SHORT_MIN_SECONDS}s) at a natural pace: lengthen the script to 70 to 110 words, then Generate video again (do not Approve).`;
     }
-    if (sec > 20) {
-      return `Short cut is ${sec.toFixed(1)}s. Need about 15s (max 18s). Generate video again (do not Approve).`;
+    if (sec > SHORT_MAX_SECONDS + 2) {
+      return `Short cut is ${sec.toFixed(1)}s. Need 30 to 45s (max ${SHORT_MAX_SECONDS}s). Generate video again (do not Approve).`;
     }
     return null;
-  }
-  if (sec > 20 && sec < 55) {
-    return `Cut is ${sec.toFixed(1)}s. That length fits neither Shorts (~15s) nor YouTube long (60 to 90s). Generate video again (do not Approve).`;
   }
   return null;
 }
@@ -362,13 +380,14 @@ var SOCIAL_VIDEO_LAYOUTS = {
     // 720p vertical keeps FFmpeg + caption stills under Render starter/standard RAM.
     width: 720,
     height: 1280,
-    defaultSeconds: 15,
-    // Shorts floor: pad the final CTA hold when VO is under 12s (no copy change).
+    // PLAT-860: Shorts run 30 to 45 s at a natural pace (70 to 110 words). Preflight fails a
+    // Short under 25 s (video.min-duration); the floor here only pads the CTA hold.
+    defaultSeconds: 35,
     minSeconds: 12,
-    // Hard Shorts/Reels/TikTok cap. Longer VO must re-Fill at 35 to 42 words (~15s).
-    maxSeconds: 18,
+    // Hard Shorts/Reels/TikTok cap.
+    maxSeconds: 60,
     hookShare: 0.2,
-    targetSeconds: { min: 14, max: 18 }
+    targetSeconds: { min: 30, max: 45 }
   },
   "16:9": {
     id: "16:9",
@@ -1881,7 +1900,8 @@ async function assembleBeatSheetVideo(input) {
     usedXfade: false,
     usedZoompan: caps.zoompan,
     usedSequential: true,
-    legibility
+    legibility,
+    sceneSeconds: scenes.map((sc) => Math.round(sc.duration * 100) / 100)
   };
 }
 async function framedSceneStill(ffmpegPath, scene, opts) {
@@ -2208,6 +2228,9 @@ async function synthesizeViaHskrgPlatform(input) {
       status: res.status,
       body: message.slice(0, 500)
     });
+    if (res.status === 409) {
+      throw new Error(message || "Voice cap reached: awaiting Rob's approval.");
+    }
     if (res.status === 429) {
       throw new Error(message || "This workspace is over its monthly voice cap.");
     }
@@ -2332,7 +2355,14 @@ async function polishVoiceoverAudio(input) {
 // src/video/tts.ts
 var import_meta = {};
 var DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
-var DEFAULT_SOCIAL_VOICE_RATE = "+8%";
+var DEFAULT_SOCIAL_VOICE_RATE = "+0%";
+function naturalVoiceRate(rate) {
+  const r = String(rate || "").trim();
+  const m = /^([+-]?)(\d+(?:\.\d+)?)%$/.exec(r);
+  if (!m) return DEFAULT_SOCIAL_VOICE_RATE;
+  if (m[1] === "-" && Number(m[2]) > 0) return r;
+  return DEFAULT_SOCIAL_VOICE_RATE;
+}
 var DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
 var ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
 var ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
@@ -2641,7 +2671,7 @@ async function synthesizeLocalClone(text, outPath) {
 async function synthesizeVoiceover(input) {
   var _a, _b;
   const text = (input.text || "").trim();
-  const rate = (input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE).trim() || DEFAULT_SOCIAL_VOICE_RATE;
+  const rate = naturalVoiceRate(input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE);
   const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
   const volume = (input.volume || "default").trim() || "default";
   const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || uniqueVoiceoverOutPath(text);
@@ -2703,7 +2733,7 @@ async function synthesizeVoiceover(input) {
     path: polished.path,
     mimeType: polished.mimeType,
     voice,
-    rate: raw.provider === "edge" ? rate : "+8%",
+    rate: raw.provider === "edge" ? rate : "+0%",
     polished: polished.polished
   });
 }
@@ -2934,7 +2964,7 @@ var interFontPath = null;
 async function interFontFile() {
   if (!interFontPath) {
     interFontPath = (async () => {
-      const { loadInter } = await import("./caption-still-WIZ3OEQI.js");
+      const { loadInter } = await import("./caption-still-QQPIPW42.js");
       const buf = await loadInter();
       if (!buf) return null;
       const { writeFile: writeFile7 } = await import("fs/promises");
@@ -2948,7 +2978,7 @@ async function interFontFile() {
   return interFontPath;
 }
 async function renderTitleCardPng(layout, opts) {
-  const { renderTextCardPng } = await import("./caption-still-WIZ3OEQI.js");
+  const { renderTextCardPng } = await import("./caption-still-QQPIPW42.js");
   const viaSatori = await renderTextCardPng({
     width: layout.width,
     height: layout.height,
@@ -2976,6 +3006,10 @@ var BR_BANNED_SOURCE = /staff-br-|demo-br-staff|sanitized brand staff|transform 
 var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff(\/|\b)|staff home/i;
 function sourceHaystack(source) {
   return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
+}
+function pavilionStaffUiSource(source) {
+  const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+  return m ? m[0] : null;
 }
 function isDemoOnlySource(source) {
   const hay = sourceHaystack(source);
@@ -3054,12 +3088,12 @@ function validateShortsPreRender(input) {
   }
   if (brand === "pavilion" || brand === "onpavilion") {
     for (const source of input.sources || []) {
-      const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+      const m = pavilionStaffUiSource(source);
       if (m && !issues.some((i) => i.term === "Staff UI")) {
         issues.push({
           code: "banned_term",
           term: "Staff UI",
-          message: `Staff screens cannot be used in Pavilion marketing renders (${m[0]}).`
+          message: `Staff screens cannot be used in Pavilion marketing renders (${m}).`
         });
       }
     }
@@ -3103,10 +3137,12 @@ function postersAreUnique(a, b) {
 }
 
 // src/video/render.ts
-function stampRender(renderHash, body) {
+function stampRender(renderHash, input) {
+  const _a = input, { timing } = _a, body = __objRest(_a, ["timing"]);
   if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
+  const vo = timing == null ? void 0 : timing.voiceoverSeconds;
   return __spreadProps(__spreadValues({}, body), {
-    aiMeta: {
+    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
       renderHash,
       videoEndCard: body.endCard,
       videoCaptionsBurned: body.captions.length > 0,
@@ -3114,7 +3150,7 @@ function stampRender(renderHash, body) {
       videoHeight: body.height,
       // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
       videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
-    }
+    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {})
   });
 }
 function houseVoiceProblem(input) {
@@ -3170,7 +3206,7 @@ async function renderSocialVideo(input) {
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
 }
 async function renderSocialVideoCore(input) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const draft = input.draft;
   if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
   if (draft.visual.type !== "video") {
@@ -3272,14 +3308,34 @@ async function renderSocialVideoCore(input) {
       });
     }
   }
-  if (!keepVo && layout.id === "9:16" && words > 50) {
-    throw new Error(
-      `Short voiceover is too long (${words} words). Need 35 to 42 words for a ~15s Short. Re-run Fill or Regenerate the storyboard, then Generate video again.`
-    );
+  if (layout.id === "9:16") {
+    let gate = shortScriptGate(voiceover);
+    if (!gate.ok && gate.needs === "lengthen" && ((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
+      for (const step of SHORT_SCRIPT_RETRY_STEPS) {
+        const longer = await lengthenShortVoiceover(
+          { openaiKey: input.openaiKey.trim() },
+          { voiceover, captions: sb.captions, brandName: input.brandName || "Brand", topic: input.topic, offerHint: input.offerUrl || void 0, ctaOverlay: ctaSpoken },
+          step
+        ).catch(() => null);
+        if (!(longer == null ? void 0 : longer.ok)) continue;
+        const next = shortScriptGate(longer.voiceover);
+        if (!next.ok) continue;
+        voiceover = longer.voiceover;
+        gate = next;
+        if (draft.visual.storyboard) {
+          draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), { voiceover, captions: longer.captions || draft.visual.storyboard.captions });
+        }
+        break;
+      }
+    }
+    if (!gate.ok) {
+      throw new Error(`Pre-TTS gate: ${gate.problems.join(" ")} How to pass: ${gate.howToPass} No voice credits were spent.`);
+    }
+    words = gate.words;
   }
   const captions = "";
   await ensureFfmpegPath();
-  if ((_b = input.signal) == null ? void 0 : _b.aborted) {
+  if ((_c = input.signal) == null ? void 0 : _c.aborted) {
     throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
   }
   const voice = input.voice || DEFAULT_SOCIAL_VOICE;
@@ -3291,7 +3347,7 @@ async function renderSocialVideoCore(input) {
     product: input.product,
     workspace: input.workspace,
     postId: input.postId,
-    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_c = input.elevenLabsVoiceId) == null ? void 0 : _c.trim()) || ROB_HSKRG_VOICE_ID,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_d = input.elevenLabsVoiceId) == null ? void 0 : _d.trim()) || ROB_HSKRG_VOICE_ID,
     skipPlatform: input.skipPlatform,
     allowedVoiceIds: input.allowedVoiceIds,
     skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
@@ -3308,7 +3364,7 @@ async function renderSocialVideoCore(input) {
       ctaOverlayText: ctaEndCard,
       accentColor: input.accentColor,
       aspectRatio,
-      ctaStill: ((_d = input.stills) == null ? void 0 : _d.bodyStill) || ((_e = input.stills) == null ? void 0 : _e.hookStill) || null,
+      ctaStill: ((_e = input.stills) == null ? void 0 : _e.bodyStill) || ((_f = input.stills) == null ? void 0 : _f.hookStill) || null,
       padShortVoiceover: useArchivePad2,
       workDir: input.workDir,
       keepWorkDir: input.keepWorkDir,
@@ -3332,14 +3388,20 @@ async function renderSocialVideoCore(input) {
       endCard: assembled2.timeline.ctaEndSeconds > 0,
       posterBytes: poster == null ? void 0 : poster.bytes,
       posterHash: poster == null ? void 0 : poster.hash,
-      headline: pre.headline
+      headline: pre.headline,
+      timing: {
+        voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
+        voiceoverWords: countScriptWords(voiceover),
+        minSceneSec: ((_g = assembled2.sceneSeconds) == null ? void 0 : _g.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
+        script: voiceover
+      }
     });
   }
   const audioPromise = synthesizeVoiceover(ttsInput);
   const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
   const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
   const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
-  if (!((_f = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _f.length) || !((_g = stills.bodyStill) == null ? void 0 : _g.length)) {
+  if (!((_h = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _h.length) || !((_i = stills.bodyStill) == null ? void 0 : _i.length)) {
     throw new Error("hookStill and bodyStill buffers are required");
   }
   const assembled = await assembleVerticalVideo({
@@ -3372,7 +3434,13 @@ async function renderSocialVideoCore(input) {
     endCard: assembled.timeline.ctaEndSeconds > 0,
     posterBytes: poster == null ? void 0 : poster.bytes,
     posterHash: poster == null ? void 0 : poster.hash,
-    headline: pre.headline
+    headline: pre.headline,
+    timing: {
+      voiceoverSeconds: assembled.timeline.voiceoverSeconds,
+      voiceoverWords: countScriptWords(voiceover),
+      minSceneSec: Math.min(...[assembled.timeline.hookSeconds, assembled.timeline.bodySeconds].filter((n) => n > 0)),
+      script: voiceover
+    }
   });
 }
 
@@ -3479,12 +3547,22 @@ export {
   LEGIBILITY_FRAME,
   MAX_PANEL_UPSCALE,
   MIN_TEXT_PX_AT_1080,
+  NATURAL_WORDS_PER_SECOND,
   OVERNIGHT_VIDEO_MAX_FAILURES,
   PANEL_TARGET_TEXT_PX_AT_1080,
   ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID,
   ROB_HSKRG_VOICE_ID,
   ROB_LOCAL_VOICE_ID,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
   SOCIAL_BODY_SECONDS,
   SOCIAL_CTA_END_SECONDS,
   SOCIAL_HOOK_SECONDS,
@@ -3543,6 +3621,7 @@ export {
   clearOvernightGenerateFailures,
   coalesceIdenticalImageScenes,
   conformVideo,
+  countScriptWords,
   coverFrameArgs,
   coverTargetFor,
   cuesFromSceneCaptions,
@@ -3552,6 +3631,7 @@ export {
   ensureVoiceoverEndsWithCta,
   escapeDrawtext,
   escapeXmlText,
+  estimateSpokenSeconds,
   extractCoverFrame,
   ffmpegAvailable,
   focusTransformForBox,
@@ -3567,6 +3647,7 @@ export {
   injectSsmlBreaksEscaped,
   injectVoiceoverEmphasis,
   isResumableVideoTimeout,
+  isShortVideo,
   isSocialVideoGeneratingBusy,
   layoutTitleCard,
   logVideoBeatManifest,
@@ -3576,12 +3657,14 @@ export {
   measureVideoShakeBytes,
   motionSupersample,
   moveVideoToApprovedPrefix,
+  naturalVoiceRate,
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
   padScenesToDuration,
   parseFfmpegVideoSize,
   parseVideoSize,
+  pavilionStaffUiSource,
   placementScale,
   planVerticalSource,
   planVideoBeats,
@@ -3611,6 +3694,9 @@ export {
   shakeFromGrayFrames,
   shakeFromShifts,
   shortOfferLabel,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
   shouldOvernightFillVideoSlots,
   snapPanelToTextGaps,
   socialVideoDurationIssue,
@@ -3641,6 +3727,7 @@ export {
   videoObjectKey,
   videoShakeMessage,
   voiceoverFromBeats,
+  voiceoverScriptOf,
   wordGapPx,
   wrapCtaOverlayLines
 };

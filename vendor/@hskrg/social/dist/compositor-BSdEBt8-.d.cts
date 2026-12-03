@@ -1,30 +1,4 @@
-import { K as SocialVideoTransition, N as SocialVideoCameraMotion } from './types-M_n6LGBi.cjs';
-
-/**
- * PLAT-545: shake limit and wording, shared by the render-time measure (video/shake.ts), the
- * Approve check in the desk store, and prePublishCheck. No Node imports here: the root entry uses it.
- */
-/**
- * Above this RMS frame jitter (pixels of the video's own width) a render is shaky. Measured locally:
- * smooth reference pans 0.19 to 0.25, fixed renders 0.11 (16:9) and 0.16 (9:16), the old 9:16 AF
- * render path 0.87, the old 16:9 path 0.35 (Grok rated the live 16:9 videos not shaky).
- */
-declare const VIDEO_SHAKE_MAX_PX = 0.5;
-/** A stored measurement (ai_meta.videoShake). videoUrl ties it to the file it measured. */
-type StoredVideoShake = {
-    method: 'frame-shift-v1';
-    score: number;
-    p95: number;
-    pairs: number;
-    shaky: boolean;
-    at?: string;
-    videoUrl?: string;
-};
-declare function videoShakeMessage(shake: {
-    score: number;
-}): string;
-/** The stored measurement for this exact video, or null (none, or it measured another file). */
-declare function videoShakeFor(aiMeta: Record<string, unknown> | null | undefined, videoUrl: string | null | undefined): StoredVideoShake | null;
+import { t as SocialVideoTransition, u as SocialVideoCameraMotion } from './index.d-BKM4hZq4.cjs';
 
 /**
  * Punctuation micro-pauses for Shorts VO.
@@ -548,6 +522,8 @@ type AssembleBeatSheetVideoResult = {
     usedSequential: boolean;
     /** PLAT-617: what the 9:16 legibility guard did per source scene (empty for 16:9). */
     legibility: SceneLegibilityRow[];
+    /** PLAT-860: each scene's on-screen length in the final cut (seconds), for video.scene-readable. */
+    sceneSeconds?: number[];
 };
 /** Map global caption cues into a scene's local timeline. */
 declare function captionCuesForSceneWindow(cues: CaptionCue[], sceneStartSec: number, sceneDuration: number): Array<{
@@ -564,4 +540,4 @@ declare function captionCuesForSceneWindow(cues: CaptionCue[], sceneStartSec: nu
  */
 declare function assembleBeatSheetVideo(input: AssembleBeatSheetVideoInput): Promise<AssembleBeatSheetVideoResult>;
 
-export { checkVerticalUiSource as $, type AssembleBeatSheetVideoInput as A, type BuildSceneFilterGraphOpts as B, type CaptionCue as C, type SocialVideoLayoutId as D, EDGE_CLIP_MAX_ROWS as E, type FfmpegFilterCapabilities as F, type GrayFrame as G, type SourceKind as H, VOICEOVER_PAUSE_COMMA_MS as I, VOICEOVER_PAUSE_SENTENCE_MS as J, type VoiceoverPhrase as K, LEGIBILITY_FRAME as L, MAX_PANEL_UPSCALE as M, applyVerticalLegibility as N, assembleBeatSheetVideo as O, PANEL_TARGET_TEXT_PX_AT_1080 as P, beatSheetTotalSeconds as Q, buildEdgeIndex as R, type StoredVideoShake as S, TEXT_RUN_TO_FONT as T, UI_BODY_TEXT_CSS_PX as U, VIDEO_SHAKE_MAX_PX as V, buildSceneFilterGraph as W, buildScenePrepFilter as X, captionCuesForSceneWindow as Y, captionCuesFromVoiceover as Z, captionsFromSpokenVoiceover as _, videoShakeMessage as a, chunkCaptionLine as a0, coalesceIdenticalImageScenes as a1, cuesFromSceneCaptions as a2, detectFfmpegFilters as a3, edgeRowsAtCut as a4, imageSizeFromBytes as a5, inferUiPixelRatio as a6, injectSsmlBreaksEscaped as a7, measureSmallText as a8, motionSupersample as a9, normalizeSceneDurationsToVoiceover as aa, padScenesToDuration as ab, parseFfmpegVideoSize as ac, placementScale as ad, planVerticalSource as ae, probeSceneSize as af, readGrayFrame as ag, resetFfmpegFilterCache as ah, resolveCtaEndSeconds as ai, resolveSocialVideoLayout as aj, resolveSocialVideoTimeline as ak, scaleCropFilter as al, snapPanelToTextGaps as am, splitVoiceoverPhrases as an, textClippedAtEdges as ao, textLineRuns as ap, textPxAt1080 as aq, wordGapPx as ar, type SocialVideoMotion as b, type SocialVideoTimeline as c, type CompositorSceneInput as d, type AssembleBeatSheetVideoResult as e, COMPOSITOR_FFMPEG_THREADS as f, COMPOSITOR_XFADE_DURATION as g, EDGE_STEP as h, type EdgeClip as i, type EdgeIndex as j, type LegibilityMode as k, type LegibilityPlan as l, MIN_TEXT_PX_AT_1080 as m, type MeasuredText as n, type PanelCrop as o, SOCIAL_BODY_SECONDS as p, SOCIAL_CTA_END_SECONDS as q, SOCIAL_HOOK_SECONDS as r, SOCIAL_VIDEO_END_BUFFER_SECONDS as s, SOCIAL_VIDEO_HEIGHT as t, SOCIAL_VIDEO_LAYOUTS as u, videoShakeFor as v, SOCIAL_VIDEO_SUPERSAMPLE_MAX as w, SOCIAL_VIDEO_WIDTH as x, type SceneLegibilityRow as y, type SocialVideoLayout as z };
+export { detectFfmpegFilters as $, type AssembleBeatSheetVideoInput as A, type BuildSceneFilterGraphOpts as B, type CaptionCue as C, type VoiceoverPhrase as D, EDGE_CLIP_MAX_ROWS as E, type FfmpegFilterCapabilities as F, type GrayFrame as G, applyVerticalLegibility as H, assembleBeatSheetVideo as I, beatSheetTotalSeconds as J, buildEdgeIndex as K, LEGIBILITY_FRAME as L, MAX_PANEL_UPSCALE as M, buildSceneFilterGraph as N, buildScenePrepFilter as O, PANEL_TARGET_TEXT_PX_AT_1080 as P, captionCuesForSceneWindow as Q, captionCuesFromVoiceover as R, type SocialVideoMotion as S, TEXT_RUN_TO_FONT as T, UI_BODY_TEXT_CSS_PX as U, VOICEOVER_PAUSE_COMMA_MS as V, captionsFromSpokenVoiceover as W, checkVerticalUiSource as X, chunkCaptionLine as Y, coalesceIdenticalImageScenes as Z, cuesFromSceneCaptions as _, type SocialVideoTimeline as a, edgeRowsAtCut as a0, imageSizeFromBytes as a1, inferUiPixelRatio as a2, injectSsmlBreaksEscaped as a3, measureSmallText as a4, motionSupersample as a5, normalizeSceneDurationsToVoiceover as a6, padScenesToDuration as a7, parseFfmpegVideoSize as a8, placementScale as a9, planVerticalSource as aa, probeSceneSize as ab, readGrayFrame as ac, resetFfmpegFilterCache as ad, resolveCtaEndSeconds as ae, resolveSocialVideoLayout as af, resolveSocialVideoTimeline as ag, scaleCropFilter as ah, snapPanelToTextGaps as ai, splitVoiceoverPhrases as aj, textClippedAtEdges as ak, textLineRuns as al, textPxAt1080 as am, wordGapPx as an, type CompositorSceneInput as b, type AssembleBeatSheetVideoResult as c, COMPOSITOR_FFMPEG_THREADS as d, COMPOSITOR_XFADE_DURATION as e, EDGE_STEP as f, type EdgeClip as g, type EdgeIndex as h, type LegibilityMode as i, type LegibilityPlan as j, MIN_TEXT_PX_AT_1080 as k, type MeasuredText as l, type PanelCrop as m, SOCIAL_BODY_SECONDS as n, SOCIAL_CTA_END_SECONDS as o, SOCIAL_HOOK_SECONDS as p, SOCIAL_VIDEO_END_BUFFER_SECONDS as q, SOCIAL_VIDEO_HEIGHT as r, SOCIAL_VIDEO_LAYOUTS as s, SOCIAL_VIDEO_SUPERSAMPLE_MAX as t, SOCIAL_VIDEO_WIDTH as u, type SceneLegibilityRow as v, type SocialVideoLayout as w, type SocialVideoLayoutId as x, type SourceKind as y, VOICEOVER_PAUSE_SENTENCE_MS as z };

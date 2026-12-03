@@ -22,6 +22,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __esm = (fn, res) => function __init() {
   return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
 };
@@ -390,11 +402,11 @@ var init_video_beats = __esm({
     VERTICAL_UI_VIEWPORT = { width: 430, height: 932, deviceScaleFactor: 2 };
     CTA_RE = /^(tap|book|get|claim|start|save|comment|watch|open|try)\b/i;
     MAX_BEATS = 5;
-    MIN_SPOKEN_WORDS = 32;
+    MIN_SPOKEN_WORDS = 70;
     MAX_LINE_WORDS = 11;
     MAX_VOICEOVER_WORDS = 24;
     MAX_CAPTION_WORDS = 14;
-    MAX_SPOKEN_WORDS = 42;
+    MAX_SPOKEN_WORDS = 110;
   }
 });
 
@@ -878,12 +890,22 @@ __export(video_exports, {
   LEGIBILITY_FRAME: () => LEGIBILITY_FRAME,
   MAX_PANEL_UPSCALE: () => MAX_PANEL_UPSCALE,
   MIN_TEXT_PX_AT_1080: () => MIN_TEXT_PX_AT_1080,
+  NATURAL_WORDS_PER_SECOND: () => NATURAL_WORDS_PER_SECOND,
   OVERNIGHT_VIDEO_MAX_FAILURES: () => OVERNIGHT_VIDEO_MAX_FAILURES,
   PANEL_TARGET_TEXT_PX_AT_1080: () => PANEL_TARGET_TEXT_PX_AT_1080,
   ROB_ARCHIVE_VOICE_FILENAME: () => ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID: () => ROB_ARCHIVE_VOICE_ID,
   ROB_HSKRG_VOICE_ID: () => ROB_HSKRG_VOICE_ID,
   ROB_LOCAL_VOICE_ID: () => ROB_LOCAL_VOICE_ID,
+  SHORT_MAX_SECONDS: () => SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND: () => SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS: () => SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS: () => SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS: () => SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS: () => SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS: () => SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS: () => SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS: () => SHORT_VOICE_CHARS,
   SOCIAL_BODY_SECONDS: () => SOCIAL_BODY_SECONDS,
   SOCIAL_CTA_END_SECONDS: () => SOCIAL_CTA_END_SECONDS,
   SOCIAL_HOOK_SECONDS: () => SOCIAL_HOOK_SECONDS,
@@ -942,6 +964,7 @@ __export(video_exports, {
   clearOvernightGenerateFailures: () => clearOvernightGenerateFailures,
   coalesceIdenticalImageScenes: () => coalesceIdenticalImageScenes,
   conformVideo: () => conformVideo,
+  countScriptWords: () => countScriptWords,
   coverFrameArgs: () => coverFrameArgs,
   coverTargetFor: () => coverTargetFor,
   cuesFromSceneCaptions: () => cuesFromSceneCaptions,
@@ -951,6 +974,7 @@ __export(video_exports, {
   ensureVoiceoverEndsWithCta: () => ensureVoiceoverEndsWithCta,
   escapeDrawtext: () => escapeDrawtext,
   escapeXmlText: () => escapeXmlText,
+  estimateSpokenSeconds: () => estimateSpokenSeconds,
   extractCoverFrame: () => extractCoverFrame,
   ffmpegAvailable: () => ffmpegAvailable,
   focusTransformForBox: () => focusTransformForBox,
@@ -966,6 +990,7 @@ __export(video_exports, {
   injectSsmlBreaksEscaped: () => injectSsmlBreaksEscaped,
   injectVoiceoverEmphasis: () => injectVoiceoverEmphasis,
   isResumableVideoTimeout: () => isResumableVideoTimeout,
+  isShortVideo: () => isShortVideo,
   isSocialVideoGeneratingBusy: () => isSocialVideoGeneratingBusy,
   layoutTitleCard: () => layoutTitleCard,
   logVideoBeatManifest: () => logVideoBeatManifest,
@@ -975,12 +1000,14 @@ __export(video_exports, {
   measureVideoShakeBytes: () => measureVideoShakeBytes,
   motionSupersample: () => motionSupersample,
   moveVideoToApprovedPrefix: () => moveVideoToApprovedPrefix,
+  naturalVoiceRate: () => naturalVoiceRate,
   normalizeSceneDurationsToVoiceover: () => normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted: () => overnightGenerateExhausted,
   overnightGenerateFailureCount: () => overnightGenerateFailureCount,
   padScenesToDuration: () => padScenesToDuration,
   parseFfmpegVideoSize: () => parseFfmpegVideoSize,
   parseVideoSize: () => parseVideoSize,
+  pavilionStaffUiSource: () => pavilionStaffUiSource,
   placementScale: () => placementScale,
   planVerticalSource: () => planVerticalSource,
   planVideoBeats: () => planVideoBeats,
@@ -1010,6 +1037,9 @@ __export(video_exports, {
   shakeFromGrayFrames: () => shakeFromGrayFrames,
   shakeFromShifts: () => shakeFromShifts,
   shortOfferLabel: () => shortOfferLabel,
+  shortPaceVerdict: () => shortPaceVerdict,
+  shortScriptFits: () => shortScriptFits,
+  shortScriptGate: () => shortScriptGate,
   shouldOvernightFillVideoSlots: () => shouldOvernightFillVideoSlots,
   snapPanelToTextGaps: () => snapPanelToTextGaps,
   socialVideoDurationIssue: () => socialVideoDurationIssue,
@@ -1040,6 +1070,7 @@ __export(video_exports, {
   videoObjectKey: () => videoObjectKey,
   videoShakeMessage: () => videoShakeMessage,
   voiceoverFromBeats: () => voiceoverFromBeats,
+  voiceoverScriptOf: () => voiceoverScriptOf,
   wordGapPx: () => wordGapPx,
   wrapCtaOverlayLines: () => wrapCtaOverlayLines
 });
@@ -1071,6 +1102,109 @@ function markSocialVideoGenerating(aiMeta, now = /* @__PURE__ */ new Date()) {
   return next;
 }
 
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var NATURAL_WORDS_PER_SECOND = 2.5;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+var SHORT_MAX_SECONDS = 60;
+var SHORT_VOICE_CHARS = { min: 450, max: 650 };
+function countScriptWords(text) {
+  const t = String(text || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+function estimateSpokenSeconds(wordsOrText, wordsPerSecond = NATURAL_WORDS_PER_SECOND) {
+  const words = typeof wordsOrText === "number" ? wordsOrText : countScriptWords(wordsOrText);
+  if (!Number.isFinite(words) || words <= 0 || wordsPerSecond <= 0) return 0;
+  return Math.round(words / wordsPerSecond * 10) / 10;
+}
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function shortScriptGate(script) {
+  const text = String(script || "").trim();
+  const words = countScriptWords(text);
+  const estimatedSeconds = estimateSpokenSeconds(words);
+  const problems = [];
+  let needs = null;
+  if (!words) {
+    problems.push("The Short has no voiceover script.");
+    needs = "lengthen";
+  } else if (words < SHORT_SCRIPT_WORDS.min) {
+    problems.push(
+      `The script is ${words} words (about ${estimatedSeconds}s at a natural pace). A Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words so it runs ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s without rushing.`
+    );
+    needs = "lengthen";
+  } else if (words > SHORT_SCRIPT_WORDS.max) {
+    problems.push(
+      `The script is ${words} words (about ${estimatedSeconds}s). A Short carries at most ${SHORT_SCRIPT_WORDS.max} words; more would have to be rushed or run past ${SHORT_TARGET_SECONDS.max}s.`
+    );
+    needs = "shorten";
+  }
+  if (!problems.length && estimatedSeconds < SHORT_MIN_SECONDS) {
+    problems.push(`The script runs about ${estimatedSeconds}s; a Short runs ${SHORT_MIN_SECONDS}s or more.`);
+    needs = "lengthen";
+  }
+  return { ok: problems.length === 0, words, chars: text.length, estimatedSeconds, needs, problems, howToPass: SHORT_SCRIPT_HOW_TO_PASS };
+}
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words != null && spoken != null) {
+    const wps = words / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+function voiceoverScriptOf(aiMeta) {
+  var _a, _b;
+  const m = aiMeta || {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj(m.post);
+  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  for (const sb of candidates) {
+    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
+    if (vo) return vo;
+  }
+  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+function shortScriptFits(script, step) {
+  var _a;
+  const w = countScriptWords(script);
+  const min = Math.max(SHORT_SCRIPT_WORDS.min, (_a = step == null ? void 0 : step.minWords) != null ? _a : SHORT_SCRIPT_WORDS.min);
+  return w >= Math.min(min, SHORT_SCRIPT_WORDS.max) && w <= SHORT_SCRIPT_WORDS.max;
+}
+
 // src/video/duration-band.ts
 function isLongForm(input) {
   if (input.aspectRatio === "16:9") return true;
@@ -1099,16 +1233,13 @@ function socialVideoDurationIssue(input) {
     return null;
   }
   if (isShortForm(input)) {
-    if (sec < 12) {
-      return `Short cut is only ${sec.toFixed(1)}s. Need about 15s. Generate video again (do not Approve).`;
+    if (sec < SHORT_MIN_SECONDS) {
+      return `Short cut is only ${sec.toFixed(1)}s. Need 30 to 45s (at least ${SHORT_MIN_SECONDS}s) at a natural pace: lengthen the script to 70 to 110 words, then Generate video again (do not Approve).`;
     }
-    if (sec > 20) {
-      return `Short cut is ${sec.toFixed(1)}s. Need about 15s (max 18s). Generate video again (do not Approve).`;
+    if (sec > SHORT_MAX_SECONDS + 2) {
+      return `Short cut is ${sec.toFixed(1)}s. Need 30 to 45s (max ${SHORT_MAX_SECONDS}s). Generate video again (do not Approve).`;
     }
     return null;
-  }
-  if (sec > 20 && sec < 55) {
-    return `Cut is ${sec.toFixed(1)}s. That length fits neither Shorts (~15s) nor YouTube long (60 to 90s). Generate video again (do not Approve).`;
   }
   return null;
 }
@@ -1454,13 +1585,14 @@ var SOCIAL_VIDEO_LAYOUTS = {
     // 720p vertical keeps FFmpeg + caption stills under Render starter/standard RAM.
     width: 720,
     height: 1280,
-    defaultSeconds: 15,
-    // Shorts floor: pad the final CTA hold when VO is under 12s (no copy change).
+    // PLAT-860: Shorts run 30 to 45 s at a natural pace (70 to 110 words). Preflight fails a
+    // Short under 25 s (video.min-duration); the floor here only pads the CTA hold.
+    defaultSeconds: 35,
     minSeconds: 12,
-    // Hard Shorts/Reels/TikTok cap. Longer VO must re-Fill at 35 to 42 words (~15s).
-    maxSeconds: 18,
+    // Hard Shorts/Reels/TikTok cap.
+    maxSeconds: 60,
     hookShare: 0.2,
-    targetSeconds: { min: 14, max: 18 }
+    targetSeconds: { min: 30, max: 45 }
   },
   "16:9": {
     id: "16:9",
@@ -2975,7 +3107,8 @@ async function assembleBeatSheetVideo(input) {
     usedXfade: false,
     usedZoompan: caps.zoompan,
     usedSequential: true,
-    legibility
+    legibility,
+    sceneSeconds: scenes.map((sc) => Math.round(sc.duration * 100) / 100)
   };
 }
 async function framedSceneStill(ffmpegPath, scene, opts) {
@@ -3381,6 +3514,9 @@ async function synthesizeViaHskrgPlatform(input) {
       status: res.status,
       body: message.slice(0, 500)
     });
+    if (res.status === 409) {
+      throw new Error(message || "Voice cap reached: awaiting Rob's approval.");
+    }
     if (res.status === 429) {
       throw new Error(message || "This workspace is over its monthly voice cap.");
     }
@@ -3505,7 +3641,14 @@ async function polishVoiceoverAudio(input) {
 // src/video/tts.ts
 var import_meta = {};
 var DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
-var DEFAULT_SOCIAL_VOICE_RATE = "+8%";
+var DEFAULT_SOCIAL_VOICE_RATE = "+0%";
+function naturalVoiceRate(rate) {
+  const r = String(rate || "").trim();
+  const m = /^([+-]?)(\d+(?:\.\d+)?)%$/.exec(r);
+  if (!m) return DEFAULT_SOCIAL_VOICE_RATE;
+  if (m[1] === "-" && Number(m[2]) > 0) return r;
+  return DEFAULT_SOCIAL_VOICE_RATE;
+}
 var DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
 var ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
 var ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
@@ -3814,7 +3957,7 @@ async function synthesizeLocalClone(text, outPath) {
 async function synthesizeVoiceover(input) {
   var _a, _b;
   const text = (input.text || "").trim();
-  const rate = (input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE).trim() || DEFAULT_SOCIAL_VOICE_RATE;
+  const rate = naturalVoiceRate(input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE);
   const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
   const volume = (input.volume || "default").trim() || "default";
   const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || uniqueVoiceoverOutPath(text);
@@ -3876,7 +4019,7 @@ async function synthesizeVoiceover(input) {
     path: polished.path,
     mimeType: polished.mimeType,
     voice,
-    rate: raw.provider === "edge" ? rate : "+8%",
+    rate: raw.provider === "edge" ? rate : "+0%",
     polished: polished.polished
   });
 }
@@ -3978,8 +4121,8 @@ function shakeFromShifts(shifts, scale) {
   const kept = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.98)));
   const score = Math.sqrt(kept.reduce((t, r) => t + r * r, 0) / kept.length);
   const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
-  const round = (v) => Math.round(v * 1e3) / 1e3;
-  return { method: "frame-shift-v1", score: round(score), p95: round(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
+  const round2 = (v) => Math.round(v * 1e3) / 1e3;
+  return { method: "frame-shift-v1", score: round2(score), p95: round2(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
 }
 function shakeFromGrayFrames(frames, w, h2, scale) {
   const shifts = [];
@@ -4669,6 +4812,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -4750,18 +4899,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -4812,6 +4975,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -4847,17 +5011,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -4980,11 +5161,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -4992,15 +5173,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -5077,14 +5258,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -5287,6 +5468,91 @@ ${input.captions.trim()}` : ""
     captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 96)) || syncedVo.slice(0, 96),
     model
   };
+}
+async function polishShortVideoStoryboard(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Book your demo today";
+  const minWords = Math.max(SHORT_SCRIPT_WORDS.min, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_b = input.minWords) != null ? _b : SHORT_SCRIPT_WORDS.min)));
+  const maxWords = Math.max(minWords, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_c = input.maxWords) != null ? _c : SHORT_SCRIPT_WORDS.max)));
+  const modeLine = input.mode === "lengthen" ? "The current script is too short. Keep its idea and facts and lengthen it: add a concrete example, a how-it-works step, or the result for the customer. Do not pad with filler." : input.mode === "more-scenes" ? "Plan 10 to 12 scenes of about 3 to 4 seconds each and write one or two spoken sentences for each so the voiceover fills them at a natural pace." : input.mode === "fresh-angle" ? "Write the script again from a fresh angle on the same topic (a customer story, a common mistake, or a quick how-to), keeping every fact true." : input.mode === "pauses" ? "The voice ran too fast. Rewrite in short sentences, one idea each, so the voice pauses naturally between them. Keep every fact true." : "";
+  const system = [
+    `You rewrite short-form ad voiceover for a 9:16 social video (${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds spoken at a natural, unhurried pace).`,
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    `voiceover: ${minWords} to ${maxWords} words (count them). It is read at natural speed (1.0), never sped up, so never write fewer than ${minWords} words. Structure: Hook \u2192 Problem \u2192 Solution \u2192 a concrete example \u2192 spoken CTA.`,
+    modeLine,
+    "Say the BRAND name exactly once in the solution sentence.",
+    `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
+    "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
+    "No invented stats, prices, or guarantees. Stay faithful to the brand and draft facts.",
+    "captions: 8 to 16 words for on-screen text, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_d = input.voiceDos) == null ? void 0 : _d.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; write ${minWords} to ${maxWords}):
+${voiceover}`,
+    ((_e = input.captions) == null ? void 0 : _e.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.6,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to polish the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_h = (_g = (_f = json.choices) == null ? void 0 : _f[0]) == null ? void 0 : _g.message) == null ? void 0 : _h.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < SHORT_SCRIPT_WORDS.min) {
+    return { ok: false, error: `Rewritten voiceover was too short (${voWords} words; a Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}).` };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  const syncedWords = syncedVo.split(/\s+/).filter(Boolean).length;
+  if (syncedWords > SHORT_SCRIPT_WORDS.max) {
+    return { ok: false, error: `Rewritten voiceover was too long (${syncedWords} words; a Short carries at most ${SHORT_SCRIPT_WORDS.max}).` };
+  }
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_i = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _i.trim().slice(0, 80)) || syncedVo.slice(0, 80),
+    model
+  };
+}
+async function lengthenShortVoiceover(cfg, input, step) {
+  return polishShortVideoStoryboard(cfg, __spreadProps(__spreadValues({}, input), { mode: step.mode, minWords: step.minWords, maxWords: step.maxWords }));
 }
 
 // src/video/render.ts
@@ -5623,6 +5889,10 @@ var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff
 function sourceHaystack(source) {
   return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
 }
+function pavilionStaffUiSource(source) {
+  const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+  return m ? m[0] : null;
+}
 function isDemoOnlySource(source) {
   const hay = sourceHaystack(source);
   return isPavilionDemoTenantHost(source.url || "") || /demo\.onpavilion\.com/i.test(hay);
@@ -5700,12 +5970,12 @@ function validateShortsPreRender(input) {
   }
   if (brand === "pavilion" || brand === "onpavilion") {
     for (const source of input.sources || []) {
-      const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+      const m = pavilionStaffUiSource(source);
       if (m && !issues.some((i) => i.term === "Staff UI")) {
         issues.push({
           code: "banned_term",
           term: "Staff UI",
-          message: `Staff screens cannot be used in Pavilion marketing renders (${m[0]}).`
+          message: `Staff screens cannot be used in Pavilion marketing renders (${m}).`
         });
       }
     }
@@ -5749,10 +6019,12 @@ function postersAreUnique(a, b) {
 }
 
 // src/video/render.ts
-function stampRender(renderHash, body) {
+function stampRender(renderHash, input) {
+  const _a = input, { timing } = _a, body = __objRest(_a, ["timing"]);
   if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
+  const vo = timing == null ? void 0 : timing.voiceoverSeconds;
   return __spreadProps(__spreadValues({}, body), {
-    aiMeta: {
+    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
       renderHash,
       videoEndCard: body.endCard,
       videoCaptionsBurned: body.captions.length > 0,
@@ -5760,7 +6032,7 @@ function stampRender(renderHash, body) {
       videoHeight: body.height,
       // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
       videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
-    }
+    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {})
   });
 }
 function houseVoiceProblem(input) {
@@ -5816,7 +6088,7 @@ async function renderSocialVideo(input) {
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
 }
 async function renderSocialVideoCore(input) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const draft = input.draft;
   if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
   if (draft.visual.type !== "video") {
@@ -5918,14 +6190,34 @@ async function renderSocialVideoCore(input) {
       });
     }
   }
-  if (!keepVo && layout.id === "9:16" && words > 50) {
-    throw new Error(
-      `Short voiceover is too long (${words} words). Need 35 to 42 words for a ~15s Short. Re-run Fill or Regenerate the storyboard, then Generate video again.`
-    );
+  if (layout.id === "9:16") {
+    let gate = shortScriptGate(voiceover);
+    if (!gate.ok && gate.needs === "lengthen" && ((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
+      for (const step of SHORT_SCRIPT_RETRY_STEPS) {
+        const longer = await lengthenShortVoiceover(
+          { openaiKey: input.openaiKey.trim() },
+          { voiceover, captions: sb.captions, brandName: input.brandName || "Brand", topic: input.topic, offerHint: input.offerUrl || void 0, ctaOverlay: ctaSpoken },
+          step
+        ).catch(() => null);
+        if (!(longer == null ? void 0 : longer.ok)) continue;
+        const next = shortScriptGate(longer.voiceover);
+        if (!next.ok) continue;
+        voiceover = longer.voiceover;
+        gate = next;
+        if (draft.visual.storyboard) {
+          draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), { voiceover, captions: longer.captions || draft.visual.storyboard.captions });
+        }
+        break;
+      }
+    }
+    if (!gate.ok) {
+      throw new Error(`Pre-TTS gate: ${gate.problems.join(" ")} How to pass: ${gate.howToPass} No voice credits were spent.`);
+    }
+    words = gate.words;
   }
   const captions = "";
   await ensureFfmpegPath();
-  if ((_b = input.signal) == null ? void 0 : _b.aborted) {
+  if ((_c = input.signal) == null ? void 0 : _c.aborted) {
     throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
   }
   const voice = input.voice || DEFAULT_SOCIAL_VOICE;
@@ -5937,7 +6229,7 @@ async function renderSocialVideoCore(input) {
     product: input.product,
     workspace: input.workspace,
     postId: input.postId,
-    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_c = input.elevenLabsVoiceId) == null ? void 0 : _c.trim()) || ROB_HSKRG_VOICE_ID,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_d = input.elevenLabsVoiceId) == null ? void 0 : _d.trim()) || ROB_HSKRG_VOICE_ID,
     skipPlatform: input.skipPlatform,
     allowedVoiceIds: input.allowedVoiceIds,
     skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
@@ -5954,7 +6246,7 @@ async function renderSocialVideoCore(input) {
       ctaOverlayText: ctaEndCard,
       accentColor: input.accentColor,
       aspectRatio,
-      ctaStill: ((_d = input.stills) == null ? void 0 : _d.bodyStill) || ((_e = input.stills) == null ? void 0 : _e.hookStill) || null,
+      ctaStill: ((_e = input.stills) == null ? void 0 : _e.bodyStill) || ((_f = input.stills) == null ? void 0 : _f.hookStill) || null,
       padShortVoiceover: useArchivePad2,
       workDir: input.workDir,
       keepWorkDir: input.keepWorkDir,
@@ -5978,14 +6270,20 @@ async function renderSocialVideoCore(input) {
       endCard: assembled2.timeline.ctaEndSeconds > 0,
       posterBytes: poster == null ? void 0 : poster.bytes,
       posterHash: poster == null ? void 0 : poster.hash,
-      headline: pre.headline
+      headline: pre.headline,
+      timing: {
+        voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
+        voiceoverWords: countScriptWords(voiceover),
+        minSceneSec: ((_g = assembled2.sceneSeconds) == null ? void 0 : _g.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
+        script: voiceover
+      }
     });
   }
   const audioPromise = synthesizeVoiceover(ttsInput);
   const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
   const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
   const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
-  if (!((_f = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _f.length) || !((_g = stills.bodyStill) == null ? void 0 : _g.length)) {
+  if (!((_h = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _h.length) || !((_i = stills.bodyStill) == null ? void 0 : _i.length)) {
     throw new Error("hookStill and bodyStill buffers are required");
   }
   const assembled = await assembleVerticalVideo({
@@ -6018,7 +6316,13 @@ async function renderSocialVideoCore(input) {
     endCard: assembled.timeline.ctaEndSeconds > 0,
     posterBytes: poster == null ? void 0 : poster.bytes,
     posterHash: poster == null ? void 0 : poster.hash,
-    headline: pre.headline
+    headline: pre.headline,
+    timing: {
+      voiceoverSeconds: assembled.timeline.voiceoverSeconds,
+      voiceoverWords: countScriptWords(voiceover),
+      minSceneSec: Math.min(...[assembled.timeline.hookSeconds, assembled.timeline.bodySeconds].filter((n) => n > 0)),
+      script: voiceover
+    }
   });
 }
 
@@ -6096,7 +6400,7 @@ var GBP_SQUARE_SAFE_ZONE = {
   right: 0.04,
   note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
 };
-var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_SHORT = { minDurationSec: 25, maxDurationSec: 62 };
 var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
 var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
 var CREATIVE_PRESETS = [
@@ -6463,12 +6767,22 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   LEGIBILITY_FRAME,
   MAX_PANEL_UPSCALE,
   MIN_TEXT_PX_AT_1080,
+  NATURAL_WORDS_PER_SECOND,
   OVERNIGHT_VIDEO_MAX_FAILURES,
   PANEL_TARGET_TEXT_PX_AT_1080,
   ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID,
   ROB_HSKRG_VOICE_ID,
   ROB_LOCAL_VOICE_ID,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
   SOCIAL_BODY_SECONDS,
   SOCIAL_CTA_END_SECONDS,
   SOCIAL_HOOK_SECONDS,
@@ -6527,6 +6841,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   clearOvernightGenerateFailures,
   coalesceIdenticalImageScenes,
   conformVideo,
+  countScriptWords,
   coverFrameArgs,
   coverTargetFor,
   cuesFromSceneCaptions,
@@ -6536,6 +6851,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   ensureVoiceoverEndsWithCta,
   escapeDrawtext,
   escapeXmlText,
+  estimateSpokenSeconds,
   extractCoverFrame,
   ffmpegAvailable,
   focusTransformForBox,
@@ -6551,6 +6867,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   injectSsmlBreaksEscaped,
   injectVoiceoverEmphasis,
   isResumableVideoTimeout,
+  isShortVideo,
   isSocialVideoGeneratingBusy,
   layoutTitleCard,
   logVideoBeatManifest,
@@ -6560,12 +6877,14 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   measureVideoShakeBytes,
   motionSupersample,
   moveVideoToApprovedPrefix,
+  naturalVoiceRate,
   normalizeSceneDurationsToVoiceover,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
   padScenesToDuration,
   parseFfmpegVideoSize,
   parseVideoSize,
+  pavilionStaffUiSource,
   placementScale,
   planVerticalSource,
   planVideoBeats,
@@ -6595,6 +6914,9 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   shakeFromGrayFrames,
   shakeFromShifts,
   shortOfferLabel,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
   shouldOvernightFillVideoSlots,
   snapPanelToTextGaps,
   socialVideoDurationIssue,
@@ -6625,6 +6947,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   videoObjectKey,
   videoShakeMessage,
   voiceoverFromBeats,
+  voiceoverScriptOf,
   wordGapPx,
   wrapCtaOverlayLines
 });

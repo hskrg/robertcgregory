@@ -58,6 +58,8 @@ type PreflightCheck<I = unknown> = {
     version: number;
     /** Short name for the desk and the board card. */
     title: string;
+    /** PLAT-862: the checklist group on the desks. Omit to derive it from the id prefix. */
+    group?: 'Copy' | 'Media' | 'Channel rules' | 'Schedule' | 'Brand voice' | 'Compliance';
     appliesTo: {
         kinds: readonly PreflightKind[];
         /** Omit for every channel. */

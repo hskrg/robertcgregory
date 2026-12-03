@@ -1,8 +1,13 @@
 import {
+  ensureVoiceoverEndsWithCta
+} from "./chunk-KKGRVQ5E.js";
+import {
   capabilityTopic
 } from "./chunk-JNG5MFEG.js";
 import {
   HOUSE_STYLE_SYSTEM_LINES,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
   SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAGS_MIN,
   SOCIAL_VIDEO_SHORTS_SCENE_MAX,
@@ -13,15 +18,12 @@ import {
   geoHashtagPolicyForBrand,
   stripGbpHashtags,
   validateSocialPostDraft
-} from "./chunk-KXLKL3OT.js";
+} from "./chunk-YV5QN5XF.js";
 import {
   OPENAI,
   aiFetch,
   chatJson
 } from "./chunk-SFSXJ3OB.js";
-import {
-  ensureVoiceoverEndsWithCta
-} from "./chunk-KKGRVQ5E.js";
 import {
   __spreadProps,
   __spreadValues
@@ -636,11 +638,12 @@ function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
     "storyboard.beats: optional multi-scene beat sheet. Prefer omitting beats so Staff Generate video fills an alternating canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui sheet. Never invent paid B-roll APIs.",
     "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
   ].join(" ") : [
-    "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (~15 seconds of speech).",
-    'storyboard.voiceover: 35 to 42 words, spoken aloud (fills ~14s at natural pace; never write short enough that Staff would need to slow audio). Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 sentence) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
+    "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (30 to 45 seconds of speech at a natural, unhurried pace; never a rushed 12 to 15 second cut).",
+    'storyboard.voiceover: 70 to 110 words (count them; aim ~85 to 95), spoken aloud at natural speed. Never under 70 words and never over 110: the voice is never sped up to fit. Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 or 2 sentences) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 one concrete example or how it works (2 or 3 sentences) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
     "storyboard.captions: 8 to 16 words for on-screen lower third. Punchy, not the full voiceover.",
     "storyboard.hookVisual: photoreal prompt for 0 to 3s. Pain or frustration beat. Prefer no devices. If a laptop appears: lid closed or screen turned away from the camera (never a blank glowing face-on monitor, never readable UI). --ar 9:16",
     "storyboard.bodyVisual: photoreal prompt for the rest. Win or product beat. If a tablet or phone appears: face-down on the desk or angled so the screen is not visible to the camera. No floating chrome. --ar 9:16",
+    "Plan scenes to fill the time: about one scene every 3 to 4 seconds (8 to 12 scenes for 30 to 45 seconds), each on screen long enough to read. No cramming.",
     "storyboard.beats: optional. Prefer omitting so Generate video builds 8 to 12 alternating scenes (canva_asset \u2192 portal_clip \u2192 ai_gallery \u2192 site_ui). Never place two of the same source back-to-back.",
     "When the voiceover names a product surface (Job Wizard, Social Queue, Calendar, Peaks, Channels), proof beats must use portal_clip or site_ui, never an AI closed-laptop still.",
     "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
@@ -926,9 +929,9 @@ async function writeSocialPost(cfg, input) {
           `storyboard.voiceover: long-form needs 140 to 220 words for a 60 to 90s YouTube cut (has ${words})`
         );
       }
-      if (input.videoForm === "short" && (words < 30 || words > 48)) {
+      if (input.videoForm === "short" && (words < SHORT_SCRIPT_WORDS.min || words > SHORT_SCRIPT_WORDS.max)) {
         problems.push(
-          `storyboard.voiceover: Shorts need 35 to 42 spoken words for a ~15s cut (has ${words})`
+          `storyboard.voiceover: Shorts need ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words for a 30 to 45s cut at a natural pace (has ${words})`
         );
       }
     }
@@ -940,7 +943,7 @@ async function writeSocialPost(cfg, input) {
       { role: "assistant", content },
       {
         role: "user",
-        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words. link must be copied exactly from OFFER PAGES.`
+        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words; for a Short, 70 to 110. link must be copied exactly from OFFER PAGES.`
       }
     );
   }
@@ -1023,17 +1026,21 @@ ${input.captions.trim()}` : ""
   };
 }
 async function polishShortVideoStoryboard(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
   const voiceover = (input.voiceover || "").trim();
   if (!voiceover) return { ok: false, error: "voiceover is required" };
   const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
   const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
   const spokenCta = ctaOverlay || "Book your demo today";
+  const minWords = Math.max(SHORT_SCRIPT_WORDS.min, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_b = input.minWords) != null ? _b : SHORT_SCRIPT_WORDS.min)));
+  const maxWords = Math.max(minWords, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_c = input.maxWords) != null ? _c : SHORT_SCRIPT_WORDS.max)));
+  const modeLine = input.mode === "lengthen" ? "The current script is too short. Keep its idea and facts and lengthen it: add a concrete example, a how-it-works step, or the result for the customer. Do not pad with filler." : input.mode === "more-scenes" ? "Plan 10 to 12 scenes of about 3 to 4 seconds each and write one or two spoken sentences for each so the voiceover fills them at a natural pace." : input.mode === "fresh-angle" ? "Write the script again from a fresh angle on the same topic (a customer story, a common mistake, or a quick how-to), keeping every fact true." : input.mode === "pauses" ? "The voice ran too fast. Rewrite in short sentences, one idea each, so the voice pauses naturally between them. Keep every fact true." : "";
   const system = [
-    "You rewrite short-form ad voiceover for a 9:16 social video (~15 seconds spoken).",
+    `You rewrite short-form ad voiceover for a 9:16 social video (${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds spoken at a natural, unhurried pace).`,
     'Return only JSON: {"voiceover":"","captions":""}.',
-    "voiceover: 35 to 42 words (fills ~14s at natural 1.05x pace without slowing audio). Structure: Hook \u2192 Problem \u2192 Solution \u2192 spoken CTA.",
+    `voiceover: ${minWords} to ${maxWords} words (count them). It is read at natural speed (1.0), never sped up, so never write fewer than ${minWords} words. Structure: Hook \u2192 Problem \u2192 Solution \u2192 a concrete example \u2192 spoken CTA.`,
+    modeLine,
     "Say the BRAND name exactly once in the solution sentence.",
     `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
     "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
@@ -1046,10 +1053,10 @@ async function polishShortVideoStoryboard(cfg, input) {
     input.topic ? `TOPIC: ${input.topic}` : "",
     input.offerHint ? `OFFER: ${input.offerHint}` : "",
     `ON_SCREEN_CTA: ${spokenCta}`,
-    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
-    `CURRENT VOICEOVER:
+    ((_d = input.voiceDos) == null ? void 0 : _d.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; write ${minWords} to ${maxWords}):
 ${voiceover}`,
-    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+    ((_e = input.captions) == null ? void 0 : _e.trim()) ? `CURRENT CAPTIONS:
 ${input.captions.trim()}` : ""
   ].filter(Boolean).join("\n");
   let res;
@@ -1078,21 +1085,25 @@ ${input.captions.trim()}` : ""
   const json = await res.json();
   let raw = {};
   try {
-    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+    raw = JSON.parse(((_h = (_g = (_f = json.choices) == null ? void 0 : _f[0]) == null ? void 0 : _g.message) == null ? void 0 : _h.content) || "{}");
   } catch (e) {
     raw = {};
   }
   const nextVo = dashless(raw.voiceover);
   const nextCap = dashless(raw.captions);
   const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
-  if (!nextVo || voWords < 30) {
-    return { ok: false, error: "Polished voiceover was too short or empty (need ~35 to 42 words for a 15s Short)." };
+  if (!nextVo || voWords < SHORT_SCRIPT_WORDS.min) {
+    return { ok: false, error: `Rewritten voiceover was too short (${voWords} words; a Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}).` };
   }
   const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  const syncedWords = syncedVo.split(/\s+/).filter(Boolean).length;
+  if (syncedWords > SHORT_SCRIPT_WORDS.max) {
+    return { ok: false, error: `Rewritten voiceover was too long (${syncedWords} words; a Short carries at most ${SHORT_SCRIPT_WORDS.max}).` };
+  }
   return {
     ok: true,
     voiceover: syncedVo,
-    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 80)) || syncedVo.slice(0, 80),
+    captions: nextCap || ((_i = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _i.trim().slice(0, 80)) || syncedVo.slice(0, 80),
     model
   };
 }
@@ -1150,6 +1161,9 @@ async function loadOfferUrls(domain, opts = {}) {
   }
   return finish(pages);
 }
+async function lengthenShortVoiceover(cfg, input, step) {
+  return polishShortVideoStoryboard(cfg, __spreadProps(__spreadValues({}, input), { mode: step.mode, minWords: step.minWords, maxWords: step.maxWords }));
+}
 
 export {
   normalizeHashtag,
@@ -1181,5 +1195,6 @@ export {
   writeSocialPost,
   expandLongFormVoiceover,
   polishShortVideoStoryboard,
-  loadOfferUrls
+  loadOfferUrls,
+  lengthenShortVoiceover
 };

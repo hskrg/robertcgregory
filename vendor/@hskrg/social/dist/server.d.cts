@@ -1,8 +1,13 @@
-import { bd as StillFitMark, b1 as SocialPrePublishHold, b3 as SocialPreflightBrand, b6 as SocialPreflightNotify, a3 as PreflightCardSink, b9 as SocialPreflightStage, a_ as SocialGeneratorHooks, al as PreflightRecord, a9 as PreflightGate, aD as PublishLogEntry, r as DeskLogEvent, D as DeskLogInput, s as DeskLogFilter, o as DeskDiscrepancy, n as DeskDailyCount, bn as VerifiablePost, bq as VerifyLookupCreds, br as VerifyMedia, bo as VerifierStore, d as ConnectionDirectoryRow, f as ConnectionSourceStatus, c as ConnectionDirectory, b7 as SocialPreflightPost, b4 as SocialPreflightFacts } from './verify-run-DuXNMWIz.cjs';
-import { S as StoredVideoShake } from './compositor-CMtilE13.cjs';
+import { bE as StillFitMark, S as SocialPreflightPost, by as SocialPreflightBrand, bx as SocialImageVision, bz as SocialPreflightFacts, bD as SocialVideoTiming, bC as SocialPreflightStage, b2 as PreflightRecord, aR as PreflightGate } from './image-pool-O-qEm3Ao.cjs';
+import { K as BufferSyncRow, aD as SocialPrePublishHold, aF as SocialPreflightNotify, ah as PreflightCardSink, ak as PublishLogEntry, a0 as DeskLogEvent, D as DeskLogInput, a1 as DeskLogFilter, Z as DeskDiscrepancy, X as DeskDailyCount, aQ as VerifiablePost, aT as VerifyLookupCreds, aU as VerifyMedia, aR as VerifierStore, N as ConnectionDirectoryRow, P as ConnectionSourceStatus, M as ConnectionDirectory } from './verify-run-DtAPjD7I.cjs';
+import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
+import { S as SocialGeneratorHooks } from './apply-CDLQbrL4.cjs';
+export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.cjs';
 import './account-usable-CgN3KZiX.cjs';
-import './types-M_n6LGBi.cjs';
+import './types-4xa7acjd.cjs';
+import './compositor-BSdEBt8-.cjs';
+import './index.d-BKM4hZq4.cjs';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -57,6 +62,78 @@ declare function deskSnapshotSql(tables: DeskTables, columns?: DeskColumns): str
  */
 declare function businessRocketQueueSql(): string;
 
+type SocialFactProbes = {
+    fetchImpl?: typeof fetch;
+    /** false skips the network and ffmpeg probes (tests). Default true. */
+    network?: boolean;
+    /** Replace the ffmpeg shake measure. null = could not measure. */
+    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
+    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
+    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
+    /** PLAT-476 strict exact size (default true). */
+    strictMedia?: boolean;
+    /**
+     * PLAT-771: look at the first image (a vision model): is it an outdated app screenshot, and does
+     * it show what the caption claims? null = could not look (the image checks then skip, or fail when
+     * the brand sets requireImageVision).
+     */
+    probeImageVision?: (post: SocialPreflightPost, brand: SocialPreflightBrand) => Promise<SocialImageVision | null>;
+    /** PLAT-860: replace the ffmpeg read of the video's length (seconds; null = could not read). */
+    probeVideoDuration?: (videoUrl: string) => Promise<number | null>;
+};
+/**
+ * PLAT-860: the attached video's timing for video.min-duration / video.voice-pace /
+ * video.scene-readable. The render stamp first (measured on the file when it was made), else an
+ * ffmpeg read of the file's length. Spoken words: the stamp, else the stored voiceover script.
+ * null = could not measure (the checks skip).
+ */
+declare function gatherVideoTiming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<SocialVideoTiming | null>;
+/**
+ * PLAT-638: is this Instagram still clipped? Every Instagram image post is measured (not only on
+ * desks with the framed-still switch on): the PLAT-556 fit marker in the PNG, or the stored framed
+ * refit record, says whether a screenshot was cover-cropped. undefined = not an Instagram image post.
+ */
+declare function gatherInstagramFraming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<string | null | undefined>;
+/**
+ * The Instagram framing rule (pure). A framed refit of this exact image passes; a fit marker says
+ * whether a screenshot was cover-cropped; with no marker, a Staff screenshot (screenshot: true or
+ * imageSource 'site') is unverified and fails, while a gallery photo passes (PLAT-556 keeps the
+ * stricter gallery rule behind its own switch).
+ */
+declare function instagramFramingProblem(meta: Record<string, unknown>, image: string, mark: StillFitMark | null): string;
+/** Measure every fact the checks for this post need. */
+declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
+/**
+ * PLAT-643: the media.public-path check at the publish stage, with a fresh status read of every
+ * media URL: the last step before the platform fetches the file. Fails on a render still under
+ * staff-video/unapproved/ and on any URL that does not answer 2xx (401, 403, 404, 5xx).
+ * PLAT-831: media.public-fetch too: the anonymous read must be 200/206 with an image/* or video/*
+ * Content-Type (a JSON error body fails). Run it right before a Buffer handoff and before a send. A URL the
+ * probe could not reach at all (network error) is not counted, so a blip never holds a post; the
+ * platform's own download then decides.
+ */
+declare function socialMediaPublishCheck(post: {
+    videoUrl?: string | null;
+    imageUrls?: readonly string[] | null;
+}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<{
+    ok: true;
+} | {
+    ok: false;
+    reason: string;
+    url: string;
+    status: number | null;
+    checkId?: string;
+}>;
+/**
+ * PLAT-643: socialMediaPublishCheck as a scheduler hold (SocialRunOptions.mediaCheck). Holds on a
+ * render still under staff-video/unapproved/ and on 401, 403 or 404; a 5xx or a network error does
+ * not hold (the send runs and the retry policy handles a passing outage).
+ */
+declare function socialMediaPublishHoldReason(post: {
+    videoUrl?: string | null;
+    imageUrls?: readonly string[] | null;
+}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<string | null>;
+
 /**
  * PLAT-501: advisory key for one desk's scheduled claim. Per table, so brands that share one
  * database do not block each other. Stable across instances (FNV-1a, 31-bit).
@@ -66,8 +143,33 @@ type SocialQuery = (text: string, params?: unknown[]) => Promise<{
     rows: Array<Record<string, unknown>>;
     rowCount?: number | null;
 }>;
+/**
+ * PLAT-832: a row that was handed to Buffer changed. `before` / `after` are the row around the change
+ * (after is null when the row is being deleted). The brand hook withdraws or edits the Buffer post
+ * (@hskrg/social syncBufferAfterChange) and saves the ai_meta patch. Returning
+ * { outcome: 'already_sent' } on a delete keeps the row (Buffer already published it).
+ */
+type SocialBufferRow = BufferSyncRow & {
+    workspaceId: string;
+    channel: string;
+    aiMeta: Record<string, unknown>;
+};
+type SocialBufferChange = {
+    workspaceId: string;
+    id: string;
+    before: SocialBufferRow;
+    after: SocialBufferRow | null;
+};
 type SocialStoreOptions = {
     query: SocialQuery;
+    /**
+     * PLAT-832: called when a row with ai_meta.bufferPostId is cancelled, deleted, held, re-drafted or
+     * rescheduled / re-captioned. Errors are swallowed (the row change stands; the daily
+     * buffer.reconcile retries). Omit for a desk with no Buffer login.
+     */
+    bufferSync?: (change: SocialBufferChange) => Promise<{
+        outcome: string;
+    } | void>;
     ready?: () => Promise<void>;
     tables: DeskTables & {
         library?: string;
@@ -127,6 +229,11 @@ type SocialStoreOptions = {
      * wiring so a held post can always be fixed. Off by default.
      */
     requireFramedStills?: boolean;
+    /**
+     * PLAT-771: the brand's vision probe for the image checks (image.current-ui, image.matches-caption).
+     * Omit to skip those checks (unless the brand rules set requireImageVision).
+     */
+    probeImageVision?: SocialFactProbes['probeImageVision'];
     /** Tests: replace the PNG head read used for the PLAT-556 fit record. null = no record / cannot read. */
     probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
     /** Tests: replace the marker read. true / false, or null when it cannot tell. */
@@ -922,60 +1029,6 @@ declare function adminDeskAction(opts: {
     }>;
 }): Promise<AdminDeskActionResult>;
 
-type SocialFactProbes = {
-    fetchImpl?: typeof fetch;
-    /** false skips the network and ffmpeg probes (tests). Default true. */
-    network?: boolean;
-    /** Replace the ffmpeg shake measure. null = could not measure. */
-    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
-    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
-    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
-    /** PLAT-476 strict exact size (default true). */
-    strictMedia?: boolean;
-};
-/**
- * PLAT-638: is this Instagram still clipped? Every Instagram image post is measured (not only on
- * desks with the framed-still switch on): the PLAT-556 fit marker in the PNG, or the stored framed
- * refit record, says whether a screenshot was cover-cropped. undefined = not an Instagram image post.
- */
-declare function gatherInstagramFraming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<string | null | undefined>;
-/**
- * The Instagram framing rule (pure). A framed refit of this exact image passes; a fit marker says
- * whether a screenshot was cover-cropped; with no marker, a Staff screenshot (screenshot: true or
- * imageSource 'site') is unverified and fails, while a gallery photo passes (PLAT-556 keeps the
- * stricter gallery rule behind its own switch).
- */
-declare function instagramFramingProblem(meta: Record<string, unknown>, image: string, mark: StillFitMark | null): string;
-/** Measure every fact the checks for this post need. */
-declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
-/**
- * PLAT-643: the media.public-path check at the publish stage, with a fresh status read of every
- * media URL: the last step before the platform fetches the file. Fails on a render still under
- * staff-video/unapproved/ and on any URL that does not answer 2xx (401, 403, 404, 5xx). A URL the
- * probe could not reach at all (network error) is not counted, so a blip never holds a post; the
- * platform's own download then decides.
- */
-declare function socialMediaPublishCheck(post: {
-    videoUrl?: string | null;
-    imageUrls?: readonly string[] | null;
-}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<{
-    ok: true;
-} | {
-    ok: false;
-    reason: string;
-    url: string;
-    status: number | null;
-}>;
-/**
- * PLAT-643: socialMediaPublishCheck as a scheduler hold (SocialRunOptions.mediaCheck). Holds on a
- * render still under staff-video/unapproved/ and on 401, 403 or 404; a 5xx or a network error does
- * not hold (the send runs and the retry policy handles a passing outage).
- */
-declare function socialMediaPublishHoldReason(post: {
-    videoUrl?: string | null;
-    imageUrls?: readonly string[] | null;
-}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<string | null>;
-
 type BoardNotifyConfig = {
     /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
     apiKey?: string;
@@ -984,6 +1037,11 @@ type BoardNotifyConfig = {
     /** Board org (x-org-id). Default 'hskrg'. */
     org?: string;
     fetchImpl?: typeof fetch;
+    /**
+     * PLAT-840: parent card for the daily preflight rolling cards, a key (PLAT-772) or an issue id.
+     * Defaults to process.env.PREFLIGHT_PARENT_ISSUE. Unset: cards are filed without a parent.
+     */
+    parentIssue?: string;
     /** Minimum time between syncs of one brand in this process. Default 5 minutes. */
     minIntervalMs?: number;
     /** A still-open alert is re-noted at most this often. Default 24 hours. */
@@ -994,7 +1052,8 @@ type BoardNotifyConfig = {
 
 /**
  * PLAT-618: the notify block for preflightSocialPost on a server desk: the item's board card goes
- * through @hskrg/board-notify (HSKRG_AGENT_API_KEY, the PLAT-525 path). One card per item.
+ * through @hskrg/board-notify (HSKRG_AGENT_API_KEY, the PLAT-525 path): one rolling card per brand per
+ * UTC day (PLAT-840), one comment per failed item.
  */
 declare function socialPreflightNotify(input: {
     brand: string;
@@ -1043,4 +1102,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialMediaPublishCheck, socialMediaPublishHoldReason, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialBufferChange, type SocialBufferRow, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, gatherVideoTiming, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialMediaPublishCheck, socialMediaPublishHoldReason, socialPreflightAction, socialPreflightNotify };

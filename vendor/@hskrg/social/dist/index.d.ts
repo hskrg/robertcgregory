@@ -1,12 +1,20 @@
-import { r as SocialErrorCode, s as SocialProvider, t as SocialCredentials, R as ResolvedSocialContext, u as SocialContext, w as SocialChannel, x as SocialFormat, y as SocialAdapter, z as SocialPost, A as BufferSurfaceState } from './types-M_n6LGBi.js';
-export { G as GoogleBusinessCredentials, L as LinkedInCredentials, C as MetaCredentials, E as SOCIAL_CHANNELS, F as SOCIAL_CONTRACT_VERSION, H as SOCIAL_FORMATS, S as SocialFetch, I as SocialPublishResult, J as SocialVisibility, T as TikTokCredentials, Y as YouTubeCredentials } from './types-M_n6LGBi.js';
-import { Y as YoutubeTitleContext, D as DeskLogInput, B as BufferSentLinkState } from './verify-run-DTfK5CHJ.js';
-export { A as AVERAGE_HASH_MAX_DISTANCE, a as BrandFitHit, b as BrandFitRules, C as CAPTION_MATCH_MIN, c as ConnectionDirectory, d as ConnectionDirectoryRow, e as ConnectionInvalidationEvent, f as ConnectionSourceStatus, g as DEFAULT_SOCIAL_ADAPTERS, h as DEMO_SOCIAL_WORKSPACES, i as DESK_LOG_ACTIONS, j as DESK_LOG_DESKS, k as DESK_LOG_OUTCOMES, l as DESK_LOG_PROBLEM_OUTCOMES, m as DESK_STEPS, n as DeskDailyCount, o as DeskDiscrepancy, p as DeskLogAction, q as DeskLogDesk, r as DeskLogEvent, s as DeskLogFilter, t as DeskLogOutcome, u as DeskLogWriter, v as DeskStep, w as DeskStepInput, x as DeskWrite, y as DueSocialPost, F as FIT_PNG_KEY, z as FLEET_BRAND_FIT, E as FittedThumbnail, G as FleetBrandFit, I as IMAGE_CAPTION_LADDER, H as IMAGE_CHECK_IDS, J as IMAGE_DIRECTIVE, K as IMAGE_FRAMED_LADDER, L as IMAGE_GALLERY_LADDER, M as IMAGE_PICKER_HOSTS, N as IMAGE_SIZE_LADDER, O as ImageCheckOptions, P as LIVE_LINK_GRACE_MINUTES, Q as LiveLinkBackfillPlan, R as LiveLinkBackfillRow, S as OVERLAY_PNG_KEY, T as PREFLIGHT_BLOCKER_LABEL, U as PREFLIGHT_MAX_RETRIES, V as PREFLIGHT_OVERRIDE_REASON_MIN, W as PUBLISH_LOG_MAX, X as PUBLISH_REASON_MIN, Z as PlatformObservation, _ as PlatformPostProof, $ as PreflightApply, a0 as PreflightAttempt, a1 as PreflightBlocker, a2 as PreflightCardEvent, a3 as PreflightCardSink, a4 as PreflightCardSinkFn, a5 as PreflightCheck, a6 as PreflightCheckResult, a7 as PreflightDirective, a8 as PreflightFailure, a9 as PreflightGate, aa as PreflightImageFacts, ab as PreflightImageSubject, ac as PreflightItemNotify, ad as PreflightJob, ae as PreflightJobOptions, af as PreflightJobResult, ag as PreflightJobStore, ah as PreflightKind, ai as PreflightLadderStep, aj as PreflightOverride, ak as PreflightPicture, al as PreflightRecord, am as PreflightRegenerate, an as PreflightRegenerateResult, ao as PreflightRegistry, ap as PreflightRetryOptions, aq as PreflightRetryResult, ar as PreflightReviewItem, as as PreflightRunResult, at as PreflightSkippedStep, au as PreflightSocialPostOptions, av as PreflightSocialPostResult, aw as PreflightStatus, ax as PreflightStepApplied, ay as PreflightStepOptions, az as PreflightStepResult, aA as PreflightSummary, aB as PreflightTarget, aC as PreflightUnsupported, aD as PublishLogEntry, aE as PublishNowCheck, aF as PublishNowKind, aG as RemediatedThumbnail, aH as RepublishDuplicateGuard, aI as RepublishLiveCopy, aJ as RepublishWhy, aK as RollbackPlan, aL as RowPublishVerdict, aM as SOCIAL_CHANNEL_RULES, aN as SOCIAL_MAX_ATTEMPTS, aO as SOCIAL_PREFLIGHT_CHECKS, aP as SOCIAL_RUN_BUDGET_MS, aQ as SOCIAL_UNVERIFIED_CODE, aR as STILL_CROPPED_MESSAGE, aS as STILL_UNVERIFIED_MESSAGE, aT as SocialAdapterMap, aU as SocialApplyResult, aV as SocialChannelRule, aW as SocialCheck, aX as SocialCheckStage, aY as SocialFailure, aZ as SocialFixField, a_ as SocialGeneratorHooks, a$ as SocialMediaNeed, b0 as SocialPrePublishFlag, b1 as SocialPrePublishHold, b2 as SocialPrePublishResult, b3 as SocialPreflightBrand, b4 as SocialPreflightFacts, b5 as SocialPreflightInput, b6 as SocialPreflightNotify, b7 as SocialPreflightPost, b8 as SocialPreflightSibling, b9 as SocialPreflightStage, ba as SocialRunOptions, bb as SocialRunSummary, bc as SocialSchedulerStore, bd as StillFitMark, be as ThumbnailSharpLike, bf as UNPUBLISHED_SOCIAL_WORKSPACES, bg as UploadReadyThumbnail, bh as VERIFY_BACKFILL_DAYS, bi as VERIFY_DEFAULT_WINDOW_HOURS, bj as VERIFY_GRACE_MINUTES, bk as VERIFY_ON_OPEN_MIN_INTERVAL_MS, bl as VERIFY_ON_OPEN_WAIT_MS, bm as VERIFY_ROLLBACK_CAP, bn as VerifiablePost, bo as VerifierStore, bp as VerifierSummary, bq as VerifyLookupCreds, br as VerifyMedia, bs as VerifyOnOpenResult, bt as VerifyResult, bu as VerifyState, bv as WRITING_DIRECTIVE, bw as WRITING_JOBS_SQL, bx as WRITING_JOBS_TABLE, by as WRITING_RECIPIENT_CHECKS, bz as WritingBannedHit, bA as WritingBrandRules, bB as WritingCheckScope, bC as WritingCompliance, bD as WritingDraft, bE as WritingFacts, bF as WritingHooks, bG as WritingJobItem, bH as WritingJobRunOptions, bI as WritingJobsDb, bJ as WritingLinkStatus, bK as WritingPreflightInput, bL as WritingQueueResult, bM as WritingRecipient, bN as WritingRewriteRequest, bO as WritingStage, bP as YOUTUBE_CATEGORY_SCIENCE_TECH, bQ as YOUTUBE_INTERNAL_PAGE_NAMES, bR as YOUTUBE_PLATFORM_TITLE_MAX, bS as YOUTUBE_STAFF_NAV_SECTION_LABELS, bT as YOUTUBE_THUMBNAIL_MAX_BYTES, bU as YOUTUBE_THUMBNAIL_MIN_WIDTH, bV as YOUTUBE_TITLE_MAX, bW as YouTubeThumbnailStep, bX as YoutubeSeoDraftInput, bY as altTextFrom, bZ as announceNeedsReview, b_ as announcePreflight, b$ as announcePreflightOverride, c0 as appClientKeyName, c1 as applyRollback, c2 as applySocialDirectives, c3 as applyWritingDirectives, c4 as assertPreflightCheck, c5 as assessPublishedPost, c6 as averageHash, c7 as averageHashDistance, c8 as brandFitCheck, c9 as brandFitHoldReason, ca as brandPublishNowCheck, cb as bufferSentLinkState, cc as buildConnectionDirectory, cd as buildDeskEvent, ce as buildPreflightRecord, cf as captionOverlap, cg as captionRequiredCheck, ch as captionTitleLine, ci as channelAllowedCheck, cj as channelAspectCheck, ck as channelPolicyCheck, cl as codeFixKeepsBodyCheck, cm as connectionDirectoryRow, cn as connectionExpiry, co as connectionInvalidated, cp as connectionInvalidationEvents, cq as createPreflightRegistry, cr as deskDailyCounts, cs as deskEventLabel, ct as deskLogSchemaSql, cu as deskStep, cv as directivesKey, cw as draftYoutubeSeo, cx as dropBannedSentences, cy as dropHtmlPicture, cz as dropMarkdownPicture, cA as dropOffBrandSentences, cB as dropSentences, cC as duplicateHashtags, cD as fillMergeTagFallbacks, cE as filterDeskEvents, cF as findFirstPersonPlural, cG as findOffBrandTerms, cH as findUnresolvedMergeTags, cI as findWritingTermHits, cJ as findYoutubeInternalPageName, cK as fitYouTubeThumbnail, cL as flagUnverifiedPublish, cM as fleetBrandKeyOf, cN as formatMediaMisfit, cO as framedStillCheck, cP as galleryConfirmedCheck, cQ as galleryPickConfirmed, cR as gbpHashtagReason, cS as htmlPictures, cT as imageCaptionCheck, cU as imageExactSizeCheck, cV as imageFramedStillCheck, cW as imageGalleryConfirmedCheck, cX as imagePreflightChecks, cY as imageSizeFromBytes, cZ as imageSourceProblem, c_ as instagramFramingCheck, c$ as isDemoSocialWorkspace, d0 as isFalsePublished, d1 as isForcedHandPostChannel, d2 as isGoneLink, d3 as isOverduePost, d4 as isScreenshotStill, d5 as isUnapprovedVideoUrl, d6 as lateBy, d7 as linkUtmCheck, d8 as liveLinkOverdue, d9 as loggedSchedulerStore, da as lookupBufferPost, db as lookupFacebookPost, dc as lookupInstagramMedia, dd as lookupYouTubeVideo, de as markdownPictures, df as marketingBanCheck, dg as mediaProblems, dh as memoryWritingJobsDb, di as newPreflightJob, dj as nextDirectives, dk as nextFreeDay, dl as normalizeCaption, dm as observePublishedPost, dn as onePerDayCheck, dp as openDeskDiscrepancies, dq as overridePreflight, dr as parseConnectionDirectoryRows, ds as pictureSubject, dt as planFalsePublishedRollback, du as planLiveLinkBackfill, dv as platformPostProof, dw as platformPostUrl, dx as prePublishCheck, dy as preflightCardSink, dz as preflightGate, dA as preflightHash, dB as preflightJobWaiting, dC as preflightNow, dD as preflightSocialPost, dE as preflightSummary, dF as probeImage, dG as probeImages, dH as probeWritingImages, dI as probeWritingLinks, dJ as publicPathCheck, dK as publishNoDuplicateCheck, dL as publishPlatformIdCheck, dM as publishSocialPost, dN as queuePreflightJob, dO as queueWritingJob, dP as readPngText, dQ as readPreflightJob, dR as readPreflightRecord, dS as readPublishLog, dT as readSocialPrePublishHold, dU as readStillFit, dV as readWritingJob, dW as redactDeskMeta, dX as redactDeskSecrets, dY as remediateYouTubeThumbnail, dZ as removeSocialPost, d_ as renderPreflightMarkdown, d$ as renderVersionCheck, e0 as replaceWritingDashes, e1 as replaceYoutubeDescriptionHook, e2 as republishDuplicateGuard, e3 as republishEligibility, e4 as republishNoDuplicateRefusal, e5 as resetVerifyOnDeskOpen, e6 as reviewItemLines, e7 as runDueSocialPosts, e8 as runPreflight, e9 as runPreflightJob, ea as runPreflightWithRetries, eb as runPublishVerifier, ec as runWritingJobs, ed as safeConnectionIdentity, ee as safePreflightText, ef as setHtmlPictureAlt, eg as setMarkdownPictureAlt, eh as setPreflightCardSink, ei as shakeCheck, ej as sharedVideoCheck, ek as socialCodeFixBodyProblem, el as socialDirectiveSupport, em as socialFixFieldFor, en as socialHoldReason, eo as socialPrePublishHold, ep as socialPreflightFingerprint, eq as socialPreflightGate, er as socialPreflightKind, es as socialPreflightRecordOf, et as socialPreflightRegistry, eu as socialRetryDelayMinutes, ev as socialRowPublishVerdict, ew as socialVideoQuietHours, ex as stepPreflightJob, ey as stillFramingProblem, ez as storedLiveLink, eA as stripHashtags, eB as sweepPreflightJobs, eC as sweepWritingJobs, eD as thumbnailContentType, eE as thumbnailSizeCheck, eF as toFirstPersonSingular, eG as truncateAtWord, eH as validateSocialPost, eI as verifyOnDeskOpen, eJ as verifyTarget, eK as voiceDontTerms, eL as waitingWritingJobs, eM as whyFailedText, eN as withCaptionTitleLine, eO as withPlatformPostUrl, eP as withPngText, eQ as withPreflightRecord, eR as withPublishLog, eS as withSocialUtm, eT as withoutBufferOwnedConnections, eU as writingImageChecks, eV as writingImageSubjects, eW as writingJobsReady, eX as writingLinkWarnings, eY as writingLinks, eZ as writingOrigin, e_ as writingPictures, e$ as writingPreflightChecks, f0 as writingPreflightFingerprint, f1 as writingPreflightRegistry, f2 as writingRewriteLines, f3 as youtubeCaptionTitleProblem, f4 as youtubeCategoryId, f5 as youtubeChapterLines, f6 as youtubeSeoFromAiMeta, f7 as youtubeTags, f8 as youtubeThumbnailForUpload, f9 as youtubeTitle, fa as youtubeTitleBlocked, fb as youtubeTitleCheck, fc as youtubeTitleCount, fd as youtubeTitleFromCaption } from './verify-run-DTfK5CHJ.js';
-export { S as StoredVideoShake, V as VIDEO_SHAKE_MAX_PX, v as videoShakeFor, a as videoShakeMessage } from './compositor-goVHHdoK.js';
+import { a as SocialErrorCode, b as SocialProvider, c as SocialCredentials, R as ResolvedSocialContext, d as SocialContext, e as SocialChannel, f as SocialFormat, g as SocialAdapter, h as SocialPost } from './types-4xa7acjd.js';
+export { G as GoogleBusinessCredentials, L as LinkedInCredentials, M as MetaCredentials, i as SOCIAL_CHANNELS, j as SOCIAL_CONTRACT_VERSION, k as SOCIAL_FORMATS, S as SocialFetch, l as SocialPublishResult, m as SocialVisibility, T as TikTokCredentials, Y as YouTubeCredentials } from './types-4xa7acjd.js';
+import { Y as YoutubeTitleContext, D as DeskLogInput, B as BufferOwner, a as BufferChannelKind, b as BufferCutoverFlags, c as BufferQueuePost, d as BufferFetch, e as BufferSentLinkState, f as BufferListedPost } from './verify-run-BM9KtFoE.js';
+export { A as AVERAGE_HASH_MAX_DISTANCE, g as BUFFER_ACCOUNTS, h as BUFFER_API_URL, i as BUFFER_FREE_15_MIN_REQUESTS, j as BUFFER_FREE_CHANNEL_CAP, k as BUFFER_FREE_DAILY_REQUESTS, l as BUFFER_FREE_LIFETIME_PER_NETWORK, m as BUFFER_FREE_QUEUE_CAP, n as BUFFER_FREE_USER_CAP, o as BUFFER_LIST_MAX_PAGES, p as BUFFER_LIST_PAGE_SIZE, q as BUFFER_MAX_SEND_ATTEMPTS, r as BUFFER_OWNER_WORKSPACE, s as BUFFER_POLL_INTERVAL_MS, t as BUFFER_POLL_STATUSES, u as BUFFER_RETRY_BASE_MS, v as BUFFER_SENDING_STATUSES, w as BrandFitHit, x as BrandFitRules, y as BufferAccountPlan, z as BufferChannelSlot, C as BufferCreateInput, E as BufferEditInput, F as BufferHandoffState, G as BufferMutationResult, H as BufferRemotePost, I as BufferSyncOutcome, J as BufferSyncPlan, K as BufferSyncRow, L as CAPTION_MATCH_MIN, M as ConnectionDirectory, N as ConnectionDirectoryRow, O as ConnectionInvalidationEvent, P as ConnectionSourceStatus, Q as DEFAULT_SOCIAL_ADAPTERS, R as DEMO_SOCIAL_WORKSPACES, S as DESK_LOG_ACTIONS, T as DESK_LOG_DESKS, U as DESK_LOG_OUTCOMES, V as DESK_LOG_PROBLEM_OUTCOMES, W as DESK_STEPS, X as DeskDailyCount, Z as DeskDiscrepancy, _ as DeskLogAction, $ as DeskLogDesk, a0 as DeskLogEvent, a1 as DeskLogFilter, a2 as DeskLogOutcome, a3 as DeskLogWriter, a4 as DeskStep, a5 as DeskStepInput, a6 as DeskWrite, a7 as DueSocialPost, a8 as FLEET_BRAND_FIT, a9 as FleetBrandFit, aa as LIVE_LINK_GRACE_MINUTES, ab as LiveLinkBackfillPlan, ac as LiveLinkBackfillRow, ad as PUBLISH_LOG_MAX, ae as PUBLISH_REASON_MIN, af as PlatformObservation, ag as PlatformPostProof, ah as PreflightCardSink, ai as PreflightSocialPostOptions, aj as PreflightSocialPostResult, ak as PublishLogEntry, al as PublishNowCheck, am as PublishNowKind, an as RepublishDuplicateGuard, ao as RepublishLiveCopy, ap as RepublishWhy, aq as RollbackPlan, ar as RowPublishVerdict, as as SOCIAL_CHANNEL_RULES, at as SOCIAL_MAX_ATTEMPTS, au as SOCIAL_RUN_BUDGET_MS, av as SOCIAL_UNVERIFIED_CODE, aw as SocialAdapterMap, ax as SocialChannelRule, ay as SocialCheckStage, az as SocialFailure, aA as SocialFixField, aB as SocialMediaNeed, aC as SocialPrePublishFlag, aD as SocialPrePublishHold, aE as SocialPrePublishResult, aF as SocialPreflightNotify, aG as SocialRunOptions, aH as SocialRunSummary, aI as SocialSchedulerStore, aJ as UNPUBLISHED_SOCIAL_WORKSPACES, aK as VERIFY_BACKFILL_DAYS, aL as VERIFY_DEFAULT_WINDOW_HOURS, aM as VERIFY_GRACE_MINUTES, aN as VERIFY_ON_OPEN_MIN_INTERVAL_MS, aO as VERIFY_ON_OPEN_WAIT_MS, aP as VERIFY_ROLLBACK_CAP, aQ as VerifiablePost, aR as VerifierStore, aS as VerifierSummary, aT as VerifyLookupCreds, aU as VerifyMedia, aV as VerifyOnOpenResult, aW as VerifyResult, aX as VerifyState, aY as YOUTUBE_CATEGORY_SCIENCE_TECH, aZ as YOUTUBE_INTERNAL_PAGE_NAMES, a_ as YOUTUBE_PLATFORM_TITLE_MAX, a$ as YOUTUBE_STAFF_NAV_SECTION_LABELS, b0 as YOUTUBE_TITLE_MAX, b1 as YoutubeSeoDraftInput, b2 as announceNeedsReview, b3 as announcePreflightOverride, b4 as appClientKeyName, b5 as applyBufferCreateResult, b6 as applyBufferPollNodes, b7 as applyBufferPollStatus, b8 as applyRollback, b9 as assertBufferAccountsFitFree, ba as assessPublishedPost, bb as averageHash, bc as averageHashDistance, bd as brandFitHoldReason, be as brandPublishNowCheck, bf as bufferAccount, bg as bufferConnectionSteps, bh as bufferCreatePost, bi as bufferCutoverKey, bj as bufferCutoverOn, bk as bufferDeletePost, bl as bufferEditPost, bm as bufferFleetCounts, bn as bufferFleetReportLines, bo as bufferGraphql, bp as bufferHandoffLabel, bq as bufferIdsOfMeta, br as bufferListChannels, bs as bufferListOrganizations, bt as bufferListPosts, bu as bufferMediaProblem, bv as bufferOwnerForWorkspace, bw as bufferOwnsChannel, bx as bufferPilotPreview, by as bufferPollNodes, bz as bufferPollPlan, bA as bufferPollRequestsPerDay, bB as bufferPollVariables, bC as bufferQueueRoom, bD as bufferReadPost, bE as bufferReadPostLink, bF as bufferRequestHasSecret, bG as bufferRetryDelayMs, bH as bufferRollback, bI as bufferSentLinkState, bJ as bufferSlot, bK as bufferSyncMetaPatch, bL as bufferWorkspaceChannel, bM as buildBufferCreateInput, bN as buildConnectionDirectory, bO as buildDeskEvent, bP as canManageBufferConnection, bQ as captionOverlap, bR as captionTitleLine, bS as claimBufferSend, bT as classifyBufferRemote, bU as connectionDirectoryRow, bV as connectionExpiry, bW as connectionInvalidated, bX as connectionInvalidationEvents, bY as deskDailyCounts, bZ as deskEventLabel, b_ as deskLogSchemaSql, b$ as deskStep, c0 as draftYoutubeSeo, c1 as dropOffBrandSentences, c2 as duplicateHashtags, c3 as executeBufferSync, c4 as filterDeskEvents, c5 as findOffBrandTerms, c6 as findYoutubeInternalPageName, c7 as flagUnverifiedPublish, c8 as fleetBrandKeyOf, c9 as isBufferChannelKind, ca as isBufferOwner, cb as isDemoSocialWorkspace, cc as isFalsePublished, cd as isForcedHandPostChannel, ce as isOverduePost, cf as lateBy, cg as liveLinkOverdue, ch as loggedSchedulerStore, ci as lookupBufferPost, cj as lookupFacebookPost, ck as lookupInstagramMedia, cl as lookupYouTubeVideo, cm as mediaProblems, cn as normalizeBufferWorkspace, co as normalizeCaption, cp as observePublishedPost, cq as openDeskDiscrepancies, cr as parseConnectionDirectoryRows, cs as planBufferSync, ct as planFalsePublishedRollback, cu as planLiveLinkBackfill, cv as platformPostProof, cw as platformPostUrl, cx as prePublishCheck, cy as preflightCardSink, cz as preflightSocialPost, cA as publishSocialPost, cB as readPublishLog, cC as readSocialPrePublishHold, cD as redactBufferSecret, cE as redactDeskMeta, cF as redactDeskSecrets, cG as removeSocialPost, cH as replaceYoutubeDescriptionHook, cI as republishDuplicateGuard, cJ as republishEligibility, cK as resetVerifyOnDeskOpen, cL as runDueSocialPosts, cM as runPublishVerifier, cN as safeConnectionIdentity, cO as selectBufferSends, cP as setPreflightCardSink, cQ as socialFixFieldFor, cR as socialHoldReason, cS as socialPrePublishHold, cT as socialPreflightCheckSet, cU as socialPreflightFingerprint, cV as socialPreflightGate, cW as socialPreflightRecordOf, cX as socialRetryDelayMinutes, cY as socialRowPublishVerdict, cZ as socialVideoQuietHours, c_ as storedLiveLink, c$ as syncBufferAfterChange, d0 as validateSocialPost, d1 as verifyOnDeskOpen, d2 as verifyTarget, d3 as visibleBufferChannels, d4 as withCaptionTitleLine, d5 as withPlatformPostUrl, d6 as withPreflightRecord, d7 as withPublishLog, d8 as withSocialUtm, d9 as withoutBufferOwnedConnections, da as withoutBufferOwnedRows, db as youtubeCaptionTitleProblem, dc as youtubeCategoryId, dd as youtubeChapterLines, de as youtubeSeoFromAiMeta, df as youtubeTags, dg as youtubeTitle, dh as youtubeTitleBlocked, di as youtubeTitleCount } from './verify-run-BM9KtFoE.js';
+export { S as StoredVideoShake, V as VIDEO_SHAKE_MAX_PX, v as videoShakeFor, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.js';
 import { a as SocialAlertStore, b as SocialAlertSend, c as SocialAlertRecord, d as SocialStaffNotification, e as SocialAllowlist } from './account-usable-CgN3KZiX.js';
 export { A as AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID, f as AURAFLUX_FACEBOOK_PAGE_ID, g as AURAFLUX_LINKEDIN_ORG_URN, B as BUSINESS_ROCKET_FACEBOOK_PAGE_ID, h as BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT, F as FCW_FACEBOOK_PAGE_ID, M as META_PAGE_ID_ALIASES, P as PAVILION_FACEBOOK_CLASSIC_PAGE_ID, i as PAVILION_FACEBOOK_PAGE_ID, j as PAVILION_LINKEDIN_ORG_URN, k as PERSONAL_LINKEDIN_WORKSPACES, R as ROB_REFERRALS_FACEBOOK_PAGE_ID, l as ROB_REFERRALS_YOUTUBE_CHANNEL_ID, m as SocialAccountHealthColumns, n as SocialAccountState, o as SocialAccountUsability, S as SocialAccountUsableOpts, p as SocialAllowlistState, q as SocialConnectionStatus, r as SocialFailureClass, U as UsableAccountLike, s as allowlistAlertBrand, t as checkSocialAllowlist, u as createTimedCache, v as defaultSocialAllowlist, w as failingSinceText, x as findNotificationForMute, y as fleetSetupNotifications, z as formatEt, C as formatSocialConnectionsSection, D as isPinnedSocialRef, E as lastErrorLine, G as lastOkLine, H as memorySocialAlertStore, I as parseSocialConnections, J as publishFailureInfo, K as raiseSocialAlert, L as reconnectDueNotification, N as resolveSocialAlert, O as runSocialAllowlistCheck, Q as socialAccountChannels, T as socialAccountHealthMigrationSql, V as socialAccountNetwork, W as socialAccountRef, X as socialAccountUsability, Y as socialAccountUsable, Z as socialAlertKey, _ as socialConnectionFailing, $ as socialConnectionNotifications, a0 as socialConnectionsBannerText, a1 as socialConnectionsDigest, a2 as socialErrorSuperseded, a3 as socialNetworkLabel, a4 as sqlSocialAlertStore, a5 as usableSocialChannels } from './account-usable-CgN3KZiX.js';
 export { A as ApplyGeoHashtagOpts, G as GeoHashtagMode, a as GeoHashtagPolicy, b as applyGeoHashtagPolicy, c as applyGeoHashtagsToCaption, d as brandNameForGeoPolicy, e as gbpHashtagMessage, f as gbpHashtagsLeft, h as gbpSendText, g as geoHashtagPolicyForBrand, j as isGbpChannel, i as isLocationHashtag, s as stripGbpHashtags } from './geo-hashtags-CGeGh7qV.js';
-export { B as BannedTermHit, C as CONFORM_PRESET_IDS, a as CREATIVE_OUTPUT_SAR, b as CREATIVE_PRESETS, c as ConformMode, d as ConformPlan, e as ConformTarget, f as ConformTargetResult, g as ConformedImage, h as CreativeAspect, i as CreativeCheck, j as CreativeIssue, k as CreativeMedia, l as CreativeOverlay, m as CreativePreset, F as FEED_SAFE_ZONE, G as GBP_SQUARE_SAFE_ZONE, M as MeasuredMedia, P as PAVILION_APPROVED_SHMS_CAPTURE_RE, n as PAVILION_DEMO_CAPTURE_RE, o as PAVILION_INTERNAL_CAPTURE_RE, p as PAVILION_MARKETING_BANNED_RE, q as PAVILION_MARKETING_BANNED_TERMS, r as ProbedMedia, R as Rect, S as SHORT_FORM_SAFE_ZONE, s as SafeZone, t as SharpLike, u as StaffMediaSpec, v as approveCreativeProblems, w as bufferCreativeProblem, x as conformImageBytes, y as conformImageForChannel, z as conformPlan, A as conformTargetFor, D as creativeCheckMessage, E as creativePresetFor, H as describeMeasured, I as ffmpegConformArgs, J as ffmpegConformFilter, K as findBannedPavilionMarketingTerms, L as gbp4x3Enabled, N as isBannedPavilionMarketingSource, O as isPavilionDemoTenantHost, Q as logoBox, T as probeRemoteMedia, U as publishCreativeProblems, V as safeBox, W as socialChannelOf, X as staffMediaSpecs, Y as staffNetworks, Z as strictSizeProblem, _ as validateCreative } from './pavilion-marketing-ban-BFko-X9u.js';
+import { s as BufferSurfaceState } from './index.d-BKM4hZq4.js';
+import { b as ShortScriptGate, S as ShortScriptRetryStep } from './media-conform-Cwvw8Zoz.js';
+export { C as CONFORM_PRESET_IDS, c as CREATIVE_OUTPUT_SAR, d as CREATIVE_PRESETS, e as ConformMode, f as ConformPlan, g as ConformTarget, h as ConformTargetResult, i as ConformedImage, j as CreativeAspect, k as CreativeCheck, l as CreativeIssue, m as CreativeMedia, n as CreativeOverlay, o as CreativePreset, F as FEED_SAFE_ZONE, G as GBP_SQUARE_SAFE_ZONE, M as MeasuredMedia, N as NATURAL_WORDS_PER_SECOND, P as ProbedMedia, R as Rect, p as SHORT_FORM_SAFE_ZONE, q as SHORT_MAX_SECONDS, r as SHORT_MAX_WORDS_PER_SECOND, s as SHORT_MIN_SCENE_SECONDS, t as SHORT_MIN_SECONDS, u as SHORT_SCRIPT_HOW_TO_PASS, v as SHORT_SCRIPT_RETRY_STEPS, w as SHORT_SCRIPT_WORDS, x as SHORT_TARGET_SECONDS, y as SHORT_VOICE_CHARS, z as SafeZone, a as SharpLike, A as ShortPaceInput, B as ShortPaceVerdict, D as StaffMediaSpec, E as approveCreativeProblems, H as bufferCreativeProblem, I as conformImageBytes, J as conformImageForChannel, K as conformPlan, L as conformTargetFor, O as countScriptWords, Q as creativeCheckMessage, T as creativePresetFor, U as describeMeasured, V as estimateSpokenSeconds, W as ffmpegConformArgs, X as ffmpegConformFilter, Y as gbp4x3Enabled, Z as isShortVideo, _ as logoBox, $ as probeRemoteMedia, a0 as publishCreativeProblems, a1 as safeBox, a2 as shortPaceVerdict, a3 as shortScriptFits, a4 as shortScriptGate, a5 as socialChannelOf, a6 as staffMediaSpecs, a7 as staffNetworks, a8 as strictSizeProblem, a9 as validateCreative, aa as voiceoverScriptOf } from './media-conform-Cwvw8Zoz.js';
+import { S as SocialGeneratorHooks } from './apply-Da4Z9Mkb.js';
+export { F as FittedThumbnail, R as RemediatedThumbnail, a as SocialApplyResult, T as ThumbnailSharpLike, U as UploadReadyThumbnail, Y as YOUTUBE_THUMBNAIL_MAX_BYTES, b as YOUTUBE_THUMBNAIL_MIN_WIDTH, c as YouTubeThumbnailStep, d as applySocialDirectives, e as dropBannedSentences, f as fitYouTubeThumbnail, g as formatMediaMisfit, n as nextFreeDay, r as remediateYouTubeThumbnail, s as socialCodeFixBodyProblem, h as socialDirectiveSupport, i as stripHashtags, t as thumbnailContentType, j as truncateAtWord, y as youtubeThumbnailForUpload, k as youtubeTitleFromCaption } from './apply-Da4Z9Mkb.js';
+import { S as SocialPreflightPost } from './image-pool-O-qEm3Ao.js';
+export { A as AdaptedFeedCopy, a as AssetOrigin, b as AssetOriginCounts, B as BuildPreflightChecklistInput, C as CHANNEL_SPEC_SHORT_PACE, c as CHANNEL_SPEC_VOICE_ID, d as CONTENT_PREFLIGHT_CHECKS, e as ChannelSpec, f as ChannelSpecBrand, g as ChannelSpecCheck, h as ChannelSpecImageSource, i as ChannelSpecMedia, j as ChannelSpecProblem, k as ChannelSpecPublish, l as ChannelSpecRepetition, m as ChannelSpecText, n as ChannelSpecVoice, o as ComingSoonClaim, D as DEFAULT_IMAGE_MIX_MAX_SHARE, p as DEFAULT_IMAGE_MIX_WEIGHTS, q as DEFAULT_NO_EMOJI_CHANNELS, F as FEED_IMAGE_REQUIRED_CHANNELS, r as FEED_REUSE_CHANNELS, s as FIT_PNG_KEY, t as FeedLinkMode, u as FeedPack, v as FeedPreflightExpectation, w as FeedReuseRule, x as FeedSlotLike, G as GBP_PROFILE_VIDEO_MAX_ATTEMPTS, y as GbpProfileVideoDue, z as GbpProfileVideoMeta, H as HARD_REMAKE_GUARD, I as IMAGE_CAPTION_LADDER, E as IMAGE_CHECK_IDS, J as IMAGE_DIRECTIVE, K as IMAGE_FRAMED_LADDER, L as IMAGE_GALLERY_LADDER, M as IMAGE_MIX_SOURCES, N as IMAGE_PICKER_HOSTS, O as IMAGE_SIZE_LADDER, Q as IdeaCapacityRow, R as IdeaCatalogItem, T as IdeaKitLike, U as IdeaPoolSources, V as IdeaSlot, W as IdeaSource, X as ImageCapacityRow, Y as ImageCheckOptions, Z as ImageCredit, _ as ImageMixCounts, $ as ImageMixPolicy, a0 as ImageMixRule, a1 as ImageMixSource, a2 as ImagePlanMix, a3 as ImagePoolKind, a4 as ImagePoolSources, a5 as ImageSlot, a6 as ImageSlotPick, a7 as ImageSourceMixRow, a8 as ImageSourceOrder, a9 as ImageSourceUse, aa as LANE_REUSE_RULES, ab as LaneMakerProblem, ac as LaneReuseLeftover, ad as LaneReuseMode, ae as LaneReusePick, af as LaneSlotLike, ag as MONTH_FILL_SPEC_FIELDS, ah as MixCandidate, ai as MixPickNote, aj as MonthFeedReuseDeps, ak as MonthFillChannelSummary, al as MonthFillDetail, am as MonthFillPost, an as MonthFillPreflightRecord, ao as MonthFillRow, ap as MonthFillRunDeps, aq as MonthFillStore, ar as MonthRecycleDeps, as as MonthRepeat, at as MonthWordBudgetRow, au as MonthWordRule, av as OVERLAY_PNG_KEY, aw as PACE_PREFLIGHT_CHECKS, ax as PREFLIGHT_BLOCKER_LABEL, ay as PREFLIGHT_GROUPS, az as PREFLIGHT_MAX_RETRIES, aA as PREFLIGHT_OVERRIDE_REASON_MIN, aB as PREFLIGHT_SPEC_FIELDS, aC as PoolIdea, P as PoolImage, aD as PoolImageSource, aE as PreflightApply, aF as PreflightAttempt, aG as PreflightBlocker, aH as PreflightCardEvent, aI as PreflightCardSinkFn, aJ as PreflightCatalogEntry, aK as PreflightCheck, aL as PreflightCheckResult, aM as PreflightChecklistRow, aN as PreflightChecklistSummary, aO as PreflightDirective, aP as PreflightFailure, aQ as PreflightFixGapsOutcome, aR as PreflightGate, aS as PreflightGroup, aT as PreflightImageFacts, aU as PreflightImageSubject, aV as PreflightItemNotify, aW as PreflightJob, aX as PreflightJobOptions, aY as PreflightJobResult, aZ as PreflightJobStore, a_ as PreflightKind, a$ as PreflightLadderStep, b0 as PreflightOverride, b1 as PreflightPicture, b2 as PreflightRecord, b3 as PreflightRegenerate, b4 as PreflightRegenerateResult, b5 as PreflightRegistry, b6 as PreflightRequirement, b7 as PreflightRetryLine, b8 as PreflightRetryOptions, b9 as PreflightRetryResult, ba as PreflightReviewItem, bb as PreflightRowState, bc as PreflightRunResult, bd as PreflightSkippedStep, be as PreflightStatus, bf as PreflightStepApplied, bg as PreflightStepOptions, bh as PreflightStepResult, bi as PreflightSummary, bj as PreflightTarget, bk as PreflightUnsupported, bl as RECYCLE_MAX_SHARE, bm as RECYCLE_MIN_DAYS, bn as RECYCLE_WINDOW_DAYS, bo as RankImagePoolOpts, bp as RankedPoolImage, bq as RecycleOpts, br as RecyclePick, bs as SOCIAL_PREFLIGHT_CHECKS, bt as STILL_CROPPED_MESSAGE, bu as STILL_UNVERIFIED_MESSAGE, bv as SocialCheck, bw as SocialCurrentUi, bx as SocialImageVision, by as SocialPreflightBrand, bz as SocialPreflightFacts, bA as SocialPreflightInput, bB as SocialPreflightSibling, bC as SocialPreflightStage, bD as SocialVideoTiming, bE as StillFitMark, bF as UNSPLASH_NOT_CONFIGURED, bG as UnsplashCallError, bH as UnsplashImageSpec, bI as UnsplashOrientation, bJ as UnsplashResult, bK as UnsplashSpecResult, bL as WRITING_DIRECTIVE, bM as WRITING_JOBS_SQL, bN as WRITING_JOBS_TABLE, bO as WRITING_RECIPIENT_CHECKS, bP as WritingBannedHit, bQ as WritingBrandRules, bR as WritingCheckScope, bS as WritingCompliance, bT as WritingDraft, bU as WritingFacts, bV as WritingHooks, bW as WritingJobItem, bX as WritingJobRunOptions, bY as WritingJobsDb, bZ as WritingLinkStatus, b_ as WritingPreflightInput, b$ as WritingQueueResult, c0 as WritingRecipient, c1 as WritingRewriteRequest, c2 as WritingStage, c3 as adaptFeedCopy, c4 as aiImageRecorded, c5 as altTextFrom, c6 as announcePreflight, c7 as applyWritingDirectives, c8 as assertPreflightCheck, c9 as assetOriginCounts, ca as assetOriginLine, cb as assetOriginOf, cc as attachLaneReuseCovers, cd as avoidIdeasDirection, ce as bannedWordsCheck, cf as brandFitCheck, cg as buildIdeaPool, ch as buildImagePool, ci as buildPreflightChecklist, cj as buildPreflightRecord, ck as cadenceLaneMakerProblems, cl as captionRequiredCheck, cm as catalogEntryApplies, cn as catalogRequirements, co as channelAllowedCheck, cp as channelAspectCheck, cq as channelCanvas, cr as channelImageSourceMix, cs as channelPolicyCheck, ct as channelSpecHasField, cu as channelSpecPrompt, cv as checkAgainstChannelSpec, cw as checklistReadinessProblems, cx as cleanIdeaText, cy as codeFixKeepsBodyCheck, cz as compactDirectionLines, cA as createPreflightRegistry, cB as currentUiCheck, cC as dedupeHashtags, cD as directivesKey, cE as dropHtmlPicture, cF as dropMarkdownPicture, cG as dropSentences, cH as dropSentencesWith, cI as emojiPolicyCheck, cJ as emptyMixCounts, cK as evaluatePreflightChecks, cL as expectedFeedPreflight, cM as feedReuseRule, cN as feedSlotKey, cO as fillMergeTagFallbacks, cP as findBannedWords, cQ as findComingSoonClaims, cR as findEmoji, cS as findFirstPersonPlural, cT as findUnresolvedMergeTags, cU as findWritingTermHits, cV as finishRenderedPosts, cW as forbiddenMixSourcesForSpec, cX as framedStillCheck, cY as freshIdeaPool, cZ as galleryConfirmedCheck, c_ as galleryPickConfirmed, c$ as gbpHashtagReason, d0 as gbpProfileVideosDue, d1 as groupPreflightRows, d2 as hashtagDuplicates, d3 as hashtagDuplicatesCheck, d4 as hashtagsIn, d5 as htmlPictures, d6 as ideaCapacityLines, d7 as ideaCapacityPreflightEvent, d8 as ideaKey, d9 as ideaPoolCapacity, da as imageCapacityLines, db as imageCapacityPreflightEvent, dc as imageCaptionCheck, dd as imageExactSizeCheck, de as imageFramedStillCheck, df as imageGalleryConfirmedCheck, dg as imageMatchesCaptionCheck, dh as imageMixCandidates, di as imageMixRuleFor, dj as imageMixSourceOf, dk as imagePoolCapacity, dl as imagePreflightChecks, dm as imageRequiredForFeedCheck, dn as imageSizeFromBytes, dp as imageSourceKey, dq as imageSourceKeysOf, dr as imageSourceMixLines, ds as imageSourceMixRows, dt as imageSourceOrder, du as imageSourceProblem, dv as imageSourcesUsedOnChannel, dw as instagramFramingCheck, dx as isGoneLink, dy as isMediaContentType, dz as isScreenshotStill, dA as isUnapprovedVideoUrl, dB as isVideoPost, dC as laneDayKey, dD as laneFormat, dE as laneReuseDraft, dF as laneSlotsInWindow, dG as laneWeekKey, dH as linkUtmCheck, dI as mapUnsplashResults, dJ as markdownPictures, dK as marketingBanCheck, dL as measuredVsLimit, dM as memoryWritingJobsDb, dN as minDurationCheck, dO as mixCountsLine, dP as mixSourceOfPool, dQ as monthIdeasToAvoid, dR as monthPlanRows, dS as monthRepeatOnPlatform, dT as monthWordAllowance, dU as monthWordBudget, dV as newPreflightJob, dW as nextDirectives, dX as noEmojiChannelsOf, dY as onePerDayCheck, dZ as overridePreflight, d_ as pickTopicAvoiding, d$ as pickedUnsplashPhoto, e0 as pictureSubject, e1 as planAssetOriginCounts, e2 as planFeedPacks, e3 as planIdeasForSlots, e4 as planImagesForSlots, e5 as planRecycle, e6 as planShortLaneReuse, e7 as poolAspectFit, e8 as poolImageFromGallery, e9 as poolImageFromSite, ea as poolImageMeta, eb as poolImagesFromUnsplash, ec as poolRelevance, ed as poolWords, ee as postEngagement, ef as postImageMixSource, eg as preflightCatalog, eh as preflightChecklistSummary, ei as preflightFixGaps, ej as preflightGate, ek as preflightGroupOf, el as preflightHash, em as preflightHoldReason, en as preflightJobWaiting, eo as preflightNow, ep as preflightRetryHistory, eq as preflightSummary, er as probeImage, es as probeImages, et as probeWritingImages, eu as probeWritingLinks, ev as productFactsCheck, ew as publicFetchCheck, ex as publicPathCheck, ey as publishNoDuplicateCheck, ez as publishPlatformIdCheck, eA as queuePreflightJob, eB as queueWritingJob, eC as rankImagePool, eD as rankStillsForChannel, eE as readImageCredit, eF as readPngText, eG as readPreflightJob, eH as readPreflightRecord, eI as readStillFit, eJ as readWritingJob, eK as recycleEligibility, eL as recycledPoolImages, eM as renderMonthFill, eN as renderMonthFillPreflightPlan, eO as renderMonthWordBudget, eP as renderPreflightMarkdown, eQ as renderVersionCheck, eR as replaceWritingDashes, eS as republishNoDuplicateRefusal, eT as resolveChannelSpec, eU as retiredUiMatch, eV as reviewItemLines, eW as runGbpProfileVideos, eX as runMonthFill, eY as runPreflight, eZ as runPreflightJob, e_ as runPreflightWithRetries, e$ as runWritingJobs, f0 as safePreflightText, f1 as sceneReadableCheck, f2 as setHtmlPictureAlt, f3 as setMarkdownPictureAlt, f4 as shakeCheck, f5 as shapeCopyToSpec, f6 as sharedVideoCheck, f7 as socialAssetKey, f8 as socialContentHash, f9 as socialDeclaredMediaKind, fa as socialIdeaKey, fb as socialIdeaText, fc as socialPostIsShort, fd as socialPreflightKind, fe as socialPreflightRegistry, ff as specAllowsAiImages, fg as specGaps, fh as specProblemsAsAvoid, fi as stepPreflightJob, fj as stillFramingProblem, fk as stripEmoji, fl as summarizeMonthFill, fm as sweepPreflightJobs, fn as sweepWritingJobs, fo as targetMatchesPostCheck, fp as thumbnailSizeCheck, fq as toFirstPersonSingular, fr as unsplashCropUrl, fs as unsplashErrorMessage, ft as unsplashImageSpec, fu as unsplashOrientation, fv as unsplashPhotoUrl, fw as unsplashPick, fx as unsplashPoolSearch, fy as unsplashQueryForPost, fz as unsplashSearch, fA as unsplashSearchUrl, fB as unsplashUtm, fC as voiceDontTerms, fD as voicePaceCheck, fE as waitingWritingJobs, fF as whyFailedText, fG as withPhotoCredit, fH as withPngText, fI as wordUsed, fJ as writingDirectiveSupported, fK as writingFixGaps, fL as writingImageChecks, fM as writingImageSubjects, fN as writingJobsReady, fO as writingLinkWarnings, fP as writingLinks, fQ as writingOrigin, fR as writingPictures, fS as writingPreflightChecks, fT as writingPreflightFingerprint, fU as writingPreflightRegistry, fV as writingRewriteLines, fW as youtubeTitleCheck } from './image-pool-O-qEm3Ao.js';
+export { B as BannedTermHit, P as PAVILION_APPROVED_SHMS_CAPTURE_RE, a as PAVILION_DEMO_CAPTURE_RE, b as PAVILION_INTERNAL_CAPTURE_RE, c as PAVILION_MARKETING_BANNED_RE, d as PAVILION_MARKETING_BANNED_TERMS, f as findBannedPavilionMarketingTerms, i as isBannedPavilionMarketingSource, e as isPavilionDemoTenantHost } from './pavilion-marketing-ban-DV4uHMdz.js';
+import './compositor-CM_H4fpl.js';
 
 type SocialStaffAlert = {
     org: string;
@@ -144,8 +152,21 @@ declare const IMAGE_OVERLAY_WARNING = "No on-screen caption: add one when Add ca
 declare const GROK_APPROVER = "grok-bot";
 declare const GROK_BRANDS: readonly ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
 type GrokBrand = (typeof GROK_BRANDS)[number];
+/**
+ * Most posts one channel may hold in a week: Rob's per channel cadence (CHANNEL_CADENCE_V2, 11/26),
+ * every lane added up (image and video together; an every-other-week lane counts in the week it
+ * runs). PLAT-836: the old fixed caps (Facebook, Instagram, LinkedIn and TikTok 3, Google Business 2)
+ * were below the cadence the month fill plans (Facebook 4, Instagram 5, LinkedIn 4, TikTok 5,
+ * Google Business 3), so Approve refused cadence slots as "at its weekly cap".
+ */
+declare function cadenceWeeklyCap(channel: string): number;
 /** Shared weekly cap. Image and video posts count together. */
 declare const GROK_WEEKLY_CAP: Record<SocialChannel, number>;
+/**
+ * Rob 12/3: image+text comes back on the same platform only after 90 days, and may be used on other
+ * platforms any time (the month fill's imageSourcesUsedOnChannel uses the same number).
+ */
+declare const IMAGE_SAME_CHANNEL_DAYS = 90;
 declare const YOUTUBE_SHORT_CAP = 3;
 declare const YOUTUBE_LONG_CAP = 1;
 type GrokQueuedPost = {
@@ -664,6 +685,44 @@ type GoogleBusinessBroadcastResult = {
 /** Every location the signed-in Google account manages. Ids are the bare numbers after `accounts/` and `locations/`. */
 declare function listGoogleBusinessLocations(accessToken: string, context?: SocialContext): Promise<GoogleBusinessLocation[]>;
 /**
+ * PLAT-861: VIDEO inside a localPost is not documented (LocalPost.media: "sourceUrl is the only
+ * supported data field for a LocalPost MediaItem"; third-party publishers report What's New posts
+ * take no video). Off until a test against a test location shows Google accepts it (Rob's OK
+ * first). Location media (the profile's photos and videos) does take VIDEO: see
+ * uploadGoogleBusinessLocationVideo.
+ */
+declare const GBP_LOCAL_POST_VIDEO = false;
+declare function googleBusinessLocalPostBody(opts: {
+    caption: string;
+    linkUrl?: string;
+    imageUrl?: string;
+    /** PLAT-861: only with `localPostVideo` (the unverified path); otherwise ignored. */
+    videoUrl?: string;
+    localPostVideo?: boolean;
+}): {
+    media?: {
+        mediaFormat: string;
+        sourceUrl: string;
+    }[] | undefined;
+    callToAction?: {
+        actionType: string;
+        url: string;
+    } | undefined;
+    languageCode: string;
+    topicType: string;
+    summary: string;
+};
+type GoogleBusinessMediaItem = {
+    name: string;
+    googleUrl?: string;
+};
+/**
+ * PLAT-861: upload a Short to the location's photos and videos (Business Profile API v4
+ * accounts.locations.media.create, mediaFormat VIDEO, upload from a public URL, category
+ * ADDITIONAL). Google fetches the file; it shows on the profile after Google processes it.
+ */
+declare function uploadGoogleBusinessLocationVideo(accessToken: string, location: Pick<GoogleBusinessLocation, 'accountId' | 'locationId'>, videoUrl: string, context?: SocialContext): Promise<GoogleBusinessMediaItem>;
+/**
  * Sequential localPosts across every location. One at a time; a failure at one storefront
  * does not stop the rest.
  */
@@ -773,6 +832,27 @@ declare function linkedinPostShape(post: Pick<SocialPost, 'imageUrls' | 'linkUrl
  * says so instead of looking like an image problem.
  */
 declare function linkedinErrorClassifier(owner?: string): ErrorClassifier;
+/**
+ * PLAT-861: the scope a connection needs to post (and upload video) as its author: a Page
+ * (urn:li:organization) needs w_organization_social, a person (RCG / Rob Referrals) w_member_social.
+ * Returns the missing scope, or '' when the granted list covers it. An empty granted list is
+ * unknown (stored connections often keep only the requested set), so it returns ''.
+ */
+declare function linkedinVideoScopeMissing(author: string, granted: string | readonly string[] | null | undefined): string;
+/** PLAT-861: how long publish waits for LinkedIn to process an uploaded video (then posts anyway). */
+declare const LINKEDIN_VIDEO_POLL: {
+    readonly attempts: 30;
+    readonly delayMs: 5000;
+};
+/**
+ * PLAT-861: native LinkedIn video (Videos API): initializeUpload, PUT each part (ETag per part),
+ * finalizeUpload, then wait for status AVAILABLE. Returns the urn:li:video for content.media.id.
+ * Owner is the post author (a Page or the member).
+ */
+declare function uploadLinkedInVideo(token: string, owner: string, url: string, context?: SocialContext, poll?: {
+    attempts: number;
+    delayMs: number;
+}): Promise<string>;
 declare const linkedinAdapter: SocialAdapter;
 
 /**
@@ -1520,107 +1600,15 @@ declare function linkedinImageCheckOwner(row: Pick<TokenHealthAccountRow, 'chann
 /** Run one token-health pass. Safe to call from Vercel / Render cron handlers. */
 declare function runTokenHealthCron(deps: TokenHealthCronDeps): Promise<TokenHealthCronSummary>;
 
-/**
- * Buffer account model. Caps below are from Buffer's pricing page, API limits
- * guide, and channel-connection article, read 2026-11-22. Cutover defaults off.
- */
-declare const BUFFER_FREE_CHANNEL_CAP = 3;
-declare const BUFFER_FREE_QUEUE_CAP = 10;
-declare const BUFFER_FREE_USER_CAP = 1;
-declare const BUFFER_FREE_LIFETIME_PER_NETWORK = 8;
-/** Limits guide: 600 requests per day on Free. Pricing page also says 1,000 per channel up to 3,000. The poll uses the tighter daily number. */
-declare const BUFFER_FREE_DAILY_REQUESTS = 600;
-declare const BUFFER_FREE_15_MIN_REQUESTS = 150;
-declare const BUFFER_POLL_INTERVAL_MS: number;
-declare const BUFFER_POLL_STATUSES: readonly ["scheduled", "sent", "error"];
-declare const BUFFER_MAX_SEND_ATTEMPTS = 4;
-declare const BUFFER_RETRY_BASE_MS: number;
-type BufferOwner = 'businessrocket' | 'pavilion' | 'auraflux' | 'rcg';
-/** facebook / instagram exist only on the RCG login (PLAT-612) and are mapped, not sending, for now. */
-type BufferChannelKind = 'tiktok' | 'google_business' | 'facebook' | 'instagram';
-type BufferHandoffState = 'pending_handoff' | 'queued' | 'published' | 'failed';
-type BufferChannelSlot = {
-    workspaceId: string;
-    channel: BufferChannelKind;
-    label: string;
-    /**
-     * PLAT-612: mapped on Buffer for status, but this channel still publishes on its native path.
-     * The text says why; Buffer handoff refuses it and the channel is never "sending".
-     */
-    mappedOnly?: string;
-};
-type BufferAccountPlan = {
-    owner: BufferOwner;
-    login: string;
-    channels: BufferChannelSlot[];
-};
-/**
- * Four Free logins. Business Rocket is at the 3-channel ceiling. PLAT-612 (Rob 11/30): RCG
- * (workspace rob-referrals) has its own Buffer login and no longer rides Pavilion's.
- */
-declare const BUFFER_ACCOUNTS: BufferAccountPlan[];
-/** The Staff workspace that owns (and may save) each login. RCG Staff runs as workspace rob-referrals. */
-declare const BUFFER_OWNER_WORKSPACE: Record<BufferOwner, string>;
-declare function isBufferChannelKind(value: unknown): value is BufferChannelKind;
-declare function isBufferOwner(value: unknown): value is BufferOwner;
-declare function bufferAccount(owner: BufferOwner): BufferAccountPlan;
-/** Staff workspace ids and the short names already used in brand code. */
-declare function normalizeBufferWorkspace(workspaceId: string): string;
-declare function bufferCutoverKey(workspaceId: string, channel: string): string;
-declare function bufferSlot(workspaceId: string, channel: string): BufferChannelSlot | null;
-declare function bufferOwnerForWorkspace(workspaceId: string, channel: string): BufferOwner | null;
-/** Brand Staff that owns the login. CFJC never manages it; RCG (rob-referrals) manages its own. */
-declare function canManageBufferConnection(viewerWorkspace: string, owner: BufferOwner): boolean;
-/**
- * CFJC sees only its own mapped channel on the Business Rocket login.
- * The owning brand sees every channel on its login.
- */
-declare function visibleBufferChannels(owner: BufferOwner, viewerWorkspace: string): BufferChannelSlot[];
-declare function assertBufferAccountsFitFree(): void;
-type BufferCutoverFlags = Record<string, boolean>;
-/** Missing flags are off. Native adapters and by-hand posting stay until a key is set true. */
-declare function bufferCutoverOn(flags: BufferCutoverFlags | undefined, workspaceId: string, channel: string): boolean;
-declare function bufferPollRequestsPerDay(logins?: number): number;
-declare function bufferHandoffLabel(state: BufferHandoffState | undefined): string | null;
-declare function bufferFleetCounts(states: Array<BufferHandoffState | undefined>): {
-    pendingHandoff: number;
-    queued: number;
-    published: number;
-    failed: number;
-};
-declare function bufferFleetReportLines(counts: {
-    pendingHandoff: number;
-    queued: number;
-    published: number;
-    failed: number;
-}): string[];
-declare function bufferRollback(): {
-    steps: string[];
-    cutover: BufferCutoverFlags;
-};
-declare function bufferConnectionSteps(): string[];
-/**
- * PLAT-546 item 7: true when Buffer owns this workspace's channel (it is in a Buffer slot), so a
- * leftover direct TikTok or Google Business Profile row publishes nothing. Staff Accounts shows
- * only the Buffer connection for it, and the token-health cron skips the direct row (no probe, no
- * reconnect alert). `alwaysBuffer` lists channels a brand sends only through Buffer for every
- * workspace (Business Rocket BUFFER_ONLY_NETWORKS). Pure: no Buffer API call.
- */
-declare function bufferOwnsChannel(workspaceId: string, channel: string, opts?: {
-    alwaysBuffer?: Iterable<string>;
-}): boolean;
-/** Rows whose direct connection Buffer owns are dropped (token-health lists, Fleet, banners). */
-declare function withoutBufferOwnedRows<T>(rows: readonly T[], keyOf: (row: T) => {
-    workspaceId: string;
-    channel: string;
-}, opts?: {
-    alwaysBuffer?: Iterable<string>;
-}): T[];
-
 type BufferChannelMapping = {
     workspaceId: string;
     channel: BufferChannelKind;
     bufferChannelId: string;
+    /**
+     * PLAT-663: the channel's name as Buffer lists it (display name, or @username for TikTok and
+     * Instagram), saved by the map refresh. Display only: posting routes by bufferChannelId.
+     */
+    name?: string;
 };
 type BufferKeySource = 'db' | 'env';
 /** Env names on the project that runs the login. Never log the values. */
@@ -1801,218 +1789,6 @@ declare function setBufferCutoverFlags(input: {
     error: string;
 }>;
 
-type BufferQueuePost = {
-    id: string;
-    workspaceId: string;
-    channel: BufferChannelKind;
-    scheduledAt: string;
-    approvedBy: string;
-    qaPassed: boolean;
-    handoff: BufferHandoffState;
-    bufferPostId?: string;
-    mediaUrl: string;
-    mediaKind: 'image' | 'video';
-    text: string;
-    attempts: number;
-    lastAttemptAt?: string;
-    retryable: boolean;
-    inFlight: boolean;
-};
-declare function bufferMediaProblem(post: Pick<BufferQueuePost, 'channel' | 'mediaUrl' | 'mediaKind'>): string | null;
-declare function bufferRetryDelayMs(attempts: number): number;
-/**
- * Approved posts only, soonest first, at most 10 waiting (queued) per channel.
- * A post that already has a Buffer id is never selected again.
- */
-declare function selectBufferSends(posts: BufferQueuePost[], flags: BufferCutoverFlags, nowIso: string): BufferQueuePost[];
-declare function claimBufferSend(post: BufferQueuePost): {
-    ok: true;
-    post: BufferQueuePost;
-} | {
-    ok: false;
-    reason: 'duplicate' | 'in_flight';
-};
-declare function applyBufferCreateResult(post: BufferQueuePost, result: {
-    ok: true;
-    id: string;
-} | {
-    ok: false;
-    error: string;
-    retryable: boolean;
-}, nowIso: string): BufferQueuePost;
-/** Notify Me is a failed handoff. Buffer did not take the post for automatic publish. */
-declare function classifyBufferRemote(remote: {
-    status?: string;
-    schedulingType?: string;
-    error?: string;
-}): {
-    handoff: BufferHandoffState;
-    error: string;
-    notifyMe: boolean;
-};
-declare function applyBufferPollStatus(post: BufferQueuePost, remoteStatus: string): BufferQueuePost;
-declare function applyBufferPollNodes(posts: BufferQueuePost[], nodes: Array<{
-    id: string;
-    status?: string;
-}>): BufferQueuePost[];
-type BufferCreateInput = {
-    text: string;
-    channelId: string;
-    dueAt: string;
-    asset: {
-        image?: {
-            url: string;
-        };
-        video?: {
-            url: string;
-        };
-    };
-    /**
-     * Buffer PostTypeGoogleBusiness: event | offer | whats_new. PLAT-559: Instagram needs its type and
-     * shouldShareToFeed (a Reel also shows on the grid); Facebook needs its type and annotations.
-     */
-    metadata?: {
-        google: {
-            type: 'whats_new';
-        };
-    } | {
-        instagram: {
-            type: 'post' | 'reel';
-            shouldShareToFeed: true;
-        };
-    } | {
-        facebook: {
-            type: 'post' | 'reel';
-            annotations: [];
-        };
-    };
-};
-declare function buildBufferCreateInput(post: BufferQueuePost, channelId: string, nowIso?: string): {
-    ok: true;
-    input: BufferCreateInput;
-} | {
-    ok: false;
-    error: string;
-};
-/** What the BR pilot would send if those two flags were on. Does not call Buffer. */
-declare function bufferPilotPreview(posts: BufferQueuePost[], nowIso: string): {
-    tiktok: BufferQueuePost[];
-    google_business: BufferQueuePost[];
-    pastDueHeld: BufferQueuePost[];
-};
-declare function bufferQueueRoom(posts: BufferQueuePost[], workspaceId: string, channel: BufferChannelKind): number;
-declare function bufferWorkspaceChannel(workspaceId: string, channel: string): string;
-
-declare const BUFFER_API_URL = "https://api.buffer.com";
-type BufferFetch = (url: string, init: {
-    method: string;
-    headers: Record<string, string>;
-    body: string;
-}) => Promise<{
-    status: number;
-    headers?: {
-        get(name: string): string | null;
-    };
-    json(): Promise<unknown>;
-    text(): Promise<string>;
-}>;
-declare function redactBufferSecret(text: string, secret: string): string;
-declare function bufferListOrganizations(args: {
-    fetchImpl: BufferFetch;
-    apiKey: string;
-}): Promise<{
-    ok: true;
-    organizations: Array<{
-        id: string;
-        name: string;
-    }>;
-} | {
-    ok: false;
-    error: string;
-}>;
-declare function bufferListChannels(args: {
-    fetchImpl: BufferFetch;
-    apiKey: string;
-    organizationId: string;
-}): Promise<{
-    ok: true;
-    channels: Array<{
-        id: string;
-        name: string;
-        displayName: string;
-        service: string;
-    }>;
-} | {
-    ok: false;
-    error: string;
-}>;
-type BufferRemotePost = {
-    id: string;
-    status: string;
-    schedulingType: string;
-    error: string;
-};
-declare function bufferReadPost(args: {
-    fetchImpl: BufferFetch;
-    apiKey: string;
-    organizationId: string;
-    id: string;
-}): Promise<{
-    ok: true;
-    post: BufferRemotePost;
-} | {
-    ok: false;
-    error: string;
-    retryable: boolean;
-}>;
-/**
- * PLAT-638: the live link of a post Buffer sent (its externalLink on the network). A separate query
- * so an API that does not know the field never breaks the status read: any error gives ''. A sent
- * post with no link is Not verified, never Published.
- */
-declare function bufferReadPostLink(args: {
-    fetchImpl: BufferFetch;
-    apiKey: string;
-    id: string;
-}): Promise<string>;
-declare function bufferCreatePost(args: {
-    fetchImpl: BufferFetch;
-    apiKey: string;
-    input: BufferCreateInput;
-}): Promise<{
-    ok: true;
-    id: string;
-} | {
-    ok: false;
-    error: string;
-    retryable: boolean;
-    retryAfterMs?: number;
-}>;
-declare function bufferPollVariables(organizationId: string, channelIds: string[], status: (typeof BUFFER_POLL_STATUSES)[number]): {
-    first: number;
-    input: {
-        organizationId: string;
-        filter: {
-            status: ("error" | "scheduled" | "sent")[];
-            channelIds: string[];
-        };
-    };
-};
-declare function bufferPollPlan(connections: Array<{
-    owner: BufferOwner;
-    organizationId: string;
-    channelIds: string[];
-}>): {
-    owner: BufferOwner;
-    query: string;
-    variables: ReturnType<typeof bufferPollVariables>;
-}[];
-declare function bufferPollNodes(payload: unknown): Array<{
-    id: string;
-    status?: string;
-}>;
-declare function bufferRequestHasSecret(body: string, secret: string): boolean;
-
 /**
  * AF TikTok drafts held while the unaudited native app was the only path.
  * Empty once AuraFlux TikTok is mapped on Buffer and cutover is on.
@@ -2125,6 +1901,11 @@ type BufferMatchResult = {
     channels: BufferChannelMapping[];
     blockers: string[];
 };
+/**
+ * PLAT-663: the name Staff shows for a Buffer channel. TikTok and Instagram show the @username
+ * (Buffer's `name`); other services show the display name. Falls back to whichever is set.
+ */
+declare function bufferChannelName(channel: Pick<BufferDiscoveredChannel, 'name' | 'displayName' | 'service'>): string;
 /**
  * Match a login's live channels onto the planned slots.
  * Business Rocket's two Google profiles are split by name.
@@ -2242,111 +2023,509 @@ type BufferDeskRow = {
  */
 declare function bufferDeskRow(workspaceId: string, channel: 'google_business' | 'tiktok', state: BufferSurfaceState | undefined, lastSync?: string): BufferDeskRow;
 
-declare const UNSPLASH_NOT_CONFIGURED = "Unsplash is not configured in this environment.";
-type UnsplashOrientation = 'squarish' | 'portrait' | 'landscape';
-type UnsplashImageSpec = {
-    role: 'media' | 'cover';
-    width: number;
-    height: number;
-    orientation: UnsplashOrientation;
-    label: string;
-};
-/** Orientation Unsplash should favour for a target size. */
-declare function unsplashOrientation(width: number, height: number): UnsplashOrientation;
-type UnsplashSpecResult = {
-    ok: true;
-    spec: UnsplashImageSpec;
-} | {
-    ok: false;
-    error: string;
-};
 /**
- * Picked-image size for a brand Staff post: the exact registry image size for the channel (for a
- * joined channel, the size every network accepts). Image posts only; brand video posts get their
- * frames from Make video.
+ * PLAT-832: buffer.reconcile@1. A daily job per Buffer login that lists what Buffer holds (queued,
+ * sent, error) for each mapped channel and compares it with our post rows.
+ *
+ * - Buffer sent, row not published: mark it published with the live link (Pavilion TikToks that went
+ *   out 11/30 and 12/2 were recorded as cancelled). Sent with no link: flag it (publish.platform-id).
+ * - Buffer queued, row cancelled / draft / deleted, or the id was withdrawn: delete it in Buffer
+ *   (BR TikToks cancelled 11/24 still queued for 12/14-12/18).
+ * - Buffer queued, no row at all: flag only (it may have been made in Buffer by hand).
+ * - Buffer queued at a different time from the scheduled row: move Buffer to the row's time.
+ * - Buffer error, row not failed: mark it failed with Buffer's message.
+ * - Row scheduled with a Buffer id that Buffer no longer lists: flag.
+ * - Buffer queued while the row is published or failed: flag (a person decides).
+ * - last_ok_at older than 26 hours before the run: flag (the poll is not running).
+ *
+ * planBufferReconcile is pure. runBufferReconcile lists from Buffer (reads only) and, unless dryRun,
+ * applies: Buffer deletes / edits here, row writes through the brand's callbacks. Dry run makes no
+ * Buffer write and calls no callback.
  */
-declare function unsplashImageSpec(input: {
-    channel: string;
-    format: string;
-    linkUrl?: string | null;
-}): UnsplashSpecResult;
-/** Unsplash asks apps to put utm_source=<app name>&utm_medium=referral on photographer and photo links. */
-declare function unsplashUtm(url: string, utmSource: string): string;
-declare function unsplashSearchUrl(query: string, orientation: UnsplashOrientation, page?: number): string;
-/** The photo at exactly the spec size, attention-weighted crop, as JPG. No text is added. */
-declare function unsplashCropUrl(rawUrl: string, spec: Pick<UnsplashImageSpec, 'width' | 'height'>): string;
-/** What the client sees for one result. No key, no API URL that needs the key. */
-type UnsplashResult = {
+
+declare const BUFFER_RECONCILE_CHECK: {
+    readonly id: "buffer.reconcile";
+    readonly version: 1;
+};
+declare const BUFFER_RECONCILE_STALE_HOURS = 26;
+declare const BUFFER_RECONCILE_SENT_LOOKBACK_DAYS = 14;
+type BufferReconcileRow = {
     id: string;
-    thumb: string;
+    workspaceId: string;
+    channel: string;
+    status: string;
+    scheduledAt: string;
+    /** Buffer ids the row currently owns (ai_meta.bufferPostId, BR ai_meta.bufferPostIds). */
+    bufferPostIds: string[];
+    /** Buffer ids this row withdrew earlier (ai_meta.bufferWithdrawnIds). */
+    withdrawnBufferIds?: string[];
+    externalUrl?: string;
+};
+/** Build a reconcile row from a stored row's ai_meta. */
+declare function bufferReconcileRowFromMeta(row: Omit<BufferReconcileRow, 'bufferPostIds' | 'withdrawnBufferIds'> & {
+    aiMeta: Record<string, unknown> | null | undefined;
+}): BufferReconcileRow;
+type RowClass = 'sending' | 'published' | 'withdrawn' | 'failed' | 'other';
+declare function bufferReconcileRowClass(status: string): RowClass;
+type BufferReconcileAction = 'mark_published' | 'delete_in_buffer' | 'edit_due' | 'mark_failed' | 'flag';
+type BufferReconcileFinding = {
+    kind: 'sent_not_published' | 'sent_no_link' | 'sent_orphan' | 'withdrawn_but_sent' | 'queued_but_withdrawn' | 'queued_withdrawn_id' | 'queued_orphan' | 'queued_but_published' | 'queued_but_failed' | 'due_mismatch' | 'error_not_failed' | 'missing_in_buffer' | 'stale_poll' | 'channel_not_in_buffer';
+    action: BufferReconcileAction;
+    bufferPostId?: string;
+    rowId?: string;
+    workspaceId?: string;
+    channel?: string;
+    rowStatus?: string;
+    bufferStatus?: string;
+    bufferDueAt?: string;
+    rowScheduledAt?: string;
+    link?: string;
+    sentAt?: string;
+    error?: string;
+    detail: string;
+};
+/**
+ * Pure: compare Buffer's posts with the rows. `listComplete` false (the scheduled list was cut off)
+ * turns off missing_in_buffer, which needs the whole queue.
+ */
+declare function planBufferReconcile(input: {
+    remote: BufferListedPost[];
+    rows: BufferReconcileRow[];
+    now?: Date;
+    lastOkAt?: string | null;
+    staleHours?: number;
+    listComplete?: boolean;
+}): BufferReconcileFinding[];
+type BufferReconcileApply = {
+    /** Row went out through Buffer: published with this live link (single-channel rows), or merge it (BR). */
+    markPublished: (finding: BufferReconcileFinding & {
+        rowId: string;
+        link: string;
+    }) => Promise<void>;
+    markFailed: (finding: BufferReconcileFinding & {
+        rowId: string;
+        error: string;
+    }) => Promise<void>;
+    /** ai_meta merge after a Buffer write (withdrawn / moved). */
+    saveMeta?: (rowId: string, workspaceId: string, patch: Record<string, unknown>) => Promise<void>;
+    /** Called after a good Buffer read (records buffer_connections.last_ok_at). */
+    markOk?: () => Promise<void>;
+};
+type BufferReconcileReport = {
+    check: typeof BUFFER_RECONCILE_CHECK;
+    owner: BufferOwner;
+    dryRun: boolean;
+    at: string;
+    listed: {
+        scheduled: number;
+        sent: number;
+        error: number;
+        truncated: boolean;
+        requests: number;
+    };
+    rows: number;
+    findings: BufferReconcileFinding[];
+    applied: Array<{
+        finding: BufferReconcileFinding;
+        ok: boolean;
+        note: string;
+    }>;
+    error?: string;
+    /** Would / did change counts, by action. */
+    counts: Record<BufferReconcileAction, number>;
+};
+/**
+ * List Buffer (scheduled/needs_approval/draft, sent in the last 14 days, error), compare with the
+ * rows, and apply unless dryRun. Never throws; a Buffer list failure is report.error.
+ */
+declare function runBufferReconcile(args: {
+    owner: BufferOwner;
+    fetchImpl: BufferFetch;
+    apiKey: string;
+    organizationId: string;
+    channelIds: string[];
+    rows: BufferReconcileRow[];
+    lastOkAt?: string | null;
+    dryRun: boolean;
+    apply?: BufferReconcileApply;
+    now?: Date;
+    sentLookbackDays?: number;
+}): Promise<BufferReconcileReport>;
+/** Plain lines for a dry-run printout, the board card and the cron log. */
+declare function bufferReconcileReportLines(report: BufferReconcileReport): string[];
+/** The board alert for a run with any finding (or error), one rolling card per login per UTC day. */
+declare function bufferReconcileAlert(report: BufferReconcileReport): {
+    title: string;
+    body: string;
+    fingerprint: string;
+} | null;
+
+declare const PUBLISH_PLATFORM_ID_CHECK: {
+    readonly id: "publish.platform-id";
+    readonly version: 1;
+};
+type PublishTransitionGuard = {
+    status: 'published' | 'partial' | 'failed';
+    error: string | null;
+    missing: string[];
+    proof: {
+        ok: boolean;
+        reason: string;
+        check: string;
+    };
+};
+/**
+ * The status a write that asks for `published` may really set. Returns null when the write is not
+ * a move to published. `liveLinks` are Buffer / platform links per network (BR ai_meta.liveLinks).
+ */
+declare function guardPublishedTransition(input: {
+    nextStatus: string | null | undefined;
+    networks: readonly string[];
+    externalPostIds?: Record<string, string | null | undefined> | null;
+    liveLinks?: Record<string, string | null | undefined> | null;
+    error?: string | null;
+}): PublishTransitionGuard | null;
+
+declare const RENDER_JOB_TABLE = "hskrg_social_render_jobs";
+/** A Short render takes 1 to 4 minutes; the lease outlives one function call (300 s max). */
+declare const RENDER_LEASE_MS: number;
+declare const RENDER_MAX_ATTEMPTS = 4;
+/** Backoff after a failed try: 2 minutes, 8 minutes, then 30 minutes. */
+declare const RENDER_BACKOFF_MS: readonly [number, number, number];
+type RenderJobKind = 'short' | 'long';
+type RenderJobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
+type RenderJob = {
+    id: string;
+    brand: string;
+    workspaceId: string;
+    /** The draft whose Make video runs (the pack master). */
+    postId: string;
+    /** Every draft that takes this file (pack siblings and lane reuse), master first. */
+    postIds: string[];
+    /** videoGroupId of the pack, or `post:<id>` for a lone video. One live job per group. */
+    groupKey: string;
+    kind: RenderJobKind;
+    status: RenderJobStatus;
+    attempts: number;
+    maxAttempts: number;
+    /** Not before this time (backoff). */
+    runAfter: string;
+    leaseToken: string | null;
+    leaseUntil: string | null;
+    lastError: string | null;
+    /** Estimated voiceover characters (ElevenLabs credits) this render spends. */
+    voiceChars: number;
+    result: Record<string, unknown> | null;
+    createdAt: string;
+    updatedAt: string;
+    finishedAt: string | null;
+};
+type RenderJobInput = {
+    brand: string;
+    workspaceId: string;
+    postId: string;
+    postIds?: readonly string[];
+    groupKey?: string;
+    kind: RenderJobKind;
+    voiceChars?: number;
+    maxAttempts?: number;
+};
+interface RenderQueueStore {
+    /**
+     * Add a job, or return the live one (queued or running) for the same brand, workspace and group:
+     * a second fill run never renders the same pack twice. New postIds are merged onto the live job.
+     */
+    enqueue(job: RenderJob): Promise<{
+        job: RenderJob;
+        created: boolean;
+    }>;
+    /** Take the lease on the oldest due job (queued and due, or running with an expired lease). */
+    claim(input: {
+        brand?: string;
+        workspaceId?: string;
+        token: string;
+        now: Date;
+        leaseMs: number;
+    }): Promise<RenderJob | null>;
+    /**
+     * Save the result and release the lease (token must match). PLAT-861: `refundAttempt` gives back
+     * the attempt the claim counted (a render parked for Rob's voice approval never ran, so its
+     * hourly re-asks must not use up its retries).
+     */
+    finish(id: string, token: string, patch: RenderFinishPatch): Promise<boolean>;
+    list(input: {
+        brand?: string;
+        workspaceId?: string;
+        since?: Date;
+    }): Promise<RenderJob[]>;
+    cancel(id: string): Promise<boolean>;
+}
+type RenderFinishPatch = Pick<RenderJob, 'status' | 'lastError' | 'runAfter' | 'result' | 'finishedAt' | 'postIds'> & {
+    /** PLAT-861: give back the attempt this claim counted (attempts never go below 0). */
+    refundAttempt?: boolean;
+};
+/** Groups a post renders under: its videoGroupId, else the post itself. */
+declare function renderGroupKey(post: {
+    id: string;
+    aiMeta?: Record<string, unknown> | null;
+}): string;
+/** Backoff before try `attempts + 1` (attempts already made, 1-based). */
+declare function renderBackoffMs(attempts: number): number;
+/**
+ * Voiceover characters one render spends (ElevenLabs bills 1 credit a character on the models we
+ * use). The script when it is known, else the house averages: a Short about 550 (PLAT-860: 70 to
+ * 110 words at a natural pace is about 450 to 650 characters), a long video about 4,200 (PLAT-811
+ * ledger, Nov 2026).
+ */
+declare const VOICE_CHARS_SHORT: number;
+declare const VOICE_CHARS_LONG = 4200;
+declare function estimateVoiceChars(kind: RenderJobKind, script?: string | null): number;
+declare function newRenderJob(input: RenderJobInput, now?: Date): RenderJob;
+/** Is the job claimable at `now`? (queued and due, or running with its lease run out) */
+declare function renderJobClaimable(job: RenderJob, now: Date): boolean;
+/** In-memory store (tests, local runs). Same rules as the Postgres store. */
+declare function memoryRenderQueueStore(seed?: RenderJob[]): RenderQueueStore & {
+    jobs: RenderJob[];
+};
+type RenderOutcome = {
+    ok: boolean;
+    error?: string;
+    /** Drafts that now carry the file (master and siblings); default job.postIds. */
+    postIds?: readonly string[];
+    /** The rendered file, for the record. */
+    videoUrl?: string;
+    /** Real voiceover characters spent, when the brand knows them. */
+    voiceChars?: number;
+};
+type WorkRenderQueueDeps = {
+    store: RenderQueueStore;
+    brand?: string;
+    workspaceId?: string;
+    /** The brand's Make video for job.postId; puts the file on the pack siblings too. */
+    render(job: RenderJob): Promise<RenderOutcome>;
+    /**
+     * After a render: cover stills for lane-reuse posts, then preflight with the 3 different retries
+     * and approve only a pass (finishRenderedPosts). An error here never fails the render.
+     */
+    afterRender?(job: RenderJob, outcome: RenderOutcome): Promise<{
+        scheduled?: number;
+        held?: number;
+        note?: string;
+    } | void>;
+    /** When a job fails for good: hold its drafts with the reason (the brand's store). */
+    onGiveUp?(job: RenderJob, error: string): Promise<void>;
+    /**
+     * PLAT-860 pre-TTS gate: the voiceover script job.postId's render will speak. When given, a Short
+     * whose script fails the length rule (70 to 110 words, about 30 to 45 s at a natural pace) is
+     * never rendered, so no voice credits are spent on it. null / undefined = unknown (no gate).
+     */
+    script?(job: RenderJob): Promise<string | null | undefined>;
+    /**
+     * PLAT-860: rewrite or lengthen a failing Short script (and save it on the draft), one of three
+     * different steps (SHORT_SCRIPT_RETRY_STEPS). Returns the new script, or null when it could not.
+     * Without it a failing script is held straight away with how to pass.
+     */
+    lengthenScript?(job: RenderJob, gate: ShortScriptGate, step: ShortScriptRetryStep): Promise<string | null | undefined>;
+    /** Stop taking new jobs once this much time has passed (default 200 s of a 300 s function). */
+    budgetMs?: number;
+    /** Most jobs one call takes (default 3). */
+    maxJobs?: number;
+    leaseMs?: number;
+    now?: () => Date;
+    log?(line: string): void;
+};
+type WorkRenderQueueResult = {
+    claimed: number;
+    done: number;
+    retried: number;
+    failed: number;
+    /** PLAT-860: Shorts held at the pre-TTS gate (no render, no voice spent). */
+    gated: number;
+    rows: Array<{
+        jobId: string;
+        postId: string;
+        status: RenderJobStatus;
+        attempts: number;
+        error?: string;
+        note?: string;
+    }>;
+};
+type PreTtsGateResult = {
+    ok: boolean;
+    /** The script that passed (or the last one tried). */
+    script: string;
+    gate: ShortScriptGate;
+    /** The retry steps that ran, in order, with what each produced. */
+    tries: Array<{
+        step: number;
+        label: string;
+        words: number;
+        ok: boolean;
+        error?: string;
+    }>;
+    /** Hold reason with how to pass (when !ok). */
+    error?: string;
+};
+/** Marks a pre-TTS hold (a hard failure: retrying the render would fail the same way). */
+declare const PRE_TTS_GATE_PREFIX = "Pre-TTS gate";
+/**
+ * PLAT-860: check a Short's script before any TTS. A failing script gets up to three different
+ * rewrites (lengthen, more scenes, fresh angle); still failing, it is held with how to pass.
+ */
+declare function preTtsScriptGate(job: RenderJob, deps: Pick<WorkRenderQueueDeps, 'script' | 'lengthenScript'>): Promise<PreTtsGateResult | null>;
+/**
+ * One worker pass: claim, render, finish. Small steps: a job is claimed only while the budget
+ * allows another render, so a call never runs past its function limit with a job half saved (and
+ * if it does die, the lease runs out and the next pass takes the job again).
+ */
+declare function workRenderQueue(deps: WorkRenderQueueDeps): Promise<WorkRenderQueueResult>;
+type RenderQueueProgress = {
+    queued: number;
+    running: number;
+    done: number;
+    failed: number;
+    canceled: number;
+    /** Jobs waiting on a backoff (queued, not due yet). */
+    waitingRetry: number;
+    /** Voiceover characters the queued and running jobs will spend. */
+    pendingVoiceChars: number;
+    /** Voiceover characters done jobs spent. */
+    spentVoiceChars: number;
+    /** Rough minutes left at about 3 minutes a render, one worker. */
+    etaMinutes: number;
+    lastErrors: Array<{
+        jobId: string;
+        postId: string;
+        error: string;
+        attempts: number;
+    }>;
+    byBrand: Record<string, {
+        queued: number;
+        running: number;
+        done: number;
+        failed: number;
+        pendingVoiceChars: number;
+        spentVoiceChars: number;
+    }>;
+};
+/** Staff Social's render line: what is waiting, running, done and failed, and the voice it costs. */
+declare function renderQueueProgress(jobs: readonly RenderJob[], now?: Date, minutesPerRender?: number): RenderQueueProgress;
+/** One line for Staff Social and the fill log. */
+declare function renderQueueLine(p: RenderQueueProgress): string;
+/** The ElevenLabs plan: 121,000 credits a month (PLAT-811), shared by every brand and AF customers. */
+declare const ELEVENLABS_MONTHLY_CREDITS = 121000;
+type VoiceForecastRow = {
+    brand: string;
+    /** Characters used so far this month (PLAT-811 ledger, source brand_social). */
+    usedChars: number;
+    /** Characters the queued renders will still spend. */
+    queuedChars: number;
+    /** Month-end estimate: run rate of what was used outside the queue plus the queue. */
+    estimateChars: number;
+    /** Share of the monthly credits. */
+    share: number;
+};
+type VoiceForecast = {
+    month: string;
+    credits: number;
+    rows: VoiceForecastRow[];
+    totalEstimate: number;
+    /** The estimate over the credits (the renders should be spread or cut). */
+    over: boolean;
+    line: string;
+};
+/**
+ * Monthly ElevenLabs estimate per brand: what each brand used so far, run forward at its daily
+ * rate for the rest of the month, plus what its render queue will still spend. Over the credits,
+ * the line says so (the queue is the place to slow down: renders wait, posts do not go without).
+ */
+declare function voiceForecast(input: {
+    month: string;
+    /** Day of month today (1-based, New York). */
+    day: number;
+    used: Readonly<Record<string, number>>;
+    queued?: Readonly<Record<string, number>>;
+    credits?: number;
+}): VoiceForecast;
+type Query = (text: string, params?: unknown[]) => Promise<{
+    rows: Array<Record<string, unknown>>;
+    rowCount?: number | null;
+}>;
+/**
+ * Postgres store over hskrg_social_render_jobs (the table from
+ * migrations/plat-845-social-render-jobs.sql; this code never creates or alters it). Claim uses
+ * FOR UPDATE SKIP LOCKED, so two workers never take the same job.
+ */
+declare function pgRenderQueueStore(query: Query, table?: string): RenderQueueStore;
+/** Is the render job table there? (a brand keeps rendering inline until the migration has run) */
+declare function renderQueueTableReady(query: Query, table?: string): Promise<boolean>;
+
+/**
+ * PLAT-833b: where an image came from, carried with the image when another post reuses it.
+ *
+ * image.gallery-confirmed (@hskrg/preflight galleryPickConfirmed) passes an image whose
+ * ai_meta.imageSourceUrl is the https gallery still (or screenshot page) it was built from, or that
+ * has galleryConfirmed: true. The PLAT-833 repair and the month fill's "feed pack image" step copied
+ * only the image URL onto Facebook/LinkedIn posts, so a same-day Instagram image built from a gallery
+ * still arrived with no provenance and failed as "the Fill suggestion was never confirmed". The size
+ * step then padded it (no source still) instead of refitting it from the gallery file.
+ *
+ * Any path that puts one post's image on another post copies these fields with it.
+ */
+declare const IMAGE_PROVENANCE_META: readonly ["imageSource", "imageSourceUrl", "imageOriginalUrl", "imageAlt", "imageModel", "galleryUrl", "galleryConfirmed", "galleryConfirmedAt", "screenshot", "syntheticMedia", "imageMixSource"];
+/** The provenance fields of an image's post meta (only the ones that are set). */
+declare function imageProvenanceOf(meta: Record<string, unknown> | null | undefined): Record<string, unknown>;
+/**
+ * `target` meta with the image provenance of `source` (the post the image came from). Stale
+ * provenance on the target (an earlier image's source, needsImage, imageError) is replaced, so the
+ * checks read the image the post now carries. `imageUrl` is that image (kept as imageOriginalUrl
+ * when the source has none).
+ */
+declare function withImageProvenance(target: Record<string, unknown> | null | undefined, source: Record<string, unknown> | null | undefined, imageUrl?: string): Record<string, unknown>;
+
+type CrawledSiteImage = {
+    url: string;
+    alt: string;
+    page: string;
+    width?: number;
+    height?: number;
+};
+type SiteImageCache = {
+    origin: string;
+    crawledAt: string;
+    pages: number;
+    images: Array<CrawledSiteImage & {
+        crawledAt: string;
+    }>;
+};
+/** <loc> entries of a sitemap or sitemap index (pages and nested sitemaps). */
+declare function sitemapLocs(xml: string): {
+    pages: string[];
+    sitemaps: string[];
+};
+/** The real file behind a Next.js /_next/image?url=... wrapper (same origin), else the URL as is. */
+declare function unwrapImageUrl(url: string): string;
+/** Same-site raster photos on one page: <img> (src, data-src, the largest srcset entry), else og:image. */
+declare function extractPageImages(html: string, pageUrl: string): CrawledSiteImage[];
+type Fetch = typeof fetch;
+/** Width and height from the first bytes of the image (a GET; the body is cancelled after 64 KB). */
+declare function probeImageSize(f: Fetch, url: string): Promise<{
     width: number;
     height: number;
-    alt: string;
-    photographer: string;
-    profileUrl: string;
-    photoUrl: string;
-};
-declare function mapUnsplashResults(json: unknown, utmSource: string): UnsplashResult[];
-/** One photo by id, for the pick step (raw URL and download_location stay on the server). */
-declare function unsplashPhotoUrl(id: string): string | null;
-declare function pickedUnsplashPhoto(json: unknown, utmSource: string): {
-    raw: string;
-    downloadLocation: string;
-    result: UnsplashResult;
-} | null;
-/** Plain message for an Unsplash HTTP status. Never includes the key or the request URL. */
-declare function unsplashErrorMessage(status: number): string;
-/** Saved with the post (PLAT-475): who took the photo and where it came from. */
-type ImageCredit = {
-    source: 'unsplash';
-    photoId: string;
-    photographer: string;
-    profileUrl: string;
-    photoUrl: string;
-};
-declare function readImageCredit(value: unknown): ImageCredit | null;
-/** The caption only changes when the operator ticks Add photo credit. */
-declare function withPhotoCredit(caption: string, credit: ImageCredit | null, add: boolean): string;
-type Fetch = typeof fetch;
-type UnsplashCallError = {
-    ok: false;
-    status: number;
-    error: string;
-};
-/** Search (server only). The key goes in the Authorization header and nowhere else. */
-declare function unsplashSearch(input: {
-    key: string;
-    query: string;
-    spec: UnsplashImageSpec;
-    page?: number;
-    utmSource: string;
-    fetchImpl?: Fetch;
-}): Promise<{
-    ok: true;
-    results: UnsplashResult[];
-} | UnsplashCallError>;
+} | null>;
 /**
- * Pick (server only): read the photo, hit its download_location once (Unsplash download tracking;
- * a failure there warns but does not block), and download it cropped to the spec. The caller
- * stores the bytes with its own media store after its strict conform.
+ * Crawl a public site once: /sitemap.xml (and nested sitemaps), else the home page; up to
+ * `maxPages` pages; every same-site raster photo with the page it was on. With `probe` each photo's
+ * size is read and images under `minSide` px (short side) are dropped.
  */
-declare function unsplashPick(input: {
-    key: string;
-    photoId: string;
-    spec: UnsplashImageSpec;
-    utmSource: string;
+declare function crawlSiteImages(input: {
+    origin: string;
     fetchImpl?: Fetch;
-    /** Called once per pick with whether tracking succeeded. Never given the key or a URL. */
-    onTracked?: (info: {
-        photoId: string;
-        ok: boolean;
-    }) => void;
-}): Promise<{
-    ok: true;
-    bytes: Buffer;
-    credit: ImageCredit;
-    warning?: string;
-} | UnsplashCallError>;
+    maxPages?: number;
+    probe?: boolean;
+    minSide?: number;
+    now?: Date;
+}): Promise<SiteImageCache>;
 
 /**
  * PLAT-597 / PLAT-618: render version stamp for Staff Social videos (moved from AuraFlux
@@ -2376,6 +2555,34 @@ declare function socialVideoRenderOutdated(post: {
     videoUrl?: string | null;
     aiMeta?: Record<string, unknown> | null;
 }, env?: Env): boolean;
+
+type ImageRetryPick = (post: SocialPreflightPost, opts: {
+    source: 'gallery' | 'new';
+    exclude: readonly string[];
+    attempt: number;
+}) => Promise<{
+    ok: true;
+    url: string;
+    meta: Record<string, unknown>;
+} | {
+    ok: false;
+    error: string;
+}>;
+type ImageRetryDeps = {
+    pick: ImageRetryPick;
+    /** Image source keys the post's channel may not use at its slot (imageSourcesUsedOnChannel). */
+    blockedSources?(post: SocialPreflightPost): Promise<readonly string[]>;
+    /** The picked image sized to the channel canvas (stored); omit when pick already sizes. */
+    size?(post: SocialPreflightPost): Promise<{
+        ok: true;
+        url: string;
+        meta: Record<string, unknown>;
+    } | {
+        ok: false;
+        error: string;
+    }>;
+};
+declare function imageRetryHooks(deps: ImageRetryDeps): Pick<SocialGeneratorHooks, 'pickGalleryImage' | 'generateImage' | 'refitImage'>;
 
 /**
  * Shared board alert filer for cron and staff reporters (PLAT-319, PLAT-321).
@@ -2606,4 +2813,144 @@ declare function revokeGoogleGrantScoped(input: {
     fetch?: typeof fetch;
 }): Promise<ScopedRevokeResult>;
 
-export { AF_TIKTOK_SKIP_IDS, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_ACCOUNTS, BUFFER_API_URL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_FREE_15_MIN_REQUESTS, BUFFER_FREE_CHANNEL_CAP, BUFFER_FREE_DAILY_REQUESTS, BUFFER_FREE_LIFETIME_PER_NETWORK, BUFFER_FREE_QUEUE_CAP, BUFFER_FREE_USER_CAP, BUFFER_MAX_SEND_ATTEMPTS, BUFFER_OWNER_WORKSPACE, BUFFER_POLL_INTERVAL_MS, BUFFER_POLL_STATUSES, BUFFER_RETRY_BASE_MS, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, type BufferAccountPlan, type BufferChannelKind, type BufferChannelMapping, type BufferChannelSlot, type BufferConnectionPublic, type BufferCreateInput, type BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, type BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferHandoffState, type BufferKeySource, type BufferMatchResult, type BufferOwner, type BufferPollUpdate, type BufferQueuePost, type BufferRemotePost, type BufferSecretVault, BufferSentLinkState, DeskLogInput, type ErrorClassifier, GBP_API_ACCESS_MESSAGE, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GOOGLE_INVALID_GRANT_HINT, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, IMAGE_OVERLAY_MESSAGE, IMAGE_OVERLAY_WARNING, type ImageCredit, type ImageOverlayStamp, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, LINKEDIN_SCOPE_DRIFT_CODE, type LinkedInApp, type LinkedInIntrospection, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageAliasCheck, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, OVERLAY_TEXT_MAX, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type ProbeCommon, type ProviderTokenGrant, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, ResolvedSocialContext, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, SocialAdapter, SocialAlertRecord, SocialAlertSend, SocialAlertStore, SocialAllowlist, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, SocialContext, SocialCredentials, SocialErrorCode, SocialFormat, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, UNSPLASH_NOT_CONFIGURED, type UnsplashCallError, type UnsplashImageSpec, type UnsplashOrientation, type UnsplashResult, type UnsplashSpecResult, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, applyBufferCreateResult, applyBufferEnvKeyFallback, applyBufferPollNodes, applyBufferPollStatus, applyProbeResult, applyYoutubeStaffEdit, assertBufferAccountsFitFree, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferAccount, bufferConnectionForViewer, bufferConnectionSteps, bufferCreatePost, bufferCutoverKey, bufferCutoverOn, bufferDeskRow, bufferDueAtForSend, bufferFleetCounts, bufferFleetReportLines, bufferHandoffLabel, bufferKeyMissingMessage, bufferListChannels, bufferListOrganizations, bufferMediaProblem, bufferOwnerForWorkspace, bufferOwnsChannel, bufferPilotPreview, bufferPollNodes, bufferPollPlan, bufferPollRequestsPerDay, bufferPollVariables, bufferQueueRoom, bufferReadPost, bufferReadPostLink, bufferRequestHasSecret, bufferRetryDelayMs, bufferRollback, bufferSlot, bufferWarnings, bufferWorkspaceChannel, buildBufferCreateInput, canManageBufferConnection, checkMetaPageToken, checkRowPageAlias, claimBufferSend, classifyBufferRemote, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, differenceHash, draftNetworksForWorkspace, ensureBufferConnectionsTable, errorText, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, fleetReportLines, formatDateEt, googleBusinessAdapter, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, imageOverlayFromMeta, instagramAdapter, introspectLinkedInToken, isBufferChannelKind, isBufferOwner, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, isTextImagePost, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinMissingPostingScopes, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, mapUnsplashResults, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeBufferWorkspace, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pickedUnsplashPhoto, planBufferConnectionSave, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, postOverlayText, preservedBufferCutover, probeGoogleToken, probeHealth, probeLinkedInImageUpload, probeLinkedInToken, probeLinkedInTokenWithIntrospection, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, pullBufferLogin, readBufferEnvKey, readImageCredit, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, redactBufferSecret, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, selectBufferSends, setBoardAlertSink, setBufferCutoverFlags, signState, socialLogLine, socialRenderVersionOf, socialVideoRenderOutdated, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unsplashCropUrl, unsplashErrorMessage, unsplashImageSpec, unsplashOrientation, unsplashPhotoUrl, unsplashPick, unsplashSearch, unsplashSearchUrl, unsplashUtm, verifyMetaPageAlias, verifyState, visibleBufferChannels, withPhotoCredit, withoutBufferOwnedRows, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };
+/**
+ * Soft voice caps (PLAT-861, Rob 12/3: "we should make this soft caps rob's approval just in case
+ * especially now that we are doing this right with scheduling and awareness").
+ *
+ * The brand social voice cap (SOCIAL_TTS_MONTHLY_CHAR_CAP characters and the
+ * SOCIAL_ELEVENLABS_MONTHLY_USD_CAP dollars, per brand workspace per New York month) is SOFT:
+ * - under the cap: unchanged;
+ * - at 80% of the cap: a heads-up (board comment, desk header);
+ * - a render that would go over the cap is NOT refused and NOT pushed to next month: it waits for
+ *   Rob's approval (`awaiting_approval`, no voice spent) and an overage request is recorded;
+ * - Rob approves an extra allowance for that brand and month (recorded with who and when), and the
+ *   waiting renders go on;
+ * - an absolute SAFETY CEILING of 2x the cap (characters and dollars) still hard-stops, so a
+ *   runaway loop can never spend more than twice the plan, whatever was approved.
+ * Pure: the platform TTS ledger (usage.ts) and the brands' render queues use it.
+ */
+
+/** Heads-up share of the cap. */
+declare const VOICE_CAP_WARN_SHARE = 0.8;
+/** The hard safety ceiling, as a multiple of the base cap. */
+declare const VOICE_CAP_CEILING_MULTIPLE = 2;
+/** Extra characters one approval grants when Rob does not say how many. */
+declare const VOICE_CAP_DEFAULT_GRANT = 6000;
+/** ElevenLabs price used for the dollar cap. */
+declare const VOICE_USD_PER_CHAR = 0.0003;
+type VoiceCapGrant = {
+    chars: number;
+    by: string;
+    at: string;
+    note?: string;
+};
+type VoiceOverageRequest = {
+    brand: string;
+    workspace: string;
+    month: string;
+    /** Characters spent this month when the render asked. */
+    used: number;
+    /** Characters this render needs. */
+    need: number;
+    /** used + need. */
+    projected: number;
+    /** The cap in force when it asked (base + grants). */
+    cap: number;
+    at: string;
+    /** How many renders asked while waiting (the latest numbers are kept). */
+    asks: number;
+};
+type VoiceCapState = 'ok' | 'warn' | 'awaiting_approval' | 'ceiling';
+type VoiceCapDecision = {
+    state: VoiceCapState;
+    /** Base cap plus approved grants, never above the ceiling. */
+    cap: number;
+    baseCap: number;
+    ceiling: number;
+    used: number;
+    need: number;
+    projected: number;
+    usdCap: number;
+    usdCeiling: number;
+    usedUsd: number;
+    projectedUsd: number;
+    /** This render takes usage across 80% of the cap (post the heads-up once). */
+    crossesWarn: boolean;
+};
+declare function voiceUsd(chars: number): number;
+declare function grantedChars(grants: readonly VoiceCapGrant[] | null | undefined): number;
+/** The cap in force: base plus grants, clamped to the ceiling. */
+declare function effectiveVoiceCap(baseCap: number, grants?: readonly VoiceCapGrant[] | null): {
+    cap: number;
+    ceiling: number;
+};
+/**
+ * What a render of `need` characters may do. Characters and dollars both count: the dollar cap
+ * scales with the grants the same way (an approval of N characters adds N x the per-char price).
+ */
+declare function voiceCapDecision(input: {
+    used: number;
+    usedUsd?: number;
+    need: number;
+    baseCap: number;
+    usdCap: number;
+    grants?: readonly VoiceCapGrant[] | null;
+}): VoiceCapDecision;
+/** Record (or refresh) the overage request: one per brand workspace and month, latest numbers kept. */
+declare function recordOverageRequest(prior: VoiceOverageRequest | null | undefined, input: {
+    brand: string;
+    workspace: string;
+    month: string;
+    decision: VoiceCapDecision;
+    at?: string;
+}): VoiceOverageRequest;
+/**
+ * Rob's approval: a grant of `chars` (default VOICE_CAP_DEFAULT_GRANT, and at least what the
+ * waiting request needs), clamped so base + grants never pass the ceiling. Returns the grant, or
+ * null when the ceiling leaves no room.
+ */
+declare function approvalGrant(input: {
+    baseCap: number;
+    grants?: readonly VoiceCapGrant[] | null;
+    request?: VoiceOverageRequest | null;
+    chars?: number;
+    by: string;
+    at?: string;
+    note?: string;
+}): VoiceCapGrant | null;
+/** The TTS error a waiting render carries (the render queue parks on it). */
+declare const VOICE_AWAITING_APPROVAL: RegExp;
+/** The TTS error past the safety ceiling (a hard stop: never parked, never retried). */
+declare const VOICE_SAFETY_CEILING: RegExp;
+declare function voiceAwaitingMessage(d: Pick<VoiceCapDecision, 'used' | 'need' | 'projected' | 'cap'>, brand: string, month: string): string;
+declare function voiceCeilingMessage(d: Pick<VoiceCapDecision, 'projected' | 'ceiling'>, brand: string, month: string): string;
+/** One line for the desk and calendar header. */
+declare function voiceCapLine(s: {
+    used: number;
+    cap: number;
+    baseCap: number;
+    ceiling: number;
+    pending?: VoiceOverageRequest | null;
+    month: string;
+}): string;
+/** How long a parked render waits before it asks again (an approval lets it through on the next ask). */
+declare const VOICE_PARK_RECHECK_MS: number;
+/** A render job that is waiting for Rob's approval (queued, parked, result.awaitingApproval). */
+declare function renderJobAwaitingApproval(job: Pick<RenderJob, 'status' | 'result'>): boolean;
+/**
+ * The render queue store for soft voice caps: a render the TTS answered "awaiting Rob's approval"
+ * is written back as queued (`awaiting_approval`: result.awaitingApproval, no voice spent) and asks
+ * again after VOICE_PARK_RECHECK_MS, instead of failing or waiting for next month. Each park gives
+ * back the attempt its claim counted (refundAttempt), so waiting never uses up retries. `parked` collects
+ * the job ids so the worker's onGiveUp skips them (their drafts are not held). The safety ceiling
+ * is not parked: it fails for good.
+ */
+declare function parkAwaitingApprovalStore(store: RenderQueueStore, opts?: {
+    now?: () => Date;
+    recheckMs?: number;
+    log?: (line: string) => void;
+}): RenderQueueStore & {
+    parked: Set<string>;
+};
+
+export { AF_TIKTOK_SKIP_IDS, type AccountHealthPatch, type AccountHealthState, BOARD_ALERT_SOURCE_LABEL, BUFFER_CONNECTIONS_SCHEMA_SQL, BUFFER_CONNECTION_ADD_KEY_SOURCE_SQL, BUFFER_CONNECTION_ADD_LAST_OK_SQL, BUFFER_CONNECTION_MAP_ONLY_UPSERT_SQL, BUFFER_CONNECTION_PUBLIC_SQL, BUFFER_CONNECTION_SECRET_SQL, BUFFER_CONNECTION_UPSERT_SQL, BUFFER_ENV_KEYS, BUFFER_RECONCILE_CHECK, BUFFER_RECONCILE_SENT_LOOKBACK_DAYS, BUFFER_RECONCILE_STALE_HOURS, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BrandSocialProduct, BufferChannelKind, type BufferChannelMapping, type BufferConnectionPublic, BufferCutoverFlags, type BufferDeskRow, type BufferDiscoveredChannel, BufferFetch, type BufferHandoffPost, type BufferHandoffResult, type BufferKeySource, BufferListedPost, type BufferMatchResult, BufferOwner, type BufferPollUpdate, BufferQueuePost, type BufferReconcileAction, type BufferReconcileApply, type BufferReconcileFinding, type BufferReconcileReport, type BufferReconcileRow, type BufferSecretVault, BufferSentLinkState, type CrawledSiteImage, DeskLogInput, ELEVENLABS_MONTHLY_CREDITS, type ErrorClassifier, GBP_API_ACCESS_MESSAGE, GBP_LOCAL_POST_VIDEO, GOOGLE_BUSINESS_SCOPES, GOOGLE_IDENTITY_SCOPES, GOOGLE_INVALID_GRANT_HINT, GROK_APPROVER, GROK_BRANDS, GROK_WEEKLY_CAP, type GoogleApp, type GoogleBusinessBroadcastResult, type GoogleBusinessLocation, type GoogleBusinessMediaItem, GoogleConsentRequiredError, type GoogleGrantRef, type GoogleOAuthError, type GoogleRevokePlan, type GoogleRevokeReason, type GoogleTokens, type GrokBrand, type GrokCandidate, type GrokPublishPlan, type GrokQueuedPost, type GrokReview, HSKRG_YOUTUBE_CLIENT_DEPLOYS, HSKRG_YOUTUBE_GOOGLE_PROJECT, IMAGE_OVERLAY_MESSAGE, IMAGE_OVERLAY_WARNING, IMAGE_PROVENANCE_META, IMAGE_SAME_CHANNEL_DAYS, type ImageOverlayStamp, type ImageRetryDeps, type ImageRetryPick, LINKEDIN_API_VERSION, LINKEDIN_HSKRGCO_SCOPES, LINKEDIN_HSKRGCO_SCOPE_PARAM, LINKEDIN_ORG_SCOPES, LINKEDIN_PERSONAL_SCOPES, LINKEDIN_SCOPES, LINKEDIN_SCOPE_DRIFT_CODE, LINKEDIN_VIDEO_POLL, type LinkedInApp, type LinkedInIntrospection, type LinkedInOrganization, type LinkedInTokens, META_AUTH_ERROR_CODES, META_AUTH_SUBCODES, META_GRAPH_VERSION, META_INSTAGRAM_DM_SCOPES, META_INSTAGRAM_WEBHOOK_FIELDS, META_MESSENGER_SCOPES, META_MESSENGER_WEBHOOK_FIELDS, META_PUBLISH_SCOPES, type MetaApp, type MetaPageAliasCheck, type MetaPageChoice, NON_REFRESHABLE_EXPIRING_MS, OAUTH_STATE_TTL_MS, OVERLAY_TEXT_MAX, PRE_TTS_GATE_PREFIX, PUBLISH_PLATFORM_ID_CHECK, type PastDueCatchUpDecision, type PastDueCatchUpPost, type PausedOverdueRow, type PausedOverdueSummary, type PreTtsGateResult, type ProbeCommon, type ProviderTokenGrant, type PublishTransitionGuard, RECONNECT_REMINDER_OFFSETS, REFRESH_MARGIN_MS, RENDER_BACKOFF_MS, RENDER_JOB_TABLE, RENDER_LEASE_MS, RENDER_MAX_ATTEMPTS, type ReconnectBasis, type ReconnectDeadline, type ReconnectReminderSend, type RefreshLease, type RefreshLockedOptions, type RefreshLockedResult, type RenderFinishPatch, type RenderJob, type RenderJobInput, type RenderJobKind, type RenderJobStatus, type RenderOutcome, type RenderQueueProgress, type RenderQueueStore, ResolvedSocialContext, type RowClass, SOCIAL_APP_REGISTRY, SOCIAL_LOG_BODY_MAX, SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF, SOCIAL_VIDEO_RENDER_VERSION, type ScopedRevokeResult, ShortScriptGate, ShortScriptRetryStep, type SiteImageCache, SocialAdapter, SocialAlertRecord, SocialAlertSend, SocialAlertStore, SocialAllowlist, type SocialAppEnvMap, type SocialAppKey, type SocialAppScope, SocialChannel, SocialContext, SocialCredentials, SocialErrorCode, SocialFormat, SocialGeneratorHooks, type SocialLogEntry, type SocialLogEvent, type SocialLogLine, type SocialLogOutcome, type SocialLogSink, SocialPost, SocialPreflightPost, type SocialProbeInput, SocialProvider, SocialPublishError, type SocialStaffAlert, SocialStaffNotification, type StoredTokenFields, TIKTOK_CHUNK_BYTES, TIKTOK_SCOPES, type TikTokApp, type TikTokTokens, type TokenHealth, type TokenHealthAccountRow, type TokenHealthCheckResult, type TokenHealthCronDeps, type TokenHealthCronSummary, type TokenHealthRefreshResult, type TokenHealthUpdate, type TokenProbeOutcome, type TokenProbeResult, VOICE_AWAITING_APPROVAL, VOICE_CAP_CEILING_MULTIPLE, VOICE_CAP_DEFAULT_GRANT, VOICE_CAP_WARN_SHARE, VOICE_CHARS_LONG, VOICE_CHARS_SHORT, VOICE_PARK_RECHECK_MS, VOICE_SAFETY_CEILING, VOICE_USD_PER_CHAR, type VideoStatNetwork, type VideoStatRequest, type VideoStatRow, type VoiceCapDecision, type VoiceCapGrant, type VoiceCapState, type VoiceForecast, type VoiceForecastRow, type VoiceOverageRequest, type WorkRenderQueueDeps, type WorkRenderQueueResult, YOUTUBE_ANALYTICS_SCOPE, YOUTUBE_LONG_CAP, YOUTUBE_SCOPES, YOUTUBE_SHORT_CAP, type YouTubeChannel, type YoutubeChapter, type YoutubeEditLogEntry, type YoutubeFieldProblem, type YoutubePauseNotice, type YoutubeStaffFields, type YoutubeStaffWrite, YoutubeTitleContext, accessTokenFresh, accountNeedsReconnect, alertPausedOverduePosts, applyBufferEnvKeyFallback, applyProbeResult, applyYoutubeStaffEdit, approvalGrant, authFailureAccountPlatforms, authFailureMarksAccount, backfillAppKeySql, bearer, blobExpiryIso, boardAlertSinkInput, broadcastGoogleBusinessPost, bufferChannelName, bufferConnectionForViewer, bufferDeskRow, bufferDueAtForSend, bufferKeyMissingMessage, bufferReconcileAlert, bufferReconcileReportLines, bufferReconcileRowClass, bufferReconcileRowFromMeta, bufferWarnings, cadenceWeeklyCap, checkMetaPageToken, checkRowPageAlias, clearReconnectReminders, codeForStatus, coerceNetworksForWorkspace, composeYoutubeDescription, crawlSiteImages, currentSocialRenderVersion, daysLeft, dedupeGbpIdenticalText, defaultAppKeyForChannel, defaultAppScopeForWorkspace, defaultOutboundAuto, differenceHash, draftNetworksForWorkspace, effectiveVoiceCap, ensureBufferConnectionsTable, errorText, estimateVoiceChars, exchangeGoogleCode, exchangeLinkedInCode, exchangeMetaCode, exchangeTikTokCode, expectProvider, expiringWindowMs, expiryIsoFromSeconds, expiryMsFromSeconds, extractPageImages, facebookAdapter, fetchGoogleUserEmail, fetchMediaBytes, fileBoardAlert, fleetReportLines, formatDateEt, googleBusinessAdapter, googleBusinessLocalPostBody, googleConsentNeeded, googleOAuthErrorText, googleOAuthUrl, googlePrompt, googleTokenClassify, grantedChars, grokBrandForWorkspace, grokByHand, grokDayKey, grokIsoWeek, guardPublishedTransition, handoffApprovedBufferPost, hasYouTubeAnalyticsScope, healthFromExpiresAt, imageOverlayFromMeta, imageProvenanceOf, imageRetryHooks, instagramAdapter, introspectLinkedInToken, isCfjcWorkspace, isFcwWorkspace, isGbpApiAccessDenied, isGonePostError, isGoogleConsentRequired, isHiddenAnalyticsPost, isMetaAuthErrorCode, isPublishAuthFailure, isSocialLogFailure, isTestAlertWorkspace, isTextImagePost, linkedinAdapter, linkedinBrandPageOptions, linkedinCommentaryWithLink, linkedinErrorClassifier, linkedinImageCheckOwner, linkedinMember, linkedinMissingPostingScopes, linkedinOAuthUrl, linkedinPostShape, linkedinScopeDrift, linkedinScopeLogText, linkedinVideoScopeMissing, listGoogleBusinessLocations, listLinkedInOrganizations, listMetaPages, listYouTubeChannels, loadBufferConnectionPublic, loadBufferConnectionPublicWithEnv, loadBufferSecretEnc, loadBufferSurfaceStates, logSocialEvent, markBufferLastOk, matchDiscoveredChannels, memoryRefreshLease, memoryRenderQueueStore, mergeRefreshedCreds, metaErrorCodeOf, metaOAuthUrl, metaPagesFromToken, newRenderJob, nextOpenDailySlots, normalizeAlertFingerprint, normalizeAlertSlug, normalizeSocialError, otherYouTubeClientDeploys, outboundAutoMayEnable, parkAwaitingApprovalStore, parseBufferConnectionPublic, parseGoogleOAuthError, parseReconnectReminderKey, parseYoutubeDescription, pauseYoutubeStaff, pausedOverdueLines, peekBufferEnvKey, pgRenderQueueStore, planBufferConnectionSave, planBufferReconcile, planBufferSwitchDryRun, planGoogleRevoke, planGrokPublish, planPastDueCatchUp, planSeoApply, pollBufferPost, pollBufferPostWithLink, postOverlayText, preTtsScriptGate, preservedBufferCutover, probeGoogleToken, probeHealth, probeImageSize, probeLinkedInImageUpload, probeLinkedInToken, probeLinkedInTokenWithIntrospection, probeMetaToken, probeOutcomeForStatus, probeSocialToken, probeTikTokToken, publicViewHasSecret, pullBufferLogin, readBufferEnvKey, readPerVideoStats, readYoutubeStaffState, reconnectByFromRecords, reconnectByLine, reconnectDeadline, reconnectReminderDeskEvent, reconnectReminderDue, reconnectReminderKey, reconnectReminderNotifications, reconnectReminderText, recordOverageRequest, redactProviderBody, redactSecrets, refreshAccountLocked, refreshFailureProbe, refreshGoogleAccessToken, refreshLinkedInAccessToken, refreshLocksInFlight, refreshMarginMs, refreshTikTokAccessToken, regenerateYoutubeField, reminderNetwork, renderBackoffMs, renderGroupKey, renderJobAwaitingApproval, renderJobClaimable, renderQueueLine, renderQueueProgress, renderQueueTableReady, renderedByDesk, reportSocialStaffAlert, requestJson, resolveAppCredentials, resolveBufferApiKey, resolveSocialContext, reuseGoogleRefreshToken, revertYoutubeStaff, reviewGrokApproval, reviewOutboundStep, revokeGoogleGrantScoped, revokeGoogleToken, runBufferReconcile, runTokenHealthCron, runWithConcurrency, safeReturnPath, safeSocialAlertText, saveBufferConnectionVault, setBoardAlertSink, setBufferCutoverFlags, signState, sitemapLocs, socialLogLine, socialRenderVersionOf, socialVideoRenderOutdated, stableAlertFingerprint, stampToSeconds, storeBufferMapFromEnv, syncReconnectReminder, tiktokAdapter, tiktokChunkPlan, tiktokCreatorInfo, tiktokOAuthUrl, toCatchUpQueuePost, tokenBlobFromGrant, tokenHealthAlterSql, tokenHealthBadge, unwrapImageUrl, uploadGoogleBusinessLocationVideo, uploadLinkedInVideo, verifyMetaPageAlias, verifyState, voiceAwaitingMessage, voiceCapDecision, voiceCapLine, voiceCeilingMessage, voiceForecast, voiceUsd, withImageProvenance, workRenderQueue, workspaceSocialChannels, youtubeAdapter, youtubeAnalyticsScopeRequested, youtubeConnectScopes, youtubeContextFromMeta, youtubePauseNotice, youtubeStaffProblems, youtubeVoiceoverFromMeta };

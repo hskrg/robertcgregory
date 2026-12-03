@@ -52,12 +52,14 @@ __export(index_exports, {
   AF_AGENCY_SUBS_MIN: () => AF_AGENCY_SUBS_MIN,
   AF_CREATOR_SUBS_MAX: () => AF_CREATOR_SUBS_MAX,
   AF_CREATOR_SUBS_MIN: () => AF_CREATOR_SUBS_MIN,
+  AF_DESIGN_PARTNER_STARTER_ID: () => AF_DESIGN_PARTNER_STARTER_ID,
   AF_KICK_SOFT_CATEGORY_SUBS_MIN: () => AF_KICK_SOFT_CATEGORY_SUBS_MIN,
   AF_LONG_FORM_MIN_SECONDS: () => AF_LONG_FORM_MIN_SECONDS,
   AF_LONG_FORM_PLAYLIST_PATTERN: () => AF_LONG_FORM_PLAYLIST_PATTERN,
   AF_LONG_FORM_WINDOW_DAYS: () => AF_LONG_FORM_WINDOW_DAYS,
   AF_RISING_SUBS_MAX: () => AF_RISING_SUBS_MAX,
   AF_RISING_SUBS_MIN: () => AF_RISING_SUBS_MIN,
+  AF_TRIAL_DAYS: () => AF_TRIAL_DAYS,
   AF_TWITCH_AVG_STREAM_MIN_SECONDS: () => AF_TWITCH_AVG_STREAM_MIN_SECONDS,
   AF_YOUTUBE_LONG_UPLOADS_MIN: () => AF_YOUTUBE_LONG_UPLOADS_MIN,
   BANNED_MARKETING_PHRASES: () => BANNED_MARKETING_PHRASES,
@@ -101,8 +103,12 @@ __export(index_exports, {
   BUYER_FONT_SANS_ALLOWLIST: () => BUYER_FONT_SANS_ALLOWLIST,
   BUYER_THEME_COLOR_ALLOWLIST: () => BUYER_THEME_COLOR_ALLOWLIST,
   CADENCE_MONTH_WEEKS: () => CADENCE_MONTH_WEEKS,
+  CHANNEL_CADENCE_1126: () => CHANNEL_CADENCE_1126,
+  CHANNEL_CADENCE_CLIENT: () => CHANNEL_CADENCE_CLIENT,
   CHANNEL_CADENCE_V2: () => CHANNEL_CADENCE_V2,
   CHANNEL_OFF_LABEL: () => CHANNEL_OFF_LABEL,
+  CLIENT_GBP_DAYS: () => CLIENT_GBP_DAYS,
+  CLIENT_IMAGE_DAYS: () => CLIENT_IMAGE_DAYS,
   CORE_BLOCKS: () => CORE_BLOCKS,
   CUSTOMER_CRM_CONTRACT_VERSION: () => CUSTOMER_CRM_CONTRACT_VERSION,
   CUSTOMER_EXCLUDED_MODULES: () => CUSTOMER_EXCLUDED_MODULES,
@@ -137,14 +143,20 @@ __export(index_exports, {
   FORGOT_PASSWORD_CONFIRMATION: () => FORGOT_PASSWORD_CONFIRMATION,
   GA4_STALE_DAYS: () => GA4_STALE_DAYS,
   GBP_BY_HAND_LABEL: () => GBP_BY_HAND_LABEL,
+  GBP_IMAGE_DAYS: () => GBP_IMAGE_DAYS,
   GBP_NOT_APPLICABLE_LABEL: () => GBP_NOT_APPLICABLE_LABEL,
+  GBP_POSTS_PER_WEEK: () => GBP_POSTS_PER_WEEK,
+  GBP_SHORT_DAYS: () => GBP_SHORT_DAYS,
   GBP_STALE_DAYS: () => GBP_STALE_DAYS,
   GSC_STALE_DAYS: () => GSC_STALE_DAYS,
   HOUSE_STYLE_SYSTEM_LINES: () => HOUSE_STYLE_SYSTEM_LINES,
   HSKRG_CONTRACTS_VERSION: () => HSKRG_CONTRACTS_VERSION,
   HSKRG_PACKAGE_STAMP: () => HSKRG_PACKAGE_STAMP,
+  IMAGE_DAYS: () => IMAGE_DAYS,
   LINK_IN_BIO_HOST: () => LINK_IN_BIO_HOST,
   LISTING_BASELINE_PRESETS: () => LISTING_BASELINE_PRESETS,
+  LONG_VIDEOS_PER_MONTH: () => LONG_VIDEOS_PER_MONTH,
+  LONG_VIDEO_DAYS: () => LONG_VIDEO_DAYS,
   MANAGED_APP_RETAINER_FEATURES: () => MANAGED_APP_RETAINER_FEATURES,
   MANAGED_APP_RETAINER_LABELS: () => MANAGED_APP_RETAINER_LABELS,
   MANAGED_HOSTING_SETTING_KEY: () => MANAGED_HOSTING_SETTING_KEY,
@@ -253,6 +265,9 @@ __export(index_exports, {
   SEO_ENGINE_CONTRACT_VERSION: () => SEO_ENGINE_CONTRACT_VERSION,
   SEO_FIX_CODE_CHANGE_ISSUE_IDS: () => SEO_FIX_CODE_CHANGE_ISSUE_IDS,
   SESSION_EXPIRED_MESSAGE: () => SESSION_EXPIRED_MESSAGE,
+  SHORTS_PER_MONTH: () => SHORTS_PER_MONTH,
+  SHORT_CARRIAGE: () => SHORT_CARRIAGE,
+  SHORT_DAYS: () => SHORT_DAYS,
   SIGN_IN_CONTRACT: () => SIGN_IN_CONTRACT,
   SIGN_IN_FAILED_MESSAGE: () => SIGN_IN_FAILED_MESSAGE,
   SIGN_IN_SESSION_SECONDS: () => SIGN_IN_SESSION_SECONDS,
@@ -262,6 +277,9 @@ __export(index_exports, {
   SOCIAL_CADENCE_CONTRACT_VERSION: () => SOCIAL_CADENCE_CONTRACT_VERSION,
   SOCIAL_CADENCE_KINDS: () => SOCIAL_CADENCE_KINDS,
   SOCIAL_CADENCE_SHORT_PACK: () => SOCIAL_CADENCE_SHORT_PACK,
+  SOCIAL_DAY_SLOT_RULE: () => SOCIAL_DAY_SLOT_RULE,
+  SOCIAL_DAY_SLOT_STATUSES: () => SOCIAL_DAY_SLOT_STATUSES,
+  SOCIAL_DAY_SLOT_TIME_ZONE: () => SOCIAL_DAY_SLOT_TIME_ZONE,
   SOCIAL_HASHTAGS_MAX: () => SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAGS_MIN: () => SOCIAL_HASHTAGS_MIN,
   SOCIAL_HOOK_MAX: () => SOCIAL_HOOK_MAX,
@@ -328,6 +346,8 @@ __export(index_exports, {
   buildReachRegion: () => buildReachRegion,
   buildSiteAuditOverview: () => buildSiteAuditOverview,
   buyerWarnings: () => buyerWarnings,
+  cadenceDayConflicts: () => cadenceDayConflicts,
+  cadenceDayKinds: () => cadenceDayKinds,
   calculateNextTouchWindow: () => calculateNextTouchWindow,
   campaignActivationProblems: () => campaignActivationProblems,
   channelSurface: () => channelSurface,
@@ -543,7 +563,12 @@ __export(index_exports, {
   siteAuditCrawlFromDataForSeo: () => siteAuditCrawlFromDataForSeo,
   siteHost: () => siteHost,
   slugError: () => slugError,
+  socialChannelDayClash: () => socialChannelDayClash,
+  socialChannelDaysTaken: () => socialChannelDaysTaken,
   socialPlatformPace: () => socialPlatformPace,
+  socialSlotChannelsOverlap: () => socialSlotChannelsOverlap,
+  socialSlotDayKey: () => socialSlotDayKey,
+  socialSlotNetworks: () => socialSlotNetworks,
   sortLocalFirst: () => sortLocalFirst,
   spin: () => spin,
   staffSurfaceOrg: () => staffSurfaceOrg,
@@ -2569,8 +2594,13 @@ var TRAFFIC_KEYS = [
   "ga4PropertyId",
   "pullDate",
   "gscPullDate",
-  "ga4PullDate"
+  "ga4PullDate",
+  "siteSessions",
+  "siteKeyEvents",
+  "aiSessions",
+  "aiKeyEvents"
 ];
+var TRAFFIC_OPTIONAL_NUM = ["siteSessions", "siteKeyEvents", "aiSessions", "aiKeyEvents"];
 var INTERNAL_NUM = ["blogPosts", "socialPosts", "seoBriefs", "seoFixes", "outboundEmails", "outboundCalls"];
 var EXTERNAL_NUM = ["top10Keywords", "referringDomains", "healthOpen"];
 var BLOCK_KEYS = [
@@ -2675,6 +2705,7 @@ function parseOrgDigest(raw) {
     },
     errors: strArr("errors", raw.errors)
   };
+  for (const k of TRAFFIC_OPTIONAL_NUM) if (t[k] !== void 0) digest.traffic[k] = num2(`traffic.${k}`, t[k]);
   if (raw.youtubeSubscribers !== void 0) digest.youtubeSubscribers = num2("youtubeSubscribers", raw.youtubeSubscribers);
   if (raw.crmLeadsYesterday !== void 0) digest.crmLeadsYesterday = num2("crmLeadsYesterday", raw.crmLeadsYesterday);
   for (const k of Object.keys(internal)) if (![...INTERNAL_NUM, "notes"].includes(k)) dropped.push(`internal.${k}`);
@@ -2700,6 +2731,10 @@ var FLATTEN_MAP = [
   ["traffic.clicks", "seo.organic_clicks"],
   ["traffic.impressions", "seo.organic_impressions"],
   ["traffic.sessions", "seo.organic_sessions"],
+  ["traffic.siteSessions", "seo.sessions"],
+  ["traffic.siteKeyEvents", "seo.key_events"],
+  ["traffic.aiSessions", "seo.ai_sessions"],
+  ["traffic.aiKeyEvents", "seo.ai_key_events"],
   ["optInsYesterday", "funnel.opt_ins"],
   ["salesYesterday.count", "sales.orders"],
   ["adsLeads", "ads.leads"],
@@ -2797,7 +2832,12 @@ var FLATTEN_MAP = [
 var YOUTUBE_ROW_MAP = [
   ["yesterday", "views", "youtube.views_day"],
   ["yesterday", "minutesWatched", "youtube.watch_minutes_day"],
-  ["week7", "views", "youtube.views_week7"]
+  ["week7", "views", "youtube.views_week7"],
+  // PLAT-570 (S13 part 2): likes, comments, shares and 7-day watch time from the same row.
+  ["yesterday", "likes", "youtube.likes_day"],
+  ["yesterday", "comments", "youtube.comments_day"],
+  ["yesterday", "shares", "youtube.shares_day"],
+  ["week7", "minutesWatched", "youtube.watch_minutes_week7"]
 ];
 function pick(root, path) {
   let cur = root;
@@ -2860,6 +2900,11 @@ var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.key_events": def("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_sessions": def("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
+  "seo.ai_key_events": def("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.pageviews_day": def("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
   "blog.pageviews_week7": def("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "week7"),
   "blog.users_day": def("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS, "day"),
@@ -2942,6 +2987,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -4870,18 +4921,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -4957,6 +5022,8 @@ If timing opens later for {{link_to_url|our page}} and {{offer_url|our offer}}, 
 
 Best,
 {{sender_name|Rob}}`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
+var AF_TRIAL_DAYS = 7;
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -4992,17 +5059,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -5136,11 +5220,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -5148,15 +5232,43 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var AF_DP_FU_DEFAULT = `Hey {{first_name|there}},
+
+Quick bump. I am keeping a free 7-day Peaks trial open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+
+Reply yes and I will turn it on. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_DP_FU_ENGAGED = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still offering {{company|your channel}} a free 7-day AuraFlux Peaks trial while we finish testing. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_DP_BYE = `Hey {{first_name|there}},
+
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -5233,14 +5345,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -5261,6 +5373,21 @@ function brandSequenceSteps(brand, starterId) {
       delayDays: 0,
       variants: starter.variants.map((v) => ({ subject: v.subject, body: v.body }))
     });
+  }
+  if (brand === "auraflux" && (starter == null ? void 0 : starter.id) === AF_DESIGN_PARTNER_STARTER_ID) {
+    if (steps[1]) {
+      steps[1] = __spreadProps(__spreadValues({}, steps[1]), {
+        variants: [
+          { subject: "Still holding a free 7-day trial for {{company|your channel}}", body: AF_DP_FU_DEFAULT },
+          { subject: "Free 7-day trial still open", body: AF_DP_FU_ENGAGED }
+        ]
+      });
+    }
+    if (steps[2]) {
+      steps[2] = __spreadProps(__spreadValues({}, steps[2]), {
+        variants: [{ subject: "Closing the free trial for {{company|your channel}}", body: AF_DP_BYE }]
+      });
+    }
   }
   if ((starter == null ? void 0 : starter.intent) === "backlink") {
     if (steps[1]) {
@@ -5286,7 +5413,7 @@ function brandSequenceSteps(brand, starterId) {
 function brandIntentPrompt(brand, intent) {
   if (brand === "auraflux") {
     if (intent === "customer") {
-      return "Customer pitch: free 30-day Peaks design-partner seat while we finish testing. CTA must be reply-yes only. Never link to auraflux.co/pricing, checkout, or any paid page. No card. Rob opens the seat by hand after they reply.";
+      return "Customer pitch: free 7-day AuraFlux Peaks trial. No card. Any trial length you mention is 7 days. CTA must be reply-yes only. Never link to auraflux.co/pricing, checkout, or any paid page. Rob sends the sign-up after they reply.";
     }
     if (intent === "partnership") {
       return "Partnership pitch: complementary creator tools (StreamElements, OBS, Discord bots). Offer integration value when a creator goes live and Peaks should clip automatically.";
@@ -6712,6 +6839,9 @@ function validateSocialCadencePlan(plan) {
     if (lane.everyWeeks !== void 0 && (!Number.isInteger(lane.everyWeeks) || lane.everyWeeks < 1 || lane.everyWeeks > 4)) {
       problems.push({ field: `${p}.everyWeeks`, message: "1 to 4" });
     }
+    if (lane.perMonth !== void 0 && (!Number.isInteger(lane.perMonth) || lane.perMonth < 1 || lane.perMonth > 4)) {
+      problems.push({ field: `${p}.perMonth`, message: "1 to 4 (the first N of its weekday each month)" });
+    }
     if (lane.kind === "feed" && Array.isArray(lane.channels)) {
       const videoOnly = lane.channels.filter((c) => VIDEO_ONLY_CHANNELS.includes(c));
       if (videoOnly.length) {
@@ -6761,7 +6891,46 @@ var DEFAULT_CADENCE_SLOT_MINUTE = 30;
 var DEFAULT_LONG_FORM_HOUR = 11;
 var DEFAULT_LONG_FORM_MINUTE = 0;
 var DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+var LONG_VIDEOS_PER_MONTH = 3;
+var SHORTS_PER_MONTH = 12;
+var SHORT_DAYS = [1, 3, 5];
+var IMAGE_DAYS = [2, 4, 6];
+var LONG_VIDEO_DAYS = [4];
+var GBP_POSTS_PER_WEEK = 2;
+var GBP_SHORT_DAYS = [1];
+var GBP_IMAGE_DAYS = [4];
 var CHANNEL_CADENCE_V2 = {
+  youtube: [
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS },
+    { kind: "video", perWeek: 1, weekdays: LONG_VIDEO_DAYS, perMonth: LONG_VIDEOS_PER_MONTH }
+  ],
+  tiktok: [{ kind: "short", perWeek: 3, weekdays: SHORT_DAYS }],
+  facebook: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  instagram: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  linkedin: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  google_business: [
+    { kind: "short", perWeek: 1, weekdays: GBP_SHORT_DAYS },
+    { kind: "feed", perWeek: 1, weekdays: GBP_IMAGE_DAYS }
+  ]
+};
+var CLIENT_IMAGE_DAYS = [2, 4, 6];
+var CLIENT_GBP_DAYS = [2, 4];
+var CHANNEL_CADENCE_CLIENT = {
+  facebook: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  instagram: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  linkedin: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  google_business: [{ kind: "feed", perWeek: 2, weekdays: CLIENT_GBP_DAYS }]
+};
+var CHANNEL_CADENCE_1126 = {
   youtube: [
     { kind: "short", perWeek: 3, weekdays: [1, 3, 5] },
     { kind: "video", perWeek: 1, weekdays: [4] }
@@ -6787,10 +6956,96 @@ var CHANNEL_CADENCE_V2 = {
     { kind: "short", perWeek: 1, weekdays: [5] }
   ]
 };
+var SHORT_CARRIAGE = {
+  youtube: "home",
+  tiktok: "home",
+  instagram: "home",
+  facebook: "video",
+  linkedin: "video",
+  google_business: "cover"
+};
+var DAY_KIND = { short: "short", feed: "image", video: "long" };
+function cadenceDayKinds(table) {
+  const out = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null };
+  for (const rows2 of Object.values(table)) {
+    for (const r of rows2) for (const d of r.weekdays.slice(0, r.perWeek)) {
+      const k = DAY_KIND[r.kind];
+      if (!out[d] || out[d] === "long") out[d] = k === "long" && out[d] ? out[d] : k;
+    }
+  }
+  return out;
+}
+function cadenceDayConflicts(table) {
+  const byDay = /* @__PURE__ */ new Map();
+  for (const rows2 of Object.values(table)) {
+    for (const r of rows2) {
+      if (r.kind === "video") continue;
+      for (const d of r.weekdays.slice(0, r.perWeek)) byDay.set(d, (byDay.get(d) || /* @__PURE__ */ new Set()).add(DAY_KIND[r.kind]));
+    }
+  }
+  return [...byDay.entries()].filter(([, k]) => k.size > 1).map(([weekday, k]) => ({ weekday, kinds: [...k] }));
+}
 var CADENCE_MONTH_WEEKS = 4;
 function monthlyLaneTarget(lane) {
   var _a;
+  if (lane.perMonth) return lane.perMonth;
   return Math.round(lane.perWeek * CADENCE_MONTH_WEEKS / Math.max(1, (_a = lane.everyWeeks) != null ? _a : 1));
+}
+
+// src/social-day-slot.ts
+var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
+var SOCIAL_DAY_SLOT_STATUSES = ["scheduled", "publishing", "published"];
+var SOCIAL_DAY_SLOT_RULE = "One post per channel per day, any format (a YouTube Short and a YouTube video share the limit), on the New York calendar day. The post itself never counts.";
+function socialSlotDayKey(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+  } catch (e) {
+    return new Date(t).toISOString().slice(0, 10);
+  }
+}
+function networkOf(value) {
+  const n = value.trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  return n;
+}
+function socialSlotNetworks(channel2) {
+  return String(channel2 || "").split("+").map(networkOf).filter(Boolean);
+}
+function socialSlotChannelsOverlap(a, b) {
+  const left = socialSlotNetworks(a);
+  if (!left.length) return false;
+  const right = new Set(socialSlotNetworks(b));
+  return left.some((n) => right.has(n));
+}
+function socialChannelDayClash(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const day = socialSlotDayKey(candidate.scheduledAt, tz);
+  if (!day) return null;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row.channel, candidate.channel)) continue;
+    if (socialSlotDayKey(row.scheduledAt, tz) === day) return row;
+  }
+  return null;
+}
+function socialChannelDaysTaken(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  const out = /* @__PURE__ */ new Set();
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap(row.channel, candidate.channel)) continue;
+    const day = socialSlotDayKey(row.scheduledAt, tz);
+    if (day) out.add(day);
+  }
+  return out;
 }
 
 // src/sign-in.ts
@@ -7106,12 +7361,14 @@ function tiktokSurface(workspaceId, buffer, clients) {
   AF_AGENCY_SUBS_MIN,
   AF_CREATOR_SUBS_MAX,
   AF_CREATOR_SUBS_MIN,
+  AF_DESIGN_PARTNER_STARTER_ID,
   AF_KICK_SOFT_CATEGORY_SUBS_MIN,
   AF_LONG_FORM_MIN_SECONDS,
   AF_LONG_FORM_PLAYLIST_PATTERN,
   AF_LONG_FORM_WINDOW_DAYS,
   AF_RISING_SUBS_MAX,
   AF_RISING_SUBS_MIN,
+  AF_TRIAL_DAYS,
   AF_TWITCH_AVG_STREAM_MIN_SECONDS,
   AF_YOUTUBE_LONG_UPLOADS_MIN,
   BANNED_MARKETING_PHRASES,
@@ -7155,8 +7412,12 @@ function tiktokSurface(workspaceId, buffer, clients) {
   BUYER_FONT_SANS_ALLOWLIST,
   BUYER_THEME_COLOR_ALLOWLIST,
   CADENCE_MONTH_WEEKS,
+  CHANNEL_CADENCE_1126,
+  CHANNEL_CADENCE_CLIENT,
   CHANNEL_CADENCE_V2,
   CHANNEL_OFF_LABEL,
+  CLIENT_GBP_DAYS,
+  CLIENT_IMAGE_DAYS,
   CORE_BLOCKS,
   CUSTOMER_CRM_CONTRACT_VERSION,
   CUSTOMER_EXCLUDED_MODULES,
@@ -7191,14 +7452,20 @@ function tiktokSurface(workspaceId, buffer, clients) {
   FORGOT_PASSWORD_CONFIRMATION,
   GA4_STALE_DAYS,
   GBP_BY_HAND_LABEL,
+  GBP_IMAGE_DAYS,
   GBP_NOT_APPLICABLE_LABEL,
+  GBP_POSTS_PER_WEEK,
+  GBP_SHORT_DAYS,
   GBP_STALE_DAYS,
   GSC_STALE_DAYS,
   HOUSE_STYLE_SYSTEM_LINES,
   HSKRG_CONTRACTS_VERSION,
   HSKRG_PACKAGE_STAMP,
+  IMAGE_DAYS,
   LINK_IN_BIO_HOST,
   LISTING_BASELINE_PRESETS,
+  LONG_VIDEOS_PER_MONTH,
+  LONG_VIDEO_DAYS,
   MANAGED_APP_RETAINER_FEATURES,
   MANAGED_APP_RETAINER_LABELS,
   MANAGED_HOSTING_SETTING_KEY,
@@ -7307,6 +7574,9 @@ function tiktokSurface(workspaceId, buffer, clients) {
   SEO_ENGINE_CONTRACT_VERSION,
   SEO_FIX_CODE_CHANGE_ISSUE_IDS,
   SESSION_EXPIRED_MESSAGE,
+  SHORTS_PER_MONTH,
+  SHORT_CARRIAGE,
+  SHORT_DAYS,
   SIGN_IN_CONTRACT,
   SIGN_IN_FAILED_MESSAGE,
   SIGN_IN_SESSION_SECONDS,
@@ -7316,6 +7586,9 @@ function tiktokSurface(workspaceId, buffer, clients) {
   SOCIAL_CADENCE_CONTRACT_VERSION,
   SOCIAL_CADENCE_KINDS,
   SOCIAL_CADENCE_SHORT_PACK,
+  SOCIAL_DAY_SLOT_RULE,
+  SOCIAL_DAY_SLOT_STATUSES,
+  SOCIAL_DAY_SLOT_TIME_ZONE,
   SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAGS_MIN,
   SOCIAL_HOOK_MAX,
@@ -7382,6 +7655,8 @@ function tiktokSurface(workspaceId, buffer, clients) {
   buildReachRegion,
   buildSiteAuditOverview,
   buyerWarnings,
+  cadenceDayConflicts,
+  cadenceDayKinds,
   calculateNextTouchWindow,
   campaignActivationProblems,
   channelSurface,
@@ -7597,7 +7872,12 @@ function tiktokSurface(workspaceId, buffer, clients) {
   siteAuditCrawlFromDataForSeo,
   siteHost,
   slugError,
+  socialChannelDayClash,
+  socialChannelDaysTaken,
   socialPlatformPace,
+  socialSlotChannelsOverlap,
+  socialSlotDayKey,
+  socialSlotNetworks,
   sortLocalFirst,
   spin,
   staffSurfaceOrg,

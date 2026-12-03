@@ -195,6 +195,19 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
       case 'preflight':
         // PLAT-650: Run preflight again (code-only fixes saved on the held draft).
         return NextResponse.json({ ok: true, ...(await runPostPreflight(g.q, g.email, String(body.id || ''))) }, { headers: NO_STORE })
+      case 'fixGaps': {
+        // PLAT-862: Fix the gaps for me. Only the failing checks; code repairs and the RCG voice fix.
+        // Never saves: the desk puts the changed fields in the form for Rob to approve.
+        const row = body.id ? await getRobPost(g.q, String(body.id)) : null
+        if (!row) return NextResponse.json({ error: 'That post is not in the RCG queue.' }, { status: 404, headers: NO_STORE })
+        const raw = body as unknown as { post?: unknown; only?: unknown }
+        const form = raw.post && typeof raw.post === 'object' ? (raw.post as Record<string, unknown>) : {}
+        const only = Array.isArray(raw.only) ? raw.only.filter((x): x is string => typeof x === 'string').slice(0, 60) : []
+        const { rcgFixGaps } = await import('./data/fix-gaps')
+        const out = await rcgFixGaps(row, form, only)
+        if (!out.ok) return NextResponse.json({ error: out.error }, { status: out.status, headers: NO_STORE })
+        return NextResponse.json(out.result, { headers: NO_STORE })
+      }
       case 'cancel':
         await cancelPost(g.q, g.email, String(body.id || ''), String(body.note || ''))
         return NextResponse.json({ ok: true }, { headers: NO_STORE })

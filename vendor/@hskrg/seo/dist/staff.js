@@ -1,7 +1,8 @@
 'use client'
+import "./chunk-5GAXEKHB.js";
 
 // src/staff.tsx
-import { useCallback as useCallback6, useEffect as useEffect13, useMemo as useMemo9, useState as useState22 } from "react";
+import { useCallback as useCallback6, useEffect as useEffect14, useMemo as useMemo10, useState as useState25 } from "react";
 
 // ../social-staff/dist/index.js
 import { jsx, jsxs } from "react/jsx-runtime";
@@ -16,64 +17,70 @@ import { useState as useState5 } from "react";
 import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 import { useState as useState6 } from "react";
 import { Fragment, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
-import { useEffect as useEffect5, useMemo as useMemo4, useRef as useRef5, useState as useState13 } from "react";
-import { useEffect as useEffect3, useState as useState7 } from "react";
-import { useEffect as useEffect2, useMemo } from "react";
+import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef5, useState as useState16 } from "react";
+import { useEffect as useEffect4, useState as useState9 } from "react";
+import { useEffect as useEffect2, useMemo, useState as useState8 } from "react";
+import { useState as useState7 } from "react";
 import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
-import { jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
-import { jsx as jsx9 } from "react/jsx-runtime";
-import { Fragment as Fragment2, jsx as jsx10, jsxs as jsxs9 } from "react/jsx-runtime";
-import { Fragment as Fragment3, jsx as jsx11, jsxs as jsxs10 } from "react/jsx-runtime";
-import { useMemo as useMemo2, useRef as useRef3, useState as useState8 } from "react";
-import { jsx as jsx12, jsxs as jsxs11 } from "react/jsx-runtime";
-import { useState as useState9 } from "react";
-import { jsx as jsx13, jsxs as jsxs12 } from "react/jsx-runtime";
-import { useState as useState10 } from "react";
-import { jsx as jsx14, jsxs as jsxs13 } from "react/jsx-runtime";
-import { useRef as useRef4, useState as useState11 } from "react";
-import { Fragment as Fragment4, jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
-import { useEffect as useEffect4, useMemo as useMemo3, useState as useState12 } from "react";
-import { jsx as jsx16, jsxs as jsxs15 } from "react/jsx-runtime";
-import { Fragment as Fragment5, jsx as jsx17, jsxs as jsxs16 } from "react/jsx-runtime";
-import { useEffect as useEffect6, useMemo as useMemo5, useRef as useRef6, useState as useState14 } from "react";
-import { jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
-import { useMemo as useMemo6, useState as useState15 } from "react";
-import { jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
-import { useEffect as useEffect11, useState as useState20 } from "react";
-import { useCallback as useCallback2, useEffect as useEffect8, useState as useState17 } from "react";
-import { useEffect as useEffect7, useMemo as useMemo7, useState as useState16 } from "react";
-import { Fragment as Fragment6, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
-import { Fragment as Fragment7, jsx as jsx21, jsxs as jsxs20 } from "react/jsx-runtime";
-import { useCallback as useCallback3, useEffect as useEffect9, useState as useState18 } from "react";
-import { Fragment as Fragment8, jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
-import { useCallback as useCallback4, useEffect as useEffect10, useState as useState19 } from "react";
-import { jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
-import { Fragment as Fragment9, jsx as jsx24, jsxs as jsxs23 } from "react/jsx-runtime";
-import { Fragment as Fragment10, jsx as jsx25, jsxs as jsxs24 } from "react/jsx-runtime";
-import { jsx as jsx26 } from "react/jsx-runtime";
-import { Fragment as Fragment11, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
-import { useCallback as useCallback5, useEffect as useEffect12, useMemo as useMemo8, useState as useState21 } from "react";
-import { jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
-import { jsx as jsx29, jsxs as jsxs27 } from "react/jsx-runtime";
-var __defProp2 = Object.defineProperty;
-var __defProps2 = Object.defineProperties;
-var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
-var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
-var __hasOwnProp2 = Object.prototype.hasOwnProperty;
-var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
-var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+import { jsx as jsx8 } from "react/jsx-runtime";
+import { useEffect as useEffect3, useMemo as useMemo2 } from "react";
+import { jsx as jsx9, jsxs as jsxs8 } from "react/jsx-runtime";
+import { jsx as jsx10, jsxs as jsxs9 } from "react/jsx-runtime";
+import { jsx as jsx11 } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx as jsx12, jsxs as jsxs10 } from "react/jsx-runtime";
+import { Fragment as Fragment3, jsx as jsx13, jsxs as jsxs11 } from "react/jsx-runtime";
+import { useMemo as useMemo3, useRef as useRef3, useState as useState10 } from "react";
+import { jsx as jsx14, jsxs as jsxs12 } from "react/jsx-runtime";
+import { useState as useState11 } from "react";
+import { jsx as jsx15, jsxs as jsxs13 } from "react/jsx-runtime";
+import { useState as useState12 } from "react";
+import { jsx as jsx16, jsxs as jsxs14 } from "react/jsx-runtime";
+import { useRef as useRef4, useState as useState13 } from "react";
+import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs15 } from "react/jsx-runtime";
+import { useEffect as useEffect5, useMemo as useMemo4, useState as useState14 } from "react";
+import { jsx as jsx18, jsxs as jsxs16 } from "react/jsx-runtime";
+import { useState as useState15 } from "react";
+import { jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
+import { useEffect as useEffect7, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
+import { jsx as jsx21, jsxs as jsxs19 } from "react/jsx-runtime";
+import { useMemo as useMemo7, useState as useState18 } from "react";
+import { jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
+import { useEffect as useEffect12, useState as useState23 } from "react";
+import { useCallback as useCallback2, useEffect as useEffect9, useState as useState20 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo8, useState as useState19 } from "react";
+import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
+import { useCallback as useCallback3, useEffect as useEffect10, useState as useState21 } from "react";
+import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { useCallback as useCallback4, useEffect as useEffect11, useState as useState22 } from "react";
+import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx29 } from "react/jsx-runtime";
+import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
+import { useCallback as useCallback5, useEffect as useEffect13, useMemo as useMemo9, useState as useState24 } from "react";
+import { jsx as jsx31, jsxs as jsxs28 } from "react/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __spreadValues2 = (a, b) => {
   for (var prop in b || (b = {}))
-    if (__hasOwnProp2.call(b, prop))
-      __defNormalProp2(a, prop, b[prop]);
-  if (__getOwnPropSymbols2)
-    for (var prop of __getOwnPropSymbols2(b)) {
-      if (__propIsEnum2.call(b, prop))
-        __defNormalProp2(a, prop, b[prop]);
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
     }
   return a;
 };
-var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
+var __spreadProps2 = (a, b) => __defProps(a, __getOwnPropDescs(b));
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
 var PROGRAM_MODULE_CAPABILITY = {
   catalog: "programs.catalog",
@@ -691,6 +698,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -730,10 +743,10 @@ function marketingOrgIds(clients) {
   return ids;
 }
 function marketingOrgLabel(orgId, clients) {
-  var _a;
+  var _a2;
   const brand = MARKETING_BRAND_LABELS[orgId];
   if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
 }
 var MARKETING_ORG_IDS = marketingOrgIds();
 var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
@@ -772,18 +785,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -834,6 +861,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -869,17 +897,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1002,11 +1047,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1014,15 +1059,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1099,14 +1144,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1217,6 +1262,61 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var d = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
 var VIDEO_GENERATING_STALE_MS = 5 * 60 * 1e3;
 var ui = {
   card: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-4",
@@ -1233,6 +1333,3307 @@ var ui = {
   warning: "sticky top-2 z-10 whitespace-pre-line rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900",
   error: "whitespace-pre-line rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
 };
+var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues3 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps3 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
+function isTextImagePost(post) {
+  const fmt = String(post.format || "");
+  if (String(post.videoUrl || "").trim()) return false;
+  if (["video", "short", "reel", "long"].includes(fmt)) return false;
+  return (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
+var FILL_SKIP_BACKOFF_MS = 24 * 60 * 60 * 1e3;
+var SOCIAL_VIDEO_RENDER_VERSION = 2;
+var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
+var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
+function currentSocialRenderVersion(env = envOf()) {
+  const n = Number(env.SOCIAL_VIDEO_RENDER_VERSION);
+  return Number.isInteger(n) && n > 0 ? n : SOCIAL_VIDEO_RENDER_VERSION;
+}
+function cutoffMs(env) {
+  const t2 = Date.parse(String(env.SOCIAL_VIDEO_RENDER_CUTOFF || SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF));
+  return Number.isFinite(t2) ? t2 : Date.parse(SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF);
+}
+function renderedByDesk(meta) {
+  return Boolean(meta && (meta.videoCompositor || meta.videoGeneratedAt || meta.videoRenderVersion != null || meta.videoBeatManifest));
+}
+function socialRenderVersionOf(meta, env = envOf()) {
+  const v = Number(meta == null ? void 0 : meta.videoRenderVersion);
+  if (Number.isInteger(v) && v > 0) return v;
+  const at = Date.parse(String((meta == null ? void 0 : meta.videoGeneratedAt) || ""));
+  if (Number.isFinite(at)) return at >= cutoffMs(env) ? 2 : 1;
+  return 1;
+}
+function socialVideoRenderOutdated(post, env = envOf()) {
+  if (!(post == null ? void 0 : post.videoUrl)) return false;
+  const meta = post.aiMeta && typeof post.aiMeta === "object" ? post.aiMeta : {};
+  if (!renderedByDesk(meta)) return false;
+  return socialRenderVersionOf(meta, env) < currentSocialRenderVersion(env);
+}
+var UNAPPROVED_VIDEO_PREFIX = "staff-video/unapproved/";
+var UNAPPROVED_VIDEO_RETENTION_MS = 14 * 24 * 60 * 60 * 1e3;
+function videoObjectKey(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let path = raw;
+  try {
+    path = decodeURIComponent(new URL(raw).pathname);
+  } catch (e) {
+    try {
+      path = decodeURIComponent(raw);
+    } catch (e2) {
+      path = raw;
+    }
+  }
+  const at = path.indexOf("staff-video/");
+  if (at < 0) return null;
+  const key = path.slice(at).split("?")[0];
+  if (key.includes("..")) return null;
+  if (!/^staff-video\/(unapproved|approved)\/[a-zA-Z0-9._/-]+$/.test(key)) return null;
+  return key;
+}
+var VIDEO_SHAKE_MAX_PX = 0.5;
+function videoShakeMessage(shake) {
+  return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
+}
+function isGbpChannel(channel) {
+  return String(channel || "").toLowerCase().includes("google");
+}
+var URL_TOKEN = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+/giu;
+function outsideUrls(text, fn) {
+  var _a2;
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(URL_TOKEN)) {
+    out += fn(text.slice(at, m.index)) + m[0];
+    at = ((_a2 = m.index) != null ? _a2 : 0) + m[0].length;
+  }
+  return out + fn(text.slice(at));
+}
+var GBP_HASHTAG = new RegExp("(?<![\\p{L}\\p{N}_&])[#\uFF03](?=[\\p{L}\\p{N}_]*\\p{L})[\\p{L}\\p{N}_]+", "gu");
+function stripGbpHashtags(text, channel) {
+  const src = String(text != null ? text : "");
+  if (!isGbpChannel(channel)) return src;
+  return outsideUrls(src, (part) => part.replace(GBP_HASHTAG, "")).replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+function gbpHashtagsLeft(text) {
+  const found = [];
+  outsideUrls(String(text != null ? text : ""), (part) => {
+    for (const m of part.matchAll(new RegExp("[#\uFF03][\\p{L}\\p{N}_]*\\p{L}[\\p{L}\\p{N}_]*", "gu"))) found.push(m[0]);
+    return part;
+  });
+  return found;
+}
+function gbpSendText(text) {
+  const next = stripGbpHashtags(text, "google_business");
+  const tags = gbpHashtagsLeft(next);
+  return tags.length ? { ok: false, text: next, tags } : { ok: true, text: next };
+}
+function gbpHashtagMessage(tags) {
+  return `Google Business Profile posts cannot carry hashtags. Remove ${tags.join(" ")} from the caption.`;
+}
+var __defProp3 = Object.defineProperty;
+var __defProps3 = Object.defineProperties;
+var __getOwnPropDescs3 = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols3 = Object.getOwnPropertySymbols;
+var __hasOwnProp3 = Object.prototype.hasOwnProperty;
+var __propIsEnum3 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp3 = (obj, key, value) => key in obj ? __defProp3(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues4 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp3.call(b, prop))
+      __defNormalProp3(a, prop, b[prop]);
+  if (__getOwnPropSymbols3)
+    for (var prop of __getOwnPropSymbols3(b)) {
+      if (__propIsEnum3.call(b, prop))
+        __defNormalProp3(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps4 = (a, b) => __defProps3(a, __getOwnPropDescs3(b));
+var PROGRAM_MODULE_CONTRACT_VERSION2 = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY2 = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS2 = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY2.catalog,
+      PROGRAM_MODULE_CAPABILITY2.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [PROGRAM_MODULE_CAPABILITY2.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [PROGRAM_MODULE_CAPABILITY2.roster]
+  }
+};
+var MODULE_PRODUCTS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MODULE_GROUPS2 = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS2 = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL2 = ["pavilion", "businessrocket", "auraflux"];
+var PAVILION2 = ["pavilion"];
+var PAVILION_BR2 = ["pavilion", "businessrocket"];
+var BR2 = ["businessrocket"];
+var AF2 = ["auraflux"];
+var RCG2 = ["rcg"];
+var MODULE_DEFINITIONS2 = [
+  ["site.home", "Public home", "website", PAVILION_BR2, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR2, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION2, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS2["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR2, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION2, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION2, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR2, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR2, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR2, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION2, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION2, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR2, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR2, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR2, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR2, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR2, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR2, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION2, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION2, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION2, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS2["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR2, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR2, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR2, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR2, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR2, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR2, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION2, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS2["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR2, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR2, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL2, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR2, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR2, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR2, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION2, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR2, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR2, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR2, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR2, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR2, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR2, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR2, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR2, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR2, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR2, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL2, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION2, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR2, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR2, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR2, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL2, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR2, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION2, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION2, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR2, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR2, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR2, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR2, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF2, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF2, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF2, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF2, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF2, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF2, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF2, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF2, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF2, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF2, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF2, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF2, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF2, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF2, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF2, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG2, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG2, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG2, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG2, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG2, "Referral social caps and Fill kits", ["staff"]]
+];
+function defaultSurfaces2(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG2 = MODULE_DEFINITIONS2.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues4(__spreadValues4({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces2(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO2 = {
+  id: "pavilion-demo",
+  label: "Pavilion demo",
+  product: "pavilion",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES2 = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER2 = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO2.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES2.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL2 = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER2 = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("businessrocket") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER2 = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("auraflux") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE2 = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS2 = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP2 = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS2 = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER2 = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL2 = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING2 = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL2 = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER2.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE2 = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL2.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE2 = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS2.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS2 = [
+  MODULE_PRESET_CEDAR_GROVE2,
+  MODULE_PRESET_FIELDLANE2
+];
+var FLIPPA_MARKETPLACE_PRESETS2 = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE2,
+  MODULE_PRESET_FLIPPA_TRADES_OS2,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP2,
+  MODULE_PRESET_FLIPPA_PROGRAMS2,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER2,
+  MODULE_PRESET_FLIPPA_RETAIL2,
+  MODULE_PRESET_FLIPPA_FUNDRAISING2,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL2
+];
+var MODULE_PRESETS2 = [
+  MODULE_PRESET_PAVILION_DEMO2,
+  MODULE_PRESET_PAVILION_CUSTOMER2,
+  MODULE_PRESET_DEDICATED_SCHOOL2,
+  MODULE_PRESET_BR_STARTER2,
+  MODULE_PRESET_AF_STARTER2,
+  ...FLIPPA_MARKETPLACE_PRESETS2,
+  ...LISTING_BASELINE_PRESETS2
+];
+var productSet3 = new Set(MODULE_PRODUCTS2);
+var moduleSet2 = new Set(PRODUCT_MODULE_IDS2);
+var groupSet2 = new Set(MODULE_GROUPS2);
+var STORE_KEY2 = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store2() {
+  const g = globalThis;
+  let s = g[STORE_KEY2];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY2] = s;
+  }
+  return s;
+}
+function cleanId2(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile2(p) {
+  return __spreadProps4(__spreadValues4({}, p), {
+    id: cleanId2(p.id),
+    aliases: (p.aliases || []).map(cleanId2).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId2).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId2).filter(Boolean)
+  });
+}
+function configuredClientOrgs2() {
+  return store2().config.orgs;
+}
+function onClientOrgsChange2(listener) {
+  store2().listeners.add(listener);
+}
+function resolveClientOrgs2(clients) {
+  return clients ? clients.map(cleanProfile2) : configuredClientOrgs2();
+}
+var GSC_STALE_DAYS2 = 4;
+var GA4_STALE_DAYS2 = 2;
+var ADS_STALE_DAYS2 = 2;
+function def2(label, unit, direction, desk, source, staleDays, window2) {
+  return { label, unit, direction, desk, source, staleDays, window: window2 };
+}
+var KPI_METRICS2 = {
+  "seo.health_open": def2("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def2("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS2, "snapshot"),
+  "seo.organic_clicks": def2("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS2, "week7"),
+  "seo.organic_impressions": def2("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS2, "week7"),
+  "seo.organic_sessions": def2("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.posts_published": def2("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def2("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def2("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def2("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def2("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def2("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def2("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def2("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "outbound.replies": def2("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def2("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def2("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS2 = {
+  "funnel.opt_ins": def2("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def2("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def2("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def2("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.key_events": def2("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.ai_sessions": def2("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.ai_key_events": def2("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.pageviews_day": def2("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.pageviews_week7": def2("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.users_day": def2("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.users_week7": def2("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.avg_engagement_sec": def2("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.engagement_rate": def2("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.scroll90_pct": def2("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.cta_clicks": def2("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.conversions": def2("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.gsc_clicks": def2("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.gsc_impressions": def2("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.gsc_avg_position": def2("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.posts_published_day": def2("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def2("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def2("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def2("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def2("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.clicks": def2("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversions": def2("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.impressions": def2("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.daily_budget": def2("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.pacing_pct": def2("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.ctr": def2("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpc": def2("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpm": def2("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversion_rate": def2("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpa": def2("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversion_value": def2("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.roas": def2("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.frequency": def2("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.reach": def2("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.spend_week7": def2("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.clicks_week7": def2("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.conversions_week7": def2("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_spend_week7": def2("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_clicks_week7": def2("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_leads_week7": def2("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "nurture.sends_day": def2("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def2("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def2("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def2("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def2("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def2("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def2("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def2("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def2("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def2("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def2("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def2("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def2("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def2("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def2("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def2("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def2("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def2("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def2("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def2("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_unique_week7": def2("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_engagements_week7": def2("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_views_prior": def2("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.page_unique_prior": def2("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.page_engagements_prior": def2("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.ig_reach_week7": def2("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.ig_reach_prior": def2("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.ig_media": def2("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.ig_engagement": def2("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "social_desk.scheduled": def2("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def2("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def2("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def2("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def2("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def2("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def2("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def2("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def2("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def2("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def2("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def2("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def2("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def2("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def2("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def2("CRM leads", "count", "up", "funnel", "crm", null, "day")
+};
+var METRICS2 = __spreadValues4(__spreadValues4({}, KPI_METRICS2), EXTRA_METRICS2);
+var METRIC_IDS2 = Object.keys(METRICS2);
+var BANNED_MARKETING_PHRASES2 = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES2 = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES2.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE2 = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
+var BR_DEMO_URL2 = "https://homeservicesportal.com";
+var PAV_DEMO_URL2 = "https://communityboardhq.com";
+var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
+var PAV_DEMO_LINE2 = `Here's an example of what your new website could look like: ${PAV_DEMO_URL2}`;
+var BR_COLD_BODY2 = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE2}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY2 = `Hi {{first_name|there}},
+
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
+
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
+
+Reply yes to this email and I will send you the sign-up. No links to click.`;
+var AF_COLD_BODY_B2 = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
+
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY2 = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B2 = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY2 = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE2}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID2 = "af-peaks-trial";
+var OUTBOUND_COLD_STARTERS2 = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY2
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY2
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY2
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY2
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY2
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B2
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID2,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY2
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B2
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY2
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY2
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY2
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY2
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY2
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY2
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT2 = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED2 = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE2 = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT2 = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED2 = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE2 = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT2 = `Hey {{first_name|there}},
+
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
+
+Reply yes and I will send it over. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED2 = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE2 = `Hey {{first_name|there}},
+
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES2 = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT2 },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE2 }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT2 },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE2 }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT2 },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE2 }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
+var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES2 = [
+  ...NOVA_PROSPECT_COUNTIES2,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL2 = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL2 = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL2}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL2}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS2 = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL2}press.com`,
+  `${SITE_BUILDER_LABEL2}press.com`,
+  `${SITE_BUILDER_LABEL2}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS2 = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET2 = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS2);
+var SOCIAL_DAY_SLOT_TIME_ZONE2 = "America/New_York";
+var SOCIAL_DAY_SLOT_STATUSES2 = ["scheduled", "publishing", "published"];
+function socialSlotDayKey2(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE2) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t2 = at instanceof Date ? at.getTime() : Date.parse(String(at));
+  if (!Number.isFinite(t2)) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t2));
+  } catch (e) {
+    return new Date(t2).toISOString().slice(0, 10);
+  }
+}
+function networkOf2(value) {
+  const n = value.trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  return n;
+}
+function socialSlotNetworks2(channel2) {
+  return String(channel2 || "").split("+").map(networkOf2).filter(Boolean);
+}
+function socialSlotChannelsOverlap2(a, b) {
+  const left = socialSlotNetworks2(a);
+  if (!left.length) return false;
+  const right = new Set(socialSlotNetworks2(b));
+  return left.some((n) => right.has(n));
+}
+function socialChannelDayClash2(rows2, candidate, opts) {
+  const tz = (opts == null ? void 0 : opts.timeZone) || SOCIAL_DAY_SLOT_TIME_ZONE2;
+  const day = socialSlotDayKey2(candidate.scheduledAt, tz);
+  if (!day) return null;
+  const holds = /* @__PURE__ */ new Set([...SOCIAL_DAY_SLOT_STATUSES2, ...(opts == null ? void 0 : opts.alsoStatuses) || []]);
+  for (const row of rows2) {
+    if (candidate.id && row.id === candidate.id) continue;
+    if (!holds.has(String(row.status || ""))) continue;
+    if (!socialSlotChannelsOverlap2(row.channel, candidate.channel)) continue;
+    if (socialSlotDayKey2(row.scheduledAt, tz) === day) return row;
+  }
+  return null;
+}
+var ENTERPRISE_ROLES2 = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL2 = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
+  }
+});
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d3 = 2) => Math.round(n * 10 ** d3) / 10 ** d3;
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words != null && spoken != null) {
+    const wps = words / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+var PAVILION_MARKETING_BANNED_TERMS = [
+  "Stone Hill",
+  "SHMS",
+  "shmspto.org",
+  "shmspto",
+  "Spring Hill",
+  "Panthers",
+  "The Cove",
+  "Bank of America",
+  "Riverside",
+  "The Perch",
+  "Fairhaven",
+  "Cove Digital Card"
+];
+var ESCAPE = /[.*+?^${}()|[\]\\]/g;
+function termPattern(term) {
+  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
+}
+var PAVILION_MARKETING_BANNED_RE = new RegExp(
+  PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
+  "i"
+);
+var PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
+var PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
+var PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
+function findBannedPavilionMarketingTerms(text) {
+  const raw = String(text || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
+  if (!raw.trim()) return [];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
+  if (demo) {
+    seen.add("riverside");
+    hits.push({ term: "Riverside", excerpt: demo[0] });
+  }
+  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
+  if (internal) {
+    seen.add("shms");
+    hits.push({ term: "SHMS", excerpt: internal[0] });
+  }
+  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
+    const re = new RegExp(termPattern(term), "ig");
+    const match = re.exec(raw);
+    if (!match) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = Math.max(0, match.index - 24);
+    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
+    hits.push({ term, excerpt });
+  }
+  return hits;
+}
+function galleryPickConfirmed(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  if (m.galleryConfirmed === true) return true;
+  const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
+  return attached.startsWith("https://");
+}
+var pass = (reason) => ({ pass: true, reason });
+var skip = (reason) => ({ pass: true, skipped: true, reason });
+function fold(verdicts, none, unmeasured, fail) {
+  if (!verdicts.length) return pass(none);
+  const bad = verdicts.filter((v) => typeof v.problem === "string" && v.problem !== "");
+  if (bad.length) return __spreadValues3({ pass: false }, fail(bad));
+  if (verdicts.every((v) => v.problem === null || v.problem === void 0)) return skip(unmeasured);
+  return pass("Passed.");
+}
+var joinReasons = (bad) => bad.length === 1 ? String(bad[0].problem) : bad.map((b) => `${b.subject.label}: ${b.problem}`).join(" ");
+var imageDirective2 = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE2 = {
+  addCaption: imageDirective2({ addCaption: true }),
+  refitAddCaption: imageDirective2({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective2({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective2({ refit: "framed" }),
+  gallery: imageDirective2({ source: "gallery" }),
+  generateExact: imageDirective2({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective2({ refit: "canvas" }),
+  galleryExact: imageDirective2({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective2({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective2({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective2({ drop: "unconfirmed" })
+};
+var step2 = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER2 = [
+  step2("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE2.addCaption], "missing-generator-option"),
+  step2("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE2.refitAddCaption], "missing-generator-option"),
+  step2("Make a new image with the caption", [IMAGE_DIRECTIVE2.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER2 = [
+  step2("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE2.refitFramed], "source-material"),
+  step2("Pick another gallery image", [IMAGE_DIRECTIVE2.gallery], "missing-asset"),
+  step2("Make a new image at the exact channel size", [IMAGE_DIRECTIVE2.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER2 = [
+  step2("Refit the media to the channel canvas", [IMAGE_DIRECTIVE2.refitCanvas], "source-material"),
+  step2("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE2.galleryExact], "missing-asset"),
+  step2("Make a new image at the exact size", [IMAGE_DIRECTIVE2.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER2 = [
+  step2("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE2.galleryReplace], "missing-asset"),
+  step2("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE2.generateReplace], "missing-generator-option"),
+  step2("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE2.dropUnconfirmed], "missing-asset")
+];
+var appliesTo = (o) => __spreadValues3({ kinds: o.kinds }, o.channels ? { channels: o.channels } : {});
+function imageCaptionCheck(o) {
+  return {
+    id: "image.caption-required",
+    version: 1,
+    title: "Caption on the image",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.caption === "overlay" || s.caption === "alt");
+      if (!subjects.length) return pass("Not required here.");
+      const verdicts = subjects.map((s) => {
+        if (s.caption === "alt") return { subject: s, problem: String(s.alt || "").trim().length >= 3 ? "" : `The ${s.label} has no alt text (its caption for readers and search).` };
+        if (s.overlay === null || s.overlay === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.overlay ? "" : `The ${s.label} has no on-screen caption.` };
+      });
+      return fold(verdicts, "Not required here.", "Could not read the image marker.", (bad) => ({
+        measured: bad.length === 1 ? bad[0].subject.caption === "alt" ? "no alt text" : "no caption" : `${bad.length} images without a caption`,
+        limit: bad.every((b) => b.subject.caption === "alt") ? "alt text" : "caption band",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image that needs a caption has one: the first image of a text+image social post carries our on-screen caption band, and every blog or newsletter picture has alt text of 3 or more characters.",
+    manualFix: "Use Add caption on a social post (or pick a gallery image and add the caption to it); on a blog or newsletter picture, write its alt text.",
+    ladder: IMAGE_CAPTION_LADDER2
+  };
+}
+function imageFramedStillCheck(o) {
+  return {
+    id: "image.framed-still",
+    version: 1,
+    title: "Screenshot stills framed, not cropped",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.framed);
+      return fold(
+        subjects.map((s) => ({ subject: s, problem: s.stillProblem })),
+        "Not required here.",
+        "Framing not measured.",
+        (bad) => ({ measured: "cover-cropped", limit: "framed", reason: joinReasons(bad), blocker: "source-material" })
+      );
+    },
+    howToPass: "A screenshot still is framed on the brand background with nothing cropped.",
+    manualFix: "Use Refit to platform canvas (framed) or Replace image.",
+    ladder: IMAGE_FRAMED_LADDER2
+  };
+}
+function imageGalleryConfirmedCheck(o) {
+  return {
+    id: "image.gallery-confirmed",
+    version: 1,
+    title: "Image confirmed from the gallery",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.gallery);
+      const verdicts = subjects.map((s) => {
+        if (s.confirmed === null || s.confirmed === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.confirmed ? "" : `The ${s.label} is not confirmed from the gallery${s.confirmProblem ? ` (${s.confirmProblem})` : ""}.` };
+      });
+      return fold(verdicts, "Not required here.", "Image source not known.", (bad) => ({
+        measured: bad.length === 1 ? "unconfirmed" : `${bad.length} unconfirmed images`,
+        limit: "gallery pick or confirmed source",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image was picked from the brand gallery or its Fill suggestion was confirmed by a person, or it comes from a source the desk confirms (the brand's own storage or site, or its picture library), never a file hot-linked from another site.",
+    manualFix: "Open the item and use Gallery (or Confirm on the suggested image); on a blog or newsletter, replace the picture with one from the gallery.",
+    ladder: IMAGE_GALLERY_LADDER2
+  };
+}
+var d2 = (kind, set) => ({ kind, set });
+var WRITING_DIRECTIVE2 = {
+  footer: d2("email", { repair: "footer" }),
+  headers: d2("email", { repair: "unsubscribe-headers" }),
+  rebuild: d2("email", { repair: "rebuild-footer" }),
+  refreshSettings: d2("email", { refresh: "settings" }),
+  refreshSender: d2("email", { refresh: "sender" }),
+  senderCompany: d2("email", { senderFallback: "company" }),
+  refreshSuppression: d2("publish", { refresh: "suppression" }),
+  skipRecipient: d2("publish", { skipRecipient: true }),
+  stopRecipient: d2("publish", { stopRecipient: true }),
+  holdSettings: d2("publish", { hold: "settings" }),
+  unlink: d2("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d2("text", { repair: "rewrite", target }),
+  regenerate: d2("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d2("text", { repair: "drop-sentences", target }),
+  dashes: d2("text", { repair: "dashes" }),
+  firstPerson: d2("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d2("text", { repair: "merge-fallbacks" })
+};
+var MB = 1024 * 1024;
+var GB = 1024 * MB;
+var SHORT_FORM_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.34,
+  left: 0.11,
+  right: 0.28,
+  note: "Ads-template figures (TikTok In-Feed, Meta Reels). Organic help publishes no pixels."
+};
+var FEED_SAFE_ZONE = { top: 0.04, bottom: 0.04, left: 0.04, right: 0.04, note: "HOUSE edge inset." };
+var GBP_SQUARE_SAFE_ZONE = {
+  top: 0.125,
+  bottom: 0.125,
+  left: 0.04,
+  right: 0.04,
+  note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
+};
+var HOUSE_SHORT = { minDurationSec: 25, maxDurationSec: 62 };
+var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
+var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
+var CREATIVE_PRESETS = [
+  {
+    id: "tiktok-video",
+    label: "TikTok video",
+    channel: "tiktok",
+    formats: ["short", "reel"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxBytes: 4 * GB, minWidth: 360, minHeight: 360, maxSide: 4096, minFps: 23, maxFps: 60, maxDurationSec: 600 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "TikTok Content Posting API media guide. 1080x1920 is the usual full-screen target, not a cited organic rule."
+  },
+  {
+    id: "instagram-reel",
+    label: "Instagram Reel",
+    channel: "instagram",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // https://help.instagram.com/1038071743007909 (min 30 fps, min 720 px)
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 300 * MB, minWidth: 720, maxWidth: 1920, minFps: 23, maxFps: 60, minDurationSec: 3, maxDurationSec: 900 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Reels: MP4/MOV, 3s to 15 min, 300 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-video",
+    label: "Instagram Story video",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["video/mp4", "video/quicktime"],
+    caps: { maxBytes: 100 * MB, maxWidth: 1920, minDurationSec: 3, maxDurationSec: 60 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories video: 3 to 60s, 100 MB, max width 1920."
+  },
+  {
+    id: "instagram-story-image",
+    label: "Instagram Story image",
+    channel: "instagram",
+    formats: ["story"],
+    kind: "image",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    mimes: ["image/jpeg"],
+    caps: { maxBytes: 8 * MB },
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "Instagram Graph API Stories image: JPEG, 8 MB, 9:16 recommended."
+  },
+  {
+    id: "instagram-feed",
+    label: "Instagram feed image",
+    channel: "instagram",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1350,
+    aspect: "4:5",
+    // https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+    // JPEG, 8 MB, aspect 4:5 to 1.91:1, width 320 to 1440. PNG is accepted at publish (platform
+    // transcodes) but the API documents JPEG, so approve asks for JPEG on new renders.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 8 * MB, minWidth: 320, maxWidth: 1440 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Instagram Graph API image: JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440."
+  },
+  {
+    id: "youtube-short",
+    label: "YouTube Short",
+    channel: "youtube",
+    formats: ["short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    accept: [VERTICAL_720_FALLBACK],
+    // https://support.google.com/youtube/answer/15424877 (up to 3 min), /10059070 (1080p app cap)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: { maxDurationSec: 180 },
+    house: HOUSE_SHORT,
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "YouTube Shorts: square or vertical, up to 3 min. Shorts player safe pixels are unknown."
+  },
+  {
+    id: "youtube-long",
+    label: "YouTube video",
+    channel: "youtube",
+    formats: ["video", "feed"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [{ width: 1280, height: 720, note: "1280x720 RAM fallback (official 720p size)" }],
+    // https://support.google.com/youtube/answer/6375112 (16:9, 1920x1080 and 1280x720 listed)
+    mimes: ["video/mp4", "video/quicktime", "video/webm"],
+    caps: {},
+    house: HOUSE_LONG,
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube upload: 16:9, 1920x1080 recommended, 1280x720 listed. Max duration not limiting here."
+  },
+  {
+    id: "youtube-thumbnail",
+    label: "YouTube thumbnail",
+    channel: "youtube",
+    // Selected with `thumbnail: true`, not by format.
+    formats: ["video"],
+    kind: "image",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    accept: [
+      { width: 1280, height: 720, note: "official minimum 1280x720 for the Staff check" },
+      { width: 1600, height: 900, note: "current 16:9 canvas" }
+    ],
+    // https://support.google.com/youtube/answer/72431 (JPG/PNG, 50 MB desktop, min width 640)
+    // HOUSE: Staff keeps a 2 MB cap (youtube-staff.ts) until storage allows more.
+    mimes: ["image/jpeg", "image/png"],
+    // Official minimum width 640. The 1280x720 floor is the existing HOUSE Staff check (youtube-staff.ts).
+    caps: { maxBytes: 2 * MB, minWidth: 640 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "YouTube thumbnail: JPG/PNG, 50 MB official, 2 MB HOUSE Staff cap, min width 640 (HOUSE 1280x720)."
+  },
+  {
+    id: "facebook-feed",
+    label: "Facebook feed image",
+    channel: "facebook",
+    formats: ["feed", "carousel"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [
+      { width: 1080, height: 1350, note: "4:5 option (Meta Feed ads recommend 4:5)" },
+      { width: 1440, height: 1800, note: "4:5 option at the ads-guide size" }
+    ],
+    // https://developers.facebook.com/docs/graph-api/reference/page/photos/ (10 MB; PNG under 1 MB recommended)
+    mimes: ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff"],
+    caps: { maxBytes: 10 * MB },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Facebook Page photos: JPEG/PNG/GIF/BMP/TIFF, 10 MB. No organic aspect rule; 1:1 and 4:5 both valid."
+  },
+  {
+    id: "linkedin-image",
+    label: "LinkedIn image",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    accept: [{ width: 1080, height: 1350, note: "4:5 option" }],
+    // https://www.linkedin.com/help/linkedin/answer/a527229 (5 MB, min 552x276, aspect 3:1 to 4:5)
+    mimes: ["image/jpeg", "image/png", "image/gif"],
+    caps: { maxBytes: 5 * MB, minWidth: 552, minHeight: 276 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn photo post: 5 MB, min 552x276, aspect 3:1 to 4:5."
+  },
+  {
+    id: "linkedin-link",
+    label: "LinkedIn link preview",
+    channel: "linkedin",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 627,
+    aspect: "1.91:1",
+    // https://www.linkedin.com/help/linkedin/answer/a563309 and /a521928 (1.91:1, 1200x627, 5 MB)
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minWidth: 200 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "LinkedIn link preview: 1.91:1 at 1200x627, 5 MB. Used when the post has a linkUrl."
+  },
+  {
+    id: "gbp-photo",
+    label: "Google Business photo",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    // https://support.google.com/business/answer/6103862 (JPG/PNG, 10 KB to 5 MB, rec 720x720, min 250x250)
+    // The posts API publishes no post aspect. A 4:3 crop is observed by third parties, not official.
+    mimes: ["image/jpeg", "image/png"],
+    // Official hard minimum is 250x250; 720x720 is Google's recommendation (the preset target covers it).
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: GBP_SQUARE_SAFE_ZONE,
+    source: "Google Business photos: JPG/PNG, 10 KB to 5 MB, min 250x250, 720x720 recommended."
+  },
+  {
+    id: "gbp-photo-4x3",
+    label: "Google Business photo (4:3)",
+    channel: "google_business",
+    formats: ["feed"],
+    kind: "image",
+    width: 1200,
+    height: 900,
+    aspect: "4:3",
+    // Same official file rules as gbp-photo. 4:3 is the default (SOCIAL_GBP_4X3=0 falls back to 1:1); a 1:1 post letterboxed live.
+    mimes: ["image/jpeg", "image/png"],
+    caps: { maxBytes: 5 * MB, minBytes: 10 * 1024, minWidth: 250, minHeight: 250 },
+    safeZone: FEED_SAFE_ZONE,
+    source: "Google Business photos file rules; 4:3 canvas is the default."
+  },
+  // PLAT-476: listed so Staff can name these types. No official numbers were cited yet, so caps are
+  // empty and verified is false. Fill them in only from the platform's own page.
+  {
+    id: "linkedin-video",
+    label: "LinkedIn video (unverified)",
+    channel: "linkedin",
+    formats: ["video"],
+    kind: "video",
+    width: 1080,
+    height: 1080,
+    aspect: "1:1",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no LinkedIn page cited yet. 1080x1080 is the HOUSE render target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "facebook-reel",
+    label: "Facebook Reel (unverified)",
+    channel: "facebook",
+    formats: ["reel", "short"],
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    aspect: "9:16",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: SHORT_FORM_SAFE_ZONE,
+    source: "UNVERIFIED: no Facebook Reels publishing page cited yet. 1080x1920 is the HOUSE 9:16 target.",
+    rendererWired: false,
+    verified: false
+  },
+  {
+    id: "gbp-video",
+    label: "Google Business video (unverified)",
+    channel: "google_business",
+    formats: ["video"],
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    aspect: "16:9",
+    mimes: ["video/mp4"],
+    caps: {},
+    safeZone: FEED_SAFE_ZONE,
+    source: "UNVERIFIED: no Google Business video page cited yet. 16:9 1920x1080 is the HOUSE target.",
+    rendererWired: false,
+    verified: false
+  }
+];
+var SOCIAL_CHANNEL_RULES = {
+  facebook: {
+    label: "Facebook",
+    provider: "meta",
+    formats: ["feed", "carousel"],
+    captionMax: 63206,
+    maxImages: 10,
+    media: "none",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  instagram: {
+    label: "Instagram",
+    provider: "meta",
+    formats: ["feed", "carousel", "story", "reel"],
+    captionMax: 2200,
+    maxImages: 10,
+    media: "image_or_video",
+    supportsPrivate: false,
+    canDelete: false,
+    available: true
+  },
+  youtube: {
+    label: "YouTube",
+    provider: "youtube",
+    formats: ["video", "short"],
+    captionMax: 5e3,
+    titleMax: 100,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: true,
+    available: true
+  },
+  tiktok: {
+    label: "TikTok",
+    provider: "tiktok",
+    formats: ["video"],
+    captionMax: 2200,
+    maxImages: 0,
+    media: "video",
+    supportsPrivate: true,
+    canDelete: false,
+    available: true
+  },
+  google_business: {
+    label: "Google Business Profile",
+    provider: "google_business",
+    formats: ["feed"],
+    captionMax: 1500,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  },
+  linkedin: {
+    label: "LinkedIn",
+    provider: "linkedin",
+    formats: ["feed"],
+    captionMax: 3e3,
+    maxImages: 1,
+    media: "none",
+    supportsPrivate: false,
+    canDelete: true,
+    available: true
+  }
+};
+function isHttpsUrl(value) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+var YOUTUBE_TITLE_MAX = 70;
+function youtubeTitle(post) {
+  return (post.title || "").replace(/[<>]/g, "").trim().slice(0, SOCIAL_CHANNEL_RULES.youtube.titleMax);
+}
+var PAIN_TITLE = /^(stop|tired of|are you|discover|demonstrate|showcase|educate|transform|see how|show how|difficulty|lack of|struggling|fragmented)\b/i;
+var YOUTUBE_INTERNAL_PAGE_NAMES = [
+  "school client staff",
+  "client staff home",
+  "client staff",
+  "family member hub",
+  "member hub",
+  "customer video home",
+  "create video job",
+  "peaks discovery",
+  "staff workspace",
+  "client member portal",
+  "customer marketing website",
+  "pto membership roster",
+  // Staff home section labels (multi-word; safe for substring match)
+  "day to day",
+  "staff home",
+  "programs & events",
+  "comms & marketing",
+  "the store"
+];
+var YOUTUBE_STAFF_NAV_SECTION_LABELS = [
+  "day to day",
+  "families",
+  "programs",
+  "programs & events",
+  "money",
+  "the store",
+  "comms & marketing",
+  "website",
+  "site",
+  "help",
+  "staff home"
+];
+function findYoutubeInternalPageName(text) {
+  const lower = String(text || "").toLowerCase();
+  const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower.includes(name));
+  if (direct) return direct;
+  const hits = [];
+  for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
+    if (label.includes(" ")) {
+      if (lower.includes(label)) hits.push(label);
+    } else if (new RegExp(`\\b${label}\\b`, "i").test(text)) {
+      hits.push(label);
+    }
+  }
+  const unique = [...new Set(hits)];
+  const multi = unique.filter((h) => h.includes(" "));
+  const short = unique.filter((h) => !h.includes(" "));
+  if (multi.length >= 1 && short.length >= 2) return unique.slice(0, 3).join(", ");
+  if (short.length >= 4) return unique.slice(0, 3).join(", ");
+  return null;
+}
+function normTitle(value) {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+function sameBrief(title, brief) {
+  const a = normTitle(title).replace(/[.?!]+$/g, "");
+  const b = normTitle(brief).replace(/[.?!]+$/g, "");
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.length >= 24 && (b.startsWith(a) || a.startsWith(b));
+}
+function youtubeTitleBlocked(title, context) {
+  const text = title.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  if (text.length > YOUTUBE_TITLE_MAX) return "YouTube title is over 70 characters.";
+  if (/[.?!]$/.test(text) || PAIN_TITLE.test(text)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.topic) && sameBrief(text, context.topic)) return "YouTube title repeats the topic brief.";
+  if ((context == null ? void 0 : context.brief) && sameBrief(text, context.brief)) return "YouTube title repeats the topic brief.";
+  if (findYoutubeInternalPageName(text)) {
+    return "YouTube title uses an internal page name.";
+  }
+  const key = normTitle(text);
+  if (((context == null ? void 0 : context.queuedTitles) || []).some((other) => normTitle(other) === key)) {
+    return "YouTube title duplicates another queued video.";
+  }
+  return null;
+}
+function validateSocialPost(post) {
+  var _a2, _b;
+  const rule = SOCIAL_CHANNEL_RULES[post.channel];
+  if (!rule) return [`Unknown channel ${String(post.channel)}.`];
+  const problems = [];
+  const images = (_a2 = post.imageUrls) != null ? _a2 : [];
+  const video = ((_b = post.videoUrl) == null ? void 0 : _b.trim()) || "";
+  if (!rule.available) problems.push(`${rule.label} publishing is not available yet.`);
+  if (!rule.formats.includes(post.format)) {
+    problems.push(`${rule.label} does not support ${post.format} posts. Use ${rule.formats.join(", ")}.`);
+  }
+  if (post.caption.length > rule.captionMax) {
+    problems.push(`${rule.label} captions are limited to ${rule.captionMax} characters.`);
+  }
+  const coverBesideVideo = rule.media === "video" && Boolean(video);
+  if (!coverBesideVideo && images.length > rule.maxImages) {
+    problems.push(
+      rule.maxImages === 0 ? `${rule.label} posts take a video, not images.` : `${rule.label} takes at most ${rule.maxImages} image${rule.maxImages === 1 ? "" : "s"}.`
+    );
+  }
+  for (const url of [...images, ...video ? [video] : [], ...post.linkUrl ? [post.linkUrl] : []]) {
+    if (!isHttpsUrl(url)) problems.push(`${url} is not a public https URL.`);
+  }
+  if (rule.media === "video" && !video) problems.push(`${rule.label} needs a video.`);
+  if (rule.media === "image_or_video" && !video && images.length === 0) {
+    problems.push(`${rule.label} needs an image or a video.`);
+  }
+  if (post.format === "carousel" && images.length < 2) problems.push("A carousel needs at least 2 images.");
+  if (post.format === "reel" && !video) problems.push("A reel needs a video.");
+  if (post.format === "story" && images.length + (video ? 1 : 0) !== 1) {
+    problems.push("A story takes exactly one image or one video.");
+  }
+  if (post.channel === "instagram" && video && post.format !== "reel" && post.format !== "story") {
+    problems.push("Instagram videos post as a reel or a story.");
+  }
+  if (post.channel === "youtube" && !youtubeTitle(post)) problems.push("YouTube needs a title.");
+  if (post.channel === "youtube" && post.title) {
+    const reason = youtubeTitleBlocked(post.title, {
+      topic: post.topic,
+      brief: post.brief,
+      queuedTitles: post.queuedTitles
+    });
+    if (reason) problems.push(reason);
+  }
+  if (post.channel === "youtube" && !post.caption.trim()) problems.push("YouTube needs a description.");
+  if (post.channel === "youtube" && post.format !== "short" && post.format !== "reel" && !post.thumbnailUrl) {
+    problems.push("YouTube needs a thumbnail.");
+  }
+  if (post.channel === "youtube" && post.thumbnailUrl && !isHttpsUrl(post.thumbnailUrl)) {
+    problems.push("YouTube thumbnail must be a public https URL.");
+  }
+  if (post.channel === "google_business" && !post.caption.trim()) {
+    problems.push("Google Business Profile posts need text.");
+  }
+  if (post.channel === "facebook" && !post.caption.trim() && images.length === 0 && !post.linkUrl) {
+    problems.push("Facebook posts need text, a link, or an image.");
+  }
+  if (post.channel === "linkedin" && !post.caption.trim()) problems.push("LinkedIn posts need text.");
+  if (post.visibility === "private" && !rule.supportsPrivate) {
+    problems.push(`${rule.label} has no private posts. Publish publicly and delete it afterwards.`);
+  }
+  return problems;
+}
+function socialChannelOf(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta" || n === "facebook") return "facebook";
+  if (n === "gbp" || n === "google_business" || n === "google-business") return "google_business";
+  if (n === "instagram" || n === "linkedin" || n === "youtube" || n === "tiktok") return n;
+  return null;
+}
+var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+function socialFixFieldFor(message) {
+  const m = message.toLowerCase();
+  if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
+  if (m.includes("thumbnail")) return "thumbnail";
+  if (m.includes("publishing is not available")) return "channel";
+  if (m.includes("does not support") || m.includes("post as a reel")) return "format";
+  if (m.includes("private posts")) return "visibility";
+  if (m.includes("not a public https url")) return "media";
+  if (m.includes("needs a video") || m.includes("needs an image") || m.includes("take a video") || m.includes("at most") || m.includes("carousel") || m.includes("reel needs") || m.includes("story takes")) {
+    return "media";
+  }
+  return "caption";
+}
+var MEDIA_FIELDS = ["media", "thumbnail"];
+function socialHoldReason(flags, post) {
+  if (!flags.length) return "";
+  const parts = flags.map((f) => {
+    if (f.message === "YouTube title is over 70 characters.") {
+      const n = ((post == null ? void 0 : post.title) || "").replace(/\s+/g, " ").trim().length;
+      return `YouTube title is over ${YOUTUBE_TITLE_MAX} characters${n ? ` (${n})` : ""}. Shorten the title.`;
+    }
+    return f.message;
+  });
+  return `Held: ${parts.join(" ")}`;
+}
+function prePublishCheck(post, opts = {}) {
+  var _a2, _b, _c;
+  const stage = (_a2 = opts.stage) != null ? _a2 : "publish";
+  const link = ((_b = post.linkUrl) == null ? void 0 : _b.trim()) || "";
+  let flags = validateSocialPost(post).map((message) => ({
+    field: link && message === `${post.linkUrl} is not a public https URL.` ? "link" : socialFixFieldFor(message),
+    message
+  }));
+  if (stage !== "publish") flags = flags.filter((f) => !MEDIA_FIELDS.includes(f.field));
+  if (post.videoUrl && ((_c = post.videoShake) == null ? void 0 : _c.shaky)) flags.push({ field: "media", message: videoShakeMessage(post.videoShake) });
+  if (post.imageOverlay === false && isTextImagePost(post)) flags.push({ field: "media", message: IMAGE_OVERLAY_MESSAGE });
+  if (post.stillProblem && isTextImagePost(post)) flags.push({ field: "media", message: post.stillProblem });
+  if (post.channel === "google_business") {
+    const gbp = gbpSendText(post.caption);
+    if (!gbp.ok) flags.push({ field: "caption", message: gbpHashtagMessage(gbp.tags) });
+  }
+  return { ok: flags.length === 0, flags, reason: socialHoldReason(flags, post) };
+}
+function captionTitleLine(caption) {
+  return caption.split("\n").map((l) => l.trim()).find(Boolean) || "";
+}
+var _a;
+var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
+var YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+var FLEET_BRAND_FIT = {
+  pavilion: {
+    label: "Pavilion",
+    names: ["Pavilion", "onpavilion", "onpavilion.com"],
+    terms: [
+      "PTO",
+      "PTOs",
+      "PTA",
+      "PTAs",
+      "booster club",
+      "booster clubs",
+      "class roster",
+      "class rosters",
+      "room parent",
+      "room parents",
+      "school families",
+      "school organization",
+      "school organizations",
+      "parent volunteers",
+      "school year"
+    ]
+  },
+  businessrocket: {
+    label: "Business Rocket",
+    names: ["Business Rocket", "businessrocket", "businessrocket.ai"],
+    terms: ["trade contractor", "trade contractors", "home service contractors", "job tracking", "staff dispatch", "dispatch board", "service calls"]
+  },
+  auraflux: {
+    label: "AuraFlux",
+    names: ["AuraFlux", "auraflux.co"],
+    terms: ["streamer", "streamers", "live viewers", "Twitch", "Kick streamers", "stream clips", "your stream", "livestream peaks"]
+  }
+};
+function escape(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRe(term) {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])(${escape(term).replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}])`, "iu");
+}
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  const end = Math.min(text.length, index + len + 30);
+  return `${start > 0 ? "..." : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "..." : ""}`;
+}
+function findOffBrandTerms(text, rules) {
+  const key = String(rules.brandKey || "").trim().toLowerCase();
+  const own = FLEET_BRAND_FIT[key];
+  if (!own) return [];
+  const hay = String(text || "");
+  if (!hay.trim()) return [];
+  const allowed = new Set([...own.names, ...own.terms, ...rules.ownTerms || []].map((t2) => t2.toLowerCase()));
+  const others = [
+    ...Object.entries(FLEET_BRAND_FIT).filter(([k]) => k !== key).map(([, b]) => ({ brand: b.label, terms: [...b.names, ...b.terms] })),
+    ...rules.otherBrands || []
+  ];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const other of others) {
+    for (const term of other.terms) {
+      const t2 = String(term || "").trim();
+      if (!t2 || allowed.has(t2.toLowerCase()) || seen.has(t2.toLowerCase())) continue;
+      const m = termRe(t2).exec(hay);
+      if (!m) continue;
+      seen.add(t2.toLowerCase());
+      hits.push({ brand: other.brand, term: t2, excerpt: excerptAround(hay, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+var ALL3 = ["post-text", "image", "video"];
+var pass2 = (reason = "OK") => ({ pass: true, reason });
+var skip2 = (reason) => ({ pass: true, skipped: true, reason });
+var DEFAULT_NO_EMOJI_CHANNELS = ["linkedin", "google_business", "facebook"];
+function channelOf(post) {
+  return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
+}
+function readerText(post) {
+  const meta = post.aiMeta || {};
+  return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : ""].filter(Boolean).join("\n");
+}
+function stripUrls(text) {
+  return String(text || "").replace(/https?:\/\/\S+/g, " ");
+}
+function hashtagsIn(text) {
+  return stripUrls(text).match(/[#＃][\p{L}\p{N}_]+/gu) || [];
+}
+function isHashtagLine(line) {
+  const t2 = line.trim();
+  return Boolean(t2) && /^([#＃][\p{L}\p{N}_]+[\s,]*)+$/u.test(t2);
+}
+function hashtagDuplicates(text) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const tag of hashtagsIn(text)) {
+    const k = tag.slice(1).toLowerCase();
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const repeated = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => `#${k}`);
+  let blocks = 0;
+  let inBlock = false;
+  for (const line of String(text || "").split("\n")) {
+    const tagLine = isHashtagLine(line);
+    const trailing = !tagLine && /([#＃][\p{L}\p{N}_]+\s*){3,}$/u.test(line.trim());
+    if (tagLine || trailing) {
+      if (!inBlock) blocks += 1;
+      inBlock = tagLine;
+    } else if (line.trim()) inBlock = false;
+  }
+  return { repeated, blocks };
+}
+var hashtagDuplicatesCheck = {
+  id: "text.hashtag-duplicates",
+  version: 1,
+  title: "No repeated hashtags or hashtag block",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    const { repeated, blocks } = hashtagDuplicates(input.post.caption);
+    if (!repeated.length && blocks <= 1) return pass2();
+    const parts = [];
+    if (repeated.length) parts.push(`${repeated.join(" ")} used more than once`);
+    if (blocks > 1) parts.push(`${blocks} hashtag blocks`);
+    return { pass: false, measured: parts.join("; "), limit: "each hashtag once, one block", reason: `The caption repeats hashtags: ${parts.join("; ")}.`, blocker: "source-material" };
+  },
+  howToPass: "Each hashtag appears once, and the caption has at most one hashtag block (at the end).",
+  manualFix: "Delete the repeated hashtags so one block of unique hashtags is left at the end of the caption.",
+  ladder: [
+    { label: "Remove repeated hashtags in code and fold them into one block", directives: [{ kind: "text", set: { dedupeHashtags: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with one hashtag block", directives: [{ kind: "text", set: { rewrite: "hashtags-once" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRegex(term) {
+  const t2 = String(term || "").trim();
+  const caps = t2.length > 1 && t2 === t2.toUpperCase() && /[A-Z]/.test(t2);
+  return new RegExp(`(?<![\\p{L}\\p{N}_#\uFF03])${escapeRe(t2)}(?![\\p{L}\\p{N}_])`, caps ? "gu" : "giu");
+}
+function findBannedWords(text, words2) {
+  const hay = stripUrls(text);
+  const out = [];
+  for (const w of words2 || []) {
+    if (!String(w || "").trim()) continue;
+    const re = termRegex(w);
+    const m = re.exec(hay);
+    const caps = w === w.toUpperCase();
+    const tagHit = !caps ? hashtagsIn(hay).find((t2) => t2.slice(1).toLowerCase().includes(w.toLowerCase())) : void 0;
+    if (m) out.push({ term: w, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + w.length + 25).replace(/\s+/g, " ").trim() });
+    else if (tagHit) out.push({ term: w, excerpt: tagHit });
+  }
+  return out;
+}
+var bannedWordsCheck = {
+  id: "text.banned-words",
+  version: 1,
+  title: "No banned words",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    var _a2;
+    const words2 = (_a2 = input.brand) == null ? void 0 : _a2.bannedWords;
+    if (!(words2 == null ? void 0 : words2.length)) return pass2("No banned words for this brand.");
+    const hits = findBannedWords(readerText(input.post), words2);
+    if (!hits.length) return pass2();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.term).join(", "),
+      limit: "none",
+      reason: `Banned word${hits.length > 1 ? "s" : ""} in the post: ${hits.map((h) => `"${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "None of the brand's banned words (for AuraFlux: viral, AI) appear in the caption, title, hashtags or on-image text.",
+  manualFix: "Rewrite the sentence without the word (say what the feature does instead), and remove any hashtag that contains it.",
+  ladder: [
+    { label: "Rewrite the copy avoiding the banned words", directives: [{ kind: "text", set: { rewrite: "avoid-banned-words" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence and hashtag that uses a banned word", directives: [{ kind: "text", set: { dropBannedWordSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+var EMOJI_RE = new RegExp("(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\\p{Extended_Pictographic})|[\\u{1F3FB}-\\u{1F3FF}])*", "gu");
+function findEmoji(text) {
+  return (String(text || "").match(EMOJI_RE) || []).filter((e) => !/^[©®™]$/.test(e));
+}
+function noEmojiChannelsOf(input) {
+  var _a2, _b;
+  return (_b = (_a2 = input.brand) == null ? void 0 : _a2.noEmojiChannels) != null ? _b : DEFAULT_NO_EMOJI_CHANNELS;
+}
+var emojiPolicyCheck = {
+  id: "text.emoji-policy",
+  version: 1,
+  title: "Emoji policy for the channel",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    const ch2 = channelOf(input.post);
+    const banned = noEmojiChannelsOf(input).map((c) => socialChannelOf(c) || c.toLowerCase());
+    if (!banned.includes(ch2)) return pass2(`Emoji are allowed on ${ch2}.`);
+    const found = findEmoji(readerText(input.post));
+    if (!found.length) return pass2();
+    return { pass: false, measured: found.join(" "), limit: "no emoji", reason: `${found.length} emoji (${found.slice(0, 6).join(" ")}) on ${ch2}, where this brand posts no emoji.`, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "No emoji in the caption or title on channels the brand keeps emoji-free (LinkedIn, Google Business and Facebook unless the brand rules say otherwise).",
+  manualFix: "Delete the emoji from the caption and title.",
+  ladder: [
+    { label: "Strip the emoji in code", directives: [{ kind: "text", set: { stripEmoji: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with no emoji", directives: [{ kind: "text", set: { rewrite: "no-emoji" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function findComingSoonClaims(text, claims) {
+  const hay = stripUrls(text);
+  const out = [];
+  for (const c of claims || []) {
+    for (const src of c.patterns) {
+      let re;
+      try {
+        re = new RegExp(src, "iu");
+      } catch (e) {
+        continue;
+      }
+      const m = re.exec(hay);
+      if (m) {
+        out.push({ feature: c.feature, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25).replace(/\s+/g, " ").trim() });
+        break;
+      }
+    }
+  }
+  return out;
+}
+var productFactsCheck = {
+  id: "claims.product-facts",
+  version: 1,
+  title: "Claims match the product facts (nothing coming soon promoted as live)",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    var _a2;
+    const claims = (_a2 = input.brand) == null ? void 0 : _a2.comingSoonClaims;
+    if (!(claims == null ? void 0 : claims.length)) return pass2("Nothing is coming soon for this brand.");
+    const hits = findComingSoonClaims(readerText(input.post), claims);
+    if (!hits.length) return pass2();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.feature).join(", "),
+      limit: "only live features",
+      reason: `The copy promotes ${hits.map((h) => `${h.feature} ("${h.excerpt}")`).join("; ")}, which the product facts list as coming soon.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "The copy only promises what the product does today. Features the product facts list as coming soon (for AuraFlux: Instagram and Reels publishing) are not promoted.",
+  manualFix: "Remove the sentence that promises the coming-soon feature, or name only the live channels (YouTube and TikTok on AuraFlux).",
+  ladder: [
+    { label: "Rewrite the copy to name only live features", directives: [{ kind: "text", set: { rewrite: "live-features-only" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence that promotes a coming-soon feature", directives: [{ kind: "text", set: { dropComingSoonSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function imageOf(post) {
+  var _a2;
+  return String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+}
+function retiredUiMatch(post, ui2) {
+  if (!ui2) return "";
+  const meta = post.aiMeta || {};
+  const urls = [imageOf(post), typeof meta.imageSourceUrl === "string" ? meta.imageSourceUrl : "", typeof meta.galleryUrl === "string" ? meta.galleryUrl : ""].map((u) => String(u || "").split("?")[0].toLowerCase()).filter(Boolean);
+  for (const f of ui2.retiredFiles || []) {
+    const needle = String(f || "").toLowerCase();
+    if (needle && urls.some((u) => u.includes(needle))) return `the image comes from ${needle}, a gallery still of a retired screen`;
+  }
+  const alt = [meta.imageAlt, meta.galleryAlt, meta.imageCaption].filter((v) => typeof v === "string").join(" ").toLowerCase();
+  for (const r of ui2.retired) {
+    if (r && alt.includes(r.toLowerCase())) return `the image is described as "${r}", which is a retired screen`;
+  }
+  return "";
+}
+function visionFor(input) {
+  var _a2;
+  const v = (_a2 = input.facts) == null ? void 0 : _a2.imageVision;
+  if (!v) return v;
+  return v.url && v.url.split("?")[0] !== imageOf(input.post).split("?")[0] ? void 0 : v;
+}
+function isImagePost(post) {
+  return Boolean(imageOf(post)) && !post.videoUrl;
+}
+var currentUiCheck = {
+  id: "image.current-ui",
+  version: 1,
+  title: "App screenshots show the current UI",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2, _b;
+    if (!isImagePost(input.post)) return pass2("Not an image post.");
+    const ui2 = (_a2 = input.brand) == null ? void 0 : _a2.currentUi;
+    const retired = retiredUiMatch(input.post, ui2);
+    if (retired) return { pass: false, measured: "retired screen", limit: `current UI${(ui2 == null ? void 0 : ui2.version) ? ` ${ui2.version}` : ""}`, reason: `Outdated app screenshot: ${retired}.`, blocker: "missing-asset" };
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if (((_b = input.brand) == null ? void 0 : _b.requireImageVision) && ui2) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be checked against the current UI (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not checked against the UI.");
+    }
+    if (!v.outdatedUi) return pass2();
+    return { pass: false, measured: "outdated UI", limit: `current UI${(ui2 == null ? void 0 : ui2.version) ? ` ${ui2.version}` : ""}`, reason: `Outdated app screenshot: ${v.outdatedReason || "it shows screens that are no longer in the app"}.`, blocker: "missing-asset" };
+  },
+  howToPass: 'Any app screenshot in the image shows the app as it is today (current navigation, no retired screens or buttons such as the old "Create a video" wizard, "Start production" or the old Help/Assist header).',
+  manualFix: "Replace the image with a current gallery still (or take a new screenshot of the current app), then preflight again.",
+  ladder: [
+    { label: "Pick another gallery image that shows the current UI", directives: [{ kind: "image", set: { source: "gallery", avoid: "outdated-ui" } }], blocker: "missing-asset" },
+    { label: "Make a new image (no app screenshot)", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" },
+    { label: "Pick a gallery image at the exact channel size, current UI only", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "outdated-ui" } }], blocker: "missing-asset" }
+  ]
+};
+var imageMatchesCaptionCheck = {
+  id: "image.matches-caption",
+  version: 1,
+  title: "The image matches the caption's claims",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2;
+    if (!isImagePost(input.post)) return pass2("Not an image post.");
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if ((_a2 = input.brand) == null ? void 0 : _a2.requireImageVision) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be compared with the caption (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not compared with the caption.");
+    }
+    if (v.matchesCaption) return pass2();
+    return { pass: false, measured: "mismatch", limit: "image shows what the caption says", reason: `The image does not match the caption: ${v.mismatchReason || "it shows something the caption does not describe"}.`, blocker: "source-material" };
+  },
+  howToPass: "The image shows the feature or moment the caption talks about (a caption about Shorts from live streams shows that flow, not an unrelated screen).",
+  manualFix: "Pick a gallery image of the feature the caption names, or rewrite the caption to describe the image.",
+  ladder: [
+    { label: "Pick a gallery image that matches the caption", directives: [{ kind: "image", set: { source: "gallery", avoid: "caption-mismatch" } }], blocker: "missing-asset" },
+    { label: "Rewrite the caption to describe what the image shows", directives: [{ kind: "text", set: { rewrite: "match-image" } }], blocker: "missing-generator-option" },
+    { label: "Make a new image for the caption", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" }
+  ]
+};
+var CONTENT_PREFLIGHT_CHECKS = [
+  hashtagDuplicatesCheck,
+  bannedWordsCheck,
+  emojiPolicyCheck,
+  productFactsCheck,
+  currentUiCheck,
+  imageMatchesCaptionCheck
+];
+function socialCodeFixBodyProblem(channel, before, after, opts = {}) {
+  const ch2 = socialChannelOf(channel) || channel;
+  const rule = SOCIAL_CHANNEL_RULES[ch2];
+  const label = (rule == null ? void 0 : rule.label) || channel;
+  const b = String(before || "");
+  const a = String(after || "");
+  const tags = (t2) => new Set((stripHashtagsOff(t2).match(/[#＃][\p{L}\p{N}_]+/gu) || []).map((x) => x.slice(1).toLowerCase()));
+  const overMax = Boolean((rule == null ? void 0 : rule.captionMax) && b.length > rule.captionMax);
+  if (ch2 !== "google_business" && !opts.allowSentenceDrops && !overMax) {
+    const kept = tags(a);
+    const dropped = [...tags(b)].filter((t2) => !kept.has(t2));
+    if (dropped.length) return `The code fix dropped hashtags ${dropped.map((t2) => `#${t2}`).join(" ")}, and ${label} allows hashtags.`;
+  }
+  if (a.length >= b.length || opts.allowSentenceDrops) return null;
+  const base = ch2 === "google_business" ? stripHashtags(b) : b;
+  const max = rule == null ? void 0 : rule.captionMax;
+  if (max && base.length > max) {
+    if (a.length >= max - 40) return null;
+    return `The code fix cut the body to ${a.length} characters; ${label} only needs it at ${max} or fewer.`;
+  }
+  if (a === base) return null;
+  return `The code fix shortened the body from ${b.length} to ${a.length} characters, and it was within ${label}'s limit${max ? ` of ${max}` : ""}.`;
+}
+function stripHashtagsOff(text) {
+  return String(text || "").split(/(https?:\/\/\S+)/g).filter((part) => !/^https?:\/\//.test(part)).join(" ");
+}
+function stripHashtags(text) {
+  return String(text || "").split(/(https?:\/\/\S+)/g).map((part) => /^https?:\/\//.test(part) ? part : part.replace(/(^|\s)[#＃][\p{L}\p{N}_]+/gu, "$1")).join("").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim();
+}
+var pass22 = (reason = "OK") => ({ pass: true, reason });
+var skip22 = (reason) => ({ pass: true, skipped: true, reason });
+function socialPostIsShort(post) {
+  const m = post.aiMeta || {};
+  const w = Number(m.videoWidth);
+  const h = Number(m.videoHeight);
+  if (w > 0 && h > 0) return h > w;
+  const aspect = typeof m.aspectRatio === "string" ? m.aspectRatio : void 0;
+  const form = typeof m.videoForm === "string" ? m.videoForm : void 0;
+  return isShortVideo({ aspectRatio: aspect, videoForm: form, format: post.format, channel: post.channel });
+}
+function verdictFor(input) {
+  var _a2;
+  if (!String(input.post.videoUrl || "").trim()) return { skip: "No video." };
+  if (!socialPostIsShort(input.post)) return { skip: "Not a Short (long-form keeps its own 60 to 90 s rule)." };
+  const t2 = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming;
+  if (!t2) return { skip: "Video timing not measured (no render stamp and ffmpeg could not read the file)." };
+  return { verdict: shortPaceVerdict({ words: t2.words, durationSec: t2.durationSec, voiceoverSec: t2.voiceoverSec, minSceneSec: t2.minSceneSec }) };
+}
+var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
+var minDurationCheck = {
+  id: "video.min-duration",
+  version: 1,
+  title: `Short runs ${SHORT_MIN_SECONDS} s or more`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass22(v.skip) : skip22(v.skip);
+    const d3 = v.verdict.duration;
+    if (!d3) return skip22("Video length not measured.");
+    if (d3.ok) return pass22();
+    return { pass: false, measured: (_a2 = d3.measured) != null ? _a2 : 0, limit: d3.limit, reason: d3.reason, blocker: "source-material" };
+  },
+  howToPass: `The Short runs ${SHORT_MIN_SECONDS} seconds or more, measured on the rendered video (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} s): a ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} word script read at the voice's natural speed, with scenes planned to fill the time.`,
+  manualFix: `Rewrite the voiceover to ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words (same idea, a concrete example), then Make video again. Never speed the voice up or pad with silence.`,
+  ladder: [
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: scriptSet(FRESH) }], blocker: "source-material" }
+  ]
+};
+var voicePaceCheck = {
+  id: "video.voice-pace",
+  version: 1,
+  title: `Voice pace ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass22(v.skip) : skip22(v.skip);
+    const p = v.verdict.pace;
+    if (!p) return skip22("Voiceover words or length not measured.");
+    if (p.ok) return pass22();
+    return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
+  },
+  howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
+  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  ladder: [
+    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+  ]
+};
+var sceneReadableCheck = {
+  id: "video.scene-readable",
+  version: 1,
+  title: `Every scene ${SHORT_MIN_SCENE_SECONDS} s or longer`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass22(v.skip) : skip22(v.skip);
+    const s = v.verdict.scene;
+    if (!s) return skip22("Scene lengths not measured.");
+    if (s.ok) return pass22();
+    return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
+  },
+  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
+  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  ladder: [
+    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps3(__spreadValues3({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+  ]
+};
+var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
+var ALL22 = ["post-text", "image", "video"];
+var MEDIA = ["image", "video"];
+var pass3 = (reason = "OK") => ({ pass: true, reason });
+var skip3 = (reason) => ({ pass: true, skipped: true, reason });
+function channelOf2(post) {
+  return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
+}
+var FEED_IMAGE_REQUIRED_CHANNELS = ["facebook", "instagram", "linkedin", "google_business"];
+function hasMedia(post) {
+  return Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function isFeedFormat(format) {
+  const f = String(format || "feed").toLowerCase();
+  return f === "feed" || f === "carousel" || f === "";
+}
+function socialDeclaredMediaKind(post, brand = {}) {
+  var _a2;
+  if (["video", "short", "reel", "long"].includes(String(post.format || "").toLowerCase())) return "video";
+  const ch2 = channelOf2(post);
+  const textOk = (brand.textOnlyChannels || []).map((c) => c.toLowerCase()).includes(ch2);
+  if (textOk) return "post-text";
+  if (((_a2 = post.aiMeta) == null ? void 0 : _a2.needsImage) === true) return "image";
+  const required = (brand.imageRequiredChannels || FEED_IMAGE_REQUIRED_CHANNELS).map((c) => c.toLowerCase());
+  if (isFeedFormat(post.format) && required.includes(ch2)) return "image";
+  return "post-text";
+}
+function dayIn(iso, timeZone) {
+  const t2 = Date.parse(iso);
+  if (!Number.isFinite(t2)) return "";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t2));
+  } catch (e) {
+    return new Date(t2).toISOString().slice(0, 10);
+  }
+}
+function asSocialPost(post) {
+  const meta = post.aiMeta || {};
+  return {
+    channel: channelOf2(post),
+    format: String(post.format || "feed"),
+    caption: String(post.caption || ""),
+    title: post.title || void 0,
+    linkUrl: post.linkUrl || void 0,
+    imageUrls: [...post.imageUrls || []],
+    videoUrl: post.videoUrl || void 0,
+    thumbnailUrl: typeof meta.thumbnailUrl === "string" ? meta.thumbnailUrl : void 0
+  };
+}
+function youtubeTitleOf(input) {
+  var _a2;
+  const t2 = input.post.title || (((_a2 = input.brand) == null ? void 0 : _a2.captionTitle) ? captionTitleLine(input.post.caption) : "");
+  return String(t2 || "").replace(/\s+/g, " ").trim();
+}
+var channelPolicyCheck = {
+  id: "post.channel-policy",
+  version: 1,
+  title: "Channel publishing rules",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    const stage = input.stage === "draft" ? "draft" : "publish";
+    const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
+      (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
+    );
+    if (!flags.length) return pass3();
+    return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
+  manualFix: "Open the post, fix the field named in the reason (caption, format or media), then preflight again.",
+  ladder: [
+    { label: "Rewrite the copy with the channel rules in the prompt", directives: [{ kind: "text", set: { rewrite: "channel-rules" } }], blocker: "channel-or-brand-rule" },
+    { label: "Strip hashtags and trim the caption to the channel maximum", directives: [{ kind: "text", set: { stripHashtags: true, trimToChannelMax: true } }], blocker: "channel-or-brand-rule" },
+    { label: "Switch to the channel default format", directives: [{ kind: "post", set: { format: "channel-default" } }], blocker: "channel-or-brand-rule" }
+  ]
+};
+var youtubeTitleCheck = {
+  id: "text.youtube-title-length",
+  version: 1,
+  title: "YouTube title length",
+  appliesTo: { kinds: ALL22, channels: ["youtube"] },
+  run(input) {
+    const title = youtubeTitleOf(input);
+    if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass3();
+    return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
+  },
+  howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
+  manualFix: `Edit the title to ${YOUTUBE_TITLE_MAX} characters or fewer, keeping the main keyword first.`,
+  ladder: [
+    { label: `Regenerate the title with a hard ${YOUTUBE_TITLE_MAX}-character limit in the prompt`, directives: [{ kind: "text", set: { field: "title", titleMax: YOUTUBE_TITLE_MAX } }], blocker: "missing-generator-option" },
+    { label: "Use the shorter title template", directives: [{ kind: "text", set: { field: "title", titleTemplate: "short" } }], blocker: "missing-generator-option" },
+    { label: "Truncate at a word boundary", directives: [{ kind: "text", set: { field: "title", titleTruncate: "word", titleMax: YOUTUBE_TITLE_MAX } }], blocker: "source-material" }
+  ]
+};
+var linkUtmCheck = {
+  id: "link.valid-utm",
+  version: 1,
+  title: "Link valid with UTM",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    const link = String(input.post.linkUrl || "").trim();
+    if (!link) return pass3("No link.");
+    let u;
+    try {
+      u = new URL(link);
+    } catch (e) {
+      return { pass: false, measured: link, limit: "https URL", reason: `The link "${link}" is not a valid URL.`, blocker: "source-material" };
+    }
+    if (u.protocol !== "https:" || /^(localhost|127\.|10\.|192\.168\.)/.test(u.hostname)) {
+      return { pass: false, measured: link, limit: "public https URL", reason: `The link ${link} is not a public https URL.`, blocker: "source-material" };
+    }
+    if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
+      return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
+    }
+    return pass3();
+  },
+  howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
+  manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
+  ladder: [
+    { label: "Add UTM tags to the link", directives: [{ kind: "link", set: { addUtm: true } }], blocker: "source-material" },
+    { label: "Use the brand home page with UTM tags", directives: [{ kind: "link", set: { replace: "brand-home", addUtm: true } }], blocker: "missing-asset" },
+    { label: "Drop the link", directives: [{ kind: "link", set: { drop: true } }], blocker: "channel-or-brand-rule" }
+  ]
+};
+var marketingBanCheck = {
+  id: "text.marketing-ban",
+  version: 1,
+  title: "Banned names (Pavilion marketing ban)",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass3("No ban list for this brand.");
+    const p = input.post;
+    const meta = p.aiMeta || {};
+    const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
+    const hits = findBannedPavilionMarketingTerms(String(hay));
+    if (!hits.length) return pass3();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.term).join(", "),
+      limit: "none",
+      reason: `Banned name${hits.length > 1 ? "s" : ""} in the post: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "No banned name (Stone Hill, SHMS, Riverside, Bank of America...) anywhere in the caption, title, link, image or video source.",
+  manualFix: "Rewrite the sentence without the name and pick a gallery image that is not a demo or internal capture.",
+  ladder: [
+    { label: "Rewrite the copy avoiding the banned names", directives: [{ kind: "text", set: { rewrite: "avoid-banned-terms" } }], blocker: "source-material" },
+    { label: "Pick another gallery image (no demo or internal captures)", directives: [{ kind: "image", set: { source: "gallery", avoid: "banned-captures" } }], blocker: "missing-asset" },
+    { label: "Drop every sentence that names a banned term", directives: [{ kind: "text", set: { dropBannedSentences: true } }], blocker: "source-material" }
+  ]
+};
+var channelAllowedCheck = {
+  id: "channel.allowed-for-brand",
+  version: 1,
+  title: "Channel allowed for this brand",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
+    if (!(allowed == null ? void 0 : allowed.length)) return pass3("Every channel allowed.");
+    const ch2 = channelOf2(input.post);
+    const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch2);
+    if (ok) return pass3();
+    return { pass: false, measured: ch2, limit: allowed.join(", "), reason: `This brand does not post to ${ch2}.`, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "The post goes to a channel this brand posts to.",
+  manualFix: "Cancel this post, or move its copy to a channel the brand uses.",
+  ladder: [
+    { label: "Move the post to an allowed channel with the same format", directives: [{ kind: "post", set: { retarget: "same-format" } }], blocker: "channel-or-brand-rule" },
+    { label: "Move the post to the brand's primary channel", directives: [{ kind: "post", set: { retarget: "brand-primary" } }], blocker: "channel-or-brand-rule" },
+    { label: "Hold the post as by-hand only", directives: [{ kind: "post", set: { hold: "by-hand" } }], blocker: "channel-or-brand-rule" }
+  ]
+};
+var onePerDayCheck = {
+  id: "schedule.one-per-channel-per-day",
+  version: 1,
+  title: "One post per channel per day",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    const at = input.post.scheduledAt;
+    if (!at) return pass3("Not scheduled yet.");
+    const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
+    const day = dayIn(at, tz);
+    const ch2 = channelOf2(input.post);
+    const fmt = String(input.post.format || "");
+    const clash = (input.siblings || []).filter(
+      (s) => Boolean(socialChannelDayClash2([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
+    );
+    if (!clash.length) return pass3();
+    return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
+  manualFix: "Move this post to an open day on the calendar.",
+  ladder: [
+    { label: "Move to the next free day", directives: [{ kind: "schedule", set: { shift: "next-free-day" } }], blocker: "channel-or-brand-rule" },
+    { label: "Move to the same weekday next week (or the next free day after it)", directives: [{ kind: "schedule", set: { shift: "next-free-week" } }], blocker: "channel-or-brand-rule" },
+    { label: "Clear the time so it waits for a slot", directives: [{ kind: "schedule", set: { clear: true } }], blocker: "channel-or-brand-rule" }
+  ]
+};
+function isUnapprovedVideoUrl(url) {
+  const key = videoObjectKey(url);
+  return Boolean(key && key.startsWith(UNAPPROVED_VIDEO_PREFIX));
+}
+var publicPathCheck = {
+  id: "media.public-path",
+  version: 2,
+  title: "Media on a public, readable path",
+  appliesTo: { kinds: MEDIA },
+  run(input) {
+    var _a2, _b;
+    const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
+    if (!urls.length) return pass3("No media.");
+    for (const url of urls) {
+      if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage === "publish" && unapproved) {
+        return { pass: false, measured: url, limit: "staff-video/approved/", reason: "The video still sits under staff-video/unapproved/, which only Staff can read; the platform would get a 401.", blocker: "missing-asset" };
+      }
+      const status = (_b = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus) == null ? void 0 : _b[url];
+      if (input.stage !== "publish" && unapproved && (status === 401 || status === 403)) continue;
+      if (typeof status === "number" && (status < 200 || status >= 400)) {
+        return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
+      }
+    }
+    return pass3();
+  },
+  howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
+  manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
+  ladder: [
+    { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
+    { label: "Re-upload the media to public storage", directives: [{ kind: "video", set: { reupload: "public" } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
+  ]
+};
+function isMediaContentType(contentType, kind = "any") {
+  const t2 = String(contentType || "").split(";")[0].trim().toLowerCase();
+  if (!t2) return false;
+  if (kind === "image") return t2.startsWith("image/");
+  if (kind === "video") return t2.startsWith("video/") || t2 === "application/octet-stream";
+  return t2.startsWith("image/") || t2.startsWith("video/") || t2 === "application/octet-stream";
+}
+var publicFetchCheck = {
+  id: "media.public-fetch",
+  version: 1,
+  title: "Media fetchable anonymously",
+  appliesTo: { kinds: MEDIA },
+  run(input) {
+    var _a2, _b;
+    const video = String(input.post.videoUrl || "").trim();
+    const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
+    if (!urls.length) return pass3("No media.");
+    const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
+    if (!status) return skip3("Media not fetched.");
+    const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
+    let measured = 0;
+    for (const url of urls) {
+      const code = status[url];
+      if (typeof code !== "number") continue;
+      measured += 1;
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage !== "publish" && unapproved && (code === 401 || code === 403)) continue;
+      if (code !== 200 && code !== 206) {
+        return { pass: false, measured: code, limit: "200 or 206", reason: `Media ${url.slice(0, 160)} answers HTTP ${code} to an anonymous fetch, so Buffer and the networks cannot read it.`, blocker: code === 401 || code === 403 ? "account-or-connection" : "missing-asset" };
+      }
+      const kind = url === video ? "video" : "image";
+      const type = types[url];
+      if (type && !isMediaContentType(type, kind)) {
+        return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
+      }
+    }
+    return measured ? pass3() : skip3("Media could not be reached (network); re-checked before send.");
+  },
+  howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
+  manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
+  ladder: [
+    { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
+    { label: "Re-upload the media to public storage", directives: [{ kind: "video", set: { reupload: "public" } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
+  ]
+};
+var imageRequiredForFeedCheck = {
+  id: "image.required-for-feed",
+  version: 1,
+  title: "Feed post carries an image",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    if (input.stage === "draft") return skip3("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass3();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass3("Text-only is allowed here.");
+    const ch2 = channelOf2(input.post);
+    const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
+    return {
+      pass: false,
+      measured: "no image or video",
+      limit: "one image or video",
+      reason: `${ch2} feed post has no image or video${flagged ? " (ai_meta.needsImage is set: the image step failed)" : ""}; it would publish text-only.`,
+      blocker: "missing-asset"
+    };
+  },
+  howToPass: "The post carries an image (a gallery still, a site screenshot or a new image) or a video. Text-only is allowed only on channels the brand lists in textOnlyChannels.",
+  manualFix: "Pick a gallery image on the post (or New image), then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Attach a different gallery still (one not used on this channel)", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "used-on-channel" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var targetMatchesPostCheck = {
+  id: "preflight.target-matches-post",
+  version: 1,
+  title: "Preflight kind matches the post",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    if (input.stage === "draft") return skip3("Media is added after the draft.");
+    const declared = socialDeclaredMediaKind(input.post, input.brand);
+    const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
+    if (declared === "post-text" || declared === carried) return pass3();
+    if (declared === "image" && carried === "video") return pass3();
+    return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
+  },
+  howToPass: "A video post carries its video; an image post carries its image.",
+  manualFix: "Attach the missing image or Make video on the post, then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var sharedVideoCheck = {
+  id: "video.not-shared-same-channel",
+  version: 1,
+  title: "No video file shared by two posts on one channel",
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    const url = String(input.post.videoUrl || "").trim();
+    if (!url) return pass3("No video.");
+    const ch2 = channelOf2(input.post);
+    const twins = (input.siblings || []).filter(
+      (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch2 && String(s.videoUrl || "").trim() === url
+    );
+    if (!twins.length) return pass3();
+    return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch2} posts use the same video file (${twins.map((t2) => t2.id).join(", ")} and this one).`, blocker: "source-material" };
+  },
+  howToPass: "Each post on a channel has its own video file.",
+  manualFix: "Make video again on this post so it gets its own render, or cancel the duplicate.",
+  ladder: [
+    { label: "Copy the render to a file of its own", directives: [{ kind: "video", set: { uniqueFile: "copy" } }], blocker: "missing-generator-option" },
+    { label: "Render again with a new scene order", directives: [{ kind: "video", set: { rerender: "unique", seed: "post" } }], blocker: "source-material" },
+    { label: "Write a fresh script and make the video again", directives: [{ kind: "video", set: { regenerate: "script" } }], blocker: "source-material" }
+  ]
+};
+var shakeCheck = {
+  id: "video.shake",
+  version: 1,
+  title: "Video shake",
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    if (!input.post.videoUrl) return pass3("No video.");
+    const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
+    if (!s || !Number.isFinite(s.score)) return skip3("Shake not measured (no ffmpeg or the file could not be read).");
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass3();
+    return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
+  },
+  howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
+  manualFix: "Make video again with static framed stills, or replace a shaky source clip in the scene list.",
+  ladder: [
+    { label: "Supersample the Ken Burns move 8x", directives: [{ kind: "video", set: { supersample: 8 } }], blocker: "source-material" },
+    { label: "Drop the zoom and pan: gentle cuts between stills", directives: [{ kind: "video", set: { kenBurns: "off" } }], blocker: "source-material" },
+    { label: "Static framed stills", directives: [{ kind: "video", set: { motion: "static" } }], blocker: "source-material" }
+  ]
+};
+var renderVersionCheck = {
+  id: "video.render-version",
+  version: 1,
+  title: "Render version current",
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass3();
+    const have = socialRenderVersionOf(input.post.aiMeta, input.env);
+    const want = currentSocialRenderVersion(input.env);
+    return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
+  },
+  howToPass: "The video was made with the current render version.",
+  manualFix: "Make video again.",
+  ladder: [
+    { label: "Make the video again with the current renderer", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "missing-asset" },
+    { label: "Make it again with gentle cuts (no zoom or pan)", directives: [{ kind: "video", set: { rerender: "current", kenBurns: "off" } }], blocker: "missing-asset" },
+    { label: "Make it again from static framed stills", directives: [{ kind: "video", set: { rerender: "current", motion: "static" } }], blocker: "missing-asset" }
+  ]
+};
+function firstStill(post) {
+  var _a2;
+  return isTextImagePost(post) ? String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim() : "";
+}
+var captionRequiredCheck = imageCaptionCheck({
+  kinds: ["image"],
+  subjects: (input) => {
+    var _a2, _b;
+    const url = firstStill(input.post);
+    if (!((_a2 = input.brand) == null ? void 0 : _a2.requireImageCaption) || !url) return [];
+    return [{ url, label: "image", caption: "overlay", overlay: (_b = input.facts) == null ? void 0 : _b.imageOverlay }];
+  }
+});
+var framedStillCheck = imageFramedStillCheck({
+  kinds: ["image"],
+  subjects: (input) => {
+    var _a2, _b;
+    const url = firstStill(input.post);
+    if (!((_a2 = input.brand) == null ? void 0 : _a2.requireFramedStills) || !url) return [];
+    return [{ url, label: "image", framed: true, stillProblem: (_b = input.facts) == null ? void 0 : _b.stillProblem }];
+  }
+});
+function aiImageRecorded(meta) {
+  var _a2;
+  const m = meta || {};
+  if (String(m.imageSource || "") !== "ai") return false;
+  if (!(typeof m.imageModel === "string" && m.imageModel.trim())) return false;
+  const post = m.post && typeof m.post === "object" ? m.post : null;
+  const prompt = typeof m.imagePrompt === "string" ? m.imagePrompt : typeof ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.imagePrompt) === "string" ? post.visual.imagePrompt : "";
+  return Boolean(prompt.trim());
+}
+var galleryConfirmedCheck = imageGalleryConfirmedCheck({
+  kinds: ["image"],
+  subjects: (input) => {
+    var _a2, _b;
+    const url = firstStill(input.post);
+    const meta = input.post.aiMeta || {};
+    if (!((_a2 = input.brand) == null ? void 0 : _a2.requireGalleryConfirmed) || !url || !meta.post || typeof meta.post !== "object" || Array.isArray(meta.post)) return [];
+    const ok = galleryPickConfirmed(meta) || ((_b = input.brand) == null ? void 0 : _b.confirmAiImages) === true && aiImageRecorded(meta);
+    return [__spreadValues3({ url, label: "image", gallery: true, confirmed: ok }, ok ? {} : { confirmProblem: "the Fill suggestion was never confirmed" })];
+  }
+});
+var channelAspectCheck = {
+  id: "media.channel-aspect",
+  version: 1,
+  title: "Exact channel size and aspect",
+  appliesTo: { kinds: MEDIA },
+  run(input) {
+    var _a2;
+    const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
+    if (!errs) return skip3("Media size not measured.");
+    if (!errs.length) return pass3();
+    return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
+  },
+  howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
+  manualFix: "Use Refit to platform canvas, or pick a gallery image already at the channel size.",
+  ladder: IMAGE_SIZE_LADDER2
+};
+var thumbnailSizeCheck = {
+  id: "media.youtube-thumbnail-size",
+  // v2 (PLAT-618, Grok 11/30 22:44): recompress, then resize, then aggressive recompress + resize.
+  version: 2,
+  title: "YouTube thumbnail 2 MB or less",
+  appliesTo: { kinds: ["video"], channels: ["youtube"] },
+  run(input) {
+    var _a2;
+    const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
+    if (bytes === null || bytes === void 0) return skip3("No thumbnail, or its size could not be read.");
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass3();
+    const mb2 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
+    return { pass: false, measured: mb2(bytes), limit: "2 MB", reason: `The thumbnail is ${mb2(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
+  },
+  howToPass: "The custom thumbnail is 2 MB or less (JPEG or PNG, 16:9, ideally 1280x720).",
+  manualFix: "Re-export the thumbnail as a 1280x720 JPEG at quality 80 or lower (usually well under 1 MB), or pick a simpler cover frame.",
+  ladder: [
+    {
+      label: "Recompress the thumbnail as JPEG (quality 85, then 78), same size",
+      directives: [{ kind: "thumbnail", set: { step: 1, recompress: "jpeg", quality: 85 } }],
+      blocker: "missing-generator-option"
+    },
+    {
+      label: "Resize to 1280x720 (16:9) at JPEG quality 82, then 75",
+      directives: [{ kind: "thumbnail", set: { step: 2, resize: "1280x720", aspect: "16:9", quality: 82 } }],
+      blocker: "missing-generator-option"
+    },
+    {
+      label: "Aggressive: 1280x720 at JPEG quality 65 down to 35, then 960x540 as a last resort",
+      directives: [{ kind: "thumbnail", set: { step: 3, resize: "1280x720", aspect: "16:9", quality: 35, aggressive: true } }],
+      blocker: "source-material"
+    }
+  ]
+};
+function readerText2(post) {
+  const meta = post.aiMeta || {};
+  return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : "", typeof meta.title === "string" ? meta.title : ""].filter(Boolean).join("\n");
+}
+var brandFitCheck = {
+  id: "text.brand-fit",
+  version: 1,
+  title: "Copy fits this brand (no other brand's names or audience)",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    const b = input.brand;
+    const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
+    if (!key || !FLEET_BRAND_FIT[key]) return pass3("No brand-fit rules for this desk.");
+    const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
+    if (!hits.length) return pass3();
+    const label = FLEET_BRAND_FIT[key].label;
+    return {
+      pass: false,
+      measured: hits.map((h) => `${h.term} (${h.brand})`).join(", "),
+      limit: `${label} terms only`,
+      reason: `This is a ${label} post, but it uses ${hits.map((h) => `${h.brand}'s "${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "The caption, title and on-image text speak to this brand's own audience and never name or target another fleet brand (for example no PTO or class-roster copy on Business Rocket, no contractor copy on Pavilion).",
+  manualFix: "Rewrite the post from this brand's own brief, or cancel it and write a new one. Check the image too: it must come from this brand's gallery.",
+  ladder: [
+    { label: "Rewrite the copy for this brand, avoiding the other brand's terms", directives: [{ kind: "text", set: { rewrite: "brand-fit" } }], blocker: "source-material" },
+    { label: "Drop every sentence that uses another brand's name or term", directives: [{ kind: "text", set: { dropOffBrandSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from this brand's own brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+var instagramFramingCheck = {
+  id: "image.instagram-framing",
+  version: 1,
+  title: "Instagram image framed, nothing clipped",
+  appliesTo: { kinds: ["image"], channels: ["instagram"] },
+  run(input) {
+    var _a2;
+    if (!isTextImagePost(input.post)) return pass3("Not an image post.");
+    const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
+    if (p === null || p === void 0) return skip3("Framing not measured.");
+    if (!p) return pass3();
+    return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
+  },
+  howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
+  manualFix: "Use Refit to platform canvas (framed) on the post, or pick a gallery image already framed at 1080x1350.",
+  ladder: [
+    { label: "Refit the still to the Instagram canvas, framed (whole screenshot on the brand background)", directives: [{ kind: "image", set: { refit: "framed" } }], blocker: "source-material" },
+    { label: "Pick another gallery image already framed at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "cover-cropped" } }], blocker: "missing-asset" },
+    { label: "Make a new framed still at exactly 1080x1350", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var publishPlatformIdCheck = {
+  id: "publish.platform-id",
+  version: 1,
+  title: "Published only with a platform post id",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
+    if (!proof) return skip3("Not published yet.");
+    if (proof.ok) return pass3();
+    return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
+  },
+  howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
+  manualFix: "Open the channel and look for the post. If it is live, use Mark posted with its link; if it is not, fix the account and publish again (never twice: check the channel first).",
+  ladder: [
+    { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
+    { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
+    { label: "Hold the post as Not verified for a person to check the channel (no second send)", directives: [{ kind: "publish", set: { hold: "unverified" } }], blocker: "account-or-connection" }
+  ]
+};
+var publishNoDuplicateCheck = {
+  id: "publish.no-duplicate",
+  version: 1,
+  title: "Republish never sends a post that is already live",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2;
+    const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
+    if (!guard) return skip3("Not a republish.");
+    if (guard.ok) return pass3();
+    return {
+      pass: false,
+      measured: "live copy or upload in doubt",
+      limit: "no platform id, live link or unsaved upload on the networks to send",
+      reason: guard.reason || "This post already has a live copy on the platform.",
+      blocker: "account-or-connection"
+    };
+  },
+  howToPass: "Republish only a network with no platform post id, no live link and no upload in doubt. When the post is already live, record its link on the post (Mark posted, or the repair script) instead of sending it again.",
+  manualFix: "Open the live link (or the channel) and confirm the post. If it is live, record its link so Staff shows Published. Only if the platform has no copy, clear the stale id with a person and then republish.",
+  ladder: [
+    { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
+    { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
+    { label: "Hold the post for a person to record the live link (no second send)", directives: [{ kind: "publish", set: { hold: "live-copy" } }], blocker: "account-or-connection" }
+  ]
+};
+var codeFixKeepsBodyCheck = {
+  id: "post.code-fix-keeps-body",
+  version: 1,
+  title: "A code fix keeps the post's body",
+  appliesTo: { kinds: ALL22 },
+  run(input) {
+    var _a2, _b;
+    const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
+    if (typeof before !== "string") return skip3("No stored body given.");
+    const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
+      allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
+    });
+    if (!problem) return pass3();
+    return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
+  manualFix: "Open the post, put the body back as it was (the post event has the before text), set the title in its own box, then preflight again.",
+  ladder: [
+    { label: "Put the stored body back (keep the title fix)", directives: [{ kind: "text", set: { restoreBody: true } }], blocker: "channel-or-brand-rule" },
+    { label: "Rewrite the copy with the channel rules in the prompt", directives: [{ kind: "text", set: { rewrite: "channel-rules" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to restore the body", directives: [{ kind: "post", set: { hold: "body-restore" } }], blocker: "channel-or-brand-rule" }
+  ]
+};
+var SOCIAL_PREFLIGHT_CHECKS = [
+  channelAllowedCheck,
+  channelPolicyCheck,
+  youtubeTitleCheck,
+  linkUtmCheck,
+  marketingBanCheck,
+  brandFitCheck,
+  onePerDayCheck,
+  publicPathCheck,
+  publicFetchCheck,
+  imageRequiredForFeedCheck,
+  targetMatchesPostCheck,
+  sharedVideoCheck,
+  renderVersionCheck,
+  shakeCheck,
+  captionRequiredCheck,
+  framedStillCheck,
+  galleryConfirmedCheck,
+  instagramFramingCheck,
+  channelAspectCheck,
+  thumbnailSizeCheck,
+  publishPlatformIdCheck,
+  publishNoDuplicateCheck,
+  codeFixKeepsBodyCheck,
+  // PLAT-771: hashtags, banned words, emoji, product-fact claims, current UI, image vs caption.
+  ...CONTENT_PREFLIGHT_CHECKS,
+  // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
+  ...PACE_PREFLIGHT_CHECKS
+];
+var IMAGE_PROVENANCE_META = [
+  "imageSource",
+  "imageSourceUrl",
+  "imageOriginalUrl",
+  "imageAlt",
+  "imageModel",
+  "galleryUrl",
+  "galleryConfirmed",
+  "galleryConfirmedAt",
+  "screenshot",
+  "syntheticMedia",
+  // PLAT-836 source mix: own | unsplash | ai | recycled travels with the image.
+  "imageMixSource"
+];
+var IMAGE_MIX_SOURCES = ["own", "unsplash", "ai", "recycled"];
+var MIX = new Set(IMAGE_MIX_SOURCES);
+var STOP = new Set(
+  "the and for with your you our from that this what when where how why are was were will can into about just than then them they their have has had not but all any its it\u2019s it's out who more most what\u2019s here there one two get got new best tips need know before after day days week month year make made use using some also each every very much many over under only".split(" ")
+);
+var DAY_MS2 = 24 * 3600 * 1e3;
+var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
+var CHANNEL_SPEC_SHORT_PACE = {
+  scriptWords: __spreadValues3({}, SHORT_SCRIPT_WORDS),
+  targetSeconds: __spreadValues3({}, SHORT_TARGET_SECONDS),
+  minSeconds: SHORT_MIN_SECONDS,
+  maxWordsPerSecond: SHORT_MAX_WORDS_PER_SECOND,
+  minSceneSeconds: SHORT_MIN_SCENE_SECONDS,
+  speed: 1
+};
+var YOUTUBE_THUMBNAIL_MAX_BYTES2 = 2 * 1024 * 1024;
 
 // src/health.ts
 function defaultSitemapFeedpath(siteUrlOrDomain) {
@@ -1299,13 +4700,13 @@ function filterGscQueryRows(rows, extraExclusions) {
 // src/connection-status.ts
 var MANAGER_LABEL = /manager:br|business\s*rocket\s*manager|manager\s*account/i;
 function publicAccountLabel(label, opts = {}) {
-  var _a;
+  var _a2;
   const raw = String(label || "").trim();
   if (!raw) return null;
   if (MANAGER_LABEL.test(raw)) return null;
   const prop = String(opts.property || "").trim();
   if (prop && (raw === prop || raw.endsWith(prop) || raw.includes(`\xB7 ${prop}`))) {
-    const before = ((_a = raw.split("\xB7")[0]) == null ? void 0 : _a.trim()) || "";
+    const before = ((_a2 = raw.split("\xB7")[0]) == null ? void 0 : _a2.trim()) || "";
     if (before.includes("@") && !MANAGER_LABEL.test(before)) return before;
     return null;
   }
@@ -1314,7 +4715,7 @@ function publicAccountLabel(label, opts = {}) {
 }
 
 // src/staff.tsx
-import { Fragment as Fragment12, jsx as jsx30, jsxs as jsxs28 } from "react/jsx-runtime";
+import { Fragment as Fragment12, jsx as jsx33, jsxs as jsxs30 } from "react/jsx-runtime";
 var ROWS_SHOWN = 50;
 function pct(n) {
   return `${(n * 100).toFixed(1)}%`;
@@ -1339,42 +4740,42 @@ function HealthCard({
   onCheck,
   onConnect
 }) {
-  var _a;
-  const ga4 = (_a = health == null ? void 0 : health.ga4) != null ? _a : null;
-  return /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-    /* @__PURE__ */ jsxs28("div", { children: [
-      /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google health" }),
-      /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: health ? `Checked ${new Date(health.checkedAt).toLocaleString()}.
+  var _a2;
+  const ga4 = (_a2 = health == null ? void 0 : health.ga4) != null ? _a2 : null;
+  return /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+    /* @__PURE__ */ jsxs30("div", { children: [
+      /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google health" }),
+      /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: health ? `Checked ${new Date(health.checkedAt).toLocaleString()}.
 Runs every morning. New issues are emailed.` : "Not checked yet.\nRuns every morning, or check now." })
     ] }),
-    /* @__PURE__ */ jsxs28("div", { className: "flex flex-wrap gap-2", children: [
-      onCheck ? /* @__PURE__ */ jsx30("button", { type: "button", className: ui.primary, disabled: busy, onClick: onCheck, children: busy ? "Checking\u2026" : "Check now" }) : null,
-      !ga4Linked && onConnect ? /* @__PURE__ */ jsx30("button", { type: "button", className: ui.secondary, disabled: busy, onClick: onConnect, children: "Connect Analytics" }) : null
+    /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
+      onCheck ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: onCheck, children: busy ? "Checking\u2026" : "Check now" }) : null,
+      !ga4Linked && onConnect ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: onConnect, children: "Connect Analytics" }) : null
     ] }),
-    health && health.alerts.length === 0 ? /* @__PURE__ */ jsx30("p", { className: `text-sm font-semibold ${ui.ink}`, children: "No issues found." }) : null,
-    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ jsx30("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ jsxs28("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
-      /* @__PURE__ */ jsxs28("p", { className: `font-semibold ${ui.ink}`, children: [
-        /* @__PURE__ */ jsx30("span", { className: a.severity === "high" ? "text-red-700" : "text-amber-700", children: a.severity === "high" ? "Fix now" : "Check soon" }),
+    health && health.alerts.length === 0 ? /* @__PURE__ */ jsx33("p", { className: `text-sm font-semibold ${ui.ink}`, children: "No issues found." }) : null,
+    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ jsx33("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ jsxs30("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
+      /* @__PURE__ */ jsxs30("p", { className: `font-semibold ${ui.ink}`, children: [
+        /* @__PURE__ */ jsx33("span", { className: a.severity === "high" ? "text-red-700" : "text-amber-700", children: a.severity === "high" ? "Fix now" : "Check soon" }),
         `: ${a.title}`
       ] }),
-      /* @__PURE__ */ jsx30("p", { className: ui.muted, children: a.detail }),
-      /* @__PURE__ */ jsx30("p", { className: ui.ink, children: a.fix }),
-      a.url ? /* @__PURE__ */ jsx30("a", { className: "break-all text-xs underline", href: a.url, target: "_blank", rel: "noreferrer", children: a.url }) : null
+      /* @__PURE__ */ jsx33("p", { className: ui.muted, children: a.detail }),
+      /* @__PURE__ */ jsx33("p", { className: ui.ink, children: a.fix }),
+      a.url ? /* @__PURE__ */ jsx33("a", { className: "break-all text-xs underline", href: a.url, target: "_blank", rel: "noreferrer", children: a.url }) : null
     ] }, a.key)) }) : null,
-    ga4 ? /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.ink}`, children: `Google Analytics, last ${ga4.days} days:
+    ga4 ? /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.ink}`, children: `Google Analytics, last ${ga4.days} days:
 ${GA4_STATS.map(
       (s) => `${s.label} ${num(ga4.totals[s.key])}${change(ga4.totals[s.key], ga4.previous[s.key])}`
     ).join(". ")}.` }) : null,
-    (health == null ? void 0 : health.skipped.length) ? /* @__PURE__ */ jsx30("ul", { className: `list-disc space-y-1 pl-5 text-xs ${ui.muted}`, children: health.skipped.map((s) => /* @__PURE__ */ jsx30("li", { children: s }, s)) }) : null
+    (health == null ? void 0 : health.skipped.length) ? /* @__PURE__ */ jsx33("ul", { className: `list-disc space-y-1 pl-5 text-xs ${ui.muted}`, children: health.skipped.map((s) => /* @__PURE__ */ jsx33("li", { children: s }, s)) }) : null
   ] });
 }
 function SeoStaff({ api, notice, error: initialError }) {
-  var _a;
-  const [state, setState] = useState22(null);
-  const [busy, setBusy] = useState22(false);
-  const [error, setError] = useState22(initialError != null ? initialError : null);
-  const [message, setMessage] = useState22(notice != null ? notice : null);
-  const [loading, setLoading] = useState22(true);
+  var _a2;
+  const [state, setState] = useState25(null);
+  const [busy, setBusy] = useState25(false);
+  const [error, setError] = useState25(initialError != null ? initialError : null);
+  const [message, setMessage] = useState25(notice != null ? notice : null);
+  const [loading, setLoading] = useState25(true);
   const run = useCallback6(async (fn, done, pending) => {
     setBusy(true);
     setError(null);
@@ -1391,14 +4792,14 @@ function SeoStaff({ api, notice, error: initialError }) {
       setBusy(false);
     }
   }, []);
-  useEffect13(() => {
+  useEffect14(() => {
     void api.load().then(setState).catch((e) => setError(e instanceof Error ? e.message : String(e))).finally(() => setLoading(false));
   }, [api]);
   const connect = () => run(async () => {
     window.location.href = await api.connectUrl();
   });
-  const snap = (_a = state == null ? void 0 : state.snapshot) != null ? _a : null;
-  const filteredRows = useMemo9(
+  const snap = (_a2 = state == null ? void 0 : state.snapshot) != null ? _a2 : null;
+  const filteredRows = useMemo10(
     () => filterGscQueryRows((snap == null ? void 0 : snap.rows) || [], (state == null ? void 0 : state.queryExclusions) || []),
     [snap == null ? void 0 : snap.rows, state == null ? void 0 : state.queryExclusions]
   );
@@ -1407,10 +4808,10 @@ function SeoStaff({ api, notice, error: initialError }) {
   const staleDays = Number.isFinite(pulledAtMs) ? Math.floor((Date.now() - pulledAtMs) / 864e5) : null;
   const gscStale = staleDays != null && staleDays > 3;
   const showConnectPrompt = Boolean((state == null ? void 0 : state.configured) && !state.connected && !snap);
-  return /* @__PURE__ */ jsxs28("div", { className: "space-y-4", children: [
-    message ? /* @__PURE__ */ jsx30("p", { className: ui.notice, children: message }) : null,
-    error ? /* @__PURE__ */ jsx30("p", { className: ui.error, children: error }) : null,
-    gscStale && snap ? /* @__PURE__ */ jsxs28("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+  return /* @__PURE__ */ jsxs30("div", { className: "space-y-4", children: [
+    message ? /* @__PURE__ */ jsx33("p", { className: ui.notice, children: message }) : null,
+    error ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: error }) : null,
+    gscStale && snap ? /* @__PURE__ */ jsxs30("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
       "Search Console data is stale (",
       staleDays,
       " days old, pulled",
@@ -1418,7 +4819,7 @@ function SeoStaff({ api, notice, error: initialError }) {
       new Date(snap.importedAt).toLocaleString(),
       "). Reconnect Google if needed, then Pull now."
     ] }) : null,
-    (state == null ? void 0 : state.connected) && state.health !== void 0 ? /* @__PURE__ */ jsx30(
+    (state == null ? void 0 : state.connected) && state.health !== void 0 ? /* @__PURE__ */ jsx33(
       HealthCard,
       {
         health: state.health,
@@ -1428,41 +4829,41 @@ function SeoStaff({ api, notice, error: initialError }) {
         onConnect: () => void connect()
       }
     ) : null,
-    /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google Search Console" }),
-      !state && loading ? /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" }) : null,
-      !state && !loading ? /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Could not load Search Console status. Reload to try again." }) : null,
-      state && !state.configured ? /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Google sign-in is not set up on this deploy.\nAdd the Google OAuth client, then come back to connect." }) : null,
-      showConnectPrompt ? /* @__PURE__ */ jsxs28("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Connect the Google account that owns ${(state == null ? void 0 : state.domain) || "this site"} in Search Console.
+    /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google Search Console" }),
+      !state && loading ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" }) : null,
+      !state && !loading ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Could not load Search Console status. Reload to try again." }) : null,
+      state && !state.configured ? /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Google sign-in is not set up on this deploy.\nAdd the Google OAuth client, then come back to connect." }) : null,
+      showConnectPrompt ? /* @__PURE__ */ jsxs30("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Connect the Google account that owns ${(state == null ? void 0 : state.domain) || "this site"} in Search Console.
 We pull rankings and can resubmit sitemaps. We never edit your site content.` }),
-        /* @__PURE__ */ jsx30("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Connect Google" })
+        /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Connect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ jsxs28("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
-        /* @__PURE__ */ jsx30("p", { className: "font-semibold", children: "Google Search Console needs reconnecting" }),
-        /* @__PURE__ */ jsx30("p", { children: "Last pulled data stays visible below. Connect Google again to refresh." }),
-        /* @__PURE__ */ jsx30("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Reconnect Google" })
+      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ jsxs30("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+        /* @__PURE__ */ jsx33("p", { className: "font-semibold", children: "Google Search Console needs reconnecting" }),
+        /* @__PURE__ */ jsx33("p", { children: "Last pulled data stays visible below. Connect Google again to refresh." }),
+        /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Reconnect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ jsxs28("div", { className: "space-y-3", children: [
+      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ jsxs30("div", { className: "space-y-3", children: [
         (() => {
           const who = publicAccountLabel(state.email, { property: state.siteUrl });
-          return who ? /* @__PURE__ */ jsxs28("p", { className: `text-sm ${ui.muted}`, children: [
+          return who ? /* @__PURE__ */ jsxs30("p", { className: `text-sm ${ui.muted}`, children: [
             "Connected as ",
-            /* @__PURE__ */ jsx30("strong", { className: ui.ink, children: who }),
-            state.siteUrl ? /* @__PURE__ */ jsxs28(Fragment12, { children: [
+            /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: who }),
+            state.siteUrl ? /* @__PURE__ */ jsxs30(Fragment12, { children: [
               " \xB7 ",
-              /* @__PURE__ */ jsx30("strong", { className: ui.ink, children: state.siteUrl })
+              /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: state.siteUrl })
             ] }) : null,
             "."
-          ] }) : state.siteUrl ? /* @__PURE__ */ jsxs28("p", { className: `text-sm ${ui.muted}`, children: [
+          ] }) : state.siteUrl ? /* @__PURE__ */ jsxs30("p", { className: `text-sm ${ui.muted}`, children: [
             "Property ",
-            /* @__PURE__ */ jsx30("strong", { className: ui.ink, children: state.siteUrl }),
+            /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: state.siteUrl }),
             "."
-          ] }) : /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Connected." });
+          ] }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Connected." });
         })(),
-        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ jsxs28("label", { className: ui.label, children: [
-          /* @__PURE__ */ jsx30("span", { children: "Property" }),
-          /* @__PURE__ */ jsxs28(
+        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx33("span", { children: "Property" }),
+          /* @__PURE__ */ jsxs30(
             "select",
             {
               className: ui.input,
@@ -1470,15 +4871,15 @@ We pull rankings and can resubmit sitemaps. We never edit your site content.` })
               disabled: busy,
               onChange: (e) => void run(() => api.setProperty(e.target.value), "Property saved."),
               children: [
-                !state.siteUrl ? /* @__PURE__ */ jsx30("option", { value: "", children: "Pick a property" }) : null,
-                state.sites.map((s) => /* @__PURE__ */ jsx30("option", { value: s, children: s }, s))
+                !state.siteUrl ? /* @__PURE__ */ jsx33("option", { value: "", children: "Pick a property" }) : null,
+                state.sites.map((s) => /* @__PURE__ */ jsx33("option", { value: s, children: s }, s))
               ]
             }
           )
-        ] }) : state.siteUrl ? /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Mapped property is saved. Pull to refresh rankings." }) : /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `This Google account has no verified Search Console properties.
+        ] }) : state.siteUrl ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Mapped property is saved. Pull to refresh rankings." }) : /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `This Google account has no verified Search Console properties.
 Add ${state.domain} in Search Console, or connect the account that owns it.` }),
-        /* @__PURE__ */ jsxs28("div", { className: "flex flex-wrap gap-2", children: [
-          /* @__PURE__ */ jsx30(
+        /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsx33(
             "button",
             {
               type: "button",
@@ -1488,89 +4889,89 @@ Add ${state.domain} in Search Console, or connect the account that owns it.` }),
               children: busy ? "Pulling\u2026" : "Pull now"
             }
           ),
-          /* @__PURE__ */ jsx30("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Switch Google account" }),
-          /* @__PURE__ */ jsx30("button", { type: "button", className: ui.danger, disabled: busy, onClick: () => void run(() => api.disconnect(), "Disconnected."), children: "Disconnect" })
+          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Switch Google account" }),
+          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.danger, disabled: busy, onClick: () => void run(() => api.disconnect(), "Disconnected."), children: "Disconnect" })
         ] })
       ] }) : null
     ] }),
-    snap ? /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs28("div", { children: [
-        /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Rankings" }),
-        /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Last ${snap.days} days on ${snap.siteUrl}: ${num(snap.totals.clicks)} clicks, ${num(snap.totals.impressions)} impressions, ${num(filteredRows.length || snap.totals.queries)} queries.
+    snap ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs30("div", { children: [
+        /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Rankings" }),
+        /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Last ${snap.days} days on ${snap.siteUrl}: ${num(snap.totals.clicks)} clicks, ${num(snap.totals.impressions)} impressions, ${num(filteredRows.length || snap.totals.queries)} queries.
 Top-10 keywords: ${top10Count}.
 Pulled ${new Date(snap.importedAt).toLocaleString()}.` })
       ] }),
-      filteredRows.length ? /* @__PURE__ */ jsx30("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs28("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ jsx30("thead", { children: /* @__PURE__ */ jsxs28("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 font-semibold", children: "Query" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 text-right font-semibold", children: "Position" })
+      filteredRows.length ? /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs30("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 font-semibold", children: "Query" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ jsx30("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs28("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3", children: r.query }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
+        /* @__PURE__ */ jsx33("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3", children: r.query }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
         ] }, r.query)) })
-      ] }) }) : /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "No search queries in this window yet." })
+      ] }) }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "No search queries in this window yet." })
     ] }) : null,
-    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs28("div", { children: [
-        /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Top pages" }),
-        /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Search Analytics by page for the same window as Rankings." })
+    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs30("div", { children: [
+        /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Top pages" }),
+        /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Search Analytics by page for the same window as Rankings." })
       ] }),
-      /* @__PURE__ */ jsx30("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs28("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ jsx30("thead", { children: /* @__PURE__ */ jsxs28("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 font-semibold", children: "Page" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
-          /* @__PURE__ */ jsx30("th", { className: "py-2 text-right font-semibold", children: "Position" })
+      /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs30("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 font-semibold", children: "Page" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
+          /* @__PURE__ */ jsx33("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ jsx30("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs28("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
-          /* @__PURE__ */ jsx30("td", { className: "max-w-[28rem] truncate py-2 pr-3", title: r.page, children: r.page }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
-          /* @__PURE__ */ jsx30("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
+        /* @__PURE__ */ jsx33("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+          /* @__PURE__ */ jsx33("td", { className: "max-w-[28rem] truncate py-2 pr-3", title: r.page, children: r.page }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: pct(r.ctr) }),
+          /* @__PURE__ */ jsx33("td", { className: "py-2 text-right tabular-nums", children: r.position.toFixed(1) })
         ] }, r.page)) })
       ] }) })
     ] }) : null,
-    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs28("div", { children: [
-        /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Index sample" }),
-        /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `URL Inspection grouped by coverage state.
+    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs30("div", { children: [
+        /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Index sample" }),
+        /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `URL Inspection grouped by coverage state.
 This is a sample, not the full Pages report in Search Console.` })
       ] }),
-      /* @__PURE__ */ jsx30("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ jsxs28("li", { className: ui.ink, children: [
-        /* @__PURE__ */ jsx30("span", { className: "font-semibold", children: b.count }),
+      /* @__PURE__ */ jsx33("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ jsxs30("li", { className: ui.ink, children: [
+        /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: b.count }),
         ` \xB7 ${b.coverageState}`
       ] }, b.coverageState)) })
     ] }) : null,
-    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ jsxs28("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs28("div", { children: [
-        /* @__PURE__ */ jsx30("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Sitemaps" }),
-        /* @__PURE__ */ jsx30("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Resubmit tells Google to fetch the feed again.
+    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs30("div", { children: [
+        /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Sitemaps" }),
+        /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Resubmit tells Google to fetch the feed again.
 Same as Indexing \u2192 Sitemaps \u2192 Submit in Search Console.
 If Google rejects the token, use Switch Google account once.` })
       ] }),
-      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ jsx30("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ jsxs28(
+      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ jsx33("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ jsxs30(
         "li",
         {
           className: "flex flex-col gap-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 sm:flex-row sm:items-center sm:justify-between",
           children: [
-            /* @__PURE__ */ jsxs28("div", { className: "min-w-0 space-y-1 text-sm", children: [
-              /* @__PURE__ */ jsx30("p", { className: `break-all font-medium ${ui.ink}`, children: s.path }),
-              /* @__PURE__ */ jsxs28("p", { className: ui.muted, children: [
+            /* @__PURE__ */ jsxs30("div", { className: "min-w-0 space-y-1 text-sm", children: [
+              /* @__PURE__ */ jsx33("p", { className: `break-all font-medium ${ui.ink}`, children: s.path }),
+              /* @__PURE__ */ jsxs30("p", { className: ui.muted, children: [
                 s.isPending ? "Pending Google fetch" : s.lastDownloaded ? `Last read ${new Date(s.lastDownloaded).toLocaleString()}` : s.lastSubmitted ? `Last submitted ${new Date(s.lastSubmitted).toLocaleString()}` : "Submitted",
                 s.errors ? ` \xB7 ${s.errors} errors` : "",
                 s.warnings ? ` \xB7 ${s.warnings} warnings` : ""
               ] })
             ] }),
-            /* @__PURE__ */ jsx30(
+            /* @__PURE__ */ jsx33(
               "button",
               {
                 type: "button",
@@ -1583,16 +4984,16 @@ If Google rejects the token, use Switch Google account once.` })
           ]
         },
         s.path
-      )) }) : /* @__PURE__ */ jsx30("p", { className: `text-sm ${ui.muted}`, children: "Pull now to load submitted sitemaps, or submit the default feed below." }),
-      /* @__PURE__ */ jsx30(
+      )) }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Pull now to load submitted sitemaps, or submit the default feed below." }),
+      /* @__PURE__ */ jsx33(
         "button",
         {
           type: "button",
           className: ui.primary,
           disabled: busy,
           onClick: () => void run(() => {
-            var _a2, _b;
-            const feed = ((_b = (_a2 = state.sitemaps) == null ? void 0 : _a2.find((s) => /sitemap/i.test(s.path))) == null ? void 0 : _b.path) || defaultSitemapFeedpath(state.siteUrl || state.domain);
+            var _a3, _b;
+            const feed = ((_b = (_a3 = state.sitemaps) == null ? void 0 : _a3.find((s) => /sitemap/i.test(s.path))) == null ? void 0 : _b.path) || defaultSitemapFeedpath(state.siteUrl || state.domain);
             return api.submitSitemap(feed);
           }, "Sitemap submitted to Google."),
           children: busy ? "Working\u2026" : "Submit default sitemap.xml"

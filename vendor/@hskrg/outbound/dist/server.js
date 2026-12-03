@@ -1,23 +1,25 @@
 import {
-  DEFAULT_SEND_WINDOW,
-  OUTBOUND_BRAND_LABELS,
-  buildReachRegion,
   consentAllowsSend,
-  inboundBodyText,
-  inspectInboundMail,
-  isAddressChangePhrase,
-  isBrandDomainEmail,
   isCanadianProspect,
   normalizeMessageId,
-  normalizeSuggestedEmail,
   outboundMonthKey,
   outboundSentGeneration,
   outboundSentListSql,
   parseTrackingChecks,
   planGmailSentSync,
-  rankSuggestedEmails,
   setTrackingHost
-} from "./chunk-EBJFDET6.js";
+} from "./chunk-GXLYO5TM.js";
+import {
+  DEFAULT_SEND_WINDOW,
+  OUTBOUND_BRAND_LABELS,
+  buildReachRegion,
+  inboundBodyText,
+  inspectInboundMail,
+  isAddressChangePhrase,
+  isBrandDomainEmail,
+  normalizeSuggestedEmail,
+  rankSuggestedEmails
+} from "./chunk-QOAXTVJE.js";
 
 // src/server/tables.ts
 var IDENT = /^[a-z][a-z0-9_]*$/;
@@ -1095,22 +1097,14 @@ function createOutboundStore(opts) {
     );
     return { enrollmentId: row.id, campaignId: row.campaign_id, nextAt: nextAt.toISOString() };
   }
-  const OUTBOUND_CRON_BLOCKED_WORKSPACES = /* @__PURE__ */ new Set([
-    "fieldlane",
-    "cedar-grove",
-    "riverside",
-    "demo",
-    "northline"
-  ]);
+  const cronBlocked = ["demo", ...opts.cronBlockedWorkspaces || []].map((w) => String(w || "").trim().toLowerCase()).filter(Boolean);
   function outboundCronAllowsWorkspace(workspaceId) {
     const id = String(workspaceId || "").trim().toLowerCase();
     if (!id) return false;
     if (opts.cronAllowWorkspaces) {
       return opts.cronAllowWorkspaces.map((w) => w.toLowerCase()).includes(id);
     }
-    if (OUTBOUND_CRON_BLOCKED_WORKSPACES.has(id)) return false;
-    if (id.startsWith("org_riverside") || id.startsWith("org_northline")) return false;
-    return true;
+    return !cronBlocked.some((w) => w.endsWith("*") ? id.startsWith(w.slice(0, -1)) : id === w);
   }
   async function activeCampaigns() {
     await gate();

@@ -151,6 +151,12 @@ type SocialCadenceLane = {
      * ISO week 1, so the same weeks are picked on every run. Omit for weekly.
      */
     everyWeeks?: number;
+    /**
+     * PLAT-861: at most this many posts a calendar month (Rob 12/3: 3 long videos a month). The lane
+     * runs on the first N occurrences of its weekday in each month (1st, 2nd, 3rd Thursday), so every
+     * run picks the same days. Omit for no monthly cap.
+     */
+    perMonth?: number;
 };
 type SocialCadencePlan = {
     version: typeof SOCIAL_CADENCE_CONTRACT_VERSION;
@@ -159,6 +165,34 @@ type SocialCadencePlan = {
     lanes: readonly SocialCadenceLane[];
 };
 declare const DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+/**
+ * Per channel cadence, per brand (AF, BR, Pavilion, RCG). Monthly targets are 4 ISO weeks.
+ *
+ * PLAT-861, Rob's final plan (12/3), the BY-DAY model: "each day you post you are posting one
+ * render of image+text or video to all video platforms and all image+text platforms".
+ *   - Video days Mon / Wed / Fri (12 Shorts a month): one Short render the same day to TikTok,
+ *     YouTube Shorts, Instagram Reels, Facebook video and LinkedIn video.
+ *   - Image+text days Tue / Thu / Sat (about 13 a month): one image and caption the same day to
+ *     Facebook, Instagram and LinkedIn.
+ *   - Long videos: 3 a month on the first 3 Thursdays, YouTube ONLY (no TikTok long).
+ *   - Google Business, 2 posts a week: Mon (that day's Short cover, plus the Short in the profile's
+ *     videos) and Thu (that day's image). Every Short also goes to the profile's videos
+ *     (runGbpProfileVideos), with or without a GBP post.
+ * Posts a month (AF, BR with GBP): TikTok 12, YouTube 15, Instagram 25, Facebook 25, LinkedIn 25,
+ * GBP 8, about 110. Clients use {@link CHANNEL_CADENCE_CLIENT}.
+ */
+type ChannelCadenceRow = {
+    kind: SocialCadenceKind;
+    perWeek: number;
+    weekdays: readonly number[];
+    everyWeeks?: number;
+    /** PLAT-861: monthly cap (first N of the weekday each month). */
+    perMonth?: number;
+};
+/** PLAT-861: distinct Shorts each brand makes a month. */
+declare const SHORTS_PER_MONTH = 12;
+/** PLAT-861: what a posting day carries. */
+type CadenceDayKind = 'short' | 'image' | 'long';
 
 declare const SOCIAL_POST_CONTRACT_VERSION: "social-post.v1";
 declare const SOCIAL_VISUAL_TYPES: readonly ["image", "carousel", "infographic", "video", "gif"];
@@ -226,104 +260,4 @@ type BufferSurfaceState = {
     mapped: boolean;
 };
 
-declare const SOCIAL_CONTRACT_VERSION = "social.v1";
-declare const SOCIAL_CHANNELS: readonly ["facebook", "instagram", "youtube", "tiktok", "google_business", "linkedin"];
-type SocialChannel = (typeof SOCIAL_CHANNELS)[number];
-declare const SOCIAL_FORMATS: readonly ["feed", "carousel", "story", "reel", "video", "short"];
-type SocialFormat = (typeof SOCIAL_FORMATS)[number];
-type SocialVisibility = 'public' | 'private';
-type SocialPost = {
-    channel: SocialChannel;
-    format: SocialFormat;
-    caption: string;
-    /** Viewer-facing YouTube title. Empty blocks publish. */
-    title?: string;
-    /** Calendar topic. A YouTube title that copies this is rejected. */
-    topic?: string;
-    /** Brief or pain-point text. A YouTube title that copies this is rejected. */
-    brief?: string;
-    /** Other queued YouTube titles in this workspace. A repeat is rejected. */
-    queuedTitles?: readonly string[];
-    /** YouTube tags. Hashtags in the caption are used when this is empty. */
-    tags?: string[];
-    /** YouTube category id. Science & Technology (28) when omitted. */
-    categoryId?: string;
-    /** Custom YouTube thumbnail. Separate from image posts so a video is not rejected as an image. */
-    thumbnailUrl?: string;
-    linkUrl?: string;
-    imageUrls: string[];
-    videoUrl?: string;
-    /** Defaults to public. Private is only accepted where the channel supports it. */
-    visibility?: SocialVisibility;
-    /**
-     * AI disclosure. true = media is AI-generated or synthetic (generated imagery, TTS narration).
-     * Adapters that support a disclosure field send it; undefined sends nothing.
-     */
-    syntheticMedia?: boolean;
-    /** PLAT-545: frame jitter measured on this exact video (ai_meta.videoShake). Shaky blocks Approve and send. */
-    videoShake?: {
-        score: number;
-        shaky: boolean;
-    };
-    /**
-     * PLAT-548: a text+image post's first image carries our on-screen caption. false = known
-     * missing (blocks Approve and send); undefined = not checked.
-     */
-    imageOverlay?: boolean;
-    /** PLAT-556: why the still's framing is off (a cover-cropped screenshot). Blocks Approve and send. */
-    stillProblem?: string;
-};
-type MetaCredentials = {
-    provider: 'meta';
-    pageId: string;
-    pageAccessToken: string;
-    igUserId?: string;
-};
-type YouTubeCredentials = {
-    provider: 'youtube';
-    accessToken: string;
-    channelId?: string;
-};
-type TikTokCredentials = {
-    provider: 'tiktok';
-    accessToken: string;
-};
-type GoogleBusinessCredentials = {
-    provider: 'google_business';
-    accessToken: string;
-    accountId: string;
-    locationId: string;
-};
-type LinkedInCredentials = {
-    provider: 'linkedin';
-    accessToken: string;
-    organizationUrn: string;
-};
-type SocialCredentials = MetaCredentials | YouTubeCredentials | TikTokCredentials | GoogleBusinessCredentials | LinkedInCredentials;
-type SocialProvider = SocialCredentials['provider'];
-type SocialPublishResult = {
-    externalId: string;
-    url?: string;
-    visibility: SocialVisibility;
-    /**
-     * PLAT-609: the post went out, but something optional did not (for example the YouTube custom
-     * thumbnail could not be brought under 2 MB). Plain words; never a failed post.
-     */
-    warnings?: string[];
-    /** PLAT-609: what the adapter changed on the way out (for example a recompressed thumbnail). */
-    notes?: string[];
-};
-type SocialErrorCode = 'auth' | 'config' | 'validation' | 'rate_limit' | 'transient' | 'platform';
-type SocialFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
-type SocialContext = {
-    fetch?: SocialFetch;
-    sleep?: (ms: number) => Promise<void>;
-};
-type ResolvedSocialContext = Required<SocialContext>;
-interface SocialAdapter {
-    readonly channel: SocialChannel;
-    publish(post: SocialPost, creds: SocialCredentials, ctx: ResolvedSocialContext): Promise<SocialPublishResult>;
-    remove?(externalId: string, creds: SocialCredentials, ctx: ResolvedSocialContext): Promise<void>;
-}
-
-export { type BufferSurfaceState as A, type BlogPostDraft as B, type MetaCredentials as C, DEFAULT_CADENCE_WINDOW_WEEKS as D, SOCIAL_CHANNELS as E, SOCIAL_CONTRACT_VERSION as F, type GoogleBusinessCredentials as G, SOCIAL_FORMATS as H, type SocialPublishResult as I, type SocialVisibility as J, type SocialVideoTransition as K, type LinkedInCredentials as L, type MarketingWriteGateInput as M, type SocialVideoCameraMotion as N, type ResolvedSocialContext as R, type SocialFetch as S, type TikTokCredentials as T, WEAK_CTA_PATTERNS as W, type YouTubeCredentials as Y, type SocialPostDraft as a, type SocialAspectRatio as b, type SocialVideoBeatSheet as c, type SocialVideoSceneSource as d, type BlogPillarId as e, type BlogPostCluster as f, type BlogCluster as g, type BlogClusterPost as h, type SocialCadenceKind as i, type SocialCadencePlan as j, type SocialVisualSpec as k, SOCIAL_ASPECT_RATIOS as l, SOCIAL_POST_CONTRACT_VERSION as m, SOCIAL_VISUAL_TYPES as n, blogFaqJsonLd as o, composeBlogHtml as p, composeSocialPostText as q, type SocialErrorCode as r, type SocialProvider as s, type SocialCredentials as t, type SocialContext as u, validateSocialPostDraft as v, type SocialChannel as w, type SocialFormat as x, type SocialAdapter as y, type SocialPost as z };
+export { type BlogPostDraft as B, type CadenceDayKind as C, DEFAULT_CADENCE_WINDOW_WEEKS as D, type MarketingWriteGateInput as M, type SocialPostDraft as S, WEAK_CTA_PATTERNS as W, type SocialAspectRatio as a, type SocialVideoBeatSheet as b, type SocialVideoSceneSource as c, type BlogPillarId as d, type BlogPostCluster as e, type BlogCluster as f, type BlogClusterPost as g, type SocialCadenceKind as h, type ChannelCadenceRow as i, type SocialCadencePlan as j, type SocialVisualSpec as k, SHORTS_PER_MONTH as l, SOCIAL_ASPECT_RATIOS as m, SOCIAL_POST_CONTRACT_VERSION as n, SOCIAL_VISUAL_TYPES as o, blogFaqJsonLd as p, composeBlogHtml as q, composeSocialPostText as r, type BufferSurfaceState as s, type SocialVideoTransition as t, type SocialVideoCameraMotion as u, validateSocialPostDraft as v };

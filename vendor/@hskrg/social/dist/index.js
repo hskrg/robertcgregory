@@ -1,4 +1,11 @@
 import {
+  coerceNetworksForWorkspace,
+  draftNetworksForWorkspace,
+  isCfjcWorkspace,
+  isFcwWorkspace,
+  workspaceSocialChannels
+} from "./chunk-FIRCQWPM.js";
+import {
   pageRouteCapabilityTitles
 } from "./chunk-JNG5MFEG.js";
 import {
@@ -22,7 +29,6 @@ import {
   DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
-  FLEET_BRAND_FIT,
   LIVE_LINK_GRACE_MINUTES,
   META_GRAPH_VERSION,
   META_INSTAGRAM_DM_SCOPES,
@@ -32,7 +38,6 @@ import {
   META_PUBLISH_SCOPES,
   PUBLISH_LOG_MAX,
   PUBLISH_REASON_MIN,
-  SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_UNVERIFIED_CODE,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -40,22 +45,15 @@ import {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
-  YOUTUBE_PLATFORM_TITLE_MAX,
-  YOUTUBE_THUMBNAIL_MAX_BYTES,
-  YOUTUBE_THUMBNAIL_MIN_WIDTH,
-  announceNeedsReview,
-  announcePreflightOverride,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferPollNodes,
   applyBufferPollStatus,
   applyRollback,
-  applySocialDirectives,
   assertBufferAccountsFitFree,
   assessPublishedPost,
   averageHash,
   averageHashDistance,
-  brandFitCheck,
   brandPublishNowCheck,
   bufferAccount,
   bufferConnectionSteps,
@@ -81,14 +79,8 @@ import {
   buildDeskEvent,
   canManageBufferConnection,
   captionOverlap,
-  captionRequiredCheck,
-  captionTitleLine,
-  channelAllowedCheck,
-  channelAspectCheck,
-  channelPolicyCheck,
   claimBufferSend,
   classifyBufferRemote,
-  codeFixKeepsBodyCheck,
   connectionDirectoryRow,
   connectionExpiry,
   connectionInvalidated,
@@ -98,29 +90,16 @@ import {
   deskEventLabel,
   deskLogSchemaSql,
   deskStep,
-  dropBannedSentences,
-  dropOffBrandSentences,
   duplicateHashtags,
   exchangeMetaCode,
   facebookAdapter,
   filterDeskEvents,
-  findOffBrandTerms,
-  fitYouTubeThumbnail,
-  flagUnverifiedPublish,
-  fleetBrandKeyOf,
-  formatMediaMisfit,
-  framedStillCheck,
-  galleryConfirmedCheck,
-  gbpHashtagReason,
   instagramAdapter,
-  instagramFramingCheck,
   isBufferChannelKind,
   isBufferOwner,
   isFalsePublished,
   isOverduePost,
-  isUnapprovedVideoUrl,
   lateBy,
-  linkUtmCheck,
   listMetaPages,
   liveLinkOverdue,
   loggedSchedulerStore,
@@ -128,16 +107,13 @@ import {
   lookupFacebookPost,
   lookupInstagramMedia,
   lookupYouTubeVideo,
-  marketingBanCheck,
   mediaProblems,
   metaOAuthUrl,
   metaPagesFromToken,
-  nextFreeDay,
   nextOpenDailySlots,
   normalizeBufferWorkspace,
   normalizeCaption,
   observePublishedPost,
-  onePerDayCheck,
   openDeskDiscrepancies,
   parseConnectionDirectoryRows,
   planBufferSwitchDryRun,
@@ -146,61 +122,27 @@ import {
   planPastDueCatchUp,
   platformPostProof,
   platformPostUrl,
-  prePublishCheck,
-  preflightCardSink,
-  preflightSocialPost,
-  publicPathCheck,
-  publishNoDuplicateCheck,
-  publishPlatformIdCheck,
   readPublishLog,
-  readSocialPrePublishHold,
   redactDeskMeta,
   redactDeskSecrets,
-  remediateYouTubeThumbnail,
-  renderVersionCheck,
   republishDuplicateGuard,
   republishEligibility,
-  republishNoDuplicateRefusal,
   resetVerifyOnDeskOpen,
   runPublishVerifier,
   safeConnectionIdentity,
   selectBufferSends,
-  setPreflightCardSink,
-  shakeCheck,
-  sharedVideoCheck,
-  socialCodeFixBodyProblem,
-  socialDirectiveSupport,
-  socialFixFieldFor,
-  socialHoldReason,
-  socialPrePublishHold,
-  socialPreflightFingerprint,
-  socialPreflightGate,
-  socialPreflightKind,
-  socialPreflightRecordOf,
-  socialPreflightRegistry,
   socialRowPublishVerdict,
   socialVideoQuietHours,
   storedLiveLink,
-  stripHashtags,
-  thumbnailContentType,
-  thumbnailSizeCheck,
   toCatchUpQueuePost,
-  truncateAtWord,
   verifyOnDeskOpen,
   verifyTarget,
   visibleBufferChannels,
-  withCaptionTitleLine,
   withPlatformPostUrl,
-  withPreflightRecord,
   withPublishLog,
   withoutBufferOwnedConnections,
-  withoutBufferOwnedRows,
-  youtubeCaptionTitleProblem,
-  youtubeThumbnailForUpload,
-  youtubeTitleCheck,
-  youtubeTitleCount,
-  youtubeTitleFromCaption
-} from "./chunk-EHTKDWVH.js";
+  withoutBufferOwnedRows
+} from "./chunk-UXKG3K2I.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -208,13 +150,10 @@ import {
   BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
   BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
   FCW_FACEBOOK_PAGE_ID,
-  IMAGE_OVERLAY_MESSAGE,
-  IMAGE_OVERLAY_WARNING,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_PAGE_ID_ALIASES,
   NON_REFRESHABLE_EXPIRING_MS,
-  OVERLAY_TEXT_MAX,
   PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
   PAVILION_FACEBOOK_PAGE_ID,
   PAVILION_LINKEDIN_ORG_URN,
@@ -245,18 +184,15 @@ import {
   formatEt,
   formatSocialConnectionsSection,
   healthFromExpiresAt,
-  imageOverlayFromMeta,
   isMetaAuthErrorCode,
   isPinnedSocialRef,
   isPublishAuthFailure,
-  isTextImagePost,
   lastErrorLine,
   lastOkLine,
   memorySocialAlertStore,
   metaErrorCodeOf,
   normalizeSocialError,
   parseSocialConnections,
-  postOverlayText,
   publishFailureInfo,
   raiseSocialAlert,
   reconnectDueNotification,
@@ -282,7 +218,236 @@ import {
   tokenHealthAlterSql,
   tokenHealthBadge,
   usableSocialChannels
-} from "./chunk-FDCWADM5.js";
+} from "./chunk-7CYA2744.js";
+import {
+  CHANNEL_SPEC_SHORT_PACE,
+  CHANNEL_SPEC_VOICE_ID,
+  CONTENT_PREFLIGHT_CHECKS,
+  DEFAULT_IMAGE_MIX_MAX_SHARE,
+  DEFAULT_IMAGE_MIX_WEIGHTS,
+  DEFAULT_NO_EMOJI_CHANNELS,
+  FEED_IMAGE_REQUIRED_CHANNELS,
+  FEED_REUSE_CHANNELS,
+  FLEET_BRAND_FIT,
+  GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
+  HARD_REMAKE_GUARD,
+  IMAGE_MIX_SOURCES,
+  IMAGE_PROVENANCE_META,
+  LANE_REUSE_RULES,
+  MONTH_FILL_SPEC_FIELDS,
+  PACE_PREFLIGHT_CHECKS,
+  PREFLIGHT_SPEC_FIELDS,
+  RECYCLE_MAX_SHARE,
+  RECYCLE_MIN_DAYS,
+  RECYCLE_WINDOW_DAYS,
+  SOCIAL_PREFLIGHT_CHECKS,
+  UNSPLASH_NOT_CONFIGURED,
+  YOUTUBE_PLATFORM_TITLE_MAX,
+  YOUTUBE_THUMBNAIL_MAX_BYTES,
+  YOUTUBE_THUMBNAIL_MIN_WIDTH,
+  adaptFeedCopy,
+  aiImageRecorded,
+  announceNeedsReview,
+  announcePreflightOverride,
+  applySocialDirectives,
+  assetOriginCounts,
+  assetOriginLine,
+  assetOriginOf,
+  attachLaneReuseCovers,
+  avoidIdeasDirection,
+  bannedWordsCheck,
+  brandFitCheck,
+  buildIdeaPool,
+  buildImagePool,
+  cadenceLaneMakerProblems,
+  captionRequiredCheck,
+  captionTitleLine,
+  channelAllowedCheck,
+  channelAspectCheck,
+  channelCanvas,
+  channelImageSourceMix,
+  channelPolicyCheck,
+  channelSpecHasField,
+  channelSpecPrompt,
+  checkAgainstChannelSpec,
+  cleanIdeaText,
+  codeFixKeepsBodyCheck,
+  compactDirectionLines,
+  currentUiCheck,
+  dedupeHashtags,
+  dropBannedSentences,
+  dropOffBrandSentences,
+  dropSentencesWith,
+  emojiPolicyCheck,
+  emptyMixCounts,
+  expectedFeedPreflight,
+  feedReuseRule,
+  feedSlotKey,
+  findBannedWords,
+  findComingSoonClaims,
+  findEmoji,
+  findOffBrandTerms,
+  finishRenderedPosts,
+  fitYouTubeThumbnail,
+  flagUnverifiedPublish,
+  fleetBrandKeyOf,
+  forbiddenMixSourcesForSpec,
+  formatMediaMisfit,
+  framedStillCheck,
+  freshIdeaPool,
+  galleryConfirmedCheck,
+  gbpHashtagReason,
+  gbpProfileVideosDue,
+  hashtagDuplicates,
+  hashtagDuplicatesCheck,
+  hashtagsIn,
+  ideaCapacityLines,
+  ideaCapacityPreflightEvent,
+  ideaKey,
+  ideaPoolCapacity,
+  imageCapacityLines,
+  imageCapacityPreflightEvent,
+  imageMatchesCaptionCheck,
+  imageMixCandidates,
+  imageMixRuleFor,
+  imageMixSourceOf,
+  imagePoolCapacity,
+  imageProvenanceOf,
+  imageRequiredForFeedCheck,
+  imageSourceKey,
+  imageSourceKeysOf,
+  imageSourceMixLines,
+  imageSourceMixRows,
+  imageSourceOrder,
+  imageSourcesUsedOnChannel,
+  instagramFramingCheck,
+  isMediaContentType,
+  isUnapprovedVideoUrl,
+  isVideoPost,
+  laneDayKey,
+  laneFormat,
+  laneReuseDraft,
+  laneSlotsInWindow,
+  laneWeekKey,
+  linkUtmCheck,
+  mapUnsplashResults,
+  marketingBanCheck,
+  minDurationCheck,
+  mixCountsLine,
+  mixSourceOfPool,
+  monthIdeasToAvoid,
+  monthPlanRows,
+  monthRepeatOnPlatform,
+  monthWordAllowance,
+  monthWordBudget,
+  nextFreeDay,
+  noEmojiChannelsOf,
+  onePerDayCheck,
+  pickTopicAvoiding,
+  pickedUnsplashPhoto,
+  planAssetOriginCounts,
+  planFeedPacks,
+  planIdeasForSlots,
+  planImagesForSlots,
+  planRecycle,
+  planShortLaneReuse,
+  poolAspectFit,
+  poolImageFromGallery,
+  poolImageFromSite,
+  poolImageMeta,
+  poolImagesFromUnsplash,
+  poolRelevance,
+  poolWords,
+  postEngagement,
+  postImageMixSource,
+  prePublishCheck,
+  preflightCardSink,
+  preflightHoldReason,
+  preflightSocialPost,
+  productFactsCheck,
+  publicFetchCheck,
+  publicPathCheck,
+  publishNoDuplicateCheck,
+  publishPlatformIdCheck,
+  rankImagePool,
+  rankStillsForChannel,
+  readImageCredit,
+  readSocialPrePublishHold,
+  recycleEligibility,
+  recycledPoolImages,
+  remediateYouTubeThumbnail,
+  renderMonthFill,
+  renderMonthFillPreflightPlan,
+  renderMonthWordBudget,
+  renderVersionCheck,
+  republishNoDuplicateRefusal,
+  resolveChannelSpec,
+  retiredUiMatch,
+  runGbpProfileVideos,
+  runMonthFill,
+  sceneReadableCheck,
+  setPreflightCardSink,
+  shakeCheck,
+  shapeCopyToSpec,
+  sharedVideoCheck,
+  socialAssetKey,
+  socialCodeFixBodyProblem,
+  socialContentHash,
+  socialDeclaredMediaKind,
+  socialDirectiveSupport,
+  socialFixFieldFor,
+  socialHoldReason,
+  socialIdeaKey,
+  socialIdeaText,
+  socialPostIsShort,
+  socialPrePublishHold,
+  socialPreflightCheckSet,
+  socialPreflightFingerprint,
+  socialPreflightGate,
+  socialPreflightKind,
+  socialPreflightRecordOf,
+  socialPreflightRegistry,
+  specAllowsAiImages,
+  specGaps,
+  specProblemsAsAvoid,
+  stripEmoji,
+  stripHashtags,
+  summarizeMonthFill,
+  targetMatchesPostCheck,
+  thumbnailContentType,
+  thumbnailSizeCheck,
+  truncateAtWord,
+  unsplashCropUrl,
+  unsplashErrorMessage,
+  unsplashImageSpec,
+  unsplashOrientation,
+  unsplashPhotoUrl,
+  unsplashPick,
+  unsplashPoolSearch,
+  unsplashQueryForPost,
+  unsplashSearch,
+  unsplashSearchUrl,
+  unsplashUtm,
+  voicePaceCheck,
+  withCaptionTitleLine,
+  withImageProvenance,
+  withPhotoCredit,
+  withPreflightRecord,
+  wordUsed,
+  youtubeCaptionTitleProblem,
+  youtubeThumbnailForUpload,
+  youtubeTitleCheck,
+  youtubeTitleCount,
+  youtubeTitleFromCaption
+} from "./chunk-GSVXGH6J.js";
+import {
+  IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING,
+  OVERLAY_TEXT_MAX,
+  imageOverlayFromMeta,
+  isTextImagePost,
+  postOverlayText
+} from "./chunk-JZASZQ4Y.js";
 import {
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -296,6 +461,48 @@ import {
   videoShakeFor,
   videoShakeMessage
 } from "./chunk-4YJTYG4G.js";
+import {
+  CHANNEL_CADENCE_V2,
+  NATURAL_WORDS_PER_SECOND,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
+  applyGeoHashtagPolicy,
+  applyGeoHashtagsToCaption,
+  brandNameForGeoPolicy,
+  channelSurface,
+  countScriptWords,
+  estimateSpokenSeconds,
+  gbpHashtagMessage,
+  gbpHashtagsLeft,
+  gbpSendText,
+  geoHashtagPolicyForBrand,
+  isGbpChannel,
+  isLocationHashtag,
+  isShortVideo,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
+  socialChannelDayClash,
+  stripGbpHashtags,
+  voiceoverScriptOf
+} from "./chunk-YV5QN5XF.js";
+import {
+  PAVILION_APPROVED_SHMS_CAPTURE_RE,
+  PAVILION_DEMO_CAPTURE_RE,
+  PAVILION_INTERNAL_CAPTURE_RE,
+  PAVILION_MARKETING_BANNED_RE,
+  PAVILION_MARKETING_BANNED_TERMS,
+  findBannedPavilionMarketingTerms,
+  isBannedPavilionMarketingSource,
+  isPavilionDemoTenantHost
+} from "./chunk-WPTYTXJM.js";
 import {
   CONFORM_PRESET_IDS,
   CREATIVE_OUTPUT_SAR,
@@ -313,6 +520,7 @@ import {
   IMAGE_SIZE_LADDER,
   OVERLAY_PNG_KEY,
   PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN,
   SHORT_FORM_SAFE_ZONE,
@@ -331,15 +539,15 @@ import {
   YOUTUBE_TITLE_MAX,
   altTextFrom,
   announcePreflight,
-  applyGeoHashtagPolicy,
-  applyGeoHashtagsToCaption,
   applyWritingDirectives,
   approveCreativeProblems,
   assertPreflightCheck,
-  brandNameForGeoPolicy,
   bufferCreativeProblem,
+  buildPreflightChecklist,
   buildPreflightRecord,
-  channelSurface,
+  catalogEntryApplies,
+  catalogRequirements,
+  checklistReadinessProblems,
   conformImageBytes,
   conformImageForChannel,
   conformPlan,
@@ -353,6 +561,7 @@ import {
   dropHtmlPicture,
   dropMarkdownPicture,
   dropSentences,
+  evaluatePreflightChecks,
   ffmpegConformArgs,
   ffmpegConformFilter,
   fillMergeTagFallbacks,
@@ -362,10 +571,7 @@ import {
   findYoutubeInternalPageName,
   galleryPickConfirmed,
   gbp4x3Enabled,
-  gbpHashtagMessage,
-  gbpHashtagsLeft,
-  gbpSendText,
-  geoHashtagPolicyForBrand,
+  groupPreflightRows,
   htmlPictures,
   imageCaptionCheck,
   imageExactSizeCheck,
@@ -376,21 +582,25 @@ import {
   imageSourceProblem,
   isDemoSocialWorkspace,
   isForcedHandPostChannel,
-  isGbpChannel,
   isGoneLink,
-  isLocationHashtag,
   isScreenshotStill,
   logoBox,
   markdownPictures,
+  measuredVsLimit,
   memoryWritingJobsDb,
   newPreflightJob,
   nextDirectives,
   overridePreflight,
   pictureSubject,
+  preflightCatalog,
+  preflightChecklistSummary,
+  preflightFixGaps,
   preflightGate,
+  preflightGroupOf,
   preflightHash,
   preflightJobWaiting,
   preflightNow,
+  preflightRetryHistory,
   preflightSummary,
   probeImage,
   probeImages,
@@ -417,7 +627,6 @@ import {
   safePreflightText,
   setHtmlPictureAlt,
   setMarkdownPictureAlt,
-  socialChannelDayClash,
   socialChannelOf,
   socialRetryDelayMinutes,
   staffMediaSpecs,
@@ -425,7 +634,6 @@ import {
   stepPreflightJob,
   stillFramingProblem,
   strictSizeProblem,
-  stripGbpHashtags,
   sweepPreflightJobs,
   sweepWritingJobs,
   toFirstPersonSingular,
@@ -436,6 +644,8 @@ import {
   whyFailedText,
   withPngText,
   withSocialUtm,
+  writingDirectiveSupported,
+  writingFixGaps,
   writingImageChecks,
   writingImageSubjects,
   writingJobsReady,
@@ -453,18 +663,9 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-KXLKL3OT.js";
+} from "./chunk-XTWD5N4G.js";
 import {
-  PAVILION_APPROVED_SHMS_CAPTURE_RE,
-  PAVILION_DEMO_CAPTURE_RE,
-  PAVILION_INTERNAL_CAPTURE_RE,
-  PAVILION_MARKETING_BANNED_RE,
-  PAVILION_MARKETING_BANNED_TERMS,
-  findBannedPavilionMarketingTerms,
-  isBannedPavilionMarketingSource,
-  isPavilionDemoTenantHost
-} from "./chunk-WPTYTXJM.js";
-import {
+  __objRest,
   __spreadProps,
   __spreadValues
 } from "./chunk-ORMEWXMH.js";
@@ -789,33 +990,40 @@ function verifyState(token, secret, now = Date.now()) {
 // src/grok-approver.ts
 var GROK_APPROVER = "grok-bot";
 var GROK_BRANDS = ["pavilion", "businessrocket", "auraflux", "fcw", "cfjc"];
+function cadenceWeeklyCap(channel) {
+  const rows = CHANNEL_CADENCE_V2[channel] || [];
+  return rows.reduce((n, row2) => n + row2.perWeek, 0);
+}
 var GROK_WEEKLY_CAP = {
-  facebook: 3,
-  instagram: 3,
-  linkedin: 3,
-  tiktok: 3,
-  youtube: 4,
-  google_business: 2
+  facebook: cadenceWeeklyCap("facebook") || 3,
+  instagram: cadenceWeeklyCap("instagram") || 3,
+  linkedin: cadenceWeeklyCap("linkedin") || 3,
+  tiktok: cadenceWeeklyCap("tiktok") || 3,
+  youtube: cadenceWeeklyCap("youtube") || 4,
+  google_business: cadenceWeeklyCap("google_business") || 2
 };
+var IMAGE_SAME_CHANNEL_DAYS = 90;
 var YOUTUBE_SHORT_CAP = 3;
 var YOUTUBE_LONG_CAP = 1;
 var OCCUPIES = /* @__PURE__ */ new Set(["scheduled", "publishing", "published"]);
+var HOLDS_MEDIA = /* @__PURE__ */ new Set(["approved", "scheduled", "publishing", "published", "partial"]);
+var DAY_MS = 24 * 60 * 60 * 1e3;
 var SHORT_CHANNELS = /* @__PURE__ */ new Set(["instagram", "tiktok", "youtube"]);
-function nyParts(iso2) {
+function nyParts(iso3) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).formatToParts(new Date(iso2));
+  }).formatToParts(new Date(iso3));
   const pick = (type) => {
     var _a;
     return Number(((_a = parts.find((part) => part.type === type)) == null ? void 0 : _a.value) || 0);
   };
   return { year: pick("year"), month: pick("month"), day: pick("day") };
 }
-function grokIsoWeek(iso2) {
-  const { year, month, day } = nyParts(iso2);
+function grokIsoWeek(iso3) {
+  const { year, month, day } = nyParts(iso3);
   const date = new Date(Date.UTC(year, month - 1, day));
   const weekday = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - weekday);
@@ -823,8 +1031,8 @@ function grokIsoWeek(iso2) {
   const week = Math.ceil(((date.getTime() - start.getTime()) / 864e5 + 1) / 7);
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
-function grokDayKey(iso2) {
-  const { year, month, day } = nyParts(iso2);
+function grokDayKey(iso3) {
+  const { year, month, day } = nyParts(iso3);
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 function differenceHash(gray, width, height) {
@@ -860,6 +1068,9 @@ function occupies(row2) {
 function isShort(row2) {
   return row2.format === "short" || row2.format === "reel";
 }
+function channelName(channel) {
+  return channel === "google_business" ? "Google Business" : channel === "linkedin" ? "LinkedIn" : channel === "tiktok" ? "TikTok" : channel === "youtube" ? "YouTube" : channel.charAt(0).toUpperCase() + channel.slice(1);
+}
 function mediaKey(value) {
   return (value || "").split("?")[0].trim();
 }
@@ -888,13 +1099,25 @@ function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new 
     remaining
   });
   const image = mediaKey(candidate.imageHash);
-  if (image && others.some((row2) => mediaKey(row2.imageHash) === image)) {
-    return block("This image was already used. An image can be used once per brand.");
+  if (image && !isShort(candidate) && candidate.format !== "video") {
+    const atMs = Date.parse(candidate.scheduledAt);
+    const month = grokDayKey(candidate.scheduledAt).slice(0, 7);
+    const clash = others.find((row2) => {
+      if (row2.channel !== candidate.channel || !HOLDS_MEDIA.has(row2.status) || mediaKey(row2.imageHash) !== image) return false;
+      const ms = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(ms) || !Number.isFinite(atMs)) return true;
+      return Math.abs(atMs - ms) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
+    });
+    if (clash) {
+      return block(
+        `This image is already on ${channelName(candidate.channel)} (${grokDayKey(clash.scheduledAt)}). The same image can run on ${channelName(candidate.channel)} again after ${IMAGE_SAME_CHANNEL_DAYS} days; other channels may use it now.`
+      );
+    }
   }
   const video = mediaKey(candidate.videoKey);
   if (video && SHORT_CHANNELS.has(candidate.channel) && (isShort(candidate) || candidate.channel !== "youtube")) {
     const prior = others.filter(
-      (row2) => mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
+      (row2) => HOLDS_MEDIA.has(row2.status) && mediaKey(row2.videoKey) === video && SHORT_CHANNELS.has(row2.channel) && (isShort(row2) || row2.channel !== "youtube")
     );
     if (prior.some((row2) => row2.channel === candidate.channel)) {
       return block("This video is already on this channel.");
@@ -1407,8 +1630,8 @@ function pauseYoutubeStaff(meta, paused, actor, now = (/* @__PURE__ */ new Date(
   }
   return __spreadProps(__spreadValues({}, current), { youtubePaused: paused, youtubeLog: log.slice(-40) });
 }
-function shortDay(iso2) {
-  const t = Date.parse(iso2);
+function shortDay(iso3) {
+  const t = Date.parse(iso3);
   if (!Number.isFinite(t)) return "";
   return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
 }
@@ -1534,52 +1757,6 @@ async function alertPausedOverduePosts(input) {
   return { overdue, alerted: r.alerted, cleared: false };
 }
 
-// src/client-networks.ts
-var CFJC_IDS = /* @__PURE__ */ new Set([
-  "cashforjunkcarscalgary",
-  "cash-for-junk-cars-calgary",
-  "cfjc"
-]);
-var FCW_IDS = /* @__PURE__ */ new Set([
-  "flooringclearancewarehouse",
-  "flooring-clearance-warehouse",
-  "fcw"
-]);
-var DEFAULT_TENANT_CHANNELS = [
-  "facebook",
-  "instagram",
-  "linkedin",
-  "google_business"
-];
-function isCfjcWorkspace(workspaceId) {
-  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
-  if (CFJC_IDS.has(key)) return true;
-  return key.includes("cashforjunk") || key.includes("cash-for-junk");
-}
-function isFcwWorkspace(workspaceId) {
-  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
-  if (FCW_IDS.has(key)) return true;
-  return key.includes("flooringclearance") || key.includes("flooring-clearance");
-}
-function draftNetworksForWorkspace(workspaceId) {
-  if (isCfjcWorkspace(workspaceId)) return ["google_business"];
-  if (isFcwWorkspace(workspaceId)) return ["facebook", "instagram"];
-  return null;
-}
-function workspaceSocialChannels(workspaceId, channels) {
-  const forced = draftNetworksForWorkspace(workspaceId);
-  if (forced) return forced;
-  if (channels && channels.length) return channels;
-  return DEFAULT_TENANT_CHANNELS;
-}
-function coerceNetworksForWorkspace(workspaceId, networks, channels) {
-  const forced = draftNetworksForWorkspace(workspaceId);
-  if (forced) return [...forced];
-  const allowed = new Set(workspaceSocialChannels(workspaceId, channels));
-  const list = (networks || []).map((n) => n === "meta" ? "facebook" : n).filter((n) => allowed.has(n));
-  return list.length ? list : [...allowed].slice(0, 1);
-}
-
 // src/adapters/google-business.ts
 var GOOGLE_BUSINESS_SCOPES = ["https://www.googleapis.com/auth/business.manage"];
 var POSTS = "https://mybusiness.googleapis.com/v4";
@@ -1655,12 +1832,31 @@ async function listGoogleBusinessLocations(accessToken, context) {
   }
   return out;
 }
-function localPostBody(opts) {
+var GBP_LOCAL_POST_VIDEO = false;
+function googleBusinessLocalPostBody(opts) {
+  const video = opts.localPostVideo && opts.videoUrl ? opts.videoUrl : "";
   return __spreadValues(__spreadValues({
     languageCode: "en-US",
     topicType: "STANDARD",
     summary: opts.caption
-  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+  }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), video ? { media: [{ mediaFormat: "VIDEO", sourceUrl: video }] } : opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
+}
+async function uploadGoogleBusinessLocationVideo(accessToken, location, videoUrl, context) {
+  const ctx = resolveSocialContext(context);
+  if (!/^https:\/\//i.test(String(videoUrl || ""))) throw new SocialPublishError("validation", "Google Business video must be a public https URL.");
+  const { data } = await requestJson(
+    ctx,
+    "Google Business video",
+    `${POSTS}/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/media`,
+    {
+      method: "POST",
+      headers: bearer(accessToken, { "Content-Type": "application/json; charset=UTF-8" }),
+      body: JSON.stringify({ mediaFormat: "VIDEO", locationAssociation: { category: "ADDITIONAL" }, sourceUrl: videoUrl })
+    },
+    gbpApiClassify
+  );
+  if (!(data == null ? void 0 : data.name)) throw new SocialPublishError("platform", "Google Business accepted the video but returned no media id.");
+  return { name: data.name, googleUrl: data.googleUrl || void 0 };
 }
 async function createLocalPost(accessToken, location, body, ctx) {
   const { data } = await requestJson(
@@ -1683,7 +1879,7 @@ async function broadcastGoogleBusinessPost(opts, context) {
     const error = gbpHashtagMessage(gbp.tags);
     return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
   }
-  const body = localPostBody({
+  const body = googleBusinessLocalPostBody({
     caption: gbp.text,
     linkUrl: opts.linkUrl,
     imageUrl: opts.imageUrl
@@ -1713,10 +1909,11 @@ var googleBusinessAdapter = {
     const c = expectProvider(creds, "google_business");
     const gbp = gbpSendText(post.caption);
     if (!gbp.ok) throw new SocialPublishError("validation", gbpHashtagMessage(gbp.tags));
+    const location = { accountId: c.accountId, locationId: c.locationId, title: "" };
     const published = await createLocalPost(
       c.accessToken,
-      { accountId: c.accountId, locationId: c.locationId, title: "" },
-      localPostBody({
+      location,
+      googleBusinessLocalPostBody({
         caption: gbp.text,
         linkUrl: post.linkUrl,
         imageUrl: post.imageUrls[0]
@@ -2287,6 +2484,86 @@ async function uploadImage(token, owner, url, ctx) {
   }, classify);
   return image;
 }
+function linkedinVideoScopeMissing(author, granted) {
+  const list = (Array.isArray(granted) ? granted : String(granted || "").split(/[\s,]+/)).map((x) => String(x).trim()).filter(Boolean);
+  if (!list.length) return "";
+  const need = String(author || "").startsWith("urn:li:person:") ? "w_member_social" : "w_organization_social";
+  return list.includes(need) ? "" : need;
+}
+var LINKEDIN_VIDEO_POLL = { attempts: 30, delayMs: 5e3 };
+async function uploadLinkedInVideo(token, owner, url, context, poll = LINKEDIN_VIDEO_POLL) {
+  var _a, _b, _c, _d, _e;
+  const ctx = resolveSocialContext(context);
+  const classify = linkedinErrorClassifier(owner);
+  const bytes = await fetchMediaBytes(ctx, "LinkedIn video", url);
+  const { data } = await requestJson(
+    ctx,
+    "LinkedIn video",
+    `${API3}/videos?action=initializeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ initializeUploadRequest: { owner, fileSizeBytes: bytes.byteLength, uploadCaptions: false, uploadThumbnail: false } })
+    },
+    classify
+  );
+  const video = (_a = data == null ? void 0 : data.value) == null ? void 0 : _a.video;
+  const parts = ((_b = data == null ? void 0 : data.value) == null ? void 0 : _b.uploadInstructions) || [];
+  if (!video || !parts.length) throw new SocialPublishError("platform", "LinkedIn did not return a video upload.");
+  const etags = [];
+  for (const [i, part] of parts.entries()) {
+    const first = Number((_c = part.firstByte) != null ? _c : 0);
+    const last = Number((_d = part.lastByte) != null ? _d : bytes.byteLength - 1);
+    if (!part.uploadUrl || !Number.isFinite(first) || !Number.isFinite(last) || last < first) {
+      throw new SocialPublishError("platform", `LinkedIn video upload part ${i + 1} has no URL or byte range.`);
+    }
+    const { headers } = await requestJson(
+      ctx,
+      `LinkedIn video part ${i + 1}/${parts.length}`,
+      part.uploadUrl,
+      { method: "PUT", headers: bearer(token, { "Content-Type": "application/octet-stream" }), body: bytes.slice(first, last + 1) },
+      classify
+    );
+    const etag = headers.get("etag") || "";
+    if (!etag) throw new SocialPublishError("platform", `LinkedIn video part ${i + 1} returned no ETag.`);
+    etags.push(etag);
+  }
+  await requestJson(
+    ctx,
+    "LinkedIn video finalize",
+    `${API3}/videos?action=finalizeUpload`,
+    {
+      method: "POST",
+      headers: liHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ finalizeUploadRequest: { video, uploadToken: ((_e = data.value) == null ? void 0 : _e.uploadToken) || "", uploadedPartIds: etags } })
+    },
+    classify
+  );
+  for (let i = 0; i < poll.attempts; i++) {
+    const { data: v } = await requestJson(
+      ctx,
+      "LinkedIn video status",
+      `${API3}/videos/${encodeURIComponent(video)}`,
+      { headers: liHeaders(token) },
+      classify
+    );
+    const status = String((v == null ? void 0 : v.status) || "");
+    if (status === "AVAILABLE") return video;
+    if (status === "PROCESSING_FAILED") {
+      throw new SocialPublishError("validation", `LinkedIn could not process the video: ${(v == null ? void 0 : v.processingFailureReason) || "no reason given"}.`);
+    }
+    if (i < poll.attempts - 1) await ctx.sleep(poll.delayMs);
+  }
+  return video;
+}
+function videoTitle(post) {
+  const t = String(post.title || "").trim() || post.caption.split("\n").map((x) => x.trim()).find(Boolean) || "";
+  return t.slice(0, 200);
+}
+function videoCover(post) {
+  var _a;
+  return String(post.thumbnailUrl || "").trim() || String(((_a = post.imageUrls) == null ? void 0 : _a.find((u) => String(u || "").trim())) || "");
+}
 var linkedinAdapter = {
   channel: "linkedin",
   async publish(post, creds, ctx) {
@@ -2295,8 +2572,20 @@ var linkedinAdapter = {
     if (!author.startsWith("urn:li:person:") && !author.startsWith("urn:li:organization:")) {
       throw new SocialPublishError("config", "LinkedIn is connected without a member.");
     }
-    const image = post.imageUrls[0];
-    const imageUrn = image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
+    const warnings = [];
+    let videoUrn = "";
+    let image = post.imageUrls[0];
+    if (post.videoUrl) {
+      try {
+        videoUrn = await uploadLinkedInVideo(c.accessToken, linkedinOwnerUrn(author), post.videoUrl, ctx);
+      } catch (err) {
+        const cover = videoCover(post);
+        if (!(err instanceof SocialPublishError) || err.status !== 403 || !cover) throw err;
+        image = cover;
+        warnings.push(`LinkedIn refused the video upload (${err.message}). Posted the cover still with the link instead. Reconnect LinkedIn (needs ${author.startsWith("urn:li:person:") ? "w_member_social" : "w_organization_social"}) to post native video.`);
+      }
+    }
+    const imageUrn = !videoUrn && image ? await uploadImage(c.accessToken, linkedinOwnerUrn(author), image, ctx) : "";
     const body = {
       author,
       commentary: post.caption,
@@ -2305,7 +2594,10 @@ var linkedinAdapter = {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false
     };
-    if (imageUrn) {
+    if (videoUrn) {
+      body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
+      body.content = { media: { id: videoUrn, title: videoTitle(post) } };
+    } else if (imageUrn) {
       body.commentary = linkedinCommentaryWithLink(post.caption, post.linkUrl);
       body.content = { media: { id: imageUrn } };
     } else if (post.linkUrl) {
@@ -2324,11 +2616,11 @@ var linkedinAdapter = {
     }, linkedinErrorClassifier(author));
     const externalId = headers.get("x-restli-id") || "";
     if (!externalId) throw new SocialPublishError("platform", "LinkedIn accepted the post but returned no id.");
-    return {
+    return __spreadValues(__spreadValues({
       externalId,
       url: `https://www.linkedin.com/feed/update/${encodeURIComponent(externalId)}`,
       visibility: "public"
-    };
+    }, warnings.length ? { warnings } : {}), videoUrn ? { notes: [`native video ${videoUrn}`] } : {});
   },
   async remove(externalId, creds, ctx) {
     const c = expectProvider(creds, "linkedin");
@@ -3281,7 +3573,7 @@ async function runWithConcurrency(items, fn, opts = {}) {
 }
 
 // src/reconnect-reminders.ts
-var DAY_MS = 24 * 60 * 60 * 1e3;
+var DAY_MS2 = 24 * 60 * 60 * 1e3;
 var RECONNECT_REMINDER_OFFSETS = {
   linkedin: { access: [14, 7, 2], refresh: [30, 7] },
   tiktok: { refresh: [14, 3] },
@@ -3314,12 +3606,12 @@ function reconnectDeadline(input) {
   return null;
 }
 function daysLeft(by, now = Date.now()) {
-  return Math.ceil((Date.parse(by) - now) / DAY_MS);
+  return Math.ceil((Date.parse(by) - now) / DAY_MS2);
 }
 function reconnectReminderDue(deadline, now = Date.now()) {
   const left = Date.parse(deadline.by) - now;
   if (!(left > 0)) return null;
-  const reached = deadline.offsets.filter((d) => left <= d * DAY_MS);
+  const reached = deadline.offsets.filter((d) => left <= d * DAY_MS2);
   return reached.length ? Math.min(...reached) : null;
 }
 function formatDateEt(v) {
@@ -3471,7 +3763,7 @@ async function checkRowPageAlias(row2, probe, deps) {
   const note = check.state === "same" && allow.state === "mismatch" ? `${check.message} Add ${allow.actual} to META_PAGE_ID_ALIASES in @hskrg/social to clear the wrong-Page alert.` : check.message;
   return { probe: note ? __spreadProps(__spreadValues({}, probe), { message: [probe.message, `Page alias: ${note}`].filter(Boolean).join(" ") }) : probe, check };
 }
-var DAY_MS2 = 24 * 60 * 60 * 1e3;
+var DAY_MS3 = 24 * 60 * 60 * 1e3;
 function asAppKey(raw, product, channel, env) {
   const key = String(raw || "").trim();
   if (key && resolveAppCredentials(key, env)) return key;
@@ -3519,7 +3811,7 @@ async function probeRow(row2, deps, appKey, now) {
   }
   let refreshed = false;
   const exp = row2.expiresAt ? Date.parse(row2.expiresAt) : NaN;
-  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a = deps.refreshWithinMs) != null ? _a : DAY_MS2);
+  const dueSoon = !Number.isFinite(exp) || exp - now <= ((_a = deps.refreshWithinMs) != null ? _a : DAY_MS3);
   if (row2.refreshIfNeeded && (dueSoon || isGoogle(channel))) {
     const r = await row2.refreshIfNeeded();
     if (r.error) return { probe: refreshFailureProbe(channel, r), refreshed: false };
@@ -3696,16 +3988,17 @@ function parseBufferConnectionPublic(row2) {
     if (!channel || typeof item.workspaceId !== "string" || typeof item.bufferChannelId !== "string") continue;
     const slot = bufferSlot(item.workspaceId, channel);
     if (!slot || bufferOwnerForWorkspace(slot.workspaceId, slot.channel) !== owner) continue;
-    channels.push(__spreadValues(__spreadValues({
+    channels.push(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
       workspaceId: normalizeBufferWorkspace(item.workspaceId),
       channel,
       bufferChannelId: item.bufferChannelId,
-      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel,
+      label: typeof item.label === "string" && item.label ? item.label : (slot == null ? void 0 : slot.label) || channel
+    }, typeof item.name === "string" && item.name.trim() ? { name: item.name.trim() } : {}), {
       // PLAT-487 (Rob 11/27): the per-channel cutover flag is retired. A mapped channel on a login
       // with a stored key is sending; the stored flag is kept in the row but no longer read.
       // PLAT-612: a mapped-only slot (RCG Facebook / Instagram) is never sending.
       cutover: Boolean(item.bufferChannelId) && !slot.mappedOnly
-    }, typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
+    }), typeof item.switchedBy === "string" && item.switchedBy ? { switchedBy: item.switchedBy } : {}), typeof item.switchedAt === "string" && item.switchedAt ? { switchedAt: item.switchedAt } : {}));
   }
   return __spreadProps(__spreadValues(__spreadValues({
     owner,
@@ -3807,11 +4100,12 @@ async function saveBufferConnectionVault(input) {
   await ensureBufferConnectionsTable(input.query);
   const keep = await preservedBufferCutover(input.query, input.owner);
   const channelsJson = JSON.stringify(
-    planned.publicView.channels.map((c) => ({
+    planned.publicView.channels.map((c) => __spreadProps(__spreadValues({
       workspaceId: c.workspaceId,
       channel: c.channel,
       bufferChannelId: c.bufferChannelId,
-      label: c.label,
+      label: c.label
+    }, c.name ? { name: c.name } : {}), {
       cutover: keep(c.workspaceId, c.channel, c.bufferChannelId)
     }))
   );
@@ -3863,6 +4157,7 @@ async function storeBufferMapFromEnv(input) {
   return { ok: true };
 }
 function matchDiscoveredSave(input) {
+  var _a;
   const organizationId = input.organizationId.trim();
   const apiKey = input.apiKey.trim();
   if (!organizationId) return { ok: false, error: "Organization id is required." };
@@ -3875,13 +4170,14 @@ function matchDiscoveredSave(input) {
       (item) => normalizeBufferWorkspace(item.workspaceId) === slot.workspaceId && item.channel === slot.channel
     );
     if (!(row2 == null ? void 0 : row2.bufferChannelId.trim())) return { ok: false, error: `${slot.label} is not mapped.` };
-    channels.push({
+    channels.push(__spreadProps(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       label: slot.label,
-      bufferChannelId: row2.bufferChannelId.trim(),
+      bufferChannelId: row2.bufferChannelId.trim()
+    }, ((_a = row2.name) == null ? void 0 : _a.trim()) ? { name: row2.name.trim() } : {}), {
       cutover: false
-    });
+    }));
   }
   return { ok: true, secret: apiKey, organizationId, channels };
 }
@@ -3894,7 +4190,7 @@ async function loadBufferSecretEnc(query, owner) {
 }
 var MIN_KEY_LENGTH = 20;
 function planBufferConnectionSave(input) {
-  var _a;
+  var _a, _b;
   if (!BUFFER_ACCOUNTS.some((a) => a.owner === input.owner)) return { ok: false, error: "Unknown Buffer login." };
   if (!canManageBufferConnection(input.viewerWorkspace, input.owner)) {
     return { ok: false, error: "This workspace cannot store that Buffer key." };
@@ -3918,13 +4214,14 @@ function planBufferConnectionSave(input) {
     if (seen.has(key)) return { ok: false, error: "Duplicate channel mapping." };
     if (!row2.bufferChannelId.trim()) return { ok: false, error: "Buffer channel id is missing." };
     seen.add(key);
-    channels.push({
+    channels.push(__spreadProps(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       label: slot.label,
-      bufferChannelId: row2.bufferChannelId.trim(),
-      cutover: ((_a = input.cutover) == null ? void 0 : _a[key]) === true
-    });
+      bufferChannelId: row2.bufferChannelId.trim()
+    }, ((_a = row2.name) == null ? void 0 : _a.trim()) ? { name: row2.name.trim() } : {}), {
+      cutover: ((_b = input.cutover) == null ? void 0 : _b[key]) === true
+    }));
   }
   return {
     ok: true,
@@ -4056,6 +4353,7 @@ async function postGraphql(args) {
   }
   return { ok: true, data: payload };
 }
+var bufferGraphql = postGraphql;
 var ORGS_QUERY = `query GetOrganizations {
   account { organizations { id name } }
 }`;
@@ -4224,6 +4522,13 @@ function looksLikeRobReferralsTikTok(channel) {
   const hay = `${channel.name} ${channel.displayName}`.toLowerCase();
   return /robertcgregory|rob\s*gregory/.test(hay);
 }
+function bufferChannelName(channel) {
+  const username = channel.name.trim().replace(/^@+/, "");
+  const display = channel.displayName.trim();
+  const kind = serviceKind(channel.service);
+  if ((kind === "tiktok" || kind === "instagram") && username) return `@${username}`;
+  return display || username;
+}
 function matchDiscoveredChannels(owner, found) {
   const planned = bufferAccount(owner).channels;
   const blockers = [];
@@ -4258,11 +4563,11 @@ function matchDiscoveredChannels(owner, found) {
     }
     if (!pick) continue;
     taken.add(pick.id);
-    channels.push({
+    channels.push(__spreadValues({
       workspaceId: slot.workspaceId,
       channel: slot.channel,
       bufferChannelId: pick.id
-    });
+    }, bufferChannelName(pick) ? { name: bufferChannelName(pick) } : {}));
   }
   if (channels.length !== planned.length) {
     blockers.push(`${owner} map is incomplete (${channels.length} of ${planned.length}).`);
@@ -4427,168 +4732,1014 @@ function bufferDeskRow(workspaceId, channel, state, lastSync = "buffer") {
   return { desk, connection: state.cutover ? "Buffer on" : "Buffer off", lastSync };
 }
 
-// src/unsplash.ts
-var UNSPLASH_NOT_CONFIGURED = "Unsplash is not configured in this environment.";
-function unsplashOrientation(width, height) {
-  const r = width / height;
-  if (r > 1.15) return "landscape";
-  if (r < 0.87) return "portrait";
-  return "squarish";
-}
-function unsplashImageSpec(input) {
-  const fmt = String(input.format || "feed");
-  if (fmt === "short" || fmt === "reel" || fmt === "video") {
-    return { ok: false, error: "Find image is for image posts. Video posts get their frames from Make video." };
+// src/buffer/sync.ts
+var DELETE_MUTATION = `mutation DeletePost($input: DeletePostInput!) {
+  deletePost(input: $input) {
+    ... on DeletePostSuccess { id }
+    ... on VoidMutationError { message }
   }
-  const resolved = conformTargetFor({ channel: input.channel, format: fmt, kind: "image", linkUrl: input.linkUrl });
-  if (!resolved.ok) return { ok: false, error: resolved.error };
-  const t = resolved.target;
-  if (!t) return { ok: false, error: "Find image works for channels with an image size in the spec registry." };
+}`;
+var EDIT_MUTATION = `mutation EditPost($input: EditPostInput!) {
+  editPost(input: $input) {
+    ... on PostActionSuccess { post { id dueAt status } }
+    ... on MutationError { message }
+  }
+}`;
+var LIST_QUERY = `query ReconcilePosts($input: PostsInput!, $first: Int!, $after: String) {
+  posts(first: $first, after: $after, input: $input) {
+    edges { node { id status dueAt sentAt channelId externalLink schedulingType error { message } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;
+function looksGone(message) {
+  return /not\s*found|does not exist|no post|could not find|unknown post/i.test(message);
+}
+async function bufferDeletePost(args) {
+  var _a, _b, _c, _d, _e, _f;
+  const sent = await bufferGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: DELETE_MUTATION, variables: { input: { id: args.id } } });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = ((_b = (_a = root.data) == null ? void 0 : _a.deletePost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) || "";
+  if (message) {
+    const error = redactBufferSecret(message, args.apiKey);
+    if (looksGone(message)) return { ok: true, gone: true };
+    return { ok: false, error, retryable: false };
+  }
+  if (!((_f = (_e = root.data) == null ? void 0 : _e.deletePost) == null ? void 0 : _f.id)) return { ok: false, error: "Buffer did not confirm the delete.", retryable: true };
+  return { ok: true };
+}
+async function bufferEditPost(args) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const input = { id: args.input.id };
+  if (args.input.dueAt) {
+    input.dueAt = args.input.dueAt;
+    input.schedulingType = "automatic";
+    input.mode = "customScheduled";
+  }
+  if (typeof args.input.text === "string") input.text = args.input.text;
+  if (args.input.asset) input.assets = [args.input.asset];
+  const sent = await bufferGraphql({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, query: EDIT_MUTATION, variables: { input } });
+  if (!sent.ok) return { ok: false, error: sent.error, retryable: sent.retryable };
+  const root = sent.data;
+  const message = ((_b = (_a = root.data) == null ? void 0 : _a.editPost) == null ? void 0 : _b.message) || ((_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) || "";
+  if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), retryable: false, gone: looksGone(message) };
+  if (!((_g = (_f = (_e = root.data) == null ? void 0 : _e.editPost) == null ? void 0 : _f.post) == null ? void 0 : _g.id)) return { ok: false, error: "Buffer did not confirm the edit.", retryable: true };
+  return { ok: true, dueAt: String(root.data.editPost.post.dueAt || "") };
+}
+var BUFFER_LIST_PAGE_SIZE = 50;
+var BUFFER_LIST_MAX_PAGES = 6;
+async function bufferListPosts(args) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const posts = [];
+  const maxPages = (_a = args.maxPages) != null ? _a : BUFFER_LIST_MAX_PAGES;
+  let after = null;
+  let requests = 0;
+  for (let page = 0; page < maxPages; page += 1) {
+    const filter = { status: args.statuses, channelIds: args.channelIds };
+    if (args.dueAfter) filter.dueAt = { start: args.dueAfter };
+    const sent = await bufferGraphql({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      query: LIST_QUERY,
+      variables: {
+        first: (_b = args.pageSize) != null ? _b : BUFFER_LIST_PAGE_SIZE,
+        after,
+        input: { organizationId: args.organizationId, filter, sort: [{ field: "dueAt", direction: "desc" }] }
+      }
+    });
+    requests += 1;
+    if (!sent.ok) return { ok: false, error: sent.error, requests };
+    const root = sent.data;
+    const message = (_d = (_c = root.errors) == null ? void 0 : _c[0]) == null ? void 0 : _d.message;
+    if (message) return { ok: false, error: redactBufferSecret(message, args.apiKey), requests };
+    for (const edge of ((_f = (_e = root.data) == null ? void 0 : _e.posts) == null ? void 0 : _f.edges) || []) {
+      const n = edge.node;
+      if (!(n == null ? void 0 : n.id)) continue;
+      posts.push({
+        id: String(n.id),
+        status: String(n.status || ""),
+        dueAt: String(n.dueAt || ""),
+        sentAt: String(n.sentAt || ""),
+        channelId: String(n.channelId || ""),
+        externalLink: String(n.externalLink || ""),
+        schedulingType: String(n.schedulingType || ""),
+        error: String(((_g = n.error) == null ? void 0 : _g.message) || "")
+      });
+    }
+    const info = (_i = (_h = root.data) == null ? void 0 : _h.posts) == null ? void 0 : _i.pageInfo;
+    if (!(info == null ? void 0 : info.hasNextPage) || !info.endCursor) return { ok: true, posts, truncated: false, requests };
+    after = info.endCursor;
+  }
+  return { ok: true, posts, truncated: true, requests };
+}
+var BUFFER_SENDING_STATUSES = ["scheduled", "publishing"];
+var DONE_STATUSES = /* @__PURE__ */ new Set(["published", "partial"]);
+function sameInstant(a, b) {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return a === b;
+  return Math.abs(x - y) < 6e4;
+}
+function norm2(text) {
+  return String(text || "").replace(/\s+/g, " ").trim();
+}
+function planBufferSync(before, after) {
+  const id = String((before == null ? void 0 : before.bufferPostId) || "").trim();
+  if (!before || !id) return { action: "none", reason: "Not handed to Buffer." };
+  if (DONE_STATUSES.has(before.status)) return { action: "none", reason: "Already published." };
+  if (!after) return { action: "withdraw", bufferPostId: id, reason: "Post deleted." };
+  if (after.bufferPostId && after.bufferPostId !== id) return { action: "none", reason: "Handed to Buffer again under a new id." };
+  if (DONE_STATUSES.has(after.status)) return { action: "none", reason: "Published." };
+  if (!BUFFER_SENDING_STATUSES.includes(after.status)) {
+    return { action: "withdraw", bufferPostId: id, reason: `Post is now ${after.status}.` };
+  }
+  const edit = { action: "edit", bufferPostId: id, reason: "" };
+  const why = [];
+  if (after.scheduledAt && !sameInstant(before.scheduledAt, after.scheduledAt)) {
+    edit.dueAt = after.scheduledAt;
+    why.push("time");
+  }
+  if (norm2(after.text) && norm2(after.text) !== norm2(before.text)) {
+    edit.text = after.text;
+    why.push("text");
+  }
+  if (after.mediaUrl && after.mediaUrl !== before.mediaUrl) {
+    edit.asset = after.mediaKind === "video" ? { video: { url: after.mediaUrl } } : { image: { url: after.mediaUrl } };
+    why.push("media");
+  }
+  if (!why.length) return { action: "none", reason: "No change Buffer needs." };
+  edit.reason = `Changed ${why.join(", ")}.`;
+  return edit;
+}
+async function executeBufferSync(args) {
+  var _a;
+  const plan = args.plan;
+  if (plan.action === "none") return { outcome: "none", reason: plan.reason };
+  const id = plan.bufferPostId;
+  try {
+    if (!args.apiKey.trim()) {
+      const error = "Buffer key is not stored, so the Buffer post could not be changed.";
+      return plan.action === "withdraw" ? { outcome: "withdraw_failed", bufferPostId: id, reason: plan.reason, error } : { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error };
+    }
+    const remote = await bufferReadPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: "", id });
+    if (remote.ok && (remote.post.status === "sent" || remote.post.status === "sending")) {
+      const link = remote.post.status === "sent" ? await bufferReadPostLink({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id }) : "";
+      return { outcome: "already_sent", bufferPostId: id, reason: plan.reason, link, sentAt: "" };
+    }
+    if (!remote.ok && looksGone(remote.error)) {
+      return { outcome: "withdrawn", bufferPostId: id, reason: plan.reason, gone: true };
+    }
+    const nowMs = ((_a = args.now) != null ? _a : /* @__PURE__ */ new Date()).getTime();
+    const pastDue = plan.action === "edit" && plan.dueAt && Date.parse(plan.dueAt) <= nowMs + 6e4;
+    if (plan.action === "withdraw" || pastDue) {
+      const reason = pastDue ? `${plan.reason} New time has passed; withdrawn for the catch-up to hand over again.` : plan.reason;
+      const del = await bufferDeletePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id });
+      if (del.ok) return __spreadValues({ outcome: "withdrawn", bufferPostId: id, reason }, del.gone ? { gone: true } : {});
+      return { outcome: "withdraw_failed", bufferPostId: id, reason, error: del.error };
+    }
+    const edited = await bufferEditPost({
+      fetchImpl: args.fetchImpl,
+      apiKey: args.apiKey,
+      input: __spreadValues(__spreadValues(__spreadValues({ id }, plan.dueAt ? { dueAt: plan.dueAt } : {}), plan.text ? { text: plan.text } : {}), plan.asset ? { asset: plan.asset } : {})
+    });
+    if (edited.ok) return __spreadValues({ outcome: "edited", bufferPostId: id, reason: plan.reason }, edited.dueAt ? { dueAt: edited.dueAt } : {});
+    return { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error: edited.error };
+  } catch (err) {
+    const error = redactBufferSecret(err instanceof Error ? err.message : String(err), args.apiKey);
+    return plan.action === "withdraw" ? { outcome: "withdraw_failed", bufferPostId: id, reason: plan.reason, error } : { outcome: "edit_failed", bufferPostId: id, reason: plan.reason, error };
+  }
+}
+function bufferSyncMetaPatch(outcome, meta = {}, now = /* @__PURE__ */ new Date()) {
+  const at = now.toISOString();
+  const prior = Array.isArray(meta == null ? void 0 : meta.bufferWithdrawnIds) ? meta.bufferWithdrawnIds.map(String) : [];
+  switch (outcome.outcome) {
+    case "none":
+      return null;
+    case "withdrawn":
+      return {
+        bufferPostId: "",
+        bufferStatus: "withdrawn",
+        bufferError: "",
+        bufferWithdrawnAt: at,
+        bufferWithdrawnIds: Array.from(/* @__PURE__ */ new Set([...prior, outcome.bufferPostId]))
+      };
+    case "withdraw_failed":
+      return { bufferStatus: "withdraw_failed", bufferError: `Could not withdraw the Buffer post: ${outcome.error}`.slice(0, 500), bufferSyncAt: at };
+    case "edited":
+      return __spreadValues({ bufferStatus: "queued", bufferError: "", bufferSyncAt: at }, outcome.dueAt ? { bufferDueAt: outcome.dueAt } : {});
+    case "edit_failed":
+      return { bufferStatus: "edit_failed", bufferError: `Could not update the Buffer post: ${outcome.error}`.slice(0, 500), bufferSyncAt: at };
+    case "already_sent":
+      return __spreadValues({ bufferStatus: "published", bufferError: "", bufferSyncAt: at }, outcome.link ? { bufferLink: outcome.link } : {});
+  }
+}
+function bufferIdsOfMeta(meta) {
+  const current = /* @__PURE__ */ new Set();
+  const m = meta || {};
+  if (typeof m.bufferPostId === "string" && m.bufferPostId.trim()) current.add(m.bufferPostId.trim());
+  if (m.bufferPostIds && typeof m.bufferPostIds === "object") {
+    for (const v of Object.values(m.bufferPostIds)) if (typeof v === "string" && v.trim()) current.add(v.trim());
+  }
+  const withdrawn = Array.isArray(m.bufferWithdrawnIds) ? m.bufferWithdrawnIds.map(String).filter((id) => id && !current.has(id)) : [];
+  return { current: [...current], withdrawn };
+}
+async function syncBufferAfterChange(args) {
+  const plan = planBufferSync(args.before, args.after);
+  const outcome = await executeBufferSync({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, plan, now: args.now });
+  return { plan, outcome, metaPatch: bufferSyncMetaPatch(outcome, args.meta, args.now) };
+}
+
+// src/buffer/reconcile.ts
+var BUFFER_RECONCILE_CHECK = { id: "buffer.reconcile", version: 1 };
+var BUFFER_RECONCILE_STALE_HOURS = 26;
+var BUFFER_RECONCILE_SENT_LOOKBACK_DAYS = 14;
+function bufferReconcileRowFromMeta(row2) {
+  const ids = bufferIdsOfMeta(row2.aiMeta);
+  const _a = row2, { aiMeta: _meta } = _a, rest = __objRest(_a, ["aiMeta"]);
+  void _meta;
+  return __spreadProps(__spreadValues({}, rest), { bufferPostIds: ids.current, withdrawnBufferIds: ids.withdrawn });
+}
+function bufferReconcileRowClass(status) {
+  const s = String(status || "").toLowerCase();
+  if (s === "scheduled" || s === "publishing") return "sending";
+  if (s === "published" || s === "partial") return "published";
+  if (s === "cancelled" || s === "canceled" || s === "removed" || s === "deleted" || s === "draft" || s === "archived") return "withdrawn";
+  if (s === "failed") return "failed";
+  return "other";
+}
+function sameInstant2(a, b) {
+  const x = Date.parse(a);
+  const y = Date.parse(b);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return a === b;
+  return Math.abs(x - y) < 6e4;
+}
+function short(iso3) {
+  const t = Date.parse(iso3);
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + "Z" : iso3 || "?";
+}
+function planBufferReconcile(input) {
+  var _a, _b;
+  const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
+  const out = [];
+  const current = /* @__PURE__ */ new Map();
+  const withdrawn = /* @__PURE__ */ new Map();
+  for (const row2 of input.rows) {
+    for (const id of row2.bufferPostIds) current.set(id, row2);
+    for (const id of row2.withdrawnBufferIds || []) if (!current.has(id)) withdrawn.set(id, row2);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const post of input.remote) {
+    seen.add(post.id);
+    const row2 = current.get(post.id);
+    const old = row2 ? null : withdrawn.get(post.id);
+    const base = __spreadValues({
+      bufferPostId: post.id,
+      bufferStatus: post.status,
+      bufferDueAt: post.dueAt
+    }, row2 || old ? { rowId: (row2 || old).id, workspaceId: (row2 || old).workspaceId, channel: (row2 || old).channel, rowStatus: (row2 || old).status, rowScheduledAt: (row2 || old).scheduledAt } : {});
+    if (post.status === "sent") {
+      const link = /^https:\/\//i.test(post.externalLink) ? post.externalLink : "";
+      if (old) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "withdrawn_but_sent", action: "flag", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} (${link || "no link"}) although ${old.id} had withdrawn it. Check for a duplicate.` }));
+      } else if (!row2) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_orphan", action: "flag", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} on ${short(post.sentAt || post.dueAt)} (${link || "no link"}) and no post row has it.` }));
+      } else if (bufferReconcileRowClass(row2.status) !== "published") {
+        if (link) {
+          out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_not_published", action: "mark_published", link, sentAt: post.sentAt, detail: `Buffer sent ${post.id} on ${short(post.sentAt || post.dueAt)}; ${row2.id} is ${row2.status}. Mark published with ${link}.` }));
+        } else {
+          out.push(__spreadProps(__spreadValues({}, base), { kind: "sent_no_link", action: "flag", sentAt: post.sentAt, detail: `Buffer sent ${post.id} but gave no live link; ${row2.id} is ${row2.status}. Check the channel (publish.platform-id).` }));
+        }
+      }
+      continue;
+    }
+    if (post.status === "scheduled" || post.status === "needs_approval" || post.status === "draft") {
+      if (old) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_withdrawn_id", action: "delete_in_buffer", detail: `Buffer still holds ${post.id} for ${short(post.dueAt)}, which ${old.id} withdrew. Delete it in Buffer.` }));
+        continue;
+      }
+      if (!row2) {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_orphan", action: "flag", detail: `Buffer holds ${post.id} for ${short(post.dueAt)} and no post row has it. Check it in Buffer.` }));
+        continue;
+      }
+      const cls = bufferReconcileRowClass(row2.status);
+      if (cls === "withdrawn") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_withdrawn", action: "delete_in_buffer", detail: `${row2.id} is ${row2.status} but Buffer will still send ${post.id} on ${short(post.dueAt)}. Delete it in Buffer.` }));
+      } else if (cls === "published") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_published", action: "flag", detail: `${row2.id} is ${row2.status} but Buffer will send ${post.id} again on ${short(post.dueAt)}. Check for a duplicate.` }));
+      } else if (cls === "failed") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "queued_but_failed", action: "flag", detail: `${row2.id} is failed but Buffer will send ${post.id} on ${short(post.dueAt)}.` }));
+      } else if (cls === "sending" && row2.scheduledAt && post.dueAt && !sameInstant2(row2.scheduledAt, post.dueAt)) {
+        const future = Date.parse(row2.scheduledAt) > now.getTime() + 6e4;
+        out.push(__spreadProps(__spreadValues({}, base), {
+          kind: "due_mismatch",
+          action: future ? "edit_due" : "flag",
+          detail: `${row2.id} is scheduled for ${short(row2.scheduledAt)} but Buffer has ${post.id} at ${short(post.dueAt)}.${future ? " Move Buffer to the row time." : " Row time has passed; check it."}`
+        }));
+      }
+      continue;
+    }
+    if (post.status === "error") {
+      if (row2 && bufferReconcileRowClass(row2.status) === "sending") {
+        out.push(__spreadProps(__spreadValues({}, base), { kind: "error_not_failed", action: "mark_failed", error: post.error || "Buffer reported an error.", detail: `Buffer could not send ${post.id}: ${post.error || "error"}. Mark ${row2.id} failed.` }));
+      }
+      continue;
+    }
+  }
+  if (input.listComplete !== false) {
+    for (const row2 of input.rows) {
+      if (bufferReconcileRowClass(row2.status) !== "sending") continue;
+      const due = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(due) || due <= now.getTime()) continue;
+      for (const id of row2.bufferPostIds) {
+        if (seen.has(id)) continue;
+        out.push({
+          kind: "missing_in_buffer",
+          action: "flag",
+          bufferPostId: id,
+          rowId: row2.id,
+          workspaceId: row2.workspaceId,
+          channel: row2.channel,
+          rowStatus: row2.status,
+          rowScheduledAt: row2.scheduledAt,
+          detail: `${row2.id} is scheduled for ${short(row2.scheduledAt)} with Buffer id ${id}, but Buffer does not list it. It will not go out.`
+        });
+      }
+    }
+  }
+  const staleHours = (_b = input.staleHours) != null ? _b : BUFFER_RECONCILE_STALE_HOURS;
+  const lastOk = input.lastOkAt ? Date.parse(input.lastOkAt) : NaN;
+  if (!Number.isFinite(lastOk) || now.getTime() - lastOk > staleHours * 36e5) {
+    out.push({
+      kind: "stale_poll",
+      action: "flag",
+      detail: Number.isFinite(lastOk) ? `Last good Buffer call was ${short(input.lastOkAt)}, more than ${staleHours} hours ago. The Buffer poll is not running.` : "No good Buffer call was ever recorded (last_ok_at is empty). The Buffer poll is not running."
+    });
+  }
+  return out;
+}
+function countActions(findings) {
+  const c = { mark_published: 0, delete_in_buffer: 0, edit_due: 0, mark_failed: 0, flag: 0 };
+  for (const f of findings) c[f.action] += 1;
+  return c;
+}
+async function runBufferReconcile(args) {
+  var _a, _b, _c, _d, _e, _f;
+  const now = (_a = args.now) != null ? _a : /* @__PURE__ */ new Date();
+  const report = {
+    check: BUFFER_RECONCILE_CHECK,
+    owner: args.owner,
+    dryRun: args.dryRun,
+    at: now.toISOString(),
+    listed: { scheduled: 0, sent: 0, error: 0, truncated: false, requests: 0 },
+    rows: args.rows.length,
+    findings: [],
+    applied: [],
+    counts: countActions([])
+  };
+  if (!args.apiKey.trim() || !args.organizationId || !args.channelIds.length) {
+    report.error = !args.apiKey.trim() ? "No Buffer key for this login." : "No Buffer organization or mapped channel for this login.";
+    return report;
+  }
+  const live = await bufferListChannels({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: args.organizationId });
+  report.listed.requests += 1;
+  const missingChannels = live.ok ? args.channelIds.filter((id) => !live.channels.some((c) => c.id === id)) : [];
+  const channelIds = live.ok ? args.channelIds.filter((id) => live.channels.some((c) => c.id === id)) : args.channelIds;
+  const channelFindings = missingChannels.map((id) => ({
+    kind: "channel_not_in_buffer",
+    action: "flag",
+    detail: `Mapped Buffer channel ${id} is not on the ${args.owner} Buffer login any more (disconnected). Re-link it or remove it from the map; posts handed to it cannot go out.`
+  }));
+  if (!channelIds.length) {
+    report.error = "No mapped channel is on the Buffer login.";
+    report.findings = channelFindings;
+    report.counts = countActions(report.findings);
+    return report;
+  }
+  const since = new Date(now.getTime() - ((_b = args.sentLookbackDays) != null ? _b : BUFFER_RECONCILE_SENT_LOOKBACK_DAYS) * 864e5).toISOString();
+  const common = { fetchImpl: args.fetchImpl, apiKey: args.apiKey, organizationId: args.organizationId, channelIds };
+  const queued = await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["scheduled", "needs_approval", "draft"] }));
+  const sent = queued.ok ? await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["sent"], dueAfter: since })) : null;
+  const errored = queued.ok && (sent == null ? void 0 : sent.ok) ? await bufferListPosts(__spreadProps(__spreadValues({}, common), { statuses: ["error"], dueAfter: since })) : null;
+  report.listed.requests += queued.requests + ((sent == null ? void 0 : sent.requests) || 0) + ((errored == null ? void 0 : errored.requests) || 0);
+  const failed = !queued.ok ? queued : sent && !sent.ok ? sent : errored && !errored.ok ? errored : null;
+  if (failed && !failed.ok) {
+    report.error = `Buffer list failed: ${failed.error}`;
+    return report;
+  }
+  const q = queued.ok ? queued.posts : [];
+  const s = sent && sent.ok ? sent.posts : [];
+  const e = errored && errored.ok ? errored.posts : [];
+  report.listed = { scheduled: q.length, sent: s.length, error: e.length, truncated: Boolean(queued.ok && queued.truncated), requests: report.listed.requests };
+  if (!args.dryRun) await ((_d = (_c = args.apply) == null ? void 0 : _c.markOk) == null ? void 0 : _d.call(_c).catch(() => void 0));
+  report.findings = [
+    ...channelFindings,
+    ...planBufferReconcile({
+      remote: [...q, ...s, ...e],
+      rows: args.rows,
+      now,
+      lastOkAt: args.lastOkAt,
+      listComplete: !(queued.ok && queued.truncated)
+    })
+  ];
+  report.counts = countActions(report.findings);
+  if (args.dryRun) return report;
+  for (const f of report.findings) {
+    try {
+      if (f.action === "delete_in_buffer" && f.bufferPostId) {
+        const del = await bufferDeletePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, id: f.bufferPostId });
+        if (del.ok && f.rowId && f.workspaceId && f.kind === "queued_but_withdrawn") {
+          await ((_f = (_e = args.apply) == null ? void 0 : _e.saveMeta) == null ? void 0 : _f.call(_e, f.rowId, f.workspaceId, { bufferPostId: "", bufferStatus: "withdrawn", bufferError: "", bufferWithdrawnAt: now.toISOString(), bufferWithdrawnIds: [f.bufferPostId] }));
+        }
+        report.applied.push({ finding: f, ok: del.ok, note: del.ok ? del.gone ? "already gone" : "deleted in Buffer" : del.error });
+      } else if (f.action === "edit_due" && f.bufferPostId && f.rowScheduledAt) {
+        const ed = await bufferEditPost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: { id: f.bufferPostId, dueAt: f.rowScheduledAt } });
+        report.applied.push({ finding: f, ok: ed.ok, note: ed.ok ? `moved to ${f.rowScheduledAt}` : ed.error });
+      } else if (f.action === "mark_published" && f.rowId && f.link && args.apply) {
+        await args.apply.markPublished(__spreadProps(__spreadValues({}, f), { rowId: f.rowId, link: f.link }));
+        report.applied.push({ finding: f, ok: true, note: "row marked published" });
+      } else if (f.action === "mark_failed" && f.rowId && args.apply) {
+        await args.apply.markFailed(__spreadProps(__spreadValues({}, f), { rowId: f.rowId, error: f.error || "Buffer reported an error." }));
+        report.applied.push({ finding: f, ok: true, note: "row marked failed" });
+      }
+    } catch (err) {
+      report.applied.push({ finding: f, ok: false, note: err instanceof Error ? err.message.slice(0, 200) : "failed" });
+    }
+  }
+  return report;
+}
+function bufferReconcileReportLines(report) {
+  const lines = [
+    `${report.check.id}@${report.check.version} ${report.owner}${report.dryRun ? " (dry run: nothing changed)" : ""} at ${report.at}`,
+    `Buffer listed: ${report.listed.scheduled} queued, ${report.listed.sent} sent (14 days), ${report.listed.error} error${report.listed.truncated ? " (queue list cut off)" : ""}; ${report.rows} rows with a Buffer id.`
+  ];
+  if (report.error) lines.push(`Error: ${report.error}`);
+  const c = report.counts;
+  lines.push(
+    `${report.dryRun ? "Would" : "Did"}: mark published ${c.mark_published}, delete in Buffer ${c.delete_in_buffer}, move in Buffer ${c.edit_due}, mark failed ${c.mark_failed}; flags ${c.flag}.`
+  );
+  for (const f of report.findings) lines.push(`- [${f.action}] ${f.kind}: ${f.detail}`);
+  for (const a of report.applied.filter((x) => !x.ok)) lines.push(`! ${a.finding.kind} ${a.finding.bufferPostId || ""}: ${a.note}`);
+  return lines;
+}
+function bufferReconcileAlert(report) {
+  if (!report.findings.length && !report.error) return null;
+  const day = report.at.slice(0, 10);
   return {
-    ok: true,
-    spec: {
-      role: "media",
-      width: t.width,
-      height: t.height,
-      orientation: unsplashOrientation(t.width, t.height),
-      label: `${t.label} ${t.width}x${t.height}`
+    title: `Buffer reconcile ${report.owner}: ${report.findings.length} mismatch${report.findings.length === 1 ? "" : "es"}${report.error ? " (error)" : ""}`,
+    body: `${bufferReconcileReportLines(report).join("\n")}
+
+Check: ${report.check.id}@${report.check.version}.`,
+    fingerprint: `buffer-reconcile:${report.owner}:${day}`
+  };
+}
+
+// src/publish-guard.ts
+var PUBLISH_PLATFORM_ID_CHECK = { id: "publish.platform-id", version: 1 };
+function guardPublishedTransition(input) {
+  var _a;
+  if (input.nextStatus !== "published") return null;
+  const check = `${PUBLISH_PLATFORM_ID_CHECK.id}@${PUBLISH_PLATFORM_ID_CHECK.version}`;
+  const networks = input.networks.length ? [...input.networks] : [];
+  if (!networks.length) {
+    const reason = "Not verified: the post has no network, so nothing can prove it went out.";
+    return { status: "failed", error: [input.error, reason].filter(Boolean).join("; "), missing: [], proof: { ok: false, reason, check } };
+  }
+  const verdict = socialRowPublishVerdict({ networks, externalPostIds: input.externalPostIds || {}, liveLinks: input.liveLinks || {} });
+  if (verdict.state === "published") {
+    return { status: "published", error: (_a = input.error) != null ? _a : null, missing: [], proof: { ok: true, reason: "", check } };
+  }
+  const someLive = verdict.missing.length < networks.length;
+  const error = [input.error, verdict.reason].filter((x) => x && String(x).trim()).join("; ");
+  return { status: someLive ? "partial" : "failed", error, missing: verdict.missing, proof: { ok: false, reason: verdict.reason, check } };
+}
+
+// src/render-queue.ts
+import { randomUUID } from "crypto";
+var RENDER_JOB_TABLE = "hskrg_social_render_jobs";
+var RENDER_LEASE_MS = 8 * 6e4;
+var RENDER_MAX_ATTEMPTS = 4;
+var RENDER_BACKOFF_MS = [2 * 6e4, 8 * 6e4, 30 * 6e4];
+function renderGroupKey(post) {
+  const g = (post.aiMeta || {}).videoGroupId;
+  return typeof g === "string" && g.trim() ? g.trim() : `post:${post.id}`;
+}
+function renderBackoffMs(attempts) {
+  const i = Math.max(0, Math.min(RENDER_BACKOFF_MS.length - 1, attempts - 1));
+  return RENDER_BACKOFF_MS[i];
+}
+var VOICE_CHARS_SHORT = Math.round((SHORT_VOICE_CHARS.min + SHORT_VOICE_CHARS.max) / 2);
+var VOICE_CHARS_LONG = 4200;
+function estimateVoiceChars(kind, script) {
+  const n = String(script || "").trim().length;
+  if (n > 0) return kind === "short" ? Math.max(n, SHORT_VOICE_CHARS.min) : n;
+  return kind === "long" ? VOICE_CHARS_LONG : VOICE_CHARS_SHORT;
+}
+function newRenderJob(input, now = /* @__PURE__ */ new Date()) {
+  var _a, _b;
+  const at = now.toISOString();
+  const postIds = [...new Set([input.postId, ...input.postIds || []].filter(Boolean))];
+  return {
+    id: `rj_${randomUUID()}`,
+    brand: input.brand,
+    workspaceId: input.workspaceId,
+    postId: input.postId,
+    postIds,
+    groupKey: input.groupKey || `post:${input.postId}`,
+    kind: input.kind,
+    status: "queued",
+    attempts: 0,
+    maxAttempts: Math.max(1, Math.min(8, Math.floor((_a = input.maxAttempts) != null ? _a : RENDER_MAX_ATTEMPTS))),
+    runAfter: at,
+    leaseToken: null,
+    leaseUntil: null,
+    lastError: null,
+    voiceChars: Math.max(0, Math.floor((_b = input.voiceChars) != null ? _b : estimateVoiceChars(input.kind))),
+    result: null,
+    createdAt: at,
+    updatedAt: at,
+    finishedAt: null
+  };
+}
+function renderJobClaimable(job, now) {
+  if (job.status === "queued") return Date.parse(job.runAfter) <= now.getTime();
+  if (job.status === "running") return !job.leaseUntil || Date.parse(job.leaseUntil) <= now.getTime();
+  return false;
+}
+function memoryRenderQueueStore(seed = []) {
+  const jobs = seed.map((j) => __spreadValues({}, j));
+  const live = (j) => j.status === "queued" || j.status === "running";
+  return {
+    jobs,
+    async enqueue(job) {
+      const same = jobs.find((j) => live(j) && j.brand === job.brand && j.workspaceId === job.workspaceId && j.groupKey === job.groupKey);
+      if (same) {
+        same.postIds = [.../* @__PURE__ */ new Set([...same.postIds, ...job.postIds])];
+        return { job: __spreadValues({}, same), created: false };
+      }
+      jobs.push(__spreadValues({}, job));
+      return { job: __spreadValues({}, job), created: true };
+    },
+    async claim({ brand, workspaceId, token, now, leaseMs }) {
+      const due = jobs.filter((j) => (!brand || j.brand === brand) && (!workspaceId || j.workspaceId === workspaceId) && renderJobClaimable(j, now)).sort((a, b) => a.runAfter.localeCompare(b.runAfter) || a.createdAt.localeCompare(b.createdAt))[0];
+      if (!due) return null;
+      due.status = "running";
+      due.attempts += 1;
+      due.leaseToken = token;
+      due.leaseUntil = new Date(now.getTime() + leaseMs).toISOString();
+      due.updatedAt = now.toISOString();
+      return __spreadValues({}, due);
+    },
+    async finish(id, token, patch) {
+      const j = jobs.find((x) => x.id === id);
+      if (!j || j.leaseToken !== token) return false;
+      const _a = patch, { refundAttempt } = _a, fields = __objRest(_a, ["refundAttempt"]);
+      Object.assign(j, fields, { leaseToken: null, leaseUntil: null, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+      if (refundAttempt) j.attempts = Math.max(0, j.attempts - 1);
+      return true;
+    },
+    async list({ brand, workspaceId, since }) {
+      return jobs.filter((j) => (!brand || j.brand === brand) && (!workspaceId || j.workspaceId === workspaceId) && (!since || Date.parse(j.createdAt) >= since.getTime())).map((j) => __spreadValues({}, j));
+    },
+    async cancel(id) {
+      const j = jobs.find((x) => x.id === id);
+      if (!j || !live(j)) return false;
+      j.status = "canceled";
+      j.leaseToken = null;
+      j.leaseUntil = null;
+      return true;
     }
   };
 }
-function unsplashUtm(url, utmSource) {
-  if (!url) return "";
-  const u = new URL(url);
-  u.searchParams.set("utm_source", utmSource);
-  u.searchParams.set("utm_medium", "referral");
-  return u.toString();
+var PRE_TTS_GATE_PREFIX = "Pre-TTS gate";
+async function preTtsScriptGate(job, deps) {
+  if (job.kind !== "short" || !deps.script) return null;
+  const first = await deps.script(job);
+  if (first == null) return null;
+  let script = String(first);
+  let gate = shortScriptGate(script);
+  const tries = [];
+  if (gate.ok) return { ok: true, script, gate, tries };
+  if (deps.lengthenScript) {
+    for (const step of SHORT_SCRIPT_RETRY_STEPS) {
+      let next = null;
+      let error2;
+      try {
+        next = await deps.lengthenScript(job, gate, step);
+      } catch (err) {
+        error2 = err instanceof Error ? err.message.slice(0, 200) : "rewrite failed";
+      }
+      if (next != null && String(next).trim()) {
+        script = String(next);
+        gate = shortScriptGate(script);
+      }
+      tries.push(__spreadValues({ step: step.step, label: step.label, words: gate.words, ok: gate.ok }, error2 ? { error: error2 } : {}));
+      if (gate.ok) return { ok: true, script, gate, tries };
+    }
+  }
+  const tried = tries.length ? ` Tried: ${tries.map((t) => `${t.step}. ${t.label} (${t.words} words${t.error ? `, ${t.error}` : ""})`).join("; ")}.` : "";
+  const error = `${PRE_TTS_GATE_PREFIX}: ${gate.problems.join(" ")}${tried} How to pass: ${gate.howToPass} No voice credits were spent.`;
+  return { ok: false, script, gate, tries, error };
 }
-function unsplashSearchUrl(query, orientation, page = 1) {
-  const q = new URLSearchParams({
-    query: query.trim().slice(0, 100),
-    per_page: "18",
-    page: String(Math.max(1, Math.min(10, page))),
-    orientation,
-    content_filter: "high"
-  });
-  return `https://api.unsplash.com/search/photos?${q}`;
+async function workRenderQueue(deps) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const clock = deps.now || (() => /* @__PURE__ */ new Date());
+  const started = clock().getTime();
+  const budget = (_a = deps.budgetMs) != null ? _a : 2e5;
+  const maxJobs = Math.max(1, Math.floor((_b = deps.maxJobs) != null ? _b : 3));
+  const leaseMs = (_c = deps.leaseMs) != null ? _c : RENDER_LEASE_MS;
+  const log = deps.log || (() => void 0);
+  const out = { claimed: 0, done: 0, retried: 0, failed: 0, gated: 0, rows: [] };
+  while (out.claimed < maxJobs && clock().getTime() - started < budget) {
+    const token = randomUUID();
+    const job = await deps.store.claim({ brand: deps.brand, workspaceId: deps.workspaceId, token, now: clock(), leaseMs });
+    if (!job) break;
+    out.claimed += 1;
+    let gated = null;
+    try {
+      gated = await preTtsScriptGate(job, deps);
+    } catch (err) {
+      gated = null;
+      log(`render ${job.id} ${job.brand} ${job.postId}: pre-TTS gate could not read the script (${err instanceof Error ? err.message : "error"}); rendering`);
+    }
+    if (gated && !gated.ok) {
+      const error2 = String(gated.error || PRE_TTS_GATE_PREFIX).slice(0, 1e3);
+      await deps.store.finish(job.id, token, { status: "failed", lastError: error2, runAfter: job.runAfter, result: { gate: { words: gated.gate.words, estimatedSeconds: gated.gate.estimatedSeconds, tries: gated.tries }, voiceChars: 0 }, finishedAt: clock().toISOString(), postIds: job.postIds });
+      await Promise.resolve((_d = deps.onGiveUp) == null ? void 0 : _d.call(deps, job, error2)).catch(() => void 0);
+      out.failed += 1;
+      out.gated += 1;
+      out.rows.push({ jobId: job.id, postId: job.postId, status: "failed", attempts: job.attempts, error: error2 });
+      log(`render ${job.id} ${job.brand} ${job.postId}: held at the pre-TTS gate (${gated.gate.words} words, about ${gated.gate.estimatedSeconds}s); no voice spent`);
+      continue;
+    }
+    if ((gated == null ? void 0 : gated.ok) && gated.tries.length) log(`render ${job.id} ${job.brand} ${job.postId}: script rewritten to ${gated.gate.words} words before TTS (${gated.tries.length} tr${gated.tries.length === 1 ? "y" : "ies"})`);
+    let outcome;
+    try {
+      outcome = await deps.render(job);
+    } catch (err) {
+      outcome = { ok: false, error: err instanceof Error ? err.message : "render failed" };
+    }
+    const now = clock();
+    if (outcome.ok) {
+      const postIds = [.../* @__PURE__ */ new Set([...((_e = outcome.postIds) == null ? void 0 : _e.length) ? outcome.postIds : job.postIds, ...job.postIds])];
+      let note;
+      if (deps.afterRender) {
+        try {
+          const r = await deps.afterRender(__spreadProps(__spreadValues({}, job), { postIds }), outcome);
+          if (r) note = r.note || `${(_f = r.scheduled) != null ? _f : 0} scheduled, ${(_g = r.held) != null ? _g : 0} held`;
+        } catch (err) {
+          note = `preflight after render failed: ${err instanceof Error ? err.message : "error"}`;
+        }
+      }
+      await deps.store.finish(job.id, token, {
+        status: "done",
+        lastError: null,
+        runAfter: job.runAfter,
+        result: { videoUrl: outcome.videoUrl || null, voiceChars: (_h = outcome.voiceChars) != null ? _h : job.voiceChars, note: note || null },
+        finishedAt: now.toISOString(),
+        postIds
+      });
+      out.done += 1;
+      out.rows.push(__spreadValues({ jobId: job.id, postId: job.postId, status: "done", attempts: job.attempts }, note ? { note } : {}));
+      log(`render ${job.id} ${job.brand} ${job.postId}: done (try ${job.attempts})${note ? `, ${note}` : ""}`);
+      continue;
+    }
+    const error = String(outcome.error || "Make video failed.").slice(0, 500);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
+    if (!hard && job.attempts < job.maxAttempts) {
+      const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
+      await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
+      out.retried += 1;
+      out.rows.push({ jobId: job.id, postId: job.postId, status: "queued", attempts: job.attempts, error });
+      log(`render ${job.id} ${job.brand} ${job.postId}: try ${job.attempts} failed (${error}); again after ${runAfter}`);
+      continue;
+    }
+    await deps.store.finish(job.id, token, { status: "failed", lastError: error, runAfter: job.runAfter, result: null, finishedAt: now.toISOString(), postIds: job.postIds });
+    await Promise.resolve((_i = deps.onGiveUp) == null ? void 0 : _i.call(deps, job, error)).catch(() => void 0);
+    out.failed += 1;
+    out.rows.push({ jobId: job.id, postId: job.postId, status: "failed", attempts: job.attempts, error });
+    log(`render ${job.id} ${job.brand} ${job.postId}: failed for good after ${job.attempts} tr${job.attempts === 1 ? "y" : "ies"} (${error})`);
+  }
+  return out;
 }
-function unsplashCropUrl(rawUrl, spec) {
-  const u = new URL(rawUrl);
-  u.searchParams.set("w", String(spec.width));
-  u.searchParams.set("h", String(spec.height));
-  u.searchParams.set("fit", "crop");
-  u.searchParams.set("crop", "entropy");
-  u.searchParams.set("fm", "jpg");
-  u.searchParams.set("q", "85");
-  return u.toString();
+function renderQueueProgress(jobs, now = /* @__PURE__ */ new Date(), minutesPerRender = 3) {
+  var _a, _b, _c;
+  const p = { queued: 0, running: 0, done: 0, failed: 0, canceled: 0, waitingRetry: 0, pendingVoiceChars: 0, spentVoiceChars: 0, etaMinutes: 0, lastErrors: [], byBrand: {} };
+  for (const j of jobs) {
+    const b = (_a = p.byBrand)[_b = j.brand] || (_a[_b] = { queued: 0, running: 0, done: 0, failed: 0, pendingVoiceChars: 0, spentVoiceChars: 0 });
+    if (j.status === "canceled") {
+      p.canceled += 1;
+      continue;
+    }
+    p[j.status] += 1;
+    b[j.status] += 1;
+    if (j.status === "queued" || j.status === "running") {
+      p.pendingVoiceChars += j.voiceChars;
+      b.pendingVoiceChars += j.voiceChars;
+      if (j.status === "queued" && Date.parse(j.runAfter) > now.getTime()) p.waitingRetry += 1;
+    }
+    if (j.status === "done") {
+      const spent = Number((_c = (j.result || {}).voiceChars) != null ? _c : j.voiceChars) || 0;
+      p.spentVoiceChars += spent;
+      b.spentVoiceChars += spent;
+    }
+    if (j.lastError && (j.status === "failed" || j.status === "queued")) p.lastErrors.push({ jobId: j.id, postId: j.postId, error: j.lastError, attempts: j.attempts });
+  }
+  p.etaMinutes = (p.queued + p.running) * minutesPerRender;
+  p.lastErrors = p.lastErrors.slice(-5);
+  return p;
 }
-function mapUnsplashResults(json, utmSource) {
+function renderQueueLine(p) {
+  const parts = [`${p.queued} queued`, `${p.running} rendering`, `${p.done} done`, `${p.failed} failed`];
+  const retry = p.waitingRetry ? `, ${p.waitingRetry} waiting to retry` : "";
+  const eta = p.queued + p.running ? `, about ${p.etaMinutes} min left` : "";
+  return `Video renders: ${parts.join(", ")}${retry}${eta}. Voice: ${p.pendingVoiceChars.toLocaleString("en-US")} characters to go.`;
+}
+var ELEVENLABS_MONTHLY_CREDITS = 121e3;
+function daysInMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+function voiceForecast(input) {
   var _a;
-  const rows = (_a = json == null ? void 0 : json.results) != null ? _a : [];
-  return rows.filter((r) => {
-    var _a2, _b;
-    return r.id && ((_a2 = r.urls) == null ? void 0 : _a2.raw) && ((_b = r.links) == null ? void 0 : _b.download_location);
-  }).map((r) => {
-    var _a2, _b, _c, _d, _e, _f;
-    return {
-      id: String(r.id),
-      thumb: ((_a2 = r.urls) == null ? void 0 : _a2.small) || ((_b = r.urls) == null ? void 0 : _b.thumb) || "",
-      width: Number(r.width) || 0,
-      height: Number(r.height) || 0,
-      alt: String(r.alt_description || r.description || "").trim(),
-      photographer: String(((_c = r.user) == null ? void 0 : _c.name) || "Unknown").trim(),
-      profileUrl: unsplashUtm(((_e = (_d = r.user) == null ? void 0 : _d.links) == null ? void 0 : _e.html) || "https://unsplash.com", utmSource),
-      photoUrl: unsplashUtm(((_f = r.links) == null ? void 0 : _f.html) || `https://unsplash.com/photos/${r.id}`, utmSource)
-    };
+  const credits = (_a = input.credits) != null ? _a : ELEVENLABS_MONTHLY_CREDITS;
+  const total = daysInMonth(input.month);
+  const day = Math.max(1, Math.min(total, Math.floor(input.day)));
+  const brands = [.../* @__PURE__ */ new Set([...Object.keys(input.used), ...Object.keys(input.queued || {})])].sort();
+  const rows = brands.map((brand) => {
+    var _a2;
+    const usedChars = Math.max(0, Math.round(input.used[brand] || 0));
+    const queuedChars = Math.max(0, Math.round(((_a2 = input.queued) == null ? void 0 : _a2[brand]) || 0));
+    const runRate = usedChars / day * (total - day);
+    const estimateChars = Math.round(usedChars + Math.max(runRate, queuedChars));
+    return { brand, usedChars, queuedChars, estimateChars, share: credits ? estimateChars / credits : 0 };
   });
+  const totalEstimate = rows.reduce((t, r) => t + r.estimateChars, 0);
+  const over = totalEstimate > credits;
+  const per = rows.map((r) => `${r.brand} ${r.estimateChars.toLocaleString("en-US")}`).join(", ");
+  const line = `ElevenLabs ${input.month}: about ${totalEstimate.toLocaleString("en-US")} of ${credits.toLocaleString("en-US")} credits by month end${per ? ` (${per})` : ""}${over ? ". Over the plan: slow the render queue." : "."}`;
+  return { month: input.month, credits, rows, totalEstimate, over, line };
 }
-function unsplashPhotoUrl(id) {
-  return /^[A-Za-z0-9_-]{6,40}$/.test(id) ? `https://api.unsplash.com/photos/${id}` : null;
+var COLS = "id, brand, workspace_id, post_id, post_ids, group_key, kind, status, attempts, max_attempts, run_after, lease_token, lease_until, last_error, voice_chars, result, created_at, updated_at, finished_at";
+function iso2(v) {
+  if (v == null) return null;
+  const d = v instanceof Date ? v : new Date(String(v));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
-function pickedUnsplashPhoto(json, utmSource) {
-  var _a, _b;
-  const r = json;
-  const [result2] = mapUnsplashResults({ results: r ? [r] : [] }, utmSource);
-  if (!result2 || !((_a = r == null ? void 0 : r.urls) == null ? void 0 : _a.raw) || !((_b = r.links) == null ? void 0 : _b.download_location)) return null;
-  return { raw: r.urls.raw, downloadLocation: r.links.download_location, result: result2 };
-}
-function unsplashErrorMessage(status) {
-  if (status === 401) return UNSPLASH_NOT_CONFIGURED;
-  if (status === 403 || status === 429) return "Unsplash says the hourly limit is used up. Try again in a little while.";
-  return `Unsplash did not answer (HTTP ${status}). Try again.`;
-}
-function readImageCredit(value) {
-  if (!value || typeof value !== "object") return null;
-  const v = value;
-  if (v.source !== "unsplash" || typeof v.photoId !== "string" || !/^[A-Za-z0-9_-]{6,40}$/.test(v.photoId)) return null;
-  const str = (k) => typeof v[k] === "string" ? String(v[k]).slice(0, 300) : "";
-  const safeUrl = (u) => /^https:\/\/unsplash\.com\//.test(u) ? u : "";
+function rowToJob(r) {
+  const ids = Array.isArray(r.post_ids) ? r.post_ids.map(String) : typeof r.post_ids === "string" ? JSON.parse(r.post_ids) : [];
+  const result2 = r.result == null ? null : typeof r.result === "string" ? JSON.parse(r.result) : r.result;
   return {
-    source: "unsplash",
-    photoId: v.photoId,
-    photographer: str("photographer") || "Unknown",
-    profileUrl: safeUrl(str("profileUrl")),
-    photoUrl: safeUrl(str("photoUrl"))
+    id: String(r.id),
+    brand: String(r.brand),
+    workspaceId: String(r.workspace_id),
+    postId: String(r.post_id),
+    postIds: ids,
+    groupKey: String(r.group_key),
+    kind: String(r.kind) === "long" ? "long" : "short",
+    status: String(r.status),
+    attempts: Number(r.attempts) || 0,
+    maxAttempts: Number(r.max_attempts) || RENDER_MAX_ATTEMPTS,
+    runAfter: iso2(r.run_after) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    leaseToken: r.lease_token == null ? null : String(r.lease_token),
+    leaseUntil: iso2(r.lease_until),
+    lastError: r.last_error == null ? null : String(r.last_error),
+    voiceChars: Number(r.voice_chars) || 0,
+    result: result2,
+    createdAt: iso2(r.created_at) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    updatedAt: iso2(r.updated_at) || (/* @__PURE__ */ new Date(0)).toISOString(),
+    finishedAt: iso2(r.finished_at)
   };
 }
-function withPhotoCredit(caption, credit, add) {
-  if (!add || !credit) return caption;
-  const line = `Photo: ${credit.photographer} on Unsplash`;
-  return caption.includes(line) ? caption : `${caption.trimEnd()}
-
-${line}`;
+function pgRenderQueueStore(query, table = RENDER_JOB_TABLE) {
+  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid render job table name");
+  const t = table;
+  return {
+    async enqueue(job) {
+      const ins = await query(
+        `insert into ${t} (id, brand, workspace_id, post_id, post_ids, group_key, kind, status, attempts, max_attempts, run_after, voice_chars, created_at, updated_at)
+         values ($1, $2, $3, $4, $5::jsonb, $6, $7, 'queued', 0, $8, $9::timestamptz, $10, now(), now())
+         on conflict do nothing
+         returning ${COLS}`,
+        [job.id, job.brand, job.workspaceId, job.postId, JSON.stringify(job.postIds), job.groupKey, job.kind, job.maxAttempts, job.runAfter, job.voiceChars]
+      );
+      if (ins.rows[0]) return { job: rowToJob(ins.rows[0]), created: true };
+      const upd = await query(
+        `update ${t} set post_ids = (select coalesce(jsonb_agg(distinct v), '[]'::jsonb) from jsonb_array_elements(post_ids || $4::jsonb) v), updated_at = now()
+         where brand = $1 and workspace_id = $2 and group_key = $3 and status in ('queued', 'running')
+         returning ${COLS}`,
+        [job.brand, job.workspaceId, job.groupKey, JSON.stringify(job.postIds)]
+      );
+      if (!upd.rows[0]) throw new Error("Render job could not be queued.");
+      return { job: rowToJob(upd.rows[0]), created: false };
+    },
+    async claim({ brand, workspaceId, token, now, leaseMs }) {
+      const res = await query(
+        `update ${t} set status = 'running', attempts = attempts + 1, lease_token = $1, lease_until = $2::timestamptz + ($3 || ' milliseconds')::interval, updated_at = $2::timestamptz
+         where id = (
+           select id from ${t}
+           where ($4::text is null or brand = $4) and ($5::text is null or workspace_id = $5)
+             and ((status = 'queued' and run_after <= $2::timestamptz) or (status = 'running' and (lease_until is null or lease_until <= $2::timestamptz)))
+           order by run_after, created_at
+           limit 1
+           for update skip locked
+         )
+         returning ${COLS}`,
+        [token, now.toISOString(), String(Math.floor(leaseMs)), brand || null, workspaceId || null]
+      );
+      return res.rows[0] ? rowToJob(res.rows[0]) : null;
+    },
+    async finish(id, token, patch) {
+      var _a;
+      const res = await query(
+        `update ${t} set status = $3, last_error = $4, run_after = $5::timestamptz, result = $6::jsonb, finished_at = $7::timestamptz, post_ids = $8::jsonb,
+           attempts = case when $9::boolean then greatest(0, attempts - 1) else attempts end,
+           lease_token = null, lease_until = null, updated_at = now()
+         where id = $1 and lease_token = $2`,
+        [id, token, patch.status, patch.lastError, patch.runAfter, patch.result == null ? null : JSON.stringify(patch.result), patch.finishedAt, JSON.stringify(patch.postIds), Boolean(patch.refundAttempt)]
+      );
+      return ((_a = res.rowCount) != null ? _a : 0) > 0;
+    },
+    async list({ brand, workspaceId, since }) {
+      const res = await query(
+        `select ${COLS} from ${t} where ($1::text is null or brand = $1) and ($2::text is null or workspace_id = $2) and ($3::timestamptz is null or created_at >= $3::timestamptz) order by created_at desc limit 500`,
+        [brand || null, workspaceId || null, since ? since.toISOString() : null]
+      );
+      return res.rows.map(rowToJob);
+    },
+    async cancel(id) {
+      var _a;
+      const res = await query(`update ${t} set status = 'canceled', lease_token = null, lease_until = null, updated_at = now() where id = $1 and status in ('queued', 'running')`, [id]);
+      return ((_a = res.rowCount) != null ? _a : 0) > 0;
+    }
+  };
 }
-async function unsplashSearch(input) {
-  const key = String(input.key || "").trim();
-  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
-  const query = String(input.query || "").trim();
-  if (!query) return { ok: false, status: 400, error: "Type what the photo should show." };
-  const f = input.fetchImpl || fetch;
-  try {
-    const res = await f(unsplashSearchUrl(query, input.spec.orientation, Number(input.page) || 1), {
-      headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" },
-      signal: AbortSignal.timeout(1e4)
-    });
-    if (!res.ok) return { ok: false, status: res.status === 401 ? 503 : 502, error: unsplashErrorMessage(res.status) };
-    return { ok: true, results: mapUnsplashResults(await res.json(), input.utmSource) };
-  } catch (e) {
-    return { ok: false, status: 502, error: "Find image failed. Try again." };
-  }
-}
-async function unsplashPick(input) {
+async function renderQueueTableReady(query, table = RENDER_JOB_TABLE) {
   var _a;
-  const key = String(input.key || "").trim();
-  if (!key) return { ok: false, status: 503, error: UNSPLASH_NOT_CONFIGURED };
-  const url = unsplashPhotoUrl(String(input.photoId || ""));
-  if (!url) return { ok: false, status: 400, error: "Pick a photo from the results." };
-  const f = input.fetchImpl || fetch;
-  const auth = { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" };
+  const res = await query(`select to_regclass($1) is not null as ok`, [table]).catch(() => ({ rows: [] }));
+  return Boolean((_a = res.rows[0]) == null ? void 0 : _a.ok);
+}
+
+// src/site-image-crawl.ts
+var SKIP = /(logo|icon|favicon|avatar|sprite|badge|placeholder|spinner|loader|pixel|tracking|opengraph-image|twitter-image|gravatar|emoji)/i;
+var RASTER = /\.(jpe?g|png|webp)$/i;
+function sitemapLocs(xml) {
+  const locs = [...String(xml || "").matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const isIndex = /<sitemapindex[\s>]/i.test(xml);
+  return isIndex ? { pages: [], sitemaps: locs } : { pages: locs, sitemaps: [] };
+}
+function decode(s) {
+  return s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
+function attr(tag, name) {
+  var _a, _b, _c;
+  const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  return m ? decode((_c = (_b = (_a = m[1]) != null ? _a : m[2]) != null ? _b : m[3]) != null ? _c : "") : "";
+}
+function bareHost(h) {
+  return h.toLowerCase().replace(/^www\./, "");
+}
+function unwrapImageUrl(url) {
   try {
-    const meta = await f(url, { headers: auth, signal: AbortSignal.timeout(1e4) });
-    if (!meta.ok) return { ok: false, status: meta.status === 401 ? 503 : 502, error: unsplashErrorMessage(meta.status) };
-    const photo = pickedUnsplashPhoto(await meta.json(), input.utmSource);
-    if (!photo) return { ok: false, status: 502, error: "Unsplash did not return that photo. Pick another." };
-    const tracked = await f(photo.downloadLocation, { headers: auth, signal: AbortSignal.timeout(1e4) }).catch(() => null);
-    const trackedOk = Boolean(tracked == null ? void 0 : tracked.ok);
-    (_a = input.onTracked) == null ? void 0 : _a.call(input, { photoId: photo.result.id, ok: trackedOk });
-    const image = await f(unsplashCropUrl(photo.raw, input.spec), { signal: AbortSignal.timeout(2e4) });
-    if (!image.ok) return { ok: false, status: 502, error: "Could not download the photo from Unsplash. Try again." };
-    const bytes = Buffer.from(await image.arrayBuffer());
-    const credit = {
-      source: "unsplash",
-      photoId: photo.result.id,
-      photographer: photo.result.photographer,
-      profileUrl: photo.result.profileUrl,
-      photoUrl: photo.result.photoUrl
-    };
-    return __spreadValues({
-      ok: true,
-      bytes,
-      credit
-    }, trackedOk ? {} : { warning: "Unsplash did not confirm the download count for this photo. The image was still attached." });
+    const u = new URL(url);
+    if (u.pathname === "/_next/image" && u.searchParams.get("url")) {
+      const inner = new URL(u.searchParams.get("url"), u.origin);
+      return `${inner.origin}${inner.pathname}`;
+    }
+    return `${u.origin}${u.pathname}`;
   } catch (e) {
-    return { ok: false, status: 502, error: "Find image failed. Try again." };
+    return "";
   }
+}
+function largestFromSrcset(srcset) {
+  var _a;
+  const parts = srcset.split(/,\s+(?=\S)/).map((p) => p.trim().split(/\s+/)).filter((p) => p[0]).map(([u, d]) => ({ u, w: parseFloat(String(d || "1").replace(/[wx]$/, "")) || 1 }));
+  parts.sort((a, b) => b.w - a.w);
+  return ((_a = parts[0]) == null ? void 0 : _a.u) || "";
+}
+function extractPageImages(html, pageUrl) {
+  let base;
+  try {
+    base = new URL(pageUrl);
+  } catch (e) {
+    return [];
+  }
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (raw, alt) => {
+    if (!raw || raw.startsWith("data:")) return;
+    let abs;
+    try {
+      abs = new URL(raw, base);
+    } catch (e) {
+      return;
+    }
+    const url = unwrapImageUrl(abs.toString());
+    if (!url) return;
+    const u = new URL(url);
+    if (bareHost(u.hostname) !== bareHost(base.hostname)) return;
+    if (!RASTER.test(u.pathname)) return;
+    if (SKIP.test(`${u.pathname} ${alt}`)) return;
+    const key = url.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ url: url.replace(/^http:/, "https:"), alt: alt.trim().slice(0, 200), page: `${base.origin}${base.pathname}` });
+  };
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0];
+    const alt = attr(tag, "alt");
+    const srcset = attr(tag, "srcset") || attr(tag, "data-srcset");
+    add(largestFromSrcset(srcset) || attr(tag, "data-src") || attr(tag, "src"), alt);
+  }
+  if (out.length) return out;
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    if (/^og:image$/i.test(attr(tag, "property")) || /^og:image$/i.test(attr(tag, "name"))) add(attr(tag, "content"), attr(tag, "alt") || "");
+  }
+  return out;
+}
+var UA = "Mozilla/5.0 (compatible; HSKRG-SiteImages/1.0)";
+async function getText(f, url) {
+  try {
+    const res = await f(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xml" }, signal: AbortSignal.timeout(12e3) });
+    if (!res.ok) return "";
+    return await res.text();
+  } catch (e) {
+    return "";
+  }
+}
+async function probeImageSize(f, url) {
+  try {
+    const res = await f(url, { headers: { "User-Agent": UA, Range: "bytes=0-65535" }, signal: AbortSignal.timeout(12e3) });
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer()).subarray(0, 65536);
+    const s = imageSizeFromBytes(buf);
+    return s ? { width: s.width, height: s.height } : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function crawlSiteImages(input) {
+  var _a, _b;
+  const f = input.fetchImpl || fetch;
+  const origin = new URL(input.origin).origin;
+  const maxPages = (_a = input.maxPages) != null ? _a : 40;
+  const crawledAt = (input.now || /* @__PURE__ */ new Date()).toISOString();
+  const pages = [];
+  const queue = [`${origin}/sitemap.xml`];
+  for (let i = 0; i < queue.length && i < 10 && pages.length < maxPages; i++) {
+    const locs = sitemapLocs(await getText(f, queue[i]));
+    for (const p of locs.pages) if (!pages.includes(p) && pages.length < maxPages) pages.push(p);
+    for (const s of locs.sitemaps) if (!queue.includes(s)) queue.push(s);
+  }
+  if (!pages.length) pages.push(`${origin}/`);
+  const byUrl = /* @__PURE__ */ new Map();
+  for (const p of pages) {
+    for (const img of extractPageImages(await getText(f, p), p)) {
+      const prev = byUrl.get(img.url.toLowerCase());
+      if (!prev || !prev.alt && img.alt) byUrl.set(img.url.toLowerCase(), prev ? __spreadProps(__spreadValues({}, prev), { alt: img.alt }) : img);
+    }
+  }
+  const minSide = (_b = input.minSide) != null ? _b : 600;
+  const images = [];
+  for (const img of byUrl.values()) {
+    if (input.probe) {
+      const size = await probeImageSize(f, img.url);
+      if (!size || Math.min(size.width, size.height) < minSide) continue;
+      images.push(__spreadProps(__spreadValues(__spreadValues({}, img), size), { crawledAt }));
+    } else images.push(__spreadProps(__spreadValues({}, img), { crawledAt }));
+  }
+  return { origin, crawledAt, pages: pages.length, images };
+}
+
+// src/preflight/image-hooks.ts
+function imageRetryHooks(deps) {
+  const tried = /* @__PURE__ */ new Set();
+  let attempt = 0;
+  const run = async (post, source, exactSize) => {
+    attempt += 1;
+    for (const k of imageSourceKeysOf(post)) tried.add(k);
+    const blocked = deps.blockedSources ? await deps.blockedSources(post).catch(() => []) : [];
+    const got = await deps.pick(post, { source, exclude: [.../* @__PURE__ */ new Set([...blocked, ...tried])], attempt });
+    if (!got.ok) throw new Error(`${source === "gallery" ? "Gallery pick" : "New image"}: ${got.error}`);
+    let next = __spreadProps(__spreadValues({}, post), { imageUrls: [got.url], aiMeta: __spreadProps(__spreadValues(__spreadValues({}, post.aiMeta || {}), got.meta), { needsImage: false, imageError: null }) });
+    for (const k of imageSourceKeysOf(next)) tried.add(k);
+    if (exactSize && deps.size) {
+      const sized = await deps.size(next);
+      if (!sized.ok) throw new Error(`Sizing the new image: ${sized.error}`);
+      next = __spreadProps(__spreadValues({}, next), { imageUrls: [sized.url], aiMeta: sized.meta });
+    }
+    return { imageUrls: next.imageUrls, aiMeta: next.aiMeta };
+  };
+  return __spreadValues({
+    pickGalleryImage: (post, o) => run(post, "gallery", o.exactSize !== false),
+    generateImage: (post, o) => run(post, "new", o.exactSize !== false)
+  }, deps.size ? {
+    async refitImage(post) {
+      const sized = await deps.size(post);
+      if (!sized.ok) throw new Error(`Refit: ${sized.error}`);
+      return { imageUrls: [sized.url], aiMeta: sized.meta };
+    }
+  } : {});
 }
 
 // src/google-revoke.ts
@@ -4621,19 +5772,19 @@ function googleOAuthErrorText(e, secrets = []) {
   const text = tail ? `${parts[0]}: ${tail}` : parts[0];
   return redactSecrets(text, secrets).slice(0, 500);
 }
-var norm2 = (s) => String(s || "").trim().toLowerCase();
+var norm3 = (s) => String(s || "").trim().toLowerCase();
 function sameProject(a, b) {
-  const pa = norm2(a.project);
-  const pb = norm2(b.project);
+  const pa = norm3(a.project);
+  const pb = norm3(b.project);
   return !pa || !pb || pa === pb;
 }
 function planGoogleRevoke(input) {
   const target = input.target;
   const others = input.others.filter((o) => o.id !== target.id && sameProject(target, o));
-  const account = norm2(target.googleAccount);
+  const account = norm3(target.googleAccount);
   const keep = "Google access was kept; only this connection was removed here.";
   if (account) {
-    const shared = others.filter((o) => !norm2(o.googleAccount) || norm2(o.googleAccount) === account);
+    const shared = others.filter((o) => !norm3(o.googleAccount) || norm3(o.googleAccount) === account);
     if (shared.length) {
       return {
         revoke: false,
@@ -4673,6 +5824,104 @@ async function revokeGoogleGrantScoped(input) {
     return { plan, revoked: false, skipped: false, status: -1, lastError: `Google revoke failed: ${msg}` };
   }
 }
+
+// src/voice-cap.ts
+var VOICE_CAP_WARN_SHARE = 0.8;
+var VOICE_CAP_CEILING_MULTIPLE = 2;
+var VOICE_CAP_DEFAULT_GRANT = 6e3;
+var VOICE_USD_PER_CHAR = 3e-4;
+function voiceUsd(chars) {
+  return Math.round(Math.max(0, chars) * VOICE_USD_PER_CHAR * 1e4) / 1e4;
+}
+function grantedChars(grants) {
+  return (grants || []).reduce((n, g) => n + Math.max(0, Math.floor(Number(g.chars) || 0)), 0);
+}
+function effectiveVoiceCap(baseCap, grants) {
+  const ceiling = Math.floor(baseCap * VOICE_CAP_CEILING_MULTIPLE);
+  return { cap: Math.min(ceiling, baseCap + grantedChars(grants)), ceiling };
+}
+function voiceCapDecision(input) {
+  var _a;
+  const used = Math.max(0, Math.floor(input.used));
+  const need = Math.max(0, Math.floor(input.need));
+  const { cap, ceiling } = effectiveVoiceCap(input.baseCap, input.grants);
+  const usdCeiling = input.usdCap * VOICE_CAP_CEILING_MULTIPLE;
+  const usdCap = Math.min(usdCeiling, input.usdCap + voiceUsd(grantedChars(input.grants)));
+  const usedUsd = (_a = input.usedUsd) != null ? _a : voiceUsd(used);
+  const projected = used + need;
+  const projectedUsd = usedUsd + Math.max(0.01, voiceUsd(need));
+  const warnAt = cap * VOICE_CAP_WARN_SHARE;
+  const crossesWarn = used < warnAt && projected >= warnAt;
+  let state = "ok";
+  if (projected > ceiling || projectedUsd > usdCeiling) state = "ceiling";
+  else if (projected > cap || projectedUsd > usdCap) state = "awaiting_approval";
+  else if (projected >= warnAt) state = "warn";
+  return { state, cap, baseCap: input.baseCap, ceiling, used, need, projected, usdCap, usdCeiling, usedUsd, projectedUsd, crossesWarn };
+}
+function recordOverageRequest(prior, input) {
+  const d = input.decision;
+  return {
+    brand: input.brand,
+    workspace: input.workspace,
+    month: input.month,
+    used: d.used,
+    need: d.need,
+    projected: d.projected,
+    cap: d.cap,
+    at: input.at || (/* @__PURE__ */ new Date()).toISOString(),
+    asks: (prior && prior.month === input.month ? prior.asks : 0) + 1
+  };
+}
+function approvalGrant(input) {
+  var _a;
+  const { cap, ceiling } = effectiveVoiceCap(input.baseCap, input.grants);
+  const shortBy = input.request ? Math.max(0, input.request.projected - cap) : 0;
+  const wanted = Math.max(Math.floor((_a = input.chars) != null ? _a : VOICE_CAP_DEFAULT_GRANT), shortBy);
+  const room = ceiling - cap;
+  const chars = Math.min(wanted, room);
+  if (chars <= 0) return null;
+  return __spreadValues({ chars, by: input.by, at: input.at || (/* @__PURE__ */ new Date()).toISOString() }, input.note ? { note: input.note } : {});
+}
+var VOICE_AWAITING_APPROVAL = /awaiting rob'?s approval|voice cap reached/i;
+var VOICE_SAFETY_CEILING = /voice safety ceiling/i;
+function voiceAwaitingMessage(d, brand, month) {
+  return `Voice cap reached for ${brand} ${month} (${d.used.toLocaleString("en-US")} used, this render needs ${d.need.toLocaleString("en-US")}, ${d.projected.toLocaleString("en-US")} of ${d.cap.toLocaleString("en-US")}): awaiting Rob's approval. The render waits; no voice was spent.`;
+}
+function voiceCeilingMessage(d, brand, month) {
+  return `Voice safety ceiling reached for ${brand} ${month} (${d.projected.toLocaleString("en-US")} would pass the hard ceiling of ${d.ceiling.toLocaleString("en-US")}, 2x the cap). Hard stop: nothing was synthesized.`;
+}
+function voiceCapLine(s) {
+  const pct = s.cap ? Math.round(s.used / s.cap * 100) : 0;
+  const extra = s.cap > s.baseCap ? ` (cap ${s.baseCap.toLocaleString("en-US")} + ${(s.cap - s.baseCap).toLocaleString("en-US")} approved)` : "";
+  const wait = s.pending ? ` Over the cap: a render needs ${s.pending.need.toLocaleString("en-US")} more, awaiting Rob's approval.` : pct >= VOICE_CAP_WARN_SHARE * 100 ? " Near the cap." : "";
+  return `Voice ${s.month}: ${s.used.toLocaleString("en-US")} of ${s.cap.toLocaleString("en-US")} characters (${pct}%)${extra}.${wait}`;
+}
+var VOICE_PARK_RECHECK_MS = 60 * 60 * 1e3;
+function renderJobAwaitingApproval(job) {
+  return job.status === "queued" && Boolean(job.result && job.result.awaitingApproval);
+}
+function parkAwaitingApprovalStore(store, opts = {}) {
+  const parked = /* @__PURE__ */ new Set();
+  const clock = opts.now || (() => /* @__PURE__ */ new Date());
+  return __spreadProps(__spreadValues({}, store), {
+    parked,
+    enqueue: (job) => store.enqueue(job),
+    claim: (input) => store.claim(input),
+    list: (input) => store.list(input),
+    cancel: (id) => store.cancel(id),
+    async finish(id, token, patch) {
+      var _a, _b;
+      const error = String(patch.lastError || "");
+      const waits = (patch.status === "failed" || patch.status === "queued") && VOICE_AWAITING_APPROVAL.test(error) && !VOICE_SAFETY_CEILING.test(error);
+      if (!waits) return store.finish(id, token, patch);
+      const at = patch.finishedAt ? new Date(patch.finishedAt) : clock();
+      const runAfter = new Date(at.getTime() + ((_a = opts.recheckMs) != null ? _a : VOICE_PARK_RECHECK_MS)).toISOString();
+      parked.add(id);
+      (_b = opts.log) == null ? void 0 : _b.call(opts, `render ${id}: awaiting Rob's approval (voice cap); asks again after ${runAfter}`);
+      return store.finish(id, token, __spreadProps(__spreadValues({}, patch), { status: "queued", runAfter, finishedAt: null, refundAttempt: true, result: { awaitingApproval: { at: at.toISOString(), error: error.slice(0, 300) } } }));
+    }
+  });
+}
 export {
   AF_TIKTOK_SKIP_IDS,
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
@@ -4696,17 +5945,29 @@ export {
   BUFFER_FREE_LIFETIME_PER_NETWORK,
   BUFFER_FREE_QUEUE_CAP,
   BUFFER_FREE_USER_CAP,
+  BUFFER_LIST_MAX_PAGES,
+  BUFFER_LIST_PAGE_SIZE,
   BUFFER_MAX_SEND_ATTEMPTS,
   BUFFER_OWNER_WORKSPACE,
   BUFFER_POLL_INTERVAL_MS,
   BUFFER_POLL_STATUSES,
+  BUFFER_RECONCILE_CHECK,
+  BUFFER_RECONCILE_SENT_LOOKBACK_DAYS,
+  BUFFER_RECONCILE_STALE_HOURS,
   BUFFER_RETRY_BASE_MS,
+  BUFFER_SENDING_STATUSES,
   BUSINESS_ROCKET_FACEBOOK_PAGE_ID,
   BUSINESS_ROCKET_LINKEDIN_ORG_URN_DEFAULT,
   CAPTION_MATCH_MIN,
+  CHANNEL_SPEC_SHORT_PACE,
+  CHANNEL_SPEC_VOICE_ID,
   CONFORM_PRESET_IDS,
+  CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS,
+  DEFAULT_IMAGE_MIX_MAX_SHARE,
+  DEFAULT_IMAGE_MIX_WEIGHTS,
+  DEFAULT_NO_EMOJI_CHANNELS,
   DEFAULT_SOCIAL_ADAPTERS,
   DEMO_SOCIAL_WORKSPACES,
   DESK_LOG_ACTIONS,
@@ -4714,11 +5975,16 @@ export {
   DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
+  ELEVENLABS_MONTHLY_CREDITS,
   FCW_FACEBOOK_PAGE_ID,
+  FEED_IMAGE_REQUIRED_CHANNELS,
+  FEED_REUSE_CHANNELS,
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
   FLEET_BRAND_FIT,
   GBP_API_ACCESS_MESSAGE,
+  GBP_LOCAL_POST_VIDEO,
+  GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
@@ -4727,6 +5993,7 @@ export {
   GROK_BRANDS,
   GROK_WEEKLY_CAP,
   GoogleConsentRequiredError,
+  HARD_REMAKE_GUARD,
   HSKRG_YOUTUBE_CLIENT_DEPLOYS,
   HSKRG_YOUTUBE_GOOGLE_PROJECT,
   IMAGE_CAPTION_LADDER,
@@ -4734,10 +6001,14 @@ export {
   IMAGE_DIRECTIVE,
   IMAGE_FRAMED_LADDER,
   IMAGE_GALLERY_LADDER,
+  IMAGE_MIX_SOURCES,
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
   IMAGE_PICKER_HOSTS,
+  IMAGE_PROVENANCE_META,
+  IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER,
+  LANE_REUSE_RULES,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
   LINKEDIN_HSKRGCO_SCOPE_PARAM,
@@ -4745,6 +6016,7 @@ export {
   LINKEDIN_PERSONAL_SCOPES,
   LINKEDIN_SCOPES,
   LINKEDIN_SCOPE_DRIFT_CODE,
+  LINKEDIN_VIDEO_POLL,
   LIVE_LINK_GRACE_MINUTES,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
@@ -4755,10 +6027,13 @@ export {
   META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
+  MONTH_FILL_SPEC_FIELDS,
+  NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
   OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
+  PACE_PREFLIGHT_CHECKS,
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
   PAVILION_FACEBOOK_CLASSIC_PAGE_ID,
@@ -4769,15 +6044,35 @@ export {
   PAVILION_MARKETING_BANNED_TERMS,
   PERSONAL_LINKEDIN_WORKSPACES,
   PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN,
+  PREFLIGHT_SPEC_FIELDS,
+  PRE_TTS_GATE_PREFIX,
   PUBLISH_LOG_MAX,
+  PUBLISH_PLATFORM_ID_CHECK,
   PUBLISH_REASON_MIN,
   RECONNECT_REMINDER_OFFSETS,
+  RECYCLE_MAX_SHARE,
+  RECYCLE_MIN_DAYS,
+  RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS,
+  RENDER_BACKOFF_MS,
+  RENDER_JOB_TABLE,
+  RENDER_LEASE_MS,
+  RENDER_MAX_ATTEMPTS,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
   SHORT_FORM_SAFE_ZONE,
+  SHORT_MAX_SECONDS,
+  SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_SCENE_SECONDS,
+  SHORT_MIN_SECONDS,
+  SHORT_SCRIPT_HOW_TO_PASS,
+  SHORT_SCRIPT_RETRY_STEPS,
+  SHORT_SCRIPT_WORDS,
+  SHORT_TARGET_SECONDS,
+  SHORT_VOICE_CHARS,
   SOCIAL_APP_REGISTRY,
   SOCIAL_CHANNELS,
   SOCIAL_CHANNEL_RULES,
@@ -4804,6 +6099,15 @@ export {
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
   VIDEO_SHAKE_MAX_PX,
+  VOICE_AWAITING_APPROVAL,
+  VOICE_CAP_CEILING_MULTIPLE,
+  VOICE_CAP_DEFAULT_GRANT,
+  VOICE_CAP_WARN_SHARE,
+  VOICE_CHARS_LONG,
+  VOICE_CHARS_SHORT,
+  VOICE_PARK_RECHECK_MS,
+  VOICE_SAFETY_CEILING,
+  VOICE_USD_PER_CHAR,
   WRITING_DIRECTIVE,
   WRITING_JOBS_SQL,
   WRITING_JOBS_TABLE,
@@ -4821,6 +6125,8 @@ export {
   YOUTUBE_TITLE_MAX,
   accessTokenFresh,
   accountNeedsReconnect,
+  adaptFeedCopy,
+  aiImageRecorded,
   alertPausedOverduePosts,
   allowlistAlertBrand,
   altTextFrom,
@@ -4839,15 +6145,22 @@ export {
   applySocialDirectives,
   applyWritingDirectives,
   applyYoutubeStaffEdit,
+  approvalGrant,
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assessPublishedPost,
+  assetOriginCounts,
+  assetOriginLine,
+  assetOriginOf,
+  attachLaneReuseCovers,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
   averageHash,
   averageHashDistance,
+  avoidIdeasDirection,
   backfillAppKeySql,
+  bannedWordsCheck,
   bearer,
   blobExpiryIso,
   boardAlertSinkInput,
@@ -4857,20 +6170,26 @@ export {
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
   bufferAccount,
+  bufferChannelName,
   bufferConnectionForViewer,
   bufferConnectionSteps,
   bufferCreatePost,
   bufferCreativeProblem,
   bufferCutoverKey,
   bufferCutoverOn,
+  bufferDeletePost,
   bufferDeskRow,
   bufferDueAtForSend,
+  bufferEditPost,
   bufferFleetCounts,
   bufferFleetReportLines,
+  bufferGraphql,
   bufferHandoffLabel,
+  bufferIdsOfMeta,
   bufferKeyMissingMessage,
   bufferListChannels,
   bufferListOrganizations,
+  bufferListPosts,
   bufferMediaProblem,
   bufferOwnerForWorkspace,
   bufferOwnsChannel,
@@ -4882,33 +6201,53 @@ export {
   bufferQueueRoom,
   bufferReadPost,
   bufferReadPostLink,
+  bufferReconcileAlert,
+  bufferReconcileReportLines,
+  bufferReconcileRowClass,
+  bufferReconcileRowFromMeta,
   bufferRequestHasSecret,
   bufferRetryDelayMs,
   bufferRollback,
   bufferSentLinkState,
   bufferSlot,
+  bufferSyncMetaPatch,
   bufferWarnings,
   bufferWorkspaceChannel,
   buildBufferCreateInput,
   buildConnectionDirectory,
   buildDeskEvent,
+  buildIdeaPool,
+  buildImagePool,
+  buildPreflightChecklist,
   buildPreflightRecord,
+  cadenceLaneMakerProblems,
+  cadenceWeeklyCap,
   canManageBufferConnection,
   captionOverlap,
   captionRequiredCheck,
   captionTitleLine,
+  catalogEntryApplies,
+  catalogRequirements,
   channelAllowedCheck,
   channelAspectCheck,
+  channelCanvas,
+  channelImageSourceMix,
   channelPolicyCheck,
+  channelSpecHasField,
+  channelSpecPrompt,
+  checkAgainstChannelSpec,
   checkMetaPageToken,
   checkRowPageAlias,
   checkSocialAllowlist,
+  checklistReadinessProblems,
   claimBufferSend,
   classifyBufferRemote,
+  cleanIdeaText,
   clearReconnectReminders,
   codeFixKeepsBodyCheck,
   codeForStatus,
   coerceNetworksForWorkspace,
+  compactDirectionLines,
   composeYoutubeDescription,
   conformImageBytes,
   conformImageForChannel,
@@ -4918,13 +6257,17 @@ export {
   connectionExpiry,
   connectionInvalidated,
   connectionInvalidationEvents,
+  countScriptWords,
+  crawlSiteImages,
   createPreflightRegistry,
   createTimedCache,
   creativeCheckMessage,
   creativePresetFor,
   currentSocialRenderVersion,
+  currentUiCheck,
   daysLeft,
   dedupeGbpIdenticalText,
+  dedupeHashtags,
   defaultAppKeyForChannel,
   defaultAppScopeForWorkspace,
   defaultOutboundAuto,
@@ -4943,19 +6286,31 @@ export {
   dropMarkdownPicture,
   dropOffBrandSentences,
   dropSentences,
+  dropSentencesWith,
   duplicateHashtags,
+  effectiveVoiceCap,
+  emojiPolicyCheck,
+  emptyMixCounts,
   ensureBufferConnectionsTable,
   errorText,
+  estimateSpokenSeconds,
+  estimateVoiceChars,
+  evaluatePreflightChecks,
   exchangeGoogleCode,
   exchangeLinkedInCode,
   exchangeMetaCode,
   exchangeTikTokCode,
+  executeBufferSync,
   expectProvider,
+  expectedFeedPreflight,
   expiringWindowMs,
   expiryIsoFromSeconds,
   expiryMsFromSeconds,
+  extractPageImages,
   facebookAdapter,
   failingSinceText,
+  feedReuseRule,
+  feedSlotKey,
   fetchGoogleUserEmail,
   fetchMediaBytes,
   ffmpegConformArgs,
@@ -4964,52 +6319,86 @@ export {
   fillMergeTagFallbacks,
   filterDeskEvents,
   findBannedPavilionMarketingTerms,
+  findBannedWords,
+  findComingSoonClaims,
+  findEmoji,
   findFirstPersonPlural,
   findNotificationForMute,
   findOffBrandTerms,
   findUnresolvedMergeTags,
   findWritingTermHits,
   findYoutubeInternalPageName,
+  finishRenderedPosts,
   fitYouTubeThumbnail,
   flagUnverifiedPublish,
   fleetBrandKeyOf,
   fleetReportLines,
   fleetSetupNotifications,
+  forbiddenMixSourcesForSpec,
   formatDateEt,
   formatEt,
   formatMediaMisfit,
   formatSocialConnectionsSection,
   framedStillCheck,
+  freshIdeaPool,
   galleryConfirmedCheck,
   galleryPickConfirmed,
   gbp4x3Enabled,
   gbpHashtagMessage,
   gbpHashtagReason,
   gbpHashtagsLeft,
+  gbpProfileVideosDue,
   gbpSendText,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
+  googleBusinessLocalPostBody,
   googleConsentNeeded,
   googleOAuthErrorText,
   googleOAuthUrl,
   googlePrompt,
   googleTokenClassify,
+  grantedChars,
   grokBrandForWorkspace,
   grokByHand,
   grokDayKey,
   grokIsoWeek,
+  groupPreflightRows,
+  guardPublishedTransition,
   handoffApprovedBufferPost,
   hasYouTubeAnalyticsScope,
+  hashtagDuplicates,
+  hashtagDuplicatesCheck,
+  hashtagsIn,
   healthFromExpiresAt,
   htmlPictures,
+  ideaCapacityLines,
+  ideaCapacityPreflightEvent,
+  ideaKey,
+  ideaPoolCapacity,
+  imageCapacityLines,
+  imageCapacityPreflightEvent,
   imageCaptionCheck,
   imageExactSizeCheck,
   imageFramedStillCheck,
   imageGalleryConfirmedCheck,
+  imageMatchesCaptionCheck,
+  imageMixCandidates,
+  imageMixRuleFor,
+  imageMixSourceOf,
   imageOverlayFromMeta,
+  imagePoolCapacity,
   imagePreflightChecks,
+  imageProvenanceOf,
+  imageRequiredForFeedCheck,
+  imageRetryHooks,
   imageSizeFromBytes,
+  imageSourceKey,
+  imageSourceKeysOf,
+  imageSourceMixLines,
+  imageSourceMixRows,
+  imageSourceOrder,
   imageSourceProblem,
+  imageSourcesUsedOnChannel,
   instagramAdapter,
   instagramFramingCheck,
   introspectLinkedInToken,
@@ -5028,16 +6417,24 @@ export {
   isGoogleConsentRequired,
   isHiddenAnalyticsPost,
   isLocationHashtag,
+  isMediaContentType,
   isMetaAuthErrorCode,
   isOverduePost,
   isPavilionDemoTenantHost,
   isPinnedSocialRef,
   isPublishAuthFailure,
   isScreenshotStill,
+  isShortVideo,
   isSocialLogFailure,
   isTestAlertWorkspace,
   isTextImagePost,
   isUnapprovedVideoUrl,
+  isVideoPost,
+  laneDayKey,
+  laneFormat,
+  laneReuseDraft,
+  laneSlotsInWindow,
+  laneWeekKey,
   lastErrorLine,
   lastOkLine,
   lateBy,
@@ -5053,6 +6450,7 @@ export {
   linkedinPostShape,
   linkedinScopeDrift,
   linkedinScopeLogText,
+  linkedinVideoScopeMissing,
   listGoogleBusinessLocations,
   listLinkedInOrganizations,
   listMetaPages,
@@ -5074,18 +6472,30 @@ export {
   markdownPictures,
   marketingBanCheck,
   matchDiscoveredChannels,
+  measuredVsLimit,
   mediaProblems,
   memoryRefreshLease,
+  memoryRenderQueueStore,
   memorySocialAlertStore,
   memoryWritingJobsDb,
   mergeRefreshedCreds,
   metaErrorCodeOf,
   metaOAuthUrl,
   metaPagesFromToken,
+  minDurationCheck,
+  mixCountsLine,
+  mixSourceOfPool,
+  monthIdeasToAvoid,
+  monthPlanRows,
+  monthRepeatOnPlatform,
+  monthWordAllowance,
+  monthWordBudget,
   newPreflightJob,
+  newRenderJob,
   nextDirectives,
   nextFreeDay,
   nextOpenDailySlots,
+  noEmojiChannelsOf,
   normalizeAlertFingerprint,
   normalizeAlertSlug,
   normalizeBufferWorkspace,
@@ -5097,6 +6507,7 @@ export {
   otherYouTubeClientDeploys,
   outboundAutoMayEnable,
   overridePreflight,
+  parkAwaitingApprovalStore,
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
@@ -5106,33 +6517,60 @@ export {
   pauseYoutubeStaff,
   pausedOverdueLines,
   peekBufferEnvKey,
+  pgRenderQueueStore,
+  pickTopicAvoiding,
   pickedUnsplashPhoto,
   pictureSubject,
+  planAssetOriginCounts,
   planBufferConnectionSave,
+  planBufferReconcile,
   planBufferSwitchDryRun,
+  planBufferSync,
   planFalsePublishedRollback,
+  planFeedPacks,
   planGoogleRevoke,
   planGrokPublish,
+  planIdeasForSlots,
+  planImagesForSlots,
   planLiveLinkBackfill,
   planPastDueCatchUp,
+  planRecycle,
   planSeoApply,
+  planShortLaneReuse,
   platformPostProof,
   platformPostUrl,
   pollBufferPost,
   pollBufferPostWithLink,
+  poolAspectFit,
+  poolImageFromGallery,
+  poolImageFromSite,
+  poolImageMeta,
+  poolImagesFromUnsplash,
+  poolRelevance,
+  poolWords,
+  postEngagement,
+  postImageMixSource,
   postOverlayText,
   prePublishCheck,
+  preTtsScriptGate,
   preflightCardSink,
+  preflightCatalog,
+  preflightChecklistSummary,
+  preflightFixGaps,
   preflightGate,
+  preflightGroupOf,
   preflightHash,
+  preflightHoldReason,
   preflightJobWaiting,
   preflightNow,
+  preflightRetryHistory,
   preflightSocialPost,
   preflightSummary,
   preservedBufferCutover,
   probeGoogleToken,
   probeHealth,
   probeImage,
+  probeImageSize,
   probeImages,
   probeLinkedInImageUpload,
   probeLinkedInToken,
@@ -5144,6 +6582,8 @@ export {
   probeTikTokToken,
   probeWritingImages,
   probeWritingLinks,
+  productFactsCheck,
+  publicFetchCheck,
   publicPathCheck,
   publicViewHasSecret,
   publishCreativeProblems,
@@ -5155,6 +6595,8 @@ export {
   queuePreflightJob,
   queueWritingJob,
   raiseSocialAlert,
+  rankImagePool,
+  rankStillsForChannel,
   readBufferEnvKey,
   readImageCredit,
   readPerVideoStats,
@@ -5175,6 +6617,9 @@ export {
   reconnectReminderKey,
   reconnectReminderNotifications,
   reconnectReminderText,
+  recordOverageRequest,
+  recycleEligibility,
+  recycledPoolImages,
   redactBufferSecret,
   redactDeskMeta,
   redactDeskSecrets,
@@ -5191,7 +6636,17 @@ export {
   remediateYouTubeThumbnail,
   reminderNetwork,
   removeSocialPost,
+  renderBackoffMs,
+  renderGroupKey,
+  renderJobAwaitingApproval,
+  renderJobClaimable,
+  renderMonthFill,
+  renderMonthFillPreflightPlan,
+  renderMonthWordBudget,
   renderPreflightMarkdown,
+  renderQueueLine,
+  renderQueueProgress,
+  renderQueueTableReady,
   renderVersionCheck,
   renderedByDesk,
   replaceWritingDashes,
@@ -5204,8 +6659,10 @@ export {
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
   resolveBufferApiKey,
+  resolveChannelSpec,
   resolveSocialAlert,
   resolveSocialContext,
+  retiredUiMatch,
   reuseGoogleRefreshToken,
   revertYoutubeStaff,
   reviewGrokApproval,
@@ -5213,7 +6670,10 @@ export {
   reviewOutboundStep,
   revokeGoogleGrantScoped,
   revokeGoogleToken,
+  runBufferReconcile,
   runDueSocialPosts,
+  runGbpProfileVideos,
+  runMonthFill,
   runPreflight,
   runPreflightJob,
   runPreflightWithRetries,
@@ -5228,6 +6688,7 @@ export {
   safeReturnPath,
   safeSocialAlertText,
   saveBufferConnectionVault,
+  sceneReadableCheck,
   selectBufferSends,
   setBoardAlertSink,
   setBufferCutoverFlags,
@@ -5235,8 +6696,13 @@ export {
   setMarkdownPictureAlt,
   setPreflightCardSink,
   shakeCheck,
+  shapeCopyToSpec,
   sharedVideoCheck,
+  shortPaceVerdict,
+  shortScriptFits,
+  shortScriptGate,
   signState,
+  sitemapLocs,
   socialAccountChannels,
   socialAccountHealthMigrationSql,
   socialAccountNetwork,
@@ -5244,19 +6710,26 @@ export {
   socialAccountUsability,
   socialAccountUsable,
   socialAlertKey,
+  socialAssetKey,
   socialChannelOf,
   socialCodeFixBodyProblem,
   socialConnectionFailing,
   socialConnectionNotifications,
   socialConnectionsBannerText,
   socialConnectionsDigest,
+  socialContentHash,
+  socialDeclaredMediaKind,
   socialDirectiveSupport,
   socialErrorSuperseded,
   socialFixFieldFor,
   socialHoldReason,
+  socialIdeaKey,
+  socialIdeaText,
   socialLogLine,
   socialNetworkLabel,
+  socialPostIsShort,
   socialPrePublishHold,
+  socialPreflightCheckSet,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightKind,
@@ -5267,6 +6740,9 @@ export {
   socialRowPublishVerdict,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
+  specAllowsAiImages,
+  specGaps,
+  specProblemsAsAvoid,
   sqlSocialAlertStore,
   stableAlertFingerprint,
   staffMediaSpecs,
@@ -5277,11 +6753,15 @@ export {
   storeBufferMapFromEnv,
   storedLiveLink,
   strictSizeProblem,
+  stripEmoji,
   stripGbpHashtags,
   stripHashtags,
+  summarizeMonthFill,
   sweepPreflightJobs,
   sweepWritingJobs,
+  syncBufferAfterChange,
   syncReconnectReminder,
+  targetMatchesPostCheck,
   thumbnailContentType,
   thumbnailSizeCheck,
   tiktokAdapter,
@@ -5300,9 +6780,14 @@ export {
   unsplashOrientation,
   unsplashPhotoUrl,
   unsplashPick,
+  unsplashPoolSearch,
+  unsplashQueryForPost,
   unsplashSearch,
   unsplashSearchUrl,
   unsplashUtm,
+  unwrapImageUrl,
+  uploadGoogleBusinessLocationVideo,
+  uploadLinkedInVideo,
   usableSocialChannels,
   validateCreative,
   validateSocialPost,
@@ -5313,10 +6798,19 @@ export {
   videoShakeFor,
   videoShakeMessage,
   visibleBufferChannels,
+  voiceAwaitingMessage,
+  voiceCapDecision,
+  voiceCapLine,
+  voiceCeilingMessage,
   voiceDontTerms,
+  voiceForecast,
+  voicePaceCheck,
+  voiceUsd,
+  voiceoverScriptOf,
   waitingWritingJobs,
   whyFailedText,
   withCaptionTitleLine,
+  withImageProvenance,
   withPhotoCredit,
   withPlatformPostUrl,
   withPngText,
@@ -5325,7 +6819,11 @@ export {
   withSocialUtm,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows,
+  wordUsed,
+  workRenderQueue,
   workspaceSocialChannels,
+  writingDirectiveSupported,
+  writingFixGaps,
   writingImageChecks,
   writingImageSubjects,
   writingJobsReady,

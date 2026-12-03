@@ -1,441 +1,3 @@
-// src/generation-audit.ts
-var MAX_JSON = 4e3;
-function str(v, max = 200) {
-  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
-}
-function strList(v) {
-  if (!Array.isArray(v)) return void 0;
-  const out = v.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200));
-  return out.length ? out.slice(0, 20) : void 0;
-}
-function plainDirection(v) {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  const out = {};
-  for (const [k, x] of Object.entries(v)) {
-    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
-    if (typeof x === "string") {
-      if (x.trim()) out[k] = x.trim().slice(0, 600);
-    } else if (Array.isArray(x)) {
-      const list = strList(x);
-      if (list) out[k] = list;
-    } else if (typeof x === "number" || typeof x === "boolean") {
-      out[k] = x;
-    }
-  }
-  return out;
-}
-function outboundSentGeneration(raw, opts = {}) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const r = raw;
-  const kitId = str(r.kitId, 120);
-  const direction = plainDirection(r.direction);
-  if (!kitId && !Object.keys(direction).length) return null;
-  const out = {
-    kitId,
-    kitUpdatedAt: str(r.kitUpdatedAt, 40),
-    presetId: str(r.presetId, 64),
-    desk: str(r.desk, 20) || "outbound",
-    direction,
-    at: str(r.at, 40) || ""
-  };
-  if (opts.edited ?? r.edited === true) out.edited = true;
-  const warnings = strList(r.warnings);
-  if (warnings) out.warnings = warnings;
-  const dropped = strList(r.dropped);
-  if (dropped) out.dropped = dropped;
-  if (JSON.stringify(out).length > MAX_JSON) {
-    return { kitId: out.kitId, kitUpdatedAt: out.kitUpdatedAt, presetId: out.presetId, desk: out.desk, direction: {}, at: out.at, ...out.edited ? { edited: true } : {} };
-  }
-  return out;
-}
-function readOutboundSentGeneration(v) {
-  if (typeof v === "string") {
-    try {
-      return outboundSentGeneration(JSON.parse(v));
-    } catch {
-      return null;
-    }
-  }
-  return outboundSentGeneration(v);
-}
-function outboundGenerationColumnSql(table = "outbound_messages") {
-  if (!/^[a-z][a-z0-9_]*$/.test(table)) throw new Error("Invalid outbound table name");
-  return `alter table ${table} add column if not exists generation_json jsonb`;
-}
-
-// src/casl.ts
-var CA_PROVINCES = /* @__PURE__ */ new Set([
-  "ab",
-  "bc",
-  "mb",
-  "nb",
-  "nl",
-  "ns",
-  "nt",
-  "nu",
-  "on",
-  "pe",
-  "qc",
-  "sk",
-  "yt",
-  "alberta",
-  "british columbia",
-  "manitoba",
-  "new brunswick",
-  "newfoundland",
-  "newfoundland and labrador",
-  "nova scotia",
-  "northwest territories",
-  "nunavut",
-  "ontario",
-  "prince edward island",
-  "quebec",
-  "saskatchewan",
-  "yukon"
-]);
-var CA_POSTAL = /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/i;
-function isCanadianProspect(input) {
-  const email = String(input.email || "").trim().toLowerCase();
-  if (email.endsWith(".ca")) return true;
-  const country = String(input.country || input.fields?.country || "").trim().toLowerCase();
-  if (country === "ca" || country === "canada" || country === "can") return true;
-  const region = String(input.province || input.state || input.fields?.province || input.fields?.state || "").trim().toLowerCase();
-  if (region && CA_PROVINCES.has(region)) return true;
-  const postal = String(input.postalCode || input.fields?.postalCode || input.fields?.postal || "");
-  if (CA_POSTAL.test(postal)) return true;
-  return false;
-}
-function consentAllowsSend(input) {
-  const basis = String(input.basis || "none").trim().toLowerCase();
-  if (basis === "express" || basis === "implied_ebr") return { ok: true };
-  if (basis === "implied_published") {
-    const src = String(input.source || "").trim();
-    if (!/^https?:\/\//i.test(src)) {
-      return { ok: false, reason: "Canadian prospect needs a public source URL for implied consent." };
-    }
-    return { ok: true };
-  }
-  return { ok: false, reason: "Canadian prospect needs a valid CASL consent basis before send." };
-}
-function complianceFooterLines(input) {
-  const lines = ["", "--", input.senderCompany.trim(), input.postalAddress.trim()];
-  if (input.canadian) {
-    const contact = String(input.contactLine || "").trim();
-    if (contact) lines.push(contact);
-  }
-  lines.push(`Not a fit? Unsubscribe here: ${input.unsubscribeUrl}`);
-  return lines;
-}
-
-// src/usage.ts
-var OUTBOUND_DEFAULT_MONTHLY_CAPS = {
-  fill: 500,
-  places: 0
-};
-function outboundMonthKey(d = /* @__PURE__ */ new Date()) {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-function remainingOutboundUsage(limit, used) {
-  return Math.max(0, limit - Math.max(0, used));
-}
-function placesEnrichmentEnabled() {
-  return false;
-}
-function fillUsageLine(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  return `Fill ${Math.max(0, Math.floor(used))} of ${cap} this month`;
-}
-function placesUsageLine() {
-  return "Places is off. Cap 0.";
-}
-function fillCapAllows(used, cap = OUTBOUND_DEFAULT_MONTHLY_CAPS.fill) {
-  const n = Math.max(0, Math.floor(used));
-  if (n >= cap) return { ok: false, message: `Fill cap reached. ${n} of ${cap} this month.` };
-  return { ok: true };
-}
-
-// src/tracking-gate.ts
-function sendingDomainOf(email) {
-  const domain = String(email || "").split("@")[1]?.trim().toLowerCase().replace(/\.$/, "") || "";
-  return domain;
-}
-function isDedicatedTrackingHost(host, sendingDomain) {
-  const h = String(host || "").trim().toLowerCase().replace(/\.$/, "");
-  const d = String(sendingDomain || "").trim().toLowerCase().replace(/\.$/, "");
-  if (!h || !d || h === d) return false;
-  if (h.includes("/") || h.includes(" ") || h.includes(":")) return false;
-  return h.endsWith(`.${d}`);
-}
-function parseTrackingChecks(raw) {
-  if (!raw || typeof raw !== "object") return {};
-  const out = {};
-  for (const [domain, value] of Object.entries(raw)) {
-    if (!value || typeof value !== "object") continue;
-    const row = value;
-    const host = String(row.host || "").trim().toLowerCase();
-    const record = row.record === "A" || row.record === "CNAME" ? row.record : null;
-    if (!host || !record) continue;
-    const key = domain.trim().toLowerCase();
-    if (!key) continue;
-    out[key] = {
-      host,
-      record,
-      ok: row.ok === true,
-      checkedAt: String(row.checkedAt || "")
-    };
-  }
-  return out;
-}
-function trackingCheckFromLookup(input) {
-  const host = String(input.host || "").trim().toLowerCase();
-  const checkedAt = String(input.checkedAt || "");
-  if (input.cnames.length > 0) return { host, record: "CNAME", ok: true, checkedAt };
-  if (input.addresses.length > 0) return { host, record: "A", ok: true, checkedAt };
-  return { host, record: "CNAME", ok: false, checkedAt };
-}
-function setTrackingHost(checks, sendingDomain, host) {
-  const domain = sendingDomain.trim().toLowerCase();
-  const nextHost = host.trim().toLowerCase();
-  if (!domain) return { ok: false, message: "Enter a sending domain before saving a tracking host." };
-  if (!isDedicatedTrackingHost(nextHost, domain)) {
-    return {
-      ok: false,
-      message: `The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
-  }
-  return {
-    ok: true,
-    checks: {
-      ...checks,
-      [domain]: { host: nextHost, record: "CNAME", ok: false, checkedAt: "" }
-    }
-  };
-}
-function gateOutboundLiveSend(input) {
-  const domain = sendingDomainOf(input.sendingEmail);
-  if (!domain) {
-    return { ok: false, message: "Live send refused. The From address has no sending domain." };
-  }
-  const check = input.checks?.[domain];
-  if (!check?.host) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} has no tracking host. Add one in Settings and record a passed CNAME or A check.`
-    };
-  }
-  if (!isDedicatedTrackingHost(check.host, domain)) {
-    return {
-      ok: false,
-      message: `Live send refused. The tracking host for ${domain} must be a subdomain of that sending domain.`
-    };
-  }
-  const passed = check.ok === true && (check.record === "CNAME" || check.record === "A") && Boolean(check.checkedAt);
-  if (!passed) {
-    return {
-      ok: false,
-      message: `Live send refused. ${domain} needs a passed CNAME or A check on ${check.host} before a live send.`
-    };
-  }
-  return { ok: true, host: check.host };
-}
-
-// src/gmail-sent.ts
-function normalizeMessageId(id) {
-  return String(id || "").trim().replace(/[<>\s]/g, "").toLowerCase();
-}
-var FIVE_MINUTES_MS = 5 * 60 * 1e3;
-function matchesFocusSend(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const email = String(input.toEmail || "").trim().toLowerCase();
-  const at = input.sentAt ? new Date(input.sentAt).getTime() : NaN;
-  return input.focusSends.some((send) => {
-    const sendId = normalizeMessageId(send.messageId);
-    if (mid && sendId && mid === sendId) return true;
-    const sendEmail = String(send.toEmail || "").trim().toLowerCase();
-    const sendAt = send.sentAt ? new Date(send.sentAt).getTime() : NaN;
-    return Boolean(
-      email && email === sendEmail && Number.isFinite(at) && Number.isFinite(sendAt) && Math.abs(at - sendAt) <= FIVE_MINUTES_MS
-    );
-  });
-}
-function planGmailSentSync(input) {
-  const mid = normalizeMessageId(input.messageId);
-  const ledger = new Set(input.ledgerMessageIds.map((id) => normalizeMessageId(id)).filter(Boolean));
-  if (mid && ledger.has(mid)) return { record: false, tagReply: false, source: "manual_gmail" };
-  const focus = matchesFocusSend({
-    messageId: input.messageId,
-    toEmail: input.toEmail,
-    sentAt: input.sentAt,
-    focusSends: input.focusSends || []
-  });
-  if (focus) {
-    const sameId = (input.focusSends || []).some((send) => {
-      const sendId = normalizeMessageId(send.messageId);
-      return Boolean(mid && sendId && mid === sendId);
-    });
-    if (sameId) return { record: true, tagReply: false, source: "focus" };
-    return { record: false, tagReply: false, source: "focus" };
-  }
-  const inbound = new Set(input.inboundMessageIdsFromLead.map((id) => normalizeMessageId(id)).filter(Boolean));
-  const refs = [input.inReplyTo, ...input.references || []].map((id) => normalizeMessageId(id)).filter(Boolean);
-  const tagReply = refs.some((id) => inbound.has(id));
-  return { record: true, tagReply, source: "manual_gmail" };
-}
-
-// src/sent-desk.ts
-var IDENT = /^[a-z_][a-z0-9_]*$/;
-function ident(name) {
-  if (!IDENT.test(name)) throw new Error("Bad table name");
-  return name;
-}
-function messageStatus(messages, suppressions) {
-  return `case
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'bounce'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('bounce', 'bounced')
-    ) then 'bounced'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in' and i.classification = 'unsubscribe'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason in ('unsubscribe', 'unsubscribed')
-    ) then 'unsubscribed'
-    when exists (
-      select 1 from ${messages} i
-      where i.workspace_id = m.workspace_id and i.direction = 'in'
-        and lower(i.from_email) = lower(m.to_email) and i.created_at >= m.created_at
-    ) or exists (
-      select 1 from ${suppressions} s
-      where s.workspace_id = m.workspace_id and lower(s.email) = lower(m.to_email)
-        and s.reason = 'reply'
-    ) then 'replied'
-    else 'sent'
-  end`;
-}
-function messageSource() {
-  return `case
-    when m.source = 'manual_gmail' then 'manual_gmail'
-    when m.source = 'focus' then 'focus'
-    when m.source = 'campaign' then 'campaign'
-    when m.source = 'crm_drip' then 'crm_drip'
-    when m.campaign_id is null then 'manual_gmail'
-    when m.step_index is not null and m.step_index > 0 then 'campaign'
-    when exists (
-      select 1 from ${"ACTIVITIES"} a
-      join ${"PROSPECTS"} p2 on p2.id = a.prospect_id
-      where p2.workspace_id = m.workspace_id and lower(p2.email) = lower(m.to_email)
-        and a.kind = 'email'
-        and a.created_at between m.created_at - interval '2 minutes' and m.created_at + interval '2 minutes'
-    ) then 'focus'
-    else 'campaign'
-  end`;
-}
-function outboundSentListSql(t) {
-  const messages = ident(t.messages);
-  const prospects = ident(t.prospects);
-  const suppressions = ident(t.suppressions);
-  const failures = ident(t.failures);
-  const activities = ident(t.activities);
-  const sourceExpr = messageSource().replaceAll("ACTIVITIES", activities).replaceAll("PROSPECTS", prospects);
-  const statusExpr = messageStatus(messages, suppressions);
-  const ledger = `
-    select m.id,
-           m.created_at as sent_at,
-           m.to_email,
-           coalesce(nullif(p.company, ''), nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), '') as company,
-           m.subject,
-           ${sourceExpr} as source,
-           coalesce(m.step_index, 0) as step_index,
-           ${statusExpr} as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${messages} m
-      left join lateral (
-        select id, company, first_name, last_name
-          from ${prospects}
-         where workspace_id = m.workspace_id and lower(email) = lower(m.to_email)
-         limit 1
-      ) p on true
-     where m.workspace_id = $1 and m.direction = 'out'`;
-  const failed = `
-    select f.id,
-           f.created_at as sent_at,
-           f.to_email,
-           f.company,
-           f.subject,
-           f.source,
-           coalesce(f.step_index, 0) as step_index,
-           'failed' as status,
-           f.reason,
-           f.prospect_id
-      from ${failures} f
-     where f.workspace_id = $1`;
-  let drip = "";
-  if (t.dripEvents && t.dripOptins && t.dripSteps) {
-    const events = ident(t.dripEvents);
-    const optins = ident(t.dripOptins);
-    const steps = ident(t.dripSteps);
-    drip = `
-    union all
-    select 'drip:' || e.id::text as id,
-           e.created_at as sent_at,
-           o.email as to_email,
-           coalesce(nullif(p.company, ''), nullif(o.first_name, ''), '') as company,
-           coalesce(st.subject, '') as subject,
-           'crm_drip' as source,
-           e.step_index,
-           case
-             when exists (
-               select 1 from ${events} b
-                where b.subscriber_id = e.subscriber_id and b.campaign_id = e.campaign_id
-                  and b.step_index = e.step_index and b.event_type in ('bounced', 'bounce')
-             ) then 'bounced'
-             when exists (
-               select 1 from ${events} u
-                where u.subscriber_id = e.subscriber_id and u.event_type in ('unsubscribed', 'unsubscribe')
-             ) or o.status = 'unsubscribed' then 'unsubscribed'
-             else 'sent'
-           end as status,
-           '' as reason,
-           p.id as prospect_id
-      from ${events} e
-      join ${optins} o on o.id = e.subscriber_id
-      left join ${steps} st on st.campaign_id = e.campaign_id and st.step_index = e.step_index
-      left join lateral (
-        select id, company from ${prospects}
-         where lower(email) = lower(o.email)
-         limit 1
-      ) p on true
-     where e.event_type = 'sent'`;
-  }
-  return `
-    select id, sent_at, to_email, company, subject, source, step_index, status, reason, prospect_id
-      from (
-        ${ledger}
-        union all
-        ${failed}
-        ${drip}
-      ) sent
-     where ($2::date is null or (sent_at at time zone 'America/New_York')::date = $2::date)
-       and ($3::text = '' or source = $3)
-       and ($4::text = '' or status = $4)
-       and (
-         $5::text = ''
-         or position(lower($5) in lower(to_email)) > 0
-         or position(lower($5) in lower(company)) > 0
-       )
-     order by sent_at desc
-     limit $6`;
-}
-var SENT_BACKFILL_SINCE = "2026-11-01";
-
 // ../contracts/dist/chunk-N3ETBM74.js
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -1101,6 +663,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -1534,18 +1102,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1596,6 +1178,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -1631,17 +1214,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -1764,11 +1364,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -1776,15 +1376,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -1861,14 +1461,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -1996,29 +1596,5 @@ export {
   inspectInboundMail,
   OUTBOUND_BRAND_LABELS,
   BR_DEMO_URL,
-  PAV_DEMO_URL,
-  outboundSentGeneration,
-  readOutboundSentGeneration,
-  outboundGenerationColumnSql,
-  isCanadianProspect,
-  consentAllowsSend,
-  complianceFooterLines,
-  OUTBOUND_DEFAULT_MONTHLY_CAPS,
-  outboundMonthKey,
-  remainingOutboundUsage,
-  placesEnrichmentEnabled,
-  fillUsageLine,
-  placesUsageLine,
-  fillCapAllows,
-  sendingDomainOf,
-  isDedicatedTrackingHost,
-  parseTrackingChecks,
-  trackingCheckFromLookup,
-  setTrackingHost,
-  gateOutboundLiveSend,
-  normalizeMessageId,
-  matchesFocusSend,
-  planGmailSentSync,
-  outboundSentListSql,
-  SENT_BACKFILL_SINCE
+  PAV_DEMO_URL
 };

@@ -287,8 +287,8 @@ function shakeFromShifts(shifts, scale) {
   const kept = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.98)));
   const score = Math.sqrt(kept.reduce((t, r) => t + r * r, 0) / kept.length);
   const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
-  const round = (v) => Math.round(v * 1e3) / 1e3;
-  return { method: "frame-shift-v1", score: round(score), p95: round(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
+  const round2 = (v) => Math.round(v * 1e3) / 1e3;
+  return { method: "frame-shift-v1", score: round2(score), p95: round2(p95), pairs: residuals.length, shaky: score > VIDEO_SHAKE_MAX_PX };
 }
 function shakeFromGrayFrames(frames, w, h, scale) {
   const shifts = [];
@@ -381,11 +381,14 @@ __export(server_exports, {
   deskSnapshotSql: () => deskSnapshotSql,
   gatherInstagramFraming: () => gatherInstagramFraming,
   gatherSocialPreflightFacts: () => gatherSocialPreflightFacts,
+  gatherVideoTiming: () => gatherVideoTiming,
   instagramFramingProblem: () => instagramFramingProblem,
   sameNameDeskColumns: () => sameNameDeskColumns,
   socialClaimLockKey: () => socialClaimLockKey,
+  socialFixGaps: () => socialFixGaps,
   socialMediaPublishCheck: () => socialMediaPublishCheck,
   socialMediaPublishHoldReason: () => socialMediaPublishHoldReason,
+  socialPostChecklist: () => socialPostChecklist,
   socialPreflightAction: () => socialPreflightAction,
   socialPreflightNotify: () => socialPreflightNotify
 });
@@ -1166,6 +1169,151 @@ var WRITING_DIRECTIVE = {
   firstPerson: d("text", { repair: "first-person-singular" }),
   mergeFallbacks: d("text", { repair: "merge-fallbacks" })
 };
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
+function preflightCatalog(registry2) {
+  const checks = Array.isArray(registry2) ? registry2 : registry2.all();
+  return checks.map((c) => {
+    var _a2, _b;
+    return __spreadProps(__spreadValues({
+      id: c.id,
+      version: c.version,
+      title: c.title,
+      group: (_a2 = preflightGroupOf(c)) != null ? _a2 : "Channel rules",
+      howToPass: c.howToPass,
+      manualFix: c.manualFix,
+      kinds: [...c.appliesTo.kinds]
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+      ladder: c.ladder.map((s) => s.label)
+    });
+  });
+}
+function catalogEntryApplies(entry, kind, channel) {
+  var _a2;
+  const ch = String(channel || "").toLowerCase();
+  return entry.kinds.includes(kind) && (!((_a2 = entry.channels) == null ? void 0 : _a2.length) || Boolean(ch) && entry.channels.includes(ch));
+}
+function lastFailures(record) {
+  const last = record.attempts[record.attempts.length - 1];
+  return new Map(((last == null ? void 0 : last.failures) || []).map((f) => [f.checkId, f]));
+}
+function ranIds(record) {
+  return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
+}
+function preflightRetryHistory(record, checkId) {
+  if (!record) return [];
+  const out = [];
+  for (const a of record.attempts) {
+    if (a.n < 1) continue;
+    for (const s of a.steps.filter((x) => x.checkId === checkId)) {
+      const still = a.failures.find((f) => f.checkId === checkId);
+      out.push(__spreadValues({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed" }, still ? { reason: still.reason } : {}));
+    }
+  }
+  for (const s of record.skipped || []) {
+    if (s.checkId === checkId) out.push({ n: s.step, changed: s.label, outcome: "skipped", reason: s.reason });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+function buildPreflightChecklist(input) {
+  var _a2, _b, _c, _d, _e;
+  const record = input.record || null;
+  const fresh = record && !input.recordStale ? record : null;
+  const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
+  const ran = record ? ranIds(record) : /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const e of input.catalog) {
+    const applies = catalogEntryApplies(e, input.kind, input.channel);
+    const base = {
+      id: e.id,
+      version: e.version,
+      title: e.title,
+      group: e.group,
+      howToPass: e.howToPass,
+      manualFix: e.manualFix,
+      retries: preflightRetryHistory(record, e.id)
+    };
+    if (!applies) {
+      if (input.includeNotApplicable) {
+        rows.push(__spreadProps(__spreadValues({}, base), { state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` }));
+      }
+      continue;
+    }
+    const f = fails.get(e.id);
+    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+      rows.push(
+        f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
+      );
+      continue;
+    }
+    if (fresh && f && (record == null ? void 0 : record.override)) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      continue;
+    }
+    const l = (_a2 = input.live) == null ? void 0 : _a2[e.id];
+    if (l && !l.skipped) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: l.pass ? "pass" : "fail", source: "live", measured: (_b = l.measured) != null ? _b : null, limit: (_c = l.limit) != null ? _c : null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) }));
+      continue;
+    }
+    if (record && !fresh && f) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` }));
+      continue;
+    }
+    rows.push(__spreadProps(__spreadValues({}, base), {
+      state: "pending",
+      source: "none",
+      measured: (_d = l == null ? void 0 : l.measured) != null ? _d : null,
+      limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
+      reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    }));
+  }
+  return rows;
+}
+function kindWords(kind) {
+  return kind === "post-text" ? "text post" : kind === "brand-kit" ? "brand kit" : kind;
+}
+async function evaluatePreflightChecks(registry2, input, target) {
+  const out = {};
+  for (const c of registry2.forTarget(target.kind, target.channel)) {
+    try {
+      out[c.id] = await c.run(input);
+    } catch (err) {
+      out[c.id] = { pass: false, reason: `The check itself errored: ${String(err instanceof Error ? err.message : err).slice(0, 200)}`, blocker: "unknown" };
+    }
+  }
+  return out;
+}
 
 // src/creative-specs.ts
 var MB = 1024 * 1024;
@@ -1185,7 +1333,7 @@ var GBP_SQUARE_SAFE_ZONE = {
   right: 0.04,
   note: "HOUSE centered 4:3 box (a 1:1 to 4:3 center crop removes 12.5% top and bottom). Live crop unconfirmed."
 };
-var HOUSE_SHORT = { minDurationSec: 12, maxDurationSec: 20 };
+var HOUSE_SHORT = { minDurationSec: 25, maxDurationSec: 62 };
 var HOUSE_LONG = { minDurationSec: 55, maxDurationSec: 95 };
 var VERTICAL_720_FALLBACK = { width: 720, height: 1280, note: "720x1280 OOM fallback (video/layout.ts)" };
 var CREATIVE_PRESETS = [
@@ -1675,7 +1823,7 @@ async function approveCreativeProblems(row, fetchImpl = fetch, opts = {}) {
     const probed = await probeRemoteMedia(url, "image", fetchImpl);
     push(validateCreative({ channel, format, linkUrl: row.linkUrl, stage: "approve", strict, media: __spreadValues({ kind: "image", url }, probed) }));
   }
-  if (row.thumbnailUrl && channel === "youtube" && /^https:\/\//i.test(row.thumbnailUrl)) {
+  if (row.thumbnailUrl && channel === "youtube" && format === "video" && /^https:\/\//i.test(row.thumbnailUrl)) {
     const probed = await probeRemoteMedia(row.thumbnailUrl, "image", fetchImpl);
     push(validateCreative({ channel, format, thumbnail: true, stage: "approve", strict, media: __spreadValues({ kind: "image" }, probed) }));
   }
@@ -2712,6 +2860,12 @@ var EXTRA_METRICS = {
   "youtube.watch_minutes_day": def("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
   "youtube.views_week7": def("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
   "youtube.subscribers": def("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
@@ -2793,18 +2947,32 @@ ${BR_DEMO_LINE}
 Are dispatch and customer updates still living in group texts?`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
-We are opening a small set of free 30-day AuraFlux seats while we finish production testing. No card. No invoice for those 30 days.
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
-You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time, we decide together whether to keep going. If not, you walk away.
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will open your free seat this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
-We are not selling hard yet. We want a few real channels on AuraFlux Peaks for 30 days free so we can finish testing with live workflows. No charge unless you see value and want to continue.
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want one of the free seats for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -2855,6 +3023,7 @@ What we can offer:
   ({{offer_title|Peaks vs timeline editors}})
 
 If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
     {
@@ -2890,17 +3059,34 @@ var OUTBOUND_COLD_STARTERS = {
   ],
   auraflux: [
     {
-      id: "af-peaks-trial",
-      label: "Free 30-day Peaks seat (design partner)",
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
       intent: "customer",
       variants: [
         {
-          subject: "Free 30 days on {{company|your}} Peaks workflow",
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
           body: AF_COLD_BODY
         },
         {
-          subject: "Invite: free Peaks trial for {{company|your channel}}",
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
           body: AF_COLD_BODY_B
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B
         }
       ]
     },
@@ -3023,11 +3209,11 @@ Cheers,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
-Quick bump. I am keeping a free 30-day Peaks seat open for {{company|your channel}} this week.
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
 
-No card up front. You try the clip and publish path. We only keep going if it earns its keep.
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
 
-Reply yes and I will turn it on. No site link in this note.
+Reply yes and I will send it over. No site link in this note.
 
 Peace,
 {{sender_name|Rob}}`;
@@ -3035,15 +3221,15 @@ var AF_FU_ENGAGED = `Hey {{first_name|there}},
 
 Saw my last note may have landed mid-edit week.
 
-Still offering {{company|your channel}} a free 30-day AuraFlux Peaks seat while we finish testing. Reply yes and I set you up. No invoice unless you decide it is worth keeping. No checkout or pricing page in this thread.
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
 
 Peace,
 {{sender_name|Rob}}`;
 var AF_BYE = `Hey {{first_name|there}},
 
-I am closing the free 30-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
 
-If timing opens up later and you want to try AuraFlux with no charge for the first month, reply here and I will reopen a seat.
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
 
 Keep crushing the edits.
 
@@ -3120,14 +3306,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "af-fu",
         delayDays: 2,
         variants: [
-          { subject: "Still holding a free seat for {{company|your channel}}", body: AF_FU_DEFAULT },
-          { subject: "Free trial seat still open", body: AF_FU_ENGAGED }
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED }
         ]
       },
       {
         id: "af-bye",
         delayDays: 5,
-        variants: [{ subject: "Closing the free seat for {{company|your channel}}", body: AF_BYE }]
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE }]
       }
     ]
   }
@@ -3508,6 +3694,335 @@ async function remediateYouTubeThumbnail(input, step2, opts = {}) {
   return { bytes: new Uint8Array(out.buffer, out.byteOffset, out.byteLength), contentType: "image/jpeg", fits, width, height, note };
 }
 
+// src/preflight/content-checks.ts
+var ALL2 = ["post-text", "image", "video"];
+var pass2 = (reason = "OK") => ({ pass: true, reason });
+var skip2 = (reason) => ({ pass: true, skipped: true, reason });
+var DEFAULT_NO_EMOJI_CHANNELS = ["linkedin", "google_business", "facebook"];
+function channelOf(post) {
+  return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
+}
+function readerText(post) {
+  const meta = post.aiMeta || {};
+  return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : ""].filter(Boolean).join("\n");
+}
+function stripUrls(text2) {
+  return String(text2 || "").replace(/https?:\/\/\S+/g, " ");
+}
+function hashtagsIn(text2) {
+  return stripUrls(text2).match(/[#＃][\p{L}\p{N}_]+/gu) || [];
+}
+function isHashtagLine(line) {
+  const t = line.trim();
+  return Boolean(t) && /^([#＃][\p{L}\p{N}_]+[\s,]*)+$/u.test(t);
+}
+function hashtagDuplicates(text2) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const tag of hashtagsIn(text2)) {
+    const k = tag.slice(1).toLowerCase();
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const repeated = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => `#${k}`);
+  let blocks = 0;
+  let inBlock = false;
+  for (const line of String(text2 || "").split("\n")) {
+    const tagLine = isHashtagLine(line);
+    const trailing = !tagLine && /([#＃][\p{L}\p{N}_]+\s*){3,}$/u.test(line.trim());
+    if (tagLine || trailing) {
+      if (!inBlock) blocks += 1;
+      inBlock = tagLine;
+    } else if (line.trim()) inBlock = false;
+  }
+  return { repeated, blocks };
+}
+function dedupeHashtags(text2) {
+  const seen = /* @__PURE__ */ new Set();
+  const lines = String(text2 || "").split("\n");
+  const blockTags = [];
+  const out = [];
+  for (const line of lines) {
+    if (isHashtagLine(line)) {
+      for (const tag of hashtagsIn(line)) blockTags.push(tag);
+      continue;
+    }
+    const parts = line.split(/(https?:\/\/\S+)/g);
+    const kept = parts.map((part) => {
+      if (/^https?:\/\//.test(part)) return part;
+      const m = part.match(/((?:\s*[#＃][\p{L}\p{N}_]+){3,})\s*$/u);
+      let body2 = part;
+      if (m) {
+        for (const tag of hashtagsIn(m[1])) blockTags.push(tag);
+        body2 = part.slice(0, part.length - m[0].length);
+      }
+      return body2.replace(/(^|\s)([#＃][\p{L}\p{N}_]+)/gu, (all, pre, tag) => {
+        const k = tag.slice(1).toLowerCase();
+        if (seen.has(k)) return pre;
+        seen.add(k);
+        return all;
+      });
+    }).join("");
+    out.push(kept.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/g, ""));
+  }
+  const block = [];
+  for (const tag of blockTags) {
+    const k = tag.slice(1).toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    block.push(tag);
+  }
+  let body = out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (block.length) body = `${body}
+
+${block.join(" ")}`;
+  return body.trim();
+}
+var hashtagDuplicatesCheck = {
+  id: "text.hashtag-duplicates",
+  version: 1,
+  title: "No repeated hashtags or hashtag block",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const { repeated, blocks } = hashtagDuplicates(input.post.caption);
+    if (!repeated.length && blocks <= 1) return pass2();
+    const parts = [];
+    if (repeated.length) parts.push(`${repeated.join(" ")} used more than once`);
+    if (blocks > 1) parts.push(`${blocks} hashtag blocks`);
+    return { pass: false, measured: parts.join("; "), limit: "each hashtag once, one block", reason: `The caption repeats hashtags: ${parts.join("; ")}.`, blocker: "source-material" };
+  },
+  howToPass: "Each hashtag appears once, and the caption has at most one hashtag block (at the end).",
+  manualFix: "Delete the repeated hashtags so one block of unique hashtags is left at the end of the caption.",
+  ladder: [
+    { label: "Remove repeated hashtags in code and fold them into one block", directives: [{ kind: "text", set: { dedupeHashtags: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with one hashtag block", directives: [{ kind: "text", set: { rewrite: "hashtags-once" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRegex(term) {
+  const t = String(term || "").trim();
+  const caps = t.length > 1 && t === t.toUpperCase() && /[A-Z]/.test(t);
+  return new RegExp(`(?<![\\p{L}\\p{N}_#\uFF03])${escapeRe(t)}(?![\\p{L}\\p{N}_])`, caps ? "gu" : "giu");
+}
+function findBannedWords(text2, words) {
+  const hay = stripUrls(text2);
+  const out = [];
+  for (const w of words || []) {
+    if (!String(w || "").trim()) continue;
+    const re = termRegex(w);
+    const m = re.exec(hay);
+    const caps = w === w.toUpperCase();
+    const tagHit = !caps ? hashtagsIn(hay).find((t) => t.slice(1).toLowerCase().includes(w.toLowerCase())) : void 0;
+    if (m) out.push({ term: w, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + w.length + 25).replace(/\s+/g, " ").trim() });
+    else if (tagHit) out.push({ term: w, excerpt: tagHit });
+  }
+  return out;
+}
+function dropSentencesWith(text2, has) {
+  return String(text2 || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).map((s) => isHashtagLine(s) ? s.split(/\s+/).filter((t) => !has(t)).join(" ") : s).filter((s) => !has(s) || isHashtagLine(s)).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+var bannedWordsCheck = {
+  id: "text.banned-words",
+  version: 1,
+  title: "No banned words",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    var _a2;
+    const words = (_a2 = input.brand) == null ? void 0 : _a2.bannedWords;
+    if (!(words == null ? void 0 : words.length)) return pass2("No banned words for this brand.");
+    const hits = findBannedWords(readerText(input.post), words);
+    if (!hits.length) return pass2();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.term).join(", "),
+      limit: "none",
+      reason: `Banned word${hits.length > 1 ? "s" : ""} in the post: ${hits.map((h) => `"${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "None of the brand's banned words (for AuraFlux: viral, AI) appear in the caption, title, hashtags or on-image text.",
+  manualFix: "Rewrite the sentence without the word (say what the feature does instead), and remove any hashtag that contains it.",
+  ladder: [
+    { label: "Rewrite the copy avoiding the banned words", directives: [{ kind: "text", set: { rewrite: "avoid-banned-words" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence and hashtag that uses a banned word", directives: [{ kind: "text", set: { dropBannedWordSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+var EMOJI_RE = new RegExp("(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\\p{Extended_Pictographic})|[\\u{1F3FB}-\\u{1F3FF}])*", "gu");
+function findEmoji(text2) {
+  return (String(text2 || "").match(EMOJI_RE) || []).filter((e) => !/^[©®™]$/.test(e));
+}
+function stripEmoji(text2) {
+  return String(text2 || "").replace(EMOJI_RE, (e) => /^[©®™]$/.test(e) ? e : "").replace(/️/g, "").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([.!?,])/g, "$1").replace(/[ \t]+\n/g, "\n").trim();
+}
+function noEmojiChannelsOf(input) {
+  var _a2, _b;
+  return (_b = (_a2 = input.brand) == null ? void 0 : _a2.noEmojiChannels) != null ? _b : DEFAULT_NO_EMOJI_CHANNELS;
+}
+var emojiPolicyCheck = {
+  id: "text.emoji-policy",
+  version: 1,
+  title: "Emoji policy for the channel",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const ch = channelOf(input.post);
+    const banned = noEmojiChannelsOf(input).map((c) => socialChannelOf(c) || c.toLowerCase());
+    if (!banned.includes(ch)) return pass2(`Emoji are allowed on ${ch}.`);
+    const found = findEmoji(readerText(input.post));
+    if (!found.length) return pass2();
+    return { pass: false, measured: found.join(" "), limit: "no emoji", reason: `${found.length} emoji (${found.slice(0, 6).join(" ")}) on ${ch}, where this brand posts no emoji.`, blocker: "channel-or-brand-rule" };
+  },
+  howToPass: "No emoji in the caption or title on channels the brand keeps emoji-free (LinkedIn, Google Business and Facebook unless the brand rules say otherwise).",
+  manualFix: "Delete the emoji from the caption and title.",
+  ladder: [
+    { label: "Strip the emoji in code", directives: [{ kind: "text", set: { stripEmoji: true } }], blocker: "source-material" },
+    { label: "Rewrite the copy with no emoji", directives: [{ kind: "text", set: { rewrite: "no-emoji" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function findComingSoonClaims(text2, claims) {
+  const hay = stripUrls(text2);
+  const out = [];
+  for (const c of claims || []) {
+    for (const src of c.patterns) {
+      let re;
+      try {
+        re = new RegExp(src, "iu");
+      } catch (e) {
+        continue;
+      }
+      const m = re.exec(hay);
+      if (m) {
+        out.push({ feature: c.feature, excerpt: hay.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25).replace(/\s+/g, " ").trim() });
+        break;
+      }
+    }
+  }
+  return out;
+}
+var productFactsCheck = {
+  id: "claims.product-facts",
+  version: 1,
+  title: "Claims match the product facts (nothing coming soon promoted as live)",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    var _a2;
+    const claims = (_a2 = input.brand) == null ? void 0 : _a2.comingSoonClaims;
+    if (!(claims == null ? void 0 : claims.length)) return pass2("Nothing is coming soon for this brand.");
+    const hits = findComingSoonClaims(readerText(input.post), claims);
+    if (!hits.length) return pass2();
+    return {
+      pass: false,
+      measured: hits.map((h) => h.feature).join(", "),
+      limit: "only live features",
+      reason: `The copy promotes ${hits.map((h) => `${h.feature} ("${h.excerpt}")`).join("; ")}, which the product facts list as coming soon.`,
+      blocker: "channel-or-brand-rule"
+    };
+  },
+  howToPass: "The copy only promises what the product does today. Features the product facts list as coming soon (for AuraFlux: Instagram and Reels publishing) are not promoted.",
+  manualFix: "Remove the sentence that promises the coming-soon feature, or name only the live channels (YouTube and TikTok on AuraFlux).",
+  ladder: [
+    { label: "Rewrite the copy to name only live features", directives: [{ kind: "text", set: { rewrite: "live-features-only" } }], blocker: "missing-generator-option" },
+    { label: "Drop every sentence that promotes a coming-soon feature", directives: [{ kind: "text", set: { dropComingSoonSentences: true } }], blocker: "source-material" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" }
+  ]
+};
+function imageOf(post) {
+  var _a2;
+  return String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+}
+function retiredUiMatch(post, ui) {
+  if (!ui) return "";
+  const meta = post.aiMeta || {};
+  const urls = [imageOf(post), typeof meta.imageSourceUrl === "string" ? meta.imageSourceUrl : "", typeof meta.galleryUrl === "string" ? meta.galleryUrl : ""].map((u) => String(u || "").split("?")[0].toLowerCase()).filter(Boolean);
+  for (const f of ui.retiredFiles || []) {
+    const needle = String(f || "").toLowerCase();
+    if (needle && urls.some((u) => u.includes(needle))) return `the image comes from ${needle}, a gallery still of a retired screen`;
+  }
+  const alt = [meta.imageAlt, meta.galleryAlt, meta.imageCaption].filter((v) => typeof v === "string").join(" ").toLowerCase();
+  for (const r of ui.retired) {
+    if (r && alt.includes(r.toLowerCase())) return `the image is described as "${r}", which is a retired screen`;
+  }
+  return "";
+}
+function visionFor(input) {
+  var _a2;
+  const v = (_a2 = input.facts) == null ? void 0 : _a2.imageVision;
+  if (!v) return v;
+  return v.url && v.url.split("?")[0] !== imageOf(input.post).split("?")[0] ? void 0 : v;
+}
+function isImagePost(post) {
+  return Boolean(imageOf(post)) && !post.videoUrl;
+}
+var currentUiCheck = {
+  id: "image.current-ui",
+  version: 1,
+  title: "App screenshots show the current UI",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2, _b;
+    if (!isImagePost(input.post)) return pass2("Not an image post.");
+    const ui = (_a2 = input.brand) == null ? void 0 : _a2.currentUi;
+    const retired = retiredUiMatch(input.post, ui);
+    if (retired) return { pass: false, measured: "retired screen", limit: `current UI${(ui == null ? void 0 : ui.version) ? ` ${ui.version}` : ""}`, reason: `Outdated app screenshot: ${retired}.`, blocker: "missing-asset" };
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if (((_b = input.brand) == null ? void 0 : _b.requireImageVision) && ui) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be checked against the current UI (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not checked against the UI.");
+    }
+    if (!v.outdatedUi) return pass2();
+    return { pass: false, measured: "outdated UI", limit: `current UI${(ui == null ? void 0 : ui.version) ? ` ${ui.version}` : ""}`, reason: `Outdated app screenshot: ${v.outdatedReason || "it shows screens that are no longer in the app"}.`, blocker: "missing-asset" };
+  },
+  howToPass: 'Any app screenshot in the image shows the app as it is today (current navigation, no retired screens or buttons such as the old "Create a video" wizard, "Start production" or the old Help/Assist header).',
+  manualFix: "Replace the image with a current gallery still (or take a new screenshot of the current app), then preflight again.",
+  ladder: [
+    { label: "Pick another gallery image that shows the current UI", directives: [{ kind: "image", set: { source: "gallery", avoid: "outdated-ui" } }], blocker: "missing-asset" },
+    { label: "Make a new image (no app screenshot)", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" },
+    { label: "Pick a gallery image at the exact channel size, current UI only", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "outdated-ui" } }], blocker: "missing-asset" }
+  ]
+};
+var imageMatchesCaptionCheck = {
+  id: "image.matches-caption",
+  version: 1,
+  title: "The image matches the caption's claims",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2;
+    if (!isImagePost(input.post)) return pass2("Not an image post.");
+    if (input.stage === "draft") return skip2("Images are checked at Approve.");
+    const v = visionFor(input);
+    if (!v) {
+      if ((_a2 = input.brand) == null ? void 0 : _a2.requireImageVision) {
+        return { pass: false, measured: "not checked", limit: "vision check ran", reason: "The image could not be compared with the caption (the vision check did not run).", blocker: "unknown" };
+      }
+      return skip2("Image not compared with the caption.");
+    }
+    if (v.matchesCaption) return pass2();
+    return { pass: false, measured: "mismatch", limit: "image shows what the caption says", reason: `The image does not match the caption: ${v.mismatchReason || "it shows something the caption does not describe"}.`, blocker: "source-material" };
+  },
+  howToPass: "The image shows the feature or moment the caption talks about (a caption about Shorts from live streams shows that flow, not an unrelated screen).",
+  manualFix: "Pick a gallery image of the feature the caption names, or rewrite the caption to describe the image.",
+  ladder: [
+    { label: "Pick a gallery image that matches the caption", directives: [{ kind: "image", set: { source: "gallery", avoid: "caption-mismatch" } }], blocker: "missing-asset" },
+    { label: "Rewrite the caption to describe what the image shows", directives: [{ kind: "text", set: { rewrite: "match-image" } }], blocker: "missing-generator-option" },
+    { label: "Make a new image for the caption", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" }
+  ]
+};
+var CONTENT_PREFLIGHT_CHECKS = [
+  hashtagDuplicatesCheck,
+  bannedWordsCheck,
+  emojiPolicyCheck,
+  productFactsCheck,
+  currentUiCheck,
+  imageMatchesCaptionCheck
+];
+
 // src/preflight/apply.ts
 async function fetchThumbnail(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
@@ -3582,6 +4097,7 @@ function socialDirectiveSupport(d2, hooks = {}) {
   switch (d2.kind) {
     case "text":
       if (s.titleTruncate === "word" || s.stripHashtags || s.trimToChannelMax || s.dropOffBrandSentences || s.dropBannedSentences || s.restoreBody) return null;
+      if (s.dedupeHashtags || s.stripEmoji || s.dropBannedWordSentences || s.dropComingSoonSentences) return null;
       return need(hooks.rewriteText, "copy rewrite (Write with limits)");
     case "link":
     case "schedule":
@@ -3624,7 +4140,7 @@ var nohook = (directive, what) => ({
   blocker: "missing-generator-option"
 });
 async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported = [];
   const applied = [];
@@ -3686,6 +4202,38 @@ async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
         facts.sentenceDropApplied = true;
         if (post.title && findOffBrandTerms(post.title, rules).length) post.title = "";
         applied.push("sentences with another brand's terms dropped");
+      } else if (s.dedupeHashtags) {
+        const next = dedupeHashtags(post.caption);
+        if (next === post.caption) {
+          unsupported.push({ directive: d2, reason: "No repeated hashtag to remove in code.", blocker: "source-material" });
+          continue;
+        }
+        post.caption = next;
+        applied.push("repeated hashtags removed (one block kept)");
+      } else if (s.stripEmoji) {
+        const before = post.caption;
+        post.caption = stripEmoji(post.caption);
+        if (post.title && findEmoji(post.title).length) post.title = stripEmoji(post.title);
+        if (post.caption === before) {
+          unsupported.push({ directive: d2, reason: "No emoji to strip in the caption.", blocker: "source-material" });
+          continue;
+        }
+        facts.sentenceDropApplied = true;
+        applied.push("emoji stripped");
+      } else if (s.dropBannedWordSentences) {
+        const words = ((_g = input.brand) == null ? void 0 : _g.bannedWords) || [];
+        const has = (t) => findBannedWords(t, words).length > 0;
+        post.caption = dropSentencesWith(post.caption, has);
+        if (post.title && has(post.title)) post.title = "";
+        facts.sentenceDropApplied = true;
+        applied.push("sentences and hashtags with banned words dropped");
+      } else if (s.dropComingSoonSentences) {
+        const claims = ((_h = input.brand) == null ? void 0 : _h.comingSoonClaims) || [];
+        const has = (t) => findComingSoonClaims(t, claims).length > 0;
+        post.caption = dropSentencesWith(post.caption, has);
+        if (post.title && has(post.title)) post.title = "";
+        facts.sentenceDropApplied = true;
+        applied.push("sentences promoting coming-soon features dropped");
       } else if (s.dropBannedSentences) {
         post.caption = dropBannedSentences(post.caption);
         facts.sentenceDropApplied = true;
@@ -3694,7 +4242,7 @@ async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
       } else if (hooks.rewriteText) {
         const text2 = `${post.caption}
 ${post.title || ""}`;
-        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_g = input.brand) == null ? void 0 : _g.brandKey, ownTerms: (_h = input.brand) == null ? void 0 : _h.brandOwnTerms, otherBrands: (_i = input.brand) == null ? void 0 : _i.brandOtherBrands }).map((h) => h.term) : void 0;
+        const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text2).map((h) => h.term) : s.rewrite === "avoid-banned-words" ? findBannedWords(text2, (_i = input.brand) == null ? void 0 : _i.bannedWords).map((h) => h.term) : s.rewrite === "live-features-only" ? findComingSoonClaims(text2, (_j = input.brand) == null ? void 0 : _j.comingSoonClaims).map((h) => h.feature) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text2, { brandKey: (_k = input.brand) == null ? void 0 : _k.brandKey, ownTerms: (_l = input.brand) == null ? void 0 : _l.brandOwnTerms, otherBrands: (_m = input.brand) == null ? void 0 : _m.brandOtherBrands }).map((h) => h.term) : void 0;
         merge(
           await hooks.rewriteText(post, {
             field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
@@ -3715,19 +4263,19 @@ ${post.title || ""}`;
       }
       let target = link;
       if (s.replace === "brand-home") {
-        if (!((_j = input.brand) == null ? void 0 : _j.homeUrl)) {
+        if (!((_n = input.brand) == null ? void 0 : _n.homeUrl)) {
           unsupported.push({ directive: d2, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
           continue;
         }
         target = input.brand.homeUrl;
       }
       if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch, campaign: ((_k = input.brand) == null ? void 0 : _k.utmCampaign) || "staff", content: post.id });
+        target = withSocialUtm(target, { channel: ch, campaign: ((_o = input.brand) == null ? void 0 : _o.utmCampaign) || "staff", content: post.id });
       }
       post.linkUrl = target;
       applied.push("link tagged");
     } else if (d2.kind === "schedule") {
-      const tz = ((_l = input.brand) == null ? void 0 : _l.timeZone) || "America/New_York";
+      const tz = ((_p = input.brand) == null ? void 0 : _p.timeZone) || "America/New_York";
       if (s.clear) {
         post.scheduledAt = null;
         applied.push("time cleared");
@@ -3744,14 +4292,14 @@ ${post.title || ""}`;
         if (hooks.conformFormat) {
           const r = await hooks.conformFormat(post);
           if (r && "unsupported" in r && typeof r.unsupported === "string") {
-            unsupported.push({ directive: d2, reason: r.unsupported, blocker: (_m = r.blocker) != null ? _m : "missing-asset" });
+            unsupported.push({ directive: d2, reason: r.unsupported, blocker: (_q = r.blocker) != null ? _q : "missing-asset" });
             continue;
           }
           merge(r);
           applied.push("format converted");
         } else {
-          const fmt = (_o = (_n = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _n.formats) == null ? void 0 : _o[0];
-          if ((_q = (_p = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _p.formats) == null ? void 0 : _q.includes(post.format)) {
+          const fmt = (_s = (_r = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _r.formats) == null ? void 0 : _s[0];
+          if ((_u = (_t = SOCIAL_CHANNEL_RULES[ch]) == null ? void 0 : _t.formats) == null ? void 0 : _u.includes(post.format)) {
             unsupported.push({ directive: d2, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
             continue;
           }
@@ -3798,13 +4346,13 @@ ${post.title || ""}`;
       } else if (hooks.readBackPublish) {
         const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
         merge(patch);
-        const proof = (_r = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _r.publishProof;
+        const proof = (_v = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _v.publishProof;
         if (proof) facts.publishProof = proof;
         applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
       } else unsupported.push(nohook(d2, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
     } else if (d2.kind === "thumbnail") {
       const step2 = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_s = post.aiMeta) == null ? void 0 : _s.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      const thumbUrl = typeof ((_w = post.aiMeta) == null ? void 0 : _w.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
@@ -3843,12 +4391,16 @@ ${post.title || ""}`;
       if (typeof videoSet.supersample === "number") motion.supersample = videoSet.supersample;
       if (videoSet.kenBurns === "off") motion.mode = "gentle";
       if (videoSet.motion === "static") motion.mode = "static";
+      const scriptMode = String(videoSet.script || "");
+      const modes = ["lengthen", "more-scenes", "fresh-angle", "pauses"];
+      const mode = modes.find((m) => m === scriptMode);
+      const script = mode ? { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
       merge(
-        await hooks.renderVideo(post, {
+        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues({
           motion: Object.keys(motion).length ? motion : void 0,
           seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
           freshScript: videoSet.regenerate === "script"
-        })
+        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}))
       );
       applied.push("video made again");
     }
@@ -3962,22 +4514,197 @@ function videoObjectKey(url) {
 
 // src/preflight/checks.ts
 init_video_shake_policy();
-var ALL2 = ["post-text", "image", "video"];
+
+// src/video/shorts-pace.ts
+var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
+var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
+var SHORT_MIN_SECONDS = 25;
+var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var SHORT_MIN_SCENE_SECONDS = 1.5;
+function countScriptWords(text2) {
+  const t = String(text2 || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
+function isShortVideo(input) {
+  if (input.aspectRatio === "9:16") return true;
+  if (input.aspectRatio === "16:9") return false;
+  if (input.videoForm === "short") return true;
+  if (input.videoForm === "long") return false;
+  const f = String(input.format || "").toLowerCase();
+  if (f === "short" || f === "reel" || f === "story") return true;
+  if (f === "long") return false;
+  if (f === "video") return String(input.channel || "").toLowerCase() !== "youtube";
+  return false;
+}
+var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
+function shortPaceVerdict(input) {
+  const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
+  const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
+  const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
+  const scene = typeof input.minSceneSec === "number" && Number.isFinite(input.minSceneSec) && input.minSceneSec > 0 ? input.minSceneSec : null;
+  const out = { duration: null, pace: null, scene: null };
+  if (dur != null) {
+    const ok = dur >= SHORT_MIN_SECONDS;
+    out.duration = { ok, measured: round(dur, 1), limit: SHORT_MIN_SECONDS, reason: ok ? "OK" : `The Short is ${dur.toFixed(1)}s; a Short runs ${SHORT_MIN_SECONDS}s or more (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max}s).` };
+  }
+  const spoken = vo != null ? vo : dur;
+  if (words != null && spoken != null) {
+    const wps = words / spoken;
+    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
+    out.pace = { ok, measured: round(wps), limit: SHORT_MAX_WORDS_PER_SECOND, reason: ok ? "OK" : `The voice speaks ${words} words in ${spoken.toFixed(1)}s (${wps.toFixed(2)} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` };
+  }
+  if (scene != null) {
+    const ok = scene >= SHORT_MIN_SCENE_SECONDS;
+    out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
+  }
+  return out;
+}
+function voiceoverScriptOf(aiMeta) {
+  var _a2, _b;
+  const m = aiMeta || {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj(m.post);
+  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  for (const sb of candidates) {
+    const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
+    if (vo) return vo;
+  }
+  return typeof m.voiceover === "string" ? m.voiceover.trim() : "";
+}
+var SHORT_SCRIPT_RETRY_STEPS = [
+  { step: 1, label: "Lengthen the script to 85 to 100 words (same idea, more detail and a fuller example)", mode: "lengthen", minWords: 85, maxWords: 100 },
+  { step: 2, label: "Plan more scenes and write 90 to 110 words to fill them, natural voice speed", mode: "more-scenes", minWords: 90, maxWords: 110 },
+  { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
+];
+
+// src/preflight/pace-checks.ts
+var pass3 = (reason = "OK") => ({ pass: true, reason });
+var skip3 = (reason) => ({ pass: true, skipped: true, reason });
+function socialPostIsShort(post) {
+  const m = post.aiMeta || {};
+  const w = Number(m.videoWidth);
+  const h = Number(m.videoHeight);
+  if (w > 0 && h > 0) return h > w;
+  const aspect = typeof m.aspectRatio === "string" ? m.aspectRatio : void 0;
+  const form = typeof m.videoForm === "string" ? m.videoForm : void 0;
+  return isShortVideo({ aspectRatio: aspect, videoForm: form, format: post.format, channel: post.channel });
+}
+function verdictFor(input) {
+  var _a2;
+  if (!String(input.post.videoUrl || "").trim()) return { skip: "No video." };
+  if (!socialPostIsShort(input.post)) return { skip: "Not a Short (long-form keeps its own 60 to 90 s rule)." };
+  const t = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming;
+  if (!t) return { skip: "Video timing not measured (no render stamp and ffmpeg could not read the file)." };
+  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
+}
+var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
+var scriptSet = (s) => ({ regenerate: "script", script: s.mode, minWords: s.minWords, maxWords: s.maxWords, voiceSpeed: "natural" });
+var minDurationCheck = {
+  id: "video.min-duration",
+  version: 1,
+  title: `Short runs ${SHORT_MIN_SECONDS} s or more`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass3(v.skip) : skip3(v.skip);
+    const d2 = v.verdict.duration;
+    if (!d2) return skip3("Video length not measured.");
+    if (d2.ok) return pass3();
+    return { pass: false, measured: (_a2 = d2.measured) != null ? _a2 : 0, limit: d2.limit, reason: d2.reason, blocker: "source-material" };
+  },
+  howToPass: `The Short runs ${SHORT_MIN_SECONDS} seconds or more, measured on the rendered video (aim ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} s): a ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} word script read at the voice's natural speed, with scenes planned to fill the time.`,
+  manualFix: `Rewrite the voiceover to ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words (same idea, a concrete example), then Make video again. Never speed the voice up or pad with silence.`,
+  ladder: [
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: scriptSet(FRESH) }], blocker: "source-material" }
+  ]
+};
+var voicePaceCheck = {
+  id: "video.voice-pace",
+  version: 1,
+  title: `Voice pace ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass3(v.skip) : skip3(v.skip);
+    const p = v.verdict.pace;
+    if (!p) return skip3("Voiceover words or length not measured.");
+    if (p.ok) return pass3();
+    return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
+  },
+  howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
+  manualFix: "Make video again at natural voice speed; if it is still fast, rewrite the script in short sentences (or lengthen the video) so it is not crammed.",
+  ladder: [
+    { label: "Make the video again at natural voice speed (1.0, no speed-up)", directives: [{ kind: "video", set: { rerender: "current", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Rewrite in short sentences with natural pauses (75 to 90 words)", directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: MORE_SCENES.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(MORE_SCENES)), { scenes: "more" }) }], blocker: "source-material" }
+  ]
+};
+var sceneReadableCheck = {
+  id: "video.scene-readable",
+  version: 1,
+  title: `Every scene ${SHORT_MIN_SCENE_SECONDS} s or longer`,
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    var _a2;
+    const v = verdictFor(input);
+    if (v.skip !== void 0) return v.skip === "No video." ? pass3(v.skip) : skip3(v.skip);
+    const s = v.verdict.scene;
+    if (!s) return skip3("Scene lengths not measured.");
+    if (s.ok) return pass3();
+    return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
+  },
+  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
+  manualFix: "Make video again with fewer scenes, or lengthen the script so each scene has time.",
+  ladder: [
+    { label: "Make the video again with fewer, longer scenes", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
+    { label: LENGTHEN.label, directives: [{ kind: "video", set: scriptSet(LENGTHEN) }], blocker: "source-material" },
+    { label: FRESH.label, directives: [{ kind: "video", set: __spreadProps(__spreadValues({}, scriptSet(FRESH)), { scenes: "fewer" }) }], blocker: "source-material" }
+  ]
+};
+var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
+
+// src/preflight/checks.ts
+var ALL3 = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var pass2 = (reason = "OK") => ({ pass: true, reason });
-var skip2 = (reason) => ({ pass: true, skipped: true, reason });
-function channelOf(post) {
+var pass4 = (reason = "OK") => ({ pass: true, reason });
+var skip4 = (reason) => ({ pass: true, skipped: true, reason });
+function channelOf2(post) {
   return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
 }
 function isVideoPost(post) {
   var _a2;
   return Boolean((_a2 = post.videoUrl) == null ? void 0 : _a2.trim()) || ["video", "short", "reel"].includes(String(post.format));
 }
-function socialPreflightKind(post, stage) {
+var FEED_IMAGE_REQUIRED_CHANNELS = ["facebook", "instagram", "linkedin", "google_business"];
+function hasMedia(post) {
+  return Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => String(u || "").trim());
+}
+function isFeedFormat(format) {
+  const f = String(format || "feed").toLowerCase();
+  return f === "feed" || f === "carousel" || f === "";
+}
+function socialDeclaredMediaKind(post, brand = {}) {
+  var _a2;
+  if (["video", "short", "reel", "long"].includes(String(post.format || "").toLowerCase())) return "video";
+  const ch = channelOf2(post);
+  const textOk = (brand.textOnlyChannels || []).map((c) => c.toLowerCase()).includes(ch);
+  if (textOk) return "post-text";
+  if (((_a2 = post.aiMeta) == null ? void 0 : _a2.needsImage) === true) return "image";
+  const required = (brand.imageRequiredChannels || FEED_IMAGE_REQUIRED_CHANNELS).map((c) => c.toLowerCase());
+  if (isFeedFormat(post.format) && required.includes(ch)) return "image";
+  return "post-text";
+}
+function socialPreflightKind(post, stage, brand = {}) {
   var _a2;
   if (stage === "draft") return "post-text";
   if (isVideoPost(post)) return "video";
   if ((_a2 = post.imageUrls) == null ? void 0 : _a2.length) return "image";
+  if (socialDeclaredMediaKind(post, brand) === "image") return "image";
   return "post-text";
 }
 function dayIn(iso3, timeZone) {
@@ -3992,7 +4719,7 @@ function dayIn(iso3, timeZone) {
 function asSocialPost(post) {
   const meta = post.aiMeta || {};
   return {
-    channel: channelOf(post),
+    channel: channelOf2(post),
     format: String(post.format || "feed"),
     caption: String(post.caption || ""),
     title: post.title || void 0,
@@ -4011,13 +4738,13 @@ var channelPolicyCheck = {
   id: "post.channel-policy",
   version: 1,
   title: "Channel publishing rules",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     const stage = input.stage === "draft" ? "draft" : "publish";
     const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
       (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
     );
-    if (!flags.length) return pass2();
+    if (!flags.length) return pass4();
     return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
@@ -4032,11 +4759,11 @@ var youtubeTitleCheck = {
   id: "text.youtube-title-length",
   version: 1,
   title: "YouTube title length",
-  appliesTo: { kinds: ALL2, channels: ["youtube"] },
+  appliesTo: { kinds: ALL3, channels: ["youtube"] },
   run(input) {
     const title = youtubeTitleOf(input);
     if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
-    if (title.length <= YOUTUBE_TITLE_MAX) return pass2();
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass4();
     return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
   },
   howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
@@ -4051,11 +4778,11 @@ var linkUtmCheck = {
   id: "link.valid-utm",
   version: 1,
   title: "Link valid with UTM",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const link = String(input.post.linkUrl || "").trim();
-    if (!link) return pass2("No link.");
+    if (!link) return pass4("No link.");
     let u;
     try {
       u = new URL(link);
@@ -4068,7 +4795,7 @@ var linkUtmCheck = {
     if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
       return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
     }
-    return pass2();
+    return pass4();
   },
   howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
   manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
@@ -4082,15 +4809,15 @@ var marketingBanCheck = {
   id: "text.marketing-ban",
   version: 1,
   title: "Banned names (Pavilion marketing ban)",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
-    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass2("No ban list for this brand.");
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass4("No ban list for this brand.");
     const p = input.post;
     const meta = p.aiMeta || {};
     const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
     const hits = findBannedPavilionMarketingTerms(String(hay));
-    if (!hits.length) return pass2();
+    if (!hits.length) return pass4();
     return {
       pass: false,
       measured: hits.map((h) => h.term).join(", "),
@@ -4111,14 +4838,14 @@ var channelAllowedCheck = {
   id: "channel.allowed-for-brand",
   version: 1,
   title: "Channel allowed for this brand",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
-    if (!(allowed == null ? void 0 : allowed.length)) return pass2("Every channel allowed.");
-    const ch = channelOf(input.post);
+    if (!(allowed == null ? void 0 : allowed.length)) return pass4("Every channel allowed.");
+    const ch = channelOf2(input.post);
     const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch);
-    if (ok) return pass2();
+    if (ok) return pass4();
     return { pass: false, measured: ch, limit: allowed.join(", "), reason: `This brand does not post to ${ch}.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post goes to a channel this brand posts to.",
@@ -4133,19 +4860,19 @@ var onePerDayCheck = {
   id: "schedule.one-per-channel-per-day",
   version: 1,
   title: "One post per channel per day",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const at = input.post.scheduledAt;
-    if (!at) return pass2("Not scheduled yet.");
+    if (!at) return pass4("Not scheduled yet.");
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
-    const ch = channelOf(input.post);
+    const ch = channelOf2(input.post);
     const fmt = String(input.post.format || "");
     const clash = (input.siblings || []).filter(
       (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch, scheduledAt: at }, { timeZone: tz }))
     );
-    if (!clash.length) return pass2();
+    if (!clash.length) return pass4();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
@@ -4168,7 +4895,7 @@ var publicPathCheck = {
   run(input) {
     var _a2, _b;
     const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass2("No media.");
+    if (!urls.length) return pass4("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
       const unapproved = isUnapprovedVideoUrl(url);
@@ -4181,7 +4908,7 @@ var publicPathCheck = {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
-    return pass2();
+    return pass4();
   },
   howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
@@ -4191,6 +4918,101 @@ var publicPathCheck = {
     { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
   ]
 };
+function isMediaContentType(contentType, kind = "any") {
+  const t = String(contentType || "").split(";")[0].trim().toLowerCase();
+  if (!t) return false;
+  if (kind === "image") return t.startsWith("image/");
+  if (kind === "video") return t.startsWith("video/") || t === "application/octet-stream";
+  return t.startsWith("image/") || t.startsWith("video/") || t === "application/octet-stream";
+}
+var publicFetchCheck = {
+  id: "media.public-fetch",
+  version: 1,
+  title: "Media fetchable anonymously",
+  appliesTo: { kinds: MEDIA },
+  run(input) {
+    var _a2, _b;
+    const video = String(input.post.videoUrl || "").trim();
+    const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
+    if (!urls.length) return pass4("No media.");
+    const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
+    if (!status) return skip4("Media not fetched.");
+    const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
+    let measured = 0;
+    for (const url of urls) {
+      const code = status[url];
+      if (typeof code !== "number") continue;
+      measured += 1;
+      const unapproved = isUnapprovedVideoUrl(url);
+      if (input.stage !== "publish" && unapproved && (code === 401 || code === 403)) continue;
+      if (code !== 200 && code !== 206) {
+        return { pass: false, measured: code, limit: "200 or 206", reason: `Media ${url.slice(0, 160)} answers HTTP ${code} to an anonymous fetch, so Buffer and the networks cannot read it.`, blocker: code === 401 || code === 403 ? "account-or-connection" : "missing-asset" };
+      }
+      const kind = url === video ? "video" : "image";
+      const type = types[url];
+      if (type && !isMediaContentType(type, kind)) {
+        return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
+      }
+    }
+    return measured ? pass4() : skip4("Media could not be reached (network); re-checked before send.");
+  },
+  howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
+  manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
+  ladder: [
+    { label: "Move the media to the approved public path", directives: [{ kind: "video", set: { promote: "approved" } }], blocker: "missing-asset" },
+    { label: "Re-upload the media to public storage", directives: [{ kind: "video", set: { reupload: "public" } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" }
+  ]
+};
+var imageRequiredForFeedCheck = {
+  id: "image.required-for-feed",
+  version: 1,
+  title: "Feed post carries an image",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    var _a2;
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass4();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass4("Text-only is allowed here.");
+    const ch = channelOf2(input.post);
+    const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
+    return {
+      pass: false,
+      measured: "no image or video",
+      limit: "one image or video",
+      reason: `${ch} feed post has no image or video${flagged ? " (ai_meta.needsImage is set: the image step failed)" : ""}; it would publish text-only.`,
+      blocker: "missing-asset"
+    };
+  },
+  howToPass: "The post carries an image (a gallery still, a site screenshot or a new image) or a video. Text-only is allowed only on channels the brand lists in textOnlyChannels.",
+  manualFix: "Pick a gallery image on the post (or New image), then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Attach a different gallery still (one not used on this channel)", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "used-on-channel" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var targetMatchesPostCheck = {
+  id: "preflight.target-matches-post",
+  version: 1,
+  title: "Preflight kind matches the post",
+  appliesTo: { kinds: ALL3 },
+  run(input) {
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    const declared = socialDeclaredMediaKind(input.post, input.brand);
+    const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
+    if (declared === "post-text" || declared === carried) return pass4();
+    if (declared === "image" && carried === "video") return pass4();
+    return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
+  },
+  howToPass: "A video post carries its video; an image post carries its image.",
+  manualFix: "Attach the missing image or Make video on the post, then preflight again.",
+  ladder: [
+    { label: "Attach a gallery still at the channel size", directives: [{ kind: "image", set: { source: "gallery", exactSize: true } }], blocker: "missing-asset" },
+    { label: "Make the media again", directives: [{ kind: "video", set: { regenerate: "media" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the post", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" }
+  ]
+};
 var sharedVideoCheck = {
   id: "video.not-shared-same-channel",
   version: 1,
@@ -4198,12 +5020,12 @@ var sharedVideoCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     const url = String(input.post.videoUrl || "").trim();
-    if (!url) return pass2("No video.");
-    const ch = channelOf(input.post);
+    if (!url) return pass4("No video.");
+    const ch = channelOf2(input.post);
     const twins = (input.siblings || []).filter(
       (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch && String(s.videoUrl || "").trim() === url
     );
-    if (!twins.length) return pass2();
+    if (!twins.length) return pass4();
     return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch} posts use the same video file (${twins.map((t) => t.id).join(", ")} and this one).`, blocker: "source-material" };
   },
   howToPass: "Each post on a channel has its own video file.",
@@ -4221,10 +5043,10 @@ var shakeCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     var _a2;
-    if (!input.post.videoUrl) return pass2("No video.");
+    if (!input.post.videoUrl) return pass4("No video.");
     const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
-    if (!s || !Number.isFinite(s.score)) return skip2("Shake not measured (no ffmpeg or the file could not be read).");
-    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass2();
+    if (!s || !Number.isFinite(s.score)) return skip4("Shake not measured (no ffmpeg or the file could not be read).");
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass4();
     return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
   },
   howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
@@ -4241,7 +5063,7 @@ var renderVersionCheck = {
   title: "Render version current",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass2();
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass4();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
     const want = currentSocialRenderVersion(input.env);
     return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
@@ -4276,14 +5098,23 @@ var framedStillCheck = imageFramedStillCheck({
     return [{ url, label: "image", framed: true, stillProblem: (_b = input.facts) == null ? void 0 : _b.stillProblem }];
   }
 });
+function aiImageRecorded(meta) {
+  var _a2;
+  const m = meta || {};
+  if (String(m.imageSource || "") !== "ai") return false;
+  if (!(typeof m.imageModel === "string" && m.imageModel.trim())) return false;
+  const post = m.post && typeof m.post === "object" ? m.post : null;
+  const prompt = typeof m.imagePrompt === "string" ? m.imagePrompt : typeof ((_a2 = post == null ? void 0 : post.visual) == null ? void 0 : _a2.imagePrompt) === "string" ? post.visual.imagePrompt : "";
+  return Boolean(prompt.trim());
+}
 var galleryConfirmedCheck = imageGalleryConfirmedCheck({
   kinds: ["image"],
   subjects: (input) => {
-    var _a2;
+    var _a2, _b;
     const url = firstStill(input.post);
     const meta = input.post.aiMeta || {};
     if (!((_a2 = input.brand) == null ? void 0 : _a2.requireGalleryConfirmed) || !url || !meta.post || typeof meta.post !== "object" || Array.isArray(meta.post)) return [];
-    const ok = galleryPickConfirmed(meta);
+    const ok = galleryPickConfirmed(meta) || ((_b = input.brand) == null ? void 0 : _b.confirmAiImages) === true && aiImageRecorded(meta);
     return [__spreadValues({ url, label: "image", gallery: true, confirmed: ok }, ok ? {} : { confirmProblem: "the Fill suggestion was never confirmed" })];
   }
 });
@@ -4295,8 +5126,8 @@ var channelAspectCheck = {
   run(input) {
     var _a2;
     const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
-    if (!errs) return skip2("Media size not measured.");
-    if (!errs.length) return pass2();
+    if (!errs) return skip4("Media size not measured.");
+    if (!errs.length) return pass4();
     return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
   },
   howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
@@ -4312,8 +5143,8 @@ var thumbnailSizeCheck = {
   run(input) {
     var _a2;
     const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
-    if (bytes === null || bytes === void 0) return skip2("No thumbnail, or its size could not be read.");
-    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass2();
+    if (bytes === null || bytes === void 0) return skip4("No thumbnail, or its size could not be read.");
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass4();
     const mb3 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb3(bytes), limit: "2 MB", reason: `The thumbnail is ${mb3(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
@@ -4337,7 +5168,7 @@ var thumbnailSizeCheck = {
     }
   ]
 };
-function readerText(post) {
+function readerText2(post) {
   const meta = post.aiMeta || {};
   return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : "", typeof meta.title === "string" ? meta.title : ""].filter(Boolean).join("\n");
 }
@@ -4345,13 +5176,13 @@ var brandFitCheck = {
   id: "text.brand-fit",
   version: 1,
   title: "Copy fits this brand (no other brand's names or audience)",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     const b = input.brand;
     const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
-    if (!key || !FLEET_BRAND_FIT[key]) return pass2("No brand-fit rules for this desk.");
-    const hits = findOffBrandTerms(readerText(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
-    if (!hits.length) return pass2();
+    if (!key || !FLEET_BRAND_FIT[key]) return pass4("No brand-fit rules for this desk.");
+    const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
+    if (!hits.length) return pass4();
     const label = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
@@ -4376,10 +5207,10 @@ var instagramFramingCheck = {
   appliesTo: { kinds: ["image"], channels: ["instagram"] },
   run(input) {
     var _a2;
-    if (!isTextImagePost(input.post)) return pass2("Not an image post.");
+    if (!isTextImagePost(input.post)) return pass4("Not an image post.");
     const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
-    if (p === null || p === void 0) return skip2("Framing not measured.");
-    if (!p) return pass2();
+    if (p === null || p === void 0) return skip4("Framing not measured.");
+    if (!p) return pass4();
     return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
   },
   howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
@@ -4394,12 +5225,12 @@ var publishPlatformIdCheck = {
   id: "publish.platform-id",
   version: 1,
   title: "Published only with a platform post id",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
-    if (!proof) return skip2("Not published yet.");
-    if (proof.ok) return pass2();
+    if (!proof) return skip4("Not published yet.");
+    if (proof.ok) return pass4();
     return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
   },
   howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
@@ -4414,12 +5245,12 @@ var publishNoDuplicateCheck = {
   id: "publish.no-duplicate",
   version: 1,
   title: "Republish never sends a post that is already live",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
     const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
-    if (!guard) return skip2("Not a republish.");
-    if (guard.ok) return pass2();
+    if (!guard) return skip4("Not a republish.");
+    if (guard.ok) return pass4();
     return {
       pass: false,
       measured: "live copy or upload in doubt",
@@ -4440,15 +5271,15 @@ var codeFixKeepsBodyCheck = {
   id: "post.code-fix-keeps-body",
   version: 1,
   title: "A code fix keeps the post's body",
-  appliesTo: { kinds: ALL2 },
+  appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2, _b;
     const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
-    if (typeof before !== "string") return skip2("No stored body given.");
+    if (typeof before !== "string") return skip4("No stored body given.");
     const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
       allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
     });
-    if (!problem) return pass2();
+    if (!problem) return pass4();
     return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
@@ -4468,6 +5299,9 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   brandFitCheck,
   onePerDayCheck,
   publicPathCheck,
+  publicFetchCheck,
+  imageRequiredForFeedCheck,
+  targetMatchesPostCheck,
   sharedVideoCheck,
   renderVersionCheck,
   shakeCheck,
@@ -4479,7 +5313,11 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   thumbnailSizeCheck,
   publishPlatformIdCheck,
   publishNoDuplicateCheck,
-  codeFixKeepsBodyCheck
+  codeFixKeepsBodyCheck,
+  // PLAT-771: hashtags, banned words, emoji, product-fact claims, current UI, image vs caption.
+  ...CONTENT_PREFLIGHT_CHECKS,
+  // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
+  ...PACE_PREFLIGHT_CHECKS
 ];
 var registry = null;
 function socialPreflightRegistry() {
@@ -4608,7 +5446,6 @@ function ledgerEntriesFromUse(use, network, account, usedAt) {
 
 // ../board-notify/dist/index.js
 var import_crypto = require("crypto");
-var PREFLIGHT_CARDS_PER_BRAND_PER_DAY = 20;
 var TEST_BRAND = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
 function slug(v) {
   return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -4616,18 +5453,15 @@ function slug(v) {
 function oneLine(v, max) {
   return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
 }
-function preflightItemMarker(brand, desk, itemId) {
-  return `<!-- preflight-item:${alertKey(`${slug(brand)}:${slug(desk)}:${itemId}`)} -->`;
+function preflightRollMarker(brand, day, desk = "Social") {
+  const d2 = slug(desk);
+  return !d2 || d2 === "social" ? `<!-- preflight-day-roll:${slug(brand)}:${day} -->` : `<!-- preflight-day-roll:${slug(brand)}:${d2}:${day} -->`;
 }
-function preflightDayMarker(brand, day) {
-  return `<!-- preflight-day:${slug(brand)}:${day} -->`;
+function preflightRollSeenMarker(desk, itemId) {
+  return `<!-- preflight-roll-seen:${alertKey(`${slug(desk)}:${itemId}`)} -->`;
 }
-function preflightOverflowMarker(brand, day) {
-  return `<!-- preflight-overflow:${slug(brand)}:${day} -->`;
-}
-function preflightCardTitle(e) {
-  const item = oneLine(e.itemTitle || e.itemId, 80);
-  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk}: ${item} failed ${e.checkIds.join(", ")}`, 180);
+function preflightRollTitle(e, day) {
+  return oneLine(`[Preflight] ${e.brandLabel || e.brand} ${e.desk || "Social"} ${day}`, 180);
 }
 function preflightCardLabels(e) {
   return ["preflight", `brand:${slug(e.brand)}`, `desk:${slug(e.desk)}`, "owner:claude"];
@@ -4636,10 +5470,26 @@ function redact(text2, apiKey) {
   const out = String(text2 || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|token)=([^&\s]+)/gi, "$1=[redacted]");
   return apiKey ? out.split(apiKey).join("[redacted]") : out;
 }
+function stripMd(v) {
+  return v.replace(/\*\*|__|`/g, "").replace(/^#+\s*/, "");
+}
+function preflightOneLineReason(body) {
+  const text2 = String(body || "");
+  const why = text2.match(/Why it failed:\**\s*(.+)/i);
+  if (why) return oneLine(stripMd(why[1]), 240);
+  const first = text2.split(/\r?\n/).map((l) => l.trim()).find(Boolean) || "";
+  return oneLine(stripMd(first), 240);
+}
+function channelOf3(e) {
+  if (e.channel) return oneLine(e.channel, 40);
+  const m = String(e.body || "").match(/^Target: [^\n]*? on ([^\s.]+)\./m);
+  return m ? m[1] : "";
+}
 function preflightBoardClient(cfg) {
   const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  const send = (method, path, body) => cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
   const call = async (method, path, body) => {
-    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
+    const res = await send(method, path, body);
     if (!res.ok) throw new Error(`board ${method} ${path.split("?")[0]} -> ${res.status}`);
     return res.json().catch(() => ({}));
   };
@@ -4659,83 +5509,120 @@ function preflightBoardClient(cfg) {
       }
       return out;
     },
+    async get(idOrKey) {
+      var _a2;
+      const res = await send("GET", `/api/issues/${encodeURIComponent(idOrKey)}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`board GET /api/issues/{id} -> ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      return ((_a2 = data == null ? void 0 : data.issue) == null ? void 0 : _a2.id) ? data.issue : null;
+    },
     async create(card) {
       var _a2;
       const made = await call("POST", "/api/issues", __spreadProps(__spreadValues({}, card), { status: "new" }));
       if (!((_a2 = made == null ? void 0 : made.issue) == null ? void 0 : _a2.id)) throw new Error("board create returned no id");
       return { id: made.issue.id };
     },
+    async update(id, patch) {
+      await call("PATCH", `/api/issues/${encodeURIComponent(id)}`, patch);
+    },
     async comment(id, body) {
       await call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body });
     }
   };
 }
+var parentCache = /* @__PURE__ */ new Map();
+async function resolveParent(client, ref, cacheKey, log) {
+  var _a2, _b;
+  if (parentCache.has(cacheKey)) return (_a2 = parentCache.get(cacheKey)) != null ? _a2 : null;
+  let id;
+  try {
+    id = ((_b = await client.get(ref)) == null ? void 0 : _b.id) || null;
+  } catch (e) {
+    log(`[preflight] parent ${ref} lookup failed; filing this card without a parent`);
+    return null;
+  }
+  parentCache.set(cacheKey, id);
+  if (!id) log(`[preflight] parent ${ref} does not resolve on the board; filing preflight cards without a parent`);
+  return id;
+}
+function failureLine(e, stamp, apiKey) {
+  const channel = channelOf3(e);
+  const reason = redact(preflightOneLineReason(e.body), apiKey) || "(no reason given)";
+  return [
+    `Failed preflight (${stamp}): post ${oneLine(e.itemId, 80)}${channel ? ` on ${channel}` : ""}`,
+    `checks ${e.checkIds.join(", ") || "(none)"}`,
+    reason,
+    `Staff: ${e.itemUrl || "(no link)"}`
+  ].join(" | ");
+}
+function eventLine(e, stamp, apiKey) {
+  const who = oneLine(e.by || "unknown", 120);
+  const why = oneLine(redact(e.reason || "", apiKey), 1e3);
+  const item = `post ${oneLine(e.itemId, 80)}${e.itemUrl ? ` (Staff: ${e.itemUrl})` : ""}`;
+  return e.event === "overridden" ? `Overridden by ${who} (${stamp}): ${item}. Reason: ${why || "(none given)"}` : `Passed preflight (${stamp}): ${item}${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`;
+}
 async function filePreflightCard(e, opts = {}) {
-  var _a2, _b, _c, _d;
+  var _a2, _b, _c, _d, _e, _f;
   const config = opts.config || {};
   const apiKey = ((_b = (_a2 = config.apiKey) != null ? _a2 : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
   if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
   if (!opts.client && !apiKey) return { status: "skipped", reason: "no-key" };
-  const client = opts.client || preflightBoardClient({
-    apiKey,
-    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
-    org: config.org || "hskrg",
-    fetchImpl: config.fetchImpl || fetch
-  });
+  const baseUrl = (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
+  const org = config.org || "hskrg";
+  const client = opts.client || preflightBoardClient({ apiKey, baseUrl, org, fetchImpl: config.fetchImpl || fetch });
+  const log = opts.log || ((m) => console.warn(m));
   const now = (_c = opts.now) != null ? _c : /* @__PURE__ */ new Date();
   const day = now.toISOString().slice(0, 10);
-  const stamp = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const body = redact(e.body, apiKey).slice(0, 12e3);
+  const stamp = `${now.toISOString().slice(11, 16)} UTC`;
+  const desk = e.desk || "Social";
+  const label = e.brandLabel || e.brand;
   try {
-    const marker = preflightItemMarker(e.brand, e.desk, e.itemId);
-    const open = (await client.search(marker)).filter((c) => c.status !== "done");
-    const card = open[0];
+    const marker = preflightRollMarker(e.brand, day, desk);
+    const seen = preflightRollSeenMarker(desk, e.itemId);
+    const card = (await client.search(marker)).find((c) => c.status !== "done");
     if (card) {
-      if (e.event === "failed") {
-        await client.comment(card.id, `Failed preflight again (${stamp}): ${e.checkIds.join(", ")}.
-
-${body}`);
-      } else {
-        const who = oneLine(e.by || "unknown", 120);
-        const why = oneLine(redact(e.reason || "", apiKey), 1e3);
-        await client.comment(
-          card.id,
-          e.event === "overridden" ? `Overridden by ${who} (${stamp}). Reason: ${why || "(none given)"}` : `Passed preflight (${stamp})${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`
-        );
+      if (e.event !== "failed") {
+        await client.comment(card.id, eventLine(e, stamp, apiKey));
+        return { status: "commented", cardId: card.id };
       }
+      let description = String(card.description || "");
+      if (!description.includes(marker)) description = String(((_d = await client.get(card.id)) == null ? void 0 : _d.description) || "");
+      if (description.includes(seen)) return { status: "duplicate", cardId: card.id };
+      const next = description.includes(marker) ? description.replace(marker, `${seen}
+${marker}`) : `${description}
+
+${seen}
+${marker}`;
+      await client.update(card.id, { description: next });
+      await client.comment(card.id, failureLine(e, stamp, apiKey));
       return { status: "commented", cardId: card.id };
     }
     if (e.event !== "failed") return { status: "skipped", reason: "no-card" };
-    const dayMarker = preflightDayMarker(e.brand, day);
-    const today = await client.search(dayMarker, { includeDone: true });
-    const cap = (_d = opts.dailyCap) != null ? _d : PREFLIGHT_CARDS_PER_BRAND_PER_DAY;
-    if (today.length >= cap) {
-      const overflowMarker = preflightOverflowMarker(e.brand, day);
-      let overflow = (await client.search(overflowMarker)).find((c) => c.status !== "done");
-      if (!overflow) {
-        overflow = await client.create({
-          title: `[Preflight] overflow ${e.brandLabel || e.brand} ${day}`,
-          description: `More than ${cap} items failed preflight for ${e.brandLabel || e.brand} on ${day} (UTC). Each one after the first ${cap} is a comment below.
-
-${overflowMarker}`,
-          labels: ["preflight", `brand:${slug(e.brand)}`, "owner:claude"]
-        });
-      }
-      await client.comment(overflow.id, `${preflightCardTitle(e)}
-
-${body}`);
-      return { status: "overflow", cardId: overflow.id };
-    }
     const made = await client.create({
-      title: preflightCardTitle(e),
-      description: `${body}
-
-Staff: ${e.itemUrl}
-
-${marker}
-${dayMarker}`,
-      labels: preflightCardLabels(e)
+      title: preflightRollTitle({ brand: e.brand, brandLabel: e.brandLabel, desk }, day),
+      description: [
+        `Preflight failures for ${label} ${desk} on ${day} (UTC). One rolling card for the day: each item that fails preflight after its 3 retries is one comment below (post id, channel, check ids, reason, Staff link). Passes and owner overrides are comments too. Open the Staff link for the full review and what it takes to pass.`,
+        "",
+        seen,
+        marker
+      ].join("\n"),
+      labels: preflightCardLabels({ brand: e.brand, desk })
     });
+    const parentRef = String((_f = (_e = config.parentIssue) != null ? _e : process.env.PREFLIGHT_PARENT_ISSUE) != null ? _f : "").trim();
+    if (!parentRef) {
+      log(`[preflight] PREFLIGHT_PARENT_ISSUE not set; filed the ${label} ${day} preflight card without a parent`);
+    } else {
+      const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
+      if (parentId) {
+        try {
+          await client.update(made.id, { parentIssueId: parentId });
+        } catch (e2) {
+          log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
+        }
+      }
+    }
+    await client.comment(made.id, failureLine(e, stamp, apiKey));
     return { status: "created", cardId: made.id };
   } catch (err) {
     return { status: "failed", error: redact(err instanceof Error ? err.message : "board call failed", apiKey).slice(0, 200) };
@@ -4754,16 +5641,58 @@ function alertKey(id) {
 
 // src/preflight/facts.ts
 init_video_shake_policy();
-async function head(url, fetchImpl, bytes = 65535) {
-  var _a2;
+var num = (v) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+async function ffmpegDuration(url) {
   try {
-    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, signal: AbortSignal.timeout(12e3) });
+    const { resolveFfmpegPath: resolveFfmpegPath2 } = await Promise.resolve().then(() => (init_ffmpeg_path(), ffmpeg_path_exports));
+    const { spawnSync } = await import("child_process");
+    let ffmpegPath = "";
+    try {
+      ffmpegPath = resolveFfmpegPath2();
+    } catch (e) {
+      return null;
+    }
+    const run2 = spawnSync(ffmpegPath, ["-hide_banner", "-i", url], { encoding: "utf8", timeout: 3e4 });
+    const m = `${run2.stderr || ""}${run2.stdout || ""}`.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const sec = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    return sec > 0 ? sec : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function gatherVideoTiming(post, probes = {}) {
+  var _a2, _b;
+  const video = String(post.videoUrl || "").trim();
+  if (!video) return null;
+  const meta = post.aiMeta || {};
+  let durationSec = num(meta.videoDurationMs) != null ? num(meta.videoDurationMs) / 1e3 : null;
+  if (durationSec == null) {
+    if (probes.probeVideoDuration) durationSec = await probes.probeVideoDuration(video).catch(() => null);
+    else if (probes.network !== false && /^https:\/\//i.test(video)) durationSec = await ffmpegDuration(video);
+  }
+  const script = typeof meta.voiceoverScript === "string" && meta.voiceoverScript.trim() ? meta.voiceoverScript : voiceoverScriptOf(meta);
+  const words = (_a2 = num(meta.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num(meta.voiceoverSeconds)) != null ? _b : num(meta.videoVoiceoverSeconds);
+  const minSceneSec = num(meta.videoMinSceneSec);
+  if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
+  return { durationSec, voiceoverSec, words, minSceneSec };
+}
+async function head(url, fetchImpl, bytes = 65535) {
+  var _a2, _b;
+  try {
+    const res = await fetchImpl(url, { headers: { Range: `bytes=0-${bytes}` }, credentials: "omit", redirect: "follow", signal: AbortSignal.timeout(12e3) });
     const total = (_a2 = res.headers.get("content-range")) == null ? void 0 : _a2.split("/")[1];
     const length = Number(total || res.headers.get("content-length"));
+    const contentType = String(res.headers.get("content-type") || "");
     const body = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null };
+    if (!res.ok) await ((_b = res.body) == null ? void 0 : _b.cancel().catch(() => void 0));
+    return { status: res.status, body, length: Number.isFinite(length) && length > 0 ? length : null, contentType };
   } catch (e) {
-    return { status: 0, body: null, length: null };
+    return { status: 0, body: null, length: null, contentType: "" };
   }
 }
 async function measureShake(url, probes) {
@@ -4857,11 +5786,24 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
       facts.creativeErrors = null;
     }
     const status = {};
+    const types = {};
     for (const url of [video, ...post.imageUrls || []].filter((u) => /^https:\/\//i.test(String(u)))) {
       const h = await head(url, fetchImpl, 1);
-      if (h.status) status[url] = h.status;
+      if (h.status) {
+        status[url] = h.status;
+        types[url] = h.contentType;
+      }
     }
     facts.mediaStatus = status;
+    facts.mediaContentType = types;
+  }
+  if (video) facts.videoTiming = await gatherVideoTiming(post, probes);
+  if (probes.probeImageVision && image && !video) {
+    try {
+      facts.imageVision = await probes.probeImageVision(post, brand);
+    } catch (e) {
+      facts.imageVision = null;
+    }
   }
   if (network && thumb && /^https:\/\//i.test(thumb)) {
     const h = await head(thumb, fetchImpl, 1);
@@ -4875,15 +5817,25 @@ async function socialMediaPublishCheck(post, probes = {}) {
   const urls = [post.videoUrl, ...post.imageUrls || []].map((u) => String(u || "").trim()).filter((u) => /^https:\/\//i.test(u));
   if (!urls.length) return { ok: true };
   const mediaStatus = {};
-  for (const url2 of urls) {
-    const h = await head(url2, fetchImpl, 1);
-    if (h.status) mediaStatus[url2] = h.status;
+  const mediaContentType = {};
+  for (const url of urls) {
+    const h = await head(url, fetchImpl, 1);
+    if (h.status) {
+      mediaStatus[url] = h.status;
+      mediaContentType[url] = h.contentType;
+    }
   }
   const checked = { id: "", channel: "", format: "", caption: "", videoUrl: post.videoUrl || void 0, imageUrls: [...post.imageUrls || []] };
-  const r = await publicPathCheck.run({ post: checked, stage: "publish", facts: { mediaStatus } });
-  if (r.pass) return { ok: true };
-  const url = typeof r.measured === "string" ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0];
-  return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a2 = mediaStatus[url]) != null ? _a2 : null };
+  for (const check of [publicPathCheck, publicFetchCheck]) {
+    const r = await check.run({ post: checked, stage: "publish", facts: { mediaStatus, mediaContentType } });
+    if (r.pass) continue;
+    const url = urls.find((u) => {
+      var _a3;
+      return (_a3 = r.reason) == null ? void 0 : _a3.includes(u.slice(0, 160));
+    }) || (typeof r.measured === "string" && urls.includes(r.measured) ? r.measured : urls.find((u) => mediaStatus[u] === r.measured) || urls[0]);
+    return { ok: false, reason: r.reason || "Media is not on a public path.", url, status: (_a2 = mediaStatus[url]) != null ? _a2 : null, checkId: check.id };
+  }
+  return { ok: true };
 }
 async function socialMediaPublishHoldReason(post, probes = {}) {
   const r = await socialMediaPublishCheck(post, probes);
@@ -4893,11 +5845,17 @@ async function socialMediaPublishHoldReason(post, probes = {}) {
 }
 
 // src/preflight/run.ts
+var checkSet = null;
+function socialPreflightCheckSet() {
+  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
+  return checkSet;
+}
 function socialPreflightFingerprint(post, stage) {
   const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
   return preflightHash(
     JSON.stringify([
       stage === "draft" ? "draft" : "final",
+      socialPreflightCheckSet(),
       String(post.channel || ""),
       String(post.format || ""),
       String(post.caption || "").trim(),
@@ -4920,7 +5878,7 @@ async function preflightSocialPost(opts) {
     facts: opts.facts,
     env: opts.env
   };
-  const target = { kind: socialPreflightKind(opts.post, opts.stage), channel: String(opts.post.channel || "").toLowerCase() };
+  const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
   const out = await runPreflightWithRetries({
     registry: socialPreflightRegistry(),
     input: base,
@@ -5074,6 +6032,45 @@ function createSocialStore(opts) {
     await gate();
     return opts.query(text2, params);
   }
+  async function bufferSnapshot(id, workspaceId) {
+    if (!opts.bufferSync) return null;
+    const res = await q(
+      `select id, workspace_id, channel, status, scheduled_at, caption, ai_meta from ${posts}
+       where id = $1${workspaceId ? " and workspace_id = $2" : ""}`,
+      workspaceId ? [id, workspaceId] : [id]
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    let meta = {};
+    const raw = r.ai_meta;
+    if (raw && typeof raw === "object") meta = raw;
+    else if (typeof raw === "string") {
+      try {
+        meta = JSON.parse(raw) || {};
+      } catch (e) {
+        meta = {};
+      }
+    }
+    return {
+      id: String(r.id),
+      status: String(r.status || ""),
+      scheduledAt: iso(r.scheduled_at) || "",
+      text: String(r.caption || ""),
+      channel: String(r.channel || ""),
+      workspaceId: String(r.workspace_id || ""),
+      bufferPostId: typeof meta.bufferPostId === "string" ? meta.bufferPostId : "",
+      aiMeta: meta
+    };
+  }
+  async function afterBufferChange(before, deleted = false) {
+    if (!opts.bufferSync || !(before == null ? void 0 : before.bufferPostId)) return;
+    try {
+      const after = deleted ? null : await bufferSnapshot(before.id, before.workspaceId || void 0);
+      return await opts.bufferSync({ workspaceId: before.workspaceId, id: before.id, before, after });
+    } catch (err) {
+      console.error("[buffer.sync] hook failed", before.id, err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
+  }
   async function acquireRefreshLease(id, ttlMs) {
     const res = await q(
       `update ${accounts}
@@ -5223,6 +6220,7 @@ function createSocialStore(opts) {
     return shake;
   }
   async function holdForFix(id, hold) {
+    const bufferBefore = await bufferSnapshot(id);
     const res = await q(
       `update ${posts} set status = 'draft', approved_by = '', approved_at = null, error_code = 'held',
          last_error = $2, attempts = 0,
@@ -5234,6 +6232,7 @@ function createSocialStore(opts) {
     );
     const row = res.rows[0];
     if (!row) return false;
+    await afterBufferChange(bufferBefore);
     const workspaceId = String(row.workspace_id || "");
     const channel = String(row.channel || "");
     try {
@@ -5316,7 +6315,8 @@ function createSocialStore(opts) {
     strictMedia: opts.strictMedia !== false,
     measureVideoShake: opts.measureVideoShake,
     probeImageOverlay: opts.probeImageOverlay,
-    probeStillFit: opts.probeStillFit
+    probeStillFit: opts.probeStillFit,
+    probeImageVision: opts.probeImageVision
   });
   async function savePreflight(workspaceId, id, record, extraMeta) {
     await q(
@@ -5625,6 +6625,7 @@ function createSocialStore(opts) {
     },
     async updateSocialPost(workspaceId, id, input) {
       var _a3;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set channel = $3, format = $4, caption = $5, title = $6, link_url = $7,
            image_urls = $8::jsonb, video_url = $9, visibility = $10, scheduled_at = $11, status = 'draft',
@@ -5648,7 +6649,9 @@ function createSocialStore(opts) {
           input.aiMeta ? JSON.stringify(input.aiMeta) : null
         ]
       );
-      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      const changed = ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     async saveYoutubeStaffRow(workspaceId, id, row) {
       var _a3;
@@ -5676,13 +6679,16 @@ function createSocialStore(opts) {
     },
     async editSocialPostText(workspaceId, id, edits, statuses) {
       var _a3;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set caption = case when channel ilike '%google%' then $6 else $3 end,
            scheduled_at = $4, updated_at = now()
          where workspace_id = $1 and id = $2 and status = any($5::text[])`,
         [workspaceId, id, edits.caption, edits.scheduledAt, statuses, stripGbpHashtags(edits.caption, "google_business")]
       );
-      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      const changed = ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     /**
      * PLAT-548 Add caption: swap one image URL for its captioned copy in place (carousel order kept)
@@ -5999,15 +7005,23 @@ function createSocialStore(opts) {
     },
     async cancelSocialPost(workspaceId, id) {
       var _a3;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
       const res = await q(
         `update ${posts} set status = 'cancelled', updated_at = now()
          where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed')`,
         [workspaceId, id]
       );
-      return ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      const changed = ((_a3 = res.rowCount) != null ? _a3 : 0) > 0;
+      if (changed) await afterBufferChange(bufferBefore);
+      return changed;
     },
     async deleteSocialPostRow(workspaceId, id) {
       var _a3;
+      const bufferBefore = await bufferSnapshot(id, workspaceId);
+      if ((bufferBefore == null ? void 0 : bufferBefore.bufferPostId) && ["draft", "scheduled", "failed", "cancelled"].includes(bufferBefore.status)) {
+        const synced = await afterBufferChange(bufferBefore, true);
+        if (synced && synced.outcome === "already_sent") return false;
+      }
       const res = await q(
         `delete from ${posts} where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed', 'cancelled')`,
         [workspaceId, id]
@@ -7265,6 +8279,160 @@ async function socialPreflightAction(store2, input) {
     return { ok: false, status: 400, error: err instanceof Error ? err.message : "Preflight failed." };
   }
 }
+
+// src/image-provenance.ts
+var IMAGE_PROVENANCE_META = [
+  "imageSource",
+  "imageSourceUrl",
+  "imageOriginalUrl",
+  "imageAlt",
+  "imageModel",
+  "galleryUrl",
+  "galleryConfirmed",
+  "galleryConfirmedAt",
+  "screenshot",
+  "syntheticMedia",
+  // PLAT-836 source mix: own | unsplash | ai | recycled travels with the image.
+  "imageMixSource"
+];
+
+// src/fill-month.ts
+var DAY_MS = 24 * 3600 * 1e3;
+function assetOriginOf(p) {
+  const m = p.aiMeta || {};
+  const from = typeof m.recycledFrom === "string" && m.recycledFrom ? m.recycledFrom : "";
+  if (m.assetOrigin === "recycled" || from) return __spreadValues({ assetOrigin: "recycled" }, from ? { recycledFrom: from } : {});
+  return { assetOrigin: "unique" };
+}
+var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
+
+// src/checklist.ts
+var catalog = null;
+function socialPreflightCatalog() {
+  if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());
+  return catalog;
+}
+var SOCIAL_BRAND_RULE_CHECKS = [
+  "channel.allowed-for-brand",
+  "text.marketing-ban",
+  "text.brand-fit",
+  "text.banned-words",
+  "claims.product-facts",
+  "image.caption-required",
+  "image.framed-still",
+  "image.gallery-confirmed",
+  "image.current-ui"
+];
+function chOf(channel) {
+  var _a2;
+  const first = ((_a2 = String(channel || "").split(/[+,|]/)[0]) == null ? void 0 : _a2.trim()) || "";
+  return socialChannelOf(first) || first.toLowerCase();
+}
+function withAbsoluteMedia(post, origin) {
+  const o = String(origin || "").replace(/\/$/, "");
+  if (!/^https:\/\//i.test(o)) return post;
+  const abs = (u) => u && u.startsWith("/") && !u.startsWith("//") ? `${o}${u}` : u;
+  return __spreadValues(__spreadProps(__spreadValues({}, post), {
+    imageUrls: (post.imageUrls || []).map((u) => abs(String(u || "")))
+  }), post.videoUrl ? { videoUrl: abs(post.videoUrl) } : {});
+}
+function socialAssetOrigin(post) {
+  const m = post.aiMeta || {};
+  if (m.assetOrigin === void 0 && m.recycledFrom === void 0) return null;
+  return assetOriginOf(post).assetOrigin;
+}
+async function socialPostChecklist(input) {
+  var _a2, _b;
+  const post = withAbsoluteMedia(input.post, input.origin);
+  const record = readPreflightRecord((_a2 = post.aiMeta) == null ? void 0 : _a2.preflight);
+  const channel = chOf(post.channel);
+  const stage = input.stage || "approve";
+  const recordStale = Boolean(record && (input.stale || input.checkFingerprint && isStale(record, post)));
+  const kind = record && !recordStale ? record.target.kind : socialPreflightKind(post, stage, input.brand || {});
+  const status = String(post.status || "draft");
+  const doLive = (_b = input.live) != null ? _b : ["draft", "failed", "scheduled", ""].includes(status);
+  let live = null;
+  if (doLive && (!record || recordStale)) {
+    live = await evaluatePreflightChecks(
+      socialPreflightRegistry(),
+      { post: __spreadProps(__spreadValues({}, post), { channel }), stage, brand: __spreadProps(__spreadValues({}, input.brand || {}), { requireImageVision: false }), siblings: input.siblings },
+      { kind, channel }
+    );
+    if (!input.brand) {
+      for (const id of SOCIAL_BRAND_RULE_CHECKS) {
+        if (live[id]) live[id] = { pass: true, skipped: true, reason: "Checked with the brand's rules on save and Approve." };
+      }
+    }
+  }
+  const rows = buildPreflightChecklist({ catalog: socialPreflightCatalog(), kind, channel, record, recordStale, live });
+  const note = recordStale ? "Changed since the last preflight: showing a live check here. Approve runs the full preflight again." : !record && live ? "No preflight on this post yet: showing a live check here. Approve runs the full preflight." : (record == null ? void 0 : record.override) ? `Passed review by ${record.override.by}: ${record.override.reason}` : "";
+  return { kind, channel, rows, record, recordStale, note, assetOrigin: socialAssetOrigin(post) };
+}
+function isStale(record, post) {
+  if (!record.fingerprint) return false;
+  return record.fingerprint !== socialPreflightFingerprint(post, "approve") && record.fingerprint !== socialPreflightFingerprint(post, "draft");
+}
+var FIX_FIELDS = ["caption", "title", "linkUrl", "imageUrls", "videoUrl", "scheduledAt", "format", "aiMeta"];
+async function socialFixGaps(input) {
+  var _a2, _b, _c;
+  const stage = input.stage || "approve";
+  const brand = __spreadProps(__spreadValues({}, input.brand || {}), { requireImageVision: false });
+  const hooks = input.hooks || {};
+  const registry2 = socialPreflightRegistry();
+  const original = withAbsoluteMedia(__spreadProps(__spreadValues({}, input.post), { channel: chOf(input.post.channel) }), input.origin);
+  let post = __spreadProps(__spreadValues({}, original), { imageUrls: [...original.imageUrls || []] });
+  const evalNow = async () => {
+    const kind = socialPreflightKind(post, stage, brand);
+    const res = await evaluatePreflightChecks(registry2, { post, stage, brand, siblings: input.siblings }, { kind, channel: chOf(post.channel) });
+    return Object.entries(res).filter(([id, r]) => {
+      var _a3;
+      return !r.pass && !r.skipped && (!((_a3 = input.only) == null ? void 0 : _a3.length) || input.only.includes(id)) && (input.brand || !SOCIAL_BRAND_RULE_CHECKS.includes(id));
+    });
+  };
+  const start = await evalNow();
+  const failing0 = new Set(start.map(([id]) => id));
+  const nextStep = /* @__PURE__ */ new Map();
+  const applied = [];
+  let failing = start;
+  for (let round2 = 0; round2 < 3 && failing.length; round2++) {
+    const directives = [];
+    for (const [id] of failing) {
+      const check = registry2.get(id);
+      if (!check) continue;
+      let k = (_a2 = nextStep.get(id)) != null ? _a2 : 0;
+      while (k < check.ladder.length) {
+        const step2 = check.ladder[k];
+        k++;
+        const ok = step2.directives.every((d2) => d2.kind !== "publish" && !(d2.kind === "thumbnail" && !hooks.fixThumbnail && !hooks.storeThumbnail) && !socialDirectiveSupport(d2, hooks));
+        if (ok) {
+          directives.push(...step2.directives);
+          break;
+        }
+      }
+      nextStep.set(id, k);
+    }
+    if (!directives.length) break;
+    const out = await applySocialDirectives({ post, stage, brand, siblings: input.siblings }, directives, hooks);
+    post = out.post;
+    for (const a of out.applied) if (!applied.includes(a)) applied.push(a);
+    failing = await evalNow();
+  }
+  const still = new Set(failing.map(([id]) => id));
+  const changes = {};
+  for (const f of FIX_FIELDS) {
+    if (JSON.stringify((_b = post[f]) != null ? _b : null) !== JSON.stringify((_c = original[f]) != null ? _c : null)) changes[f] = post[f];
+  }
+  return {
+    post,
+    applied,
+    fixed: [...failing0].filter((id) => !still.has(id)),
+    remaining: failing.map(([id, r]) => {
+      var _a3, _b2;
+      return { id, title: ((_a3 = registry2.get(id)) == null ? void 0 : _a3.title) || id, reason: r.reason, howToPass: ((_b2 = registry2.get(id)) == null ? void 0 : _b2.howToPass) || "" };
+    }),
+    changes
+  };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   DESK_FIELDS,
@@ -7290,11 +8458,14 @@ async function socialPreflightAction(store2, input) {
   deskSnapshotSql,
   gatherInstagramFraming,
   gatherSocialPreflightFacts,
+  gatherVideoTiming,
   instagramFramingProblem,
   sameNameDeskColumns,
   socialClaimLockKey,
+  socialFixGaps,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason,
+  socialPostChecklist,
   socialPreflightAction,
   socialPreflightNotify
 });

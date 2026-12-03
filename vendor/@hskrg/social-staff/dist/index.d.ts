@@ -1,5 +1,6 @@
 import * as react_jsx_runtime from 'react/jsx-runtime';
 import { ReactNode } from 'react';
+import { socialPostChecklist } from '@hskrg/social/checklist';
 
 /** Read-only summary of scripts/gallery-capture manifest.json files (PLAT-407). No writes. */
 type GalleryManifestItem = {
@@ -160,6 +161,11 @@ type StaffPost = {
     /** Stored media source tag (PLAT-387 ledger). AI posts keep syntheticMedia=true. */
     mediaSource?: 'gallery' | 'flippa' | 'video' | 'stock' | 'ai';
     ai?: StaffPostAi | null;
+    /**
+     * PLAT-862: the server found the stored preflight record was made for other content (its own
+     * fingerprint check). The checklist then shows a live check. Omit when unknown: the record is trusted.
+     */
+    preflightStale?: boolean;
 };
 type YoutubeStaffSave = {
     title: string;
@@ -455,9 +461,29 @@ type SocialStaffApi = {
             used: number;
             cap: number;
         } | null;
+        /**
+         * PLAT-861 soft voice caps: this month's voice characters vs the cap (the platform's
+         * GET /api/staff/social/tts/cap). `canApprove` is true only for the owner.
+         */
+        voiceCap?: StaffVoiceCap | null;
         /** Exact publish specs per channel and format, for the publish preview (PLAT-476). */
         mediaSpecs?: StaffMediaSpec[];
+        /**
+         * PLAT-862: the brand's social preflight rules (the same SocialPreflightBrand the server's
+         * preflight uses, JSON only). With them the checklist runs the brand checks live too; without
+         * them those rows wait for the server's preflight.
+         */
+        preflightBrand?: StaffPreflightBrand | null;
     }>;
+    /**
+     * PLAT-861: Rob's "Approve over cap" (owner only): an extra voice allowance for this brand and
+     * month (default +6,000 characters). Waiting renders go on within the hour.
+     */
+    approveVoiceOverage?(input: {
+        chars?: number;
+    }): Promise<{
+        line?: string;
+    } | void>;
     /** Create (no id) or update a draft. Returns the draft id. */
     saveDraft(input: StaffPostInput): Promise<{
         id: string;
@@ -513,6 +539,16 @@ type SocialStaffApi = {
     overridePreflight?(id: string, reason: string): Promise<void>;
     /** PLAT-618: run preflight again on a post (with the desk's retries). */
     runPreflight?(id: string): Promise<void>;
+    /**
+     * PLAT-862 "Fix the gaps for me" on the server: the brand route calls socialFixGaps
+     * (@hskrg/social/server) with its preflight hooks (writer rewrite, image swap through the image
+     * source mix, video re-render) and returns the changed fields. It must NOT save the post. Without
+     * it, the desk runs the code repairs (hashtags, emoji, trims, banned-word sentences) in the browser.
+     */
+    fixGaps?(id: string, input: {
+        post: StaffFixGapsPost;
+        only: string[];
+    }): Promise<StaffFixGapsResult>;
     removePublished?(id: string): Promise<void>;
     markPostedByHand?(id: string): Promise<void>;
     newImage?(id: string, source: 'ai' | 'site' | 'gallery' | 'confirm', galleryUrl?: string): Promise<void>;
@@ -720,6 +756,59 @@ type SocialStaffApi = {
     };
 };
 type QueueView = 'draft' | 'needs_review' | 'scheduled' | 'overdue' | 'failed' | 'published' | 'cancelled';
+/** PLAT-862: JSON form of the brand's social preflight rules (SocialPreflightBrand). */
+type StaffPreflightBrand = Record<string, unknown> & {
+    name?: string;
+};
+/** PLAT-862: the post as the checklist and Fix the gaps read it (form values, not saved). */
+type StaffFixGapsPost = {
+    id: string;
+    channel: string;
+    format: string;
+    caption: string;
+    title?: string;
+    linkUrl?: string;
+    imageUrls: string[];
+    videoUrl?: string;
+    scheduledAt?: string | null;
+    status?: string;
+};
+type StaffFixGapsResult = {
+    /** Only the fields that changed. Never saved by the server. */
+    changes: Partial<Pick<StaffFixGapsPost, 'caption' | 'title' | 'linkUrl' | 'imageUrls' | 'videoUrl' | 'scheduledAt' | 'format'>> & {
+        ai?: Record<string, unknown>;
+    };
+    applied: string[];
+    fixed: string[];
+    remaining: Array<{
+        id: string;
+        title: string;
+        reason: string;
+        howToPass: string;
+    }>;
+    /** Why only part of the fix ran (e.g. the server fix was not available). */
+    note?: string;
+};
+/** PLAT-861: the desk / calendar header's voice usage vs the soft cap. */
+type StaffVoiceCap = {
+    month: string;
+    used: number;
+    /** Base cap plus approved grants. */
+    cap: number;
+    baseCap: number;
+    /** Hard safety ceiling (2x the cap). */
+    ceiling: number;
+    /** A render waiting for approval (no voice spent). */
+    pending?: {
+        need: number;
+        projected: number;
+        asks: number;
+        at: string;
+    } | null;
+    /** Plain line (voiceCapLine). */
+    line: string;
+    canApprove?: boolean;
+};
 
 /** Image feed cadence: Mon / Wed / Fri (ISO 1/3/5). GBP is Tue / Thu (2/week) via brandCadencePlan. */
 declare const SOCIAL_POSTING_WEEKDAYS: readonly [1, 3, 5];
@@ -913,7 +1002,7 @@ declare function byHandHint(channelId: string): {
     hrefLabel: string;
 };
 /** Length guide shown as a tooltip beside Generate video (details stay out of the notice). */
-declare const VIDEO_LENGTH_HINT = "Shorts and Reels run about 15 seconds (12 to 20). YouTube long-form runs 60 to 90 seconds. Shorts scripts are 35 to 42 spoken words, long-form 140 to 220.";
+declare const VIDEO_LENGTH_HINT = "Shorts and Reels run 30 to 45 seconds at a natural pace (25 seconds at least, never sped up). YouTube long-form runs 60 to 90 seconds. Shorts scripts are 70 to 110 spoken words, long-form 140 to 220.";
 /** Honest Staff copy after Generate video. Do not celebrate out-of-band cuts. Length details live in VIDEO_LENGTH_HINT. */
 declare function videoReadyStaffMessage(out?: {
     durationMs?: number;
@@ -1125,6 +1214,10 @@ type SocialData = {
     statusCounts?: Partial<Record<'draft' | 'scheduled' | 'failed' | 'published' | 'cancelled', number>> | null;
     /** Exact publish specs per channel and format (PLAT-476). */
     mediaSpecs?: StaffMediaSpec[];
+    /** PLAT-862: the brand's preflight rules for the live checklist. */
+    preflightBrand?: StaffPreflightBrand | null;
+    /** PLAT-861: voice usage vs the soft cap (desk and calendar header). */
+    voiceCap?: StaffVoiceCap | null;
 };
 type MsgTone = 'ok' | 'warn';
 type SocialState = {
@@ -1829,4 +1922,61 @@ declare function directivesText(directives: PreflightRecord['attempts'][number][
 /** The written reason an override needs (same floor as @hskrg/preflight). */
 declare const OVERRIDE_REASON_MIN = 10;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPublishLogEntry, type StaffUnsplashResult, VIDEO_LENGTH_HINT, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+/** The post (or form values) as the checks read it. */
+declare function toPreflightPost(p: StaffFixGapsPost & {
+    ai?: unknown;
+}): Parameters<typeof socialPostChecklist>[0]['post'];
+/**
+ * Fix the gaps for one post: the brand's server route when wired (writer, image swap, re-render),
+ * else the code repairs here. Returns only what changed; the caller puts it in the form.
+ */
+declare function fixSocialGaps(api: Pick<SocialStaffApi, 'fixGaps'>, post: StaffFixGapsPost & {
+    ai?: unknown;
+}, only: string[], opts?: {
+    brand?: StaffPreflightBrand | null;
+    posts?: readonly StaffPost[];
+}): Promise<StaffFixGapsResult>;
+/** "Fixed 2 gaps: emoji stripped; repeated hashtags removed. 1 still needs you: …" */
+declare function fixGapsMessage(r: StaffFixGapsResult): string;
+/** The checklist on one saved post (Queue card, Calendar detail). */
+declare function SocialPostChecklistPanel(props: {
+    post: StaffPost;
+    posts?: readonly StaffPost[];
+    brand?: StaffPreflightBrand | null;
+    busy?: boolean;
+    onRunAgain?: () => Promise<void>;
+    /** Shown only while a row is red. Gets the red ids. */
+    onFixGaps?: (only: string[]) => Promise<void>;
+}): react_jsx_runtime.JSX.Element | null;
+/** The checklist on the Write form, live as the user types. */
+declare function SocialDraftChecklist(props: {
+    draft: StaffFixGapsPost;
+    posts?: readonly StaffPost[];
+    brand?: StaffPreflightBrand | null;
+    busy?: boolean;
+    onFixGaps?: (only: string[]) => Promise<void>;
+}): react_jsx_runtime.JSX.Element | null;
+/** "What this will need" for the chosen channel and format, before generating. */
+declare function SocialWriteRequirementsPanel(props: {
+    channel: string;
+    format: string;
+    brand?: StaffPreflightBrand | null;
+    workspaceName?: string;
+}): react_jsx_runtime.JSX.Element;
+
+/**
+ * PLAT-861 soft voice caps: usage vs cap on the Queue and Calendar headers. At 80% it warns; over
+ * the cap it says renders wait for Rob's approval; the "Approve over cap" button shows only for the
+ * owner (canApprove) and only when the adapter wires approveVoiceOverage.
+ */
+declare function VoiceCapBar({ cap, approve, onDone, }: {
+    cap?: StaffVoiceCap | null;
+    approve?: (input: {
+        chars?: number;
+    }) => Promise<{
+        line?: string;
+    } | void>;
+    onDone?: () => Promise<void> | void;
+}): react_jsx_runtime.JSX.Element | null;
+
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, SocialDraftChecklist, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialPostChecklistPanel, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, SocialWriteRequirementsPanel, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffFixGapsPost, type StaffFixGapsResult, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPreflightBrand, type StaffPublishLogEntry, type StaffUnsplashResult, type StaffVoiceCap, VIDEO_LENGTH_HINT, VoiceCapBar, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, fixGapsMessage, fixSocialGaps, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, toPreflightPost, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

@@ -19,15 +19,19 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
   }) as RobSocialPostRow
 
 test('one post per channel per day: a second LinkedIn post that day needs review with how to pass', async () => {
-  const other = row({ id: 'sp_2', status: 'scheduled', scheduledAt: '2026-12-02T20:00:00.000Z' })
-  const rec = await rcgPreflight(row(), [row(), other])
+  // PLAT-833 (vendored with @hskrg/social 1.5.58): a LinkedIn feed post must carry an image, so
+  // this post has one and only the one-per-day rule is in play.
+  const pic = { mediaUrls: ['https://robertcgregory.com/media/rob-office.jpg'] }
+  const other = row({ ...pic, id: 'sp_2', status: 'scheduled', scheduledAt: '2026-12-02T20:00:00.000Z' })
+  const mine = row(pic)
+  const rec = await rcgPreflight(mine, [mine, other])
   assert.equal(rec.status, 'needs_review')
   assert.deepEqual(rec.review.map((r) => r.checkId), ['schedule.one-per-channel-per-day'])
-  const text = rcgPreflightRefusal(rec, row())
+  const text = rcgPreflightRefusal(rec, mine)
   assert.match(text, /1\. Why it failed:/)
   assert.match(text, /2\. Why it can't pass automatically:/)
   assert.match(text, /3\. What it takes to pass:/)
-  assert.equal((await rcgPreflight(row(), [row()])).status, 'passed')
+  assert.equal((await rcgPreflight(mine, [mine])).status, 'passed')
 })
 
 test('a YouTube title over 70 characters (first caption line) fails', async () => {

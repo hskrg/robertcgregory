@@ -34,9 +34,9 @@ var __objRest = (source, exclude) => {
 // src/staff.tsx
 import {
   useCallback as useCallback3,
-  useEffect as useEffect3,
-  useMemo as useMemo3,
-  useState as useState4
+  useEffect as useEffect4,
+  useMemo as useMemo4,
+  useState as useState6
 } from "react";
 
 // ../contracts/dist/chunk-N3ETBM74.js
@@ -1606,7 +1606,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
 });
 
 // src/focus.tsx
-import { useCallback, useEffect, useMemo as useMemo2, useRef, useState as useState2 } from "react";
+import { useCallback, useEffect as useEffect2, useMemo as useMemo3, useRef, useState as useState4 } from "react";
 
 // src/email-preview.tsx
 import { useMemo, useState } from "react";
@@ -1722,6 +1722,2417 @@ function EmailHtmlPreview({
       ]
     }
   );
+}
+
+// src/checklist-panel.tsx
+import { useEffect, useMemo as useMemo2, useState as useState3 } from "react";
+
+// ../preflight/dist/ui.js
+import { useState as useState2 } from "react";
+import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+function preflightChecklistSummary(rows) {
+  const applicable = rows.filter((r) => r.state !== "not_applicable");
+  const passed = applicable.filter((r) => r.state === "pass").length;
+  const failed = applicable.filter((r) => r.state === "fail").length;
+  const pending = applicable.filter((r) => r.state === "pending").length;
+  const parts = [`${passed}/${applicable.length} passed`];
+  if (failed) parts.push(`${failed} ${failed === 1 ? "needs" : "need"} fix`);
+  if (pending) parts.push(`${pending} not checked yet`);
+  return { total: applicable.length, passed, failed, pending, notApplicable: rows.length - applicable.length, line: parts.join(" \xB7 ") };
+}
+function groupPreflightRows(rows) {
+  const rank = { fail: 0, pending: 1, pass: 2, not_applicable: 3 };
+  return PREFLIGHT_GROUPS.map((group) => ({
+    group,
+    rows: rows.filter((r) => r.group === group).sort((a, b) => rank[a.state] - rank[b.state])
+  })).filter((g) => g.rows.length);
+}
+function measuredVsLimit(row) {
+  const m = row.measured;
+  const l = row.limit;
+  const has = (v) => v !== null && v !== void 0 && v !== "";
+  if (!has(m) && !has(l)) return "";
+  if (typeof m === "boolean") return has(l) ? `${m ? "yes" : "no"} (needs ${l})` : m ? "yes" : "no";
+  if (typeof m === "number" && typeof l === "number") return `${m} / ${l}`;
+  if (has(m) && has(l)) return `${m} (limit ${l})`;
+  return has(m) ? `measured ${m}` : `limit ${l}`;
+}
+var t = {
+  card: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3 text-xs",
+  ink: "text-[var(--social-ink,#1a1a1a)]",
+  muted: "text-[var(--social-muted,#5a6070)]",
+  soft: "bg-[var(--social-soft,#f8fafc)]",
+  button: "inline-flex items-center rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--social-ink,#1a1a1a)] hover:bg-[var(--social-soft,#f3f4f6)] disabled:opacity-50"
+};
+var DOT = {
+  pass: "bg-emerald-600",
+  fail: "bg-red-600",
+  pending: "bg-amber-400",
+  not_applicable: "bg-gray-300"
+};
+var STATE_LABEL = {
+  pass: "Pass",
+  fail: "Needs fix",
+  pending: "Not checked yet",
+  not_applicable: "Skipped (does not apply)"
+};
+function Row({ row }) {
+  const [open2, setOpen] = useState2(row.state === "fail");
+  const mv = measuredVsLimit(row);
+  return /* @__PURE__ */ jsxs2("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
+    /* @__PURE__ */ jsxs2(
+      "button",
+      {
+        type: "button",
+        className: "flex w-full items-start gap-2 px-2 py-1.5 text-left",
+        "aria-expanded": open2,
+        onClick: () => setOpen((v) => !v),
+        children: [
+          /* @__PURE__ */ jsx2("span", { "aria-hidden": true, className: `mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${DOT[row.state]}` }),
+          /* @__PURE__ */ jsxs2("span", { className: `min-w-0 flex-1 ${t.ink}`, children: [
+            /* @__PURE__ */ jsx2("span", { className: "font-semibold", children: row.title }),
+            /* @__PURE__ */ jsxs2("span", { className: `ml-1 ${row.state === "fail" ? "text-red-700" : t.muted}`, children: [
+              STATE_LABEL[row.state],
+              mv ? ` \xB7 ${mv}` : ""
+            ] })
+          ] })
+        ]
+      }
+    ),
+    open2 ? /* @__PURE__ */ jsxs2("div", { className: `space-y-1 border-t border-[var(--social-line,#e5e7eb)] px-2 py-1.5 ${t.ink}`, children: [
+      row.state !== "pass" || row.source !== "record" ? /* @__PURE__ */ jsx2("p", { className: row.state === "fail" ? "text-red-800" : t.muted, children: row.reason }) : null,
+      /* @__PURE__ */ jsxs2("p", { children: [
+        /* @__PURE__ */ jsx2("span", { className: "font-semibold", children: "How to pass:" }),
+        " ",
+        row.howToPass
+      ] }),
+      row.state === "fail" && row.manualFix ? /* @__PURE__ */ jsxs2("p", { children: [
+        /* @__PURE__ */ jsx2("span", { className: "font-semibold", children: "Suggested fix:" }),
+        " ",
+        row.manualFix
+      ] }) : null,
+      row.retries.length ? /* @__PURE__ */ jsxs2("div", { children: [
+        /* @__PURE__ */ jsx2("p", { className: "font-semibold", children: "Automatic retries" }),
+        /* @__PURE__ */ jsx2("ol", { className: "ml-4 list-decimal space-y-0.5", children: row.retries.map((r, i) => /* @__PURE__ */ jsxs2("li", { children: [
+          "Retry ",
+          r.n,
+          ": ",
+          r.changed,
+          ".",
+          " ",
+          /* @__PURE__ */ jsx2("span", { className: r.outcome === "fixed" ? "text-emerald-700" : r.outcome === "failed" ? "text-red-700" : t.muted, children: r.outcome === "fixed" ? "Fixed it." : r.outcome === "failed" ? `Still failed${r.reason ? `: ${r.reason}` : "."}` : `Skipped${r.reason ? `: ${r.reason}` : "."}` })
+        ] }, `${r.n}-${i}`)) })
+      ] }) : null,
+      row.source === "live" ? /* @__PURE__ */ jsx2("p", { className: t.muted, children: "Checked live here; preflight confirms it on save and Approve." }) : null
+    ] }) : null
+  ] });
+}
+function PreflightChecklist(props) {
+  var _a;
+  const summary = preflightChecklistSummary(props.rows);
+  const [open2, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : summary.failed > 0);
+  const [running, setRunning] = useState2(false);
+  const [fixing, setFixing] = useState2(false);
+  const groups = groupPreflightRows(props.rows);
+  const tone = summary.failed ? "text-red-800" : summary.pending ? "text-amber-900" : "text-emerald-800";
+  return /* @__PURE__ */ jsxs2("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap items-center gap-2", children: [
+      /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
+        /* @__PURE__ */ jsx2("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+        /* @__PURE__ */ jsx2("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
+        props.badge ? /* @__PURE__ */ jsx2("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
+        /* @__PURE__ */ jsx2("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
+      ] }),
+      props.onFixGaps && summary.failed > 0 ? /* @__PURE__ */ jsx2(
+        "button",
+        {
+          type: "button",
+          className: t.button,
+          disabled: props.busy || fixing,
+          title: props.fixGapsTitle || "Closes every failing checklist gap and puts the fix in the form. Nothing is saved or published.",
+          "data-preflight-fix-gaps": true,
+          onClick: () => {
+            var _a2;
+            setFixing(true);
+            Promise.resolve((_a2 = props.onFixGaps) == null ? void 0 : _a2.call(props)).finally(() => setFixing(false));
+          },
+          children: fixing ? "Fixing the gaps\u2026" : "Fix the gaps for me"
+        }
+      ) : null,
+      props.onRunAgain ? /* @__PURE__ */ jsx2(
+        "button",
+        {
+          type: "button",
+          className: t.button,
+          disabled: props.busy || running,
+          onClick: () => {
+            var _a2;
+            setRunning(true);
+            Promise.resolve((_a2 = props.onRunAgain) == null ? void 0 : _a2.call(props)).finally(() => setRunning(false));
+          },
+          children: running ? "Running\u2026" : "Run preflight"
+        }
+      ) : null
+    ] }),
+    props.note ? /* @__PURE__ */ jsx2("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
+    open2 ? /* @__PURE__ */ jsx2("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
+      /* @__PURE__ */ jsxs2("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: [
+        g.group,
+        " ",
+        /* @__PURE__ */ jsxs2("span", { className: "normal-case tracking-normal", children: [
+          "(",
+          g.rows.filter((r) => r.state === "pass").length,
+          "/",
+          g.rows.filter((r) => r.state !== "not_applicable").length,
+          ")"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx2("ul", { className: "space-y-1", children: g.rows.map((r) => /* @__PURE__ */ jsx2(Row, { row: r }, r.id)) })
+    ] }, g.group)) }) : null
+  ] });
+}
+function PreflightRequirements(props) {
+  var _a;
+  const [open2, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : true);
+  const groups = PREFLIGHT_GROUPS.map((g) => ({ group: g, lines: props.requirements.filter((r) => r.group === g) })).filter((g) => g.lines.length);
+  return /* @__PURE__ */ jsxs2("section", { className: `${t.card} ${t.soft} ${props.className || ""}`, "data-preflight-requirements": true, "aria-label": props.title || "What this will need", children: [
+    /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex w-full items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
+      /* @__PURE__ */ jsx2("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+      /* @__PURE__ */ jsx2("span", { className: `font-semibold ${t.ink}`, children: props.title || "What this will need" }),
+      /* @__PURE__ */ jsxs2("span", { className: t.muted, children: [
+        props.requirements.length,
+        " requirements"
+      ] })
+    ] }),
+    props.note ? /* @__PURE__ */ jsx2("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
+    open2 ? /* @__PURE__ */ jsx2("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
+      /* @__PURE__ */ jsx2("p", { className: `mb-0.5 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
+      /* @__PURE__ */ jsx2("ul", { className: `ml-4 list-disc space-y-0.5 ${t.ink}`, children: g.lines.map((l, i) => /* @__PURE__ */ jsx2("li", { children: l.text }, i)) })
+    ] }, g.group)) }) : null
+  ] });
+}
+
+// ../outbound/dist/chunk-QOAXTVJE.js
+var __defProp3 = Object.defineProperty;
+var __defProps3 = Object.defineProperties;
+var __getOwnPropDescs3 = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols3 = Object.getOwnPropertySymbols;
+var __hasOwnProp3 = Object.prototype.hasOwnProperty;
+var __propIsEnum3 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp3 = (obj, key, value) => key in obj ? __defProp3(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues3 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp3.call(b, prop))
+      __defNormalProp3(a, prop, b[prop]);
+  if (__getOwnPropSymbols3)
+    for (var prop of __getOwnPropSymbols3(b)) {
+      if (__propIsEnum3.call(b, prop))
+        __defNormalProp3(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps3 = (a, b) => __defProps3(a, __getOwnPropDescs3(b));
+var PROGRAM_MODULE_CONTRACT_VERSION2 = "programs.v1";
+var PROGRAM_MODULE_CAPABILITY2 = {
+  catalog: "programs.catalog",
+  rollingEnrollment: "programs.rolling_enrollment",
+  expressCheckout: "programs.express_checkout",
+  roster: "programs.roster"
+};
+var PROGRAM_MODULE_CONTRACTS2 = {
+  "site.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [
+      PROGRAM_MODULE_CAPABILITY2.catalog,
+      PROGRAM_MODULE_CAPABILITY2.rollingEnrollment
+    ]
+  },
+  "portal.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [PROGRAM_MODULE_CAPABILITY2.expressCheckout]
+  },
+  "staff.programs": {
+    version: PROGRAM_MODULE_CONTRACT_VERSION2,
+    capabilities: [PROGRAM_MODULE_CAPABILITY2.roster]
+  }
+};
+var MODULE_PRODUCTS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MODULE_GROUPS2 = [
+  "website",
+  "portal",
+  "staff",
+  "commerce",
+  "comms",
+  "finance",
+  "connect",
+  "platform"
+];
+var PRODUCT_MODULE_IDS2 = [
+  "site.home",
+  "site.marketing_pages",
+  "site.programs",
+  "site.events",
+  "site.fundraising",
+  "site.retail",
+  "site.membership_public",
+  "site.signups",
+  "site.surveys",
+  "site.donate",
+  "site.p2p",
+  "site.custom_pages",
+  "site.blog",
+  "portal.family",
+  "portal.membership",
+  "portal.messages",
+  "portal.community",
+  "portal.raise",
+  "portal.store_card",
+  "portal.programs",
+  "staff.membership",
+  "staff.members",
+  "staff.messages",
+  "staff.community",
+  "staff.events",
+  "staff.signups",
+  "staff.programs",
+  "staff.cms",
+  "staff.pages",
+  "staff.brand",
+  "staff.blog",
+  "staff.comms",
+  "staff.newsletter",
+  "staff.retail",
+  "staff.discounts",
+  "staff.pos",
+  "staff.finance",
+  "staff.budget",
+  "staff.expenses",
+  "staff.timesheets",
+  "staff.tax",
+  "staff.check_in",
+  "staff.directory_print",
+  "staff.sms",
+  "staff.help",
+  "connect.legacyCms",
+  "connect.square",
+  "connect.square_ach",
+  "connect.plaid",
+  "connect.gmail",
+  "connect.twilio",
+  "platform.trial",
+  "platform.fleet",
+  "rcg.pool",
+  "rcg.email_outbound",
+  "rcg.roles",
+  "rcg.community",
+  "rcg.social_extras",
+  "br.scheduling",
+  "br.invoices",
+  "br.crm_pipeline",
+  "br.client_portal",
+  "af.overview",
+  "af.customers",
+  "af.users",
+  "af.support",
+  "af.sms",
+  "af.phone",
+  "af.chat",
+  "af.crm",
+  "af.permissions",
+  "af.site",
+  "af.content",
+  "af.jobs",
+  "af.review",
+  "af.generate",
+  "af.canva"
+];
+var ALL2 = ["pavilion", "businessrocket", "auraflux"];
+var PAVILION2 = ["pavilion"];
+var PAVILION_BR2 = ["pavilion", "businessrocket"];
+var BR2 = ["businessrocket"];
+var AF2 = ["auraflux"];
+var RCG2 = ["rcg"];
+var MODULE_DEFINITIONS2 = [
+  ["site.home", "Public home", "website", PAVILION_BR2, "Visitor home and primary landing"],
+  ["site.marketing_pages", "Marketing pages", "website", PAVILION_BR2, "About, team, contact, legal"],
+  ["site.programs", "Programs catalog", "website", PAVILION2, "Enrichment and class catalog", ["website", "staff"], void 0, PROGRAM_MODULE_CONTRACTS2["site.programs"]],
+  ["site.events", "Events", "website", PAVILION_BR2, "Public events and staff Events", ["website", "staff"]],
+  ["site.fundraising", "Fundraising page", "website", PAVILION2, "Public fundraising goals and sponsorships", ["website", "staff"]],
+  ["site.retail", "Online store", "commerce", PAVILION2, "Catalog, cart, and checkout", ["website", "staff"], ["connect.square"]],
+  ["site.membership_public", "Public plans / join", "website", PAVILION_BR2, "Public plans and add-ons checkout entry"],
+  ["site.signups", "Public sign-up sheets", "website", PAVILION_BR2, "Participant sign-up pages", ["website"], ["staff.signups"]],
+  ["site.surveys", "Public surveys", "website", PAVILION_BR2, "Survey forms and results", ["website", "staff"]],
+  ["site.donate", "Donate", "commerce", PAVILION2, "Flexible donation checkout", ["website", "portal"], ["connect.square"]],
+  ["site.p2p", "Peer-to-peer fundraising", "commerce", PAVILION2, "Campaign and personal share pages", ["website", "portal", "staff"], ["site.donate"]],
+  ["site.custom_pages", "Custom pages builder", "website", PAVILION_BR2, "Section canvas custom pages", ["website", "staff"], ["staff.pages"]],
+  ["site.blog", "Public blog", "website", PAVILION_BR2, "Public blog index and posts", ["website", "staff"]],
+  ["portal.family", "Member portal hub", "portal", PAVILION_BR2, "Signed-in home for members"],
+  ["portal.membership", "Portal plans & add-ons", "portal", PAVILION_BR2, "Plans, add-ons, tiers, and renewals", ["portal", "staff"], ["portal.family"]],
+  ["portal.messages", "Portal inbox", "portal", PAVILION_BR2, "Member inbox messages", ["portal", "staff"], ["portal.family"]],
+  ["portal.community", "Community feed", "portal", PAVILION_BR2, "Group activity feed", ["portal", "staff"], ["portal.family"]],
+  ["portal.raise", "Portal raise / share links", "portal", PAVILION2, "Family peer-to-peer share links", ["portal"], ["site.p2p", "portal.family"]],
+  ["portal.store_card", "Store card / prepaid", "portal", PAVILION2, "Digital store card load and spend", ["portal"], ["connect.square", "portal.family"]],
+  ["portal.programs", "Portal program enroll", "portal", PAVILION2, "Enroll and schedule from family login", ["portal"], ["site.programs", "portal.family"], PROGRAM_MODULE_CONTRACTS2["portal.programs"]],
+  ["staff.membership", "Staff plans & add-ons", "staff", PAVILION_BR2, "Manage plans, add-ons, and invites"],
+  ["staff.members", "Staff members lookup", "staff", PAVILION_BR2, "Account search and act-as"],
+  ["staff.messages", "Staff messages", "staff", PAVILION_BR2, "Send portal inbox notes"],
+  ["staff.community", "Staff community moderate", "staff", PAVILION_BR2, "Pin and hide community posts", ["staff"], ["portal.community"]],
+  ["staff.events", "Staff events", "staff", PAVILION_BR2, "Create and manage events"],
+  ["staff.signups", "Staff sign-up sheets", "staff", PAVILION_BR2, "Shift and slot sheets"],
+  ["staff.programs", "Staff programs", "staff", PAVILION2, "Class roster, attendance, and curriculum", ["staff"], void 0, PROGRAM_MODULE_CONTRACTS2["staff.programs"]],
+  ["staff.cms", "Staff CMS / site settings", "staff", PAVILION_BR2, "Page copy, navigation, and site settings", ["staff", "website"]],
+  ["staff.pages", "Staff page sections", "staff", PAVILION_BR2, "Live section canvas and page list"],
+  ["staff.brand", "Staff brand", "staff", ALL2, "Logo, colors, and fonts"],
+  ["staff.blog", "Staff blog editor", "staff", PAVILION_BR2, "Create and publish public posts", ["staff", "website"], ["site.blog"]],
+  ["staff.comms", "Staff comms calendar", "comms", PAVILION_BR2, "Communications calendar and campaigns"],
+  ["staff.newsletter", "Nurture sequences", "comms", PAVILION_BR2, "Opt-in welcome and follow-up emails", ["staff"], ["connect.gmail"]],
+  ["staff.retail", "Staff retail", "commerce", PAVILION2, "Stock, pickups, and retail operations", ["staff"], ["site.retail"]],
+  ["staff.discounts", "Discount codes", "commerce", PAVILION_BR2, "Named percentage discount codes"],
+  ["staff.pos", "In-person POS", "commerce", PAVILION_BR2, "Terminal and in-person sales", ["staff"], ["connect.square"]],
+  ["staff.finance", "Staff payments", "finance", PAVILION_BR2, "Payment list and refunds"],
+  ["staff.budget", "Budget", "finance", PAVILION_BR2, "Budget lines and bank sync", ["staff"], ["connect.plaid"]],
+  ["staff.expenses", "Expenses", "finance", PAVILION_BR2, "Reimbursements and expense queue"],
+  ["staff.timesheets", "Timesheets", "staff", PAVILION_BR2, "Contractor and team hours"],
+  ["staff.tax", "Tax form helpers", "finance", PAVILION_BR2, "Contractor W-9 and filing worksheets"],
+  ["staff.check_in", "Tablet check-in", "staff", PAVILION_BR2, "Door or appointment check-in kiosk"],
+  ["staff.directory_print", "Printable directory", "staff", PAVILION_BR2, "Printable contact directory"],
+  ["staff.sms", "Mass SMS", "comms", PAVILION_BR2, "Mass text messaging", ["staff"], ["connect.twilio"]],
+  ["staff.help", "Staff help", "staff", ALL2, "In-app help and knowledge base"],
+  ["connect.legacyCms", "legacy CMS connector", "connect", PAVILION2, "legacy CMS and members connector"],
+  ["connect.square", "Square payments", "connect", PAVILION_BR2, "Card checkout and point of sale"],
+  ["connect.square_ach", "Square ACH", "connect", PAVILION_BR2, "Bank account payment option", ["connect"], ["connect.square"]],
+  ["connect.plaid", "Plaid bank sync", "connect", PAVILION_BR2, "Bank feed for books"],
+  ["connect.gmail", "Gmail send", "connect", ALL2, "Workspace Gmail outreach"],
+  ["connect.twilio", "Twilio SMS", "connect", PAVILION_BR2, "SMS carrier"],
+  ["platform.trial", "Shared-stack trial tenancy", "platform", PAVILION2, "Host-to-organization trial tenancy"],
+  ["platform.fleet", "Platform fleet console", "platform", PAVILION2, "Owner console for tenants and health"],
+  ["br.scheduling", "Scheduling", "staff", BR2, "Appointments and availability", ["website", "portal", "staff"]],
+  ["br.invoices", "Invoices", "finance", BR2, "Client invoices and pay links", ["portal", "staff"], ["connect.square"]],
+  ["br.crm_pipeline", "CRM pipeline", "staff", BR2, "Leads and deal stages"],
+  ["br.client_portal", "Client portal (legacy light)", "portal", BR2, "Legacy light portal for older clients"],
+  ["af.overview", "Overview", "staff", AF2, "Superadmin overview on app.auraflux.co"],
+  ["af.customers", "Customers", "staff", AF2, "Accounts in the superadmin. Not a paying-customer list"],
+  ["af.users", "All users", "staff", AF2, "Users in the superadmin. None are paying customers yet"],
+  ["af.support", "Support inbox", "staff", AF2, "Superadmin support inbox"],
+  ["af.sms", "SMS inbox", "comms", AF2, "Superadmin SMS inbox"],
+  ["af.phone", "Phone", "comms", AF2, "Superadmin phone"],
+  ["af.chat", "Chat inbox", "comms", AF2, "Superadmin chat inbox"],
+  ["af.crm", "CRM", "staff", AF2, "Superadmin CRM"],
+  ["af.permissions", "Permissions", "staff", AF2, "Superadmin permissions"],
+  ["af.site", "Site editor", "staff", AF2, "Company site editor. Not a customer website builder"],
+  ["af.content", "App content", "staff", AF2, "App content in the superadmin"],
+  ["af.jobs", "All jobs", "staff", AF2, "Operator job list"],
+  ["af.review", "Review queue", "staff", AF2, "Review queue"],
+  ["af.generate", "Generate video", "staff", AF2, "Video generation"],
+  ["af.canva", "Canva images", "staff", AF2, "Canva image generation"],
+  // PLAT-577: RCG brand Staff desks (owners only). Modules live in @hskrg/rcg.
+  ["rcg.pool", "Expert pool", "staff", RCG2, "Referral expert pool, imports and verification", ["staff"]],
+  ["rcg.email_outbound", "Referral email outbound", "comms", RCG2, "Referral email drafts, warmup cap and sends", ["staff"], ["rcg.pool"]],
+  ["rcg.roles", "Roles", "staff", RCG2, "Open roles and who to refer for them", ["staff"]],
+  ["rcg.community", "Community queue", "comms", RCG2, "By-hand community posting queue (forums, groups)", ["staff"]],
+  ["rcg.social_extras", "Social caps and kits", "staff", RCG2, "Referral social caps and Fill kits", ["staff"]]
+];
+function defaultSurfaces2(group) {
+  if (group === "website") return ["website"];
+  if (group === "portal") return ["portal"];
+  if (group === "connect") return ["connect"];
+  if (group === "platform") return ["platform"];
+  return ["staff"];
+}
+var MODULE_CATALOG2 = MODULE_DEFINITIONS2.map(
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues3(__spreadValues3({
+    id,
+    label,
+    group,
+    products: [...products],
+    summary,
+    surfaces: surfaces ? [...surfaces] : defaultSurfaces2(group)
+  }, requires ? { requires: [...requires] } : {}), contract ? { contract } : {})
+);
+var MODULE_PRESET_PAVILION_DEMO2 = {
+  id: "pavilion-demo",
+  label: "Pavilion demo",
+  product: "pavilion",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "The Pavilion demo. Not a trial, and not a separate customer set."
+};
+var CUSTOMER_EXCLUDED_MODULES2 = ["connect.legacyCms", "platform.fleet"];
+var MODULE_PRESET_PAVILION_CUSTOMER2 = {
+  id: "pavilion-customer",
+  label: "Pavilion customer",
+  product: "pavilion",
+  modules: MODULE_PRESET_PAVILION_DEMO2.modules.filter(
+    (id) => !CUSTOMER_EXCLUDED_MODULES2.includes(id)
+  ),
+  notes: "New Pavilion customer. Everything in the demo except legacy CMS and the owner fleet console."
+};
+var MODULE_PRESET_DEDICATED_SCHOOL2 = {
+  id: "dedicated-school",
+  label: "Dedicated school",
+  product: "pavilion",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("pavilion") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Dedicated hosting for one school customer."
+};
+var MODULE_PRESET_BR_STARTER2 = {
+  id: "br-starter",
+  label: "Business Rocket starter",
+  product: "businessrocket",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("businessrocket") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Starter features for a Business Rocket client. Not a trial."
+};
+var MODULE_PRESET_AF_STARTER2 = {
+  id: "af-starter",
+  label: "AuraFlux portal",
+  product: "auraflux",
+  modules: MODULE_CATALOG2.filter(
+    (module) => module.products.includes("auraflux") && module.id !== "platform.trial"
+  ).map(({ id }) => id),
+  notes: "Video production in the member portal. Not a website builder. Not a trial."
+};
+var MODULE_PRESET_FLIPPA_LEAD_SITE2 = {
+  id: "flippa-lead-site",
+  label: "Flippa: Local Lead Site",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.blog",
+    "site.surveys",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.blog",
+    "staff.help",
+    "staff.members",
+    "connect.gmail"
+  ],
+  notes: "App A1. Visitor site only. No member portal, trades, or school modules. Live deploy on a fresh domain."
+};
+var MODULE_PRESET_FLIPPA_TRADES_OS2 = {
+  id: "flippa-trades-os",
+  label: "Flippa: Field Service OS",
+  product: "businessrocket",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.custom_pages",
+    "site.surveys",
+    "br.client_portal",
+    "br.scheduling",
+    "br.invoices",
+    "br.crm_pipeline",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.members",
+    "staff.finance",
+    "staff.sms",
+    "staff.check_in",
+    "staff.help",
+    "connect.square",
+    "connect.gmail",
+    "connect.twilio"
+  ],
+  notes: "App A2 (first Flippa listing). Site + client portal + Staff trades. No school family portal, programs, or P2P."
+};
+var MODULE_PRESET_FLIPPA_MEMBERSHIP2 = {
+  id: "flippa-membership",
+  label: "Flippa: Membership Portal",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.membership_public",
+    "site.custom_pages",
+    "portal.family",
+    "portal.membership",
+    "portal.messages",
+    "staff.membership",
+    "staff.members",
+    "staff.messages",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A3. Membership site + family portal + Staff members. Club / association OS."
+};
+var MODULE_PRESET_FLIPPA_PROGRAMS2 = {
+  id: "flippa-programs",
+  label: "Flippa: Programs & Enrichment",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.programs",
+    "site.custom_pages",
+    "portal.family",
+    "portal.programs",
+    "staff.programs",
+    "staff.timesheets",
+    "staff.members",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A4. Programs catalog + portal enroll + Staff programs / timesheets."
+};
+var MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER2 = {
+  id: "flippa-events-volunteer",
+  label: "Flippa: Events & Volunteer",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.events",
+    "site.signups",
+    "site.custom_pages",
+    "staff.events",
+    "staff.signups",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.gmail"
+  ],
+  notes: "App A5. Events, public sign-up sheets, and Staff ops. Booster / nonprofit event desk."
+};
+var MODULE_PRESET_FLIPPA_RETAIL2 = {
+  id: "flippa-retail",
+  label: "Marketplace: Retail / Store",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.retail",
+    "site.custom_pages",
+    "portal.family",
+    "portal.store_card",
+    "staff.retail",
+    "staff.pos",
+    "staff.discounts",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A6. Online store, POS, discounts, and portal store card."
+};
+var MODULE_PRESET_FLIPPA_FUNDRAISING2 = {
+  id: "flippa-fundraising",
+  label: "Flippa: Fundraising",
+  product: "pavilion",
+  modules: [
+    "site.home",
+    "site.marketing_pages",
+    "site.fundraising",
+    "site.donate",
+    "site.p2p",
+    "site.custom_pages",
+    "portal.family",
+    "portal.raise",
+    "staff.cms",
+    "staff.pages",
+    "staff.brand",
+    "staff.finance",
+    "staff.help",
+    "connect.square",
+    "connect.gmail"
+  ],
+  notes: "App A7. Fundraising page, donate, P2P, and portal raise links."
+};
+var MODULE_PRESET_FLIPPA_SCHOOL_FULL2 = {
+  id: "flippa-school-full",
+  label: "Flippa: School / PTO Full Stack",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_PAVILION_CUSTOMER2.modules],
+  notes: "App A8. Full pavilion-customer three surfaces (no legacy CMS, no fleet). Highest Flippa ask."
+};
+var MODULE_PRESET_CEDAR_GROVE2 = {
+  id: "cedar-grove",
+  label: "Cedar Grove (community portal)",
+  product: "pavilion",
+  modules: [...MODULE_PRESET_FLIPPA_SCHOOL_FULL2.modules],
+  brandPackSlug: "cedar-grove",
+  notes: "Clones the Cedar Grove baseline: pages, copy, role cards, and modules. Your organization name replaces Cedar Grove."
+};
+var MODULE_PRESET_FIELDLANE2 = {
+  id: "fieldlane",
+  label: "Fieldlane (field service)",
+  product: "businessrocket",
+  modules: [...MODULE_PRESET_FLIPPA_TRADES_OS2.modules],
+  brandPackSlug: "fieldlane",
+  notes: "Clones the Fieldlane baseline: pages, copy, role cards, and modules. Your business name replaces Fieldlane."
+};
+var LISTING_BASELINE_PRESETS2 = [
+  MODULE_PRESET_CEDAR_GROVE2,
+  MODULE_PRESET_FIELDLANE2
+];
+var FLIPPA_MARKETPLACE_PRESETS2 = [
+  MODULE_PRESET_FLIPPA_LEAD_SITE2,
+  MODULE_PRESET_FLIPPA_TRADES_OS2,
+  MODULE_PRESET_FLIPPA_MEMBERSHIP2,
+  MODULE_PRESET_FLIPPA_PROGRAMS2,
+  MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER2,
+  MODULE_PRESET_FLIPPA_RETAIL2,
+  MODULE_PRESET_FLIPPA_FUNDRAISING2,
+  MODULE_PRESET_FLIPPA_SCHOOL_FULL2
+];
+var MODULE_PRESETS2 = [
+  MODULE_PRESET_PAVILION_DEMO2,
+  MODULE_PRESET_PAVILION_CUSTOMER2,
+  MODULE_PRESET_DEDICATED_SCHOOL2,
+  MODULE_PRESET_BR_STARTER2,
+  MODULE_PRESET_AF_STARTER2,
+  ...FLIPPA_MARKETPLACE_PRESETS2,
+  ...LISTING_BASELINE_PRESETS2
+];
+var productSet3 = new Set(MODULE_PRODUCTS2);
+var moduleSet2 = new Set(PRODUCT_MODULE_IDS2);
+var groupSet2 = new Set(MODULE_GROUPS2);
+var STORE_KEY2 = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
+function store2() {
+  const g = globalThis;
+  let s = g[STORE_KEY2];
+  if (!s) {
+    s = { config: { orgs: [], reservedDomainRoots: [] }, listeners: /* @__PURE__ */ new Set() };
+    g[STORE_KEY2] = s;
+  }
+  return s;
+}
+function cleanId2(value) {
+  return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
+}
+function cleanProfile2(p) {
+  return __spreadProps3(__spreadValues3({}, p), {
+    id: cleanId2(p.id),
+    aliases: (p.aliases || []).map(cleanId2).filter(Boolean),
+    aliasFragments: (p.aliasFragments || []).map(cleanId2).filter(Boolean),
+    bufferWorkspaces: (p.bufferWorkspaces || []).map(cleanId2).filter(Boolean)
+  });
+}
+function configuredClientOrgs2() {
+  return store2().config.orgs;
+}
+function onClientOrgsChange2(listener) {
+  store2().listeners.add(listener);
+}
+function resolveClientOrgs2(clients) {
+  return clients ? clients.map(cleanProfile2) : configuredClientOrgs2();
+}
+var GSC_STALE_DAYS2 = 4;
+var GA4_STALE_DAYS2 = 2;
+var ADS_STALE_DAYS2 = 2;
+function def2(label, unit, direction, desk, source, staleDays, window2) {
+  return { label, unit, direction, desk, source, staleDays, window: window2 };
+}
+var KPI_METRICS2 = {
+  "seo.health_open": def2("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
+  "seo.money_urls_indexed_pct": def2("Money URLs indexed", "pct", "up", "seo", "gsc", GSC_STALE_DAYS2, "snapshot"),
+  "seo.organic_clicks": def2("Organic clicks", "count", "up", "seo", "gsc", GSC_STALE_DAYS2, "week7"),
+  "seo.organic_impressions": def2("Organic impressions", "count", "up", "seo", "gsc", GSC_STALE_DAYS2, "week7"),
+  "seo.organic_sessions": def2("Organic sessions", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.posts_published": def2("Blog posts published", "count", "up", "seo", "internal", null, "day"),
+  "seo.referring_domains": def2("Referring domains", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.top10_keywords": def2("Top 10 keywords", "count", "up", "seo", "internal", null, "snapshot"),
+  "seo.keyword_briefs": def2("Keyword briefs", "count", "up", "seo", "internal", null, "day"),
+  "seo.fixes_applied": def2("SEO fixes applied", "count", "up", "seo", "internal", null, "day"),
+  "seo.backlink_wins": def2("Backlink wins", "count", "up", "seo", "internal", null, "day"),
+  "social.posts_published": def2("Social posts published", "count", "up", "social", "internal", null, "day"),
+  "ads.leads": def2("Ads leads", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "outbound.replies": def2("Outbound replies", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.emails_sent": def2("Outbound emails sent", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.calls_made": def2("Outbound calls made", "count", "up", "outbound", "outbound", null, "day")
+};
+var EXTRA_METRICS2 = {
+  "funnel.opt_ins": def2("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
+  "funnel.opt_ins_week7": def2("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  "sales.orders": def2("Paid orders", "count", "up", "sales", "crm", null, "day"),
+  // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
+  "seo.sessions": def2("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.key_events": def2("Key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.ai_sessions": def2("AI assistant sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "seo.ai_key_events": def2("AI assistant key events (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.pageviews_day": def2("Blog pageviews", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.pageviews_week7": def2("Blog pageviews (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.users_day": def2("Blog users", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.users_week7": def2("Blog users (7d)", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "week7"),
+  "blog.avg_engagement_sec": def2("Blog avg engagement", "seconds", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.engagement_rate": def2("Blog engagement rate", "ratio", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.scroll90_pct": def2("Blog 90% scroll", "pct", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.cta_clicks": def2("Blog CTA clicks", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.conversions": def2("Blog conversions", "count", "up", "blog", "ga4", GA4_STALE_DAYS2, "day"),
+  "blog.gsc_clicks": def2("Blog search clicks", "count", "up", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.gsc_impressions": def2("Blog search impressions", "count", "up", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.gsc_avg_position": def2("Blog avg search position", "position", "down", "blog", "gsc", GSC_STALE_DAYS2, "week7"),
+  "blog.posts_published_day": def2("Blog posts published (day)", "count", "up", "blog", "internal", null, "day"),
+  "outbound.target_per_weekday": def2("Outbound weekday target", "count", "neutral", "outbound", "outbound", null, "day"),
+  "outbound.sent_day": def2("Outbound sequence sends", "count", "up", "outbound", "outbound", null, "day"),
+  "outbound.sent_week7": def2("Outbound sequence sends (7d)", "count", "up", "outbound", "outbound", null, "week7"),
+  "ads.spend": def2("Ads spend", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.clicks": def2("Ads clicks", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversions": def2("Ads conversions", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.impressions": def2("Ads impressions", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.daily_budget": def2("Ads daily budget", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.pacing_pct": def2("Ads budget pacing", "pct", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.ctr": def2("Ads CTR", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpc": def2("Ads CPC", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpm": def2("Ads CPM", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversion_rate": def2("Ads conversion rate", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.cpa": def2("Ads CPA", "usd", "down", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.conversion_value": def2("Ads conversion value", "usd", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.roas": def2("Ads ROAS", "ratio", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.frequency": def2("Ads frequency", "ratio", "neutral", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.reach": def2("Ads reach", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "day"),
+  "ads.spend_week7": def2("Ads spend (7d)", "usd", "neutral", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.clicks_week7": def2("Ads clicks (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.conversions_week7": def2("Ads conversions (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_spend_week7": def2("Meta Ads spend (7d)", "usd", "neutral", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_clicks_week7": def2("Meta Ads clicks (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "ads.meta_leads_week7": def2("Meta Ads leads (7d)", "count", "up", "ads", "meta", ADS_STALE_DAYS2, "week7"),
+  "nurture.sends_day": def2("Nurture sends", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.delivery_rate": def2("Nurture delivery rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.hard_bounces": def2("Nurture hard bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.soft_bounces": def2("Nurture soft bounces", "count", "down", "nurture", "nurture", null, "day"),
+  "nurture.unique_opens": def2("Nurture unique opens", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.open_rate": def2("Nurture open rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.unique_clicks": def2("Nurture unique clicks", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctr": def2("Nurture CTR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.ctor": def2("Nurture CTOR", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversions": def2("Nurture conversions", "count", "up", "nurture", "nurture", null, "day"),
+  "nurture.conversion_rate": def2("Nurture conversion rate", "ratio", "up", "nurture", "nurture", null, "day"),
+  "nurture.attributed_revenue": def2("Nurture attributed revenue", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.revenue_per_recipient": def2("Nurture revenue per recipient", "usd", "up", "nurture", "nurture", null, "day"),
+  "nurture.median_optin_to_conversion_hours": def2("Median opt-in to conversion", "hours", "down", "nurture", "nurture", null, "day"),
+  "nurture.unsubscribe_rate": def2("Nurture unsubscribe rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.spam_complaint_rate": def2("Nurture spam complaint rate", "ratio", "down", "nurture", "nurture", null, "day"),
+  "nurture.sends_week7": def2("Nurture sends (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.opens_week7": def2("Nurture opens (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "nurture.clicks_week7": def2("Nurture clicks (7d)", "count", "up", "nurture", "nurture", null, "week7"),
+  "meta.page_views_week7": def2("Facebook page views (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_unique_week7": def2("Facebook unique viewers (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_engagements_week7": def2("Facebook engagements (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.page_views_prior": def2("Facebook page views (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.page_unique_prior": def2("Facebook unique viewers (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.page_engagements_prior": def2("Facebook engagements (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.ig_reach_week7": def2("Instagram reach (7d)", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.ig_reach_prior": def2("Instagram reach (prior 7d)", "count", "neutral", "social", "meta", ADS_STALE_DAYS2, "prior7"),
+  "meta.ig_media": def2("Instagram media posted", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "meta.ig_engagement": def2("Instagram engagement", "count", "up", "social", "meta", ADS_STALE_DAYS2, "week7"),
+  "social_desk.scheduled": def2("Social scheduled", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.drafts": def2("Social drafts", "count", "neutral", "social", "internal", null, "snapshot"),
+  "social_desk.published_day": def2("Social published (day)", "count", "up", "social", "internal", null, "day"),
+  "social_desk.next7": def2("Social queued next 7d", "count", "up", "social", "internal", null, "snapshot"),
+  "social_desk.open_slots": def2("Social open slots", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.awaiting_ok": def2("Social awaiting approval", "count", "down", "social", "internal", null, "snapshot"),
+  "social_desk.failed": def2("Social failed posts", "count", "down", "social", "internal", null, "snapshot"),
+  // PLAT-570 (PLAT-468 S13): YouTube and CRM leads, brand-level first.
+  // Views and watch time are what the brand's slice already reads for its YouTube row (the digest's
+  // social block); subscribers is the channel's lifetime count (YouTube Data API channels.list,
+  // youtube.readonly) when a slice reports it. Watch time is not in the Data API: it is reported
+  // only where the brand's existing YouTube pull already has it.
+  "youtube.views_day": def2("YouTube views", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_day": def2("YouTube watch minutes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.views_week7": def2("YouTube views (7d)", "count", "up", "social", "youtube", null, "week7"),
+  "youtube.subscribers": def2("YouTube subscribers", "count", "up", "social", "youtube", null, "snapshot"),
+  // PLAT-570 (S13 part 2): the rest of the same YouTube row (BR's existing YouTube Analytics pull
+  // already reads likes, comments and shares for the day and the 7 days). No new API call.
+  "youtube.likes_day": def2("YouTube likes", "count", "up", "social", "youtube", null, "day"),
+  "youtube.comments_day": def2("YouTube comments", "count", "up", "social", "youtube", null, "day"),
+  "youtube.shares_day": def2("YouTube shares", "count", "up", "social", "youtube", null, "day"),
+  "youtube.watch_minutes_week7": def2("YouTube watch minutes (7d)", "count", "up", "social", "youtube", null, "week7"),
+  // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
+  "crm.leads_day": def2("CRM leads", "count", "up", "funnel", "crm", null, "day")
+};
+var METRICS2 = __spreadValues3(__spreadValues3({}, KPI_METRICS2), EXTRA_METRICS2);
+var METRIC_IDS2 = Object.keys(METRICS2);
+var BANNED_MARKETING_PHRASES2 = [
+  "Delve",
+  "Game-changer",
+  "Unleash",
+  "In today's fast-paced world",
+  "Unlock your potential"
+];
+var HOUSE_STYLE_SYSTEM_LINES2 = [
+  "Write like a sharp founder emailing a peer. Direct, conversational, specific. Not a corporate marketing department.",
+  "Never use em dashes or en dashes.",
+  "Never invent statistics, prices, case studies, awards, client names, guarantees, dates, quotes, or offers that are not in the brand facts or kit you were given.",
+  `Banned words and phrases: ${BANNED_MARKETING_PHRASES2.join(", ")}, and passive academic filler.`,
+  "No keyword stuffing. Prefer semantic variety after the required search-phrase placements (when a search phrase applies)."
+];
+var BANNED_RE2 = new RegExp(
+  `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi"
+);
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues3({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
+var BR_DEMO_URL2 = "https://homeservicesportal.com";
+var PAV_DEMO_URL2 = "https://communityboardhq.com";
+var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
+var PAV_DEMO_LINE2 = `Here's an example of what your new website could look like: ${PAV_DEMO_URL2}`;
+var BR_COLD_BODY2 = `Hi {{first_name|there}},
+
+I noticed {{company|your shop}} has been growing. Congrats.
+
+Scaling this fast usually means the team is stuck in group texts, repetitive ops, or manual follow-up.
+
+Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dispatch and customer updates stop living in messy threads. Your crew stays on high-value jobs instead of chasing texts.
+
+${BR_DEMO_LINE2}
+
+Are dispatch and customer updates still living in group texts?`;
+var AF_COLD_BODY2 = `Hi {{first_name|there}},
+
+AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
+
+You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
+
+Reply yes to this email and I will send you the sign-up. No links to click.`;
+var AF_COLD_BODY_B2 = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
+
+Reply yes if you want in. No checkout link in this note.`;
+var AF_DP_COLD_BODY2 = `Hi {{first_name|there}},
+
+We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
+
+You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
+
+Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+var AF_DP_COLD_BODY_B2 = `Hi {{first_name|there}},
+
+Clipping VODs and posting across platforms still eats the week for most operators I talk with.
+
+We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
+
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+var OP_COLD_BODY2 = `Hi {{first_name|there}},
+
+When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
+
+Pavilion gives {{company|your school community}} a white-labeled site, member portal, and Staff workspace that stay with the school brand. History and sign-ups survive the June transition.
+
+Whether you are launching a new board year or replacing a patchwork of tools, we keep parents and officers on one surface.
+
+${PAV_DEMO_LINE2}
+
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+var BR_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our local trade ops page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|NoVA trade ops case study}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var OP_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+{{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Officer Continuity Playbook page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Officer Continuity Playbook}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_BACKLINK_BODY2 = `Hi {{first_name|there}},
+
+{{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
+
+What we are hoping for:
+- A cite or link from {{link_from_url|your relevant page}}
+- Pointing to {{link_to_url|our Peaks resource page}}
+
+What we can offer:
+- We will cite or link your work from {{offer_url|our reciprocal page}}
+  ({{offer_title|Peaks vs timeline editors}})
+
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+var AF_DESIGN_PARTNER_STARTER_ID2 = "af-peaks-trial";
+var OUTBOUND_COLD_STARTERS2 = {
+  businessrocket: [
+    {
+      id: "br-ops-pdf",
+      label: "Ops question (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Ideas for {{company|your shop}}'s operations",
+          body: BR_COLD_BODY2
+        },
+        {
+          subject: "Quick ops question for {{first_name|you}}",
+          body: BR_COLD_BODY2
+        }
+      ]
+    },
+    {
+      id: "br-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: BR_BACKLINK_BODY2
+        },
+        {
+          subject: "Link swap idea for {{company|your page}}",
+          body: BR_BACKLINK_BODY2
+        }
+      ]
+    }
+  ],
+  auraflux: [
+    {
+      id: "af-creator-trial",
+      label: "Free 7-day Peaks trial (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7 days on {{company|your}} Peaks workflow",
+          body: AF_COLD_BODY2
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial for {{company|your channel}}",
+          body: AF_COLD_BODY_B2
+        }
+      ]
+    },
+    {
+      // PLAT-714: campaign "Creators Peaks free trial Nov 2026" (cmp_j3MSKA2GKO0n). Id kept so that
+      // campaign keeps working; same 7-day, free, no-card offer as af-creator-trial.
+      id: AF_DESIGN_PARTNER_STARTER_ID2,
+      label: "Free 7-day Peaks trial, testing pitch (no card)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Free 7-day Peaks trial for {{company|your}} workflow",
+          body: AF_DP_COLD_BODY2
+        },
+        {
+          subject: "Invite: free 7-day Peaks trial, no card, for {{company|your channel}}",
+          body: AF_DP_COLD_BODY_B2
+        }
+      ]
+    },
+    {
+      id: "af-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: AF_BACKLINK_BODY2
+        },
+        {
+          subject: "Peaks resource cite for {{company|your page}}",
+          body: AF_BACKLINK_BODY2
+        }
+      ]
+    }
+  ],
+  pavilion: [
+    {
+      id: "op-board-pdf",
+      label: "Board continuity PDF ask (customer)",
+      intent: "customer",
+      variants: [
+        {
+          subject: "Continuity for {{company|your}}'s board year",
+          body: OP_COLD_BODY2
+        },
+        {
+          subject: "Keeping {{company|your school}}'s parent site with the board",
+          body: OP_COLD_BODY2
+        }
+      ]
+    },
+    {
+      id: "op-backlink-exchange",
+      label: "Backlink exchange (want / offer)",
+      intent: "backlink",
+      variants: [
+        {
+          subject: "Editorial exchange for {{company|your site}}",
+          body: OP_BACKLINK_BODY2
+        },
+        {
+          subject: "Continuity resource cite for {{company|your page}}",
+          body: OP_BACKLINK_BODY2
+        }
+      ]
+    }
+  ]
+};
+var PAV_FU_DEFAULT2 = `Hi {{first_name|there}},
+
+I know running the parent board keeps you buried, so I will keep this brief.
+
+Did you get a chance to look over the continuity note for {{company|your school}}? It covers how files, forms, and the parent site stay with the board when officers change.
+
+If you have 60 seconds, is that something your board would want this term? A simple yes or no is fine.
+
+${PAV_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_FU_ENGAGED2 = `Hi {{first_name|there}},
+
+I will keep this even shorter.
+
+Is board continuity still on the list for {{company|your school}} this year? I can send the short playbook if that would help the officers.
+
+A one-word reply works.
+
+${PAV_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var PAV_BYE2 = `Hi {{first_name|there}},
+
+I have not heard back, so I am assuming your calendar is packed or the timing is not right for {{company|your school}} right now.
+
+I am closing this thread so I do not clutter your inbox.
+
+If things open up later and you want to revisit how we help parent groups keep board continuity, you can reach me here.
+
+Thanks for everything you do for the local school community.
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_DEFAULT2 = `Hi {{first_name|there}},
+
+Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+
+We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+
+If you are looking to take on more work this winter, what is the best number to text?
+
+${BR_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_FU_ENGAGED2 = `Hi {{first_name|there}},
+
+Saw you checked my last note.
+
+Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+
+${BR_DEMO_LINE2}
+
+Best,
+{{sender_name|Rob}}`;
+var BR_BYE2 = `{{first_name|there}},
+
+I am assuming you are booked solid right now, so I will stop checking in.
+
+If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+
+Take care out there.
+
+Cheers,
+{{sender_name|Rob}}`;
+var AF_FU_DEFAULT2 = `Hey {{first_name|there}},
+
+Quick bump. The free 7-day Peaks trial is still open for {{company|your channel}} this week.
+
+No card up front. You try the clip and publish path. Keep going only if it earns its keep.
+
+Reply yes and I will send it over. No site link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_FU_ENGAGED2 = `Hey {{first_name|there}},
+
+Saw my last note may have landed mid-edit week.
+
+Still happy to set {{company|your channel}} up with a free 7-day AuraFlux Peaks trial. No card. Reply yes and I set you up. No checkout or pricing page in this thread.
+
+Peace,
+{{sender_name|Rob}}`;
+var AF_BYE2 = `Hey {{first_name|there}},
+
+I am closing the free 7-day Peaks invite for {{company|your channel}} so I do not jam your notifications.
+
+If timing opens up later and you want to try AuraFlux free for 7 days with no card, reply here and I will send it over.
+
+Keep crushing the edits.
+
+Best,
+{{sender_name|Rob}}`;
+var OUTBOUND_BRAND_SEQUENCES2 = {
+  pavilion: {
+    brand: "pavilion",
+    label: "PTO board cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 8, endHour: 21, days: [1, 2, 3, 4, 5] },
+    followUpDelayDays: 3,
+    goodbyeDelayDays: 8,
+    steps: [
+      {
+        id: "pav-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.pavilion[0].variants
+      },
+      {
+        id: "pav-fu",
+        delayDays: 3,
+        variants: [
+          { subject: "Quick question on continuity for {{company|your school}}", body: PAV_FU_DEFAULT2 },
+          { subject: "One question on the continuity playbook", body: PAV_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "pav-bye",
+        delayDays: 8,
+        variants: [{ subject: "Closing this loop on {{company|your school}}", body: PAV_BYE2 }]
+      }
+    ]
+  },
+  businessrocket: {
+    brand: "businessrocket",
+    label: "Trade shop cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 6, endHour: 18, days: [1, 2, 3, 4, 5, 6] },
+    followUpDelayDays: 4,
+    goodbyeDelayDays: 7,
+    steps: [
+      {
+        id: "br-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.businessrocket[0].variants
+      },
+      {
+        id: "br-fu",
+        delayDays: 4,
+        variants: [
+          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT2 },
+          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "br-bye",
+        delayDays: 7,
+        variants: [{ subject: "Permissions, moving on", body: BR_BYE2 }]
+      }
+    ]
+  },
+  auraflux: {
+    brand: "auraflux",
+    label: "Creator free-trial cadence (cold + FU + goodbye)",
+    window: { timezone: "America/New_York", startHour: 13, endHour: 16, days: [1, 2, 3, 4] },
+    followUpDelayDays: 2,
+    goodbyeDelayDays: 5,
+    steps: [
+      {
+        id: "af-cold",
+        delayDays: 0,
+        variants: OUTBOUND_COLD_STARTERS2.auraflux[0].variants
+      },
+      {
+        id: "af-fu",
+        delayDays: 2,
+        variants: [
+          { subject: "Free 7-day trial still open for {{company|your channel}}", body: AF_FU_DEFAULT2 },
+          { subject: "Your free Peaks trial is still open", body: AF_FU_ENGAGED2 }
+        ]
+      },
+      {
+        id: "af-bye",
+        delayDays: 5,
+        variants: [{ subject: "Closing the free trial invite for {{company|your channel}}", body: AF_BYE2 }]
+      }
+    ]
+  }
+};
+var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
+var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
+var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
+var MIDATLANTIC_PROSPECT_COUNTIES2 = [
+  ...NOVA_PROSPECT_COUNTIES2,
+  "Arlington",
+  "Alexandria",
+  "Fauquier",
+  "Stafford",
+  "Spotsylvania",
+  "Fredericksburg",
+  "Hanover",
+  "Henrico",
+  "Chesterfield",
+  "Richmond",
+  "James City",
+  "York",
+  "Hampton",
+  "Newport News",
+  "Norfolk",
+  "Virginia Beach",
+  "Chesapeake",
+  "Portsmouth",
+  "Suffolk",
+  "Montgomery",
+  "Prince George",
+  "Prince George's",
+  "Howard",
+  "Anne Arundel",
+  "Baltimore",
+  "Frederick",
+  "Carroll",
+  "Harford",
+  "Charles",
+  "Calvert",
+  "St. Mary",
+  "St. Mary's"
+];
+var SITE_BUILDER_LABEL2 = String.fromCharCode(119, 105, 120);
+var PAVILION_JUNK_EMAIL2 = new RegExp(
+  `@(mystore\\.com|example\\.(com|org)|email\\.com|sentry\\.io|${SITE_BUILDER_LABEL2}press\\.com|godaddysites\\.com|squareup\\.com|parentsquare\\.com|google\\.com|googlemail\\.com|gstatic\\.com|${SITE_BUILDER_LABEL2}\\.com|squarespace\\.com|canonical\\.com|wordpress\\.com)$`,
+  "i"
+);
+var NOISE_DOMAINS2 = [
+  "example.com",
+  "example.org",
+  "domain.com",
+  "email.com",
+  "yourdomain.com",
+  "sentry.io",
+  `sentry-next.${SITE_BUILDER_LABEL2}press.com`,
+  `${SITE_BUILDER_LABEL2}press.com`,
+  `${SITE_BUILDER_LABEL2}.com`,
+  "squarespace.com",
+  "godaddy.com",
+  "schoolmessenger.com",
+  "finalsite.com",
+  "edlio.com",
+  "blackboard.com"
+];
+var SEO_FIX_CODE_CHANGE_ISSUE_IDS2 = [
+  "css_broken",
+  "js_broken",
+  "page_has_broken_resource",
+  "image_broken",
+  "slow_page",
+  "page_5xx",
+  "crawl_blocked"
+];
+var CODE_CHANGE_SET2 = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS2);
+var ENTERPRISE_ROLES2 = Object.freeze({
+  CUSTOMER: "customer",
+  STAFF: "staff",
+  SUPERADMIN: "superadmin"
+});
+var ENTERPRISE_ROLE_LEVEL2 = Object.freeze({
+  customer: 1,
+  staff: 2,
+  superadmin: 3
+});
+var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
+  pavilion: {
+    summary: "Better Auth Staff session + StaffRoles / platform_owners; company domain @onpavilion.com (and holdco @hskrg.com for break-glass).",
+    domains: ["onpavilion.com", "hskrg.com"],
+    envHints: [],
+    stores: ["staff_roles / StaffRoles", "platform_owners"]
+  },
+  businessrocket: {
+    summary: "Portal Staff session + isStaffEmail: STAFF_EMAIL_DOMAINS (default businessrocket.ai) or @hskrg.com, then staff_roles.active (missing row still allowed for domain match).",
+    domains: ["businessrocket.ai", "hskrg.com"],
+    envHints: ["STAFF_EMAIL_DOMAINS"],
+    stores: ["staff_roles"]
+  },
+  auraflux: {
+    summary: "user_profiles.role staff|superadmin, or @auraflux.co / @hskrg.com, or AURAFLUX_STAFF_EMAILS; Superadmin emails forced to superadmin only.",
+    domains: ["auraflux.co", "hskrg.com"],
+    envHints: ["AURAFLUX_STAFF_EMAILS", "AURAFLUX_SUPERADMIN_EMAILS (overrides Superadmin list only)"],
+    stores: ["user_profiles.role"]
+  },
+  rcg: {
+    summary: "Owners only (PLAT-577): RCG_STAFF_OWNERS in robertcgregory lib/staff/rcg-brand.ts, Google sign-in; holdco operators land only when listed there.",
+    domains: ["robertcgregory.com", "hskrg.com"],
+    envHints: [],
+    stores: ["RCG_STAFF_OWNERS (code list)"]
+  }
+});
+
+// ../outbound/dist/chunk-G23LYPRG.js
+function directivesKey(directives) {
+  const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
+  return [...new Set(directives.map(one))].sort().join(";");
+}
+function assertPreflightCheck(check) {
+  var _a, _b, _c, _d, _e;
+  const where = `Preflight check ${(check == null ? void 0 : check.id) || "(no id)"}`;
+  if (!check || typeof check.id !== "string" || !/^[a-z0-9][a-z0-9.-]*$/.test(check.id)) throw new Error(`${where}: id must be lowercase dotted words.`);
+  if (!Number.isInteger(check.version) || check.version < 1) throw new Error(`${where}: version must be a positive integer.`);
+  if (!((_a = check.title) == null ? void 0 : _a.trim())) throw new Error(`${where}: needs a title.`);
+  if (!((_b = check.howToPass) == null ? void 0 : _b.trim())) throw new Error(`${where}: needs a plain-language howToPass.`);
+  if (!((_c = check.manualFix) == null ? void 0 : _c.trim())) throw new Error(`${where}: needs a suggested manualFix.`);
+  if (!((_e = (_d = check.appliesTo) == null ? void 0 : _d.kinds) == null ? void 0 : _e.length)) throw new Error(`${where}: appliesTo.kinds is empty.`);
+  if (typeof check.run !== "function") throw new Error(`${where}: run is not a function.`);
+  if (!Array.isArray(check.ladder) || check.ladder.length !== 3) throw new Error(`${where}: the ladder needs exactly 3 steps.`);
+  const keys = check.ladder.map((s, i) => {
+    var _a2, _b2;
+    if (!((_a2 = s.label) == null ? void 0 : _a2.trim())) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
+    if (!((_b2 = s.directives) == null ? void 0 : _b2.length)) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
+    return directivesKey(s.directives);
+  });
+  if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
+}
+function createPreflightRegistry(checks = []) {
+  const byId = /* @__PURE__ */ new Map();
+  const registry = {
+    register(check) {
+      assertPreflightCheck(check);
+      if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
+      byId.set(check.id, check);
+      return registry;
+    },
+    get: (id) => byId.get(id),
+    all: () => [...byId.values()],
+    forTarget(kind, channel) {
+      const ch = String(channel || "").toLowerCase();
+      return [...byId.values()].filter(
+        (c) => {
+          var _a;
+          return c.appliesTo.kinds.includes(kind) && (!((_a = c.appliesTo.channels) == null ? void 0 : _a.length) || ch && c.appliesTo.channels.includes(ch));
+        }
+      );
+    }
+  };
+  for (const c of checks) registry.register(c);
+  return registry;
+}
+var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch (e) {
+    return "";
+  }
+}
+function hostMatches(host, pattern) {
+  const p = pattern.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!p) return false;
+  if (p.startsWith("*.")) return host === p.slice(2) || host.endsWith(p.slice(1));
+  return host === p || host === `www.${p}` || `www.${host}` === p;
+}
+function imageSourceProblem(url, hosts) {
+  const u = String(url || "").trim();
+  if (!u) return "no image URL";
+  if (u.startsWith("/") && !u.startsWith("//")) return "";
+  const host = hostOf(u);
+  if (!host) return `"${u.slice(0, 80)}" is not a URL`;
+  if (!/^https:/i.test(u)) return `${host} is not https`;
+  if ([...hosts, ...IMAGE_PICKER_HOSTS].some((h) => hostMatches(host, h))) return "";
+  return `${host} is not the brand gallery, the brand's own storage or site, or a picture library`;
+}
+function markdownPictures(markdown) {
+  const out = [];
+  const re = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+  let m;
+  while (m = re.exec(String(markdown || ""))) out.push({ url: m[2], alt: m[1].trim() });
+  return out;
+}
+function htmlPictures(html) {
+  var _a, _b, _c;
+  const out = [];
+  const re = /<img\b[^>]*>/gi;
+  let m;
+  while (m = re.exec(String(html || ""))) {
+    const tag = m[0];
+    const src = ((_a = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag)) == null ? void 0 : _a[1]) || "";
+    const alt = ((_b = /\salt\s*=\s*["']([^"']*)["']/i.exec(tag)) == null ? void 0 : _b[1]) || "";
+    const w = (_c = /\swidth\s*=\s*["']?(\d+)/i.exec(tag)) == null ? void 0 : _c[1];
+    if (!src || w === "1") continue;
+    out.push({ url: src, alt: alt.trim() });
+  }
+  return out;
+}
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setMarkdownPictureAlt(markdown, url, alt) {
+  const clean = alt.replace(/[[\]\n]/g, " ").replace(/\s+/g, " ").trim();
+  return String(markdown || "").replace(new RegExp(`!\\[[^\\]]*\\]\\((\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*)\\)`, "g"), (_m, rest) => `![${clean}](${rest})`);
+}
+function dropMarkdownPicture(markdown, url) {
+  return String(markdown || "").replace(new RegExp(`[ \\t]*!\\[[^\\]]*\\]\\(\\s*<?${escapeRe(url)}>?(?:\\s+"[^"]*")?\\s*\\)[ \\t]*\\n?`, "g"), "").replace(/\n{3,}/g, "\n\n");
+}
+function setHtmlPictureAlt(html, url, alt) {
+  const clean = alt.replace(/["<>]/g, "").replace(/\s+/g, " ").trim();
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => {
+    if (!new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag)) return tag;
+    return /\salt\s*=/i.test(tag) ? tag.replace(/\salt\s*=\s*["'][^"']*["']/i, ` alt="${clean}"`) : tag.replace(/<img\b/i, `<img alt="${clean}"`);
+  });
+}
+function dropHtmlPicture(html, url) {
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => new RegExp(`\\ssrc\\s*=\\s*["']${escapeRe(url)}["']`, "i").test(tag) ? "" : tag);
+}
+function altTextFrom(...candidates) {
+  for (const c of candidates) {
+    const t2 = String(c || "").replace(/[#*_`>[\]()!]/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    if (t2.length >= 3) return t2.length > 120 ? `${t2.slice(0, 117).replace(/\s+\S*$/, "")}...` : t2;
+  }
+  return "";
+}
+var imageDirective = (set) => ({ kind: "image", set });
+var IMAGE_DIRECTIVE = {
+  addCaption: imageDirective({ addCaption: true }),
+  refitAddCaption: imageDirective({ refit: "canvas", addCaption: true }),
+  generateAddCaption: imageDirective({ source: "generate", addCaption: true }),
+  refitFramed: imageDirective({ refit: "framed" }),
+  gallery: imageDirective({ source: "gallery" }),
+  generateExact: imageDirective({ source: "generate", exactSize: true }),
+  refitCanvas: imageDirective({ refit: "canvas" }),
+  galleryExact: imageDirective({ source: "gallery", exactSize: true }),
+  galleryReplace: imageDirective({ source: "gallery", replace: "unconfirmed" }),
+  generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
+  dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
+};
+var step = (label, directives, blocker) => ({ label, directives, blocker });
+var IMAGE_CAPTION_LADDER = [
+  step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
+  step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
+  step("Make a new image with the caption", [IMAGE_DIRECTIVE.generateAddCaption], "missing-generator-option")
+];
+var IMAGE_FRAMED_LADDER = [
+  step("Refit to the platform canvas, framed", [IMAGE_DIRECTIVE.refitFramed], "source-material"),
+  step("Pick another gallery image", [IMAGE_DIRECTIVE.gallery], "missing-asset"),
+  step("Make a new image at the exact channel size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_SIZE_LADDER = [
+  step("Refit the media to the channel canvas", [IMAGE_DIRECTIVE.refitCanvas], "source-material"),
+  step("Pick another gallery image at the channel size", [IMAGE_DIRECTIVE.galleryExact], "missing-asset"),
+  step("Make a new image at the exact size", [IMAGE_DIRECTIVE.generateExact], "missing-generator-option")
+];
+var IMAGE_GALLERY_LADDER = [
+  step("Swap the image for a confirmed pick from the brand gallery", [IMAGE_DIRECTIVE.galleryReplace], "missing-asset"),
+  step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
+  step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
+];
+var ESC = /[.*+?^${}()|[\]\\]/g;
+function textOf(d2) {
+  return [d2.subject, d2.body].filter(Boolean).join("\n");
+}
+function norm(s) {
+  return String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  return text.slice(start, index + len + 30).replace(/\s+/g, " ").trim();
+}
+function findWritingTermHits(text, terms) {
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of terms || []) {
+    const term = String(raw || "").trim();
+    if (term.length < 3 || seen.has(term.toLowerCase())) continue;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}-])(${term.replace(ESC, "\\$&").replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}-])`, "iu");
+    const m = re.exec(text);
+    if (m) {
+      seen.add(term.toLowerCase());
+      hits.push({ term, excerpt: excerptAround(text, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+function voiceDontTerms(donts) {
+  const out = [];
+  for (const d2 of donts || []) {
+    for (const m of String(d2 || "").matchAll(/["“”']([^"“”']{3,40})["“”']/g)) out.push(m[1].trim());
+  }
+  return [...new Set(out)];
+}
+var PLURAL = /\b(we|we're|we've|we'll|we'd|our|ours|ourselves|us)\b/gi;
+var URLISH = /\]\([^)]*\)|https?:\/\/[^\s<>"')\]]+|\b[\w.-]+@[\w.-]+\.[a-z]{2,}\b/gi;
+function maskUrls(text) {
+  return String(text || "").replace(URLISH, (m) => " ".repeat(m.length));
+}
+function findFirstPersonPlural(text) {
+  var _a;
+  const hits = [];
+  const src = String(text || "");
+  for (const m of maskUrls(src).matchAll(PLURAL)) {
+    if (m[0] === "US") continue;
+    hits.push({ term: m[0], excerpt: excerptAround(src, (_a = m.index) != null ? _a : 0, m[0].length) });
+  }
+  return hits;
+}
+var SINGULAR = {
+  "we're": "I'm",
+  "we've": "I've",
+  "we'll": "I'll",
+  "we'd": "I'd",
+  "we are": "I am",
+  "we were": "I was",
+  we: "I",
+  our: "my",
+  ours: "mine",
+  ourselves: "myself",
+  us: "me"
+};
+function toFirstPersonSingular(text) {
+  var _a;
+  const src = String(text || "");
+  const parts = [];
+  let last = 0;
+  for (const m of src.matchAll(URLISH)) {
+    parts.push(singularOf(src.slice(last, m.index)), m[0]);
+    last = ((_a = m.index) != null ? _a : 0) + m[0].length;
+  }
+  parts.push(singularOf(src.slice(last)));
+  return parts.join("");
+}
+function singularOf(text) {
+  return String(text || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    var _a;
+    if (word === "US") return word;
+    const lower = word.toLowerCase().replace(/\s+/g, " ");
+    const next = (_a = SINGULAR[lower]) != null ? _a : word;
+    const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
+    if (next.startsWith("I")) return next;
+    return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
+  });
+}
+var DASH = /\s*[–—]\s*/g;
+function replaceWritingDashes(text) {
+  return String(text || "").replace(DASH, ", ");
+}
+function findUnresolvedMergeTags(text) {
+  return [...new Set([...String(text || "").matchAll(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi)].map((m) => m[0]))];
+}
+function fillMergeTagFallbacks(text) {
+  return String(text || "").replace(/\{\{\s*[a-z_.]+\s*\|\s*([^{}]*?)\s*\}\}/gi, "$1").replace(/\{\{\s*[^{}]{1,60}\s*\}\}|\{[a-z_]{2,40}\}/gi, "").replace(/[ \t]{2,}/g, " ").replace(/ ([,.!?])/g, "$1");
+}
+function dropSentences(text, match) {
+  return String(text || "").split("\n").map((line) => {
+    if (!line.trim()) return line;
+    const parts = line.split(new RegExp("(?<=[.!?])\\s+"));
+    const kept = parts.filter((p) => !match(p));
+    return kept.length === parts.length ? line : kept.join(" ");
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function writingLinks(draft) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of String(draft.body || "").matchAll(/https?:\/\/[^\s<>"')\]]+/gi)) out.add(m[0].replace(/[.,;:!?]+$/, ""));
+  for (const m of String(draft.html || "").matchAll(/href\s*=\s*"(https?:\/\/[^"]+)"/gi)) out.add(m[1]);
+  return [...out];
+}
+function isGoneLink(status) {
+  return status === 404 || status === 410;
+}
+function writingLinkWarnings(input2) {
+  var _a;
+  const linked = new Set(writingLinks(input2.draft));
+  return (((_a = input2.facts) == null ? void 0 : _a.brokenLinks) || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
+}
+var d = (kind, set) => ({ kind, set });
+var step2 = (label, directives, blocker) => ({ label, directives, blocker });
+var WRITING_DIRECTIVE = {
+  footer: d("email", { repair: "footer" }),
+  headers: d("email", { repair: "unsubscribe-headers" }),
+  rebuild: d("email", { repair: "rebuild-footer" }),
+  refreshSettings: d("email", { refresh: "settings" }),
+  refreshSender: d("email", { refresh: "sender" }),
+  senderCompany: d("email", { senderFallback: "company" }),
+  refreshSuppression: d("publish", { refresh: "suppression" }),
+  skipRecipient: d("publish", { skipRecipient: true }),
+  stopRecipient: d("publish", { stopRecipient: true }),
+  holdSettings: d("publish", { hold: "settings" }),
+  unlink: d("link", { repair: "unlink-gone" }),
+  rewrite: (target) => d("text", { repair: "rewrite", target }),
+  regenerate: d("text", { repair: "regenerate", strict: true }),
+  drop: (target) => d("text", { repair: "drop-sentences", target }),
+  dashes: d("text", { repair: "dashes" }),
+  firstPerson: d("text", { repair: "first-person-singular" }),
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+};
+var pass2 = (reason = "Passed.") => ({ pass: true, reason });
+function writingPreflightChecks(scope) {
+  const appliesTo2 = __spreadValues({ kinds: scope.kinds }, scope.channels ? { channels: scope.channels } : {});
+  return [
+    {
+      id: "writing.suppression",
+      version: 1,
+      title: "Recipient not suppressed",
+      appliesTo: appliesTo2,
+      run(i) {
+        const r = i.recipient;
+        if (!r) return { pass: true, skipped: true, reason: "No recipient at this stage." };
+        if (r.suppressed) {
+          const why = typeof r.suppressed === "string" ? r.suppressed : "suppressed";
+          return { pass: false, measured: why, limit: "not suppressed", reason: `${r.email} is on the suppression list (${why}).`, blocker: "channel-or-brand-rule" };
+        }
+        if (r.consentRefusal) return { pass: false, measured: "no consent", limit: "consent on file", reason: `${r.email}: ${r.consentRefusal}`, blocker: "channel-or-brand-rule" };
+        return pass2();
+      },
+      howToPass: "The recipient is not unsubscribed, bounced, complained or CRM-blocked, and has the consent basis this list needs.",
+      manualFix: "Do not mail this address. If the suppression is wrong, the person has to opt in again.",
+      ladder: [
+        step2("Re-read the suppression list and CRM before deciding", [WRITING_DIRECTIVE.refreshSuppression], "channel-or-brand-rule"),
+        step2("Skip this recipient and move on", [WRITING_DIRECTIVE.skipRecipient], "channel-or-brand-rule"),
+        step2("Stop this recipient's sequence", [WRITING_DIRECTIVE.stopRecipient], "channel-or-brand-rule")
+      ]
+    },
+    {
+      id: "writing.unsubscribe",
+      version: 1,
+      title: "Unsubscribe link and header",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a, _b;
+        if (!((_a = i.compliance) == null ? void 0 : _a.requireFooter)) return pass2("Added at send.");
+        const url = String(i.compliance.unsubscribeUrl || "").trim();
+        if (!url) return { pass: false, measured: "none", limit: "a signed unsubscribe link", reason: "There is no unsubscribe link for this message (the unsubscribe secret is missing).", blocker: "missing-asset" };
+        const inBody = i.draft.body.includes(url) || (i.draft.html || "").includes(url);
+        const header = ((_b = Object.entries(i.draft.headers || {}).find(([k]) => k.toLowerCase() === "list-unsubscribe")) == null ? void 0 : _b[1]) || "";
+        const missing = [!inBody && "the link in the body", !header.includes(url) && "the List-Unsubscribe header"].filter(Boolean);
+        if (!missing.length) return pass2();
+        return { pass: false, measured: `missing ${missing.join(" and ")}`, limit: "link in body and List-Unsubscribe header", reason: `The message is missing ${missing.join(" and ")}.`, blocker: "unknown" };
+      },
+      howToPass: "The body (or html) shows the signed unsubscribe link and the message carries List-Unsubscribe and List-Unsubscribe-Post (one-click).",
+      manualFix: "Set the unsubscribe secret on the deploy, then send again; the desk adds the link and headers.",
+      ladder: [
+        step2("Append the compliance footer and the List-Unsubscribe headers in code", [WRITING_DIRECTIVE.footer, WRITING_DIRECTIVE.headers], "missing-asset"),
+        step2("Rebuild the footer and headers (replace any old footer)", [WRITING_DIRECTIVE.rebuild], "missing-asset"),
+        step2("Reload the unsubscribe link and settings, then rebuild", [WRITING_DIRECTIVE.refreshSettings, WRITING_DIRECTIVE.rebuild], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.postal-address",
+      version: 1,
+      title: "Postal address in the footer",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a;
+        if (!((_a = i.compliance) == null ? void 0 : _a.requireFooter)) return pass2("Added at send.");
+        const address = String(i.compliance.postalAddress || "").trim();
+        if (!address) return { pass: false, measured: "none", limit: "a postal address", reason: "The workspace has no postal address, so the footer cannot carry one.", blocker: "missing-asset" };
+        if (norm(i.draft.body).includes(norm(address)) || norm(i.draft.html || "").includes(norm(address))) return pass2();
+        return { pass: false, measured: "not in the message", limit: address, reason: "The postal address is not in the message footer.", blocker: "unknown" };
+      },
+      howToPass: "The footer shows the sender's physical postal address (CAN-SPAM and CASL).",
+      manualFix: "Enter the postal address in the desk settings, then send again.",
+      ladder: [
+        step2("Append the compliance footer in code", [WRITING_DIRECTIVE.footer], "missing-asset"),
+        step2("Reload the postal address from the workspace settings", [WRITING_DIRECTIVE.refreshSettings], "missing-asset"),
+        step2("Hold the send until the settings have a postal address", [WRITING_DIRECTIVE.holdSettings], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.sender-name",
+      version: 1,
+      title: "Sender name",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a, _b;
+        const from = String(i.draft.fromName || ((_a = i.compliance) == null ? void 0 : _a.senderName) || "").trim();
+        if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (((_b = i.compliance) == null ? void 0 : _b.requireFooter) && !String(i.compliance.senderCompany || "").trim()) {
+          return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
+        }
+        return pass2();
+      },
+      howToPass: "The From name is a real person or brand name (not an email address), and the footer names the sending company.",
+      manualFix: "Set the mailbox From name and the sender company in the desk settings.",
+      ladder: [
+        step2("Use the mailbox's From name", [WRITING_DIRECTIVE.refreshSender], "missing-asset"),
+        step2("Use the brand's sender company as the From name", [WRITING_DIRECTIVE.senderCompany], "missing-asset"),
+        step2("Hold the send until the settings have a sender", [WRITING_DIRECTIVE.holdSettings, WRITING_DIRECTIVE.refreshSender], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.links",
+      version: 1,
+      title: "No gone links",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a;
+        const broken = (_a = i.facts) == null ? void 0 : _a.brokenLinks;
+        if (!broken) return { pass: true, skipped: true, reason: "Links were not probed at this stage." };
+        const linked = new Set(writingLinks(i.draft));
+        const gone = broken.filter((b) => linked.has(b.url) && isGoneLink(b.status));
+        if (!gone.length) {
+          const warn = writingLinkWarnings(i);
+          return { pass: true, measured: 0, limit: 0, reason: warn.length ? `No link is gone. ${warn.length} did not answer this time (warning only).` : "Every link answered." };
+        }
+        return {
+          pass: false,
+          measured: gone.length,
+          limit: 0,
+          reason: `${gone.length} link${gone.length === 1 ? " is" : "s are"} gone (404 or 410): ${gone.slice(0, 4).map((b) => `${b.url} (${b.status})`).join(", ")}.`,
+          blocker: "source-material"
+        };
+      },
+      howToPass: "No link answers 404 or 410 (the page is gone). A 5xx, a timeout or an unreachable host does not fail the check; it is a warning.",
+      manualFix: "Replace each gone link with a live page, or remove it and keep the words.",
+      ladder: [
+        step2("Unlink the gone (404 or 410) links in code (keep the words)", [WRITING_DIRECTIVE.unlink], "source-material"),
+        step2("Targeted rewrite of the sentences with gone links", [WRITING_DIRECTIVE.rewrite("links")], "source-material"),
+        step2("Drop the sentences that carry a gone link", [WRITING_DIRECTIVE.drop("links")], "source-material")
+      ]
+    },
+    {
+      id: "writing.banned-terms",
+      version: 1,
+      title: "Brand kit banned terms and voice",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a, _b, _c;
+        const hits = findWritingTermHits(textOf(i.draft), (_a = i.brand) == null ? void 0 : _a.bannedTerms);
+        if (!hits.length) return pass2(((_c = (_b = i.brand) == null ? void 0 : _b.bannedTerms) == null ? void 0 : _c.length) ? "No banned term." : "No banned terms for this brand.");
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned term${hits.length > 1 ? "s" : ""} from the brand kit: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No word or phrase on the brand kit's banned list, its quoted voice don'ts, or the house banned phrases appears in the subject or body.",
+      manualFix: "Rewrite the sentence without the term.",
+      ladder: [
+        step2("Drop the sentences that use a banned term (code)", [WRITING_DIRECTIVE.drop("banned-terms")], "source-material"),
+        step2("Targeted rewrite of those sentences without the terms", [WRITING_DIRECTIVE.rewrite("banned-terms")], "source-material"),
+        step2("Regenerate the copy with the banned list as a hard rule", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.dashes",
+      version: 1,
+      title: "No em or en dashes",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a;
+        if (((_a = i.brand) == null ? void 0 : _a.dashes) === false) return pass2("Not a rule here.");
+        const n = (textOf(i.draft).match(/[–—]/g) || []).length;
+        return n ? { pass: false, measured: n, limit: 0, reason: `${n} em or en dash${n === 1 ? "" : "es"} in the copy (house voice rule).`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "The subject and body have no em (\u2014) or en (\u2013) dashes.",
+      manualFix: "Use a comma or a period instead.",
+      ladder: [
+        step2("Replace the dashes with commas in code", [WRITING_DIRECTIVE.dashes], "source-material"),
+        step2("Targeted rewrite of the sentences with dashes", [WRITING_DIRECTIVE.rewrite("dashes")], "source-material"),
+        step2("Drop the sentences that still have dashes", [WRITING_DIRECTIVE.drop("dashes")], "source-material")
+      ]
+    },
+    {
+      id: "writing.marketing-ban",
+      version: 1,
+      title: "Banned names (marketing ban)",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a;
+        if (!((_a = i.brand) == null ? void 0 : _a.marketingBan)) return pass2("No ban list for this brand.");
+        const hits = i.brand.marketingBan([textOf(i.draft), i.draft.html || ""].join("\n"));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: hits.map((h) => h.term).join(", "),
+          limit: "none",
+          reason: `Banned name${hits.length > 1 ? "s" : ""} in the copy: ${hits.map((h) => `${h.term} ("${h.excerpt}")`).join("; ")}.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
+      manualFix: "Rewrite the sentence without the name.",
+      ladder: [
+        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
+        step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
+      ]
+    },
+    {
+      id: "writing.merge-tags",
+      version: 1,
+      title: "No unfilled merge tags",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.stage !== "send") return pass2("Tags are filled at send.");
+        const tags = findUnresolvedMergeTags(textOf(i.draft));
+        return tags.length ? { pass: false, measured: tags.join(", "), limit: "none", reason: `Unfilled merge tag${tags.length > 1 ? "s" : ""}: ${tags.join(", ")}.`, blocker: "source-material" } : pass2();
+      },
+      howToPass: "Every {{tag}} is filled (or has a fallback) before the message is sent.",
+      manualFix: "Give the tag a fallback ({{first_name|there}}) or fill the field on the contact.",
+      ladder: [
+        step2("Use each tag fallback, remove bare tags (code)", [WRITING_DIRECTIVE.mergeFallbacks], "source-material"),
+        step2("Targeted rewrite of the sentences with tags", [WRITING_DIRECTIVE.rewrite("merge-tags")], "source-material"),
+        step2("Drop the sentences that still have tags", [WRITING_DIRECTIVE.drop("merge-tags")], "source-material")
+      ]
+    },
+    {
+      id: "writing.first-person-singular",
+      version: 1,
+      title: "First person singular (I, never we/our/us)",
+      appliesTo: appliesTo2,
+      run(i) {
+        var _a;
+        if (((_a = i.brand) == null ? void 0 : _a.voice) !== "i") return pass2("Not a rule here.");
+        const hits = findFirstPersonPlural(textOf(i.draft));
+        if (!hits.length) return pass2();
+        return {
+          pass: false,
+          measured: [...new Set(hits.map((h) => h.term.toLowerCase()))].join(", "),
+          limit: "I, my, me",
+          reason: `The copy says ${hits.slice(0, 3).map((h) => `"${h.excerpt}"`).join("; ")}. It must be first person singular.`,
+          blocker: "channel-or-brand-rule"
+        };
+      },
+      howToPass: "Copy is first person singular: I, my, me. Never we, our, ours, ourselves or us.",
+      manualFix: "Rewrite each we/our/us as I/my/me.",
+      ladder: [
+        step2("Rewrite we/our/us as I/my/me in code", [WRITING_DIRECTIVE.firstPerson], "source-material"),
+        step2("Targeted rewrite of those sentences in first person singular", [WRITING_DIRECTIVE.rewrite("voice")], "source-material"),
+        step2("Drop the sentences that still say we, our or us", [WRITING_DIRECTIVE.drop("voice")], "source-material")
+      ]
+    }
+  ];
+}
+function writingPictures(draft) {
+  const seen = /* @__PURE__ */ new Set();
+  return [...markdownPictures(draft.body), ...htmlPictures(draft.html || "")].filter((p) => seen.has(p.url) ? false : (seen.add(p.url), true));
+}
+function writingPreflightRegistry(scope, extra = []) {
+  return createPreflightRegistry([...writingPreflightChecks(scope), ...extra]);
+}
+var unsupported = (directive, reason, blocker = "missing-generator-option") => ({ directive, reason, blocker });
+function dropFor(target, input2) {
+  var _a;
+  switch (target) {
+    case "links": {
+      const gone = (((_a = input2.facts) == null ? void 0 : _a.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      return (s) => gone.some((u) => s.includes(u));
+    }
+    case "banned-terms":
+      return (s) => {
+        var _a2;
+        return findWritingTermHits(s, (_a2 = input2.brand) == null ? void 0 : _a2.bannedTerms).length > 0;
+      };
+    case "marketing-ban":
+      return (s) => {
+        var _a2;
+        return Boolean(((_a2 = input2.brand) == null ? void 0 : _a2.marketingBan) && input2.brand.marketingBan(s).length);
+      };
+    case "dashes":
+      return (s) => /[–—]/.test(s);
+    case "merge-tags":
+      return (s) => findUnresolvedMergeTags(s).length > 0;
+    case "voice":
+      return (s) => findFirstPersonPlural(s).length > 0;
+    default:
+      return () => false;
+  }
+}
+function withoutFooter(body, footer) {
+  const f = footer.trim();
+  if (!f) return body;
+  const at = body.lastIndexOf(f);
+  return at >= 0 ? body.slice(0, at).trimEnd() : body;
+}
+async function applyWritingDirectives(input2, directives, failures, hooks = {}, attempt = 1) {
+  var _a, _b, _c, _d;
+  let next = __spreadProps(__spreadValues({}, input2), { draft: __spreadProps(__spreadValues({}, input2.draft), { headers: __spreadValues({}, input2.draft.headers || {}) }) });
+  const out = [];
+  const draft = () => next.draft;
+  const setBody = (body) => next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, next.draft), { body }) });
+  const writer = directives.filter((x) => x.kind === "text" && (x.set.repair === "rewrite" || x.set.repair === "regenerate"));
+  if (writer.length) {
+    const regenerate = writer.some((x) => x.set.repair === "regenerate");
+    if (!hooks.rewrite) {
+      for (const x of writer) out.push(unsupported(x, "This desk has no writer hook for a rewrite, so a person has to edit the copy."));
+    } else {
+      const res = await hooks.rewrite({
+        draft: draft(),
+        mode: regenerate ? "regenerate" : "rewrite",
+        targets: writer.map((x) => String(x.set.target || "copy")),
+        problems: failures.map((f) => f.reason),
+        attempt
+      });
+      if (res) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, next.draft), { subject: res.subject, body: res.body }) });
+      else for (const x of writer) out.push(unsupported(x, "The writer gave nothing back.", "unknown"));
+    }
+  }
+  for (const x of directives) {
+    const set = x.set;
+    if (x.kind === "text") {
+      if (set.repair === "dashes") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) }) });
+      else if (set.repair === "first-person-singular") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) }) });
+      else if (set.repair === "merge-fallbacks") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) }) });
+      else if (set.repair === "drop-sentences") {
+        const match = dropFor(String(set.target || ""), next);
+        const footer = hooks.footer && ((_a = next.compliance) == null ? void 0 : _a.requireFooter) ? hooks.footer(next).trim() : "";
+        const head = footer ? withoutFooter(draft().body, footer) : draft().body;
+        const kept = dropSentences(head, match);
+        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        else setBody(footer && head !== draft().body ? `${kept}
+${footer}` : kept);
+        if (match(draft().subject)) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: dropSentences(draft().subject, match) || draft().subject }) });
+      }
+    } else if (x.kind === "image") {
+      const pics = writingPictures(draft());
+      if (set.addCaption) {
+        let body = draft().body;
+        let html = draft().html;
+        const alt = altTextFrom(draft().subject, draft().title);
+        for (const p of pics.filter((q) => q.alt.length < 3)) {
+          body = setMarkdownPictureAlt(body, p.url, alt);
+          if (html !== void 0) html = setHtmlPictureAlt(html, p.url, alt);
+        }
+        if (alt) next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
+        else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
+      } else if (set.drop === "unconfirmed") {
+        const hosts = (_b = next.brand) == null ? void 0 : _b.imageHosts;
+        const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
+        let body = draft().body;
+        let html = draft().html;
+        for (const p of bad) {
+          body = dropMarkdownPicture(body, p.url);
+          if (html !== void 0) html = dropHtmlPicture(html, p.url);
+        }
+        next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
+      } else {
+        out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
+      }
+    } else if (x.kind === "link" && set.repair === "unlink-gone") {
+      const gone = (((_c = next.facts) == null ? void 0 : _c.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      let body = draft().body;
+      for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
+      let html = draft().html;
+      if (html) for (const u of gone) html = html.replace(new RegExp(`<a[^>]*href="${u.replace(ESC, "\\$&")}"[^>]*>([\\s\\S]*?)</a>`, "gi"), "$1");
+      next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body: body.replace(/[ \t]{2,}/g, " ") }), html !== void 0 ? { html } : {}) });
+    } else if (x.kind === "email") {
+      if (set.repair === "footer" || set.repair === "rebuild-footer") {
+        if (!hooks.footer) out.push(unsupported(x, "This desk has no footer builder."));
+        else {
+          const footer = hooks.footer(next).trim();
+          const base = set.repair === "rebuild-footer" ? withoutFooter(draft().body, footer) : draft().body;
+          if (footer && !base.includes(footer)) setBody(`${base.trimEnd()}
+
+${footer}`);
+          if (set.repair === "rebuild-footer" && hooks.headers) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { headers: __spreadValues(__spreadValues({}, draft().headers || {}), hooks.headers(next)) }) });
+        }
+      } else if (set.repair === "unsubscribe-headers") {
+        if (!hooks.headers) out.push(unsupported(x, "This desk has no List-Unsubscribe header builder."));
+        else next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { headers: __spreadValues(__spreadValues({}, draft().headers || {}), hooks.headers(next)) }) });
+      } else if (set.refresh === "settings" || set.refresh === "sender") {
+        const got = hooks.refresh ? await hooks.refresh(set.refresh, next).catch(() => null) : null;
+        if (got) next = __spreadProps(__spreadValues(__spreadValues({}, next), got), { draft: __spreadValues(__spreadValues({}, next.draft), got.draft || {}), compliance: __spreadValues(__spreadValues({}, next.compliance || {}), got.compliance || {}) });
+        else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
+      } else if (set.senderFallback === "company") {
+        const company = String(((_d = next.compliance) == null ? void 0 : _d.senderCompany) || "").trim();
+        if (company) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { fromName: company }) });
+        else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
+      }
+    } else if (x.kind === "publish") {
+      if (set.refresh === "suppression") {
+        const got = hooks.refresh ? await hooks.refresh("suppression", next).catch(() => null) : null;
+        if (got == null ? void 0 : got.recipient) next = __spreadProps(__spreadValues({}, next), { recipient: got.recipient });
+        else out.push(unsupported(x, "The suppression list still has this address.", "channel-or-brand-rule"));
+      } else if (set.hold) {
+        out.push(unsupported(x, "Held until the desk settings are complete; nothing in the copy can fix it.", "missing-asset"));
+      } else {
+        out.push(unsupported(x, "The send path skips this recipient; nothing in the copy can change that.", "channel-or-brand-rule"));
+      }
+    }
+  }
+  if (hooks.facts && JSON.stringify(writingLinks(draft())) !== JSON.stringify(writingLinks(input2.draft))) {
+    const facts = await hooks.facts(draft()).catch(() => null);
+    if (facts) next = __spreadProps(__spreadValues({}, next), { facts });
+  }
+  return { input: next, unsupported: out };
+}
+var PREFLIGHT_GROUPS2 = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+var GROUP_BY_ID = {
+  "text.banned-words": "Brand voice",
+  "text.brand-fit": "Brand voice",
+  "text.marketing-ban": "Brand voice",
+  "text.emoji-policy": "Brand voice",
+  "text.word-frequency": "Brand voice",
+  "writing.banned-terms": "Brand voice",
+  "writing.marketing-ban": "Brand voice",
+  "writing.first-person-singular": "Brand voice",
+  "writing.dashes": "Brand voice",
+  "writing.suppression": "Compliance",
+  "writing.unsubscribe": "Compliance",
+  "writing.postal-address": "Compliance",
+  "writing.sender-name": "Compliance",
+  "link.valid-utm": "Channel rules",
+  "post.code-fix-keeps-body": "Copy",
+  "preflight.target-matches-post": "Media"
+};
+var GROUP_BY_PREFIX = [
+  [/^(text|writing|copy|blog|email|newsletter|seo|page)\./, "Copy"],
+  [/^(image|media|video|thumbnail|creative)\./, "Media"],
+  [/^(channel|post|link|publish|format)\./, "Channel rules"],
+  [/^(schedule|cadence|pacing|month)\./, "Schedule"],
+  [/^(voice|brand|kit|tone)\./, "Brand voice"],
+  [/^(claims|compliance|legal|consent|privacy)\./, "Compliance"]
+];
+function preflightGroupOf(check) {
+  if (check.group && PREFLIGHT_GROUPS2.includes(check.group)) return check.group;
+  if (GROUP_BY_ID[check.id]) return GROUP_BY_ID[check.id];
+  for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
+  return null;
+}
+function preflightCatalog(registry) {
+  const checks = Array.isArray(registry) ? registry : registry.all();
+  return checks.map((c) => {
+    var _a, _b;
+    return __spreadProps(__spreadValues({
+      id: c.id,
+      version: c.version,
+      title: c.title,
+      group: (_a = preflightGroupOf(c)) != null ? _a : "Channel rules",
+      howToPass: c.howToPass,
+      manualFix: c.manualFix,
+      kinds: [...c.appliesTo.kinds]
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+      ladder: c.ladder.map((s) => s.label)
+    });
+  });
+}
+function catalogEntryApplies(entry, kind, channel) {
+  var _a;
+  const ch = String(channel || "").toLowerCase();
+  return entry.kinds.includes(kind) && (!((_a = entry.channels) == null ? void 0 : _a.length) || Boolean(ch) && entry.channels.includes(ch));
+}
+function lastFailures(record) {
+  const last = record.attempts[record.attempts.length - 1];
+  return new Map(((last == null ? void 0 : last.failures) || []).map((f) => [f.checkId, f]));
+}
+function ranIds(record) {
+  return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
+}
+function preflightRetryHistory(record, checkId) {
+  if (!record) return [];
+  const out = [];
+  for (const a of record.attempts) {
+    if (a.n < 1) continue;
+    for (const s of a.steps.filter((x) => x.checkId === checkId)) {
+      const still = a.failures.find((f) => f.checkId === checkId);
+      out.push(__spreadValues({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed" }, still ? { reason: still.reason } : {}));
+    }
+  }
+  for (const s of record.skipped || []) {
+    if (s.checkId === checkId) out.push({ n: s.step, changed: s.label, outcome: "skipped", reason: s.reason });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+function buildPreflightChecklist(input2) {
+  var _a, _b, _c, _d, _e;
+  const record = input2.record || null;
+  const fresh = record && !input2.recordStale ? record : null;
+  const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
+  const ran = record ? ranIds(record) : /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const e of input2.catalog) {
+    const applies = catalogEntryApplies(e, input2.kind, input2.channel);
+    const base = {
+      id: e.id,
+      version: e.version,
+      title: e.title,
+      group: e.group,
+      howToPass: e.howToPass,
+      manualFix: e.manualFix,
+      retries: preflightRetryHistory(record, e.id)
+    };
+    if (!applies) {
+      if (input2.includeNotApplicable) {
+        rows.push(__spreadProps(__spreadValues({}, base), { state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input2.kind)}${input2.channel ? ` on ${input2.channel}` : ""}.` }));
+      }
+      continue;
+    }
+    const f = fails.get(e.id);
+    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+      rows.push(
+        f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
+      );
+      continue;
+    }
+    if (fresh && f && (record == null ? void 0 : record.override)) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      continue;
+    }
+    const l = (_a = input2.live) == null ? void 0 : _a[e.id];
+    if (l && !l.skipped) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: l.pass ? "pass" : "fail", source: "live", measured: (_b = l.measured) != null ? _b : null, limit: (_c = l.limit) != null ? _c : null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) }));
+      continue;
+    }
+    if (record && !fresh && f) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` }));
+      continue;
+    }
+    rows.push(__spreadProps(__spreadValues({}, base), {
+      state: "pending",
+      source: "none",
+      measured: (_d = l == null ? void 0 : l.measured) != null ? _d : null,
+      limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
+      reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    }));
+  }
+  return rows;
+}
+function kindWords(kind) {
+  return kind === "post-text" ? "text post" : kind === "brand-kit" ? "brand kit" : kind;
+}
+async function evaluatePreflightChecks(registry, input2, target) {
+  const out = {};
+  for (const c of registry.forTarget(target.kind, target.channel)) {
+    try {
+      out[c.id] = await c.run(input2);
+    } catch (err) {
+      out[c.id] = { pass: false, reason: `The check itself errored: ${String(err instanceof Error ? err.message : err).slice(0, 200)}`, blocker: "unknown" };
+    }
+  }
+  return out;
+}
+function catalogRequirements(catalog2, kind, channel) {
+  const rows = catalog2.filter((e) => catalogEntryApplies(e, kind, channel));
+  return PREFLIGHT_GROUPS2.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
+}
+async function preflightFixGaps(opts) {
+  var _a, _b, _c, _d, _e;
+  const supported = opts.supported || (() => true);
+  let input2 = opts.input;
+  const failing = async () => {
+    const res = await evaluatePreflightChecks(opts.registry, input2, opts.target(input2));
+    return Object.entries(res).filter(
+      ([id, r]) => {
+        var _a2, _b2;
+        return !r.pass && !r.skipped && (!((_a2 = opts.only) == null ? void 0 : _a2.length) || opts.only.includes(id)) && !((_b2 = opts.skip) == null ? void 0 : _b2.includes(id));
+      }
+    );
+  };
+  let now = await failing();
+  const start = new Set(now.map(([id]) => id));
+  const next = /* @__PURE__ */ new Map();
+  const applied = [];
+  for (let round = 1; round <= ((_a = opts.rounds) != null ? _a : 3) && now.length; round++) {
+    const directives = [];
+    const failures = [];
+    for (const [id, r] of now) {
+      const check = opts.registry.get(id);
+      if (!check) continue;
+      let k = (_b = next.get(id)) != null ? _b : 0;
+      while (k < check.ladder.length) {
+        const step3 = check.ladder[k++];
+        if (step3.directives.every(supported)) {
+          directives.push(...step3.directives);
+          applied.push(step3.label);
+          break;
+        }
+      }
+      next.set(id, k);
+      failures.push({ checkId: id, version: check.version, title: check.title, measured: (_c = r.measured) != null ? _c : null, limit: (_d = r.limit) != null ? _d : null, reason: r.reason, blocker: (_e = r.blocker) != null ? _e : check.ladder[0].blocker });
+    }
+    if (!directives.length) break;
+    const out = await opts.apply(input2, directives, failures, round);
+    input2 = out.input;
+    now = await failing();
+  }
+  const still = new Set(now.map(([id]) => id));
+  return {
+    input: input2,
+    applied: [...new Set(applied)],
+    fixed: [...start].filter((id) => !still.has(id)),
+    remaining: now.map(([id, r]) => {
+      var _a2, _b2;
+      return { id, title: ((_a2 = opts.registry.get(id)) == null ? void 0 : _a2.title) || id, reason: r.reason, howToPass: ((_b2 = opts.registry.get(id)) == null ? void 0 : _b2.howToPass) || "" };
+    })
+  };
+}
+function writingDirectiveSupported(d2, hooks = {}) {
+  const s = d2.set;
+  if (d2.kind === "text") return s.repair === "rewrite" || s.repair === "regenerate" ? Boolean(hooks.rewrite) : true;
+  if (d2.kind === "image") return Boolean(s.addCaption || s.drop === "unconfirmed");
+  if (d2.kind === "link") return s.repair === "unlink-gone";
+  if (d2.kind === "email") {
+    if (s.repair === "footer" || s.repair === "rebuild-footer") return Boolean(hooks.footer);
+    if (s.repair === "unsubscribe-headers") return Boolean(hooks.headers);
+    if (s.refresh) return Boolean(hooks.refresh);
+    return s.senderFallback === "company";
+  }
+  return false;
+}
+async function writingFixGaps(opts) {
+  var _a, _b;
+  const hooks = opts.hooks || {};
+  const out = await preflightFixGaps({
+    registry: opts.registry,
+    input: opts.input,
+    target: () => opts.target,
+    supported: (d2) => writingDirectiveSupported(d2, hooks),
+    apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
+    only: opts.only,
+    skip: ["writing.suppression"]
+  });
+  const before = opts.input.draft;
+  const after = out.input.draft;
+  const changes = {};
+  for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
+  return __spreadProps(__spreadValues({}, out), { changes });
+}
+var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
+var registryCache = null;
+function outboundPreflightRegistry() {
+  registryCache != null ? registryCache : registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] });
+  return registryCache;
+}
+function outboundBrandRules(input2) {
+  var _a, _b, _c, _d;
+  return __spreadValues(__spreadValues({
+    bannedTerms: [.../* @__PURE__ */ new Set([...((_b = (_a = input2.kit) == null ? void 0 : _a.generation) == null ? void 0 : _b.bannedTerms) || [], ...voiceDontTerms((_d = (_c = input2.kit) == null ? void 0 : _c.voice) == null ? void 0 : _d.donts), ...input2.avoidTerms || [], ...BANNED_MARKETING_PHRASES2])]
+  }, input2.voice ? { voice: input2.voice } : {}), input2.marketingBan ? { marketingBan: input2.marketingBan } : {});
+}
+
+// ../outbound/dist/checklist.js
+var RECIPIENT_ONLY = ["writing.suppression"];
+var catalog = null;
+function outboundPreflightCatalog() {
+  catalog != null ? catalog : catalog = preflightCatalog(outboundPreflightRegistry()).filter((e) => !RECIPIENT_ONLY.includes(e.id));
+  return catalog;
+}
+function copyInput(copy, brand) {
+  return __spreadValues({
+    stage: "approve",
+    draft: { id: copy.id || "draft", subject: copy.subject || "", body: copy.body || "", fromName: copy.fromName || "Sender" },
+    compliance: { requireFooter: false }
+  }, brand ? { brand } : {});
+}
+async function outboundCopyChecklist(copy, brand) {
+  const live = await evaluatePreflightChecks(outboundPreflightRegistry(), copyInput(copy, brand), OUTBOUND_PREFLIGHT_TARGET);
+  for (const id of RECIPIENT_ONLY) delete live[id];
+  return buildPreflightChecklist({ catalog: outboundPreflightCatalog(), kind: "email", channel: "outbound", live });
+}
+function outboundCopyRequirements(brand) {
+  const out = catalogRequirements(outboundPreflightCatalog(), "email", "outbound");
+  const terms = ((brand == null ? void 0 : brand.bannedTerms) || []).filter(Boolean);
+  if (terms.length) out.push({ group: "Brand voice", text: `Never use: ${terms.slice(0, 20).join(", ")}${terms.length > 20 ? " \u2026" : ""}.` });
+  if ((brand == null ? void 0 : brand.voice) === "i") out.push({ group: "Brand voice", text: "First person singular: I, my, me (never we, our, us)." });
+  return out;
+}
+async function outboundFixGaps(copy, opts = {}) {
+  const out = await writingFixGaps({ registry: outboundPreflightRegistry(), input: copyInput(copy, opts.brand), target: OUTBOUND_PREFLIGHT_TARGET, hooks: opts.hooks, only: opts.only });
+  return { changes: __spreadValues(__spreadValues({}, out.changes.subject !== void 0 ? { subject: out.changes.subject } : {}), out.changes.body !== void 0 ? { body: out.changes.body } : {}), applied: out.applied, fixed: out.fixed, remaining: out.remaining };
+}
+
+// src/checklist-panel.tsx
+import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
+var TOKENS = {
+  "--social-line": "var(--outbound-line, #e5e7eb)",
+  "--social-accent": "var(--outbound-accent, #0f172a)"
+};
+function Themed({ children }) {
+  return /* @__PURE__ */ jsx3("div", { style: TOKENS, children });
+}
+function outboundRulesFor(brand, workspaceId) {
+  const rcg = /^(rcg|rob|robertcgregory)/i.test(String(workspaceId || ""));
+  return outboundBrandRules({ avoidTerms: (brand == null ? void 0 : brand.bannedTerms) || [], voice: (brand == null ? void 0 : brand.voice) || (rcg ? "i" : void 0) });
+}
+async function fixOutboundGaps(copy, only, brand, workspaceId) {
+  const out = await outboundFixGaps(copy, { brand: outboundRulesFor(brand, workspaceId), only });
+  const lines = [out.fixed.length ? `Fixed ${out.fixed.length} ${out.fixed.length === 1 ? "gap" : "gaps"}: ${out.applied.join("; ")}.` : "No gap could be fixed automatically."];
+  if (out.remaining.length) lines.push(`${out.remaining.length} still ${out.remaining.length === 1 ? "needs" : "need"} you: ${out.remaining.map((r) => `${r.title} (${r.howToPass})`).join(" ")}`);
+  lines.push("Nothing is saved yet. Review it, then save.");
+  return __spreadProps(__spreadValues({}, out.changes), { message: lines.join("\n") });
+}
+function OutboundCopyChecklist(props) {
+  const [rows, setRows] = useState3(null);
+  const [msg, setMsg] = useState3("");
+  const rules = useMemo2(() => outboundRulesFor(props.brand, props.workspaceId), [props.brand, props.workspaceId]);
+  useEffect(() => {
+    let off = false;
+    const t2 = setTimeout(() => {
+      outboundCopyChecklist({ subject: props.subject, body: props.body }, rules).then((r) => !off && setRows(r)).catch(() => !off && setRows(null));
+    }, 250);
+    return () => {
+      off = true;
+      clearTimeout(t2);
+    };
+  }, [props.subject, props.body, rules]);
+  if (!rows || !props.subject.trim() && !props.body.trim()) return null;
+  return /* @__PURE__ */ jsxs3(Themed, { children: [
+    /* @__PURE__ */ jsx3(
+      PreflightChecklist,
+      {
+        rows,
+        title: props.title || "Preflight checklist (live)",
+        note: "Live as you type. Approve and Start run the same checks, and the footer is added at send.",
+        onFixGaps: props.onFix && !props.disabled ? async () => {
+          const fix = await fixOutboundGaps({ subject: props.subject, body: props.body }, rows.filter((r) => r.state === "fail").map((r) => r.id), props.brand, props.workspaceId);
+          props.onFix(fix);
+          setMsg(fix.message);
+        } : void 0,
+        fixGapsTitle: "Closes every failing checklist gap and fills the step. Nothing is saved or sent."
+      }
+    ),
+    msg ? /* @__PURE__ */ jsx3("p", { className: "mt-1 whitespace-pre-line rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1 text-xs", role: "status", children: msg }) : null
+  ] });
+}
+function OutboundRequirements(props) {
+  var _a;
+  const req = useMemo2(() => outboundCopyRequirements(outboundRulesFor(props.brand, props.workspaceId)), [props.brand, props.workspaceId]);
+  return /* @__PURE__ */ jsx3(Themed, { children: /* @__PURE__ */ jsx3(PreflightRequirements, { requirements: req, defaultOpen: (_a = props.defaultOpen) != null ? _a : false, note: "Every step is checked against these at Approve and Start." }) });
 }
 
 // src/focus-helpers.ts
@@ -1857,7 +4268,7 @@ function focusSendGeneration(filled, subject, body) {
 }
 
 // src/focus.tsx
-import { Fragment, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+import { Fragment, jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
 var TOKEN_BUTTONS = [
   { label: "{{First Name}}", token: "{{first_name}}" },
   { label: "{{Channel Name}}", token: "{{channel_name}}" },
@@ -1908,7 +4319,7 @@ function enrollmentBanner(lead) {
   };
 }
 function CallHoursBadge({ optimal }) {
-  return /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsx4(
     "span",
     {
       className: `inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${optimal ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}`,
@@ -1926,10 +4337,10 @@ function VelocityRing({
   const r = 18;
   const c = 2 * Math.PI * r;
   const dash = `${pct2 * c} ${c}`;
-  return /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-2 min-w-[140px]", title: `${label}: ${value} / ${target}`, children: [
-    /* @__PURE__ */ jsxs2("svg", { width: "44", height: "44", viewBox: "0 0 44 44", "aria-hidden": true, children: [
-      /* @__PURE__ */ jsx2("circle", { cx: "22", cy: "22", r, fill: "none", stroke: "#E5E7EB", strokeWidth: "4" }),
-      /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-2 min-w-[140px]", title: `${label}: ${value} / ${target}`, children: [
+    /* @__PURE__ */ jsxs4("svg", { width: "44", height: "44", viewBox: "0 0 44 44", "aria-hidden": true, children: [
+      /* @__PURE__ */ jsx4("circle", { cx: "22", cy: "22", r, fill: "none", stroke: "#E5E7EB", strokeWidth: "4" }),
+      /* @__PURE__ */ jsx4(
         "circle",
         {
           cx: "22",
@@ -1943,15 +4354,15 @@ function VelocityRing({
           transform: "rotate(-90 22 22)"
         }
       ),
-      /* @__PURE__ */ jsx2("text", { x: "22", y: "26", textAnchor: "middle", className: "fill-[#1A1A1A]", style: { fontSize: 11, fontWeight: 700 }, children: value })
+      /* @__PURE__ */ jsx4("text", { x: "22", y: "26", textAnchor: "middle", className: "fill-[#1A1A1A]", style: { fontSize: 11, fontWeight: 700 }, children: value })
     ] }),
-    /* @__PURE__ */ jsxs2("div", { className: "flex-1 text-xs leading-tight min-w-0", children: [
-      /* @__PURE__ */ jsx2("div", { className: "font-semibold text-[#1A1A1A]", children: label }),
-      /* @__PURE__ */ jsxs2("div", { className: "text-[#5A6070]", children: [
+    /* @__PURE__ */ jsxs4("div", { className: "flex-1 text-xs leading-tight min-w-0", children: [
+      /* @__PURE__ */ jsx4("div", { className: "font-semibold text-[#1A1A1A]", children: label }),
+      /* @__PURE__ */ jsxs4("div", { className: "text-[#5A6070]", children: [
         "of ",
         target
       ] }),
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ jsx4(
         "div",
         {
           className: "mt-1 h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden",
@@ -1960,7 +4371,7 @@ function VelocityRing({
           "aria-valuemin": 0,
           "aria-valuemax": target,
           "aria-label": `${label} daily limit`,
-          children: /* @__PURE__ */ jsx2("div", { className: "h-full rounded-full transition-[width] duration-300", style: { width: `${pct2 * 100}%`, backgroundColor: accent } })
+          children: /* @__PURE__ */ jsx4("div", { className: "h-full rounded-full transition-[width] duration-300", style: { width: `${pct2 * 100}%`, backgroundColor: accent } })
         }
       )
     ] })
@@ -1970,7 +4381,7 @@ function LinkRow({
   href,
   label
 }) {
-  const [copied, setCopied] = useState2(false);
+  const [copied, setCopied] = useState4(false);
   async function onCopy() {
     const ok = await copyText(href);
     if (ok) {
@@ -1978,8 +4389,8 @@ function LinkRow({
       window.setTimeout(() => setCopied(false), 1500);
     }
   }
-  return /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-2 min-w-0", children: [
-    /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-2 min-w-0", children: [
+    /* @__PURE__ */ jsx4(
       "a",
       {
         href,
@@ -1990,7 +4401,7 @@ function LinkRow({
         children: label || href
       }
     ),
-    /* @__PURE__ */ jsx2(
+    /* @__PURE__ */ jsx4(
       "button",
       {
         type: "button",
@@ -1999,7 +4410,7 @@ function LinkRow({
         children: copied ? "Copied" : "Copy"
       }
     ),
-    /* @__PURE__ */ jsx2(
+    /* @__PURE__ */ jsx4(
       "a",
       {
         href,
@@ -2019,11 +4430,11 @@ function ShortcutLegend() {
     { keys: "C", action: "Call" },
     { keys: "Cmd+Enter", action: "Send & Next" }
   ];
-  return /* @__PURE__ */ jsx2("div", { className: "sticky bottom-0 z-20 mt-2 rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white/95 px-3 py-2 shadow-sm backdrop-blur", children: /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#5A6070]", children: [
-    /* @__PURE__ */ jsx2("span", { className: "font-semibold uppercase tracking-wide text-[#1A1A1A]", children: "Shortcuts" }),
-    chips.map((c) => /* @__PURE__ */ jsxs2("span", { className: "inline-flex items-center gap-1.5", children: [
-      /* @__PURE__ */ jsx2("kbd", { className: "rounded border border-[#D1D5DB] bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1A1A1A]", children: c.keys }),
-      /* @__PURE__ */ jsx2("span", { children: c.action })
+  return /* @__PURE__ */ jsx4("div", { className: "sticky bottom-0 z-20 mt-2 rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white/95 px-3 py-2 shadow-sm backdrop-blur", children: /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#5A6070]", children: [
+    /* @__PURE__ */ jsx4("span", { className: "font-semibold uppercase tracking-wide text-[#1A1A1A]", children: "Shortcuts" }),
+    chips.map((c) => /* @__PURE__ */ jsxs4("span", { className: "inline-flex items-center gap-1.5", children: [
+      /* @__PURE__ */ jsx4("kbd", { className: "rounded border border-[#D1D5DB] bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1A1A1A]", children: c.keys }),
+      /* @__PURE__ */ jsx4("span", { children: c.action })
     ] }, c.keys))
   ] }) });
 }
@@ -2032,26 +4443,26 @@ function UndoToast({
   onUndo,
   onDone
 }) {
-  useEffect(() => {
+  useEffect2(() => {
     if (secondsLeft <= 0) onDone();
   }, [secondsLeft, onDone]);
-  return /* @__PURE__ */ jsxs2("div", { className: "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#1A1A1A] bg-[#1A1A1A] px-4 py-3 text-sm text-white shadow-lg flex items-center gap-4", children: [
-    /* @__PURE__ */ jsxs2("span", { children: [
+  return /* @__PURE__ */ jsxs4("div", { className: "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#1A1A1A] bg-[#1A1A1A] px-4 py-3 text-sm text-white shadow-lg flex items-center gap-4", children: [
+    /* @__PURE__ */ jsxs4("span", { children: [
       "Sending in ",
       secondsLeft,
       "s\u2026"
     ] }),
-    /* @__PURE__ */ jsx2("button", { type: "button", onClick: onUndo, className: "rounded-md bg-white px-3 py-1 text-xs font-semibold text-[#1A1A1A]", children: "Undo" })
+    /* @__PURE__ */ jsx4("button", { type: "button", onClick: onUndo, className: "rounded-md bg-white px-3 py-1 text-xs font-semibold text-[#1A1A1A]", children: "Undo" })
   ] });
 }
 function BrandCheatSheet({ brand }) {
   const lines = brandCheatSheet(brand);
-  return /* @__PURE__ */ jsxs2("aside", { className: "rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2", children: [
-    /* @__PURE__ */ jsxs2("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-teal-900", children: [
+  return /* @__PURE__ */ jsxs4("aside", { className: "rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2", children: [
+    /* @__PURE__ */ jsxs4("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-teal-900", children: [
       OUTBOUND_BRAND_LABELS[brand],
       " cheat sheet"
     ] }),
-    /* @__PURE__ */ jsx2("ul", { className: "space-y-1.5", children: lines.map((line) => /* @__PURE__ */ jsx2("li", { className: "text-sm text-[#1A1A1A] leading-snug pl-3 relative before:absolute before:left-0 before:content-['\u2022'] before:text-teal-800", children: line }, line)) })
+    /* @__PURE__ */ jsx4("ul", { className: "space-y-1.5", children: lines.map((line) => /* @__PURE__ */ jsx4("li", { className: "text-sm text-[#1A1A1A] leading-snug pl-3 relative before:absolute before:left-0 before:content-['\u2022'] before:text-teal-800", children: line }, line)) })
   ] });
 }
 var OUTBOUND_FIELD_LABELS = {
@@ -2069,18 +4480,18 @@ function IntentFieldCards({
   fields
 }) {
   const keys = brandIntentFieldKeys(brand, intent);
-  return /* @__PURE__ */ jsxs2("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
-    /* @__PURE__ */ jsxs2("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: [
+  return /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
+    /* @__PURE__ */ jsxs4("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: [
       OUTBOUND_INTENT_LABELS[intent],
       " context"
     ] }),
-    /* @__PURE__ */ jsx2("div", { className: "grid gap-2 sm:grid-cols-2", children: keys.map((key) => {
+    /* @__PURE__ */ jsx4("div", { className: "grid gap-2 sm:grid-cols-2", children: keys.map((key) => {
       var _a;
       const value = ((_a = fields[key]) == null ? void 0 : _a.trim()) || "";
       const isUrl = /^https?:\/\//i.test(value);
-      return /* @__PURE__ */ jsxs2("div", { className: "rounded-md bg-white px-2.5 py-2 border border-[var(--outbound-line,#e5e7eb)] min-w-0", children: [
-        /* @__PURE__ */ jsx2("div", { className: "text-[10px] font-semibold uppercase tracking-wide text-[#5A6070]", children: outboundFieldLabel(key) }),
-        isUrl ? /* @__PURE__ */ jsx2("div", { className: "mt-0.5", children: /* @__PURE__ */ jsx2(LinkRow, { href: value }) }) : /* @__PURE__ */ jsx2("div", { className: "text-sm text-[#1A1A1A] mt-0.5 break-words", children: value || "Add in CSV fields" })
+      return /* @__PURE__ */ jsxs4("div", { className: "rounded-md bg-white px-2.5 py-2 border border-[var(--outbound-line,#e5e7eb)] min-w-0", children: [
+        /* @__PURE__ */ jsx4("div", { className: "text-[10px] font-semibold uppercase tracking-wide text-[#5A6070]", children: outboundFieldLabel(key) }),
+        isUrl ? /* @__PURE__ */ jsx4("div", { className: "mt-0.5", children: /* @__PURE__ */ jsx4(LinkRow, { href: value }) }) : /* @__PURE__ */ jsx4("div", { className: "text-sm text-[#1A1A1A] mt-0.5 break-words", children: value || "Add in CSV fields" })
       ] }, key);
     }) })
   ] });
@@ -2092,46 +4503,47 @@ function FocusMode({
   lists,
   poolNow = null,
   workspaceId = "",
-  onStatus
+  onStatus,
+  preflightBrand
 }) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const brand = resolveOutboundBrand(workspaceId);
   const activeMailboxes = mailboxes.filter((m) => m.status === "active");
   const defaultList = brand === "pavilion" && (((_a = lists.find((l) => l.name === poolListName(brand))) == null ? void 0 : _a.name) || poolListName(brand)) || brand && ((_b = lists.find((l) => l.name === outboundListName(brand))) == null ? void 0 : _b.name) || brand && ((_c = lists.find((l) => l.name === suggestedListName(brand, "customer"))) == null ? void 0 : _c.name) || brand && ((_d = lists.find((l) => l.name === poolListName(brand))) == null ? void 0 : _d.name) || ((_e = lists[0]) == null ? void 0 : _e.name) || (brand ? outboundListName(brand) : "Default");
-  const [listName, setListName] = useState2(defaultList);
-  const [listCounts, setListCounts] = useState2(lists);
-  const [intent, setIntent] = useState2("customer");
-  const [queue, setQueue] = useState2([]);
-  const [queueHydrated, setQueueHydrated] = useState2(false);
-  const [index, setIndex] = useState2(0);
-  const [panel, setPanel] = useState2("email");
+  const [listName, setListName] = useState4(defaultList);
+  const [listCounts, setListCounts] = useState4(lists);
+  const [intent, setIntent] = useState4("customer");
+  const [queue, setQueue] = useState4([]);
+  const [queueHydrated, setQueueHydrated] = useState4(false);
+  const [index, setIndex] = useState4(0);
+  const [panel, setPanel] = useState4("email");
   const velocityDefaults = focusVelocityDefaults(brand);
-  const [velocity, setVelocity] = useState2({
+  const [velocity, setVelocity] = useState4({
     emailsSent: 0,
     callsMade: 0,
     emailTarget: velocityDefaults.emailsPerDay,
     callTarget: velocityDefaults.callsPerDay,
     asOf: (/* @__PURE__ */ new Date()).toISOString()
   });
-  const [subject, setSubject] = useState2("");
-  const [body, setBody] = useState2("");
-  const [mailboxId, setMailboxId] = useState2((_g = (_f = activeMailboxes[0]) == null ? void 0 : _f.id) != null ? _g : "");
-  const [notes, setNotes] = useState2("");
-  const [callLive, setCallLive] = useState2(false);
-  const [busy, setBusy] = useState2(false);
-  const [pending, setPending] = useState2(null);
-  const [undoLeft, setUndoLeft] = useState2(0);
-  const [openaiConfigured, setOpenaiConfigured] = useState2(null);
-  const [handleCopied, setHandleCopied] = useState2(false);
+  const [subject, setSubject] = useState4("");
+  const [body, setBody] = useState4("");
+  const [mailboxId, setMailboxId] = useState4((_g = (_f = activeMailboxes[0]) == null ? void 0 : _f.id) != null ? _g : "");
+  const [notes, setNotes] = useState4("");
+  const [callLive, setCallLive] = useState4(false);
+  const [busy, setBusy] = useState4(false);
+  const [pending, setPending] = useState4(null);
+  const [undoLeft, setUndoLeft] = useState4(0);
+  const [openaiConfigured, setOpenaiConfigured] = useState4(null);
+  const [handleCopied, setHandleCopied] = useState4(false);
   const bodyRef = useRef(null);
   const subjectRef = useRef(null);
   const notesRef = useRef(null);
   const lastFocusedRef = useRef("body");
   const tickRef = useRef(null);
-  const now = useMemo2(() => /* @__PURE__ */ new Date(), [queue, index, callLive]);
+  const now = useMemo3(() => /* @__PURE__ */ new Date(), [queue, index, callLive]);
   const lead = (_h = queue[index]) != null ? _h : null;
   const callable = lead ? isCallableLocalHour(now, lead.timezone) : false;
-  const leadVars = useMemo2(() => parseLeadOutreachVars(lead), [lead]);
+  const leadVars = useMemo3(() => parseLeadOutreachVars(lead), [lead]);
   const starters = (() => {
     if (!brand) return [];
     const forIntent = coldStartersForIntent(brand, intent);
@@ -2140,46 +4552,46 @@ function FocusMode({
   const load = useCallback(async () => {
     var _a2, _b2;
     const r = await api.get(`?view=focus&list=${encodeURIComponent(listName)}`);
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "Could not load Focus queue");
-    const nextQueue = (_a2 = d.queue) != null ? _a2 : [];
+    const d2 = await r.json();
+    if (!r.ok) throw new Error(d2.error || "Could not load Focus queue");
+    const nextQueue = (_a2 = d2.queue) != null ? _a2 : [];
     setQueue(nextQueue);
     const applyCounts = (rows) => rows.map((l) => {
       if (isPoolListName(l.name) && typeof poolNow === "number") return __spreadProps(__spreadValues({}, l), { count: poolNow });
       return l;
     });
-    if ((_b2 = d.lists) == null ? void 0 : _b2.length) setListCounts(applyCounts(d.lists));
+    if ((_b2 = d2.lists) == null ? void 0 : _b2.length) setListCounts(applyCounts(d2.lists));
     else setListCounts((prev) => applyCounts(prev));
-    if (d.velocity) setVelocity(d.velocity);
+    if (d2.velocity) setVelocity(d2.velocity);
     setIndex(0);
     setQueueHydrated(true);
   }, [api, listName, poolNow]);
-  useEffect(() => {
+  useEffect2(() => {
     setQueueHydrated(false);
     void load().catch((err) => onStatus(err instanceof Error ? err.message : "Focus load failed"));
   }, [load, onStatus]);
-  const [draftNote, setDraftNote] = useState2("");
-  const [notice, setNotice] = useState2("");
-  const [filled, setFilled] = useState2(null);
+  const [draftNote, setDraftNote] = useState4("");
+  const [notice, setNotice] = useState4("");
+  const [filled, setFilled] = useState4(null);
   const loadDraft = useCallback(
     async (prospectId, withAi, vars, currentLead) => {
       var _a2, _b2;
-      const d = await api.post("", {
+      const d2 = await api.post("", {
         action: "focusDraft",
         prospectId,
         ai: withAi,
         intent
       });
-      if (typeof d.openaiConfigured === "boolean") setOpenaiConfigured(d.openaiConfigured);
-      const nextSubject = mergeWithLead((_a2 = d.subject) != null ? _a2 : "", currentLead, vars);
-      const nextBody = mergeWithLead((_b2 = d.body) != null ? _b2 : "", currentLead, vars);
+      if (typeof d2.openaiConfigured === "boolean") setOpenaiConfigured(d2.openaiConfigured);
+      const nextSubject = mergeWithLead((_a2 = d2.subject) != null ? _a2 : "", currentLead, vars);
+      const nextBody = mergeWithLead((_b2 = d2.body) != null ? _b2 : "", currentLead, vars);
       setSubject(nextSubject);
       setBody(nextBody);
-      setFilled(withAi && (d.ai || d.fromKit) ? focusFillAudit(d.generation, nextSubject, nextBody) : null);
-      if (withAi && (d.ai || d.fromKit)) {
+      setFilled(withAi && (d2.ai || d2.fromKit) ? focusFillAudit(d2.generation, nextSubject, nextBody) : null);
+      if (withAi && (d2.ai || d2.fromKit)) {
         setDraftNote("Filled from brand kit. Edit before send.");
-      } else if (d.draftSource === "campaign" && d.campaignName) {
-        setDraftNote(`Draft from ${d.campaignName} step 1. Edit before send, or choose a template to replace.`);
+      } else if (d2.draftSource === "campaign" && d2.campaignName) {
+        setDraftNote(`Draft from ${d2.campaignName} step 1. Edit before send, or choose a template to replace.`);
       } else {
         setDraftNote("Blank draft. Choose a template, or Fill from brand kit when empty.");
       }
@@ -2187,11 +4599,11 @@ function FocusMode({
         var _a3;
         return (_a3 = bodyRef.current) == null ? void 0 : _a3.focus();
       });
-      return d;
+      return d2;
     },
     [api, intent]
   );
-  useEffect(() => {
+  useEffect2(() => {
     if (!lead) {
       setSubject("");
       setBody("");
@@ -2333,9 +4745,9 @@ function FocusMode({
     if (!lead || busy) return;
     setBusy(true);
     try {
-      const d = await loadDraft(lead.id, true, leadVars, lead);
+      const d2 = await loadDraft(lead.id, true, leadVars, lead);
       onStatus(
-        d.ai || d.fromKit ? "Fill from brand kit ready. Edit before send." : d.error ? d.error : d.openaiConfigured === false ? "AI writing is off. You can still write the email yourself." : "Template draft ready. Edit before send."
+        d2.ai || d2.fromKit ? "Fill from brand kit ready. Edit before send." : d2.error ? d2.error : d2.openaiConfigured === false ? "AI writing is off. You can still write the email yourself." : "Template draft ready. Edit before send."
       );
     } catch (err) {
       onStatus(err instanceof Error ? err.message : "Fill failed");
@@ -2397,7 +4809,7 @@ function FocusMode({
     });
     window.location.href = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
   }
-  useEffect(() => {
+  useEffect2(() => {
     function onKey(e) {
       var _a2;
       const tag = (_a2 = e.target) == null ? void 0 : _a2.tagName;
@@ -2418,13 +4830,13 @@ function FocusMode({
   });
   const siteOrCity = (lead == null ? void 0 : lead.city) || (lead == null ? void 0 : lead.website) || "";
   const siteIsUrl = /^https?:\/\//i.test(siteOrCity);
-  return /* @__PURE__ */ jsxs2("div", { className: "space-y-3 pb-2", onKeyDownCapture: (e) => e.stopPropagation(), children: [
-    notice ? /* @__PURE__ */ jsx2("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 whitespace-pre-line", role: "alert", children: notice }) : null,
-    /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-      /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap items-center gap-3", children: [
-        /* @__PURE__ */ jsxs2("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+  return /* @__PURE__ */ jsxs4("div", { className: "space-y-3 pb-2", onKeyDownCapture: (e) => e.stopPropagation(), children: [
+    notice ? /* @__PURE__ */ jsx4("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 whitespace-pre-line", role: "alert", children: notice }) : null,
+    /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center gap-3", children: [
+        /* @__PURE__ */ jsxs4("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
           "Prospect list",
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4(
             "select",
             {
               className: "ml-2 rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1.5 text-sm text-[#1A1A1A]",
@@ -2433,7 +4845,7 @@ function FocusMode({
               children: (listCounts.length ? listCounts : lists.length ? lists : [{ name: "Default", count: 0 }]).map((l) => {
                 const selected = l.name === listName;
                 const countLabel = !queueHydrated ? "\u2026" : String(l.count);
-                return /* @__PURE__ */ jsxs2("option", { value: l.name, children: [
+                return /* @__PURE__ */ jsxs4("option", { value: l.name, children: [
                   l.name,
                   " (",
                   countLabel,
@@ -2443,90 +4855,90 @@ function FocusMode({
             }
           )
         ] }),
-        /* @__PURE__ */ jsxs2("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+        /* @__PURE__ */ jsxs4("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
           "Intent",
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4(
             "select",
             {
               className: "ml-2 rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1.5 text-sm text-[#1A1A1A]",
               value: intent,
               onChange: (e) => setIntent(e.target.value),
-              children: OUTBOUND_INTENTS.map((id) => /* @__PURE__ */ jsx2("option", { value: id, children: OUTBOUND_INTENT_LABELS[id] }, id))
+              children: OUTBOUND_INTENTS.map((id) => /* @__PURE__ */ jsx4("option", { value: id, children: OUTBOUND_INTENT_LABELS[id] }, id))
             }
           )
         ] }),
-        /* @__PURE__ */ jsx2("p", { className: "text-xs text-[#5A6070] max-w-md whitespace-pre-line", children: `Pick an intent, then work Today's queue.
+        /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070] max-w-md whitespace-pre-line", children: `Pick an intent, then work Today's queue.
 Emails send from this brand. Phone calls open on this device when you click Call.` })
       ] }),
-      /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-4", children: [
-        /* @__PURE__ */ jsx2(VelocityRing, { label: "Emails", value: velocity.emailsSent, target: velocity.emailTarget, accent: "#0F766E" }),
-        /* @__PURE__ */ jsx2(VelocityRing, { label: "Calls", value: velocity.callsMade, target: velocity.callTarget, accent: "#1D4ED8" })
+      /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-4", children: [
+        /* @__PURE__ */ jsx4(VelocityRing, { label: "Emails", value: velocity.emailsSent, target: velocity.emailTarget, accent: "#0F766E" }),
+        /* @__PURE__ */ jsx4(VelocityRing, { label: "Calls", value: velocity.callsMade, target: velocity.callTarget, accent: "#1D4ED8" })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs2("div", { className: "grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.1fr)] min-h-[520px]", children: [
-      /* @__PURE__ */ jsxs2("aside", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white overflow-hidden flex flex-col", children: [
-        /* @__PURE__ */ jsxs2("div", { className: "px-3 py-2 border-b border-[var(--outbound-line,#e5e7eb)] text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: [
+    /* @__PURE__ */ jsxs4("div", { className: "grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.1fr)] min-h-[520px]", children: [
+      /* @__PURE__ */ jsxs4("aside", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white overflow-hidden flex flex-col", children: [
+        /* @__PURE__ */ jsxs4("div", { className: "px-3 py-2 border-b border-[var(--outbound-line,#e5e7eb)] text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: [
           "Today's queue (",
           queueHydrated ? queue.length : "\u2026",
           ")"
         ] }),
-        /* @__PURE__ */ jsxs2("ul", { className: "flex-1 overflow-y-auto max-h-[560px]", children: [
+        /* @__PURE__ */ jsxs4("ul", { className: "flex-1 overflow-y-auto max-h-[560px]", children: [
           queue.map((item, i) => {
             const localOk = isCallableLocalHour(/* @__PURE__ */ new Date(), item.timezone);
-            return /* @__PURE__ */ jsx2("li", { children: /* @__PURE__ */ jsxs2(
+            return /* @__PURE__ */ jsx4("li", { children: /* @__PURE__ */ jsxs4(
               "button",
               {
                 type: "button",
                 onClick: () => setIndex(i),
                 className: `w-full text-left px-3 py-2.5 border-b border-[var(--outbound-line,#e5e7eb)] transition-colors ${i === index ? "bg-[#F0F7F6]" : "hover:bg-[#F8F9FA]"}`,
                 children: [
-                  /* @__PURE__ */ jsx2("div", { className: "text-sm font-semibold text-[#1A1A1A] truncate", children: item.name || item.email }),
-                  /* @__PURE__ */ jsx2("div", { className: "text-xs text-[#5A6070] truncate", children: item.company || item.title || item.email }),
-                  /* @__PURE__ */ jsxs2("div", { className: "mt-1 flex flex-wrap items-center gap-1.5", children: [
-                    /* @__PURE__ */ jsx2("span", { className: "text-[11px] text-[#5A6070]", children: formatLocalClock(/* @__PURE__ */ new Date(), item.timezone) }),
-                    /* @__PURE__ */ jsx2(CallHoursBadge, { optimal: localOk })
+                  /* @__PURE__ */ jsx4("div", { className: "text-sm font-semibold text-[#1A1A1A] truncate", children: item.name || item.email }),
+                  /* @__PURE__ */ jsx4("div", { className: "text-xs text-[#5A6070] truncate", children: item.company || item.title || item.email }),
+                  /* @__PURE__ */ jsxs4("div", { className: "mt-1 flex flex-wrap items-center gap-1.5", children: [
+                    /* @__PURE__ */ jsx4("span", { className: "text-[11px] text-[#5A6070]", children: formatLocalClock(/* @__PURE__ */ new Date(), item.timezone) }),
+                    /* @__PURE__ */ jsx4(CallHoursBadge, { optimal: localOk })
                   ] })
                 ]
               }
             ) }, item.id);
           }),
-          !queueHydrated ? /* @__PURE__ */ jsx2("li", { className: "px-3 py-6 text-sm text-[#5A6070]", children: "Loading today's queue." }) : !queue.length ? /* @__PURE__ */ jsx2("li", { className: "px-3 py-6 text-sm text-[#5A6070] whitespace-pre-line", children: `No prospects left on this list for Focus today.
+          !queueHydrated ? /* @__PURE__ */ jsx4("li", { className: "px-3 py-6 text-sm text-[#5A6070]", children: "Loading today's queue." }) : !queue.length ? /* @__PURE__ */ jsx4("li", { className: "px-3 py-6 text-sm text-[#5A6070] whitespace-pre-line", children: `No prospects left on this list for Focus today.
 Import a CSV on Prospects, or pick another list.` }) : null
         ] })
       ] }),
-      /* @__PURE__ */ jsxs2("section", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4 space-y-3 min-w-0", children: [
-        brand ? /* @__PURE__ */ jsx2(BrandCheatSheet, { brand }) : null,
-        lead ? /* @__PURE__ */ jsxs2(Fragment, { children: [
-          /* @__PURE__ */ jsxs2("div", { children: [
-            /* @__PURE__ */ jsx2("h2", { className: "text-xl font-bold text-[#1A1A1A]", children: lead.name || lead.email }),
-            /* @__PURE__ */ jsx2("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: [lead.title, lead.company].filter(Boolean).join("\n") || lead.email })
+      /* @__PURE__ */ jsxs4("section", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4 space-y-3 min-w-0", children: [
+        brand ? /* @__PURE__ */ jsx4(BrandCheatSheet, { brand }) : null,
+        lead ? /* @__PURE__ */ jsxs4(Fragment, { children: [
+          /* @__PURE__ */ jsxs4("div", { children: [
+            /* @__PURE__ */ jsx4("h2", { className: "text-xl font-bold text-[#1A1A1A]", children: lead.name || lead.email }),
+            /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: [lead.title, lead.company].filter(Boolean).join("\n") || lead.email })
           ] }),
           (() => {
             const banner = enrollmentBanner(lead);
             const cls = banner.tone === "ready" ? "border-teal-300 bg-teal-50 text-teal-950" : banner.tone === "active" ? "border-sky-300 bg-sky-50 text-sky-950" : "border-amber-300 bg-amber-50 text-amber-950";
-            return /* @__PURE__ */ jsx2("div", { className: `rounded-lg border px-3 py-2 text-sm ${cls}`, children: banner.text });
+            return /* @__PURE__ */ jsx4("div", { className: `rounded-lg border px-3 py-2 text-sm ${cls}`, children: banner.text });
           })(),
-          /* @__PURE__ */ jsxs2("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
-            /* @__PURE__ */ jsx2("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: "Lead context" }),
-            /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap gap-2 text-xs text-[#1A1A1A]", children: [
-              /* @__PURE__ */ jsxs2("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
+          /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
+            /* @__PURE__ */ jsx4("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: "Lead context" }),
+            /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2 text-xs text-[#1A1A1A]", children: [
+              /* @__PURE__ */ jsxs4("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
                 "Greeting: ",
                 greetingLabel(lead),
                 leadVars.firstName === "there" ? " (no first name on file)" : ""
               ] }),
-              /* @__PURE__ */ jsxs2("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
+              /* @__PURE__ */ jsxs4("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
                 "Channel: ",
                 leadVars.channelName
               ] }),
-              /* @__PURE__ */ jsxs2("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
+              /* @__PURE__ */ jsxs4("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
                 "Platform: ",
                 leadVars.platform
               ] })
             ] }),
-            leadVars.channelUrl ? /* @__PURE__ */ jsxs2("div", { className: "space-y-1.5 min-w-0", children: [
-              /* @__PURE__ */ jsx2(LinkRow, { href: leadVars.channelUrl, label: leadVars.channelUrl }),
-              /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap gap-2", children: [
-                /* @__PURE__ */ jsx2(
+            leadVars.channelUrl ? /* @__PURE__ */ jsxs4("div", { className: "space-y-1.5 min-w-0", children: [
+              /* @__PURE__ */ jsx4(LinkRow, { href: leadVars.channelUrl, label: leadVars.channelUrl }),
+              /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2", children: [
+                /* @__PURE__ */ jsx4(
                   "a",
                   {
                     href: leadVars.channelUrl,
@@ -2536,7 +4948,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
                     children: "Open Channel"
                   }
                 ),
-                leadVars.channelHandle ? /* @__PURE__ */ jsx2(
+                leadVars.channelHandle ? /* @__PURE__ */ jsx4(
                   "button",
                   {
                     type: "button",
@@ -2548,38 +4960,38 @@ Import a CSV on Prospects, or pick another list.` }) : null
               ] })
             ] }) : null
           ] }),
-          /* @__PURE__ */ jsxs2("dl", { className: "grid grid-cols-2 gap-2 text-sm", children: [
-            /* @__PURE__ */ jsxs2("div", { className: "min-w-0", children: [
-              /* @__PURE__ */ jsx2("dt", { className: "text-xs text-[#5A6070]", children: "Email" }),
-              /* @__PURE__ */ jsx2("dd", { className: "font-medium break-all", children: lead.email })
+          /* @__PURE__ */ jsxs4("dl", { className: "grid grid-cols-2 gap-2 text-sm", children: [
+            /* @__PURE__ */ jsxs4("div", { className: "min-w-0", children: [
+              /* @__PURE__ */ jsx4("dt", { className: "text-xs text-[#5A6070]", children: "Email" }),
+              /* @__PURE__ */ jsx4("dd", { className: "font-medium break-all", children: lead.email })
             ] }),
-            /* @__PURE__ */ jsxs2("div", { className: "min-w-0 col-span-2", children: [
-              /* @__PURE__ */ jsx2("dt", { className: "text-xs text-[#5A6070]", children: "Source" }),
-              /* @__PURE__ */ jsx2("dd", { className: "font-medium min-w-0", children: /^https?:\/\//i.test(String(((_i = lead.fields) == null ? void 0 : _i.email_source_url) || "")) ? /* @__PURE__ */ jsx2(LinkRow, { href: String((_j = lead.fields) == null ? void 0 : _j.email_source_url) }) : "No published source page" })
+            /* @__PURE__ */ jsxs4("div", { className: "min-w-0 col-span-2", children: [
+              /* @__PURE__ */ jsx4("dt", { className: "text-xs text-[#5A6070]", children: "Source" }),
+              /* @__PURE__ */ jsx4("dd", { className: "font-medium min-w-0", children: /^https?:\/\//i.test(String(((_i = lead.fields) == null ? void 0 : _i.email_source_url) || "")) ? /* @__PURE__ */ jsx4(LinkRow, { href: String((_j = lead.fields) == null ? void 0 : _j.email_source_url) }) : "No published source page" })
             ] }),
-            /* @__PURE__ */ jsxs2("div", { children: [
-              /* @__PURE__ */ jsx2("dt", { className: "text-xs text-[#5A6070]", children: "Phone" }),
-              /* @__PURE__ */ jsx2("dd", { className: "font-medium", children: lead.phone || "Add phone in CSV fields" })
+            /* @__PURE__ */ jsxs4("div", { children: [
+              /* @__PURE__ */ jsx4("dt", { className: "text-xs text-[#5A6070]", children: "Phone" }),
+              /* @__PURE__ */ jsx4("dd", { className: "font-medium", children: lead.phone || "Add phone in CSV fields" })
             ] }),
-            /* @__PURE__ */ jsxs2("div", { children: [
-              /* @__PURE__ */ jsx2("dt", { className: "text-xs text-[#5A6070]", children: "Local time" }),
-              /* @__PURE__ */ jsx2("dd", { className: `font-medium ${callable ? "text-teal-800" : "text-amber-800"}`, children: /* @__PURE__ */ jsxs2("span", { className: "inline-flex items-center gap-1.5", children: [
+            /* @__PURE__ */ jsxs4("div", { children: [
+              /* @__PURE__ */ jsx4("dt", { className: "text-xs text-[#5A6070]", children: "Local time" }),
+              /* @__PURE__ */ jsx4("dd", { className: `font-medium ${callable ? "text-teal-800" : "text-amber-800"}`, children: /* @__PURE__ */ jsxs4("span", { className: "inline-flex items-center gap-1.5", children: [
                 formatLocalClock(now, lead.timezone),
-                /* @__PURE__ */ jsx2(CallHoursBadge, { optimal: callable })
+                /* @__PURE__ */ jsx4(CallHoursBadge, { optimal: callable })
               ] }) })
             ] }),
-            /* @__PURE__ */ jsxs2("div", { className: "min-w-0", children: [
-              /* @__PURE__ */ jsx2("dt", { className: "text-xs text-[#5A6070]", children: "City / site" }),
-              /* @__PURE__ */ jsx2("dd", { className: "font-medium min-w-0", children: siteIsUrl ? /* @__PURE__ */ jsx2(LinkRow, { href: siteOrCity }) : siteOrCity || "Not set" })
+            /* @__PURE__ */ jsxs4("div", { className: "min-w-0", children: [
+              /* @__PURE__ */ jsx4("dt", { className: "text-xs text-[#5A6070]", children: "City / site" }),
+              /* @__PURE__ */ jsx4("dd", { className: "font-medium min-w-0", children: siteIsUrl ? /* @__PURE__ */ jsx4(LinkRow, { href: siteOrCity }) : siteOrCity || "Not set" })
             ] })
           ] }),
-          brand ? /* @__PURE__ */ jsx2(IntentFieldCards, { brand, intent, fields: lead.fields }) : null,
-          valueProp ? /* @__PURE__ */ jsxs2("div", { className: "rounded-lg border border-teal-100 bg-teal-50/60 p-3 text-sm", children: [
-            /* @__PURE__ */ jsx2("div", { className: "text-xs font-semibold uppercase tracking-wide text-teal-800 mb-1", children: "Our value prop" }),
-            /* @__PURE__ */ jsx2("p", { className: "text-[#1A1A1A] whitespace-pre-line", children: valueProp })
+          brand ? /* @__PURE__ */ jsx4(IntentFieldCards, { brand, intent, fields: lead.fields }) : null,
+          valueProp ? /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-teal-100 bg-teal-50/60 p-3 text-sm", children: [
+            /* @__PURE__ */ jsx4("div", { className: "text-xs font-semibold uppercase tracking-wide text-teal-800 mb-1", children: "Our value prop" }),
+            /* @__PURE__ */ jsx4("p", { className: "text-[#1A1A1A] whitespace-pre-line", children: valueProp })
           ] }) : null,
-          /* @__PURE__ */ jsxs2("div", { className: "flex gap-2 pt-1", children: [
-            /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsxs4("div", { className: "flex gap-2 pt-1", children: [
+            /* @__PURE__ */ jsx4(
               "button",
               {
                 type: "button",
@@ -2588,7 +5000,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
                 children: "Prev (K)"
               }
             ),
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx4(
               "button",
               {
                 type: "button",
@@ -2598,10 +5010,10 @@ Import a CSV on Prospects, or pick another list.` }) : null
               }
             )
           ] })
-        ] }) : /* @__PURE__ */ jsx2("p", { className: "text-sm text-[#5A6070]", children: "Pick a prospect list to enter Focus Mode." })
+        ] }) : /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Pick a prospect list to enter Focus Mode." })
       ] }),
-      /* @__PURE__ */ jsxs2("section", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4 flex flex-col gap-3 min-w-0", children: [
-        /* @__PURE__ */ jsx2("div", { className: "flex gap-2", children: ["email", "call"].map((p) => /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ jsxs4("section", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4 flex flex-col gap-3 min-w-0", children: [
+        /* @__PURE__ */ jsx4("div", { className: "flex gap-2", children: ["email", "call"].map((p) => /* @__PURE__ */ jsx4(
           "button",
           {
             type: "button",
@@ -2611,23 +5023,23 @@ Import a CSV on Prospects, or pick another list.` }) : null
           },
           p
         )) }),
-        panel === "email" && lead ? /* @__PURE__ */ jsxs2("div", { className: "flex flex-col gap-2 flex-1 min-w-0", children: [
-          /* @__PURE__ */ jsxs2("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+        panel === "email" && lead ? /* @__PURE__ */ jsxs4("div", { className: "flex flex-col gap-2 flex-1 min-w-0", children: [
+          /* @__PURE__ */ jsxs4("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
             "From mailbox",
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx4(
               "select",
               {
                 className: "mt-1 w-full rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-white px-3 py-2 text-sm",
                 value: mailboxId,
                 onChange: (e) => setMailboxId(e.target.value),
-                children: activeMailboxes.map((m) => /* @__PURE__ */ jsx2("option", { value: m.id, children: m.fromName ? `${m.fromName} <${m.email}>` : m.email }, m.id))
+                children: activeMailboxes.map((m) => /* @__PURE__ */ jsx4("option", { value: m.id, children: m.fromName ? `${m.fromName} <${m.email}>` : m.email }, m.id))
               }
             )
           ] }),
-          draftNote ? /* @__PURE__ */ jsx2("p", { className: "text-xs text-[#5A6070]", children: draftNote }) : null,
-          starters.length ? /* @__PURE__ */ jsxs2("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+          draftNote ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: draftNote }) : null,
+          starters.length ? /* @__PURE__ */ jsxs4("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
             "Choose from template",
-            /* @__PURE__ */ jsxs2(
+            /* @__PURE__ */ jsxs4(
               "select",
               {
                 className: "mt-1 w-full rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-white px-3 py-2 text-sm",
@@ -2641,13 +5053,13 @@ Import a CSV on Prospects, or pick another list.` }) : null
                   e.target.value = "";
                 },
                 children: [
-                  /* @__PURE__ */ jsx2("option", { value: "", disabled: true, children: intent === "backlink" ? "Choose backlink exchange template\u2026" : "Choose a cold starter template\u2026" }),
-                  starters.map((s) => /* @__PURE__ */ jsx2("option", { value: s.id, children: s.label }, s.id))
+                  /* @__PURE__ */ jsx4("option", { value: "", disabled: true, children: intent === "backlink" ? "Choose backlink exchange template\u2026" : "Choose a cold starter template\u2026" }),
+                  starters.map((s) => /* @__PURE__ */ jsx4("option", { value: s.id, children: s.label }, s.id))
                 ]
               }
             )
           ] }) : null,
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4(
             "input",
             {
               ref: subjectRef,
@@ -2660,18 +5072,18 @@ Import a CSV on Prospects, or pick another list.` }) : null
               onChange: (e) => setSubject(e.target.value)
             }
           ),
-          /* @__PURE__ */ jsx2("div", { className: "flex flex-wrap gap-1.5", children: TOKEN_BUTTONS.map((t) => /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-1.5", children: TOKEN_BUTTONS.map((t2) => /* @__PURE__ */ jsx4(
             "button",
             {
               type: "button",
-              onClick: () => insertToken(t.token),
+              onClick: () => insertToken(t2.token),
               className: "rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] px-2 py-1 text-[11px] font-mono font-medium text-[#1A1A1A] hover:bg-white",
-              title: `Insert ${t.token} at cursor`,
-              children: t.label
+              title: `Insert ${t2.token} at cursor`,
+              children: t2.label
             },
-            t.token
+            t2.token
           )) }),
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4(
             "textarea",
             {
               ref: bodyRef,
@@ -2684,8 +5096,22 @@ Import a CSV on Prospects, or pick another list.` }) : null
               onChange: (e) => setBody(e.target.value)
             }
           ),
-          openaiConfigured === false && !subject.trim() && !body.trim() ? /* @__PURE__ */ jsx2("p", { className: "text-xs text-amber-800", children: "AI writing is off. You can still write the email yourself." }) : null,
-          body.trim() || subject.trim() ? /* @__PURE__ */ jsx2(
+          openaiConfigured === false && !subject.trim() && !body.trim() ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-amber-800", children: "AI writing is off. You can still write the email yourself." }) : null,
+          /* @__PURE__ */ jsx4(
+            OutboundCopyChecklist,
+            {
+              subject,
+              body,
+              brand: preflightBrand,
+              workspaceId,
+              title: "Preflight checklist for this touch (live)",
+              onFix: (fix) => {
+                if (fix.subject !== void 0) setSubject(fix.subject);
+                if (fix.body !== void 0) setBody(fix.body);
+              }
+            }
+          ),
+          body.trim() || subject.trim() ? /* @__PURE__ */ jsx4(
             EmailHtmlPreview,
             {
               title: "How it will look",
@@ -2697,8 +5123,8 @@ Import a CSV on Prospects, or pick another list.` }) : null
               defaultOpen: false
             }
           ) : null,
-          /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap gap-2 pt-1", children: [
-            !subject.trim() && !body.trim() ? /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2 pt-1", children: [
+            !subject.trim() && !body.trim() ? /* @__PURE__ */ jsx4(
               "button",
               {
                 type: "button",
@@ -2709,8 +5135,8 @@ Import a CSV on Prospects, or pick another list.` }) : null
                 children: "Fill from brand kit"
               }
             ) : null,
-            /* @__PURE__ */ jsx2("span", { className: "self-center text-[11px] text-[#5A6070]", children: "Path: campaign draft or template \u2192 edit \u2192 Send" }),
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx4("span", { className: "self-center text-[11px] text-[#5A6070]", children: "Path: campaign draft or template \u2192 edit \u2192 Send" }),
+            /* @__PURE__ */ jsx4(
               "button",
               {
                 type: "button",
@@ -2722,19 +5148,19 @@ Import a CSV on Prospects, or pick another list.` }) : null
             )
           ] })
         ] }) : null,
-        panel === "call" && lead ? /* @__PURE__ */ jsxs2("div", { className: "flex flex-col gap-3 flex-1", children: [
-          /* @__PURE__ */ jsxs2("div", { className: "rounded-lg bg-[#F8F9FA] p-3 text-sm space-y-1", children: [
-            /* @__PURE__ */ jsx2("div", { className: "font-semibold", children: lead.phone || "No phone on this lead" }),
-            /* @__PURE__ */ jsxs2("div", { className: `flex flex-wrap items-center gap-1.5 ${callable ? "text-teal-800" : "text-amber-800"}`, children: [
-              /* @__PURE__ */ jsxs2("span", { children: [
+        panel === "call" && lead ? /* @__PURE__ */ jsxs4("div", { className: "flex flex-col gap-3 flex-1", children: [
+          /* @__PURE__ */ jsxs4("div", { className: "rounded-lg bg-[#F8F9FA] p-3 text-sm space-y-1", children: [
+            /* @__PURE__ */ jsx4("div", { className: "font-semibold", children: lead.phone || "No phone on this lead" }),
+            /* @__PURE__ */ jsxs4("div", { className: `flex flex-wrap items-center gap-1.5 ${callable ? "text-teal-800" : "text-amber-800"}`, children: [
+              /* @__PURE__ */ jsxs4("span", { children: [
                 "Local ",
                 formatLocalClock(now, lead.timezone)
               ] }),
-              /* @__PURE__ */ jsx2(CallHoursBadge, { optimal: callable })
+              /* @__PURE__ */ jsx4(CallHoursBadge, { optimal: callable })
             ] }),
-            /* @__PURE__ */ jsx2("div", { className: "text-[#5A6070]", children: "Staff click-to-call on this device. No auto-dial." })
+            /* @__PURE__ */ jsx4("div", { className: "text-[#5A6070]", children: "Staff click-to-call on this device. No auto-dial." })
           ] }),
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4(
             "button",
             {
               type: "button",
@@ -2744,9 +5170,9 @@ Import a CSV on Prospects, or pick another list.` }) : null
               children: "Call from this device"
             }
           ),
-          (callLive || notes) && /* @__PURE__ */ jsxs2("label", { className: "text-xs font-semibold text-[#5A6070] flex-1 flex flex-col", children: [
+          (callLive || notes) && /* @__PURE__ */ jsxs4("label", { className: "text-xs font-semibold text-[#5A6070] flex-1 flex flex-col", children: [
             "Live call notes",
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx4(
               "textarea",
               {
                 ref: notesRef,
@@ -2757,7 +5183,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
               }
             )
           ] }),
-          /* @__PURE__ */ jsx2("div", { className: "grid grid-cols-2 gap-2", children: OUTBOUND_CALL_OUTCOMES.map((outcome) => /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx4("div", { className: "grid grid-cols-2 gap-2", children: OUTBOUND_CALL_OUTCOMES.map((outcome) => /* @__PURE__ */ jsx4(
             "button",
             {
               type: "button",
@@ -2769,17 +5195,17 @@ Import a CSV on Prospects, or pick another list.` }) : null
             outcome
           )) })
         ] }) : null,
-        !lead ? /* @__PURE__ */ jsx2("p", { className: "text-sm text-[#5A6070]", children: "Load a queue to execute." }) : null
+        !lead ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Load a queue to execute." }) : null
       ] })
     ] }),
-    /* @__PURE__ */ jsx2(ShortcutLegend, {}),
-    pending && undoLeft > 0 ? /* @__PURE__ */ jsx2(UndoToast, { secondsLeft: undoLeft, onUndo: undo, onDone: () => void 0 }) : null
+    /* @__PURE__ */ jsx4(ShortcutLegend, {}),
+    pending && undoLeft > 0 ? /* @__PURE__ */ jsx4(UndoToast, { secondsLeft: undoLeft, onUndo: undo, onDone: () => void 0 }) : null
   ] });
 }
 
 // src/sent.tsx
-import { useCallback as useCallback2, useEffect as useEffect2, useState as useState3 } from "react";
-import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
+import { useCallback as useCallback2, useEffect as useEffect3, useState as useState5 } from "react";
+import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 var SOURCES = [
   ["", "All sources"],
   ["focus", "Focus"],
@@ -2799,15 +5225,15 @@ function todayEt() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(/* @__PURE__ */ new Date());
 }
 function whenEt(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit"
-  }).format(d);
+  }).format(d2);
 }
 function sourceLabel(source, stepIndex) {
   if (source === "focus") return "Focus";
@@ -2833,17 +5259,17 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 function SentTab({ api }) {
-  const [date, setDate] = useState3(todayEt);
-  const [source, setSource] = useState3("");
-  const [status, setStatus] = useState3("");
-  const [q, setQ] = useState3("");
-  const [rows, setRows] = useState3([]);
-  const [mailboxes, setMailboxes] = useState3([]);
-  const [failedToday, setFailedToday] = useState3(0);
-  const [open2, setOpen] = useState3(null);
-  const [error, setError] = useState3("");
-  const [loading, setLoading] = useState3(true);
-  const [loadedOnce, setLoadedOnce] = useState3(false);
+  const [date, setDate] = useState5(todayEt);
+  const [source, setSource] = useState5("");
+  const [status, setStatus] = useState5("");
+  const [q, setQ] = useState5("");
+  const [rows, setRows] = useState5([]);
+  const [mailboxes, setMailboxes] = useState5([]);
+  const [failedToday, setFailedToday] = useState5(0);
+  const [open2, setOpen] = useState5(null);
+  const [error, setError] = useState5("");
+  const [loading, setLoading] = useState5(true);
+  const [loadedOnce, setLoadedOnce] = useState5(false);
   const load = useCallback2(async () => {
     var _a, _b, _c;
     setLoading(true);
@@ -2856,9 +5282,9 @@ function SentTab({ api }) {
         const timer = window.setTimeout(() => ctrl.abort(), 2e4);
         try {
           const r = await api.get(`?${params.toString()}`, { signal: ctrl.signal });
-          const d = await r.json().catch(() => ({}));
+          const d2 = await r.json().catch(() => ({}));
           if (!r.ok && (r.status >= 500 || r.status === 408 || r.status === 429)) {
-            last = d.error || "Could not load sent mail.";
+            last = d2.error || "Could not load sent mail.";
             if (attempt < 2) {
               await wait(400 * 2 ** attempt);
               continue;
@@ -2867,13 +5293,13 @@ function SentTab({ api }) {
             return;
           }
           if (!r.ok) {
-            setError(d.error || "Could not load sent mail.");
+            setError(d2.error || "Could not load sent mail.");
             setRows([]);
             return;
           }
-          setRows((_a = d.rows) != null ? _a : []);
-          setMailboxes((_b = d.mailboxes) != null ? _b : []);
-          setFailedToday((_c = d.failedToday) != null ? _c : 0);
+          setRows((_a = d2.rows) != null ? _a : []);
+          setMailboxes((_b = d2.mailboxes) != null ? _b : []);
+          setFailedToday((_c = d2.failedToday) != null ? _c : 0);
           setError("");
           return;
         } catch (err) {
@@ -2890,31 +5316,31 @@ function SentTab({ api }) {
       setLoadedOnce(true);
     }
   }, [api, date, source, status, q]);
-  useEffect2(() => {
-    const t = window.setTimeout(() => void load(), q ? 250 : 0);
-    return () => window.clearTimeout(t);
+  useEffect3(() => {
+    const t2 = window.setTimeout(() => void load(), q ? 250 : 0);
+    return () => window.clearTimeout(t2);
   }, [load, q]);
   async function openRow(id) {
     setError("");
     const r = await api.get(`?view=sent&id=${encodeURIComponent(id)}`);
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.item) {
-      setError(d.error || "Could not open that message.");
+    const d2 = await r.json().catch(() => ({}));
+    if (!r.ok || !d2.item) {
+      setError(d2.error || "Could not open that message.");
       return;
     }
-    setOpen(d.item);
+    setOpen(d2.item);
   }
-  return /* @__PURE__ */ jsxs3("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsxs3("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: [
-      /* @__PURE__ */ jsx3("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: "Today (ET)" }),
-      !loadedOnce || loading && mailboxes.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "mt-1 text-sm text-[#5A6070]", children: "Loading mailbox." }) : mailboxes.length === 0 ? /* @__PURE__ */ jsxs3("p", { className: "mt-1 text-sm text-[#5A6070]", children: [
+  return /* @__PURE__ */ jsxs5("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs5("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: [
+      /* @__PURE__ */ jsx5("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: "Today (ET)" }),
+      !loadedOnce || loading && mailboxes.length === 0 ? /* @__PURE__ */ jsx5("p", { className: "mt-1 text-sm text-[#5A6070]", children: "Loading mailbox." }) : mailboxes.length === 0 ? /* @__PURE__ */ jsxs5("p", { className: "mt-1 text-sm text-[#5A6070]", children: [
         "No mailbox yet. Focus targets up to ",
         OUTBOUND_FOCUS_EMAIL_TARGET,
         " emails a day (mailbox hard cap",
         " ",
         OUTBOUND_BRAND_DAILY_CAP,
         ") once one is connected."
-      ] }) : /* @__PURE__ */ jsx3("ul", { className: "mt-1 space-y-1", children: mailboxes.map((m) => /* @__PURE__ */ jsxs3("li", { className: "text-sm text-[#1A1A1A]", children: [
+      ] }) : /* @__PURE__ */ jsx5("ul", { className: "mt-1 space-y-1", children: mailboxes.map((m) => /* @__PURE__ */ jsxs5("li", { className: "text-sm text-[#1A1A1A]", children: [
         m.sentToday,
         " sent today \xB7 focus ",
         OUTBOUND_FOCUS_EMAIL_TARGET,
@@ -2924,15 +5350,15 @@ function SentTab({ api }) {
         " from ",
         m.email
       ] }, m.email)) }),
-      failedToday > 0 ? /* @__PURE__ */ jsxs3("p", { className: "mt-2 text-sm text-amber-900", children: [
+      failedToday > 0 ? /* @__PURE__ */ jsxs5("p", { className: "mt-2 text-sm text-amber-900", children: [
         failedToday,
         " failed today. The reason is on the row."
       ] }) : null
     ] }),
-    /* @__PURE__ */ jsxs3("div", { className: "flex flex-wrap gap-2", children: [
-      /* @__PURE__ */ jsxs3("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+    /* @__PURE__ */ jsxs5("div", { className: "flex flex-wrap gap-2", children: [
+      /* @__PURE__ */ jsxs5("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
         "Date",
-        /* @__PURE__ */ jsx3(
+        /* @__PURE__ */ jsx5(
           "input",
           {
             type: "date",
@@ -2942,33 +5368,33 @@ function SentTab({ api }) {
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs3("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+      /* @__PURE__ */ jsxs5("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
         "Source",
-        /* @__PURE__ */ jsx3(
+        /* @__PURE__ */ jsx5(
           "select",
           {
             value: source,
             onChange: (e) => setSource(e.target.value),
             className: "mt-1 block rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1.5 text-sm text-[#1A1A1A]",
-            children: SOURCES.map(([id, label]) => /* @__PURE__ */ jsx3("option", { value: id, children: label }, id || "all"))
+            children: SOURCES.map(([id, label]) => /* @__PURE__ */ jsx5("option", { value: id, children: label }, id || "all"))
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs3("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
+      /* @__PURE__ */ jsxs5("label", { className: "text-xs font-semibold text-[#5A6070]", children: [
         "Status",
-        /* @__PURE__ */ jsx3(
+        /* @__PURE__ */ jsx5(
           "select",
           {
             value: status,
             onChange: (e) => setStatus(e.target.value),
             className: "mt-1 block rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1.5 text-sm text-[#1A1A1A]",
-            children: STATUSES.map(([id, label]) => /* @__PURE__ */ jsx3("option", { value: id, children: label }, id || "all"))
+            children: STATUSES.map(([id, label]) => /* @__PURE__ */ jsx5("option", { value: id, children: label }, id || "all"))
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs3("label", { className: "min-w-[220px] flex-1 text-xs font-semibold text-[#5A6070]", children: [
+      /* @__PURE__ */ jsxs5("label", { className: "min-w-[220px] flex-1 text-xs font-semibold text-[#5A6070]", children: [
         "Search email or company",
-        /* @__PURE__ */ jsx3(
+        /* @__PURE__ */ jsx5(
           "input",
           {
             value: q,
@@ -2979,60 +5405,60 @@ function SentTab({ api }) {
         )
       ] })
     ] }),
-    error ? /* @__PURE__ */ jsx3("p", { className: "text-sm text-amber-900 whitespace-pre-line", children: error }) : null,
-    loading ? /* @__PURE__ */ jsx3("p", { className: "text-sm text-[#5A6070]", children: "Loading sent mail." }) : null,
-    /* @__PURE__ */ jsxs3("div", { className: "grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", children: [
-      /* @__PURE__ */ jsx3("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ jsxs3("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ jsx3("thead", { className: "border-b border-[var(--outbound-line,#e5e7eb)] text-xs text-[#5A6070]", children: /* @__PURE__ */ jsxs3("tr", { children: [
-          /* @__PURE__ */ jsx3("th", { className: "px-3 py-2 font-semibold", children: "When (ET)" }),
-          /* @__PURE__ */ jsx3("th", { className: "px-3 py-2 font-semibold", children: "To" }),
-          /* @__PURE__ */ jsx3("th", { className: "px-3 py-2 font-semibold", children: "Subject" }),
-          /* @__PURE__ */ jsx3("th", { className: "px-3 py-2 font-semibold", children: "Source" }),
-          /* @__PURE__ */ jsx3("th", { className: "px-3 py-2 font-semibold", children: "Status" })
+    error ? /* @__PURE__ */ jsx5("p", { className: "text-sm text-amber-900 whitespace-pre-line", children: error }) : null,
+    loading ? /* @__PURE__ */ jsx5("p", { className: "text-sm text-[#5A6070]", children: "Loading sent mail." }) : null,
+    /* @__PURE__ */ jsxs5("div", { className: "grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", children: [
+      /* @__PURE__ */ jsx5("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ jsxs5("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ jsx5("thead", { className: "border-b border-[var(--outbound-line,#e5e7eb)] text-xs text-[#5A6070]", children: /* @__PURE__ */ jsxs5("tr", { children: [
+          /* @__PURE__ */ jsx5("th", { className: "px-3 py-2 font-semibold", children: "When (ET)" }),
+          /* @__PURE__ */ jsx5("th", { className: "px-3 py-2 font-semibold", children: "To" }),
+          /* @__PURE__ */ jsx5("th", { className: "px-3 py-2 font-semibold", children: "Subject" }),
+          /* @__PURE__ */ jsx5("th", { className: "px-3 py-2 font-semibold", children: "Source" }),
+          /* @__PURE__ */ jsx5("th", { className: "px-3 py-2 font-semibold", children: "Status" })
         ] }) }),
-        /* @__PURE__ */ jsxs3("tbody", { children: [
-          rows.map((row) => /* @__PURE__ */ jsxs3("tr", { className: "border-b border-[var(--outbound-line,#e5e7eb)] last:border-0", children: [
-            /* @__PURE__ */ jsx3("td", { className: "px-3 py-2 align-top whitespace-nowrap", children: /* @__PURE__ */ jsx3("button", { type: "button", className: "text-left hover:underline", onClick: () => void openRow(row.id), children: whenEt(row.sentAt) }) }),
-            /* @__PURE__ */ jsx3("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsxs3("button", { type: "button", className: "text-left", onClick: () => void openRow(row.id), children: [
-              /* @__PURE__ */ jsx3("span", { className: "block font-medium", children: row.toEmail }),
-              row.company ? /* @__PURE__ */ jsx3("span", { className: "block text-xs text-[#5A6070]", children: row.company }) : null
+        /* @__PURE__ */ jsxs5("tbody", { children: [
+          rows.map((row) => /* @__PURE__ */ jsxs5("tr", { className: "border-b border-[var(--outbound-line,#e5e7eb)] last:border-0", children: [
+            /* @__PURE__ */ jsx5("td", { className: "px-3 py-2 align-top whitespace-nowrap", children: /* @__PURE__ */ jsx5("button", { type: "button", className: "text-left hover:underline", onClick: () => void openRow(row.id), children: whenEt(row.sentAt) }) }),
+            /* @__PURE__ */ jsx5("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsxs5("button", { type: "button", className: "text-left", onClick: () => void openRow(row.id), children: [
+              /* @__PURE__ */ jsx5("span", { className: "block font-medium", children: row.toEmail }),
+              row.company ? /* @__PURE__ */ jsx5("span", { className: "block text-xs text-[#5A6070]", children: row.company }) : null
             ] }) }),
-            /* @__PURE__ */ jsx3("td", { className: `px-3 py-2 align-top ${sentSubject(row.subject, row.status).muted ? "text-[#8A909C]" : ""}`, children: sentSubject(row.subject, row.status).text }),
-            /* @__PURE__ */ jsx3("td", { className: "px-3 py-2 align-top whitespace-nowrap", children: sourceLabel(row.source, row.stepIndex) }),
-            /* @__PURE__ */ jsx3("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsx3("span", { className: row.status === "failed" || row.status === "bounced" ? "text-amber-900" : "", children: statusLabel(row.status, row.reason) }) })
+            /* @__PURE__ */ jsx5("td", { className: `px-3 py-2 align-top ${sentSubject(row.subject, row.status).muted ? "text-[#8A909C]" : ""}`, children: sentSubject(row.subject, row.status).text }),
+            /* @__PURE__ */ jsx5("td", { className: "px-3 py-2 align-top whitespace-nowrap", children: sourceLabel(row.source, row.stepIndex) }),
+            /* @__PURE__ */ jsx5("td", { className: "px-3 py-2 align-top", children: /* @__PURE__ */ jsx5("span", { className: row.status === "failed" || row.status === "bounced" ? "text-amber-900" : "", children: statusLabel(row.status, row.reason) }) })
           ] }, row.id)),
-          rows.length === 0 && !loading ? /* @__PURE__ */ jsx3("tr", { children: /* @__PURE__ */ jsx3("td", { colSpan: 5, className: "px-3 py-6 text-sm text-[#5A6070]", children: "No sent mail for that date." }) }) : null
+          rows.length === 0 && !loading ? /* @__PURE__ */ jsx5("tr", { children: /* @__PURE__ */ jsx5("td", { colSpan: 5, className: "px-3 py-6 text-sm text-[#5A6070]", children: "No sent mail for that date." }) }) : null
         ] })
       ] }) }),
-      /* @__PURE__ */ jsx3("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: open2 ? /* @__PURE__ */ jsxs3("div", { className: "space-y-3", children: [
-        /* @__PURE__ */ jsxs3("p", { className: "text-xs text-[#5A6070]", children: [
+      /* @__PURE__ */ jsx5("div", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white p-4", children: open2 ? /* @__PURE__ */ jsxs5("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsxs5("p", { className: "text-xs text-[#5A6070]", children: [
           whenEt(open2.sentAt),
           " ET"
         ] }),
-        /* @__PURE__ */ jsx3("h2", { className: `text-base font-semibold ${sentSubject(open2.subject, open2.status).muted ? "text-[#8A909C]" : "text-[#1A1A1A]"}`, children: sentSubject(open2.subject, open2.status).text }),
-        /* @__PURE__ */ jsxs3("p", { className: "text-sm", children: [
+        /* @__PURE__ */ jsx5("h2", { className: `text-base font-semibold ${sentSubject(open2.subject, open2.status).muted ? "text-[#8A909C]" : "text-[#1A1A1A]"}`, children: sentSubject(open2.subject, open2.status).text }),
+        /* @__PURE__ */ jsxs5("p", { className: "text-sm", children: [
           open2.toEmail,
           open2.company ? ` \xB7 ${open2.company}` : ""
         ] }),
-        /* @__PURE__ */ jsxs3("p", { className: "text-xs text-[#5A6070]", children: [
+        /* @__PURE__ */ jsxs5("p", { className: "text-xs text-[#5A6070]", children: [
           sourceLabel(open2.source, open2.stepIndex),
           " \xB7 ",
           statusLabel(open2.status, open2.reason)
         ] }),
-        /* @__PURE__ */ jsx3("pre", { className: "whitespace-pre-line rounded-lg bg-[#F7F8FA] p-3 text-sm text-[#1A1A1A]", children: open2.body || "(no body)" }),
-        /* @__PURE__ */ jsxs3("div", { children: [
-          /* @__PURE__ */ jsx3("p", { className: "text-xs font-semibold text-[#5A6070]", children: "Lead timeline" }),
-          open2.timeline.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "mt-1 text-sm text-[#5A6070]", children: "No lead on file for this address." }) : /* @__PURE__ */ jsx3("ul", { className: "mt-2 space-y-2", children: open2.timeline.map((ev) => /* @__PURE__ */ jsxs3("li", { className: "text-sm", children: [
-            /* @__PURE__ */ jsx3("span", { className: "text-xs text-[#5A6070]", children: whenEt(ev.at) }),
-            /* @__PURE__ */ jsxs3("span", { className: "mt-0.5 block", children: [
+        /* @__PURE__ */ jsx5("pre", { className: "whitespace-pre-line rounded-lg bg-[#F7F8FA] p-3 text-sm text-[#1A1A1A]", children: open2.body || "(no body)" }),
+        /* @__PURE__ */ jsxs5("div", { children: [
+          /* @__PURE__ */ jsx5("p", { className: "text-xs font-semibold text-[#5A6070]", children: "Lead timeline" }),
+          open2.timeline.length === 0 ? /* @__PURE__ */ jsx5("p", { className: "mt-1 text-sm text-[#5A6070]", children: "No lead on file for this address." }) : /* @__PURE__ */ jsx5("ul", { className: "mt-2 space-y-2", children: open2.timeline.map((ev) => /* @__PURE__ */ jsxs5("li", { className: "text-sm", children: [
+            /* @__PURE__ */ jsx5("span", { className: "text-xs text-[#5A6070]", children: whenEt(ev.at) }),
+            /* @__PURE__ */ jsxs5("span", { className: "mt-0.5 block", children: [
               ev.kind,
               ev.outcome ? `: ${ev.outcome}` : "",
               ev.subject ? ` \xB7 ${ev.subject}` : ""
             ] }),
-            ev.notes ? /* @__PURE__ */ jsx3("span", { className: "block whitespace-pre-line text-xs text-[#5A6070]", children: ev.notes }) : null
+            ev.notes ? /* @__PURE__ */ jsx5("span", { className: "block whitespace-pre-line text-xs text-[#5A6070]", children: ev.notes }) : null
           ] }, ev.id)) })
         ] })
-      ] }) : /* @__PURE__ */ jsx3("p", { className: "text-sm text-[#5A6070]", children: "Select a row to read the message and the lead timeline." }) })
+      ] }) : /* @__PURE__ */ jsx5("p", { className: "text-sm text-[#5A6070]", children: "Select a row to read the message and the lead timeline." }) })
     ] })
   ] });
 }
@@ -3137,7 +5563,7 @@ function promptInPage(message, opts = {}) {
 }
 
 // src/staff.tsx
-import { Fragment as Fragment2, jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
 function clientFor(endpoint, fetcher) {
   const root = endpoint.replace(/\/$/, "");
   return {
@@ -3150,15 +5576,15 @@ function clientFor(endpoint, fetcher) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
-      const d = await r.json().catch(() => ({}));
+      const d2 = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const problems = Array.isArray(d.problems) ? `
-${d.problems.join("\n")}` : "";
-        const err = new Error(`${d.error || "Request failed"}${problems}`);
-        if (d.action === "skip") err.action = "skip";
+        const problems = Array.isArray(d2.problems) ? `
+${d2.problems.join("\n")}` : "";
+        const err = new Error(`${d2.error || "Request failed"}${problems}`);
+        if (d2.action === "skip") err.action = "skip";
         throw err;
       }
-      return d;
+      return d2;
     }
   };
 }
@@ -3174,7 +5600,7 @@ function Button(_a) {
   ]);
   const outline = variant === "outline";
   const sm = size === "sm";
-  return /* @__PURE__ */ jsx4(
+  return /* @__PURE__ */ jsx6(
     "button",
     __spreadValues({
       type,
@@ -3190,39 +5616,39 @@ function rateWithCount(rate, count) {
 }
 function StepMetricsPanel({ stats, expanded, onToggle }) {
   var _a, _b, _c;
-  return /* @__PURE__ */ jsxs4("div", { className: "mt-2 rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#FBF9F1] px-3 py-2", children: [
-    /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#1A1A1A]", children: [
-      /* @__PURE__ */ jsxs4("span", { children: [
-        /* @__PURE__ */ jsx4("span", { className: "font-semibold", children: "Sent" }),
+  return /* @__PURE__ */ jsxs6("div", { className: "mt-2 rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#FBF9F1] px-3 py-2", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#1A1A1A]", children: [
+      /* @__PURE__ */ jsxs6("span", { children: [
+        /* @__PURE__ */ jsx6("span", { className: "font-semibold", children: "Sent" }),
         " ",
         stats.sent
       ] }),
-      /* @__PURE__ */ jsxs4("span", { children: [
-        /* @__PURE__ */ jsx4("span", { className: "font-semibold", children: "Open" }),
+      /* @__PURE__ */ jsxs6("span", { children: [
+        /* @__PURE__ */ jsx6("span", { className: "font-semibold", children: "Open" }),
         " ",
         rateWithCount(stats.openRate, stats.opened)
       ] }),
-      /* @__PURE__ */ jsxs4("span", { children: [
-        /* @__PURE__ */ jsx4("span", { className: "font-semibold", children: "CTR" }),
+      /* @__PURE__ */ jsxs6("span", { children: [
+        /* @__PURE__ */ jsx6("span", { className: "font-semibold", children: "CTR" }),
         " ",
         rateWithCount((_a = stats.uniqueClickRate) != null ? _a : stats.clickRate, (_b = stats.uniqueClicks) != null ? _b : stats.clicked)
       ] }),
-      /* @__PURE__ */ jsxs4("span", { children: [
-        /* @__PURE__ */ jsx4("span", { className: "font-semibold", children: "Unsub" }),
+      /* @__PURE__ */ jsxs6("span", { children: [
+        /* @__PURE__ */ jsx6("span", { className: "font-semibold", children: "Unsub" }),
         " ",
         stats.unsubscribed
       ] }),
-      /* @__PURE__ */ jsxs4("span", { children: [
-        /* @__PURE__ */ jsx4("span", { className: "font-semibold", children: "Bounce" }),
+      /* @__PURE__ */ jsxs6("span", { children: [
+        /* @__PURE__ */ jsx6("span", { className: "font-semibold", children: "Bounce" }),
         " ",
         stats.bounced
       ] })
     ] }),
-    (((_c = stats.linkClicks) == null ? void 0 : _c.length) || 0) > 0 ? /* @__PURE__ */ jsxs4("div", { className: "mt-2", children: [
-      /* @__PURE__ */ jsx4("button", { type: "button", className: "text-[11px] font-bold underline", onClick: onToggle, children: expanded ? "Hide link performance" : "Link performance" }),
-      expanded ? /* @__PURE__ */ jsx4("ul", { className: "mt-1 space-y-0.5 text-[11px] text-[#5A6070]", children: stats.linkClicks.map((lc) => {
+    (((_c = stats.linkClicks) == null ? void 0 : _c.length) || 0) > 0 ? /* @__PURE__ */ jsxs6("div", { className: "mt-2", children: [
+      /* @__PURE__ */ jsx6("button", { type: "button", className: "text-[11px] font-bold underline", onClick: onToggle, children: expanded ? "Hide link performance" : "Link performance" }),
+      expanded ? /* @__PURE__ */ jsx6("ul", { className: "mt-1 space-y-0.5 text-[11px] text-[#5A6070]", children: stats.linkClicks.map((lc) => {
         var _a2;
-        return /* @__PURE__ */ jsxs4("li", { className: "truncate", children: [
+        return /* @__PURE__ */ jsxs6("li", { className: "truncate", children: [
           lc.count,
           " clicks \xB7 ",
           pct((_a2 = lc.uniqueCtr) != null ? _a2 : 0),
@@ -3272,8 +5698,8 @@ var BASE_TABS = [
   ["settings", "Settings"]
 ];
 function tabFromUrl() {
-  const t = new URLSearchParams(window.location.search).get("tab");
-  return BASE_TABS.some(([id]) => id === t) ? t : null;
+  const t2 = new URLSearchParams(window.location.search).get("tab");
+  return BASE_TABS.some(([id]) => id === t2) ? t2 : null;
 }
 function listFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -3338,22 +5764,22 @@ function OutboundStaff({
   partnersHref = "/staff/outbound/partnerships"
 }) {
   var _a, _b, _c, _d;
-  const api = useMemo3(() => clientFor(endpoint, fetcher), [endpoint, fetcher]);
-  const [tab, setTab] = useState4("focus");
-  const [data, setData] = useState4(null);
-  const [status, setStatus] = useState4("");
-  const [busy, setBusy] = useState4(false);
-  const [list, setList] = useState4("");
-  const [creatorFilter, setCreatorFilter] = useState4("");
-  const tabs = useMemo3(() => [...BASE_TABS], []);
+  const api = useMemo4(() => clientFor(endpoint, fetcher), [endpoint, fetcher]);
+  const [tab, setTab] = useState6("focus");
+  const [data, setData] = useState6(null);
+  const [status, setStatus] = useState6("");
+  const [busy, setBusy] = useState6(false);
+  const [list, setList] = useState6("");
+  const [creatorFilter, setCreatorFilter] = useState6("");
+  const tabs = useMemo4(() => [...BASE_TABS], []);
   const load = useCallback3(async (listName) => {
     const q = listName ? `?list=${encodeURIComponent(listName)}` : "";
     const r = await api.get(q);
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "Could not load Outbound");
-    setData(d);
+    const d2 = await r.json();
+    if (!r.ok) throw new Error(d2.error || "Could not load Outbound");
+    setData(d2);
   }, [api]);
-  useEffect3(() => {
+  useEffect4(() => {
     const fromUrl = tabFromUrl();
     if (fromUrl) setTab(fromUrl);
     const deep = listFromUrl();
@@ -3385,14 +5811,14 @@ function OutboundStaff({
       setBusy(false);
     }
   }
-  return /* @__PURE__ */ jsxs4("section", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs4("div", { children: [
-      /* @__PURE__ */ jsx4("h1", { className: "text-2xl font-bold text-[#1A1A1A]", children: "Outbound sequences" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] mt-1 whitespace-pre-line", children: intro })
+  return /* @__PURE__ */ jsxs6("section", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs6("div", { children: [
+      /* @__PURE__ */ jsx6("h1", { className: "text-2xl font-bold text-[#1A1A1A]", children: "Outbound sequences" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] mt-1 whitespace-pre-line", children: intro })
     ] }),
-    status ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-amber-800 whitespace-pre-line", children: status }) : null,
-    data && !data.dbReady ? /* @__PURE__ */ jsx4("div", { className: "rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900", children: "Outbound isn't set up yet. Ask an admin." }) : null,
-    /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2 border-b border-[var(--outbound-line,#e5e7eb)] pb-2", children: tabs.map(([id, label]) => /* @__PURE__ */ jsx4(
+    status ? /* @__PURE__ */ jsx6("p", { className: "text-sm text-amber-800 whitespace-pre-line", children: status }) : null,
+    data && !data.dbReady ? /* @__PURE__ */ jsx6("div", { className: "rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900", children: "Outbound isn't set up yet. Ask an admin." }) : null,
+    /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2 border-b border-[var(--outbound-line,#e5e7eb)] pb-2", children: tabs.map(([id, label]) => /* @__PURE__ */ jsx6(
       "button",
       {
         type: "button",
@@ -3420,9 +5846,9 @@ function OutboundStaff({
       },
       id
     )) }),
-    tab === "partners" ? partnersPanel ? /* @__PURE__ */ jsx4("div", { className: "pt-2", children: partnersPanel }) : /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3`, children: [
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: "Partner Discovery and Outreach lives on its own desk under Outbound. Track prospects, launch outreach templates, and convert them into Partnerships and Affiliates." }),
-      /* @__PURE__ */ jsx4(
+    tab === "partners" ? partnersPanel ? /* @__PURE__ */ jsx6("div", { className: "pt-2", children: partnersPanel }) : /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-3`, children: [
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: "Partner Discovery and Outreach lives on its own desk under Outbound. Track prospects, launch outreach templates, and convert them into Partnerships and Affiliates." }),
+      /* @__PURE__ */ jsx6(
         "a",
         {
           href: partnersHref,
@@ -3431,14 +5857,15 @@ function OutboundStaff({
         }
       )
     ] }) : null,
-    !data && tab !== "partners" ? /* @__PURE__ */ jsx4("div", { className: `${card} text-sm text-[#5A6070]`, children: "Loading Outbound\u2026" }) : null,
-    data && !data.dbReady && tab !== "partners" ? /* @__PURE__ */ jsx4("div", { className: `${card} text-sm text-[#5A6070]`, children: "Outbound needs the database before this tab can load." }) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "sent" ? /* @__PURE__ */ jsx4(SentTab, { api }) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "focus" ? /* @__PURE__ */ jsx4(
+    !data && tab !== "partners" ? /* @__PURE__ */ jsx6("div", { className: `${card} text-sm text-[#5A6070]`, children: "Loading Outbound\u2026" }) : null,
+    data && !data.dbReady && tab !== "partners" ? /* @__PURE__ */ jsx6("div", { className: `${card} text-sm text-[#5A6070]`, children: "Outbound needs the database before this tab can load." }) : null,
+    (data == null ? void 0 : data.dbReady) && tab === "sent" ? /* @__PURE__ */ jsx6(SentTab, { api }) : null,
+    (data == null ? void 0 : data.dbReady) && tab === "focus" ? /* @__PURE__ */ jsx6(
       FocusMode,
       {
         api,
         workspaceId: data.workspaceId,
+        preflightBrand: data.preflightBrand,
         mailboxes: ((_a = data.mailboxes) != null ? _a : []).map((m) => ({
           id: m.id,
           email: m.email,
@@ -3451,8 +5878,8 @@ function OutboundStaff({
         onStatus: setStatus
       }
     ) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "campaigns" ? /* @__PURE__ */ jsx4(CampaignsTab, { api, data, busy, run, mailboxHint }) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "prospects" ? /* @__PURE__ */ jsx4(
+    (data == null ? void 0 : data.dbReady) && tab === "campaigns" ? /* @__PURE__ */ jsx6(CampaignsTab, { api, data, busy, run, mailboxHint }) : null,
+    (data == null ? void 0 : data.dbReady) && tab === "prospects" ? /* @__PURE__ */ jsx6(
       ProspectsTab,
       {
         api,
@@ -3469,9 +5896,9 @@ function OutboundStaff({
         }
       }
     ) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "inbox" ? /* @__PURE__ */ jsx4(InboxTab, { api, setStatus }) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "review" ? /* @__PURE__ */ jsx4(ReviewTab, { api, setStatus }) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "mailboxes" ? /* @__PURE__ */ jsx4(
+    (data == null ? void 0 : data.dbReady) && tab === "inbox" ? /* @__PURE__ */ jsx6(InboxTab, { api, setStatus }) : null,
+    (data == null ? void 0 : data.dbReady) && tab === "review" ? /* @__PURE__ */ jsx6(ReviewTab, { api, setStatus }) : null,
+    (data == null ? void 0 : data.dbReady) && tab === "mailboxes" ? /* @__PURE__ */ jsx6(
       MailboxesTab,
       {
         api,
@@ -3482,44 +5909,44 @@ function OutboundStaff({
         signaturePlaceholder
       }
     ) : null,
-    (data == null ? void 0 : data.dbReady) && tab === "settings" ? /* @__PURE__ */ jsx4(SettingsTab, { api, data, busy, run, mailboxHint }) : null
+    (data == null ? void 0 : data.dbReady) && tab === "settings" ? /* @__PURE__ */ jsx6(SettingsTab, { api, data, busy, run, mailboxHint }) : null
   ] });
 }
 function SettingsTab({ api, data, busy, run }) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
-  const [senderCompany, setSenderCompany] = useState4((_b = (_a = data.settings) == null ? void 0 : _a.senderCompany) != null ? _b : "");
-  const [postalAddress, setPostalAddress] = useState4((_d = (_c = data.settings) == null ? void 0 : _c.postalAddress) != null ? _d : "");
-  const [valueProp, setValueProp] = useState4((_f = (_e = data.settings) == null ? void 0 : _e.valueProp) != null ? _f : "");
+  const [senderCompany, setSenderCompany] = useState6((_b = (_a = data.settings) == null ? void 0 : _a.senderCompany) != null ? _b : "");
+  const [postalAddress, setPostalAddress] = useState6((_d = (_c = data.settings) == null ? void 0 : _c.postalAddress) != null ? _d : "");
+  const [valueProp, setValueProp] = useState6((_f = (_e = data.settings) == null ? void 0 : _e.valueProp) != null ? _f : "");
   const settingsBrand = resolveOutboundBrand(data.workspaceId || "");
   const settingsVelocity = focusVelocityDefaults(settingsBrand);
-  const [focusEmailTarget, setFocusEmailTarget] = useState4(
+  const [focusEmailTarget, setFocusEmailTarget] = useState6(
     String((_h = (_g = data.settings) == null ? void 0 : _g.focusEmailTarget) != null ? _h : settingsVelocity.emailsPerDay)
   );
-  const [focusCallTarget, setFocusCallTarget] = useState4(
+  const [focusCallTarget, setFocusCallTarget] = useState6(
     String((_j = (_i = data.settings) == null ? void 0 : _i.focusCallTarget) != null ? _j : settingsVelocity.callsPerDay)
   );
   const domains = [...new Set(((_k = data.mailboxes) != null ? _k : []).map((m) => (m.email.split("@")[1] || "").trim().toLowerCase()).filter(Boolean))];
-  const [hosts, setHosts] = useState4(() => {
+  const [hosts, setHosts] = useState6(() => {
     var _a2, _b2, _c2;
     const seed = {};
     for (const domain of domains) seed[domain] = ((_c2 = (_b2 = (_a2 = data.settings) == null ? void 0 : _a2.trackingChecks) == null ? void 0 : _b2[domain]) == null ? void 0 : _c2.host) || "";
     return seed;
   });
-  return /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3 max-w-xl`, children: [
-    /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#1A1A1A]", children: ((_l = data.usage) == null ? void 0 : _l.fillLine) || "Fill 0 of 500 this month" }),
-    /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#1A1A1A]", children: ((_m = data.usage) == null ? void 0 : _m.placesLine) || "Places is off. Cap 0." }),
-    /* @__PURE__ */ jsxs4("div", { className: "space-y-2", children: [
-      /* @__PURE__ */ jsx4("p", { className: "text-sm font-medium", children: "Tracking hosts" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Each sending domain needs its own tracking subdomain. A live send waits for a passed CNAME or A check." }),
-      domains.length === 0 ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Add a mailbox to set a tracking host." }) : null,
+  return /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-3 max-w-xl`, children: [
+    /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#1A1A1A]", children: ((_l = data.usage) == null ? void 0 : _l.fillLine) || "Fill 0 of 500 this month" }),
+    /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#1A1A1A]", children: ((_m = data.usage) == null ? void 0 : _m.placesLine) || "Places is off. Cap 0." }),
+    /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
+      /* @__PURE__ */ jsx6("p", { className: "text-sm font-medium", children: "Tracking hosts" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: "Each sending domain needs its own tracking subdomain. A live send waits for a passed CNAME or A check." }),
+      domains.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: "Add a mailbox to set a tracking host." }) : null,
       domains.map((domain) => {
         var _a2, _b2, _c2;
         const check = (_b2 = (_a2 = data.settings) == null ? void 0 : _a2.trackingChecks) == null ? void 0 : _b2[domain];
         const status = !(check == null ? void 0 : check.host) ? "No tracking host yet." : check.ok ? `Passed ${check.record} check for ${check.host}.` : `No passed check for ${check.host} yet. Use Check DNS on the mailbox.`;
-        return /* @__PURE__ */ jsxs4("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+        return /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
             domain,
-            /* @__PURE__ */ jsx4(
+            /* @__PURE__ */ jsx6(
               "input",
               {
                 className: input,
@@ -3529,8 +5956,8 @@ function SettingsTab({ api, data, busy, run }) {
               }
             )
           ] }),
-          /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: status }),
-          /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: status }),
+          /* @__PURE__ */ jsx6(
             Button,
             {
               type: "button",
@@ -3547,10 +5974,10 @@ function SettingsTab({ api, data, busy, run }) {
         ] }, domain);
       })
     ] }),
-    /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: /* @__PURE__ */ jsx4("span", { title: "Required by US and Canadian anti-spam law.", children: "Every email must show your company name and mailing address. Campaigns can't start until both are filled in." }) }),
-    /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+    /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: /* @__PURE__ */ jsx6("span", { title: "Required by US and Canadian anti-spam law.", children: "Every email must show your company name and mailing address. Campaigns can't start until both are filled in." }) }),
+    /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
       "Sender company",
-      /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6(
         "input",
         {
           className: input,
@@ -3560,13 +5987,13 @@ function SettingsTab({ api, data, busy, run }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+    /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
       "Postal address",
-      /* @__PURE__ */ jsx4("textarea", { className: input, rows: 3, value: postalAddress, onChange: (e) => setPostalAddress(e.target.value) })
+      /* @__PURE__ */ jsx6("textarea", { className: input, rows: 3, value: postalAddress, onChange: (e) => setPostalAddress(e.target.value) })
     ] }),
-    /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+    /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
       "Focus value prop",
-      /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6(
         "textarea",
         {
           className: input,
@@ -3577,10 +6004,10 @@ function SettingsTab({ api, data, busy, run }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs4("div", { className: "grid grid-cols-2 gap-3", children: [
-      /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "grid grid-cols-2 gap-3", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
         "Daily email target",
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           "input",
           {
             className: input,
@@ -3592,9 +6019,9 @@ function SettingsTab({ api, data, busy, run }) {
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
         "Daily call target",
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           "input",
           {
             className: input,
@@ -3607,7 +6034,7 @@ function SettingsTab({ api, data, busy, run }) {
         )
       ] })
     ] }),
-    /* @__PURE__ */ jsx4(
+    /* @__PURE__ */ jsx6(
       Button,
       {
         type: "button",
@@ -3638,7 +6065,7 @@ function MailboxesTab({
   signaturePlaceholder = "Robert Gregory\nPavilion\nonpavilion.com"
 }) {
   var _a;
-  const [form, setForm] = useState4({
+  const [form, setForm] = useState6({
     email: "",
     fromName: "",
     username: "",
@@ -3650,20 +6077,20 @@ function MailboxesTab({
     dailyCap: 50,
     signature: ""
   });
-  const [dns, setDns] = useState4({});
-  const [testTo, setTestTo] = useState4("");
-  const [sigDraft, setSigDraft] = useState4({});
+  const [dns, setDns] = useState6({});
+  const [testTo, setTestTo] = useState6("");
+  const [sigDraft, setSigDraft] = useState6({});
   const set = (k, v) => setForm((f) => __spreadProps(__spreadValues({}, f), { [k]: v }));
   const mailboxes = (_a = data.mailboxes) != null ? _a : [];
-  return /* @__PURE__ */ jsxs4("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs4("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs6("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
       mailboxes.map((m) => {
         var _a2, _b, _c, _d, _e;
-        return /* @__PURE__ */ jsxs4("li", { className: "p-3 space-y-2", children: [
-          /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxs4("div", { children: [
-              /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold", children: m.fromName ? `${m.fromName} <${m.email}>` : m.email }),
-              /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070]", children: [
+        return /* @__PURE__ */ jsxs6("li", { className: "p-3 space-y-2", children: [
+          /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxs6("div", { children: [
+              /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold", children: m.fromName ? `${m.fromName} <${m.email}>` : m.email }),
+              /* @__PURE__ */ jsxs6("p", { className: "text-xs text-[#5A6070]", children: [
                 m.sentToday,
                 " sent today \xB7 focus ",
                 OUTBOUND_FOCUS_EMAIL_TARGET,
@@ -3671,7 +6098,7 @@ function MailboxesTab({
                 " ",
                 Math.min(m.dailyCap, m.capLimit, OUTBOUND_BRAND_DAILY_CAP),
                 ".",
-                !m.imapHost ? /* @__PURE__ */ jsx4(
+                !m.imapHost ? /* @__PURE__ */ jsx6(
                   "span",
                   {
                     className: "ml-2 inline-flex rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900",
@@ -3680,10 +6107,10 @@ function MailboxesTab({
                   }
                 ) : null
               ] }),
-              m.lastError ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-red-700", children: m.lastError }) : null
+              m.lastError ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-red-700", children: m.lastError }) : null
             ] }),
-            /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2", children: [
-              /* @__PURE__ */ jsx4(
+            /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-2", children: [
+              /* @__PURE__ */ jsx6(
                 Button,
                 {
                   type: "button",
@@ -3691,13 +6118,13 @@ function MailboxesTab({
                   variant: "outline",
                   disabled: busy,
                   onClick: () => void run(async () => {
-                    const d = await post(api, "", { action: "checkDns", mailboxId: m.id });
-                    setDns((x) => __spreadProps(__spreadValues({}, x), { [m.id]: d.checks }));
+                    const d2 = await post(api, "", { action: "checkDns", mailboxId: m.id });
+                    setDns((x) => __spreadProps(__spreadValues({}, x), { [m.id]: d2.checks }));
                   }),
                   children: "Check DNS"
                 }
               ),
-              /* @__PURE__ */ jsx4(
+              /* @__PURE__ */ jsx6(
                 Button,
                 {
                   type: "button",
@@ -3711,7 +6138,7 @@ function MailboxesTab({
                   children: "Send test"
                 }
               ),
-              /* @__PURE__ */ jsx4(
+              /* @__PURE__ */ jsx6(
                 Button,
                 {
                   type: "button",
@@ -3729,7 +6156,7 @@ function MailboxesTab({
                   children: m.status === "paused" ? "Resume" : m.status === "error" ? "Retry" : "Pause"
                 }
               ),
-              /* @__PURE__ */ jsx4(
+              /* @__PURE__ */ jsx6(
                 Button,
                 {
                   type: "button",
@@ -3747,28 +6174,28 @@ function MailboxesTab({
               )
             ] })
           ] }),
-          dns[m.id] ? /* @__PURE__ */ jsx4("ul", { className: "text-xs space-y-1", children: dns[m.id].map((c) => /* @__PURE__ */ jsxs4("li", { className: c.ok ? "text-emerald-700" : "text-red-700", children: [
+          dns[m.id] ? /* @__PURE__ */ jsx6("ul", { className: "text-xs space-y-1", children: dns[m.id].map((c) => /* @__PURE__ */ jsxs6("li", { className: c.ok ? "text-emerald-700" : "text-red-700", children: [
             c.ok ? "OK" : "Fix",
             " ",
             c.check.toUpperCase(),
             ": ",
             c.detail
           ] }, c.check)) }) : null,
-          /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
             "Signature",
-            /* @__PURE__ */ jsx4(
+            /* @__PURE__ */ jsx6(
               "textarea",
               {
                 className: input,
                 rows: 3,
                 value: (_b = (_a2 = sigDraft[m.id]) != null ? _a2 : m.signature) != null ? _b : "",
-                onChange: (e) => setSigDraft((d) => __spreadProps(__spreadValues({}, d), { [m.id]: e.target.value })),
+                onChange: (e) => setSigDraft((d2) => __spreadProps(__spreadValues({}, d2), { [m.id]: e.target.value })),
                 placeholder: signaturePlaceholder
               }
             )
           ] }),
-          /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Plain text only. Do not paste a Gmail signature with Company logo or Mission Statement placeholders. Also clear any Google Workspace append-footer on this mailbox, or prospects still see those lines after our CAN-SPAM block." }),
-          /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Plain text only. Do not paste a Gmail signature with Company logo or Mission Statement placeholders. Also clear any Google Workspace append-footer on this mailbox, or prospects still see those lines after our CAN-SPAM block." }),
+          /* @__PURE__ */ jsx6(
             Button,
             {
               type: "button",
@@ -3789,18 +6216,18 @@ function MailboxesTab({
           )
         ] }, m.id);
       }),
-      !mailboxes.length ? /* @__PURE__ */ jsx4("li", { className: "p-3 text-sm text-[#5A6070]", children: "No mailboxes yet." }) : null
+      !mailboxes.length ? /* @__PURE__ */ jsx6("li", { className: "p-3 text-sm text-[#5A6070]", children: "No mailboxes yet." }) : null
     ] }),
-    mailboxes.length ? /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium max-w-sm", children: [
+    mailboxes.length ? /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium max-w-sm", children: [
       "Test address",
-      /* @__PURE__ */ jsx4("input", { className: input, value: testTo, onChange: (e) => setTestTo(e.target.value), placeholder: "you@example.com" })
+      /* @__PURE__ */ jsx6("input", { className: input, value: testTo, onChange: (e) => setTestTo(e.target.value), placeholder: "you@example.com" })
     ] }) : null,
-    /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3 max-w-2xl`, children: [
-      /* @__PURE__ */ jsx4("h2", { className: "text-lg font-semibold", children: "Connect a mailbox" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: mailboxHint }),
-      data.brandMailbox && !mailboxes.some((m) => m.email === data.brandMailbox) ? /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-2", children: [
-        /* @__PURE__ */ jsx4("p", { className: "text-sm text-emerald-900 whitespace-pre-line", children: `Use ${data.brandMailbox}. No password needed.` }),
-        /* @__PURE__ */ jsx4(
+    /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-3 max-w-2xl`, children: [
+      /* @__PURE__ */ jsx6("h2", { className: "text-lg font-semibold", children: "Connect a mailbox" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: mailboxHint }),
+      data.brandMailbox && !mailboxes.some((m) => m.email === data.brandMailbox) ? /* @__PURE__ */ jsxs6("div", { className: "rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-2", children: [
+        /* @__PURE__ */ jsx6("p", { className: "text-sm text-emerald-900 whitespace-pre-line", children: `Use ${data.brandMailbox}. No password needed.` }),
+        /* @__PURE__ */ jsx6(
           Button,
           {
             type: "button",
@@ -3820,7 +6247,7 @@ function MailboxesTab({
           }
         )
       ] }) : null,
-      /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: Object.entries(PRESETS).map(([id, p]) => /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: Object.entries(PRESETS).map(([id, p]) => /* @__PURE__ */ jsx6(
         Button,
         {
           type: "button",
@@ -3831,52 +6258,52 @@ function MailboxesTab({
         },
         id
       )) }),
-      /* @__PURE__ */ jsxs4("div", { className: "grid gap-3 sm:grid-cols-2", children: [
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "Email",
-          /* @__PURE__ */ jsx4("input", { className: input, value: form.email, onChange: (e) => set("email", e.target.value) })
+          /* @__PURE__ */ jsx6("input", { className: input, value: form.email, onChange: (e) => set("email", e.target.value) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "From name",
-          /* @__PURE__ */ jsx4("input", { className: input, value: form.fromName, onChange: (e) => set("fromName", e.target.value) })
+          /* @__PURE__ */ jsx6("input", { className: input, value: form.fromName, onChange: (e) => set("fromName", e.target.value) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "Login (if not the email)",
-          /* @__PURE__ */ jsx4("input", { className: input, value: form.username, onChange: (e) => set("username", e.target.value) })
+          /* @__PURE__ */ jsx6("input", { className: input, value: form.username, onChange: (e) => set("username", e.target.value) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "App password",
-          /* @__PURE__ */ jsx4("input", { className: input, type: "password", autoComplete: "new-password", value: form.password, onChange: (e) => set("password", e.target.value) })
+          /* @__PURE__ */ jsx6("input", { className: input, type: "password", autoComplete: "new-password", value: form.password, onChange: (e) => set("password", e.target.value) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           `Daily cap (max ${capFor(form.email, data.capPolicy)})`,
-          /* @__PURE__ */ jsx4("input", { className: input, type: "number", min: 1, max: capFor(form.email, data.capPolicy), value: form.dailyCap, onChange: (e) => set("dailyCap", Number(e.target.value)) })
+          /* @__PURE__ */ jsx6("input", { className: input, type: "number", min: 1, max: capFor(form.email, data.capPolicy), value: form.dailyCap, onChange: (e) => set("dailyCap", Number(e.target.value)) })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs4("details", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#FAFAF8] p-3", children: [
-        /* @__PURE__ */ jsx4("summary", { className: "cursor-pointer text-sm font-medium text-[#1A1A1A]", children: "Advanced settings" }),
-        /* @__PURE__ */ jsxs4("div", { className: "mt-3 grid gap-3 sm:grid-cols-2", children: [
-          /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+      /* @__PURE__ */ jsxs6("details", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#FAFAF8] p-3", children: [
+        /* @__PURE__ */ jsx6("summary", { className: "cursor-pointer text-sm font-medium text-[#1A1A1A]", children: "Advanced settings" }),
+        /* @__PURE__ */ jsxs6("div", { className: "mt-3 grid gap-3 sm:grid-cols-2", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
             "SMTP host",
-            /* @__PURE__ */ jsx4("input", { className: input, value: form.smtpHost, onChange: (e) => set("smtpHost", e.target.value) })
+            /* @__PURE__ */ jsx6("input", { className: input, value: form.smtpHost, onChange: (e) => set("smtpHost", e.target.value) })
           ] }),
-          /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
             "SMTP port",
-            /* @__PURE__ */ jsx4("input", { className: input, type: "number", value: form.smtpPort, onChange: (e) => set("smtpPort", Number(e.target.value)) })
+            /* @__PURE__ */ jsx6("input", { className: input, type: "number", value: form.smtpPort, onChange: (e) => set("smtpPort", Number(e.target.value)) })
           ] }),
-          /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
             "IMAP host",
-            /* @__PURE__ */ jsx4("input", { className: input, value: form.imapHost, onChange: (e) => set("imapHost", e.target.value) })
+            /* @__PURE__ */ jsx6("input", { className: input, value: form.imapHost, onChange: (e) => set("imapHost", e.target.value) })
           ] }),
-          /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+          /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
             "IMAP port",
-            /* @__PURE__ */ jsx4("input", { className: input, type: "number", value: form.imapPort, onChange: (e) => set("imapPort", Number(e.target.value)) })
+            /* @__PURE__ */ jsx6("input", { className: input, type: "number", value: form.imapPort, onChange: (e) => set("imapPort", Number(e.target.value)) })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium", children: [
         "Signature",
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           "textarea",
           {
             className: input,
@@ -3887,8 +6314,8 @@ function MailboxesTab({
           }
         )
       ] }),
-      /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Plain text only. Skip Gmail company-info placeholders (Company logo, Mission Statement, Phone number | Website)." }),
-      /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Plain text only. Skip Gmail company-info placeholders (Company logo, Mission Statement, Phone number | Website)." }),
+      /* @__PURE__ */ jsx6(
         Button,
         {
           type: "button",
@@ -3922,19 +6349,19 @@ function ProspectsTab({
   const sourceCopy = outboundSourceDeskCopy(brand, poolName);
   const campaigns = (_a = data.campaigns) != null ? _a : [];
   const approvedCampaigns = campaigns.filter((c) => c.settings.copyApproved);
-  const [queueCampaignId, setQueueCampaignId] = useState4(((_b = approvedCampaigns[0]) == null ? void 0 : _b.id) || ((_c = campaigns[0]) == null ? void 0 : _c.id) || "");
-  const [selected, setSelected] = useState4(/* @__PURE__ */ new Set());
-  const [fetchSource, setFetchSource] = useState4("youtube");
-  const [poolSort, setPoolSort] = useState4("score");
-  const [localLinkFilter, setLocalLinkFilter] = useState4(creatorFilter);
+  const [queueCampaignId, setQueueCampaignId] = useState6(((_b = approvedCampaigns[0]) == null ? void 0 : _b.id) || ((_c = campaigns[0]) == null ? void 0 : _c.id) || "");
+  const [selected, setSelected] = useState6(/* @__PURE__ */ new Set());
+  const [fetchSource, setFetchSource] = useState6("youtube");
+  const [poolSort, setPoolSort] = useState6("score");
+  const [localLinkFilter, setLocalLinkFilter] = useState6(creatorFilter);
   const linkFilter = setCreatorFilter ? creatorFilter : localLinkFilter;
   const setLinkFilter = setCreatorFilter != null ? setCreatorFilter : setLocalLinkFilter;
-  useEffect3(() => {
+  useEffect4(() => {
     if (setCreatorFilter) setLocalLinkFilter(creatorFilter);
   }, [creatorFilter, setCreatorFilter]);
-  const [linkRows, setLinkRows] = useState4(null);
+  const [linkRows, setLinkRows] = useState6(null);
   const showLongForm = brand === "auraflux";
-  const lists = useMemo3(() => {
+  const lists = useMemo4(() => {
     var _a2;
     const live = (_a2 = data.lists) != null ? _a2 : [];
     if (!brand) return live;
@@ -3948,7 +6375,7 @@ function ProspectsTab({
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [brand, data.lists, outName, poolName]);
   const prospectsRaw = (_d = linkRows != null ? linkRows : data.prospects) != null ? _d : [];
-  const prospects = useMemo3(() => {
+  const prospects = useMemo4(() => {
     if (!showLongForm || poolSort === "order") return prospectsRaw;
     const num = (p, key) => {
       var _a2;
@@ -3966,7 +6393,7 @@ function ProspectsTab({
     });
     return copy;
   }, [prospectsRaw, poolSort, showLongForm]);
-  useEffect3(() => {
+  useEffect4(() => {
     if (!showLongForm || linkFilter !== "discord_no_email") {
       setLinkRows(null);
       return;
@@ -3982,10 +6409,10 @@ function ProspectsTab({
       cancel = true;
     };
   }, [api, linkFilter, list, poolName, showLongForm]);
-  useEffect3(() => {
+  useEffect4(() => {
     setSelected(/* @__PURE__ */ new Set());
   }, [list]);
-  useEffect3(() => {
+  useEffect4(() => {
     var _a2;
     if (!queueCampaignId && ((_a2 = approvedCampaigns[0]) == null ? void 0 : _a2.id)) setQueueCampaignId(approvedCampaigns[0].id);
   }, [approvedCampaigns, queueCampaignId]);
@@ -4011,46 +6438,46 @@ function ProspectsTab({
     openList(list);
     return delta < 0 ? "Moved up in Focus order." : "Moved down in Focus order.";
   });
-  return /* @__PURE__ */ jsxs4("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-2 max-w-3xl`, children: [
-      /* @__PURE__ */ jsx4("h2", { className: "text-lg font-semibold", children: "Combined send path" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: `1. Campaigns: Load cold starter (customer or Backlink exchange) \u2192 Save \u2192 Approve copy \u2192 Start.
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-2 max-w-3xl`, children: [
+      /* @__PURE__ */ jsx6("h2", { className: "text-lg font-semibold", children: "Combined send path" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: `1. Campaigns: Load cold starter (customer or Backlink exchange) \u2192 Save \u2192 Approve copy \u2192 Start.
 2. Here: move pool rows to *-outbound (or *-backlink), check who goes, Queue for tomorrow.
 3. Focus: Send touch 1 by hand. Backlink Fridays: 10 or fewer verified. Fill Page we link from, Page we link to, and Offer link on each lead.
 4. Follow-ups run from the campaign on the weekday cron.` })
     ] }),
-    /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3 max-w-3xl`, children: [
-      /* @__PURE__ */ jsx4("h2", { className: "text-lg font-semibold", children: sourceCopy.title }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: sourceCopy.body }),
-      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2", children: [
-        /* @__PURE__ */ jsx4(
+    /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-3 max-w-3xl`, children: [
+      /* @__PURE__ */ jsx6("h2", { className: "text-lg font-semibold", children: sourceCopy.title }),
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070] whitespace-pre-line", children: sourceCopy.body }),
+      /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsx6(
           Button,
           {
             type: "button",
             size: "sm",
             disabled: busy,
             onClick: () => void run(async () => {
-              const d = await post(api, "", { action: "loadFromSources" });
-              openList(d.listName || poolName);
-              return `Loaded ${d.loaded} into ${d.listName || poolName}.`;
+              const d2 = await post(api, "", { action: "loadFromSources" });
+              openList(d2.listName || poolName);
+              return `Loaded ${d2.loaded} into ${d2.listName || poolName}.`;
             }),
             children: sourceCopy.loadLabel
           }
         ),
-        showLongForm ? /* @__PURE__ */ jsxs4("label", { className: "flex items-center gap-2 text-sm font-medium", children: [
+        showLongForm ? /* @__PURE__ */ jsxs6("label", { className: "flex items-center gap-2 text-sm font-medium", children: [
           "Source",
-          /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6(
             "select",
             {
               className: `${input} !w-auto`,
               value: fetchSource,
               disabled: busy,
               onChange: (e) => setFetchSource(e.target.value),
-              children: FETCH_SOURCES.map((s) => /* @__PURE__ */ jsx4("option", { value: s.id, children: s.label }, s.id))
+              children: FETCH_SOURCES.map((s) => /* @__PURE__ */ jsx6("option", { value: s.id, children: s.label }, s.id))
             }
           )
         ] }) : null,
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           Button,
           {
             type: "button",
@@ -4058,18 +6485,18 @@ function ProspectsTab({
             variant: "outline",
             disabled: busy,
             onClick: () => void run(async () => {
-              const d = await post(api, "", __spreadValues({
+              const d2 = await post(api, "", __spreadValues({
                 action: "fetchMoreSources",
                 limit: 25
               }, showLongForm ? { source: fetchSource } : {}));
-              openList(d.listName || poolName);
-              return d.note || `Fetched ${d.fetched} (${d.withEmail} with email).`;
+              openList(d2.listName || poolName);
+              return d2.note || `Fetched ${d2.fetched} (${d2.withEmail} with email).`;
             }),
             children: sourceCopy.fetchLabel
           }
         )
       ] }),
-      showLongForm && data.sourcingRun ? /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070] whitespace-pre-line", children: [
+      showLongForm && data.sourcingRun ? /* @__PURE__ */ jsxs6("p", { className: "text-xs text-[#5A6070] whitespace-pre-line", children: [
         `Last daily fill (${data.sourcingRun.status}): ${data.sourcingRun.added} added. Pool ${typeof data.poolNow === "number" ? data.poolNow : data.sourcingRun.poolAfter} of ${data.sourcingRun.target}.`,
         data.sourcingRun.bySource ? `
 ${Object.entries(data.sourcingRun.bySource).map(([src, c]) => {
@@ -4078,29 +6505,29 @@ ${Object.entries(data.sourcingRun.bySource).map(([src, c]) => {
         }).join(" \xB7 ")}` : "",
         data.sourcingRun.note ? `
 ${data.sourcingRun.note}` : ""
-      ] }) : showLongForm ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Daily fill runs at 6:00 AM Eastern until AF-pool has 300 contactable never-emailed leads (cap 100 new per day)." }) : null
+      ] }) : showLongForm ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Daily fill runs at 6:00 AM Eastern until AF-pool has 300 contactable never-emailed leads (cap 100 new per day)." }) : null
     ] }),
-    /* @__PURE__ */ jsxs4("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
-      lists.map((l) => /* @__PURE__ */ jsxs4("li", { children: [
-        /* @__PURE__ */ jsxs4(
+    /* @__PURE__ */ jsxs6("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
+      lists.map((l) => /* @__PURE__ */ jsxs6("li", { children: [
+        /* @__PURE__ */ jsxs6(
           "button",
           {
             type: "button",
             onClick: () => openList(l.name),
             className: `w-full p-3 text-left text-sm flex justify-between gap-3 hover:bg-[#F7F8FA] ${list === l.name ? "bg-[#F7F8FA]" : ""}`,
             children: [
-              /* @__PURE__ */ jsxs4("span", { className: "font-medium", children: [
+              /* @__PURE__ */ jsxs6("span", { className: "font-medium", children: [
                 l.name,
-                isPoolListName(l.name) ? /* @__PURE__ */ jsx4("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-[#5A6070]", children: "pool" }) : null,
-                isOutboundListName(l.name) ? /* @__PURE__ */ jsx4("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-teal-800", children: "outbound" }) : null,
+                isPoolListName(l.name) ? /* @__PURE__ */ jsx6("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-[#5A6070]", children: "pool" }) : null,
+                isOutboundListName(l.name) ? /* @__PURE__ */ jsx6("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-teal-800", children: "outbound" }) : null,
                 brand && OUTBOUND_INTENTS.map(
-                  (intent) => suggestedListName(brand, intent) === l.name ? /* @__PURE__ */ jsxs4("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-amber-800", children: [
+                  (intent) => suggestedListName(brand, intent) === l.name ? /* @__PURE__ */ jsxs6("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-amber-800", children: [
                     OUTBOUND_INTENT_LABELS[intent],
                     " pool"
                   ] }, intent) : null
                 )
               ] }),
-              /* @__PURE__ */ jsxs4("span", { className: "text-xs text-[#5A6070]", children: [
+              /* @__PURE__ */ jsxs6("span", { className: "text-xs text-[#5A6070]", children: [
                 isPoolListName(l.name) && typeof data.poolNow === "number" ? data.poolNow : l.count,
                 " ",
                 "prospects. ",
@@ -4114,7 +6541,7 @@ ${data.sourcingRun.note}` : ""
           var _a2;
           const p = (_a2 = data.pools) == null ? void 0 : _a2.find((x) => x.name === l.name);
           if (!p) return null;
-          return /* @__PURE__ */ jsxs4("p", { className: "px-3 pb-3 text-xs text-[#5A6070]", "data-testid": `pool-stats-${l.name}`, children: [
+          return /* @__PURE__ */ jsxs6("p", { className: "px-3 pb-3 text-xs text-[#5A6070]", "data-testid": `pool-stats-${l.name}`, children: [
             p.total,
             " rows \xB7 ",
             p.phonePending,
@@ -4128,21 +6555,21 @@ ${data.sourcingRun.note}` : ""
           ] });
         })()
       ] }, l.name)),
-      !lists.length ? /* @__PURE__ */ jsx4("li", { className: "p-3 text-sm text-[#5A6070]", children: "No lists yet. Load from sources or fetch more." }) : null
+      !lists.length ? /* @__PURE__ */ jsx6("li", { className: "p-3 text-sm text-[#5A6070]", children: "No lists yet. Load from sources or fetch more." }) : null
     ] }),
-    list ? /* @__PURE__ */ jsxs4("div", { className: "space-y-2", children: [
-      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2 items-end", children: [
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+    list ? /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-2 items-end", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "Campaign for tomorrow",
-          /* @__PURE__ */ jsxs4(
+          /* @__PURE__ */ jsxs6(
             "select",
             {
               className: input,
               value: queueCampaignId,
               onChange: (e) => setQueueCampaignId(e.target.value),
               children: [
-                !campaigns.length ? /* @__PURE__ */ jsx4("option", { value: "", children: "No campaigns" }) : null,
-                campaigns.map((c) => /* @__PURE__ */ jsxs4("option", { value: c.id, children: [
+                !campaigns.length ? /* @__PURE__ */ jsx6("option", { value: "", children: "No campaigns" }) : null,
+                campaigns.map((c) => /* @__PURE__ */ jsxs6("option", { value: c.id, children: [
                   c.name,
                   c.settings.copyApproved ? " (copy approved)" : " (approve copy first)"
                 ] }, c.id))
@@ -4150,22 +6577,22 @@ ${data.sourcingRun.note}` : ""
             }
           )
         ] }),
-        /* @__PURE__ */ jsxs4(
+        /* @__PURE__ */ jsxs6(
           Button,
           {
             type: "button",
             size: "sm",
             disabled: busy || !selected.size || !queueCampaignId,
             onClick: () => void run(async () => {
-              const d = await post(api, "", {
+              const d2 = await post(api, "", {
                 action: "queueForTomorrow",
                 prospectIds: [...selected],
                 campaignId: queueCampaignId
               });
               setSelected(/* @__PURE__ */ new Set());
               openList(outName);
-              const when = d.nextAt ? new Date(d.nextAt).toLocaleString() : "next send window";
-              return `Queued ${d.queued} to ${outName}. Enrolled ${d.enrolled}. First send window: ${when}.`;
+              const when = d2.nextAt ? new Date(d2.nextAt).toLocaleString() : "next send window";
+              return `Queued ${d2.queued} to ${outName}. Enrolled ${d2.enrolled}. First send window: ${when}.`;
             }),
             children: [
               "Queue for tomorrow (",
@@ -4174,7 +6601,7 @@ ${data.sourcingRun.note}` : ""
             ]
           }
         ),
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           Button,
           {
             type: "button",
@@ -4188,7 +6615,7 @@ ${data.sourcingRun.note}` : ""
             children: "Skip for later"
           }
         ),
-        /* @__PURE__ */ jsxs4(
+        /* @__PURE__ */ jsxs6(
           Button,
           {
             type: "button",
@@ -4198,13 +6625,13 @@ ${data.sourcingRun.note}` : ""
             onClick: async () => {
               if (!await confirmInPage(`Remove ${selected.size} prospect(s) from the pool?`)) return;
               void run(async () => {
-                const d = await post(api, "", {
+                const d2 = await post(api, "", {
                   action: "removeProspects",
                   prospectIds: [...selected]
                 });
                 setSelected(/* @__PURE__ */ new Set());
                 openList(list || poolName);
-                return `Removed ${d.removed}.`;
+                return `Removed ${d2.removed}.`;
               });
             },
             children: [
@@ -4214,32 +6641,32 @@ ${data.sourcingRun.note}` : ""
             ]
           }
         ),
-        /* @__PURE__ */ jsxs4("span", { className: "text-xs text-[#5A6070]", children: [
+        /* @__PURE__ */ jsxs6("span", { className: "text-xs text-[#5A6070]", children: [
           "Viewing ",
           list
         ] }),
-        showLongForm ? /* @__PURE__ */ jsxs4("label", { className: "text-xs text-[#5A6070] flex items-center gap-1 ml-auto", children: [
+        showLongForm ? /* @__PURE__ */ jsxs6("label", { className: "text-xs text-[#5A6070] flex items-center gap-1 ml-auto", children: [
           "Sort",
-          /* @__PURE__ */ jsxs4(
+          /* @__PURE__ */ jsxs6(
             "select",
             {
               className: "border rounded px-1 py-0.5 text-xs",
               value: poolSort,
               onChange: (e) => setPoolSort(e.target.value),
               children: [
-                /* @__PURE__ */ jsx4("option", { value: "score", children: "Value score" }),
-                /* @__PURE__ */ jsx4("option", { value: "subscribers", children: "Subscribers" }),
-                /* @__PURE__ */ jsx4("option", { value: "hours", children: "Hours/week" }),
-                /* @__PURE__ */ jsx4("option", { value: "viewers", children: "Avg viewers" }),
-                /* @__PURE__ */ jsx4("option", { value: "gifted", children: "Gifted 30d" }),
-                /* @__PURE__ */ jsx4("option", { value: "order", children: "Focus order" })
+                /* @__PURE__ */ jsx6("option", { value: "score", children: "Value score" }),
+                /* @__PURE__ */ jsx6("option", { value: "subscribers", children: "Subscribers" }),
+                /* @__PURE__ */ jsx6("option", { value: "hours", children: "Hours/week" }),
+                /* @__PURE__ */ jsx6("option", { value: "viewers", children: "Avg viewers" }),
+                /* @__PURE__ */ jsx6("option", { value: "gifted", children: "Gifted 30d" }),
+                /* @__PURE__ */ jsx6("option", { value: "order", children: "Focus order" })
               ]
             }
           )
         ] }) : null,
-        showLongForm ? /* @__PURE__ */ jsxs4("label", { className: "text-xs text-[#5A6070] flex items-center gap-1", children: [
+        showLongForm ? /* @__PURE__ */ jsxs6("label", { className: "text-xs text-[#5A6070] flex items-center gap-1", children: [
           "Show",
-          /* @__PURE__ */ jsxs4(
+          /* @__PURE__ */ jsxs6(
             "select",
             {
               className: "border rounded px-1 py-0.5 text-xs min-w-[11rem] bg-white text-[#1A1A1A]",
@@ -4247,16 +6674,16 @@ ${data.sourcingRun.note}` : ""
               "aria-label": "Filter creators: all or Discord missing email",
               onChange: (e) => setLinkFilter(e.target.value),
               children: [
-                /* @__PURE__ */ jsx4("option", { value: "", style: { color: "#1A1A1A" }, children: "All creators" }),
-                /* @__PURE__ */ jsx4("option", { value: "discord_no_email", style: { color: "#1A1A1A" }, children: "Discord, missing email" })
+                /* @__PURE__ */ jsx6("option", { value: "", style: { color: "#1A1A1A" }, children: "All creators" }),
+                /* @__PURE__ */ jsx6("option", { value: "discord_no_email", style: { color: "#1A1A1A" }, children: "Discord, missing email" })
               ]
             }
           )
         ] }) : null
       ] }),
-      prospects.length ? /* @__PURE__ */ jsx4("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ jsxs4("table", { className: "w-full text-sm min-w-[960px]", children: [
-        /* @__PURE__ */ jsx4("thead", { className: "bg-[#F7F8FA] text-left text-xs text-[#5A6070]", children: /* @__PURE__ */ jsxs4("tr", { children: [
-          /* @__PURE__ */ jsx4("th", { className: "p-2 w-8", children: /* @__PURE__ */ jsx4(
+      prospects.length ? /* @__PURE__ */ jsx6("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ jsxs6("table", { className: "w-full text-sm min-w-[960px]", children: [
+        /* @__PURE__ */ jsx6("thead", { className: "bg-[#F7F8FA] text-left text-xs text-[#5A6070]", children: /* @__PURE__ */ jsxs6("tr", { children: [
+          /* @__PURE__ */ jsx6("th", { className: "p-2 w-8", children: /* @__PURE__ */ jsx6(
             "input",
             {
               type: "checkbox",
@@ -4265,34 +6692,34 @@ ${data.sourcingRun.note}` : ""
               "aria-label": "Select all"
             }
           ) }),
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Order" }),
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Email" }),
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Company" }),
-          showLongForm ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Score" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Subs" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Hrs/wk" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Avg len" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Avg view" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Gifted 30d" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Est. sub $/mo" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Band" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Tag" })
-          ] }) : /* @__PURE__ */ jsxs4(Fragment2, { children: [
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "City" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "State" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Revenue" }),
-            /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Year" })
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Order" }),
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Email" }),
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Company" }),
+          showLongForm ? /* @__PURE__ */ jsxs6(Fragment2, { children: [
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Score" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Subs" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Hrs/wk" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Avg len" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Avg view" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Gifted 30d" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Est. sub $/mo" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Band" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Tag" })
+          ] }) : /* @__PURE__ */ jsxs6(Fragment2, { children: [
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "City" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "State" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Revenue" }),
+            /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Year" })
           ] }),
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Website" }),
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Source" }),
-          showLongForm ? /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Long-form" }) : null,
-          /* @__PURE__ */ jsx4("th", { className: "p-2", children: "Status" })
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Website" }),
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Source" }),
+          showLongForm ? /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Long-form" }) : null,
+          /* @__PURE__ */ jsx6("th", { className: "p-2", children: "Status" })
         ] }) }),
-        /* @__PURE__ */ jsx4("tbody", { className: "divide-y divide-[var(--outbound-line,#e5e7eb)]", children: prospects.map((p) => {
+        /* @__PURE__ */ jsx6("tbody", { className: "divide-y divide-[var(--outbound-line,#e5e7eb)]", children: prospects.map((p) => {
           var _a2, _b2, _c2, _d2, _e, _f, _g, _h, _i, _j, _k;
-          return /* @__PURE__ */ jsxs4("tr", { className: selected.has(p.id) ? "bg-[#F0F7F6]" : void 0, children: [
-            /* @__PURE__ */ jsx4("td", { className: "p-2", children: /* @__PURE__ */ jsx4(
+          return /* @__PURE__ */ jsxs6("tr", { className: selected.has(p.id) ? "bg-[#F0F7F6]" : void 0, children: [
+            /* @__PURE__ */ jsx6("td", { className: "p-2", children: /* @__PURE__ */ jsx6(
               "input",
               {
                 type: "checkbox",
@@ -4302,63 +6729,63 @@ ${data.sourcingRun.note}` : ""
                 "aria-label": `Select ${p.company || p.email}`
               }
             ) }),
-            /* @__PURE__ */ jsxs4("td", { className: "p-2 whitespace-nowrap", children: [
-              /* @__PURE__ */ jsx4("span", { className: "text-xs text-[#5A6070] mr-1", children: (_a2 = p.sortKey) != null ? _a2 : "\u2014" }),
-              /* @__PURE__ */ jsx4("button", { type: "button", className: "text-xs underline mr-1", disabled: busy, onClick: () => bumpSort(p.id, -1), children: "Up" }),
-              /* @__PURE__ */ jsx4("button", { type: "button", className: "text-xs underline", disabled: busy, onClick: () => bumpSort(p.id, 1), children: "Down" })
+            /* @__PURE__ */ jsxs6("td", { className: "p-2 whitespace-nowrap", children: [
+              /* @__PURE__ */ jsx6("span", { className: "text-xs text-[#5A6070] mr-1", children: (_a2 = p.sortKey) != null ? _a2 : "\u2014" }),
+              /* @__PURE__ */ jsx6("button", { type: "button", className: "text-xs underline mr-1", disabled: busy, onClick: () => bumpSort(p.id, -1), children: "Up" }),
+              /* @__PURE__ */ jsx6("button", { type: "button", className: "text-xs underline", disabled: busy, onClick: () => bumpSort(p.id, 1), children: "Down" })
             ] }),
-            /* @__PURE__ */ jsx4("td", { className: "p-2", children: displayEmail(p) }),
-            /* @__PURE__ */ jsx4("td", { className: "p-2", children: p.company || "\u2014" }),
-            showLongForm ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_b2 = p.fields) == null ? void 0 : _b2.value_score) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_c2 = p.fields) == null ? void 0 : _c2.subscribers) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_d2 = p.fields) == null ? void 0 : _d2.hours_per_week) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_e = p.fields) == null ? void 0 : _e.avg_stream_length_sec) ? `${Math.round(Number(p.fields.avg_stream_length_sec) / 60)}m` : "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_f = p.fields) == null ? void 0 : _f.avg_viewers) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_g = p.fields) == null ? void 0 : _g.gifted_subs_30d) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs whitespace-nowrap", children: ((_h = p.fields) == null ? void 0 : _h.estimated_monthly_sub_revenue_usd) ? `~$${p.fields.estimated_monthly_sub_revenue_usd} (est.)` : "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: ((_i = p.fields) == null ? void 0 : _i.audience_band) || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs max-w-[120px] truncate", children: [(_j = p.fields) == null ? void 0 : _j.source_tag, (_k = p.fields) == null ? void 0 : _k.category_tag].filter(Boolean).join(" / ") || "\u2014" })
-            ] }) : /* @__PURE__ */ jsxs4(Fragment2, { children: [
-              /* @__PURE__ */ jsx4("td", { className: "p-2", children: p.city || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2", children: p.state || "\u2014" }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2 whitespace-nowrap", children: formatRevenue(p.revenue) }),
-              /* @__PURE__ */ jsx4("td", { className: "p-2", children: p.taxYear || "\u2014" })
+            /* @__PURE__ */ jsx6("td", { className: "p-2", children: displayEmail(p) }),
+            /* @__PURE__ */ jsx6("td", { className: "p-2", children: p.company || "\u2014" }),
+            showLongForm ? /* @__PURE__ */ jsxs6(Fragment2, { children: [
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_b2 = p.fields) == null ? void 0 : _b2.value_score) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_c2 = p.fields) == null ? void 0 : _c2.subscribers) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_d2 = p.fields) == null ? void 0 : _d2.hours_per_week) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_e = p.fields) == null ? void 0 : _e.avg_stream_length_sec) ? `${Math.round(Number(p.fields.avg_stream_length_sec) / 60)}m` : "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_f = p.fields) == null ? void 0 : _f.avg_viewers) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_g = p.fields) == null ? void 0 : _g.gifted_subs_30d) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs whitespace-nowrap", children: ((_h = p.fields) == null ? void 0 : _h.estimated_monthly_sub_revenue_usd) ? `~$${p.fields.estimated_monthly_sub_revenue_usd} (est.)` : "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: ((_i = p.fields) == null ? void 0 : _i.audience_band) || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs max-w-[120px] truncate", children: [(_j = p.fields) == null ? void 0 : _j.source_tag, (_k = p.fields) == null ? void 0 : _k.category_tag].filter(Boolean).join(" / ") || "\u2014" })
+            ] }) : /* @__PURE__ */ jsxs6(Fragment2, { children: [
+              /* @__PURE__ */ jsx6("td", { className: "p-2", children: p.city || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2", children: p.state || "\u2014" }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2 whitespace-nowrap", children: formatRevenue(p.revenue) }),
+              /* @__PURE__ */ jsx6("td", { className: "p-2", children: p.taxYear || "\u2014" })
             ] }),
-            /* @__PURE__ */ jsx4("td", { className: "p-2 max-w-[140px] truncate", children: p.website ? /* @__PURE__ */ jsx4("a", { href: p.website, target: "_blank", rel: "noreferrer", className: "text-teal-800 underline", children: p.website.replace(/^https?:\/\//, "").slice(0, 28) }) : "\u2014" }),
-            /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: p.source || "\u2014" }),
-            showLongForm ? /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: longFormLabel(p) }) : null,
-            /* @__PURE__ */ jsx4("td", { className: "p-2 text-xs", children: p.suppressed ? `Suppressed (${p.suppressed})` : p.emailStatus === "pending" || /@source\.pending$/i.test(p.email) ? "Needs email" : "OK" })
+            /* @__PURE__ */ jsx6("td", { className: "p-2 max-w-[140px] truncate", children: p.website ? /* @__PURE__ */ jsx6("a", { href: p.website, target: "_blank", rel: "noreferrer", className: "text-teal-800 underline", children: p.website.replace(/^https?:\/\//, "").slice(0, 28) }) : "\u2014" }),
+            /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: p.source || "\u2014" }),
+            showLongForm ? /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: longFormLabel(p) }) : null,
+            /* @__PURE__ */ jsx6("td", { className: "p-2 text-xs", children: p.suppressed ? `Suppressed (${p.suppressed})` : p.emailStatus === "pending" || /@source\.pending$/i.test(p.email) ? "Needs email" : "OK" })
           ] }, p.id);
         }) })
-      ] }) }) : /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "This list is empty." })
+      ] }) }) : /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: "This list is empty." })
     ] }) : null
   ] });
 }
 function CampaignsTab({ api, data, busy, run, mailboxHint }) {
   var _a, _b;
   const campaigns = (_a = data.campaigns) != null ? _a : [];
-  const [openId, setOpenId] = useState4(null);
-  const [newName, setNewName] = useState4("");
+  const [openId, setOpenId] = useState6(null);
+  const [newName, setNewName] = useState6("");
   const open2 = (_b = campaigns.find((c) => c.id === openId)) != null ? _b : null;
-  return /* @__PURE__ */ jsxs4("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs4("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs6("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
       campaigns.map((c) => {
         const s = c.stats;
         const rate = (n) => s.sent ? `${Math.round(n / Math.max(1, s.enrolled) * 100)}%` : "0%";
-        return /* @__PURE__ */ jsx4("li", { children: /* @__PURE__ */ jsxs4(
+        return /* @__PURE__ */ jsx6("li", { children: /* @__PURE__ */ jsxs6(
           "button",
           {
             type: "button",
             onClick: () => setOpenId(c.id === openId ? null : c.id),
             className: `w-full p-3 text-left hover:bg-[#F7F8FA] ${c.id === openId ? "bg-[#F7F8FA]" : ""}`,
             children: [
-              /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap justify-between gap-2", children: [
-                /* @__PURE__ */ jsx4("span", { className: "text-sm font-semibold", children: c.name }),
-                /* @__PURE__ */ jsx4("span", { className: `text-xs font-semibold uppercase ${c.status === "active" ? "text-emerald-700" : "text-[#5A6070]"}`, children: c.status })
+              /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap justify-between gap-2", children: [
+                /* @__PURE__ */ jsx6("span", { className: "text-sm font-semibold", children: c.name }),
+                /* @__PURE__ */ jsx6("span", { className: `text-xs font-semibold uppercase ${c.status === "active" ? "text-emerald-700" : "text-[#5A6070]"}`, children: c.status })
               ] }),
-              c.status === "paused" && c.settings.pausedNote ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-amber-800 mt-1", children: c.settings.pausedNote }) : null,
-              /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070] mt-1", children: [
+              c.status === "paused" && c.settings.pausedNote ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-amber-800 mt-1", children: c.settings.pausedNote }) : null,
+              /* @__PURE__ */ jsxs6("p", { className: "text-xs text-[#5A6070] mt-1", children: [
                 s.enrolled,
                 " enrolled. ",
                 s.active,
@@ -4380,29 +6807,29 @@ function CampaignsTab({ api, data, busy, run, mailboxHint }) {
           }
         ) }, c.id);
       }),
-      !campaigns.length ? /* @__PURE__ */ jsx4("li", { className: "p-3 text-sm text-[#5A6070]", children: "No campaigns yet." }) : null
+      !campaigns.length ? /* @__PURE__ */ jsx6("li", { className: "p-3 text-sm text-[#5A6070]", children: "No campaigns yet." }) : null
     ] }),
-    /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-end gap-2 max-w-xl", children: [
-      /* @__PURE__ */ jsxs4("label", { className: "flex-1 text-sm font-medium", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-end gap-2 max-w-xl", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "flex-1 text-sm font-medium", children: [
         "New campaign",
-        /* @__PURE__ */ jsx4("input", { className: input, value: newName, onChange: (e) => setNewName(e.target.value), placeholder: "PTO boards, Virginia" })
+        /* @__PURE__ */ jsx6("input", { className: input, value: newName, onChange: (e) => setNewName(e.target.value), placeholder: "PTO boards, Virginia" })
       ] }),
-      /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6(
         Button,
         {
           type: "button",
           size: "sm",
           disabled: busy,
           onClick: () => void run(async () => {
-            const d = await post(api, "", { action: "createCampaign", name: newName });
+            const d2 = await post(api, "", { action: "createCampaign", name: newName });
             setNewName("");
-            setOpenId(d.id);
+            setOpenId(d2.id);
           }),
           children: "Create"
         }
       )
     ] }),
-    open2 ? /* @__PURE__ */ jsx4(CampaignEditor, { api, campaign: open2, data, busy, run, mailboxHint, onDeleted: () => setOpenId(null) }, open2.id) : null
+    open2 ? /* @__PURE__ */ jsx6(CampaignEditor, { api, campaign: open2, data, busy, run, mailboxHint, onDeleted: () => setOpenId(null) }, open2.id) : null
   ] });
 }
 function CampaignEditor({
@@ -4414,25 +6841,25 @@ function CampaignEditor({
   onDeleted
 }) {
   var _a, _b, _c, _d, _e, _f;
-  const [name, setName] = useState4(campaign.name);
-  const [steps, setSteps] = useState4(campaign.steps.length ? campaign.steps : [{ id: newStepId(), delayDays: 0, variants: [{ subject: "", body: "" }] }]);
-  const [settings, setSettings] = useState4(campaign.settings);
+  const [name, setName] = useState6(campaign.name);
+  const [steps, setSteps] = useState6(campaign.steps.length ? campaign.steps : [{ id: newStepId(), delayDays: 0, variants: [{ subject: "", body: "" }] }]);
+  const [settings, setSettings] = useState6(campaign.settings);
   const brand = resolveOutboundBrand(data.workspaceId);
   const preferredEnroll = brand && ((_b = (_a = data.lists) == null ? void 0 : _a.find((l) => l.name === outboundListName(brand))) == null ? void 0 : _b.name) || ((_d = (_c = data.lists) == null ? void 0 : _c[0]) == null ? void 0 : _d.name) || "";
-  const [enrollList, setEnrollList] = useState4(preferredEnroll);
-  const [preview, setPreview] = useState4(null);
-  const [stepStats, setStepStats] = useState4([]);
-  const [linkOpen, setLinkOpen] = useState4({});
+  const [enrollList, setEnrollList] = useState6(preferredEnroll);
+  const [preview, setPreview] = useState6(null);
+  const [stepStats, setStepStats] = useState6([]);
+  const [linkOpen, setLinkOpen] = useState6({});
   const locked = campaign.status === "active";
   const mailboxes = (_e = data.mailboxes) != null ? _e : [];
-  const dirty = useMemo3(
+  const dirty = useMemo4(
     () => JSON.stringify({ name, steps, settings }) !== JSON.stringify({ name: campaign.name, steps: campaign.steps, settings: campaign.settings }),
     [name, steps, settings, campaign]
   );
-  useEffect3(() => {
-    void post(api, "", { action: "campaignMetrics", campaignId: campaign.id }).then((d) => {
+  useEffect4(() => {
+    void post(api, "", { action: "campaignMetrics", campaignId: campaign.id }).then((d2) => {
       var _a2;
-      return setStepStats(((_a2 = d.metrics) == null ? void 0 : _a2.steps) || []);
+      return setStepStats(((_a2 = d2.metrics) == null ? void 0 : _a2.steps) || []);
     }).catch(() => setStepStats([]));
   }, [api, campaign.id]);
   const save = () => post(api, "", { action: "saveCampaign", campaignId: campaign.id, name, steps, settings });
@@ -4459,20 +6886,20 @@ function CampaignEditor({
       });
     });
   };
-  return /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-4`, children: [
-    /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-end gap-2", children: [
-      /* @__PURE__ */ jsxs4("label", { className: "flex-1 min-w-[200px] text-sm font-medium", children: [
+  return /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-4`, children: [
+    /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-end gap-2", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "flex-1 min-w-[200px] text-sm font-medium", children: [
         "Name",
-        /* @__PURE__ */ jsx4("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
+        /* @__PURE__ */ jsx6("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
       ] }),
-      campaign.status === "active" ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
+      campaign.status === "active" ? /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
         const reason = typeof window !== "undefined" ? await promptInPage("Why pause this campaign? (optional, shown on Staff)", { defaultValue: "" }) : "";
         if (reason === null) return;
         void run(async () => {
           await post(api, "", { action: "setStatus", campaignId: campaign.id, status: "paused", reason: reason || "" });
           return "Campaign paused.";
         });
-      }, children: "Pause" }) : /* @__PURE__ */ jsx4(
+      }, children: "Pause" }) : /* @__PURE__ */ jsx6(
         Button,
         {
           type: "button",
@@ -4487,18 +6914,18 @@ function CampaignEditor({
         }
       )
     ] }),
-    locked ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Pause the campaign to edit steps and settings." }) : null,
-    !locked && (dirty || !campaign.settings.copyApproved) ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-amber-800", children: dirty ? "Save your edits, Approve copy, then Start." : "Approve copy before Start. Then Queue for tomorrow on Prospects so Focus can send touch 1." }) : null,
-    /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] px-3 py-3 space-y-1.5", children: [
-      /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: "Where campaign copy comes from" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070] whitespace-pre-line", children: `Load cold starter pastes the full brand sequence (touch 1 + follow-ups + goodbye) from @hskrg/contracts.
+    locked ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Pause the campaign to edit steps and settings." }) : null,
+    !locked && (dirty || !campaign.settings.copyApproved) ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-amber-800", children: dirty ? "Save your edits, Approve copy, then Start." : "Approve copy before Start. Then Queue for tomorrow on Prospects so Focus can send touch 1." }) : null,
+    /* @__PURE__ */ jsxs6("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] px-3 py-3 space-y-1.5", children: [
+      /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: "Where campaign copy comes from" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070] whitespace-pre-line", children: `Load cold starter pastes the full brand sequence (touch 1 + follow-ups + goodbye) from @hskrg/contracts.
 Customer starters are sales. Backlink exchange starters use want (from\u2192to) and offer fields.
 Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send uses step 1 as the first-touch draft.` })
     ] }),
-    !locked && starters.length > 0 ? /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#f8fafc] px-3 py-3 space-y-2", children: [
-      /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: brand ? `${OUTBOUND_BRAND_LABELS[brand]} cold starter` : "Cold starter" }),
-      /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Start here. Loads the full sequence (cold + follow-up + goodbye) and brand send window. Backlink exchange loads want/offer follow-ups. Fill Page we link from, Page we link to, and Offer link on each lead before Friday sends. Edit, Save, then Approve copy." }),
-      /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: starters.map((s) => /* @__PURE__ */ jsxs4(
+    !locked && starters.length > 0 ? /* @__PURE__ */ jsxs6("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#f8fafc] px-3 py-3 space-y-2", children: [
+      /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold text-[#1A1A1A]", children: brand ? `${OUTBOUND_BRAND_LABELS[brand]} cold starter` : "Cold starter" }),
+      /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Start here. Loads the full sequence (cold + follow-up + goodbye) and brand send window. Backlink exchange loads want/offer follow-ups. Fill Page we link from, Page we link to, and Offer link on each lead before Friday sends. Edit, Save, then Approve copy." }),
+      /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: starters.map((s) => /* @__PURE__ */ jsxs6(
         Button,
         {
           type: "button",
@@ -4517,12 +6944,12 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
         s.id
       )) })
     ] }) : null,
-    /* @__PURE__ */ jsxs4("fieldset", { disabled: locked, className: "space-y-4", children: [
-      /* @__PURE__ */ jsxs4("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx4("h3", { className: "text-sm font-semibold", children: "Sending mailboxes" }),
-        /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-3", children: [
-          mailboxes.map((m) => /* @__PURE__ */ jsxs4("label", { className: "flex items-center gap-2 text-sm", children: [
-            /* @__PURE__ */ jsx4(
+    /* @__PURE__ */ jsxs6("fieldset", { disabled: locked, className: "space-y-4", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx6("h3", { className: "text-sm font-semibold", children: "Sending mailboxes" }),
+        /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-3", children: [
+          mailboxes.map((m) => /* @__PURE__ */ jsxs6("label", { className: "flex items-center gap-2 text-sm", children: [
+            /* @__PURE__ */ jsx6(
               "input",
               {
                 type: "checkbox",
@@ -4534,26 +6961,26 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
             ),
             m.email
           ] }, m.id)),
-          !mailboxes.length ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Connect a mailbox first." }) : null
+          !mailboxes.length ? /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: "Connect a mailbox first." }) : null
         ] })
       ] }),
-      /* @__PURE__ */ jsxs4("div", { className: "grid gap-3 sm:grid-cols-4", children: [
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium sm:col-span-2", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "grid gap-3 sm:grid-cols-4", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium sm:col-span-2", children: [
           "Timezone",
-          /* @__PURE__ */ jsx4("input", { className: input, value: settings.window.timezone, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { timezone: e.target.value }) })) })
+          /* @__PURE__ */ jsx6("input", { className: input, value: settings.window.timezone, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { timezone: e.target.value }) })) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "Start hour",
-          /* @__PURE__ */ jsx4("input", { className: input, type: "number", min: 0, max: 23, value: settings.window.startHour, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { startHour: Number(e.target.value) }) })) })
+          /* @__PURE__ */ jsx6("input", { className: input, type: "number", min: 0, max: 23, value: settings.window.startHour, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { startHour: Number(e.target.value) }) })) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "End hour",
-          /* @__PURE__ */ jsx4("input", { className: input, type: "number", min: 1, max: 24, value: settings.window.endHour, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { endHour: Number(e.target.value) }) })) })
+          /* @__PURE__ */ jsx6("input", { className: input, type: "number", min: 1, max: 24, value: settings.window.endHour, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { window: __spreadProps(__spreadValues({}, s.window), { endHour: Number(e.target.value) }) })) })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center gap-2 text-sm", children: [
-        /* @__PURE__ */ jsx4("span", { className: "text-[#5A6070]", children: "Send time:" }),
-        OUTBOUND_STAGGER_WINDOWS.map((w) => /* @__PURE__ */ jsxs4(
+      /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center gap-2 text-sm", children: [
+        /* @__PURE__ */ jsx6("span", { className: "text-[#5A6070]", children: "Send time:" }),
+        OUTBOUND_STAGGER_WINDOWS.map((w) => /* @__PURE__ */ jsxs6(
           "button",
           {
             type: "button",
@@ -4581,38 +7008,38 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
           },
           w.label
         )),
-        /* @__PURE__ */ jsxs4("span", { className: "text-xs text-[#5A6070]", children: [
+        /* @__PURE__ */ jsxs6("span", { className: "text-xs text-[#5A6070]", children: [
           "Use one window per campaign. Keep mailbox total \u2264 ",
           OUTBOUND_BRAND_DAILY_CAP,
           "/day."
         ] })
       ] }),
-      /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap items-center gap-3 text-sm", children: DAY_LABELS.map((label, d) => /* @__PURE__ */ jsxs4("label", { className: "flex items-center gap-1", children: [
-        /* @__PURE__ */ jsx4(
+      /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap items-center gap-3 text-sm", children: DAY_LABELS.map((label, d2) => /* @__PURE__ */ jsxs6("label", { className: "flex items-center gap-1", children: [
+        /* @__PURE__ */ jsx6(
           "input",
           {
             type: "checkbox",
-            checked: settings.window.days.includes(d),
+            checked: settings.window.days.includes(d2),
             onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), {
-              window: __spreadProps(__spreadValues({}, s.window), { days: e.target.checked ? [...s.window.days, d].sort() : s.window.days.filter((x) => x !== d) })
+              window: __spreadProps(__spreadValues({}, s.window), { days: e.target.checked ? [...s.window.days, d2].sort() : s.window.days.filter((x) => x !== d2) })
             }))
           }
         ),
         label
       ] }, label)) }),
-      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-end gap-4", children: [
-        /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-end gap-4", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
           "Daily limit",
-          /* @__PURE__ */ jsx4("input", { className: input, type: "number", min: 1, value: settings.dailyLimit, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { dailyLimit: Number(e.target.value) })) })
+          /* @__PURE__ */ jsx6("input", { className: input, type: "number", min: 1, value: settings.dailyLimit, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { dailyLimit: Number(e.target.value) })) })
         ] }),
-        /* @__PURE__ */ jsxs4("label", { className: "flex items-center gap-2 text-sm", children: [
-          /* @__PURE__ */ jsx4("input", { type: "checkbox", checked: settings.stopOnReply, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { stopOnReply: e.target.checked })) }),
+        /* @__PURE__ */ jsxs6("label", { className: "flex items-center gap-2 text-sm", children: [
+          /* @__PURE__ */ jsx6("input", { type: "checkbox", checked: settings.stopOnReply, onChange: (e) => setSettings((s) => __spreadProps(__spreadValues({}, s), { stopOnReply: e.target.checked })) }),
           "Stop the sequence when they reply"
         ] })
       ] }),
-      /* @__PURE__ */ jsxs4("div", { className: "space-y-3", children: [
-        /* @__PURE__ */ jsx4("h3", { className: "text-sm font-semibold", children: "Steps" }),
-        /* @__PURE__ */ jsxs4(
+      /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsx6("h3", { className: "text-sm font-semibold", children: "Steps" }),
+        /* @__PURE__ */ jsxs6(
           "p",
           {
             className: "text-xs text-[#5A6070]",
@@ -4624,24 +7051,25 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
             ]
           }
         ),
-        steps.map((step, i) => {
+        /* @__PURE__ */ jsx6(OutboundRequirements, { brand: data.preflightBrand, workspaceId: data.workspaceId }),
+        steps.map((step3, i) => {
           const stats = stepStats[i];
-          return /* @__PURE__ */ jsxs4("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] p-3 space-y-2", children: [
-            /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-              /* @__PURE__ */ jsxs4("span", { className: "text-sm font-semibold", children: [
+          return /* @__PURE__ */ jsxs6("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] p-3 space-y-2", children: [
+            /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+              /* @__PURE__ */ jsxs6("span", { className: "text-sm font-semibold", children: [
                 "Step ",
                 i + 1
               ] }),
-              /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-2 text-sm", children: [
-                i > 0 ? /* @__PURE__ */ jsxs4("label", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 text-sm", children: [
+                i > 0 ? /* @__PURE__ */ jsxs6("label", { className: "flex items-center gap-2", children: [
                   "Wait",
-                  /* @__PURE__ */ jsx4("input", { className: `${input} w-20`, type: "number", min: 1, value: step.delayDays, onChange: (e) => setStep(i, { delayDays: Number(e.target.value) }) }),
+                  /* @__PURE__ */ jsx6("input", { className: `${input} w-20`, type: "number", min: 1, value: step3.delayDays, onChange: (e) => setStep(i, { delayDays: Number(e.target.value) }) }),
                   "days"
                 ] }) : null,
-                steps.length > 1 ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setSteps((s) => s.filter((_, j) => j !== i)), children: "Remove" }) : null
+                steps.length > 1 ? /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setSteps((s) => s.filter((_, j) => j !== i)), children: "Remove" }) : null
               ] })
             ] }),
-            stats ? /* @__PURE__ */ jsx4(
+            stats ? /* @__PURE__ */ jsx6(
               StepMetricsPanel,
               {
                 stats,
@@ -4649,19 +7077,30 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
                 onToggle: () => setLinkOpen((prev) => __spreadProps(__spreadValues({}, prev), { [i]: !prev[i] }))
               }
             ) : null,
-            step.variants.map((v, k) => /* @__PURE__ */ jsxs4("div", { className: "space-y-2 border-t border-[var(--outbound-line,#e5e7eb)] pt-2", children: [
-              step.variants.length > 1 ? /* @__PURE__ */ jsxs4("p", { className: "text-xs font-semibold text-[#5A6070]", children: [
+            step3.variants.map((v, k) => /* @__PURE__ */ jsxs6("div", { className: "space-y-2 border-t border-[var(--outbound-line,#e5e7eb)] pt-2", children: [
+              step3.variants.length > 1 ? /* @__PURE__ */ jsxs6("p", { className: "text-xs font-semibold text-[#5A6070]", children: [
                 "Variant ",
                 String.fromCharCode(65 + k)
               ] }) : null,
-              /* @__PURE__ */ jsx4("input", { className: input, placeholder: i === 0 ? "Subject" : "Subject (leave blank to reply in the same thread)", value: v.subject, disabled: locked, onChange: (e) => setVariant(i, k, { subject: e.target.value }) }),
-              /* @__PURE__ */ jsx4("textarea", { className: input, rows: 6, placeholder: "Body", value: v.body, disabled: locked, onChange: (e) => setVariant(i, k, { body: e.target.value }) }),
-              /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: step.variants.length > 1 && !locked ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setStep(i, { variants: step.variants.filter((_, j) => j !== k) }), children: "Remove variant" }) : null })
+              /* @__PURE__ */ jsx6("input", { className: input, placeholder: i === 0 ? "Subject" : "Subject (leave blank to reply in the same thread)", value: v.subject, disabled: locked, onChange: (e) => setVariant(i, k, { subject: e.target.value }) }),
+              /* @__PURE__ */ jsx6("textarea", { className: input, rows: 6, placeholder: "Body", value: v.body, disabled: locked, onChange: (e) => setVariant(i, k, { body: e.target.value }) }),
+              /* @__PURE__ */ jsx6(
+                OutboundCopyChecklist,
+                {
+                  subject: v.subject,
+                  body: v.body,
+                  brand: data.preflightBrand,
+                  workspaceId: data.workspaceId,
+                  disabled: locked,
+                  onFix: (fix) => setVariant(i, k, __spreadValues(__spreadValues({}, fix.subject !== void 0 ? { subject: fix.subject } : {}), fix.body !== void 0 ? { body: fix.body } : {}))
+                }
+              ),
+              /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: step3.variants.length > 1 && !locked ? /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setStep(i, { variants: step3.variants.filter((_, j) => j !== k) }), children: "Remove variant" }) : null })
             ] }, k)),
-            step.variants.length < 4 && !locked ? /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setStep(i, { variants: [...step.variants, { subject: "", body: "" }] }), children: "Add variant" }) : null
-          ] }, step.id);
+            step3.variants.length < 4 && !locked ? /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", onClick: () => setStep(i, { variants: [...step3.variants, { subject: "", body: "" }] }), children: "Add variant" }) : null
+          ] }, step3.id);
         }),
-        steps.length < 10 ? /* @__PURE__ */ jsx4(
+        steps.length < 10 ? /* @__PURE__ */ jsx6(
           Button,
           {
             type: "button",
@@ -4682,12 +7121,12 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
           }
         ) : null
       ] }),
-      /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-2 items-center", children: [
-        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", disabled: busy || !dirty, onClick: () => void run(async () => {
+      /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-2 items-center", children: [
+        /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", disabled: busy || !dirty, onClick: () => void run(async () => {
           await save();
           return "Campaign saved. Copy approval cleared until you approve again.";
         }), children: "Save" }),
-        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
+        /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
           if (dirty) await save();
           try {
             await post(api, "", { action: "approveCopy", campaignId: campaign.id });
@@ -4703,12 +7142,12 @@ Owners only: write why this copy can pass review (10+ characters), or Cancel to 
           }
           return "Copy approved. You can queue checked prospects for tomorrow from Prospects.";
         }), children: campaign.settings.copyApproved && !dirty ? "Copy approved" : "Approve copy" }),
-        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
+        /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
           if (dirty) await save();
-          const d = await post(api, "", { action: "preview", campaignId: campaign.id });
-          setPreview(d.steps);
+          const d2 = await post(api, "", { action: "preview", campaignId: campaign.id });
+          setPreview(d2.steps);
         }), children: "Preview" }),
-        /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
+        /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: async () => {
           if (!await confirmInPage(`Delete ${campaign.name}?`)) return;
           void run(async () => {
             await post(api, "", { action: "deleteCampaign", campaignId: campaign.id });
@@ -4716,13 +7155,13 @@ Owners only: write why this copy can pass review (10+ characters), or Cancel to 
           });
         }, children: "Delete" })
       ] }),
-      campaign.settings.copyApproved && !dirty ? /* @__PURE__ */ jsx4("p", { className: "text-xs text-emerald-800", children: "Copy is approved for queue-for-tomorrow." }) : /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Save steps, then Approve copy before queuing prospects." })
+      campaign.settings.copyApproved && !dirty ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-emerald-800", children: "Copy is approved for queue-for-tomorrow." }) : /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Save steps, then Approve copy before queuing prospects." })
     ] }),
-    preview ? /* @__PURE__ */ jsxs4("div", { className: "space-y-4", children: [
-      /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070]", children: "Visual preview of how each step looks as HTML email (links and line breaks), not a plain-text dump." }),
+    preview ? /* @__PURE__ */ jsxs6("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070]", children: "Visual preview of how each step looks as HTML email (links and line breaks), not a plain-text dump." }),
       preview.map((p, i) => {
         var _a2, _b2;
-        return /* @__PURE__ */ jsx4(
+        return /* @__PURE__ */ jsx6(
           EmailHtmlPreview,
           {
             title: `Step ${i + 1} preview`,
@@ -4736,12 +7175,12 @@ Owners only: write why this copy can pass review (10+ characters), or Cancel to 
         );
       })
     ] }) : null,
-    /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-end gap-2 border-t border-[var(--outbound-line,#e5e7eb)] pt-3", children: [
-      /* @__PURE__ */ jsxs4("label", { className: "text-sm font-medium", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-end gap-2 border-t border-[var(--outbound-line,#e5e7eb)] pt-3", children: [
+      /* @__PURE__ */ jsxs6("label", { className: "text-sm font-medium", children: [
         "Enroll a list",
-        /* @__PURE__ */ jsx4("select", { className: input, value: enrollList, onChange: (e) => setEnrollList(e.target.value), children: ((_f = data.lists) != null ? _f : []).map((l) => {
+        /* @__PURE__ */ jsx6("select", { className: input, value: enrollList, onChange: (e) => setEnrollList(e.target.value), children: ((_f = data.lists) != null ? _f : []).map((l) => {
           const n = isPoolListName(l.name) && typeof data.poolNow === "number" ? data.poolNow : l.count;
-          return /* @__PURE__ */ jsxs4("option", { value: l.name, children: [
+          return /* @__PURE__ */ jsxs6("option", { value: l.name, children: [
             l.name,
             " (",
             n,
@@ -4749,25 +7188,25 @@ Owners only: write why this copy can pass review (10+ characters), or Cancel to 
           ] }, l.name);
         }) })
       ] }),
-      /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy || !enrollList, onClick: () => void run(async () => {
-        const d = await post(api, "", { action: "enroll", campaignId: campaign.id, listName: enrollList });
-        return `Enrolled ${d.enrolled} new prospects. Suppressed and already enrolled addresses were skipped.`;
+      /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy || !enrollList, onClick: () => void run(async () => {
+        const d2 = await post(api, "", { action: "enroll", campaignId: campaign.id, listName: enrollList });
+        return `Enrolled ${d2.enrolled} new prospects. Suppressed and already enrolled addresses were skipped.`;
       }), children: "Enroll" })
     ] })
   ] });
 }
 function formatResolvedWhen(iso, opts) {
   if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+  const d2 = new Date(iso);
+  if (Number.isNaN(d2.getTime())) return iso;
   if (opts == null ? void 0 : opts.dateOnly) {
-    return d.toLocaleDateString("en-US", {
+    return d2.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric"
     });
   }
-  return d.toLocaleString("en-US", {
+  return d2.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -4796,31 +7235,31 @@ function viewFromUrl() {
   }
 }
 function ReviewTab({ api, setStatus }) {
-  const [items, setItems] = useState4([]);
-  const [busy, setBusy] = useState4(false);
-  const [loading, setLoading] = useState4(true);
-  const [syncReady, setSyncReady] = useState4(false);
-  const [view, setView] = useState4(() => viewFromUrl());
-  const [typedSuggested, setTypedSuggested] = useState4({});
+  const [items, setItems] = useState6([]);
+  const [busy, setBusy] = useState6(false);
+  const [loading, setLoading] = useState6(true);
+  const [syncReady, setSyncReady] = useState6(false);
+  const [view, setView] = useState6(() => viewFromUrl());
+  const [typedSuggested, setTypedSuggested] = useState6({});
   const load = useCallback3(async () => {
     var _a;
     setLoading(true);
     try {
       const path = view === "resolved" ? "/review?view=resolved" : "/review";
       const r = await api.get(path);
-      const d = await r.json();
+      const d2 = await r.json();
       if (!r.ok) return;
-      setItems((_a = d.items) != null ? _a : []);
+      setItems((_a = d2.items) != null ? _a : []);
       setSyncReady(true);
     } finally {
       setLoading(false);
     }
   }, [api, view]);
-  useEffect3(() => {
+  useEffect4(() => {
     setSyncReady(false);
     void load();
   }, [load]);
-  useEffect3(() => {
+  useEffect4(() => {
     if (typeof window === "undefined") return;
     try {
       const url = new URL(window.location.href);
@@ -4857,8 +7296,8 @@ function ReviewTab({ api, setStatus }) {
     }
   }
   if (loading || !syncReady) {
-    return /* @__PURE__ */ jsxs4("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: ["open", "resolved"].map((v) => /* @__PURE__ */ jsx4(
+    return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: ["open", "resolved"].map((v) => /* @__PURE__ */ jsx6(
         "button",
         {
           type: "button",
@@ -4868,11 +7307,11 @@ function ReviewTab({ api, setStatus }) {
         },
         v
       )) }),
-      /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: "Loading bounce and auto-reply review\u2026" })
+      /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: "Loading bounce and auto-reply review\u2026" })
     ] });
   }
-  return /* @__PURE__ */ jsxs4("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: ["open", "resolved"].map((v) => /* @__PURE__ */ jsx4(
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: ["open", "resolved"].map((v) => /* @__PURE__ */ jsx6(
       "button",
       {
         type: "button",
@@ -4882,7 +7321,7 @@ function ReviewTab({ api, setStatus }) {
       },
       v
     )) }),
-    !items.length ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-[#5A6070]", children: view === "resolved" ? "No replaced or suppressed review items yet." : "No bounce, deferral, or auto-reply items to review." }) : view === "resolved" ? /* @__PURE__ */ jsx4("ul", { className: "divide-y divide-[var(--outbound-line,#e5e7eb)] rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: items.map((item) => {
+    !items.length ? /* @__PURE__ */ jsx6("p", { className: "text-sm text-[#5A6070]", children: view === "resolved" ? "No replaced or suppressed review items yet." : "No bounce, deferral, or auto-reply items to review." }) : view === "resolved" ? /* @__PURE__ */ jsx6("ul", { className: "divide-y divide-[var(--outbound-line,#e5e7eb)] rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: items.map((item) => {
       const next = (item.replacedWith || item.suggestedEmail || "").trim();
       const crossBrand = item.status === "replaced" && next && /cross-brand replace from pavilion/i.test(item.reason || "");
       const summary = crossBrand ? `Suppressed (${item.email}), replaced on Pavilion \u2192 ${next}` : item.status === "replaced" && next ? `${item.email} \u2192 ${next}` : item.suppressed ? `Suppressed (${item.email})` : item.email;
@@ -4890,42 +7329,42 @@ function ReviewTab({ api, setStatus }) {
       const by = reviewActorLabel(item);
       const when = item.resolvedAt ? formatResolvedWhen(item.resolvedAt) : formatResolvedWhen(item.createdAt, { dateOnly: true }) || "date unavailable";
       const meta = [`by ${by}`, when].filter(Boolean).join(" \xB7 ");
-      return /* @__PURE__ */ jsxs4("li", { className: "px-3 py-2 text-sm text-[#1A1A1A]", children: [
-        /* @__PURE__ */ jsx4("div", { className: "font-medium", children: summary }),
-        /* @__PURE__ */ jsxs4("div", { className: "text-xs text-[#5A6070]", children: [
+      return /* @__PURE__ */ jsxs6("li", { className: "px-3 py-2 text-sm text-[#1A1A1A]", children: [
+        /* @__PURE__ */ jsx6("div", { className: "font-medium", children: summary }),
+        /* @__PURE__ */ jsxs6("div", { className: "text-xs text-[#5A6070]", children: [
           [suppressedBit, meta].filter(Boolean).join(", "),
           item.campaignName ? ` \xB7 ${item.campaignName}` : "",
           item.kind ? ` \xB7 ${item.kind}` : ""
         ] })
       ] }, item.id);
-    }) }) : /* @__PURE__ */ jsx4("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs4("table", { className: "w-full text-left text-sm", children: [
-      /* @__PURE__ */ jsx4("thead", { children: /* @__PURE__ */ jsxs4("tr", { className: "text-xs text-[#5A6070]", children: [
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Contact" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Brand" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Campaign" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Type" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Reason" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 pr-3 font-semibold", children: "Suggested" }),
-        /* @__PURE__ */ jsx4("th", { className: "py-2 font-semibold", children: "Actions" })
+    }) }) : /* @__PURE__ */ jsx6("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs6("table", { className: "w-full text-left text-sm", children: [
+      /* @__PURE__ */ jsx6("thead", { children: /* @__PURE__ */ jsxs6("tr", { className: "text-xs text-[#5A6070]", children: [
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Contact" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Brand" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Campaign" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Type" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Reason" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 pr-3 font-semibold", children: "Suggested" }),
+        /* @__PURE__ */ jsx6("th", { className: "py-2 font-semibold", children: "Actions" })
       ] }) }),
-      /* @__PURE__ */ jsx4("tbody", { children: items.map((item) => {
+      /* @__PURE__ */ jsx6("tbody", { children: items.map((item) => {
         var _a, _b, _c;
         const draft = (_b = (_a = typedSuggested[item.id]) != null ? _a : item.suggestedEmail) != null ? _b : "";
         const canReplace = Boolean(draft.trim().includes("@"));
         const chips = ((_c = item.suggestedAlternatives) != null ? _c : []).filter(
           (addr) => addr && addr.toLowerCase() !== draft.trim().toLowerCase()
         );
-        return /* @__PURE__ */ jsxs4("tr", { className: "border-t border-[var(--outbound-line,#e5e7eb)] align-top", children: [
-          /* @__PURE__ */ jsx4("td", { className: "py-2 pr-3", children: item.email }),
-          /* @__PURE__ */ jsx4("td", { className: "py-2 pr-3", children: item.brand }),
-          /* @__PURE__ */ jsx4("td", { className: "py-2 pr-3", children: item.campaignName || "None" }),
-          /* @__PURE__ */ jsxs4("td", { className: "py-2 pr-3", children: [
+        return /* @__PURE__ */ jsxs6("tr", { className: "border-t border-[var(--outbound-line,#e5e7eb)] align-top", children: [
+          /* @__PURE__ */ jsx6("td", { className: "py-2 pr-3", children: item.email }),
+          /* @__PURE__ */ jsx6("td", { className: "py-2 pr-3", children: item.brand }),
+          /* @__PURE__ */ jsx6("td", { className: "py-2 pr-3", children: item.campaignName || "None" }),
+          /* @__PURE__ */ jsxs6("td", { className: "py-2 pr-3", children: [
             item.kind,
-            item.suppressed ? /* @__PURE__ */ jsx4("span", { className: "ml-2 text-xs font-semibold text-[#5A6070]", children: "Suppressed" }) : null
+            item.suppressed ? /* @__PURE__ */ jsx6("span", { className: "ml-2 text-xs font-semibold text-[#5A6070]", children: "Suppressed" }) : null
           ] }),
-          /* @__PURE__ */ jsx4("td", { className: "py-2 pr-3 max-w-xs", children: item.reason }),
-          /* @__PURE__ */ jsx4("td", { className: "py-2 pr-3", children: item.kind === "Address change" ? /* @__PURE__ */ jsxs4("div", { className: "space-y-1", children: [
-            /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6("td", { className: "py-2 pr-3 max-w-xs", children: item.reason }),
+          /* @__PURE__ */ jsx6("td", { className: "py-2 pr-3", children: item.kind === "Address change" ? /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
+            /* @__PURE__ */ jsx6(
               "input",
               {
                 className: input,
@@ -4934,7 +7373,7 @@ function ReviewTab({ api, setStatus }) {
                 onChange: (e) => setTypedSuggested((prev) => __spreadProps(__spreadValues({}, prev), { [item.id]: e.target.value }))
               }
             ),
-            chips.length ? /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-1", children: chips.map((addr) => /* @__PURE__ */ jsx4(
+            chips.length ? /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-1", children: chips.map((addr) => /* @__PURE__ */ jsx6(
               "button",
               {
                 type: "button",
@@ -4945,8 +7384,8 @@ function ReviewTab({ api, setStatus }) {
               addr
             )) }) : null
           ] }) : item.suggestedEmail || "None" }),
-          /* @__PURE__ */ jsx4("td", { className: "py-2", children: /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-1", children: [
-            /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6("td", { className: "py-2", children: /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap gap-1", children: [
+            /* @__PURE__ */ jsx6(
               Button,
               {
                 size: "sm",
@@ -4955,7 +7394,7 @@ function ReviewTab({ api, setStatus }) {
                 children: "Replace contact with suggested address"
               }
             ),
-            /* @__PURE__ */ jsx4(
+            /* @__PURE__ */ jsx6(
               Button,
               {
                 size: "sm",
@@ -4965,7 +7404,7 @@ function ReviewTab({ api, setStatus }) {
                 children: "Suppress"
               }
             ),
-            /* @__PURE__ */ jsx4(
+            /* @__PURE__ */ jsx6(
               Button,
               {
                 size: "sm",
@@ -4983,18 +7422,18 @@ function ReviewTab({ api, setStatus }) {
 }
 function InboxTab({ api, setStatus }) {
   var _a, _b;
-  const [filter, setFilter] = useState4("");
-  const [messages, setMessages] = useState4([]);
-  const [openId, setOpenId] = useState4(null);
-  const [reply, setReply] = useState4("");
-  const [busy, setBusy] = useState4(false);
+  const [filter, setFilter] = useState6("");
+  const [messages, setMessages] = useState6([]);
+  const [openId, setOpenId] = useState6(null);
+  const [reply, setReply] = useState6("");
+  const [busy, setBusy] = useState6(false);
   const load = useCallback3(async () => {
     var _a2;
     const r = await api.get(`/inbox${filter ? `?filter=${filter}` : ""}`);
-    const d = await r.json();
-    if (r.ok) setMessages((_a2 = d.messages) != null ? _a2 : []);
+    const d2 = await r.json();
+    if (r.ok) setMessages((_a2 = d2.messages) != null ? _a2 : []);
   }, [api, filter]);
-  useEffect3(() => {
+  useEffect4(() => {
     void load();
   }, [load]);
   async function act(body, done) {
@@ -5011,8 +7450,8 @@ function InboxTab({ api, setStatus }) {
     }
   }
   const open2 = (_a = messages.find((m) => m.id === openId)) != null ? _a : null;
-  return /* @__PURE__ */ jsxs4("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-2", children: ["", "unread", ...CLASSES].map((f) => /* @__PURE__ */ jsx4(
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx6("div", { className: "flex flex-wrap gap-2", children: ["", "unread", ...CLASSES].map((f) => /* @__PURE__ */ jsx6(
       "button",
       {
         type: "button",
@@ -5022,11 +7461,11 @@ function InboxTab({ api, setStatus }) {
       },
       f || "all"
     )) }),
-    /* @__PURE__ */ jsxs4("div", { className: "grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]", children: [
-      /* @__PURE__ */ jsxs4("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)] max-h-[600px] overflow-y-auto", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]", children: [
+      /* @__PURE__ */ jsxs6("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)] max-h-[600px] overflow-y-auto", children: [
         messages.map((m) => {
           var _a2, _b2;
-          return /* @__PURE__ */ jsx4("li", { children: /* @__PURE__ */ jsxs4(
+          return /* @__PURE__ */ jsx6("li", { children: /* @__PURE__ */ jsxs6(
             "button",
             {
               type: "button",
@@ -5037,40 +7476,40 @@ function InboxTab({ api, setStatus }) {
               },
               className: `w-full p-3 text-left hover:bg-[#F7F8FA] ${openId === m.id ? "bg-[#F7F8FA]" : ""}`,
               children: [
-                /* @__PURE__ */ jsxs4("div", { className: "flex justify-between gap-2", children: [
-                  /* @__PURE__ */ jsx4("span", { className: `text-sm truncate ${m.read ? "" : "font-bold"}`, children: m.prospectName || m.fromEmail }),
-                  /* @__PURE__ */ jsx4("span", { className: "text-[11px] text-[#5A6070] shrink-0", children: new Date(m.createdAt).toLocaleDateString() })
+                /* @__PURE__ */ jsxs6("div", { className: "flex justify-between gap-2", children: [
+                  /* @__PURE__ */ jsx6("span", { className: `text-sm truncate ${m.read ? "" : "font-bold"}`, children: m.prospectName || m.fromEmail }),
+                  /* @__PURE__ */ jsx6("span", { className: "text-[11px] text-[#5A6070] shrink-0", children: new Date(m.createdAt).toLocaleDateString() })
                 ] }),
-                /* @__PURE__ */ jsx4("p", { className: "text-xs text-[#5A6070] truncate", children: m.subject }),
-                /* @__PURE__ */ jsxs4("p", { className: "text-[11px] mt-1", children: [
-                  /* @__PURE__ */ jsx4(
+                /* @__PURE__ */ jsx6("p", { className: "text-xs text-[#5A6070] truncate", children: m.subject }),
+                /* @__PURE__ */ jsxs6("p", { className: "text-[11px] mt-1", children: [
+                  /* @__PURE__ */ jsx6(
                     "span",
                     {
                       className: `rounded px-1.5 py-0.5 ${m.classification === "bounce" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F0F2F5]"}`,
                       children: (_b2 = CLASS_LABEL[(_a2 = m.classification) != null ? _a2 : "reply"]) != null ? _b2 : m.classification
                     }
                   ),
-                  m.campaignName ? /* @__PURE__ */ jsx4("span", { className: "ml-2 text-[#5A6070]", children: m.campaignName }) : null
+                  m.campaignName ? /* @__PURE__ */ jsx6("span", { className: "ml-2 text-[#5A6070]", children: m.campaignName }) : null
                 ] })
               ]
             }
           ) }, m.id);
         }),
-        !messages.length ? /* @__PURE__ */ jsx4("li", { className: "p-3 text-sm text-[#5A6070]", children: "No replies here yet." }) : null
+        !messages.length ? /* @__PURE__ */ jsx6("li", { className: "p-3 text-sm text-[#5A6070]", children: "No replies here yet." }) : null
       ] }),
-      open2 ? /* @__PURE__ */ jsxs4("div", { className: `${card} space-y-3`, children: [
-        /* @__PURE__ */ jsxs4("div", { children: [
-          /* @__PURE__ */ jsx4("p", { className: "text-sm font-semibold", children: open2.prospectName ? `${open2.prospectName} <${open2.fromEmail}>` : open2.fromEmail }),
-          /* @__PURE__ */ jsxs4("p", { className: "text-xs text-[#5A6070]", children: [
+      open2 ? /* @__PURE__ */ jsxs6("div", { className: `${card} space-y-3`, children: [
+        /* @__PURE__ */ jsxs6("div", { children: [
+          /* @__PURE__ */ jsx6("p", { className: "text-sm font-semibold", children: open2.prospectName ? `${open2.prospectName} <${open2.fromEmail}>` : open2.fromEmail }),
+          /* @__PURE__ */ jsxs6("p", { className: "text-xs text-[#5A6070]", children: [
             open2.company ? `${open2.company}. ` : "",
             "To ",
             open2.mailboxEmail,
             ". ",
             new Date(open2.createdAt).toLocaleString()
           ] }),
-          /* @__PURE__ */ jsx4("p", { className: "text-sm font-medium mt-2", children: open2.subject })
+          /* @__PURE__ */ jsx6("p", { className: "text-sm font-medium mt-2", children: open2.subject })
         ] }),
-        /* @__PURE__ */ jsx4(
+        /* @__PURE__ */ jsx6(
           EmailHtmlPreview,
           {
             title: "Reply as received",
@@ -5081,58 +7520,58 @@ function InboxTab({ api, setStatus }) {
             minHeight: 280
           }
         ),
-        /* @__PURE__ */ jsxs4("label", { className: "block text-sm font-medium max-w-xs", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "block text-sm font-medium max-w-xs", children: [
           "Label",
-          /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ jsx6(
             "select",
             {
               className: input,
               value: (_b = open2.classification) != null ? _b : "reply",
               disabled: busy,
               onChange: (e) => void act({ action: "classify", messageId: open2.id, classification: e.target.value }),
-              children: CLASSES.map((c) => /* @__PURE__ */ jsx4("option", { value: c, children: CLASS_LABEL[c] }, c))
+              children: CLASSES.map((c) => /* @__PURE__ */ jsx6("option", { value: c, children: CLASS_LABEL[c] }, c))
             }
           )
         ] }),
-        /* @__PURE__ */ jsx4("textarea", { className: input, rows: 5, placeholder: "Reply in thread", value: reply, onChange: (e) => setReply(e.target.value) }),
-        /* @__PURE__ */ jsxs4("div", { className: "flex gap-2", children: [
-          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", disabled: busy || !reply.trim(), onClick: () => void act({ action: "reply", messageId: open2.id, text: reply }, "Reply sent.").then(() => setReply("")), children: "Send reply" }),
-          /* @__PURE__ */ jsx4(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void act({ action: "read", messageId: open2.id, read: false }), children: "Mark unread" })
+        /* @__PURE__ */ jsx6("textarea", { className: input, rows: 5, placeholder: "Reply in thread", value: reply, onChange: (e) => setReply(e.target.value) }),
+        /* @__PURE__ */ jsxs6("div", { className: "flex gap-2", children: [
+          /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", disabled: busy || !reply.trim(), onClick: () => void act({ action: "reply", messageId: open2.id, text: reply }, "Reply sent.").then(() => setReply("")), children: "Send reply" }),
+          /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void act({ action: "read", messageId: open2.id, read: false }), children: "Mark unread" })
         ] })
-      ] }) : /* @__PURE__ */ jsx4("div", { className: `${card} text-sm text-[#5A6070]`, children: "Pick a reply to read and answer it." })
+      ] }) : /* @__PURE__ */ jsx6("div", { className: `${card} text-sm text-[#5A6070]`, children: "Pick a reply to read and answer it." })
     ] })
   ] });
 }
 
 // src/messages.tsx
-import { useCallback as useCallback4, useEffect as useEffect4, useState as useState5 } from "react";
-import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
+import { useCallback as useCallback4, useEffect as useEffect5, useState as useState7 } from "react";
+import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
-  const [from, setFrom] = useState5(null);
-  const [items, setItems] = useState5([]);
-  const [thread, setThread] = useState5(null);
-  const [who, setWho] = useState5("");
-  const [composing, setComposing] = useState5(false);
-  const [to, setTo] = useState5("");
-  const [subject, setSubject] = useState5("");
-  const [body, setBody] = useState5("");
-  const [busy, setBusy] = useState5(false);
-  const [msg, setMsg] = useState5("");
+  const [from, setFrom] = useState7(null);
+  const [items, setItems] = useState7([]);
+  const [thread, setThread] = useState7(null);
+  const [who, setWho] = useState7("");
+  const [composing, setComposing] = useState7(false);
+  const [to, setTo] = useState7("");
+  const [subject, setSubject] = useState7("");
+  const [body, setBody] = useState7("");
+  const [busy, setBusy] = useState7(false);
+  const [msg, setMsg] = useState7("");
   const load = useCallback4(async () => {
     var _a;
     const r = await fetcher(endpoint);
-    const d = await r.json().catch(() => ({}));
-    setFrom((_a = d.from) != null ? _a : null);
-    if (!r.ok) setMsg(d.error || "Mailbox unavailable.");
-    else setItems(d.messages || []);
+    const d2 = await r.json().catch(() => ({}));
+    setFrom((_a = d2.from) != null ? _a : null);
+    if (!r.ok) setMsg(d2.error || "Mailbox unavailable.");
+    else setItems(d2.messages || []);
   }, [endpoint, fetcher]);
-  useEffect4(() => {
+  useEffect5(() => {
     void load();
   }, [load]);
   async function open2(email) {
     const r = await fetcher(`${endpoint}?with=${encodeURIComponent(email)}`);
-    const d = await r.json().catch(() => ({}));
-    const list = d.thread || [];
+    const d2 = await r.json().catch(() => ({}));
+    const list = d2.thread || [];
     setWho(email);
     setThread(list);
     setComposing(false);
@@ -5150,9 +7589,9 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ to: recipient, subject, body, inReplyTo })
       });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "Send failed.");
-      setMsg(`Sent from ${from}. ${(_a = d.remainingToday) != null ? _a : ""} left today.`);
+      const d2 = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d2.error || "Send failed.");
+      setMsg(`Sent from ${from}. ${(_a = d2.remainingToday) != null ? _a : ""} left today.`);
       setBody("");
       if (thread) await open2(recipient);
       else setComposing(false);
@@ -5164,10 +7603,10 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
     }
   }
   const other = (m) => m.direction === "in" ? m.fromEmail : m.toEmail;
-  return /* @__PURE__ */ jsxs5("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsxs5("div", { className: "flex items-center justify-between", children: [
-      /* @__PURE__ */ jsx5("h1", { className: "text-2xl font-bold", children: "Messages" }),
-      /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ jsx7("h1", { className: "text-2xl font-bold", children: "Messages" }),
+      /* @__PURE__ */ jsx7(
         "button",
         {
           type: "button",
@@ -5182,37 +7621,37 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs5("p", { className: "text-sm text-gray-600", children: [
+    /* @__PURE__ */ jsxs7("p", { className: "text-sm text-gray-600", children: [
       "From: ",
-      /* @__PURE__ */ jsx5("span", { className: "font-semibold", children: from || "No brand mailbox connected" })
+      /* @__PURE__ */ jsx7("span", { className: "font-semibold", children: from || "No brand mailbox connected" })
     ] }),
-    msg ? /* @__PURE__ */ jsx5("p", { className: "text-sm", role: "status", children: msg }) : null,
-    composing ? /* @__PURE__ */ jsxs5("div", { className: "space-y-2 rounded border p-3", children: [
-      /* @__PURE__ */ jsx5("input", { className: "w-full rounded border p-2", placeholder: "To (any email address)", value: to, onChange: (e) => setTo(e.target.value) }),
-      /* @__PURE__ */ jsx5("input", { className: "w-full rounded border p-2", placeholder: "Subject", value: subject, onChange: (e) => setSubject(e.target.value) }),
-      /* @__PURE__ */ jsx5("textarea", { className: "h-40 w-full rounded border p-2", placeholder: "Message", value: body, onChange: (e) => setBody(e.target.value) }),
-      /* @__PURE__ */ jsxs5("div", { className: "flex gap-2", children: [
-        /* @__PURE__ */ jsx5("button", { type: "button", disabled: busy || !from, className: "rounded bg-black px-3 py-1.5 text-sm text-white disabled:opacity-50", onClick: () => void send(to), children: "Send" }),
-        /* @__PURE__ */ jsx5("button", { type: "button", className: "text-sm underline", onClick: () => setComposing(false), children: "Cancel" })
+    msg ? /* @__PURE__ */ jsx7("p", { className: "text-sm", role: "status", children: msg }) : null,
+    composing ? /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded border p-3", children: [
+      /* @__PURE__ */ jsx7("input", { className: "w-full rounded border p-2", placeholder: "To (any email address)", value: to, onChange: (e) => setTo(e.target.value) }),
+      /* @__PURE__ */ jsx7("input", { className: "w-full rounded border p-2", placeholder: "Subject", value: subject, onChange: (e) => setSubject(e.target.value) }),
+      /* @__PURE__ */ jsx7("textarea", { className: "h-40 w-full rounded border p-2", placeholder: "Message", value: body, onChange: (e) => setBody(e.target.value) }),
+      /* @__PURE__ */ jsxs7("div", { className: "flex gap-2", children: [
+        /* @__PURE__ */ jsx7("button", { type: "button", disabled: busy || !from, className: "rounded bg-black px-3 py-1.5 text-sm text-white disabled:opacity-50", onClick: () => void send(to), children: "Send" }),
+        /* @__PURE__ */ jsx7("button", { type: "button", className: "text-sm underline", onClick: () => setComposing(false), children: "Cancel" })
       ] })
-    ] }) : thread ? /* @__PURE__ */ jsxs5("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsx5("button", { type: "button", className: "text-sm underline", onClick: () => setThread(null), children: "Back to inbox" }),
-      thread.map((m) => /* @__PURE__ */ jsxs5("div", { className: `rounded border p-3 ${m.direction === "out" ? "bg-gray-50" : ""}`, children: [
-        /* @__PURE__ */ jsxs5("p", { className: "text-xs text-gray-500", children: [
+    ] }) : thread ? /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsx7("button", { type: "button", className: "text-sm underline", onClick: () => setThread(null), children: "Back to inbox" }),
+      thread.map((m) => /* @__PURE__ */ jsxs7("div", { className: `rounded border p-3 ${m.direction === "out" ? "bg-gray-50" : ""}`, children: [
+        /* @__PURE__ */ jsxs7("p", { className: "text-xs text-gray-500", children: [
           m.direction === "out" ? `You (${m.fromEmail})` : m.fromEmail,
           " \xB7 ",
           new Date(m.createdAt).toLocaleString()
         ] }),
-        /* @__PURE__ */ jsx5("p", { className: "font-semibold", children: m.subject }),
-        /* @__PURE__ */ jsx5("pre", { className: "whitespace-pre-wrap text-sm", children: m.body })
+        /* @__PURE__ */ jsx7("p", { className: "font-semibold", children: m.subject }),
+        /* @__PURE__ */ jsx7("pre", { className: "whitespace-pre-wrap text-sm", children: m.body })
       ] }, m.id)),
-      /* @__PURE__ */ jsxs5("div", { className: "space-y-2 rounded border p-3", children: [
-        /* @__PURE__ */ jsxs5("p", { className: "text-sm font-semibold", children: [
+      /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded border p-3", children: [
+        /* @__PURE__ */ jsxs7("p", { className: "text-sm font-semibold", children: [
           "Reply to ",
           who
         ] }),
-        /* @__PURE__ */ jsx5("textarea", { className: "h-32 w-full rounded border p-2", value: body, onChange: (e) => setBody(e.target.value) }),
-        /* @__PURE__ */ jsx5(
+        /* @__PURE__ */ jsx7("textarea", { className: "h-32 w-full rounded border p-2", value: body, onChange: (e) => setBody(e.target.value) }),
+        /* @__PURE__ */ jsx7(
           "button",
           {
             type: "button",
@@ -5226,12 +7665,12 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
           }
         )
       ] })
-    ] }) : /* @__PURE__ */ jsxs5("ul", { className: "divide-y rounded border", children: [
-      items.length === 0 ? /* @__PURE__ */ jsx5("li", { className: "p-3 text-sm text-gray-500", children: "No messages yet." }) : null,
-      items.map((m) => /* @__PURE__ */ jsx5("li", { children: /* @__PURE__ */ jsxs5("button", { type: "button", className: "w-full p-3 text-left hover:bg-gray-50", onClick: () => void open2(other(m)), children: [
-        /* @__PURE__ */ jsx5("span", { className: "block text-xs text-gray-500", children: m.direction === "in" ? m.fromEmail : `To ${m.toEmail}` }),
-        /* @__PURE__ */ jsx5("span", { className: "block font-semibold", children: m.subject }),
-        /* @__PURE__ */ jsx5("span", { className: "block truncate text-sm text-gray-600", children: m.body })
+    ] }) : /* @__PURE__ */ jsxs7("ul", { className: "divide-y rounded border", children: [
+      items.length === 0 ? /* @__PURE__ */ jsx7("li", { className: "p-3 text-sm text-gray-500", children: "No messages yet." }) : null,
+      items.map((m) => /* @__PURE__ */ jsx7("li", { children: /* @__PURE__ */ jsxs7("button", { type: "button", className: "w-full p-3 text-left hover:bg-gray-50", onClick: () => void open2(other(m)), children: [
+        /* @__PURE__ */ jsx7("span", { className: "block text-xs text-gray-500", children: m.direction === "in" ? m.fromEmail : `To ${m.toEmail}` }),
+        /* @__PURE__ */ jsx7("span", { className: "block font-semibold", children: m.subject }),
+        /* @__PURE__ */ jsx7("span", { className: "block truncate text-sm text-gray-600", children: m.body })
       ] }) }, m.id))
     ] })
   ] });
@@ -5241,7 +7680,11 @@ export {
   BrandMessages,
   EmailHtmlPreview,
   FocusMode,
+  OutboundCopyChecklist,
+  OutboundRequirements,
   OutboundStaff,
   bodyToEmailFragment,
-  buildEmailPreviewDocument
+  buildEmailPreviewDocument,
+  fixOutboundGaps,
+  outboundRulesFor
 };
