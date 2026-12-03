@@ -49,6 +49,11 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
   const post = <T>(body: Record<string, unknown>) => call<T>('/api/staff/social', body)
   const api: SocialStaffApi = {
     load: () => call('/api/staff/social'),
+    // PLAT-861: "Approve over cap" for voice on hskrg.com (the platform records Rob's approval).
+    approveVoiceOverage: async (input) => {
+      const out = await post<{ line?: string }>({ action: 'approveVoiceOverage', ...(input?.chars ? { chars: input.chars } : {}) })
+      return { line: out.line }
+    },
     saveDraft: async (input) => {
       if (!input.id) throw new Error('Write new posts on the Write tab.')
       return post<{ id: string }>({ action: 'edit', id: input.id, caption: input.caption, title: input.title, scheduledAt: input.scheduledAt })
