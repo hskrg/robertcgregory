@@ -16,6 +16,7 @@
 @source "../../../vendor/@hskrg/analytics-workspace/dist";
 @source "../../../vendor/@hskrg/analytics-ui/dist";
 @source "../../../vendor/@hskrg/help-staff/dist";
+@source "../../../vendor/@hskrg/workspace-mail/dist";
 
 /* RCG colors for the shared desk packages (Business Rocket sets the same variables). */
 :root {
