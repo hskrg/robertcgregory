@@ -36,6 +36,8 @@ export type ReferralEmailStatus = {
   gate: ReferralEmailGateRow[]
   /** When and how fast it sends, in plain words. */
   rules: string[]
+  /** PLAT-871: when approved steps next start going out (the weekday window), in plain words. */
+  nextWindow: { open: boolean; label: string }
 }
 
 export function referralEmailStatus(env: Env, now: Date, sends: number, lastSentAt: string | null): ReferralEmailStatus {
@@ -76,6 +78,7 @@ export function referralEmailStatus(env: Env, now: Date, sends: number, lastSent
   return {
     gate,
     rules,
+    nextWindow: nextSendWindow(now),
     mailbox: ROB_REFERRALS_MAILBOX,
     authorized,
     warmupDay,
@@ -85,6 +88,26 @@ export function referralEmailStatus(env: Env, now: Date, sends: number, lastSent
     missing,
     platformChecks: 'The mailbox password and the unsubscribe key are checked by the sending job on hskrg.com, not here.',
   }
+}
+
+const ET_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/**
+ * When the sending job next works through approved steps: Monday to Friday, 9 AM to 5 PM Eastern
+ * (the first rule above). `open` is true inside the window. Plain words for the desk.
+ */
+export function nextSendWindow(now: Date): { open: boolean; label: string } {
+  const parts = ET_PARTS.formatToParts(now)
+  const day = DAYS.indexOf(parts.find((x) => x.type === 'weekday')?.value || 'Mon')
+  const hour = Number(parts.find((x) => x.type === 'hour')?.value || 0)
+  const weekday = day >= 1 && day <= 5
+  if (weekday && hour >= 9 && hour < 17) return { open: true, label: 'now (the window is open until 5 PM Eastern today)' }
+  if (weekday && hour < 9) return { open: false, label: 'today at 9 AM Eastern' }
+  // After hours or a weekend: the next weekday morning.
+  const next = day === 5 ? 1 : day === 6 ? 1 : day + 1
+  return { open: false, label: `${day !== 5 && day !== 6 ? 'tomorrow' : DAY_NAME[next]} at 9 AM Eastern` }
 }
 
 export function senderSettings(env: Env) {

@@ -434,6 +434,73 @@ test('Referral email: rcg_staff cannot delete queue rows, fake a send, or edit s
   assert.equal(await code(q(`update staff_referral_outbound set kind = 'sent'`)), '42501')
 })
 
+// ---- PLAT-871: Outbound prospects and the writer, as rcg_staff (draft steps only; never approves, never sends) ----
+
+test('Outbound writer: prospects with their angle and readiness; the writer saves draft steps only, bounded, as rcg_staff', { skip }, async () => {
+  await owner.query(`
+    insert into staff_referral_prospects (id, workspace_id, pool_type, program, skill_cluster, company_name, contact_name, contact_title, source_url, email, email_verification_status, status, country, outreach_angle)
+    values ('rp_w1', 'rob-referrals', 'expert', 'expert', 'isda_derivatives', 'Writer LLP', 'Ana Ruiz', 'Partner', 'https://writer.test/ana', 'ana@writer.test', 'verified', 'sourced', 'US', 'Published two papers on derivatives documentation.'),
+           ('rp_w2', 'rob-referrals', 'expert', 'expert', 'saas_contracts', 'Writer Two LLP', 'Ben Ode', 'Counsel', 'https://writer2.test/ben', 'ben@writer2.test', 'verified', 'sourced', 'US', 'Speaks on SaaS contract review.'),
+           ('rp_w3', 'rob-referrals', 'expert', 'expert', 'senior_researcher', 'No Address Lab', '', 'Researcher', 'https://lab.test', null, 'none', 'sourced', '', 'Leads a public research group.'),
+           ('rp_w4', 'rob-referrals', 'expert', 'expert', 'senior_researcher', 'Guess Lab', 'Cy Poe', 'Researcher', 'https://guess.test', 'cy@guess.test', 'deduced', 'sourced', 'US', 'Listed on a faculty page.');
+  `)
+  const before = await outboundCount()
+  const load = await referralEmailGet(emailReq('GET'), emailEnv, q, new Date('2026-12-03T15:00:00Z'))
+  assert.equal(load.status, 200)
+  const desk = (await load.json()) as { prospects: { counts: { sourced: number; ready: number }; rows: { id: string; state: string; reasonKey: string; angle: string }[] }; writer: { openai: boolean; batchMax: number } }
+  const by = Object.fromEntries(desk.prospects.rows.map((r) => [r.id, r]))
+  assert.deepEqual([by.rp_w1.state, by.rp_w2.state, by.rp_w3.reasonKey, by.rp_w4.reasonKey], ['ready', 'ready', 'no_email', 'guessed'])
+  assert.equal(by.rp_w1.angle, 'Published two papers on derivatives documentation.')
+  // The replied address from the earlier test is suppressed through the outbound log.
+  assert.equal(by.rp_rep.reasonKey, 'suppressed')
+  assert.deepEqual([desk.writer.openai, desk.writer.batchMax], [false, 10])
+
+  // No key: the model writer says what is missing and writes nothing; the starter sequence writes drafts.
+  const noKey = await postEmail({ action: 'write-sequence', mode: 'model', prospectId: 'rp_w1' })
+  assert.equal(noKey.status, 503)
+  assert.match(String(noKey.body.error), /OPENAI_API_KEY is not set/)
+  assert.match(String((await postEmail({ action: 'write-sequence', mode: 'starter', prospectId: 'rp_w3' })).body.error), /No email address yet/)
+  const one = await postEmail({ action: 'write-sequence', mode: 'starter', prospectId: 'rp_w1' })
+  assert.equal(one.status, 200)
+  const w1 = (await owner.query(`select step_index, delay_days, status, approved_by, sent_at, created_by, prospect_id, subject, body from staff_referral_email_queue where to_email = 'ana@writer.test' order by step_index`)).rows
+  assert.deepEqual(w1.map((x) => [x.step_index, x.status, x.approved_by, x.sent_at, x.created_by, x.prospect_id]), [0, 1, 2].map((i) => [i, 'draft', '', null, 'rob@example.com', 'rp_w1']))
+  assert.deepEqual(w1.map((x) => x.delay_days), [0, 4, 6])
+  assert.match(w1[0].body, /^Hi Ana,/)
+  assert.ok(w1[0].body.endsWith(ROB_REFERRALS_DISCLOSURE))
+  assert.equal(w1[1].subject, '')
+  // Writing again for the same prospect is refused: it already has steps.
+  assert.match(String((await postEmail({ action: 'write-sequence', mode: 'starter', prospectId: 'rp_w1' })).body.error), /already written for this address/)
+
+  // The model path (a stand-in model): the batch takes the ready ones only, and every step is a draft.
+  let calls = 0
+  const res = await referralEmailPost(emailReq('POST', { action: 'write-batch', mode: 'model' }), { ...emailEnv, OPENAI_API_KEY: 'sk-test' }, q, new Date('2026-12-03T15:00:00Z'), {
+    fill: async (input) => {
+      calls++
+      return { ok: true, subject: 'Your SaaS contract work and AI training projects', body: `Hi Ben,\n\nI saw that you speak on SaaS contract review.\n\n${String(input.seedBody).split('\n\n').slice(1).join('\n\n')}` }
+    },
+  })
+  assert.equal(res.status, 200)
+  const batch = (await res.json()) as { written: number; outcomes: { prospectId: string; ok: boolean; personalised?: boolean }[] }
+  assert.ok(batch.written >= 1)
+  assert.equal(calls, batch.outcomes.length)
+  const ben = batch.outcomes.find((o) => o.prospectId === 'rp_w2')!
+  assert.deepEqual([ben.ok, ben.personalised], [true, true])
+  assert.equal(batch.outcomes.some((o) => ['rp_w1', 'rp_w3', 'rp_w4', 'rp_rep'].includes(o.prospectId)), false)
+  const w2 = (await owner.query(`select step_index, status, subject, body from staff_referral_email_queue where to_email = 'ben@writer2.test' order by step_index`)).rows
+  assert.deepEqual(w2.map((x) => [x.step_index, x.status]), [[0, 'draft'], [1, 'draft'], [2, 'draft']])
+  assert.equal(w2[0].subject, 'Your SaaS contract work and AI training projects')
+  assert.match(w2[0].body, /I saw that you speak on SaaS contract review\./)
+  assert.ok(w2[0].body.endsWith(ROB_REFERRALS_DISCLOSURE))
+  // Nothing was approved or sent by the writer, and the outbound log is untouched.
+  assert.equal((await owner.query(`select count(*)::int as n from staff_referral_email_queue where to_email in ('ana@writer.test', 'ben@writer2.test') and (status <> 'draft' or approved_at is not null or sent_at is not null)`)).rows[0].n, 0)
+  assert.equal(await outboundCount(), before)
+  // Approve stays my click with a note, and is refused while the step is red.
+  const first = (await owner.query(`select id from staff_referral_email_queue where to_email = 'ana@writer.test' and step_index = 0`)).rows[0].id
+  assert.match(String((await postEmail({ action: 'approve-email', draftId: first, note: '' })).body.error), /review note/)
+  await postEmail({ action: 'save-email-draft', draftId: first, toEmail: 'ana@writer.test', subject: 'Expert AI training projects on micro1', emailBody: 'Hi Ana,\n\nWe think our projects fit you.', delayDays: 0 })
+  assert.match(String((await postEmail({ action: 'approve-email', draftId: first, note: 'ok' })).body.error), /The checklist blocks this step/)
+})
+
 // ---- PLAT-577 R5: the social desk on the rcg_staff role (nothing publishes) ----
 
 /** In-memory R2 behind the real signed requests (no network, no real storage). */
