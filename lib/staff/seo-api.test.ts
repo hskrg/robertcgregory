@@ -13,7 +13,10 @@ import type { Query } from './data/query'
 import { seoGet, seoGoogleCallback, seoPost } from './seo-api'
 import { rcgSeoWorkspaceApi, toEngine, toTechnical } from './seo-adapter'
 import { pageSignals } from './seo/crawl'
+import { SEO_BR_NO_TOKEN, brSeoFetch, brSeoOperation, signBrSeoToken } from './seo/br-google'
+import { seoSourceButton } from '../../components/staff/desks/seo-desk'
 import { openSeoToken, sealSeoToken } from './seo/crypto'
+import { rcgSettingsChecks } from '../site/health'
 import { SEO_GOOGLE_SCOPES, newSeoState, readSeoState, seoConnectMissing } from './seo/google'
 import { samplePageSpeed } from './seo/psi'
 import { SESSION_COOKIE, signSession } from './session'
@@ -46,7 +49,7 @@ function fakeDb(opts: { exists?: boolean; canWrite?: boolean } = {}) {
     if (t.startsWith('select has_table_privilege')) return { rows: [{ s: true, i: db.canWrite, u: db.canWrite }] }
     if (!db.exists) throw Object.assign(new Error('relation "rcg.seo_workspace" does not exist'), { code: '42P01' })
     if (t.startsWith('select creds_enc')) return { rows: db.row ? [{ creds_enc: db.row.creds_enc }] : [] }
-    if (t.startsWith('select google_email')) return { rows: db.row ? [{ ...db.row, creds_enc: undefined, connected: db.row.creds_enc != null }] : [] }
+    if (t.startsWith('select google_email')) return { rows: db.row ? [{ ...db.row, creds_enc: undefined, connected: db.row.creds_enc != null, linked: db.row.connected_at != null }] : [] }
     const one = t.match(/^insert into rcg\.seo_workspace \(workspace_id, (\w+)\) values \(\$1, \$2::jsonb\)/)
     if (one) {
       db.row = { ...(db.row || blank()), [one[1]]: params[1] == null ? null : JSON.parse(String(params[1])) }
@@ -54,6 +57,12 @@ function fakeDb(opts: { exists?: boolean; canWrite?: boolean } = {}) {
     }
     if (t.startsWith('insert into rcg.seo_workspace (workspace_id, google_email, creds_enc')) {
       db.row = { ...(db.row || blank()), google_email: params[1], creds_enc: params[2], site_url: params[3], sites: JSON.parse(String(params[4])), ga4_property_id: params[5], connected_by: params[6], connected_at: new Date().toISOString(), snapshot: null }
+      return { rows: [] }
+    }
+    if (t.startsWith('insert into rcg.seo_workspace (workspace_id, google_email, site_url')) {
+      // The link only: creds_enc is not in this statement.
+      assert.ok(!/creds_enc/.test(t))
+      db.row = { ...(db.row || blank()), google_email: params[1], site_url: params[2], sites: JSON.parse(String(params[3])), ga4_property_id: params[4], connected_by: params[5], connected_at: new Date().toISOString(), snapshot: null }
       return { rows: [] }
     }
     if (t.startsWith('update rcg.seo_workspace set site_url = $2')) {
@@ -390,4 +399,279 @@ test('copy is first person: no "we" or "our" anywhere in the RCG SEO desk', () =
     assert.equal(hit, null, `${f}: ${hit?.[0]}`)
   }
   assert.match(readFileSync(join(root, 'components/staff/desks/seo-desk.tsx'), 'utf8'), /How my site shows up/)
+})
+
+// ---- PLAT-871: Search Console and Analytics through Business Rocket ----
+
+const BR_KEY = 'test-key-0123456789abcdef'
+const brEnv = { ...baseEnv, BR_RCG_SEO_KEY: BR_KEY }
+const BR_URL = 'https://businessrocket.ai/api/internal/seo/google-proxy'
+const BR_ACCOUNT = 'robert@businessrocket.ai'
+const BR_FIX = `Business Rocket's Google account cannot see robertcgregory.com in Search Console. In Search Console open robertcgregory.com, then Settings, Users and permissions, Add user, and add ${BR_ACCOUNT} as a user (Restricted is enough).`
+
+/** Business Rocket's endpoint and my own site. Any other host fails the test. */
+function fakeBr(opts: { reachable?: boolean; status?: number; ga4?: boolean } = {}) {
+  const calls: { url: string; method: string; op?: string; body?: Record<string, any>; auth?: string }[] = []
+  const g = (body: unknown, status = 200) => ({ ok: true, google: { status, body } })
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input)
+    const method = (init?.method || 'GET').toUpperCase()
+    if (url.startsWith('https://robertcgregory.com/')) {
+      calls.push({ url, method })
+      return new Response('<html></html>', { status: 200 })
+    }
+    if (url !== BR_URL) throw new Error(`The desk called a host it must not call: ${method} ${url}`)
+    const body = JSON.parse(String(init?.body)) as Record<string, any>
+    calls.push({ url, method, op: body.op, body, auth: String((init?.headers as Record<string, string>).Authorization) })
+    const send = (j: unknown, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } })
+    if (opts.status) return send({ ok: false, error: 'That request is not signed for this endpoint.' }, opts.status)
+    const reachable = opts.reachable !== false
+    switch (body.op) {
+      case 'status':
+        return send({
+          ok: true, op: 'status', account: BR_ACCOUNT,
+          gsc: { reachable, sites: reachable ? ['sc-domain:robertcgregory.com'] : [], visibleProperties: 3 },
+          ga4: opts.ga4 === false ? { properties: [], error: 'No Analytics property for robertcgregory.com.' } : { properties: [{ propertyId: '222', displayName: 'Rob Gregory', uris: ['https://robertcgregory.com'] }], error: null },
+          fix: reachable ? null : BR_FIX,
+        })
+      case 'gsc_search_analytics': {
+        if (!reachable) return send({ ...g({ error: { message: 'User does not have sufficient permission' } }, 403), fix: BR_FIX })
+        const dims = (body.body.dimensions || []) as string[]
+        const keys = dims.map((d) => (d === 'query' ? 'rob gregory ugc' : d === 'page' ? 'https://robertcgregory.com/ugc-work' : '2026-11-20'))
+        return send(g({ rows: [{ keys, clicks: 4, impressions: 50, ctr: 0.08, position: 3.2 }] }))
+      }
+      case 'gsc_sitemaps':
+        return send(g({ sitemap: [{ path: 'https://robertcgregory.com/sitemap.xml', errors: '0', warnings: '0', lastDownloaded: '2026-12-01T00:00:00Z' }] }))
+      case 'gsc_inspect':
+        return send(g({ inspectionResult: { indexStatusResult: { verdict: 'PASS', coverageState: 'Submitted and indexed' } } }))
+      case 'ga4_batch_run_reports':
+        return send(g({ reports: [
+          { rows: [{ metricValues: [{ value: '120' }, { value: '90' }, { value: '3' }, { value: '0.6' }] }] },
+          { rows: [{ metricValues: [{ value: '100' }, { value: '80' }, { value: '2' }, { value: '0.5' }] }] },
+          { dimensionHeaders: [{ name: 'sessionSource' }, { name: 'sessionDefaultChannelGroup' }, { name: 'dateRange' }], rows: [] },
+          { rows: [{ dimensionValues: [{ value: '/ugc-work' }], metricValues: [{ value: '70' }, { value: '2' }] }] },
+          { rows: [] },
+        ] }))
+      default:
+        return send({ ok: false, error: 'That operation is not on the list. This endpoint only reads.' }, 400)
+    }
+  }) as typeof fetch
+  return { calls, fetchImpl, ops: () => calls.filter((c) => c.op).map((c) => c.op) }
+}
+
+test('through Business Rocket: the token is the one Business Rocket verifies (fixed vector), signed for one minute', () => {
+  assert.equal(
+    signBrSeoToken(BR_KEY, 1_800_000_000),
+    'bgp1.eyJhdWQiOiJici1zZW8tZ29vZ2xlLXByb3h5IiwiYnJhbmQiOiJyY2ciLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDA2MH0.1mZ2SIuQ1SOBVBxCubVP8R23kjnuygP80kV1SvuHOXg',
+  )
+  assert.throws(() => signBrSeoToken('short'))
+})
+
+test('two sources: with neither set up the card says what each needs; with one, the shared card never asks for a Google client', async () => {
+  const { q, db } = fakeDb()
+  const br = fakeBr()
+  const none = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, baseEnv)).json()
+  assert.deepEqual([none.active, none.google.state, none.businessRocket.state], [null, 'off', 'off'])
+  assert.match(none.google.missing.join(' '), /Google sign-in client.*RCG_SEO_TOKEN_KEY/)
+  assert.match(none.businessRocket.missing[0], /BR_RCG_SEO_KEY is not set/)
+  assert.match((await (await get('?view=source', q, {}, { ...baseEnv, BR_RCG_SEO_KEY: 'short' })).json()).businessRocket.missing[0], /too short/)
+  assert.equal((await (await get('', q, {}, baseEnv)).json()).configured, false)
+  assert.equal((await post({ action: 'connect', source: 'business-rocket' }, q, { fetchImpl: br.fetchImpl }, baseEnv)).status, 503)
+  assert.equal(br.calls.length, 0)
+
+  // Only Business Rocket set up: it is offered, my own sign-in says what it needs, and the shared button goes through Business Rocket.
+  const only = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, brEnv)).json()
+  assert.deepEqual([only.active, only.google.state, only.businessRocket.state, only.businessRocket.account], [null, 'off', 'ready', BR_ACCOUNT])
+  assert.equal((await (await get('', q, {}, brEnv)).json()).configured, true)
+  assert.deepEqual(seoSourceButton('business-rocket', only.businessRocket, only.google), { label: 'Connect through Business Rocket', do: 'connect' })
+  assert.equal(seoSourceButton('google', only.google, only.businessRocket), null)
+
+  // Both set up, nothing connected: I choose. No source named keeps to my own sign-in (Google consent), never a silent switch.
+  const both = { ...env, BR_RCG_SEO_KEY: BR_KEY }
+  const two = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, both)).json()
+  assert.deepEqual([two.active, two.google.state, two.businessRocket.state], [null, 'ready', 'ready'])
+  assert.deepEqual(seoSourceButton('google', two.google, two.businessRocket), { label: 'Connect Google directly', do: 'connect' })
+  const plain = await (await post({ action: 'connect' }, q, { fetchImpl: br.fetchImpl }, both)).json()
+  assert.equal(plain.via, 'google')
+  assert.match(plain.url, /^https:\/\/accounts\.google\.com\//)
+  assert.equal(db.row, null)
+})
+
+test('through Business Rocket: Connect needs no Google sign-in, stores no token, pulls once; health and Traffic read through it too', async () => {
+  const { q, db } = fakeDb()
+  const br = fakeBr()
+  const deps = { fetchImpl: br.fetchImpl }
+
+  const res = await post({ action: 'connect', source: 'business-rocket', returnPath: '/staff/seo' }, q, deps, brEnv)
+  assert.equal(res.status, 200)
+  const out = await res.json()
+  assert.equal(out.url, '/staff/seo?seo_connected=pulled_br')
+  assert.equal(out.authUrl, out.url)
+  // No token at rest, and the account is Business Rocket's.
+  assert.equal(db.row!.creds_enc, null)
+  assert.equal(db.row!.google_email, BR_ACCOUNT)
+  assert.equal(db.row!.site_url, 'sc-domain:robertcgregory.com')
+  assert.equal(db.row!.ga4_property_id, '222')
+  assert.equal(db.row!.connected_by, OWNER)
+  assert.equal((db.row!.desk as { googleSource: string }).googleSource, 'business-rocket')
+  assert.equal((db.row!.snapshot as { rows: { query: string }[] }).rows[0].query, 'rob gregory ugc')
+
+  const state = await (await get('', q, deps, brEnv)).json()
+  assert.deepEqual([state.connected, state.email, state.siteUrl, state.via], [true, BR_ACCOUNT, 'sc-domain:robertcgregory.com', 'business-rocket'])
+  const after = await (await get('?view=source', q, deps, brEnv)).json()
+  assert.deepEqual([after.active, after.businessRocket.state, after.businessRocket.active, after.google.active], ['business-rocket', 'connected', true, false])
+  assert.equal(after.businessRocket.headline, `Connected through Business Rocket (${BR_ACCOUNT})`)
+  assert.equal(seoSourceButton('business-rocket', after.businessRocket, after.google), null)
+  // The shared card's button keeps the active source.
+  assert.equal((await (await post({ action: 'connect' }, q, deps, brEnv)).json()).via, 'business-rocket')
+
+  assert.equal((await post({ action: 'checkHealth' }, q, deps, brEnv)).status, 200)
+  const ga4 = await (await post({ action: 'pull_ga4' }, q, deps, brEnv)).json()
+  assert.equal(ga4.ga4Metrics.rows[0].path, '/ugc-work')
+  for (const op of ['status', 'gsc_search_analytics', 'gsc_sitemaps', 'gsc_inspect', 'ga4_batch_run_reports']) assert.ok(br.ops().includes(op), op)
+
+  // Every Google read went to Business Rocket as a signed POST; the placeholder token and the key never left.
+  const sent = br.calls.filter((c) => c.op)
+  assert.ok(sent.every((c) => c.url === BR_URL && c.method === 'POST' && /^Bearer bgp1\.[\w-]+\.[\w-]+$/.test(c.auth!)))
+  assert.ok(sent.every((c) => !JSON.stringify(c.body).includes(SEO_BR_NO_TOKEN) && !JSON.stringify(c.body).includes(BR_KEY) && !c.auth!.includes(BR_KEY)))
+  assert.ok(sent.filter((c) => c.body!.siteUrl).every((c) => c.body!.siteUrl === 'sc-domain:robertcgregory.com'))
+  assert.ok(sent.filter((c) => c.op === 'ga4_batch_run_reports').every((c) => c.body!.propertyId === '222' && c.body!.body.requests.length === 5))
+
+  // PageSpeed never borrows a Google token in this source: PAGESPEED_API_KEY only.
+  const before = br.calls.length
+  const psi = await (await post({ action: 'samplePsi' }, q, deps, brEnv)).json()
+  assert.match(psi.lastPsi.error, /PAGESPEED_API_KEY/)
+  assert.equal(br.calls.length, before)
+
+  await post({ action: 'disconnect' }, q, deps, brEnv)
+  assert.equal((await (await get('?view=source', q, deps, brEnv)).json()).active, null)
+  assert.ok(db.sql.every((t) => !/^\s*delete/i.test(t)))
+})
+
+test('no-property state, my own sign-in: the card names the account, what it sees and the one step; Check again uses the saved token; switching never overwrites it', async () => {
+  const { q, db } = fakeDb()
+  const both = { ...env, BR_RCG_SEO_KEY: BR_KEY }
+  // What Rob hit: a Google account connected directly that has no robertcgregory.com property.
+  const sealed = sealSeoToken(SECRET_TOKEN, env)
+  db.row = { google_email: 'rob@robertcgregory.com', creds_enc: sealed, site_url: null, sites: [], ga4_property_id: null, connected_by: OWNER, connected_at: new Date().toISOString(), snapshot: null, health: null, audit_overview: null, audit_report: null, engine: null, psi: null, desk: {} }
+  const br = fakeBr()
+  const src = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, both)).json()
+  assert.deepEqual([src.active, src.google.state, src.google.active], ['google', 'no-property', true])
+  assert.equal(src.google.headline, "Connected as rob@robertcgregory.com, but that account can't see robertcgregory.com in Search Console")
+  assert.equal(src.google.sees, 'It sees no Search Console properties at all.')
+  assert.match(src.google.fix, /Users and permissions, Add user, and add rob@robertcgregory\.com/)
+  // Never a bare Connect: the active source's button is Check again, and Business Rocket is offered as a switch.
+  assert.deepEqual(seoSourceButton('google', src.google, src.businessRocket), { label: 'Check again', do: 'recheck' })
+  assert.deepEqual(seoSourceButton('business-rocket', src.businessRocket, src.google), { label: 'Switch to Business Rocket', do: 'connect' })
+  assert.equal((await (await get('', q, {}, both)).json()).connected, true)
+
+  // An account that sees other sites: they are listed.
+  db.row = { ...db.row, sites: ['sc-domain:auraflux.co', 'https://example.org/'] }
+  const other = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, both)).json()
+  assert.equal(other.google.sees, 'It sees 2 other properties: sc-domain:auraflux.co, https://example.org/.')
+
+  // Check again: the saved token lists the properties anew (no consent). Once the property is there it is picked and pulled.
+  let hasSite = false
+  const google = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input)
+    const send = (j: unknown) => new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (url === 'https://oauth2.googleapis.com/token') {
+      assert.match(String(init?.body), /grant_type=refresh_token/)
+      return send({ access_token: 'direct-access' })
+    }
+    if (url.endsWith('/webmasters/v3/sites')) return send({ siteEntry: hasSite ? [{ siteUrl: 'sc-domain:robertcgregory.com', permissionLevel: 'siteOwner' }] : [] })
+    if (url.includes('/accountSummaries')) return send({ accountSummaries: [] })
+    if (url.includes('userinfo')) return send({ email: 'rob@robertcgregory.com' })
+    if (url.endsWith('/searchAnalytics/query')) return send({ rows: [{ keys: ['rob gregory', 'https://robertcgregory.com/'], clicks: 1, impressions: 9, ctr: 0.1, position: 4 }] })
+    if (url.endsWith('/sitemaps')) return send({ sitemap: [] })
+    if (url.includes('urlInspection')) return send({ inspectionResult: { indexStatusResult: {} } })
+    if (url.startsWith('https://robertcgregory.com/')) return new Response('<html></html>', { status: 200 })
+    throw new Error(`unexpected ${url}`)
+  }) as typeof fetch
+  assert.equal((await post({ action: 'recheck' }, q, { fetchImpl: google }, both)).status, 200)
+  assert.equal((await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, both)).json()).google.state, 'no-property')
+  hasSite = true
+  const fixed = await (await post({ action: 'recheck' }, q, { fetchImpl: google }, both)).json()
+  assert.deepEqual([fixed.connected, fixed.siteUrl, fixed.via], [true, 'sc-domain:robertcgregory.com', 'google'])
+  assert.equal(db.row!.creds_enc, sealed)
+
+  // Switching to Business Rocket is my click, and my own sealed token stays exactly as it was.
+  assert.equal((await post({ action: 'connect', source: 'business-rocket' }, q, { fetchImpl: br.fetchImpl }, both)).status, 200)
+  assert.equal(db.row!.creds_enc, sealed)
+  assert.equal(db.row!.google_email, BR_ACCOUNT)
+  const onBr = await (await get('?view=source', q, { fetchImpl: br.fetchImpl }, both)).json()
+  assert.deepEqual([onBr.active, onBr.businessRocket.state, onBr.google.state, onBr.google.hasToken], ['business-rocket', 'connected', 'ready', true])
+  assert.deepEqual(seoSourceButton('google', onBr.google, onBr.businessRocket), { label: 'Use my Google sign-in', do: 'useDirect' })
+  // And back, with the saved token, no consent.
+  const back = await (await post({ action: 'useDirect' }, q, { fetchImpl: google }, both)).json()
+  assert.deepEqual([back.via, back.email, back.siteUrl], ['google', 'rob@robertcgregory.com', 'sc-domain:robertcgregory.com'])
+  assert.equal(db.row!.creds_enc, sealed)
+  assert.equal((await post({ action: 'useDirect' }, fakeDb().q, {}, both)).status, 400)
+})
+
+test('no-property state, Business Rocket: the card names its account, a count only, and the one step; nothing is saved; a refused key names the key', async () => {
+  const { q, db } = fakeDb()
+  const no = fakeBr({ reachable: false })
+  const src = await (await get('?view=source', q, { fetchImpl: no.fetchImpl }, brEnv)).json()
+  assert.deepEqual([src.active, src.businessRocket.state, src.businessRocket.visibleProperties], [null, 'no-property', 3])
+  assert.equal(src.businessRocket.headline, `Connected as ${BR_ACCOUNT}, but that account can't see robertcgregory.com in Search Console`)
+  assert.equal(src.businessRocket.sees, "It sees 3 other properties (Business Rocket's own and its clients').")
+  assert.match(src.businessRocket.fix, /Users and permissions, Add user, and add robert@businessrocket\.ai/)
+  // It is not offered as a source until it can see my site.
+  assert.equal(seoSourceButton('business-rocket', src.businessRocket, src.google), null)
+  const res = await post({ action: 'connect', source: 'business-rocket' }, q, { fetchImpl: no.fetchImpl }, brEnv)
+  assert.equal(res.status, 502)
+  assert.match((await res.json()).error, /add robert@businessrocket\.ai as a user/)
+  assert.equal(db.row, null)
+
+  const refused = fakeBr({ status: 401 })
+  const r401 = await (await get('?view=source', q, { fetchImpl: refused.fetchImpl }, brEnv)).json()
+  assert.equal(r401.businessRocket.state, 'error')
+  assert.match(r401.businessRocket.missing[0], /BR_RCG_SEO_KEY must be the same value here and on the Business Rocket project/)
+  assert.ok(!JSON.stringify(r401).includes(BR_KEY))
+  assert.deepEqual(seoSourceButton('business-rocket', r401.businessRocket, r401.google), { label: 'Check again', do: 'recheck' })
+  const gone = fakeBr({ status: 404 })
+  assert.match((await (await get('?view=source', q, { fetchImpl: gone.fetchImpl }, brEnv)).json()).businessRocket.missing[0], /does not have the SEO Google endpoint yet/)
+
+  // Search Console alone still connects; Traffic says why it is empty.
+  const noGa4 = fakeBr({ ga4: false })
+  const out = await (await post({ action: 'connect', source: 'business-rocket' }, q, { fetchImpl: noGa4.fetchImpl }, brEnv)).json()
+  assert.match(decodeURIComponent(out.url), /seo_note=.*Traffic\+stays\+empty/)
+  assert.equal(db.row!.ga4_property_id, null)
+  assert.match((await (await post({ action: 'pull_ga4' }, q, { fetchImpl: noGa4.fetchImpl }, brEnv)).json()).error, /Viewer access/)
+  const card = await (await get('?view=source', q, { fetchImpl: noGa4.fetchImpl }, brEnv)).json()
+  assert.match(card.businessRocket.note, /Traffic is empty/)
+  assert.deepEqual(seoSourceButton('business-rocket', card.businessRocket, card.google), { label: 'Check again', do: 'recheck' })
+})
+
+test('through Business Rocket: only the listed reads become operations; a write or any other Google call is refused before anything is sent', async () => {
+  const site = 'https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Arobertcgregory.com'
+  assert.deepEqual(brSeoOperation(`${site}/sitemaps`, 'GET', null), { op: 'gsc_sitemaps', params: { siteUrl: 'sc-domain:robertcgregory.com' } })
+  assert.equal(brSeoOperation(`${site}/sitemaps/${encodeURIComponent('https://robertcgregory.com/sitemap.xml')}`, 'PUT', null), null)
+  assert.equal(brSeoOperation(`${site}/sitemaps`, 'DELETE', null), null)
+  assert.equal(brSeoOperation('https://www.googleapis.com/webmasters/v3/sites', 'GET', null), null)
+  assert.equal(brSeoOperation('https://indexing.googleapis.com/v3/urlNotifications:publish', 'POST', {}), null)
+
+  const br = fakeBr()
+  const f = brSeoFetch({ env: brEnv, fetchImpl: br.fetchImpl })
+  const put = await f(`${site}/sitemaps/${encodeURIComponent('https://robertcgregory.com/sitemap.xml')}`, { method: 'PUT', headers: { authorization: `Bearer ${SEO_BR_NO_TOKEN}` } })
+  assert.equal(put.status, 403)
+  assert.equal((await f('https://oauth2.googleapis.com/token', { method: 'POST', body: 'x=1' })).status, 403)
+  assert.equal((await f('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=x')).status, 403)
+  assert.equal(br.calls.length, 0)
+  // My own site still goes straight out; a Google read comes back with Google's own status and body.
+  assert.equal((await f('https://robertcgregory.com/about')).status, 200)
+  const read = await f(`${site}/sitemaps`, { headers: { authorization: `Bearer ${SEO_BR_NO_TOKEN}` } })
+  assert.equal(read.status, 200)
+  assert.equal(((await read.json()) as { sitemap: unknown[] }).sitemap.length, 1)
+  assert.deepEqual(br.calls.map((c) => c.op || c.url), ['https://robertcgregory.com/about', 'gsc_sitemaps'])
+})
+
+test('Health has a row for the Business Rocket SEO key, by name only', () => {
+  const row = (e: Record<string, string | undefined>) => rcgSettingsChecks(e).find((c) => c.id === 'seo-google')!
+  assert.deepEqual([row({}).ok, row({}).optional], [false, true])
+  assert.match(row({}).detail, /BR_RCG_SEO_KEY is not set/)
+  assert.equal(row({ BR_RCG_SEO_KEY: 'short' }).ok, false)
+  assert.equal(row(brEnv).ok, true)
+  assert.ok(!row(brEnv).detail.includes(BR_KEY))
 })

@@ -13,7 +13,8 @@ import type { SiteAuditOverview } from '@hskrg/contracts'
 import type { Query } from '../data/query'
 import { runSeoCrawl } from './crawl'
 import { pullSeoSnapshot, runSeoHealth, seoAccessToken, seoConnectMissing, type SeoDeps } from './google'
-import { samplePageSpeed } from './psi'
+import { seoBrAvailable } from './br-google'
+import { PSI_AUTH_MISSING_BR, samplePageSpeed } from './psi'
 import { SEO_BRAND_LABEL, SEO_DOMAIN, SEO_ORIGIN, SEO_WORKSPACE, isSeoSiteUrl } from './site'
 import { getSeoRow, saveSeoJson, type SeoRow } from './store'
 
@@ -33,7 +34,9 @@ export function seoState(row: SeoRow, env: Record<string, string | undefined>) {
   const snap = row.snapshot
   const rows = filteredRows(row)
   return {
-    configured: seoConnectMissing(env).length === 0,
+    // Either source will do: my own Google sign-in, or Business Rocket's connection.
+    configured: seoConnectMissing(env).length === 0 || seoBrAvailable(env),
+    via: row.via,
     connected: row.connected,
     email: row.email,
     siteUrl: row.siteUrl,
@@ -119,6 +122,13 @@ export function viewRankings(row: SeoRow, geo = 'all') {
   }
 }
 
+/** Why Traffic is empty, and the one step that fixes it. */
+export function ga4NotConnected(row: SeoRow): string {
+  return row.via === 'business-rocket'
+    ? `Analytics is not connected. Business Rocket's Google account needs Viewer access to the robertcgregory.com Analytics property; then I click Connect again on Overview.`
+    : 'Analytics is not connected. Connect Google on Overview with the account that owns the robertcgregory.com property.'
+}
+
 export function viewGa4(row: SeoRow) {
   const summary = (row.health as { ga4?: Record<string, any> } | null)?.ga4 ?? null
   const m = row.desk.ga4Metrics
@@ -134,7 +144,7 @@ export function viewGa4(row: SeoRow) {
     days: DAYS,
     dateRangeLabel: RANGE,
     pullStatus: (row.desk.pullStatus as { ga4?: unknown } | null)?.ga4 ?? null,
-    label: m ? `Landing pages from Google Analytics 4. Window: last ${DAYS} days.` : row.ga4PropertyId ? 'Analytics is connected. Run a pull.' : 'Analytics is not connected. Connect Google on Overview with the account that owns the robertcgregory.com property.',
+    label: m ? `Landing pages from Google Analytics 4. Window: last ${DAYS} days.` : row.ga4PropertyId ? 'Analytics is connected. Run a pull.' : ga4NotConnected(row),
     totals: m?.totals || { landings: 0, sessions: 0, users: 0 },
     rows: m?.rows || [],
     summary: summary?.totals && summary?.previous ? summary : null,
@@ -184,8 +194,10 @@ export async function sampleSeoPsi(q: Query, deps: SeoDeps, path: unknown) {
   const raw = typeof path === 'string' && path.trim() ? path.trim() : '/'
   const candidate = /^https?:\/\//i.test(raw) ? raw : `${SEO_ORIGIN}${raw.startsWith('/') ? raw : `/${raw}`}`
   const url = isSeoSiteUrl(candidate) ? candidate : `${SEO_ORIGIN}/`
-  const accessToken = row.connected ? await seoAccessToken(q, deps).catch(() => null) : null
-  const out = await samplePageSpeed({ url, state: row.psi, accessToken, env: deps.env, fetchImpl: deps.fetchImpl, now: deps.now?.() })
+  // Through Business Rocket there is no Google token here, so PageSpeed only runs with its own key.
+  const viaBr = row.via === 'business-rocket'
+  const accessToken = row.connected && !viaBr ? await seoAccessToken(q, deps).catch(() => null) : null
+  const out = await samplePageSpeed({ url, state: row.psi, accessToken, authMissing: viaBr ? PSI_AUTH_MISSING_BR : undefined, env: deps.env, fetchImpl: deps.fetchImpl, now: deps.now?.() })
   await saveSeoJson(q, 'psi', { lastPsi: out.lastPsi, quotaBlockedUntil: out.quotaBlockedUntil })
   return { lastPsi: out.lastPsi, skippedCall: out.skippedCall }
 }
@@ -273,7 +285,7 @@ export async function seoWorkspaceAction(q: Query, deps: SeoDeps, action: string
       await pullSeoSnapshot(q, deps)
       return { ok: true }
     case 'pull_ga4': {
-      if (!row.ga4PropertyId) return { error: 'Analytics is not connected. Connect Google with the account that owns the robertcgregory.com Analytics property.' }
+      if (!row.ga4PropertyId) return { error: ga4NotConnected(row) }
       await runSeoHealth(q, deps)
       const pages: { page?: string; sessions?: number }[] = ((await getSeoRow(q)).health as { ga4?: { pages?: [] } } | null)?.ga4?.pages || []
       const at = stamp()

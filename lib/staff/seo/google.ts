@@ -1,5 +1,12 @@
 /**
- * Search Console for the RCG SEO desk (PLAT-862). Its own Google consent, separate from Staff
+ * Search Console for the RCG SEO desk (PLAT-862).
+ *
+ * PLAT-871: two sources, and I choose which one is active on the desk:
+ *   - my own Google sign-in (below), or
+ *   - through Business Rocket's Google connection (br-google.ts), offered when BR_RCG_SEO_KEY is set.
+ * Choosing Business Rocket never touches the sealed token of my own sign-in.
+ *
+ * My own sign-in: its own Google consent, separate from Staff
  * sign-in (lib/staff/google.ts asks for openid and email only):
  *   - scopes: Search Console read-only and Analytics read-only, plus openid and email for "Connected as".
  *     Read-only means this desk can never submit, change or remove anything in Search Console.
@@ -16,9 +23,10 @@ import {
 } from '@hskrg/seo'
 import type { Query } from '../data/query'
 import { sessionSecret } from '../session'
+import { SEO_BR_NO_TOKEN, brSeoFetch, brSeoStatus } from './br-google'
 import { openSeoToken, sealSeoToken, seoTokenKey } from './crypto'
 import { SEO_DOMAIN, SEO_KEY_PATHS, SEO_ORIGIN } from './site'
-import { getSeoRow, getSeoSealedToken, saveSeoConnection, saveSeoJson } from './store'
+import { getSeoRow, getSeoSealedToken, saveSeoConnection, saveSeoJson, saveSeoLink } from './store'
 
 type Env = Record<string, string | undefined>
 export type SeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date }
@@ -104,6 +112,13 @@ async function tokenCall(params: Record<string, string>, deps: SeoDeps): Promise
 
 /** A short-lived access token from the sealed refresh token. */
 export async function seoAccessToken(q: Query, deps: SeoDeps): Promise<string> {
+  // Through Business Rocket, it holds the Google token. This placeholder only fills the shared code's argument; brSeoFetch drops it.
+  if ((await getSeoRow(q)).via === 'business-rocket') return SEO_BR_NO_TOKEN
+  return seoDirectAccessToken(q, deps)
+}
+
+/** An access token from my own Google sign-in, whichever source is active. */
+export async function seoDirectAccessToken(q: Query, deps: SeoDeps): Promise<string> {
   const app = seoGoogleApp(deps.env)
   if (!app) throw new Error('Google sign-in is not set up for the SEO desk on this deploy.')
   const refresh = openSeoToken(await getSeoSealedToken(q), deps.env)
@@ -111,7 +126,51 @@ export async function seoAccessToken(q: Query, deps: SeoDeps): Promise<string> {
   return (await tokenCall({ client_id: app.clientId, client_secret: app.clientSecret, refresh_token: refresh, grant_type: 'refresh_token' }, deps)).accessToken
 }
 
-const seoFetch = (deps: SeoDeps) => (deps.fetchImpl || fetch) as unknown as SeoFetch
+/** The fetch for one source: the placeholder token means "through Business Rocket". */
+const seoFetch = (deps: SeoDeps, accessToken?: string) => (accessToken === SEO_BR_NO_TOKEN ? brSeoFetch(deps) : deps.fetchImpl || fetch) as unknown as SeoFetch
+
+async function setSeoSource(q: Query, source: 'business-rocket' | null): Promise<void> {
+  const desk = (await getSeoRow(q)).desk
+  if (desk.googleSource === source) return
+  await saveSeoJson(q, 'desk', { ...desk, googleSource: source })
+}
+
+/**
+ * Re-read what my own Google sign-in can see, with the saved token (no new consent): the account,
+ * its Search Console properties, my property and my Analytics property. Makes it the active source.
+ */
+export async function refreshSeoDirect(q: Query, input: { email: string }, deps: SeoDeps): Promise<{ siteUrl: string | null; sites: string[] }> {
+  const accessToken = await seoDirectAccessToken(q, deps)
+  const fetchOpt = { fetch: seoFetch(deps) }
+  const sites = await listGscSites(accessToken, fetchOpt)
+  const siteUrl = pickGscProperty(sites, SEO_DOMAIN)
+  const ga4PropertyId = await listGa4Properties(accessToken, fetchOpt).then((p) => pickGa4Property(p, SEO_DOMAIN)).catch(() => null)
+  const email = (await fetchGoogleEmail(accessToken, fetchOpt).catch(() => null)) || (await getSeoRow(q)).email
+  await setSeoSource(q, null)
+  await saveSeoLink(q, { email, siteUrl, sites, ga4PropertyId, connectedBy: input.email })
+  if (siteUrl) await pullSeoSnapshot(q, deps, accessToken).catch(() => {})
+  return { siteUrl, sites }
+}
+
+/**
+ * Connect through Business Rocket (PLAT-871): ask whether its Google account can see
+ * robertcgregory.com, keep the property and my Analytics property, pull once. No token is stored,
+ * and nothing is saved when it cannot see my property.
+ */
+export async function connectSeoThroughBr(q: Query, input: { email: string }, deps: SeoDeps): Promise<{ siteUrl: string | null; sites: string[]; ga4Error: string | null }> {
+  const status = await brSeoStatus(deps)
+  if (!status.gsc.reachable) throw new Error(status.fix || `Business Rocket's Google account cannot see ${SEO_DOMAIN} in Search Console yet.`)
+  const sites = status.gsc.sites
+  const siteUrl = pickGscProperty(sites, SEO_DOMAIN)
+  const props = status.ga4.properties
+  const ga4PropertyId = pickGa4Property(props.map((p) => ({ propertyId: p.propertyId, displayName: p.displayName, account: '', uris: p.uris })), SEO_DOMAIN) || props[0]?.propertyId || null
+  const ga4Error = ga4PropertyId ? null : `Search Console is connected through Business Rocket. Traffic stays empty: ${status.ga4.error || `Business Rocket's Google account sees no Analytics property for ${SEO_DOMAIN}.`}`
+  // The link only: the sealed token of my own sign-in (if any) stays where it is.
+  await saveSeoLink(q, { email: status.account, siteUrl, sites, ga4PropertyId, connectedBy: input.email })
+  await setSeoSource(q, 'business-rocket')
+  if (siteUrl) await pullSeoSnapshot(q, deps, SEO_BR_NO_TOKEN).catch(() => {})
+  return { siteUrl, sites, ga4Error }
+}
 
 /** Finish the consent: keep the sealed token, pick the robertcgregory.com property, pull once. */
 export async function completeSeoConnect(q: Query, input: { code: string; origin: string; email: string }, deps: SeoDeps): Promise<{ siteUrl: string | null; sites: string[]; ga4Error: string | null }> {
@@ -138,6 +197,7 @@ export async function completeSeoConnect(q: Query, input: { code: string; origin
     ga4PropertyId,
     connectedBy: input.email,
   })
+  await setSeoSource(q, null)
   if (siteUrl) await pullSeoSnapshot(q, deps, tokens.accessToken).catch(() => {})
   return { siteUrl, sites, ga4Error }
 }
@@ -147,7 +207,7 @@ export async function pullSeoSnapshot(q: Query, deps: SeoDeps, token?: string): 
   const row = await getSeoRow(q)
   if (!row.siteUrl) throw new Error('Pick a Search Console property first.')
   const accessToken = token || (await seoAccessToken(q, deps))
-  const fetchOpt = { fetch: seoFetch(deps) }
+  const fetchOpt = { fetch: seoFetch(deps, accessToken) }
   const now = deps.now?.() || new Date()
   const exclusions = row.desk.queryExclusions
   const rows = filterGscQueryRows(await fetchGscQueries({ accessToken, siteUrl: row.siteUrl, days: SNAPSHOT_DAYS, now, ...fetchOpt }), exclusions)
@@ -175,7 +235,7 @@ export async function runSeoHealth(q: Query, deps: SeoDeps): Promise<{ alerts: n
   const row = await getSeoRow(q)
   if (!row.connected) return null
   const accessToken = await seoAccessToken(q, deps)
-  const fetchOpt = { fetch: seoFetch(deps) }
+  const fetchOpt = { fetch: seoFetch(deps, accessToken) }
   const { state } = await checkSeoHealth({
     domain: SEO_DOMAIN,
     gsc: row.siteUrl ? { accessToken, siteUrl: row.siteUrl } : null,

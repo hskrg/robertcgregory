@@ -7,12 +7,13 @@ export type PsiSample = { sampledAt: string; url: string; strategy: string; perf
 export type PsiState = { lastPsi: Record<string, any> | null; quotaBlockedUntil: string | null }
 
 export const PSI_AUTH_MISSING = 'PageSpeed uses the SEO Google connection (same sign-in as Search Console). Connect Google on this desk, then sample again.'
+export const PSI_AUTH_MISSING_BR = 'PageSpeed is not sampled on this desk yet. Search Console comes through Business Rocket, which does not run PageSpeed for me; a sample needs PAGESPEED_API_KEY on this deploy.'
 export const PSI_QUOTA = 'PageSpeed daily quota is used up for the SEO Google project. Samples pause until tomorrow UTC.'
 
 type Env = Record<string, string | undefined>
 const isQuota = (m: string) => /quota|Queries per day|rate.?limit/i.test(m)
 
-export async function samplePageSpeed(input: { url: string; state: PsiState; accessToken: string | null; env?: Env; fetchImpl?: typeof fetch; now?: Date }): Promise<PsiState & { skippedCall: boolean }> {
+export async function samplePageSpeed(input: { url: string; state: PsiState; accessToken: string | null; authMissing?: string; env?: Env; fetchImpl?: typeof fetch; now?: Date }): Promise<PsiState & { skippedCall: boolean }> {
   const now = input.now || new Date()
   const prev = input.state.lastPsi
   const key = (input.env || process.env).PAGESPEED_API_KEY?.trim() || ''
@@ -23,7 +24,7 @@ export async function samplePageSpeed(input: { url: string; state: PsiState; acc
     },
     quotaBlockedUntil,
   })
-  if (!input.accessToken && !key) return { ...failed(PSI_AUTH_MISSING, null), skippedCall: true }
+  if (!input.accessToken && !key) return { ...failed(input.authMissing || PSI_AUTH_MISSING, null), skippedCall: true }
   const blocked = input.state.quotaBlockedUntil
   if (blocked && now.getTime() < Date.parse(blocked)) return { ...failed(PSI_QUOTA, blocked, true), skippedCall: true }
   const u = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed')
