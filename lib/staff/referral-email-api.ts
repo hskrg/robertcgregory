@@ -30,6 +30,7 @@ import {
 } from './data/referral-email'
 import { referralEmailStatus, senderSettings } from './referral-email-status'
 import { loadOutboundProspects } from './outbound-prospects'
+import { mergeTagProblem } from './outbound-referral-rows'
 import { OUTBOUND_WRITER_BATCH_MAX, writeForProspects, writerStatus, type WriterDeps, type WriterMode } from './outbound-writer'
 
 type Env = Record<string, string | undefined>
@@ -67,7 +68,7 @@ export async function referralEmailGet(req: NextRequest, env: Env, q: Query | nu
     .then((d) => ({ counts: d.counts, rows: d.rows.slice(0, PROSPECT_ROWS_MAX), shown: Math.min(d.rows.length, PROSPECT_ROWS_MAX) }))
     .catch(() => null)
   return NextResponse.json(
-    { connected: true, ready: true, status: referralEmailStatus(env, now, today, sent.lastSentAt), queue, sent, clicks, suppressions, prospects, writer: writerStatus(env), preflightBrand: RCG_OUTBOUND_PREFLIGHT_BRAND },
+    { connected: true, ready: true, status: referralEmailStatus(env, now, today, sent.lastSentAt), queue, sent, clicks, suppressions, prospects, writer: writerStatus(env), senderName: senderSettings(env).senderName, preflightBrand: RCG_OUTBOUND_PREFLIGHT_BRAND },
     { headers: NO_STORE },
   )
 }
@@ -182,6 +183,9 @@ export async function referralEmailPost(req: NextRequest, env: Env, q: Query | n
     if (!note) return bad('Add a review note before approving.')
     const problems = robDraftProblems(draft)
     if (problems.length) return bad(problems[0])
+    // PLAT-871: the sending job fills no merge tag, so a {{tag}} would go out as literal text.
+    const tag = mergeTagProblem(draft)
+    if (tag) return bad(tag)
     // PLAT-871: the checklist on the step is a gate, not a hint. Fix the gaps, save, then approve.
     const preflight = await outboundCopyProblems({ subject: draft.subject, body: draft.body })
     if (preflight.length) return NextResponse.json({ error: `The checklist blocks this step until it passes. ${preflight[0]}`, problems: preflight }, { status: 400, headers: NO_STORE })

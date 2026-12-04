@@ -402,3 +402,45 @@ test('the writer result names every prospect, and the next sending window is a w
   assert.deepEqual(nextSendWindow(new Date('2026-12-05T18:00:00Z')), { open: false, label: 'Monday at 9 AM Eastern' })
   assert.deepEqual(nextSendWindow(new Date('2026-12-06T18:00:00Z')), { open: false, label: 'tomorrow at 9 AM Eastern' })
 })
+
+// ---- After the re-vendor from platform d482bf52 (outbound 1.4.5: more copy checks, subject rows) ----
+
+test('the new shared copy checks show on the step (subject, sign-off, openers), and Fix the gaps never leaves a merge tag on RCG', async () => {
+  const { outboundFixGaps } = await import('@hskrg/outbound/checklist')
+  const { fillSenderName, mergeTagProblem, unfilledTags } = await import('./outbound-referral-rows')
+  const rules = outboundBrandRules({ voice: 'i' })
+  const step = { subject: 'A note about micro1', body: `Hi Ana,\n\nI thought this might fit your work: ${LINK}`, stepIndex: 0 }
+  const shared = (await outboundCopyChecklist(step, rules)) as GlanceRow[]
+  for (const id of ['writing.subject-length', 'writing.sign-off', 'writing.placeholder-opener', 'writing.placeholder-values', 'writing.tracking-claim', 'writing.doubled-words']) assert.ok(shared.some((r) => r.id === id), id)
+  assert.equal(shared.find((r) => r.id === 'writing.sign-off')!.state, 'fail')
+  const html = renderToStaticMarkup(React.createElement(ChecklistGlanceRows, { rows: [...referralRuleRows(step), ...shared], empty: false }))
+  assert.match(html, /data-glance-check="writing\.subject-length" data-state="pass"/)
+  assert.match(html, /data-glance-check="writing\.sign-off" data-state="fail"/)
+  assert.match(html, /data-glance-check="referral\.merge-tags" data-state="pass"/)
+
+  // The shared sign-off repair writes a merge tag. RCG's sending job fills none, so the desk and the writer put my name in.
+  const fix = await outboundFixGaps(step, { brand: rules })
+  assert.match(fix.changes.body || '', /\{\{sender_name\}\}/)
+  const named = fillSenderName(fix.changes.body!, 'Rob Gregory')
+  assert.ok(named.endsWith('Best,\nRob Gregory'))
+  assert.deepEqual(unfilledTags({ subject: '', body: named }), [])
+  assert.equal(((await outboundCopyChecklist({ subject: step.subject, body: named }, rules)) as GlanceRow[]).some((r) => r.state === 'fail'), false)
+
+  // A tag that is left is red on the step and refused at Approve, whatever the shared check thinks of it.
+  const tagged = { subject: 'A note', body: `Hi {{first_name}},\n\nA link: ${LINK}\n\nBest,\n{{sender_name}}`, stepIndex: 0 }
+  assert.deepEqual(unfilledTags(tagged), ['{{first_name}}', '{{sender_name}}'])
+  assert.equal(referralRuleRows(tagged).find((r) => r.id === 'referral.merge-tags')!.state, 'fail')
+  assert.match(mergeTagProblem(tagged)!, /^Replace \{\{first_name\}\}, \{\{sender_name\}\} with the real words/)
+  const db = fakeDb([prospect()], { queue: [{ id: 'req_tag', workspace_id: 'rob-referrals', prospect_id: 'p_1', to_email: 'ana@example-llp.test', step_index: 0, delay_days: 0, subject: 'A note about micro1', body: `Hi Ana,\n\nI thought this might fit: ${LINK}\n\nBest,\n{{sender_name}}`, status: 'draft' }] })
+  const res = await referralEmailPost(owner('POST', { action: 'approve-email', draftId: 'req_tag', note: 'ok' }), env, db.q)
+  assert.equal(res.status, 400)
+  assert.match(((await res.json()) as { error: string }).error, /nothing fills a merge tag/)
+  assert.equal(db.writes.length, 0)
+})
+
+test('the writer puts my name where the shared repair would leave the sender tag', async () => {
+  const fill: ModelFill = async () => ({ ok: true, subject: 'Your derivatives work and AI training projects', body: `Hi Ana,\n\nI read your papers on derivatives documentation.\n\nThis is my referral link: ${LINK}\n\nIf this is not for you, reply and I will not write again.` })
+  const out = await draftSequence(prospect(), ctx(), 'model', { env: { OPENAI_API_KEY: 'sk-test', ROB_REFERRALS_SENDER_NAME: 'Rob Gregory' }, fill })
+  assert.doesNotMatch(out.steps.map((s) => `${s.subject}\n${s.body}`).join('\n'), /\{\{/)
+  if (out.personalised) assert.match(out.steps[0].body, /Best,\nRob Gregory/)
+})
