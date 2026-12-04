@@ -19,7 +19,7 @@ import {
   isBrandDomainEmail,
   normalizeSuggestedEmail,
   rankSuggestedEmails
-} from "./chunk-QOAXTVJE.js";
+} from "./chunk-C2QJBCC4.js";
 
 // src/server/tables.ts
 var IDENT = /^[a-z][a-z0-9_]*$/;
@@ -841,8 +841,42 @@ function createOutboundStore(opts) {
       prospect: mapProspect(r)
     }));
   }
+  async function closeSuppressedEnrollments(campaignId) {
+    const res = await q(
+      `update ${t.enrollments} e
+        set status = case when s.reason = 'bounce' then 'bounced' else 'unsubscribed' end
+       from ${t.prospects} p, ${t.suppressions} s
+      where e.campaign_id = $1 and p.id = e.prospect_id
+        and s.workspace_id = p.workspace_id and lower(s.email) = lower(p.email)
+        and e.status in ('draft_pending_approval','active','paused')`,
+      [campaignId]
+    );
+    return Number(res.rowCount) || 0;
+  }
+  async function overdueEnrollments(workspaceId, hours = 48) {
+    await gate();
+    const res = await q(
+      `select case
+              when exists (select 1 from ${t.suppressions} s where s.workspace_id = p.workspace_id and lower(s.email) = lower(p.email)) then 'suppressed'
+              when e.step_index = 0 or e.first_touch_sent_at is null then 'awaitingFirstTouch'
+              else 'overdue'
+            end as kind,
+            count(*) as n
+       from ${t.enrollments} e
+       join ${t.prospects} p on p.id = e.prospect_id
+       join ${t.campaigns} c on c.id = e.campaign_id
+      where e.workspace_id = $1 and e.status = 'active' and c.status = 'active'
+        and e.next_at < now() - make_interval(hours => $2::int)
+      group by 1`,
+      [workspaceId, Math.max(1, Math.floor(hours))]
+    );
+    const out = { awaitingFirstTouch: 0, suppressed: 0, overdue: 0 };
+    for (const r of res.rows) if (r.kind in out) out[r.kind] = Number(r.n) || 0;
+    return out;
+  }
   async function claimDueEnrollments(campaignId, limit, tickId) {
     await gate();
+    await closeSuppressedEnrollments(campaignId).catch((err) => console.error("[outbound] close suppressed enrollments failed", err instanceof Error ? err.message.slice(0, 200) : err));
     const res = await q(
       `with claimed as (
        update ${t.enrollments} e
@@ -2447,6 +2481,8 @@ ${fullText}`;
     countEnrollableInList,
     dueEnrollments,
     claimDueEnrollments,
+    closeSuppressedEnrollments,
+    overdueEnrollments,
     claimOutboundSend,
     releaseOutboundSend,
     hasOutboundSend,

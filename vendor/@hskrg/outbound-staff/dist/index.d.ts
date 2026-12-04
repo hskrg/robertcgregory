@@ -68,6 +68,11 @@ type WritingBrandRules = {
      * not applied and the item is held for a person. Off when not set (only an empty body is refused).
      */
     minWordsAfterDrop?: number;
+    /**
+     * PLAT-814: this brand never greets "Hi there,": a filled message with no first name opens with a
+     * plain "Hello," instead. Off by default ("Hi there," is a normal greeting; a bare "there," never is).
+     */
+    requireFirstName?: boolean;
     /** Off for desks that do not follow the house dash rule. Default on. */
     dashes?: boolean;
     /**
@@ -97,6 +102,7 @@ type OutboundFix = {
 declare function fixOutboundGaps(copy: {
     subject: string;
     body: string;
+    fromName?: string;
 }, only: string[], brand: OutboundPreflightBrand, workspaceId?: string): Promise<OutboundFix>;
 /** The live checklist on one step variant. */
 declare function OutboundCopyChecklist(props: {
@@ -106,6 +112,8 @@ declare function OutboundCopyChecklist(props: {
     workspaceId?: string;
     title?: string;
     disabled?: boolean;
+    /** PLAT-814: the mailbox From name (Focus), so Fix the gaps signs a touch with the name itself. */
+    fromName?: string;
     /** Gets the fixed copy; the editor puts it in the form (never saved here). */
     onFix?: (fix: OutboundFix) => void;
 }): react_jsx_runtime.JSX.Element | null;

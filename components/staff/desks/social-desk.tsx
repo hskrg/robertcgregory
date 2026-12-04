@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * RCG Social desk (PLAT-577 R5): the shared @hskrg/social-staff Queue, Calendar, Library and Accounts screens on the
+ * RCG Social desk (PLAT-577 R5): the shared @hskrg/social-staff Queue, Calendar, Library, Inbox and Accounts screens on the
  * RCG adapter (rcg_staff). Write is the RCG form (link choices and YouTube title, PLAT-581).
  */
 import { useMemo } from "react";
-import { SocialAccounts, SocialCalendar, SocialLibrary, SocialNotice, SocialQueue, useSocialStaff, type StaffPost } from "@hskrg/social-staff";
+import { SocialAccounts, SocialCalendar, SocialInbox, SocialLibrary, SocialNotice, SocialQueue, useSocialStaff, type StaffPost } from "@hskrg/social-staff";
 import { rcgSocialApi } from "@/lib/staff/social-adapter";
 import { RcgFillMonthPanel } from "@/components/staff/social/fill-month-panel";
 
@@ -13,10 +13,12 @@ const editOnWrite = (post: StaffPost) => {
   window.location.assign(`/staff/social/write?post=${encodeURIComponent(post.id)}`);
 };
 
-export function RcgSocialDesk({ page }: { page: "queue" | "calendar" | "library" | "accounts" }) {
+export function RcgSocialDesk({ page }: { page: "queue" | "calendar" | "library" | "accounts" | "inbox" }) {
   const api = useMemo(() => rcgSocialApi(), []);
   const state = useSocialStaff(api);
   if (page === "accounts") return <SocialAccounts state={state} admin />;
+  // PLAT-871 line 10: the shared Inbox. The RCG adapter has no Sync or Reply, so the screen shows the list (empty, with why) only.
+  if (page === "inbox") return <SocialInbox state={state} />;
   // PLAT-871: the shared month / week Calendar (a chip opens the same drawer as a Queue card).
   if (page === "calendar") {
     return (

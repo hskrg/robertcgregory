@@ -1,15 +1,14 @@
-import { DeskFrame } from "@/components/staff/desks/desk-frame";
-import { RcgSocialDesk } from "@/components/staff/desks/social-desk";
-import { rcgDbConfigured } from "@/lib/staff/data/db";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-/** RCG Accounts: connection status from rcg_staff (no tokens); Connect opens the hskrg.com sign-in for now. */
-export default function SocialAccountsPage() {
-  const connected = rcgDbConfigured();
-  return (
-    <DeskFrame deskId="social" label="Social: Accounts" api="social" connecting={!connected}>
-      {connected ? <RcgSocialDesk page="accounts" /> : null}
-    </DeskFrame>
-  );
+/**
+ * PLAT-871 line 10: Accounts is the first half of Settings now, like Business Rocket. Old links
+ * (bookmarks, Help, the hskrg.com Connect callback) land on Settings with their query kept.
+ */
+export default async function SocialAccountsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(await searchParams)) for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) qs.append(k, one);
+  const tail = qs.toString();
+  redirect(`/staff/social/settings${tail ? `?${tail}` : ""}`);
 }

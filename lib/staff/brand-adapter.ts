@@ -1,8 +1,9 @@
 /**
  * The RCG Brand kit adapter for the shared @hskrg/brand-kit Staff screen (PLAT-554).
- * Hand entry only: Save draft (no AI), Fields, presets, approve. Every call is for workspace
- * rob-referrals, and a kit that comes back for any other workspace is never shown or edited.
- * No generate, logo concepts or Canva brief (not offered on RCG Staff), so those buttons do not show.
+ * The writer (PLAT-871 line 10b: follow-up questions, then the full kit, first person), hand entry
+ * (Save draft, no AI), Fields, presets, approve. Every call is for workspace rob-referrals, and a
+ * kit that comes back for any other workspace is never shown or edited.
+ * No logo concepts or Canva brief (not offered on RCG Staff), so those buttons do not show.
  */
 import type { BrandKitStaffApi } from '@hskrg/brand-kit/staff'
 import { kitBelongsTo, type BrandKit } from '@hskrg/brand-kit'
@@ -30,13 +31,22 @@ const own = (kit: BrandKit): BrandKit => {
   return kit
 }
 
+/** Is the writer on for this deploy, and if not, what is missing. */
+export async function brandWriterState(fetcher: Fetcher = (i, init) => fetch(i, init)): Promise<{ ready: boolean; missing: string[] }> {
+  const out = await call<{ writer?: { ready?: boolean; missing?: string[] } }>(fetcher, `${RCG_BRAND_BASE}?workspaceId=${RCG_WORKSPACE}`)
+  return { ready: out.writer?.ready === true, missing: out.writer?.missing || [] }
+}
+
 export function rcgBrandKitApi(fetcher: Fetcher = (i, init) => fetch(i, init)): BrandKitStaffApi {
   const edit = async (body: Record<string, unknown>) =>
     own((await call<{ kit: BrandKit }>(fetcher, RCG_BRAND_BASE, { ...body, workspaceId: RCG_WORKSPACE })).kit)
   return {
     list: async () => ((await call<{ kits?: BrandKit[] }>(fetcher, `${RCG_BRAND_BASE}?workspaceId=${RCG_WORKSPACE}`)).kits || []).filter((k) => kitBelongsTo(k, RCG_WORKSPACE)),
-    // The server answers with the hand-entry message; the screen shows it as the error.
-    step: async (req) => ({ kit: await edit({ action: 'step', kitId: req.kitId }) }),
+    // The writer. When it is off the server answers with what is missing; the screen shows that as the error.
+    step: async (req) => {
+      const out = await call<{ kit: BrandKit; warning?: string }>(fetcher, RCG_BRAND_BASE, { action: 'step', workspaceId: RCG_WORKSPACE, phase: req.phase, kitId: req.kitId, inputs: req.inputs, followups: req.followups })
+      return { kit: own(out.kit), ...(out.warning ? { warning: out.warning } : {}) }
+    },
     create: (inputs) => edit({ action: 'create', inputs }),
     saveFields: (kitId, fields) => edit({ action: 'fields', kitId, fields }),
     savePresets: (kitId, presets) => edit({ action: 'presets', kitId, presets }),

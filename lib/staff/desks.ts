@@ -17,7 +17,7 @@ export function rcgHelpLinks(): Record<string, string> {
   const links: Record<string, string> = {}
   if (deskOn('social')) {
     links['social-write'] = '/staff/social/write'
-    links['social-accounts'] = '/staff/social/accounts'
+    links['social-accounts'] = '/staff/social/settings'
   }
   if (deskOn('outbound')) links.outbound = '/staff/outbound-sequences'
   if (deskOn('seo')) links.seo = '/staff/seo'

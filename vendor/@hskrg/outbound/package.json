@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/outbound",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "Framework-neutral outbound Fill prompts, email tracking wrap, and per-step campaign metrics.",
   "license": "UNLICENSED",
   "type": "module",

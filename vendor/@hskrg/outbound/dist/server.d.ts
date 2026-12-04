@@ -301,6 +301,12 @@ declare function createOutboundStore(opts: OutboundStoreOptions): {
     countEnrollableInList: (workspaceId: string, campaignId: string, listName: string) => Promise<number>;
     dueEnrollments: (campaignId: string, limit: number) => Promise<DueEnrollment[]>;
     claimDueEnrollments: (campaignId: string, limit: number, tickId: string) => Promise<DueEnrollment[]>;
+    closeSuppressedEnrollments: (campaignId: string) => Promise<number>;
+    overdueEnrollments: (workspaceId: string, hours?: number) => Promise<{
+        awaitingFirstTouch: number;
+        suppressed: number;
+        overdue: number;
+    }>;
     claimOutboundSend: (enrollmentId: string, stepIndex: number, messageId: string, mailboxId: string) => Promise<boolean>;
     releaseOutboundSend: (enrollmentId: string, stepIndex: number) => Promise<void>;
     hasOutboundSend: (enrollmentId: string, stepIndex: number) => Promise<boolean>;

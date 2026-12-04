@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { OutboundCopyChecklist, OutboundRequirements, type OutboundPreflightBrand } from "@hskrg/outbound-staff";
 import { Button } from "../pool/button";
 import { ChecklistGlance } from "../outbound/checklist-glance";
+import { fillSenderName } from "@/lib/staff/outbound-referral-rows";
 import { RcgProspectsPanel, type ProspectsData, type WriteRequest, type WriterInfo } from "../outbound/prospects-panel";
 
 type QueueRow = {
@@ -49,6 +50,8 @@ type DeskData = {
   };
   prospects?: ProspectsData | null;
   writer?: WriterInfo;
+  /** PLAT-871: my name, for the sign-off Fix the gaps adds (nothing fills a merge tag on RCG). */
+  senderName?: string;
   queue: QueueRow[];
   sent: { last7: Counts; last30: Counts; lastSentAt: string | null; recent: { kind: string; email: string; at: string }[] };
   clicks: { total30: number; rows: { asset: string; channel: string; n7: number; n30: number }[] };
@@ -185,6 +188,7 @@ export function RcgOutboundDesk() {
   const waiting = data.queue.filter((q) => q.status === "approved").length;
   const drafts = data.queue.filter((q) => q.status === "draft").length;
   const tab: Tab = tabChoice || (waiting + drafts > 0 ? "sequences" : "prospects");
+  const named = (text: string | undefined) => (text === undefined ? undefined : fillSenderName(text, data.senderName || "Rob Gregory"));
   const writer: WriterInfo = data.writer || { openai: false, missing: "The writer is not available on this deploy.", batchMax: 10 };
 
   return (
@@ -312,7 +316,7 @@ export function RcgOutboundDesk() {
               body={email.emailBody}
               brand={brand}
               workspaceId={WORKSPACE}
-              onFix={(fix) => setEmail((cur) => ({ ...cur, subject: fix.subject ?? cur.subject, emailBody: fix.body ?? cur.emailBody }))}
+              onFix={(fix) => setEmail((cur) => ({ ...cur, subject: named(fix.subject) ?? cur.subject, emailBody: named(fix.body) ?? cur.emailBody }))}
             />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="outline" disabled={busy === "email"}>
@@ -402,7 +406,7 @@ export function RcgOutboundDesk() {
                               workspaceId={WORKSPACE}
                               title="Checklist for this step (live)"
                               onFix={(fix) => {
-                                setCur({ ...(fix.subject !== undefined ? { subject: fix.subject } : {}), ...(fix.body !== undefined ? { body: fix.body } : {}) });
+                                setCur({ ...(fix.subject !== undefined ? { subject: named(fix.subject)! } : {}), ...(fix.body !== undefined ? { body: named(fix.body)! } : {}) });
                                 setFixNote((all) => ({ ...all, [q.id]: "Fix the gaps changed the copy above. Nothing is saved until I press Save changes." }));
                               }}
                             />
