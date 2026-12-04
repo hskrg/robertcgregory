@@ -22,6 +22,8 @@ import { activeBrandKit } from './data/brand-kits'
 import type { Query } from './data/query'
 import { saveReferralEmailDraft, type ReferralEmailRow } from './data/referral-email'
 import { jobLinkFor, loadOutboundProspects, prospectReadiness, type ReadinessContext } from './outbound-prospects'
+import { fillSenderName, mergeTagProblem } from './outbound-referral-rows'
+import { senderSettings } from './referral-email-status'
 
 type Env = Record<string, string | undefined>
 
@@ -62,9 +64,10 @@ export type SequenceDraft = { steps: WrittenStep[]; personalised: boolean; note:
 const RULES = outboundBrandRules({ voice: 'i' })
 
 /** Code repairs only (dashes, first person): what code cannot fix stays red on the step's checklist. */
-async function repaired(copy: { subject: string; body: string }): Promise<{ subject: string; body: string }> {
+async function repaired(copy: { subject: string; body: string }, senderName: string): Promise<{ subject: string; body: string }> {
   const fixed = await outboundFixGaps(copy, { brand: RULES }).catch(() => null)
-  return { subject: fixed?.changes.subject ?? copy.subject, body: fixed?.changes.body ?? copy.body }
+  // The shared sign-off repair adds "Best, {{sender_name}}". Nothing fills that tag on RCG, so it becomes my name here.
+  return { subject: fillSenderName(fixed?.changes.subject ?? copy.subject, senderName), body: fillSenderName(fixed?.changes.body ?? copy.body, senderName) }
 }
 
 /** The program's disclosure is the last paragraph of every starter touch; the writer never rewrites it. */
@@ -111,12 +114,13 @@ export async function draftSequence(p: PoolProspect, ctx: Pick<ReadinessContext,
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
   })
   if (!out.ok) return { steps, personalised: false, note: `The writer did not answer (${out.error}), so the first email is my starter text.` }
-  const fixed = await repaired({ subject: out.subject, body: out.body })
+  const fixed = await repaired({ subject: out.subject, body: out.body }, senderSettings(opts.env).senderName)
   const body = `${withoutDisclosure(fixed.body, program.disclosure)}\n\n${program.disclosure}`
   const problems = [
     ...(body.includes(link.url) ? [] : ['it dropped or changed my referral link']),
     ...robDraftProblems({ subject: fixed.subject, body, stepIndex: 0 }),
     ...programCopyProblems(`${fixed.subject}\n${body}`),
+    ...[mergeTagProblem({ subject: fixed.subject, body })].filter((x): x is string => Boolean(x)),
   ]
   if (problems.length) return { steps, personalised: false, note: `I kept my starter text for the first email: the writer's version broke a rule (${problems[0].replace(/\.$/, '')}).` }
   return { steps: [{ ...first, subject: fixed.subject, body }, ...steps.slice(1)], personalised: true, note: 'First email personalised from the outreach angle; follow-ups are my starter text.' }

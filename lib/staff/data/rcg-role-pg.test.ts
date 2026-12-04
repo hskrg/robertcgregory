@@ -24,7 +24,8 @@ import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
 import { referralEmailGet, referralEmailPost } from '../referral-email-api'
 import { socialGallery, socialGet, socialMedia, socialPost } from '../social-api'
-import { RCG_BRAND_NO_AI, brandAsset, brandGet, brandPost } from '../brand-api'
+import { brandAsset, brandGet, brandPost } from '../brand-api'
+import { RCG_BRAND_WRITER_OFF } from '../brand-writer'
 import { RCG_BRAND_VERSIONS_MISSING, activeBrandKit } from './brand-kits'
 import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, assignProspectsProgram, listJobLinks, robOutboundDailyCap, saveJobLink } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
@@ -688,7 +689,10 @@ test('PLAT-554: Brand kit hand entry, Fields, approve as rcg_staff; rob-referral
   assert.equal((await owner.query(`select title from pavilion_brand_kits where id = 'bk_br'`)).rows[0].title, 'BR kit', 'the BR row is invisible to the role')
 
   const step = await brand({ action: 'step', inputs: { brandName: 'RCG', pitch: 'x', competitors: [] } })
-  assert.deepEqual([step.status, step.body.error], [501, RCG_BRAND_NO_AI])
+  // PLAT-871 line 10b: no key in this run, so the writer says what is missing and writes nothing.
+  assert.equal(step.status, 503)
+  assert.ok(String(step.body.error).startsWith(RCG_BRAND_WRITER_OFF))
+  assert.match(String(step.body.error), /OPENAI_API_KEY is not set/)
 
   const created = await brand({ action: 'create', inputs: { brandName: 'Robert C. Gregory', websiteUrl: 'https://robertcgregory.com', pitch: 'Referrals for AI data work.', competitors: [] } })
   assert.equal(created.status, 200, String(created.body.error))

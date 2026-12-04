@@ -178,6 +178,210 @@ var IMAGE_GALLERY_LADDER = [
   step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
   step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
 ];
+var TAG = /\{\{\s*([a-zA-Z0-9_.]+)\s*(?:\|\s*([^{}]*?))?\s*\}\}/g;
+function excerpt(text, index, len) {
+  return text.slice(Math.max(0, index - 30), index + len + 30).replace(/\s+/g, " ").trim();
+}
+function renderOutreachFallbacks(text) {
+  return String(text || "").replace(TAG, (_m, _k, fallback) => (fallback ?? "").trim()).replace(/[ \t]{2,}/g, " ");
+}
+function splitOutreachFooter(body) {
+  const src = String(body || "").replace(/\r/g, "");
+  const lines = src.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/^--\s*$/.test(lines[i])) return { core: lines.slice(0, i).join("\n").trimEnd(), footer: lines.slice(i).join("\n") };
+  }
+  return { core: src.trimEnd(), footer: "" };
+}
+var CLOSING = /^(best|best regards|best wishes|all the best|regards|kind regards|warm regards|warmly|thanks|thanks again|thank you|many thanks|cheers|peace|sincerely|yours|yours truly|talk soon|take care|take care out there|respectfully|with thanks|gratefully|onward)[,!.]?$/i;
+function nameLike(line) {
+  const l = line.trim();
+  if (!l || l.length > 40 || /[.?!:;,@\d]$/.test(l) || /https?:|@|\d{3}/.test(l)) return false;
+  const words = l.replace(/^[-–—]\s*/, "").split(/\s+/);
+  return words.length >= 1 && words.length <= 4 && words.every((w) => /^\p{Lu}[\p{L}'’.-]*$/u.test(w));
+}
+function sameName(line, sender) {
+  const l = line.trim().replace(/^[-–—]\s*/, "").replace(/[,.]$/, "").toLowerCase();
+  const s = sender.trim().toLowerCase();
+  if (!l || !s || !/^[\p{L}'’. -]+$/u.test(l)) return false;
+  const first = s.split(/\s+/)[0];
+  return l === s || l === first || l.length >= 3 && first.startsWith(l) || l.startsWith(`${s} `);
+}
+function outreachSignerName(fromName, senderCompany) {
+  const n = String(fromName || "").trim();
+  if (!n || n.includes("@") || /^sender$/i.test(n)) return "";
+  if (senderCompany && n.toLowerCase() === String(senderCompany).trim().toLowerCase()) return "";
+  return n;
+}
+function hasOutreachSignOff(body, opts = {}) {
+  const lines = splitOutreachFooter(body).core.split("\n").map((l) => l.trim()).filter(Boolean);
+  const from = Math.max(0, lines.length - 6);
+  for (let i = Math.max(from, 1); i < lines.length; i++) {
+    const l = lines[i];
+    if (/\{\{\s*sender_name\b/i.test(l) && l.replace(TAG, "").trim().length <= 3) return true;
+    if (opts.senderName && l.length <= 40 && !/[.?!:]$/.test(l) && sameName(l, opts.senderName)) return true;
+    const prev = lines[i - 1] || "";
+    if (CLOSING.test(prev) && nameLike(l)) return true;
+    if (/^[-–—]\s*\p{Lu}/u.test(l) && nameLike(l)) return true;
+  }
+  const last = lines.length > 1 ? lines[lines.length - 1] : "";
+  return nameLike(last) && last.split(/\s+/).length <= 3 && !CLOSING.test(last);
+}
+function addOutreachSignOff(body, opts = {}) {
+  const name = String(opts.senderName || "").trim();
+  const line = opts.template ? name ? `{{sender_name|${name}}}` : "{{sender_name}}" : name;
+  if (!line) return null;
+  const { core, footer } = splitOutreachFooter(body);
+  const signed = `${core}
+
+Best,
+${line}`;
+  return footer ? `${signed}
+
+${footer}` : signed;
+}
+var GREETING = "(?:hi|hello|hey|dear|good morning|good afternoon|good evening)";
+var FIRST_NAME_TAG = "\\{\\{\\s*first_?name\\s*(?:\\|[^{}]*)?\\}\\}";
+function firstLine(body) {
+  const lines = String(body || "").replace(/\r/g, "").split("\n");
+  const index = lines.findIndex((l) => l.trim());
+  return { index, line: index >= 0 ? lines[index].trim() : "", lines };
+}
+function findPlaceholderOpener(subject, body, opts = {}) {
+  const out = [];
+  const s = String(subject || "").trim();
+  const { line } = firstLine(body);
+  if (/^there\s*[,:!\-–—]/i.test(line)) out.push(`The body opens with a bare "${line.slice(0, 24).trim()}": the first-name fallback with no greeting.`);
+  else if (new RegExp(`^${GREETING}\\s+[,:!.]`, "i").test(line) || /^dear\s*[,:]/i.test(line)) out.push(`The greeting has no name ("${line.slice(0, 24).trim()}").`);
+  else if (new RegExp(`^${GREETING}\\s+(?:first[_ ]?name|fname|name|friend|sir\\/madam|sir or madam|\\[[^\\]]*\\]|<[^>]*>)\\s*[,:!.]?\\s*$`, "i").test(line)) out.push(`The greeting is a placeholder ("${line.slice(0, 30).trim()}").`);
+  else if (opts.requireFirstName && new RegExp(`^${GREETING}\\s+there\\b`, "i").test(line)) out.push(`The greeting is "${line.slice(0, 20).trim()}" but this brand greets by first name or with no name at all.`);
+  if (/^there\s*[,:!\-–—]/i.test(s)) out.push(`The subject starts with the first-name fallback ("${s.slice(0, 40)}").`);
+  else if (/^[,:\-–—]/.test(s)) out.push(`The subject starts with punctuation where a name was expected ("${s.slice(0, 40)}").`);
+  return out;
+}
+function repairPlaceholderOpener(subject, body, opts = {}) {
+  let s = String(subject || "");
+  const lead = new RegExp(`^\\s*(?:there|${FIRST_NAME_TAG})\\s*[,:!\\-\u2013\u2014]+\\s*`, "i");
+  if (lead.test(s) || /^\s*[,:\-–—]+\s*/.test(s)) {
+    s = s.replace(lead, "").replace(/^\s*[,:\-–—]+\s*/, "");
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  const { index, line, lines } = firstLine(body);
+  if (index < 0) return { subject: s, body };
+  let next = line;
+  const plain = opts.requireFirstName ? "Hello," : "Hi there,";
+  if (new RegExp(`^${FIRST_NAME_TAG}\\s*[,:!\\-\u2013\u2014]`, "i").test(line)) next = `Hi ${line}`;
+  else if (/^there\s*[,:!\-–—]/i.test(line)) next = line.replace(/^there\s*[,:!\-–—]+\s*/i, `${plain} `).trim();
+  else if (new RegExp(`^${GREETING}\\s+[,:!.]`, "i").test(line) || /^dear\s*[,:]/i.test(line)) next = line.replace(new RegExp(`^(?:${GREETING})\\s*[,:!.]+\\s*`, "i"), `${plain} `).trim();
+  else if (new RegExp(`^${GREETING}\\s+(?:first[_ ]?name|fname|name|friend|sir\\/madam|sir or madam|\\[[^\\]]*\\]|<[^>]*>)\\s*[,:!.]?\\s*$`, "i").test(line)) next = plain;
+  else if (opts.requireFirstName && new RegExp(`^${GREETING}\\s+there\\b`, "i").test(line)) next = line.replace(new RegExp(`^${GREETING}\\s+there\\b\\s*[,:!.]?\\s*`, "i"), "Hello, ").trim();
+  if (next === line) return { subject: s, body };
+  const copy = [...lines];
+  const m = /^((?:Hi there|Hello),)\s+(\S.*)$/.exec(next);
+  copy.splice(index, 1, ...m ? [m[1], "", m[2].charAt(0).toUpperCase() + m[2].slice(1)] : [next]);
+  return { subject: s, body: copy.join("\n") };
+}
+var OUTREACH_PLACEHOLDER_PHRASES = ["our shop line", "your company name", "company name here", "your name here", "lorem ipsum"];
+var PHONE_KEY = /phone|mobile|cell|sms|tel$|_tel|number/i;
+function findPlaceholderValues(text) {
+  const src = String(text || "");
+  const hits = [];
+  const add = (term, from, index, len) => {
+    if (!hits.some((h) => h.term === term)) hits.push({ term, excerpt: excerpt(from, index, len) });
+  };
+  for (const m of src.matchAll(TAG)) {
+    const digits = (m[2] || "").replace(/\D/g, "").length;
+    if (PHONE_KEY.test(m[1]) && digits < 7) add(m[0], src, m.index ?? 0, m[0].length);
+  }
+  const shown = src.replace(TAG, (_m, _k, fallback) => (fallback ?? "").trim());
+  for (const p of OUTREACH_PLACEHOLDER_PHRASES) {
+    const at = shown.toLowerCase().indexOf(p);
+    if (at >= 0) add(p, shown, at, p.length);
+  }
+  const patterns = [
+    ["your's", /\byour['’]s\b/i],
+    ["empty brackets", /\[\s*\](?!\()|\(\s*\)|\{\s*\}/],
+    ["bracket placeholder", /\[[^\]\n]{1,40}\](?!\()|<\s*(?:first|last|full|company|your|name|insert)[^>\n]{0,30}>/i],
+    ["undefined", /\bundefined\b|\bNaN\b|(?<![\w-])null(?![\w-])/],
+    ["dangling 's", /(?:^|\s)['’]s\b/]
+  ];
+  for (const [term, re] of patterns) {
+    const m = re.exec(shown);
+    if (m) add(term, shown, m.index, m[0].length);
+  }
+  return hits;
+}
+function repairPlaceholderValues(text) {
+  return String(text || "").replace(/(\{\{\s*[a-zA-Z0-9_.]+\s*\|\s*)(your)(\s*\}\}['’]s)/gi, (_m, a, y, b) => `${a}${y} team${b}`).replace(/\b([Yy])our['’]s\b/g, "$1our").replace(/^(\s*(?:hi|hello|hey|dear)\s+)(?:\[\s*(?:first[ _]?name|name|fname)\s*\]|<\s*(?:first[ _]?name|name|fname)\s*>)/gim, "$1{{first_name|there}}").replace(/[ \t]*(?:\[\s*\](?!\()|\(\s*\))/g, "").replace(/[ \t]{2,}/g, " ");
+}
+var OUTREACH_SUBJECT_MAX = 78;
+function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
+  let s = String(subject || "").trim();
+  for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
+    let cut = -1;
+    for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
+      const before = s.slice(0, m.index);
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = m.index ?? -1;
+    }
+    if (cut < 12) return null;
+    s = s.slice(0, cut).trim();
+  }
+  return renderOutreachFallbacks(s).trim().length > max ? null : s;
+}
+var TRACKING = /\b(?:saw|noticed|see|seen|can see|looks like|know)\s+(?:that\s+)?you(?:['’]ve|\s+have|\s+had)?\s+(?:already\s+)?(?:checked|opened|read|clicked|viewed|looked\s+(?:at|over)|went\s+through|visited|peeked)\b/i;
+function findTrackingClaims(text) {
+  const src = String(text || "");
+  const m = TRACKING.exec(src);
+  return m ? [{ term: m[0], excerpt: excerpt(src, m.index, m[0].length) }] : [];
+}
+var ORG_LABELS = /* @__PURE__ */ new Set(["pto", "pta", "ptsa", "ptso", "llc", "inc", "corp", "ltd"]);
+var DOUBLE_OK = /* @__PURE__ */ new Set(["that", "had", "very", "so", "no", "yes", "bye", "ha", "knock", "please", "really", "now", "blah", "is"]);
+var WORD = /[\p{L}\p{N}][\p{L}\p{N}'’&]*/gu;
+var ORG_TAG = /(\{\{\s*(?:company|organization|organisation|org|school|group)[a-z_]*\s*(?:\|[^{}]*)?\}\}(?:['’]s)?)([ \t]+)(PTO|PTA|PTSA|PTSO|LLC|Inc\.?|Corp\.?|Ltd\.?)(?![\p{L}\p{N}])/giu;
+function wordKey(w) {
+  return w.toLowerCase().replace(/['’]s$/, "");
+}
+function doubledPairs(line) {
+  const out = [];
+  const words = [...line.matchAll(WORD)];
+  for (let i = 1; i < words.length; i++) {
+    const a = words[i - 1];
+    const b = words[i];
+    const between = line.slice((a.index ?? 0) + a[0].length, b.index ?? 0);
+    if (!/^[ \t]+$/.test(between)) continue;
+    const ka = wordKey(a[0]);
+    const kb = wordKey(b[0]);
+    if (ka.length < 2 || /^\d+$/.test(ka)) continue;
+    const same = ka === kb && !DOUBLE_OK.has(ka);
+    const labels = ORG_LABELS.has(ka) && ORG_LABELS.has(kb);
+    if (same || labels) out.push({ index: a.index ?? 0, end: (b.index ?? 0) + b[0].length, first: a[0], second: b[0] });
+  }
+  return out;
+}
+function findDoubledWords(text) {
+  const src = String(text || "");
+  const hits = [];
+  let offset = 0;
+  for (const line of src.split("\n")) {
+    for (const p of doubledPairs(line.replace(TAG, (m) => " ".repeat(m.length)))) hits.push({ term: `${p.first} ${p.second}`, excerpt: excerpt(src, offset + p.index, p.end - p.index) });
+    offset += line.length + 1;
+  }
+  for (const m of src.matchAll(ORG_TAG)) hits.push({ term: `${m[1]} ${m[3]}`, excerpt: excerpt(src, m.index ?? 0, m[0].length) });
+  return hits;
+}
+function repairDoubledWords(text) {
+  return String(text || "").split("\n").map((line) => {
+    let out = line;
+    for (let guard = 0; guard < 20; guard++) {
+      const masked = out.replace(TAG, (m) => " ".repeat(m.length));
+      const p = doubledPairs(masked)[0];
+      if (!p) break;
+      const firstEnd = p.index + p.first.length;
+      out = out.slice(0, firstEnd) + out.slice(p.end);
+    }
+    return out;
+  }).join("\n").replace(ORG_TAG, "$1");
+}
 function readableWritingText(text) {
   return String(text || "").replace(/<[^>]*>/g, " ").replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, " ").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ").replace(/\{\{[^}]*\}\}/g, " ");
 }
@@ -349,7 +553,12 @@ var WRITING_DIRECTIVE = {
   drop: (target) => d("text", { repair: "drop-sentences", target }),
   dashes: d("text", { repair: "dashes" }),
   firstPerson: d("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" }),
+  opener: d("text", { repair: "opener" }),
+  placeholderValues: d("text", { repair: "placeholder-values" }),
+  doubledWords: d("text", { repair: "doubled-words" }),
+  signOff: d("text", { repair: "sign-off" }),
+  subjectLength: d("text", { repair: "subject-length" })
 };
 var pass2 = (reason = "Passed.") => ({ pass: true, reason });
 function writingPreflightChecks(scope) {
@@ -585,6 +794,146 @@ function writingPreflightChecks(scope) {
     }
   ];
 }
+function shownText(i, text) {
+  return i.stage === "send" ? String(text || "") : renderOutreachFallbacks(text);
+}
+function hitList(hits) {
+  return hits.slice(0, 4).map((h) => `${h.term} ("${h.excerpt}")`).join("; ");
+}
+function filledMessage(d2) {
+  return !/\{\{[^{}]*\}\}/.test(`${d2.subject}
+${d2.body}`);
+}
+function outreachCopyChecks(scope) {
+  const appliesTo2 = { kinds: scope.kinds, ...scope.channels ? { channels: scope.channels } : {} };
+  return [
+    {
+      id: "writing.placeholder-opener",
+      version: 1,
+      title: "Opens like a person wrote it",
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        const problems = findPlaceholderOpener(shownText(i, i.draft.subject), shownText(i, i.draft.body), { requireFirstName: i.stage === "send" && Boolean(i.brand?.requireFirstName) });
+        if (!problems.length) return pass2();
+        return { pass: false, measured: problems.length, limit: 0, reason: `${problems.join(" ")}${i.stage === "send" ? "" : " This is how it reads for a contact with no first name."}`, blocker: "source-material" };
+      },
+      howToPass: 'With no first name on the contact, the body still opens with a full greeting ("Hi there," or "Hello,"), never a bare "there,", and the subject does not start with the name tag or its fallback.',
+      manualFix: 'Start the body with "Hi {{first_name|there}}," and take the name tag off the front of the subject.',
+      ladder: [
+        step2("Put a greeting in front of the bare fallback and take it off the front of the subject (code)", [WRITING_DIRECTIVE.opener], "source-material"),
+        step2("Targeted rewrite of the greeting and the subject", [WRITING_DIRECTIVE.rewrite("opener")], "source-material"),
+        step2("Regenerate the copy with an opener that needs no name", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.placeholder-values",
+      version: 1,
+      title: "No placeholder where a value belongs",
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        const src = i.stage === "send" ? splitOutreachFooter(i.draft.body).core : i.draft.body;
+        const hits = findPlaceholderValues(`${i.draft.subject}
+${src}`);
+        if (!hits.length) return pass2();
+        return { pass: false, measured: hits.map((h) => h.term).join(", "), limit: "none", reason: `A placeholder shows where a value belongs: ${hitList(hits)}.`, blocker: "source-material" };
+      },
+      howToPass: `Nothing reads as a blank: no fallback phrase standing in for a value ("text me at our shop line"), no "your's", no empty or [bracketed] placeholders, no leftover code words, and a phone tag has a real number as its fallback.`,
+      manualFix: "Fill the field (for example the sender phone) or rewrite the sentence so it does not need the value.",
+      ladder: [
+        step2(`Fix "your's", a bracketed name in the greeting and empty brackets (code)`, [WRITING_DIRECTIVE.placeholderValues], "missing-asset"),
+        step2("Targeted rewrite of the sentences so they do not need the missing value", [WRITING_DIRECTIVE.rewrite("placeholder-values")], "missing-asset"),
+        step2("Drop the sentences that carry a placeholder (code)", [WRITING_DIRECTIVE.drop("placeholder-values")], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.tracking-claim",
+      version: 1,
+      title: 'No "saw you opened" claims',
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        const hits = findTrackingClaims(`${i.draft.subject}
+${i.draft.body}`);
+        if (!hits.length) return pass2();
+        return { pass: false, measured: hits[0].term, limit: "none", reason: `The copy tells the reader we watched them: "${hits[0].excerpt}". Opens are not reliable and it reads as surveillance.`, blocker: "channel-or-brand-rule" };
+      },
+      howToPass: "The copy never says we saw the reader open, read, check or click a message.",
+      manualFix: 'Delete the sentence, or say "Following up on my last note" instead.',
+      ladder: [
+        step2("Drop the sentence that claims an open or click (code)", [WRITING_DIRECTIVE.drop("tracking-claim")], "source-material"),
+        step2("Targeted rewrite of that sentence as a plain follow-up", [WRITING_DIRECTIVE.rewrite("tracking-claim")], "source-material"),
+        step2("Regenerate the copy with no tracking claim", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.doubled-words",
+      version: 1,
+      title: "No doubled words",
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        const src = i.stage === "send" ? splitOutreachFooter(i.draft.body).core : i.draft.body;
+        const hits = [...findDoubledWords(i.draft.subject), ...findDoubledWords(src)];
+        if (!hits.length) return pass2();
+        return { pass: false, measured: hits.map((h) => h.term).join(", "), limit: "none", reason: `A word or organization label is doubled: ${hitList(hits)}.`, blocker: "source-material" };
+      },
+      howToPass: 'No word is said twice in a row ("PTO PTO", "the the"), and no label such as PTO, PTA or LLC follows the company tag (the company name may already end in it).',
+      manualFix: "Remove the repeated word, or the label after {{company}}.",
+      ladder: [
+        step2("Remove the repeated word or the label after the company tag (code)", [WRITING_DIRECTIVE.doubledWords], "source-material"),
+        step2("Targeted rewrite of the line with the repeat", [WRITING_DIRECTIVE.rewrite("doubled-words")], "source-material"),
+        step2("Regenerate the copy with the company name used exactly as given", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    },
+    {
+      id: "writing.sign-off",
+      version: 1,
+      title: "Signed by a person",
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        const signer = outreachSignerName(i.draft.fromName || i.compliance?.senderName, i.compliance?.senderCompany);
+        if (hasOutreachSignOff(i.draft.body, { senderName: signer })) return pass2();
+        return {
+          pass: false,
+          measured: "no sign-off",
+          limit: "the sender's name above the footer",
+          reason: i.stage === "send" ? "The message ends without a name: the last thing the reader sees before the footer is the pitch." : "This step ends without a sign-off name, and the footer added at send is only the company and address.",
+          blocker: signer || i.stage !== "send" ? "source-material" : "missing-asset"
+        };
+      },
+      howToPass: `Every step ends with a closing and the sender's name on its own line ("Best," then {{sender_name}}), above the compliance footer.`,
+      manualFix: "End the step with a closing line and {{sender_name|Your name}}, and set the mailbox From name.",
+      ladder: [
+        step2('Add "Best," and the sender name above the footer (code)', [WRITING_DIRECTIVE.signOff], "missing-asset"),
+        step2("Targeted rewrite of the ending with a closing and the sender name", [WRITING_DIRECTIVE.rewrite("sign-off")], "missing-asset"),
+        step2("Regenerate the copy ending with a closing and the sender name", [WRITING_DIRECTIVE.regenerate], "missing-asset")
+      ]
+    },
+    {
+      id: "writing.subject-length",
+      version: 1,
+      title: "Subject fits on one line",
+      group: "Copy",
+      appliesTo: appliesTo2,
+      run(i) {
+        if (i.stage === "send") return pass2("Checked on the template; a long company name is not a fault.");
+        const n = renderOutreachFallbacks(i.draft.subject).trim().length;
+        if (n <= OUTREACH_SUBJECT_MAX) return pass2(n ? `${n} characters.` : "No subject: this step replies in the same thread.");
+        return { pass: false, measured: n, limit: OUTREACH_SUBJECT_MAX, reason: `The subject is ${n} characters with every tag on its fallback; mail apps cut it off after about ${OUTREACH_SUBJECT_MAX}.`, blocker: "source-material" };
+      },
+      howToPass: `The subject is ${OUTREACH_SUBJECT_MAX} characters or fewer when every tag is on its fallback.`,
+      manualFix: "Shorten the subject to one short phrase.",
+      ladder: [
+        step2("Cut the trailing clause of the subject (code)", [WRITING_DIRECTIVE.subjectLength], "source-material"),
+        step2("Targeted rewrite of the subject as one short phrase", [WRITING_DIRECTIVE.rewrite("subject-length")], "source-material"),
+        step2("Regenerate the copy with a short subject", [WRITING_DIRECTIVE.regenerate], "source-material")
+      ]
+    }
+  ];
+}
 function writingPictures(draft) {
   const seen = /* @__PURE__ */ new Set();
   return [...markdownPictures(draft.body), ...htmlPictures(draft.html || "")].filter((p) => seen.has(p.url) ? false : (seen.add(p.url), true));
@@ -609,6 +958,10 @@ function dropFor(target, input) {
       return (s) => findUnresolvedMergeTags(s).length > 0;
     case "voice":
       return (s) => findFirstPersonPlural(s).length > 0;
+    case "placeholder-values":
+      return (s) => findPlaceholderValues(s).length > 0;
+    case "tracking-claim":
+      return (s) => findTrackingClaims(s).length > 0;
     default:
       return () => false;
   }
@@ -647,7 +1000,26 @@ async function applyWritingDirectives(input, directives, failures, hooks = {}, a
       if (set.repair === "dashes") next = { ...next, draft: { ...draft(), subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) } };
       else if (set.repair === "first-person-singular") next = { ...next, draft: { ...draft(), subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) } };
       else if (set.repair === "merge-fallbacks") next = { ...next, draft: { ...draft(), subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) } };
-      else if (set.repair === "drop-sentences") {
+      else if (set.repair === "opener") {
+        const fixed = repairPlaceholderOpener(draft().subject, draft().body, { requireFirstName: next.stage === "send" && Boolean(next.brand?.requireFirstName) });
+        next = { ...next, draft: { ...draft(), subject: fixed.subject, body: fixed.body } };
+      } else if (set.repair === "placeholder-values") next = { ...next, draft: { ...draft(), subject: repairPlaceholderValues(draft().subject), body: repairPlaceholderValues(draft().body) } };
+      else if (set.repair === "doubled-words") {
+        const parts = next.stage === "send" ? splitOutreachFooter(draft().body) : { core: draft().body, footer: "" };
+        const core = repairDoubledWords(parts.core);
+        next = { ...next, draft: { ...draft(), subject: repairDoubledWords(draft().subject), body: parts.footer ? `${core}
+
+${parts.footer}` : core } };
+      } else if (set.repair === "subject-length") {
+        const short = shortenOutreachSubject(draft().subject);
+        if (short === null) out.push(unsupported(x, "No clause can be cut to make the subject fit, so a person has to shorten it.", "source-material"));
+        else next = { ...next, draft: { ...draft(), subject: short } };
+      } else if (set.repair === "sign-off") {
+        const signer = outreachSignerName(draft().fromName || next.compliance?.senderName, next.compliance?.senderCompany);
+        const signed = hasOutreachSignOff(draft().body, { senderName: signer }) ? draft().body : addOutreachSignOff(draft().body, { senderName: signer, template: next.stage !== "send" && !(signer && filledMessage(draft())) });
+        if (signed === null) out.push(unsupported(x, "The mailbox has no From name to sign with. Set it in the desk settings.", "missing-asset"));
+        else setBody(signed);
+      } else if (set.repair === "drop-sentences") {
         if (set.target === "marketing-ban" && next.brand?.marketingBanRewrite) {
           const reword = next.brand.marketingBanRewrite;
           next = { ...next, draft: { ...draft(), subject: reword(draft().subject), body: reword(draft().body) } };
@@ -1694,35 +2066,50 @@ Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dis
 
 ${BR_DEMO_LINE}
 
-Are dispatch and customer updates still living in group texts?`;
+Are dispatch and customer updates still living in group texts?
+
+Best,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
 AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
 You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will send you the sign-up. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want in. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY = `Hi {{first_name|there}},
 
 We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
 
 You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
 
-Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up this week. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
 
-Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -1733,7 +2120,10 @@ Whether you are launching a new board year or replacing a patchwork of tools, we
 
 ${PAV_DEMO_LINE}
 
-Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?
+
+Best,
+{{sender_name|Rob}}`;
 var BR_BACKLINK_BODY = `Hi {{first_name|there}},
 
 I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
@@ -1746,7 +2136,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|NoVA trade ops case study}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var OP_BACKLINK_BODY = `Hi {{first_name|there}},
 
 {{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
@@ -1759,7 +2152,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Officer Continuity Playbook}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_BACKLINK_BODY = `Hi {{first_name|there}},
 
 {{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
@@ -1772,7 +2168,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Peaks vs timeline editors}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
@@ -1863,7 +2262,7 @@ var OUTBOUND_COLD_STARTERS = {
       intent: "customer",
       variants: [
         {
-          subject: "Continuity for {{company|your}}'s board year",
+          subject: "Continuity for {{company|your school}}'s board year",
           body: OP_COLD_BODY
         },
         {
@@ -1927,11 +2326,11 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_DEFAULT = `Hi {{first_name|there}},
 
-Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+Following up on my last note. I know you're likely on a job site right now.
 
-We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+Business Rocket keeps dispatch, job updates and customer messages in one place, so your crew isn't chasing group texts and customers get updates without having to call.
 
-If you are looking to take on more work this winter, what is the best number to text?
+Worth a quick look? Reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE}
 
@@ -1939,23 +2338,23 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_ENGAGED = `Hi {{first_name|there}},
 
-Saw you checked my last note.
+Circling back once on dispatch at {{company|your shop}}.
 
-Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+When job updates and customer messages live in one place, the office stops relaying texts and customers stop calling to ask where the crew is.
+
+If that would help, reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE}
 
 Best,
 {{sender_name|Rob}}`;
-var BR_BYE = `{{first_name|there}},
+var BR_BYE = `Hi {{first_name|there}},
 
-I am assuming you are booked solid right now, so I will stop checking in.
+I'll stop checking in for now. It sounds like the timing isn't right.
 
-If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+If dispatch and customer updates start piling up in group texts again, reply here and I'll send a quick walkthrough of Business Rocket.
 
-Take care out there.
-
-Cheers,
+Take care out there,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
@@ -2029,14 +2428,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "br-fu",
         delayDays: 4,
         variants: [
-          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
-          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+          { subject: "Following up: dispatch at {{company|your shop}}", body: BR_FU_DEFAULT },
+          { subject: "One place for dispatch and customer updates", body: BR_FU_ENGAGED }
         ]
       },
       {
         id: "br-bye",
         delayDays: 7,
-        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+        variants: [{ subject: "Closing the loop", body: BR_BYE }]
       }
     ]
   },
@@ -2179,7 +2578,8 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
 var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
 var registryCache = null;
 function outboundPreflightRegistry() {
-  registryCache ?? (registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] }));
+  const scope = { kinds: ["email"], channels: ["outbound"] };
+  registryCache ?? (registryCache = writingPreflightRegistry(scope, outreachCopyChecks(scope)));
   return registryCache;
 }
 function banRules(input) {
@@ -2196,7 +2596,8 @@ function outboundBrandRules(input) {
     bannedTerms: [.../* @__PURE__ */ new Set([...input.kit?.generation?.bannedTerms || [], ...voiceDontTerms(input.kit?.voice?.donts), ...input.avoidTerms || [], ...BANNED_MARKETING_PHRASES])],
     ...input.voice ? { voice: input.voice } : {},
     ...banRules(input),
-    ...input.minWordsAfterDrop ? { minWordsAfterDrop: input.minWordsAfterDrop } : {}
+    ...input.minWordsAfterDrop ? { minWordsAfterDrop: input.minWordsAfterDrop } : {},
+    ...input.requireFirstName ? { requireFirstName: true } : {}
   };
 }
 

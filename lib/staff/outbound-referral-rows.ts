@@ -8,6 +8,25 @@
  */
 import { referralCopyProblems, subjectIsAllowed, withReferralDisclosure } from '@hskrg/rcg'
 
+/** {{anything}}: a merge tag. My referral emails go out exactly as written; the sending job fills none. */
+const MERGE_TAG = /\{\{[^{}]*\}\}/g
+
+/** The merge tags left in a step. Any one of them would be sent as literal text. */
+export function unfilledTags(draft: { subject: string; body: string }): string[] {
+  return [...new Set(`${draft.subject}\n${draft.body}`.match(MERGE_TAG) || [])]
+}
+
+/** Why a step with a merge tag cannot be approved, or null. Approve and the checklist row share it. */
+export function mergeTagProblem(draft: { subject: string; body: string }): string | null {
+  const tags = unfilledTags(draft)
+  return tags.length ? `Replace ${tags.join(', ')} with the real words. My referral emails are sent exactly as written; nothing fills a merge tag.` : null
+}
+
+/** "Fix the gaps" may add the shared sign-off tag. On RCG it becomes my name (PLAT-871). */
+export function fillSenderName(text: string, senderName: string): string {
+  return text.replace(/\{\{\s*sender_name\s*\}\}/gi, senderName)
+}
+
 export type ReferralRow = { id: string; title: string; state: 'pass' | 'fail'; measured: string | number | null; limit: string | number | null; reason: string; howToPass: string }
 
 export function referralRuleRows(draft: { subject: string; body: string; stepIndex: number }): ReferralRow[] {
@@ -15,7 +34,17 @@ export function referralRuleRows(draft: { subject: string; body: string; stepInd
   const needsSubject = draft.stepIndex === 0 || Boolean(draft.subject.trim())
   const subjectOk = !needsSubject || subjectIsAllowed(draft.subject)
   const copy = referralCopyProblems(`${draft.subject}\n${withReferralDisclosure(draft.body)}`)
+  const tags = unfilledTags(draft)
   return [
+    {
+      id: 'referral.merge-tags',
+      title: 'No merge tags (sent as written)',
+      state: tags.length ? 'fail' : 'pass',
+      measured: tags.length ? tags.join(', ') : null,
+      limit: null,
+      reason: mergeTagProblem(draft) || '',
+      howToPass: 'Write the real words. Nothing fills {{...}} in my referral emails.',
+    },
     { id: 'referral.body', title: 'Body written', state: words ? 'pass' : 'fail', measured: `${words} ${words === 1 ? 'word' : 'words'}`, limit: null, reason: words ? '' : 'The body is empty.', howToPass: 'Write the email body.' },
     {
       id: 'referral.subject',
@@ -42,5 +71,7 @@ export function referralRuleRows(draft: { subject: string; body: string; stepInd
 export function referralRuleProblems(draft: { subject: string; body: string; stepIndex: number }): string[] {
   const rows = referralRuleRows(draft)
   const copy = referralCopyProblems(`${draft.subject}\n${withReferralDisclosure(draft.body)}`)
-  return [...(rows[0].state === 'fail' ? ['Write the email body.'] : []), ...(rows[1].state === 'fail' ? [rows[1].reason] : []), ...copy]
+  const body = rows.find((r) => r.id === 'referral.body')!
+  const subject = rows.find((r) => r.id === 'referral.subject')!
+  return [...(body.state === 'fail' ? ['Write the email body.'] : []), ...(subject.state === 'fail' ? [subject.reason] : []), ...copy]
 }

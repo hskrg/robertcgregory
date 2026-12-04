@@ -20,7 +20,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-XXASTX3D.js";
+} from "./chunk-YTSZ7WEZ.js";
 import {
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
@@ -33,11 +33,11 @@ import {
   generateDripCopy,
   parseDripCopyJson,
   shortDripCopyPlan
-} from "./chunk-ZX6KLD5F.js";
+} from "./chunk-PUDMZCR7.js";
 import {
   __spreadProps,
   __spreadValues
-} from "./chunk-3GKRTVFM.js";
+} from "./chunk-6UUYMRM4.js";
 
 // src/merge.ts
 var TAG_RE = /\{\{\s*(first_name|firstname|download|audit|unsubscribe_link|unsubscribe)\s*\}\}/gi;
@@ -770,7 +770,7 @@ function dripWriterRewrite(opts) {
     var _a, _b, _c, _d;
     const key = opts.openaiKey.trim();
     if (!key) return null;
-    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-EZCCH5PS.js");
+    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-7JMC2SDH.js");
     const { system, user } = buildDripRewriteMessages({ brandName: opts.brandName, voiceDonts: opts.voiceDonts, seed: { subject: req.draft.subject, body: req.draft.body }, fixLines: writingRewriteLines(req) });
     const res = await (opts.fetch || fetch)("https://api.openai.com/v1/chat/completions", {
       method: "POST",

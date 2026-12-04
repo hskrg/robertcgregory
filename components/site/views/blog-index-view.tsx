@@ -7,6 +7,7 @@ import { jsonLdScript } from "@/lib/site/seo";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
+import { UpdatesSignup } from "../updates-signup";
 
 const TABS: { key: PlatformCategory | null; label: string; href: string }[] = [
   { key: null, label: "All posts", href: "/blog" },
@@ -113,8 +114,9 @@ export function BlogIndexView({ posts, pillar }: Props) {
             </p>
           </section>
         )}
+        <UpdatesSignup source="blog_index" heading="Get my updates by email" />
       </main>
-      <SiteFooter blogLive={posts.length > 0} />
+      <SiteFooter blogLive={posts.length > 0} signup={false} />
       {posts.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(blogIndexJsonLd(shown)) }} /> : null}
     </div>
   );

@@ -31,6 +31,7 @@ var __objRest = (source, exclude) => {
 };
 
 // src/types.ts
+var BRAND_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
 var BRAND_IMAGE_SOURCES = ["ai", "screenshots", "unsplash", "gallery"];
 var GENERATION_DESKS = ["fill", "social", "blog", "outbound", "image", "video"];
 var BRAND_VIBES = [
@@ -422,684 +423,6 @@ function siteTokensSummary(colors, fonts) {
     );
   }
   return parts.join("\n");
-}
-
-// src/generate.ts
-var RULES = `Hard rules:
-- Be highly specific to the inputs. Ban generic marketing fluff.
-- Challenge weak pitches; name trade-offs.
-- Map competitive white space against the named competitors.
-- Pick ONE primary Jungian archetype tied to the vibe.
-- Always include growth activation for SEO, social, and paid ads.
-- Never invent ranks, reviews, view counts, revenue, or ad spend.
-- No em dashes or en dashes. Prefer periods and short lines.`;
-var CONTEXT = {
-  pavilion: `You are a brand strategist for Pavilion (PTO and PTA software) and the schools that run on it.
-Write for school boards and parent volunteers, not trades contractors.
-SEO is regional and category first (PTO software, PTA membership, compares). Local geo only if the pitch names a sales region.`,
-  businessrocket: `You are a brand strategist for Business Rocket (a growth agency) and its clients, mostly local service businesses.
-SEO is local and service-category first.`,
-  auraflux: `You are a brand strategist for AuraFlux (creator production software).
-Write for streamers, clip editors, and multi-platform Shorts teams, not school boards or trades.
-SEO pillars favor peak-to-Shorts, Twitch-to-TikTok, Kick, and clipping-tool compares (Opus, Eklipse, Vizard).
-Social angles: YouTube Shorts, TikTok, Reels. Location-agnostic unless the pitch names a sales region.`
-};
-function brandSystemPrompt(product) {
-  return `${CONTEXT[product]}
-${RULES}`;
-}
-var NO_KEY = "OPENAI_API_KEY is not set, so no kit was generated.";
-async function chatJson(cfg, system, user, schema) {
-  var _a, _b, _c, _d, _e;
-  const res = await ((_a = cfg.fetch) != null ? _a : fetch)("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: `Bearer ${cfg.openaiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: cfg.model || "gpt-4o-mini",
-      temperature: 0.5,
-      response_format: schema ? { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } } : { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user }
-      ]
-    })
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(((_b = body.error) == null ? void 0 : _b.message) || `OpenAI ${res.status}`);
-  return JSON.parse(((_e = (_d = (_c = body.choices) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) == null ? void 0 : _e.content) || "{}");
-}
-function summarizeInputs(inputs) {
-  var _a;
-  const competitors = inputs.competitors.filter((c) => c.name.trim()).map((c) => `${c.name}${c.url ? ` (${c.url})` : ""}`).join("; ");
-  return [
-    `Brand: ${inputs.brandName}`,
-    inputs.websiteUrl ? `Website: ${inputs.websiteUrl}` : "",
-    `Pitch: ${inputs.pitch}`,
-    `Vibe: ${[inputs.vibePreset, inputs.vibeNotes].filter(Boolean).join(". ") || "(none)"}`,
-    `Competitors: ${competitors || "none"}`,
-    ((_a = inputs.socials) == null ? void 0 : _a.length) ? `Socials:
-${inputs.socials.map((s) => `${s.network}: ${s.url}`).join("\n")}` : "",
-    inputs.websiteContext ? `Site context:
-${inputs.websiteContext}` : ""
-  ].filter(Boolean).join("\n");
-}
-var SOCIAL_NETWORKS = [
-  { network: "Facebook", host: /(^|\.)facebook\.com$|(^|\.)fb\.com$/i },
-  { network: "Instagram", host: /(^|\.)instagram\.com$/i },
-  { network: "YouTube", host: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i },
-  { network: "LinkedIn", host: /(^|\.)linkedin\.com$/i },
-  { network: "TikTok", host: /(^|\.)tiktok\.com$/i },
-  { network: "Pinterest", host: /(^|\.)pinterest\.com$/i },
-  { network: "X", host: /(^|\.)x\.com$|(^|\.)twitter\.com$/i }
-];
-var SOCIAL_SKIP = /sharer|share\?|intent\/|\/plugins\/|\/dialog\/|\/login|shareArticle|\/share/i;
-function decodeHtml(value) {
-  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
-}
-function metaContent(html, name) {
-  var _a, _b;
-  const tag = ((_a = html.match(new RegExp(`<meta[^>]+name=["']${name}["'][^>]+content=["']([^"']*)["']`, "i"))) == null ? void 0 : _a[1]) || ((_b = html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+name=["']${name}["']`, "i"))) == null ? void 0 : _b[1]) || "";
-  return decodeHtml(tag);
-}
-function socialLinksFromHtml(html) {
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
-  const re = /href\s*=\s*["']([^"']+)["']/gi;
-  let match;
-  while (match = re.exec(html)) {
-    const href = decodeHtml(match[1]);
-    if (!/^https?:/i.test(href) || SOCIAL_SKIP.test(href)) continue;
-    let host = "";
-    try {
-      host = new URL(href).hostname.replace(/^www\./i, "");
-    } catch (e) {
-      continue;
-    }
-    const network = SOCIAL_NETWORKS.find((item) => item.host.test(host));
-    if (!network || seen.has(network.network)) continue;
-    seen.add(network.network);
-    const url = href.split("?")[0];
-    found.push({ network: network.network, url });
-  }
-  return found;
-}
-function intakeFromSite(opts) {
-  var _a;
-  const title = decodeHtml(((_a = opts.html.match(/<title[^>]*>([^<]*)<\/title>/i)) == null ? void 0 : _a[1]) || "");
-  const description = metaContent(opts.html, "description");
-  const socials = socialLinksFromHtml(opts.html);
-  const siteColors = colorsFromHtml(opts.html);
-  const siteFonts = fontsFromHtml(opts.html);
-  const tokenLine = siteTokensSummary(siteColors, siteFonts);
-  const pitch = [title, description && description !== title ? description : ""].filter(Boolean).join("\n");
-  const socialLines = socials.map((item) => `${item.network}: ${item.url}`);
-  return __spreadValues(__spreadValues({
-    brandName: opts.brandName.trim(),
-    websiteUrl: opts.websiteUrl.trim(),
-    pitch,
-    competitors: [],
-    vibePreset: "Professional & Trustworthy",
-    vibeNotes: socialLines.length ? ["Socials on the site:", ...socialLines].join("\n") : "",
-    websiteContext: [
-      title && `Title: ${title}`,
-      description && `Description: ${description}`,
-      tokenLine,
-      socialLines.length ? `Socials:
-${socialLines.join("\n")}` : ""
-    ].filter(Boolean).join("\n").slice(0, 2e3),
-    socials
-  }, Object.values(siteColors).some(Boolean) ? { siteColors } : {}), siteFonts.display || siteFonts.body ? { siteFonts } : {});
-}
-async function fetchWebsiteContext(url, opts) {
-  var _a;
-  const raw = url == null ? void 0 : url.trim();
-  if (!raw) return "";
-  try {
-    const res = await ((_a = opts.fetch) != null ? _a : fetch)(raw.startsWith("http") ? raw : `https://${raw}`, {
-      headers: { "user-agent": opts.userAgent },
-      signal: AbortSignal.timeout(6e3)
-    });
-    if (!res.ok) return "";
-    const html = await res.text();
-    const pulled = intakeFromSite({ brandName: "", websiteUrl: raw, html });
-    return pulled.websiteContext || "";
-  } catch (e) {
-    return "";
-  }
-}
-async function generateFollowups(cfg, inputs, product) {
-  if (!cfg.openaiKey.trim()) return { ok: false, error: NO_KEY };
-  try {
-    const json = await chatJson(
-      cfg,
-      brandSystemPrompt(product),
-      [
-        "Given this brand intake, ask exactly 3 specific follow-up questions that unlock a sharper strategy.",
-        'Return JSON: {"questions":["...","...","..."]}',
-        "",
-        summarizeInputs(inputs)
-      ].join("\n")
-    );
-    const questions = (Array.isArray(json.questions) ? json.questions : []).map((q) => String(q).trim()).filter(Boolean).slice(0, 3);
-    if (!questions.length) return { ok: false, error: "The model returned no follow-up questions. Try again." };
-    return { ok: true, model: cfg.model || "gpt-4o-mini", followups: questions.map((question) => ({ question })) };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
-}
-var SCHEMA = [
-  "Fill every field of the strategy object.",
-  "positioning.are: what the brand itself is and offers. positioning.areNot: what the brand is not. Never list customer types in either.",
-  'growth.seo.pillars[].name: a real phrase a buyer types into Google, naming the service and the place when the business is local. Never a marketing discipline such as "Local SEO", "Technical SEO", or "Content Marketing".',
-  "Use only facts from the intake, website, and answers. No testimonials, reviews, case studies, client counts, or stats unless the answers state them. With no customers yet, angles and hooks teach, demo the product, or show the work.",
-  `Never use these phrases: ${GENERIC_PHRASES.join(", ")}. No em or en dashes.`,
-  "tokens.colors: when the intake lists Brand colors on the site, copy those exact #rrggbb values into primary/secondary/accent. Never invent different hex codes. If no site colors are listed, use null.",
-  "tokens.fonts: when the intake lists Brand fonts on the site, copy those font names. Otherwise null."
-].join("\n");
-var str = { type: "string" };
-var strs = { type: "array", items: str };
-var maybe = { type: ["string", "null"] };
-function shape(properties) {
-  return { type: "object", additionalProperties: false, required: Object.keys(properties), properties };
-}
-var STRATEGY_SCHEMA = {
-  name: "brand_strategy",
-  schema: shape({
-    positioning: shape({ statement: str, uvp: str, are: strs, areNot: strs }),
-    vmv: shape({ vision: str, mission: str, values: strs }),
-    archetype: shape({ name: str, rationale: str, verbal: str, visual: str }),
-    narrative: str,
-    icp: shape({ summary: str, pains: strs, desires: strs, jobs: strs, antiPersona: str }),
-    competition: shape({ whiteSpace: str, vsNamed: { type: "array", items: shape({ name: str, gap: str }) } }),
-    voice: shape({ dos: strs, donts: strs, examples: strs }),
-    growth: shape({
-      seo: shape({ pillars: { type: "array", items: shape({ name: str, intent: str, notes: str }) } }),
-      smm: shape({ archetypeBehavior: str, angles: strs }),
-      ads: shape({ hooks: strs, landingNotes: str })
-    }),
-    tokens: shape({
-      colors: shape({ primary: maybe, secondary: maybe, accent: maybe }),
-      fonts: shape({ display: maybe, body: maybe }),
-      toneKeywords: strs
-    })
-  })
-};
-async function generateStrategy(cfg, input) {
-  if (!cfg.openaiKey.trim()) return { ok: false, error: NO_KEY };
-  const system = brandSystemPrompt(input.product);
-  const user = [
-    "Produce a full brand strategy.",
-    SCHEMA,
-    "",
-    summarizeInputs(input.inputs),
-    "",
-    "Follow-up answers:",
-    ...input.followups.map((f, i) => `Q${i + 1}: ${f.question}
-A${i + 1}: ${f.answer || "(blank)"}`)
-  ].join("\n");
-  try {
-    let strategy = normalizeStrategy(await chatJson(cfg, system, user, STRATEGY_SCHEMA));
-    const first = kitProblems(strategy, input.inputs, input.followups);
-    if (first.length) {
-      try {
-        const retry = await chatJson(
-          cfg,
-          system,
-          [
-            user,
-            "",
-            "REJECTED as too generic or incomplete. Rewrite with concrete industry language.",
-            `Problems: ${first.join("; ")}`,
-            `Name the brand in the positioning statement. Use specifics from the pitch: ${input.inputs.pitch.slice(0, 400)}`
-          ].join("\n"),
-          STRATEGY_SCHEMA
-        );
-        strategy = normalizeStrategy(retry);
-      } catch (e) {
-      }
-    }
-    strategy = applySiteTokens(strategy, input.inputs);
-    const left = kitProblems(strategy, input.inputs, input.followups);
-    return {
-      ok: true,
-      model: cfg.model || "gpt-4o-mini",
-      outputJson: strategy,
-      outputMd: renderMarkdown(strategy, input.inputs),
-      yamlTokens: buildYamlTokens(strategy, input.inputs),
-      warning: left.length ? `Fix before approving: ${left.slice(0, 4).join("; ")}.` : void 0
-    };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
-// src/direction.ts
-var MAX_TEXT = 400;
-var MAX_ITEMS = 12;
-var MAX_PRESETS = 40;
-function clean(v, max = MAX_TEXT) {
-  if (typeof v !== "string") return "";
-  return v.replace(/\s+[—–]\s+/g, ". ").replace(/[—–]/g, "-").replace(/\s+/g, " ").trim().slice(0, max);
-}
-function cleanList(v, max = MAX_ITEMS) {
-  const raw = Array.isArray(v) ? v : typeof v === "string" ? v.split(/\n|;/) : [];
-  const out = [];
-  for (const item of raw) {
-    const s = clean(item);
-    if (s && !out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s);
-  }
-  return out.slice(0, max);
-}
-function obj2(v) {
-  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
-}
-function httpUrl(v) {
-  const s = typeof v === "string" ? v.trim() : "";
-  if (!s) return "";
-  try {
-    const u = new URL(s);
-    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "";
-  } catch (e) {
-    return "";
-  }
-}
-function sameUrl(a, b) {
-  return a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
-}
-var OVERRIDE = /\b(ignore|disregard|override|forget)\b[^.]{0,40}\b(rules?|instructions?|guards?|guidelines?|kit|system)\b/i;
-function guardSafe(s) {
-  return OVERRIDE.test(s) ? "" : s;
-}
-function normalizeImageSources(v) {
-  const raw = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,\n]/) : [];
-  const out = [];
-  for (const item of raw) {
-    const s = String(item).trim().toLowerCase().replace(/s$/, "");
-    const hit = BRAND_IMAGE_SOURCES.find((src) => src === s || src.replace(/s$/, "") === s);
-    if (hit && !out.includes(hit)) out.push(hit);
-  }
-  return out;
-}
-function normalizeOffers(v) {
-  return (Array.isArray(v) ? v : []).map((o) => {
-    if (typeof o === "string") return { label: clean(o) };
-    const r = obj2(o);
-    const url = httpUrl(r.url);
-    const terms = clean(r.terms);
-    return __spreadValues(__spreadValues({ label: clean(r.label) }, url ? { url } : {}), terms ? { terms } : {});
-  }).filter((o) => o.label).slice(0, MAX_ITEMS);
-}
-function normalizeCtaLinks(v) {
-  return (Array.isArray(v) ? v : []).map((o) => {
-    const r = obj2(o);
-    return { label: clean(r.label) || clean(r.url, 80), url: httpUrl(r.url) };
-  }).filter((o) => o.url).slice(0, MAX_ITEMS);
-}
-function normalizePreset(v, now = (/* @__PURE__ */ new Date()).toISOString()) {
-  const r = obj2(v);
-  const name = clean(r.name, 80);
-  if (!name) return null;
-  const desk = GENERATION_DESKS.includes(r.desk) ? r.desk : "any";
-  const id = clean(r.id, 64).replace(/[^a-z0-9_-]/gi, "") || `preset_${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}_${desk}`;
-  return {
-    id,
-    name,
-    desk,
-    direction: normalizeDirection(r.direction),
-    createdAt: clean(r.createdAt, 40) || now,
-    updatedAt: clean(r.updatedAt, 40) || now
-  };
-}
-function normalizePresets(v) {
-  const out = [];
-  for (const item of Array.isArray(v) ? v : []) {
-    const p = normalizePreset(item);
-    if (p && !out.some((o) => o.id === p.id)) out.push(p);
-  }
-  return out.slice(0, MAX_PRESETS);
-}
-function normalizeGenerationProfile(v) {
-  const r = obj2(v);
-  const out = {};
-  const audience = clean(r.audience);
-  if (audience) out.audience = audience;
-  const offers = normalizeOffers(r.offers);
-  if (offers.length) out.offers = offers;
-  const proof = cleanList(r.proof);
-  if (proof.length) out.proof = proof;
-  const banned = cleanList(r.bannedTerms, 40);
-  if (banned.length) out.bannedTerms = banned;
-  const visualStyle = clean(r.visualStyle, 600);
-  if (visualStyle) out.visualStyle = visualStyle;
-  const logoUrl = httpUrl(r.logoUrl);
-  if (logoUrl) out.logoUrl = logoUrl;
-  const sources = normalizeImageSources(r.imageSources);
-  if (sources.length) out.imageSources = sources;
-  const voiceId = clean(r.voiceId, 120).replace(/\s+/g, "");
-  if (voiceId) out.voiceId = voiceId;
-  const cta = normalizeCtaLinks(r.ctaLinks);
-  if (cta.length) out.ctaLinks = cta;
-  const presets = normalizePresets(r.presets);
-  if (presets.length) out.presets = presets;
-  return out;
-}
-function normalizeDirection(v) {
-  const r = obj2(v);
-  const out = {};
-  for (const key of ["goal", "topic", "theme", "angle", "audienceSegment", "channel", "length", "format", "cta"]) {
-    const s = guardSafe(clean(r[key]));
-    if (s) out[key] = s;
-  }
-  for (const key of ["references", "mustSay", "mustAvoid"]) {
-    const items = cleanList(r[key]).map(guardSafe).filter(Boolean);
-    if (items.length) out[key] = items;
-  }
-  const ctaUrl = httpUrl(r.ctaUrl);
-  if (ctaUrl) out.ctaUrl = ctaUrl;
-  if (r.sourceMode === "referrals" || r.sourceMode === "ugc") out.sourceMode = r.sourceMode;
-  return out;
-}
-function isDirectionEmpty(d2) {
-  return !d2 || Object.keys(normalizeDirection(d2)).length === 0;
-}
-function mergeDirection(base, typed) {
-  const a = normalizeDirection(base);
-  const b = normalizeDirection(typed);
-  const merged = __spreadValues(__spreadValues({}, a), b);
-  for (const key of ["references", "mustSay", "mustAvoid"]) {
-    const items = cleanList([...a[key] || [], ...b[key] || []]);
-    if (items.length) merged[key] = items;
-    else delete merged[key];
-  }
-  return merged;
-}
-function upsertPreset(presets, raw) {
-  const next = normalizePreset(raw);
-  if (!next) return presets || [];
-  const list2 = (presets || []).filter(
-    (p) => p.id !== next.id && !(p.name.toLowerCase() === next.name.toLowerCase() && p.desk === next.desk)
-  );
-  return [__spreadProps(__spreadValues({}, next), { updatedAt: (/* @__PURE__ */ new Date()).toISOString() }), ...list2];
-}
-function presetsForDesk(profile, desk) {
-  return ((profile == null ? void 0 : profile.presets) || []).filter((p) => p.desk === "any" || p.desk === desk || desk === "social" && p.desk === "fill");
-}
-function kitCtaUrls(kit2) {
-  var _a, _b;
-  const urls = [];
-  const push = (u) => {
-    const s = httpUrl(u);
-    if (s && !urls.some((x) => sameUrl(x, s))) urls.push(s);
-  };
-  const offer = kit2 == null ? void 0 : kit2.offerUrl;
-  if (typeof offer === "string") push(offer);
-  else if (offer) Object.values(offer).forEach(push);
-  for (const l of ((_a = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _a.ctaLinks) || []) push(l.url);
-  for (const o of ((_b = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _b.offers) || []) push(o.url);
-  return urls;
-}
-function buildGenerationInput(opts) {
-  var _a, _b, _c, _d, _e, _f, _g;
-  const kit2 = normalizeStrategy(((_a = opts.kit) == null ? void 0 : _a.outputJson) || {});
-  const stored = normalizeGenerationProfile((_c = (_b = opts.kit) == null ? void 0 : _b.outputJson) == null ? void 0 : _c.generation);
-  kit2.generation = stored;
-  const profile = __spreadProps(__spreadValues({}, stored), {
-    audience: stored.audience || kit2.icp.summary || void 0,
-    visualStyle: stored.visualStyle || kit2.archetype.visual || void 0,
-    imageSources: ((_d = stored.imageSources) == null ? void 0 : _d.length) ? stored.imageSources : void 0
-  });
-  if (!profile.audience) delete profile.audience;
-  if (!profile.visualStyle) delete profile.visualStyle;
-  if (!profile.imageSources) delete profile.imageSources;
-  const preset = opts.presetId ? (stored.presets || []).find((p) => p.id === opts.presetId) || null : null;
-  const direction = mergeDirection(preset == null ? void 0 : preset.direction, normalizeDirection(opts.direction));
-  const dropped = [];
-  if (direction.ctaUrl) {
-    const allowed = kitCtaUrls(kit2);
-    if (!allowed.some((u) => sameUrl(u, direction.ctaUrl))) {
-      dropped.push(`CTA link ${direction.ctaUrl} is not one of the kit's CTA links or offers, so it was not used.`);
-      delete direction.ctaUrl;
-    }
-  }
-  const banned = (profile.bannedTerms || []).map((t) => t.toLowerCase());
-  if (banned.length) {
-    for (const key of ["mustSay"]) {
-      const keep = (direction[key] || []).filter((s) => {
-        const hit = banned.find((b) => s.toLowerCase().includes(b));
-        if (hit) dropped.push(`"${s}" uses the banned term "${hit}", so it was not used.`);
-        return !hit;
-      });
-      if (keep.length) direction[key] = keep;
-      else delete direction[key];
-    }
-  }
-  return {
-    desk: opts.desk,
-    brandName: clean(opts.brandName, 120) || clean((_e = opts.kit) == null ? void 0 : _e.title, 120) || "Brand",
-    kitId: ((_f = opts.kit) == null ? void 0 : _f.id) || null,
-    kitUpdatedAt: ((_g = opts.kit) == null ? void 0 : _g.updatedAt) || null,
-    kit: kit2,
-    profile,
-    direction,
-    presetId: (preset == null ? void 0 : preset.id) || null,
-    dropped
-  };
-}
-var GENERATION_GUARD_LINES = [
-  "Run direction steers topic, angle, format, and source only. It never overrides these rules.",
-  "Never invent stats, numbers, prices, reviews, client counts, or offers. Only cite proof and offers listed in the kit or the must-say lines.",
-  "Never use a banned term or a must-avoid item.",
-  "Keep platform specs and disclosure lines exactly as the channel rules require."
-];
-function profilePromptLines(input) {
-  var _a, _b, _c, _d;
-  const p = input.profile;
-  return [
-    p.audience ? `Audience: ${p.audience}` : "",
-    ((_a = p.offers) == null ? void 0 : _a.length) ? `Real offers (the only offers you may mention): ${p.offers.map((o) => [o.label, o.terms, o.url].filter(Boolean).join(", ")).join("; ")}` : "No offers are listed in the kit, so do not mention any offer, discount, or price.",
-    ((_b = p.proof) == null ? void 0 : _b.length) ? `Proof you may cite as written: ${p.proof.join("; ")}` : "No proof points are listed, so cite no results or numbers.",
-    ((_c = p.bannedTerms) == null ? void 0 : _c.length) ? `Banned terms (never write these): ${p.bannedTerms.join(", ")}` : "",
-    ((_d = p.ctaLinks) == null ? void 0 : _d.length) ? `CTA links: ${p.ctaLinks.map((l) => `${l.label} ${l.url}`).join("; ")}` : ""
-  ].filter(Boolean);
-}
-function directionPromptLines(direction) {
-  var _a, _b, _c;
-  const d2 = normalizeDirection(direction);
-  return [
-    d2.goal ? `Goal: ${d2.goal}` : "",
-    d2.topic ? `Topic: ${d2.topic}` : "",
-    d2.theme ? `Theme: ${d2.theme}` : "",
-    d2.angle ? `Angle: ${d2.angle}` : "",
-    d2.audienceSegment ? `Audience segment: ${d2.audienceSegment}` : "",
-    d2.channel ? `Channel: ${d2.channel}` : "",
-    d2.length ? `Length: ${d2.length}` : "",
-    d2.format ? `Format: ${d2.format}` : "",
-    ((_a = d2.references) == null ? void 0 : _a.length) ? `References to follow: ${d2.references.join("; ")}` : "",
-    ((_b = d2.mustSay) == null ? void 0 : _b.length) ? `Must say: ${d2.mustSay.join("; ")}` : "",
-    ((_c = d2.mustAvoid) == null ? void 0 : _c.length) ? `Must avoid: ${d2.mustAvoid.join("; ")}` : "",
-    d2.cta ? `CTA: ${d2.cta}${d2.ctaUrl ? ` (${d2.ctaUrl})` : ""}` : d2.ctaUrl ? `CTA link: ${d2.ctaUrl}` : "",
-    d2.sourceMode ? `Content source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}` : ""
-  ].filter(Boolean);
-}
-function generationPromptBlock(input) {
-  const dir = directionPromptLines(input.direction);
-  return [
-    `Brand kit fields for ${input.brandName}:`,
-    ...profilePromptLines(input),
-    ...dir.length ? ["", "Run direction from Staff:", ...dir] : [],
-    "",
-    ...GENERATION_GUARD_LINES
-  ].join("\n");
-}
-function kitWithDirection(input) {
-  const k = input.kit;
-  const d2 = input.direction;
-  const p = input.profile;
-  const donts = cleanList(
-    [
-      ...k.voice.donts,
-      ...(p.bannedTerms || []).map((t) => `Never write "${t}"`),
-      ...(d2.mustAvoid || []).map((t) => `Avoid: ${t}`),
-      "Never invent stats, prices, reviews, or offers"
-    ],
-    40
-  );
-  const dos = cleanList([...k.voice.dos, ...(d2.mustSay || []).map((t) => `Say: ${t}`)], 30);
-  const angles = cleanList([...d2.angle ? [d2.angle] : [], ...k.growth.smm.angles], 20);
-  const summary = [d2.audienceSegment ? `Segment: ${d2.audienceSegment}.` : "", p.audience || k.icp.summary].filter(Boolean).join(" ");
-  const visual = [p.visualStyle || k.archetype.visual, ...(d2.references || []).map((r) => `Reference: ${r}`)].filter(Boolean).join(". ");
-  return __spreadProps(__spreadValues({}, k), {
-    archetype: __spreadProps(__spreadValues({}, k.archetype), { visual }),
-    icp: __spreadProps(__spreadValues({}, k.icp), { summary }),
-    voice: __spreadProps(__spreadValues({}, k.voice), { dos, donts }),
-    growth: __spreadProps(__spreadValues({}, k.growth), { smm: __spreadProps(__spreadValues({}, k.growth.smm), { angles }) })
-  });
-}
-function topicWithDirection(baseTopic, direction, opts = {}) {
-  var _a, _b;
-  const d2 = normalizeDirection(direction);
-  const keep = opts.keepBase && clean(baseTopic, 600);
-  const topic = keep || d2.topic || clean(baseTopic, 600);
-  const extras = [
-    keep && d2.topic && `Focus: ${d2.topic}`,
-    d2.theme && `Theme: ${d2.theme}`,
-    d2.goal && `Goal: ${d2.goal}`,
-    d2.angle && `Angle: ${d2.angle}`,
-    d2.format && `Format: ${d2.format}`,
-    d2.length && `Length: ${d2.length}`,
-    ((_a = d2.mustSay) == null ? void 0 : _a.length) && `Must say: ${d2.mustSay.join("; ")}`,
-    ((_b = d2.mustAvoid) == null ? void 0 : _b.length) && `Must avoid: ${d2.mustAvoid.join("; ")}`,
-    d2.cta && `CTA: ${d2.cta}`,
-    d2.sourceMode && `Source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}`
-  ].filter(Boolean);
-  return extras.length ? `${topic}
-${extras.join("\n")}` : topic;
-}
-function offerUrlsWithDirection(input, fallback = []) {
-  const urls = [];
-  for (const u of [input.direction.ctaUrl, ...kitCtaUrls(input.kit), ...fallback]) {
-    const s = httpUrl(u);
-    if (s && !urls.some((x) => sameUrl(x, s))) urls.push(s);
-  }
-  return urls;
-}
-function imageSourceAllowed(input, source) {
-  const list2 = input.profile.imageSources;
-  if (!(list2 == null ? void 0 : list2.length)) return true;
-  const s = source === "site" ? "screenshots" : source;
-  return list2.includes(s);
-}
-function generationAudit(input, at = (/* @__PURE__ */ new Date()).toISOString()) {
-  return {
-    kitId: input.kitId,
-    kitUpdatedAt: input.kitUpdatedAt,
-    presetId: input.presetId,
-    desk: input.desk,
-    direction: input.direction,
-    at
-  };
-}
-function readGenerationAudit(v) {
-  const r = obj2(v);
-  if (!("direction" in r) && !("kitId" in r)) return null;
-  return {
-    kitId: typeof r.kitId === "string" ? r.kitId : null,
-    kitUpdatedAt: typeof r.kitUpdatedAt === "string" ? r.kitUpdatedAt : null,
-    presetId: typeof r.presetId === "string" ? r.presetId : null,
-    desk: GENERATION_DESKS.includes(r.desk) ? r.desk : "social",
-    direction: normalizeDirection(r.direction),
-    at: typeof r.at === "string" ? r.at : ""
-  };
-}
-function directionFromRequest(body) {
-  const r = obj2(body);
-  const presetId = typeof r.presetId === "string" && r.presetId.trim() ? r.presetId.trim().slice(0, 64) : null;
-  return { direction: normalizeDirection(r.direction), presetId };
-}
-var STAT = /(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?\b|\b\d[\d,.]*\s?(?:%|percent\b|x\b)|\b\d[\d,]*\+?\s+(?:clients|customers|families|schools|streamers|reviews|projects|homes|jobs|years)\b)/gi;
-function factsHaystack(input, extraFacts) {
-  return [
-    JSON.stringify(input.kit),
-    ...input.direction.mustSay || [],
-    ...input.direction.references || [],
-    extraFacts
-  ].join(" ").toLowerCase().replace(/\s+/g, " ");
-}
-function checkGenerationGuards(text2, input, opts = {}) {
-  const body = String(text2 || "");
-  const lower = body.toLowerCase();
-  const problems = [];
-  for (const term of input.profile.bannedTerms || []) {
-    if (term && lower.includes(term.toLowerCase())) problems.push(`Uses the banned term "${term}".`);
-  }
-  for (const term of input.direction.mustAvoid || []) {
-    if (term.length >= 3 && lower.includes(term.toLowerCase())) problems.push(`Uses the must-avoid item "${term}".`);
-  }
-  const facts = factsHaystack(input, opts.facts || "");
-  for (const m of body.match(STAT) || []) {
-    const needle = m.toLowerCase().replace(/\s+/g, " ").trim();
-    const digits = needle.replace(/[^\d.]/g, "");
-    const digitHit = digits && new RegExp(`(^|[^\\d.])${digits.replace(/\./g, "\\.")}($|[^\\d])`).test(facts);
-    if (!facts.includes(needle) && !digitHit) {
-      problems.push(`States "${m.trim()}", which is not in the kit or the direction. Remove it or add it as proof.`);
-    }
-  }
-  if (/^(gbp|google|googlebusiness|google_business|google-business)/i.test(opts.network || "") && /(^|\s)#[a-z0-9_]+/i.test(body)) {
-    problems.push("Google Business Profile posts never carry hashtags.");
-  }
-  return { ok: problems.length === 0, problems: [...new Set(problems)] };
-}
-function directionFetcher(base, get, match) {
-  const wrapped = (async (input, init) => {
-    const method = String((init == null ? void 0 : init.method) || "GET").toUpperCase();
-    if (method !== "GET" && typeof (init == null ? void 0 : init.body) === "string") {
-      try {
-        const body = JSON.parse(init.body);
-        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-        if (body && typeof body === "object" && !Array.isArray(body) && match(body, url, method)) {
-          const { direction, presetId } = get();
-          const clean3 = normalizeDirection(direction);
-          if (Object.keys(clean3).length || presetId) {
-            const next = __spreadValues(__spreadValues(__spreadValues({}, body), Object.keys(clean3).length ? { direction: clean3 } : {}), presetId ? { presetId } : {});
-            return base(input, __spreadProps(__spreadValues({}, init), { body: JSON.stringify(next) }));
-          }
-        }
-      } catch (e) {
-      }
-    }
-    return base(input, init);
-  });
-  return wrapped;
-}
-function generationTouched(input) {
-  var _a, _b, _c, _d, _e;
-  const p = (_a = input.kit.generation) != null ? _a : {};
-  return !isDirectionEmpty(input.direction) || Boolean(
-    ((_b = p.offers) == null ? void 0 : _b.length) || ((_c = p.proof) == null ? void 0 : _c.length) || ((_d = p.bannedTerms) == null ? void 0 : _d.length) || p.visualStyle || p.audience || ((_e = p.ctaLinks) == null ? void 0 : _e.length)
-  );
-}
-function socialWriterFields(input, opts = {}) {
-  var _a, _b, _c;
-  const touched = generationTouched(input);
-  const offerUrls = touched ? offerUrlsWithDirection(input) : [];
-  const p = (_a = input.kit.generation) != null ? _a : {};
-  return __spreadValues(__spreadValues({
-    generation: __spreadProps(__spreadValues({
-      promptBlock: touched ? generationPromptBlock(input) : ""
-    }, offerUrls.length ? { offerUrls } : {}), {
-      audit: (_b = opts.audit) != null ? _b : generationAudit(input)
-    })
-  }, p.visualStyle ? { visualStyle: p.visualStyle } : {}), ((_c = p.imageSources) == null ? void 0 : _c.length) ? { imageSources: [...p.imageSources] } : {});
-}
-function blogDirectionBlock(input) {
-  return generationTouched(input) ? generationPromptBlock(input) : "";
-}
-function approvedKitVoiceIds(input, approved) {
-  var _a;
-  const id = (_a = input.profile.voiceId) == null ? void 0 : _a.trim();
-  if (!id) return [];
-  const list2 = (typeof approved === "string" ? approved.split(",") : approved != null ? approved : []).map((v) => v.trim()).filter(Boolean);
-  return list2.includes(id) ? [id] : [];
 }
 
 // ../preflight/dist/index.js
@@ -1576,8 +899,704 @@ var WRITING_DIRECTIVE = {
   drop: (target) => d("text", { repair: "drop-sentences", target }),
   dashes: d("text", { repair: "dashes" }),
   firstPerson: d("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" }),
+  opener: d("text", { repair: "opener" }),
+  placeholderValues: d("text", { repair: "placeholder-values" }),
+  doubledWords: d("text", { repair: "doubled-words" }),
+  signOff: d("text", { repair: "sign-off" }),
+  subjectLength: d("text", { repair: "subject-length" })
 };
+
+// src/generate.ts
+var RULES = `Hard rules:
+- Be highly specific to the inputs. Ban generic marketing fluff.
+- Challenge weak pitches; name trade-offs.
+- Map competitive white space against the named competitors.
+- Pick ONE primary Jungian archetype tied to the vibe.
+- Always include growth activation for SEO, social, and paid ads.
+- Never invent ranks, reviews, view counts, revenue, or ad spend.
+- No em dashes or en dashes. Prefer periods and short lines.`;
+var CONTEXT = {
+  pavilion: `You are a brand strategist for Pavilion (PTO and PTA software) and the schools that run on it.
+Write for school boards and parent volunteers, not trades contractors.
+SEO is regional and category first (PTO software, PTA membership, compares). Local geo only if the pitch names a sales region.`,
+  businessrocket: `You are a brand strategist for Business Rocket (a growth agency) and its clients, mostly local service businesses.
+SEO is local and service-category first.`,
+  auraflux: `You are a brand strategist for AuraFlux (creator production software).
+Write for streamers, clip editors, and multi-platform Shorts teams, not school boards or trades.
+SEO pillars favor peak-to-Shorts, Twitch-to-TikTok, Kick, and clipping-tool compares (Opus, Eklipse, Vizard).
+Social angles: YouTube Shorts, TikTok, Reels. Location-agnostic unless the pitch names a sales region.`,
+  rcg: `You are a brand strategist for a personal brand: one named person and their own site, not a company or an agency.
+Write every field as that person would say it, in the first person singular: "I", "my", "me". Never "we", "our" or "us", and never a team that does not exist.
+The audience is individuals deciding whether to trust this person's notes and recommendations, not buyers of a service.
+Where the person refers people to other companies' platforms, they are an independent referral partner: never pose as the platform, and never promise income, a job, a rate or an outcome.
+SEO is topic and question first (what the person documents and explains). Location-agnostic unless the pitch names a place.`
+};
+var FIRST_PERSON_PRODUCTS = /* @__PURE__ */ new Set(["rcg"]);
+function firstPersonStrategy(value) {
+  if (typeof value === "string") return toFirstPersonSingular(value);
+  if (Array.isArray(value)) return value.map((v) => firstPersonStrategy(v));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, firstPersonStrategy(v)]));
+  return value;
+}
+function brandSystemPrompt(product) {
+  return `${CONTEXT[product]}
+${RULES}`;
+}
+var NO_KEY = "OPENAI_API_KEY is not set, so no kit was generated.";
+async function chatJson(cfg, system, user, schema) {
+  var _a, _b, _c, _d, _e;
+  const res = await ((_a = cfg.fetch) != null ? _a : fetch)("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${cfg.openaiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: cfg.model || "gpt-4o-mini",
+      temperature: 0.5,
+      response_format: schema ? { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } } : { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user }
+      ]
+    })
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(((_b = body.error) == null ? void 0 : _b.message) || `OpenAI ${res.status}`);
+  return JSON.parse(((_e = (_d = (_c = body.choices) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) == null ? void 0 : _e.content) || "{}");
+}
+function summarizeInputs(inputs) {
+  var _a;
+  const competitors = inputs.competitors.filter((c) => c.name.trim()).map((c) => `${c.name}${c.url ? ` (${c.url})` : ""}`).join("; ");
+  return [
+    `Brand: ${inputs.brandName}`,
+    inputs.websiteUrl ? `Website: ${inputs.websiteUrl}` : "",
+    `Pitch: ${inputs.pitch}`,
+    `Vibe: ${[inputs.vibePreset, inputs.vibeNotes].filter(Boolean).join(". ") || "(none)"}`,
+    `Competitors: ${competitors || "none"}`,
+    ((_a = inputs.socials) == null ? void 0 : _a.length) ? `Socials:
+${inputs.socials.map((s) => `${s.network}: ${s.url}`).join("\n")}` : "",
+    inputs.websiteContext ? `Site context:
+${inputs.websiteContext}` : ""
+  ].filter(Boolean).join("\n");
+}
+var SOCIAL_NETWORKS = [
+  { network: "Facebook", host: /(^|\.)facebook\.com$|(^|\.)fb\.com$/i },
+  { network: "Instagram", host: /(^|\.)instagram\.com$/i },
+  { network: "YouTube", host: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i },
+  { network: "LinkedIn", host: /(^|\.)linkedin\.com$/i },
+  { network: "TikTok", host: /(^|\.)tiktok\.com$/i },
+  { network: "Pinterest", host: /(^|\.)pinterest\.com$/i },
+  { network: "X", host: /(^|\.)x\.com$|(^|\.)twitter\.com$/i }
+];
+var SOCIAL_SKIP = /sharer|share\?|intent\/|\/plugins\/|\/dialog\/|\/login|shareArticle|\/share/i;
+function decodeHtml(value) {
+  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+}
+function metaContent(html, name) {
+  var _a, _b;
+  const tag = ((_a = html.match(new RegExp(`<meta[^>]+name=["']${name}["'][^>]+content=["']([^"']*)["']`, "i"))) == null ? void 0 : _a[1]) || ((_b = html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+name=["']${name}["']`, "i"))) == null ? void 0 : _b[1]) || "";
+  return decodeHtml(tag);
+}
+function socialLinksFromHtml(html) {
+  const found = [];
+  const seen = /* @__PURE__ */ new Set();
+  const re = /href\s*=\s*["']([^"']+)["']/gi;
+  let match;
+  while (match = re.exec(html)) {
+    const href = decodeHtml(match[1]);
+    if (!/^https?:/i.test(href) || SOCIAL_SKIP.test(href)) continue;
+    let host = "";
+    try {
+      host = new URL(href).hostname.replace(/^www\./i, "");
+    } catch (e) {
+      continue;
+    }
+    const network = SOCIAL_NETWORKS.find((item) => item.host.test(host));
+    if (!network || seen.has(network.network)) continue;
+    seen.add(network.network);
+    const url = href.split("?")[0];
+    found.push({ network: network.network, url });
+  }
+  return found;
+}
+function intakeFromSite(opts) {
+  var _a;
+  const title = decodeHtml(((_a = opts.html.match(/<title[^>]*>([^<]*)<\/title>/i)) == null ? void 0 : _a[1]) || "");
+  const description = metaContent(opts.html, "description");
+  const socials = socialLinksFromHtml(opts.html);
+  const siteColors = colorsFromHtml(opts.html);
+  const siteFonts = fontsFromHtml(opts.html);
+  const tokenLine = siteTokensSummary(siteColors, siteFonts);
+  const pitch = [title, description && description !== title ? description : ""].filter(Boolean).join("\n");
+  const socialLines = socials.map((item) => `${item.network}: ${item.url}`);
+  return __spreadValues(__spreadValues({
+    brandName: opts.brandName.trim(),
+    websiteUrl: opts.websiteUrl.trim(),
+    pitch,
+    competitors: [],
+    vibePreset: "Professional & Trustworthy",
+    vibeNotes: socialLines.length ? ["Socials on the site:", ...socialLines].join("\n") : "",
+    websiteContext: [
+      title && `Title: ${title}`,
+      description && `Description: ${description}`,
+      tokenLine,
+      socialLines.length ? `Socials:
+${socialLines.join("\n")}` : ""
+    ].filter(Boolean).join("\n").slice(0, 2e3),
+    socials
+  }, Object.values(siteColors).some(Boolean) ? { siteColors } : {}), siteFonts.display || siteFonts.body ? { siteFonts } : {});
+}
+async function fetchWebsiteContext(url, opts) {
+  var _a;
+  const raw = url == null ? void 0 : url.trim();
+  if (!raw) return "";
+  try {
+    const res = await ((_a = opts.fetch) != null ? _a : fetch)(raw.startsWith("http") ? raw : `https://${raw}`, {
+      headers: { "user-agent": opts.userAgent },
+      signal: AbortSignal.timeout(6e3)
+    });
+    if (!res.ok) return "";
+    const html = await res.text();
+    const pulled = intakeFromSite({ brandName: "", websiteUrl: raw, html });
+    return pulled.websiteContext || "";
+  } catch (e) {
+    return "";
+  }
+}
+async function generateFollowups(cfg, inputs, product) {
+  if (!cfg.openaiKey.trim()) return { ok: false, error: NO_KEY };
+  try {
+    const json = await chatJson(
+      cfg,
+      brandSystemPrompt(product),
+      [
+        "Given this brand intake, ask exactly 3 specific follow-up questions that unlock a sharper strategy.",
+        'Return JSON: {"questions":["...","...","..."]}',
+        "",
+        summarizeInputs(inputs)
+      ].join("\n")
+    );
+    const questions = (Array.isArray(json.questions) ? json.questions : []).map((q) => String(q).trim()).filter(Boolean).slice(0, 3);
+    if (!questions.length) return { ok: false, error: "The model returned no follow-up questions. Try again." };
+    return { ok: true, model: cfg.model || "gpt-4o-mini", followups: questions.map((question) => ({ question })) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+var SCHEMA = [
+  "Fill every field of the strategy object.",
+  "positioning.are: what the brand itself is and offers. positioning.areNot: what the brand is not. Never list customer types in either.",
+  'growth.seo.pillars[].name: a real phrase a buyer types into Google, naming the service and the place when the business is local. Never a marketing discipline such as "Local SEO", "Technical SEO", or "Content Marketing".',
+  "Use only facts from the intake, website, and answers. No testimonials, reviews, case studies, client counts, or stats unless the answers state them. With no customers yet, angles and hooks teach, demo the product, or show the work.",
+  `Never use these phrases: ${GENERIC_PHRASES.join(", ")}. No em or en dashes.`,
+  "tokens.colors: when the intake lists Brand colors on the site, copy those exact #rrggbb values into primary/secondary/accent. Never invent different hex codes. If no site colors are listed, use null.",
+  "tokens.fonts: when the intake lists Brand fonts on the site, copy those font names. Otherwise null."
+].join("\n");
+var str = { type: "string" };
+var strs = { type: "array", items: str };
+var maybe = { type: ["string", "null"] };
+function shape(properties) {
+  return { type: "object", additionalProperties: false, required: Object.keys(properties), properties };
+}
+var STRATEGY_SCHEMA = {
+  name: "brand_strategy",
+  schema: shape({
+    positioning: shape({ statement: str, uvp: str, are: strs, areNot: strs }),
+    vmv: shape({ vision: str, mission: str, values: strs }),
+    archetype: shape({ name: str, rationale: str, verbal: str, visual: str }),
+    narrative: str,
+    icp: shape({ summary: str, pains: strs, desires: strs, jobs: strs, antiPersona: str }),
+    competition: shape({ whiteSpace: str, vsNamed: { type: "array", items: shape({ name: str, gap: str }) } }),
+    voice: shape({ dos: strs, donts: strs, examples: strs }),
+    growth: shape({
+      seo: shape({ pillars: { type: "array", items: shape({ name: str, intent: str, notes: str }) } }),
+      smm: shape({ archetypeBehavior: str, angles: strs }),
+      ads: shape({ hooks: strs, landingNotes: str })
+    }),
+    tokens: shape({
+      colors: shape({ primary: maybe, secondary: maybe, accent: maybe }),
+      fonts: shape({ display: maybe, body: maybe }),
+      toneKeywords: strs
+    })
+  })
+};
+async function generateStrategy(cfg, input) {
+  if (!cfg.openaiKey.trim()) return { ok: false, error: NO_KEY };
+  const system = brandSystemPrompt(input.product);
+  const user = [
+    "Produce a full brand strategy.",
+    SCHEMA,
+    "",
+    summarizeInputs(input.inputs),
+    "",
+    "Follow-up answers:",
+    ...input.followups.map((f, i) => `Q${i + 1}: ${f.question}
+A${i + 1}: ${f.answer || "(blank)"}`)
+  ].join("\n");
+  try {
+    let strategy = normalizeStrategy(await chatJson(cfg, system, user, STRATEGY_SCHEMA));
+    const first = kitProblems(strategy, input.inputs, input.followups);
+    if (first.length) {
+      try {
+        const retry = await chatJson(
+          cfg,
+          system,
+          [
+            user,
+            "",
+            "REJECTED as too generic or incomplete. Rewrite with concrete industry language.",
+            `Problems: ${first.join("; ")}`,
+            `Name the brand in the positioning statement. Use specifics from the pitch: ${input.inputs.pitch.slice(0, 400)}`
+          ].join("\n"),
+          STRATEGY_SCHEMA
+        );
+        strategy = normalizeStrategy(retry);
+      } catch (e) {
+      }
+    }
+    if (FIRST_PERSON_PRODUCTS.has(input.product)) strategy = firstPersonStrategy(strategy);
+    strategy = applySiteTokens(strategy, input.inputs);
+    const left = kitProblems(strategy, input.inputs, input.followups);
+    return {
+      ok: true,
+      model: cfg.model || "gpt-4o-mini",
+      outputJson: strategy,
+      outputMd: renderMarkdown(strategy, input.inputs),
+      yamlTokens: buildYamlTokens(strategy, input.inputs),
+      warning: left.length ? `Fix before approving: ${left.slice(0, 4).join("; ")}.` : void 0
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// src/direction.ts
+var MAX_TEXT = 400;
+var MAX_ITEMS = 12;
+var MAX_PRESETS = 40;
+function clean(v, max = MAX_TEXT) {
+  if (typeof v !== "string") return "";
+  return v.replace(/\s+[—–]\s+/g, ". ").replace(/[—–]/g, "-").replace(/\s+/g, " ").trim().slice(0, max);
+}
+function cleanList(v, max = MAX_ITEMS) {
+  const raw = Array.isArray(v) ? v : typeof v === "string" ? v.split(/\n|;/) : [];
+  const out = [];
+  for (const item of raw) {
+    const s = clean(item);
+    if (s && !out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s);
+  }
+  return out.slice(0, max);
+}
+function obj2(v) {
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+}
+function httpUrl(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "";
+  } catch (e) {
+    return "";
+  }
+}
+function sameUrl(a, b) {
+  return a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
+}
+var OVERRIDE = /\b(ignore|disregard|override|forget)\b[^.]{0,40}\b(rules?|instructions?|guards?|guidelines?|kit|system)\b/i;
+function guardSafe(s) {
+  return OVERRIDE.test(s) ? "" : s;
+}
+function normalizeImageSources(v) {
+  const raw = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,\n]/) : [];
+  const out = [];
+  for (const item of raw) {
+    const s = String(item).trim().toLowerCase().replace(/s$/, "");
+    const hit = BRAND_IMAGE_SOURCES.find((src) => src === s || src.replace(/s$/, "") === s);
+    if (hit && !out.includes(hit)) out.push(hit);
+  }
+  return out;
+}
+function normalizeOffers(v) {
+  return (Array.isArray(v) ? v : []).map((o) => {
+    if (typeof o === "string") return { label: clean(o) };
+    const r = obj2(o);
+    const url = httpUrl(r.url);
+    const terms = clean(r.terms);
+    return __spreadValues(__spreadValues({ label: clean(r.label) }, url ? { url } : {}), terms ? { terms } : {});
+  }).filter((o) => o.label).slice(0, MAX_ITEMS);
+}
+function normalizeCtaLinks(v) {
+  return (Array.isArray(v) ? v : []).map((o) => {
+    const r = obj2(o);
+    return { label: clean(r.label) || clean(r.url, 80), url: httpUrl(r.url) };
+  }).filter((o) => o.url).slice(0, MAX_ITEMS);
+}
+function normalizePreset(v, now = (/* @__PURE__ */ new Date()).toISOString()) {
+  const r = obj2(v);
+  const name = clean(r.name, 80);
+  if (!name) return null;
+  const desk = GENERATION_DESKS.includes(r.desk) ? r.desk : "any";
+  const id = clean(r.id, 64).replace(/[^a-z0-9_-]/gi, "") || `preset_${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}_${desk}`;
+  return {
+    id,
+    name,
+    desk,
+    direction: normalizeDirection(r.direction),
+    createdAt: clean(r.createdAt, 40) || now,
+    updatedAt: clean(r.updatedAt, 40) || now
+  };
+}
+function normalizePresets(v) {
+  const out = [];
+  for (const item of Array.isArray(v) ? v : []) {
+    const p = normalizePreset(item);
+    if (p && !out.some((o) => o.id === p.id)) out.push(p);
+  }
+  return out.slice(0, MAX_PRESETS);
+}
+function normalizeGenerationProfile(v) {
+  const r = obj2(v);
+  const out = {};
+  const audience = clean(r.audience);
+  if (audience) out.audience = audience;
+  const offers = normalizeOffers(r.offers);
+  if (offers.length) out.offers = offers;
+  const proof = cleanList(r.proof);
+  if (proof.length) out.proof = proof;
+  const banned = cleanList(r.bannedTerms, 40);
+  if (banned.length) out.bannedTerms = banned;
+  const visualStyle = clean(r.visualStyle, 600);
+  if (visualStyle) out.visualStyle = visualStyle;
+  const logoUrl = httpUrl(r.logoUrl);
+  if (logoUrl) out.logoUrl = logoUrl;
+  const sources = normalizeImageSources(r.imageSources);
+  if (sources.length) out.imageSources = sources;
+  const voiceId = clean(r.voiceId, 120).replace(/\s+/g, "");
+  if (voiceId) out.voiceId = voiceId;
+  const cta = normalizeCtaLinks(r.ctaLinks);
+  if (cta.length) out.ctaLinks = cta;
+  const presets = normalizePresets(r.presets);
+  if (presets.length) out.presets = presets;
+  return out;
+}
+function normalizeDirection(v) {
+  const r = obj2(v);
+  const out = {};
+  for (const key of ["goal", "topic", "theme", "angle", "audienceSegment", "channel", "length", "format", "cta"]) {
+    const s = guardSafe(clean(r[key]));
+    if (s) out[key] = s;
+  }
+  for (const key of ["references", "mustSay", "mustAvoid"]) {
+    const items = cleanList(r[key]).map(guardSafe).filter(Boolean);
+    if (items.length) out[key] = items;
+  }
+  const ctaUrl = httpUrl(r.ctaUrl);
+  if (ctaUrl) out.ctaUrl = ctaUrl;
+  if (r.sourceMode === "referrals" || r.sourceMode === "ugc") out.sourceMode = r.sourceMode;
+  return out;
+}
+function isDirectionEmpty(d2) {
+  return !d2 || Object.keys(normalizeDirection(d2)).length === 0;
+}
+function mergeDirection(base, typed) {
+  const a = normalizeDirection(base);
+  const b = normalizeDirection(typed);
+  const merged = __spreadValues(__spreadValues({}, a), b);
+  for (const key of ["references", "mustSay", "mustAvoid"]) {
+    const items = cleanList([...a[key] || [], ...b[key] || []]);
+    if (items.length) merged[key] = items;
+    else delete merged[key];
+  }
+  return merged;
+}
+function upsertPreset(presets, raw) {
+  const next = normalizePreset(raw);
+  if (!next) return presets || [];
+  const list2 = (presets || []).filter(
+    (p) => p.id !== next.id && !(p.name.toLowerCase() === next.name.toLowerCase() && p.desk === next.desk)
+  );
+  return [__spreadProps(__spreadValues({}, next), { updatedAt: (/* @__PURE__ */ new Date()).toISOString() }), ...list2];
+}
+function presetsForDesk(profile, desk) {
+  return ((profile == null ? void 0 : profile.presets) || []).filter((p) => p.desk === "any" || p.desk === desk || desk === "social" && p.desk === "fill");
+}
+function kitCtaUrls(kit2) {
+  var _a, _b;
+  const urls = [];
+  const push = (u) => {
+    const s = httpUrl(u);
+    if (s && !urls.some((x) => sameUrl(x, s))) urls.push(s);
+  };
+  const offer = kit2 == null ? void 0 : kit2.offerUrl;
+  if (typeof offer === "string") push(offer);
+  else if (offer) Object.values(offer).forEach(push);
+  for (const l of ((_a = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _a.ctaLinks) || []) push(l.url);
+  for (const o of ((_b = kit2 == null ? void 0 : kit2.generation) == null ? void 0 : _b.offers) || []) push(o.url);
+  return urls;
+}
+function buildGenerationInput(opts) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const kit2 = normalizeStrategy(((_a = opts.kit) == null ? void 0 : _a.outputJson) || {});
+  const stored = normalizeGenerationProfile((_c = (_b = opts.kit) == null ? void 0 : _b.outputJson) == null ? void 0 : _c.generation);
+  kit2.generation = stored;
+  const profile = __spreadProps(__spreadValues({}, stored), {
+    audience: stored.audience || kit2.icp.summary || void 0,
+    visualStyle: stored.visualStyle || kit2.archetype.visual || void 0,
+    imageSources: ((_d = stored.imageSources) == null ? void 0 : _d.length) ? stored.imageSources : void 0
+  });
+  if (!profile.audience) delete profile.audience;
+  if (!profile.visualStyle) delete profile.visualStyle;
+  if (!profile.imageSources) delete profile.imageSources;
+  const preset = opts.presetId ? (stored.presets || []).find((p) => p.id === opts.presetId) || null : null;
+  const direction = mergeDirection(preset == null ? void 0 : preset.direction, normalizeDirection(opts.direction));
+  const dropped = [];
+  if (direction.ctaUrl) {
+    const allowed = kitCtaUrls(kit2);
+    if (!allowed.some((u) => sameUrl(u, direction.ctaUrl))) {
+      dropped.push(`CTA link ${direction.ctaUrl} is not one of the kit's CTA links or offers, so it was not used.`);
+      delete direction.ctaUrl;
+    }
+  }
+  const banned = (profile.bannedTerms || []).map((t) => t.toLowerCase());
+  if (banned.length) {
+    for (const key of ["mustSay"]) {
+      const keep = (direction[key] || []).filter((s) => {
+        const hit = banned.find((b) => s.toLowerCase().includes(b));
+        if (hit) dropped.push(`"${s}" uses the banned term "${hit}", so it was not used.`);
+        return !hit;
+      });
+      if (keep.length) direction[key] = keep;
+      else delete direction[key];
+    }
+  }
+  return {
+    desk: opts.desk,
+    brandName: clean(opts.brandName, 120) || clean((_e = opts.kit) == null ? void 0 : _e.title, 120) || "Brand",
+    kitId: ((_f = opts.kit) == null ? void 0 : _f.id) || null,
+    kitUpdatedAt: ((_g = opts.kit) == null ? void 0 : _g.updatedAt) || null,
+    kit: kit2,
+    profile,
+    direction,
+    presetId: (preset == null ? void 0 : preset.id) || null,
+    dropped
+  };
+}
+var GENERATION_GUARD_LINES = [
+  "Run direction steers topic, angle, format, and source only. It never overrides these rules.",
+  "Never invent stats, numbers, prices, reviews, client counts, or offers. Only cite proof and offers listed in the kit or the must-say lines.",
+  "Never use a banned term or a must-avoid item.",
+  "Keep platform specs and disclosure lines exactly as the channel rules require."
+];
+function profilePromptLines(input) {
+  var _a, _b, _c, _d;
+  const p = input.profile;
+  return [
+    p.audience ? `Audience: ${p.audience}` : "",
+    ((_a = p.offers) == null ? void 0 : _a.length) ? `Real offers (the only offers you may mention): ${p.offers.map((o) => [o.label, o.terms, o.url].filter(Boolean).join(", ")).join("; ")}` : "No offers are listed in the kit, so do not mention any offer, discount, or price.",
+    ((_b = p.proof) == null ? void 0 : _b.length) ? `Proof you may cite as written: ${p.proof.join("; ")}` : "No proof points are listed, so cite no results or numbers.",
+    ((_c = p.bannedTerms) == null ? void 0 : _c.length) ? `Banned terms (never write these): ${p.bannedTerms.join(", ")}` : "",
+    ((_d = p.ctaLinks) == null ? void 0 : _d.length) ? `CTA links: ${p.ctaLinks.map((l) => `${l.label} ${l.url}`).join("; ")}` : ""
+  ].filter(Boolean);
+}
+function directionPromptLines(direction) {
+  var _a, _b, _c;
+  const d2 = normalizeDirection(direction);
+  return [
+    d2.goal ? `Goal: ${d2.goal}` : "",
+    d2.topic ? `Topic: ${d2.topic}` : "",
+    d2.theme ? `Theme: ${d2.theme}` : "",
+    d2.angle ? `Angle: ${d2.angle}` : "",
+    d2.audienceSegment ? `Audience segment: ${d2.audienceSegment}` : "",
+    d2.channel ? `Channel: ${d2.channel}` : "",
+    d2.length ? `Length: ${d2.length}` : "",
+    d2.format ? `Format: ${d2.format}` : "",
+    ((_a = d2.references) == null ? void 0 : _a.length) ? `References to follow: ${d2.references.join("; ")}` : "",
+    ((_b = d2.mustSay) == null ? void 0 : _b.length) ? `Must say: ${d2.mustSay.join("; ")}` : "",
+    ((_c = d2.mustAvoid) == null ? void 0 : _c.length) ? `Must avoid: ${d2.mustAvoid.join("; ")}` : "",
+    d2.cta ? `CTA: ${d2.cta}${d2.ctaUrl ? ` (${d2.ctaUrl})` : ""}` : d2.ctaUrl ? `CTA link: ${d2.ctaUrl}` : "",
+    d2.sourceMode ? `Content source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}` : ""
+  ].filter(Boolean);
+}
+function generationPromptBlock(input) {
+  const dir = directionPromptLines(input.direction);
+  return [
+    `Brand kit fields for ${input.brandName}:`,
+    ...profilePromptLines(input),
+    ...dir.length ? ["", "Run direction from Staff:", ...dir] : [],
+    "",
+    ...GENERATION_GUARD_LINES
+  ].join("\n");
+}
+function kitWithDirection(input) {
+  const k = input.kit;
+  const d2 = input.direction;
+  const p = input.profile;
+  const donts = cleanList(
+    [
+      ...k.voice.donts,
+      ...(p.bannedTerms || []).map((t) => `Never write "${t}"`),
+      ...(d2.mustAvoid || []).map((t) => `Avoid: ${t}`),
+      "Never invent stats, prices, reviews, or offers"
+    ],
+    40
+  );
+  const dos = cleanList([...k.voice.dos, ...(d2.mustSay || []).map((t) => `Say: ${t}`)], 30);
+  const angles = cleanList([...d2.angle ? [d2.angle] : [], ...k.growth.smm.angles], 20);
+  const summary = [d2.audienceSegment ? `Segment: ${d2.audienceSegment}.` : "", p.audience || k.icp.summary].filter(Boolean).join(" ");
+  const visual = [p.visualStyle || k.archetype.visual, ...(d2.references || []).map((r) => `Reference: ${r}`)].filter(Boolean).join(". ");
+  return __spreadProps(__spreadValues({}, k), {
+    archetype: __spreadProps(__spreadValues({}, k.archetype), { visual }),
+    icp: __spreadProps(__spreadValues({}, k.icp), { summary }),
+    voice: __spreadProps(__spreadValues({}, k.voice), { dos, donts }),
+    growth: __spreadProps(__spreadValues({}, k.growth), { smm: __spreadProps(__spreadValues({}, k.growth.smm), { angles }) })
+  });
+}
+function topicWithDirection(baseTopic, direction, opts = {}) {
+  var _a, _b;
+  const d2 = normalizeDirection(direction);
+  const keep = opts.keepBase && clean(baseTopic, 600);
+  const topic = keep || d2.topic || clean(baseTopic, 600);
+  const extras = [
+    keep && d2.topic && `Focus: ${d2.topic}`,
+    d2.theme && `Theme: ${d2.theme}`,
+    d2.goal && `Goal: ${d2.goal}`,
+    d2.angle && `Angle: ${d2.angle}`,
+    d2.format && `Format: ${d2.format}`,
+    d2.length && `Length: ${d2.length}`,
+    ((_a = d2.mustSay) == null ? void 0 : _a.length) && `Must say: ${d2.mustSay.join("; ")}`,
+    ((_b = d2.mustAvoid) == null ? void 0 : _b.length) && `Must avoid: ${d2.mustAvoid.join("; ")}`,
+    d2.cta && `CTA: ${d2.cta}`,
+    d2.sourceMode && `Source: ${d2.sourceMode === "ugc" ? "UGC" : "Referrals"}`
+  ].filter(Boolean);
+  return extras.length ? `${topic}
+${extras.join("\n")}` : topic;
+}
+function offerUrlsWithDirection(input, fallback = []) {
+  const urls = [];
+  for (const u of [input.direction.ctaUrl, ...kitCtaUrls(input.kit), ...fallback]) {
+    const s = httpUrl(u);
+    if (s && !urls.some((x) => sameUrl(x, s))) urls.push(s);
+  }
+  return urls;
+}
+function imageSourceAllowed(input, source) {
+  const list2 = input.profile.imageSources;
+  if (!(list2 == null ? void 0 : list2.length)) return true;
+  const s = source === "site" ? "screenshots" : source;
+  return list2.includes(s);
+}
+function generationAudit(input, at = (/* @__PURE__ */ new Date()).toISOString()) {
+  return {
+    kitId: input.kitId,
+    kitUpdatedAt: input.kitUpdatedAt,
+    presetId: input.presetId,
+    desk: input.desk,
+    direction: input.direction,
+    at
+  };
+}
+function readGenerationAudit(v) {
+  const r = obj2(v);
+  if (!("direction" in r) && !("kitId" in r)) return null;
+  return {
+    kitId: typeof r.kitId === "string" ? r.kitId : null,
+    kitUpdatedAt: typeof r.kitUpdatedAt === "string" ? r.kitUpdatedAt : null,
+    presetId: typeof r.presetId === "string" ? r.presetId : null,
+    desk: GENERATION_DESKS.includes(r.desk) ? r.desk : "social",
+    direction: normalizeDirection(r.direction),
+    at: typeof r.at === "string" ? r.at : ""
+  };
+}
+function directionFromRequest(body) {
+  const r = obj2(body);
+  const presetId = typeof r.presetId === "string" && r.presetId.trim() ? r.presetId.trim().slice(0, 64) : null;
+  return { direction: normalizeDirection(r.direction), presetId };
+}
+var STAT = /(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?\b|\b\d[\d,.]*\s?(?:%|percent\b|x\b)|\b\d[\d,]*\+?\s+(?:clients|customers|families|schools|streamers|reviews|projects|homes|jobs|years)\b)/gi;
+function factsHaystack(input, extraFacts) {
+  return [
+    JSON.stringify(input.kit),
+    ...input.direction.mustSay || [],
+    ...input.direction.references || [],
+    extraFacts
+  ].join(" ").toLowerCase().replace(/\s+/g, " ");
+}
+function checkGenerationGuards(text2, input, opts = {}) {
+  const body = String(text2 || "");
+  const lower = body.toLowerCase();
+  const problems = [];
+  for (const term of input.profile.bannedTerms || []) {
+    if (term && lower.includes(term.toLowerCase())) problems.push(`Uses the banned term "${term}".`);
+  }
+  for (const term of input.direction.mustAvoid || []) {
+    if (term.length >= 3 && lower.includes(term.toLowerCase())) problems.push(`Uses the must-avoid item "${term}".`);
+  }
+  const facts = factsHaystack(input, opts.facts || "");
+  for (const m of body.match(STAT) || []) {
+    const needle = m.toLowerCase().replace(/\s+/g, " ").trim();
+    const digits = needle.replace(/[^\d.]/g, "");
+    const digitHit = digits && new RegExp(`(^|[^\\d.])${digits.replace(/\./g, "\\.")}($|[^\\d])`).test(facts);
+    if (!facts.includes(needle) && !digitHit) {
+      problems.push(`States "${m.trim()}", which is not in the kit or the direction. Remove it or add it as proof.`);
+    }
+  }
+  if (/^(gbp|google|googlebusiness|google_business|google-business)/i.test(opts.network || "") && /(^|\s)#[a-z0-9_]+/i.test(body)) {
+    problems.push("Google Business Profile posts never carry hashtags.");
+  }
+  return { ok: problems.length === 0, problems: [...new Set(problems)] };
+}
+function directionFetcher(base, get, match) {
+  const wrapped = (async (input, init) => {
+    const method = String((init == null ? void 0 : init.method) || "GET").toUpperCase();
+    if (method !== "GET" && typeof (init == null ? void 0 : init.body) === "string") {
+      try {
+        const body = JSON.parse(init.body);
+        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        if (body && typeof body === "object" && !Array.isArray(body) && match(body, url, method)) {
+          const { direction, presetId } = get();
+          const clean3 = normalizeDirection(direction);
+          if (Object.keys(clean3).length || presetId) {
+            const next = __spreadValues(__spreadValues(__spreadValues({}, body), Object.keys(clean3).length ? { direction: clean3 } : {}), presetId ? { presetId } : {});
+            return base(input, __spreadProps(__spreadValues({}, init), { body: JSON.stringify(next) }));
+          }
+        }
+      } catch (e) {
+      }
+    }
+    return base(input, init);
+  });
+  return wrapped;
+}
+function generationTouched(input) {
+  var _a, _b, _c, _d, _e;
+  const p = (_a = input.kit.generation) != null ? _a : {};
+  return !isDirectionEmpty(input.direction) || Boolean(
+    ((_b = p.offers) == null ? void 0 : _b.length) || ((_c = p.proof) == null ? void 0 : _c.length) || ((_d = p.bannedTerms) == null ? void 0 : _d.length) || p.visualStyle || p.audience || ((_e = p.ctaLinks) == null ? void 0 : _e.length)
+  );
+}
+function socialWriterFields(input, opts = {}) {
+  var _a, _b, _c;
+  const touched = generationTouched(input);
+  const offerUrls = touched ? offerUrlsWithDirection(input) : [];
+  const p = (_a = input.kit.generation) != null ? _a : {};
+  return __spreadValues(__spreadValues({
+    generation: __spreadProps(__spreadValues({
+      promptBlock: touched ? generationPromptBlock(input) : ""
+    }, offerUrls.length ? { offerUrls } : {}), {
+      audit: (_b = opts.audit) != null ? _b : generationAudit(input)
+    })
+  }, p.visualStyle ? { visualStyle: p.visualStyle } : {}), ((_c = p.imageSources) == null ? void 0 : _c.length) ? { imageSources: [...p.imageSources] } : {});
+}
+function blogDirectionBlock(input) {
+  return generationTouched(input) ? generationPromptBlock(input) : "";
+}
+function approvedKitVoiceIds(input, approved) {
+  var _a;
+  const id = (_a = input.profile.voiceId) == null ? void 0 : _a.trim();
+  if (!id) return [];
+  const list2 = (typeof approved === "string" ? approved.split(",") : approved != null ? approved : []).map((v) => v.trim()).filter(Boolean);
+  return list2.includes(id) ? [id] : [];
+}
 
 // src/preflight.ts
 var BRAND_KIT_PREFLIGHT_TARGET = { kind: "brand-kit", channel: "brand-kit" };
@@ -2059,6 +2078,19 @@ var COMPANY_BRAND_INTAKES = {
     ],
     vibePreset: "Bold & Disruptive",
     vibeNotes: HOUSE_TONE
+  },
+  // PLAT-871: Rob Gregory's personal brand. Only what robertcgregory.com states about him.
+  rcg: {
+    brandName: "Rob Gregory",
+    websiteUrl: "https://robertcgregory.com",
+    pitch: [
+      "I am Rob Gregory, founder of HSKRG and Business Rocket.",
+      "On robertcgregory.com I document AI data-training and creator platforms, how their screening works, and which projects are open.",
+      "I am an independent referral partner for some of those platforms and say so wherever I link to one."
+    ].join("\n"),
+    competitors: [],
+    vibePreset: "Professional & Trustworthy",
+    vibeNotes: `${HOUSE_TONE} First person singular: I, my, me. Never we, our or us.`
   }
 };
 var LEGACY_CUSTOMER_INTAKES = {
@@ -2541,6 +2573,7 @@ export {
   BRAND_KIT_PREFLIGHT_CHECKS,
   BRAND_KIT_PREFLIGHT_TARGET,
   BRAND_PALETTES,
+  BRAND_PRODUCTS,
   BRAND_VIBES,
   CLASS_BRAND_VIBES,
   CLASS_PALETTES,
@@ -2585,6 +2618,7 @@ export {
   fetchWebsiteContext,
   findFirstPersonPlural,
   findWritingTermHits,
+  firstPersonStrategy,
   fontsFromHtml,
   generateFollowups,
   generateLogoConcepts,

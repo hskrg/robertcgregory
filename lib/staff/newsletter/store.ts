@@ -457,6 +457,64 @@ export async function recordEvent(
   return { id: str(inserted.rows[0].id), created: true }
 }
 
+export const TEST_EVENTS_MIGRATION_FILE = 'db/plat-871-rcg-newsletter-test-events.sql'
+
+/**
+ * Log a "Send test to me" as test_sent with no subscriber. The events table took a subscriber on
+ * every row until db/plat-871-rcg-newsletter-test-events.sql; before that migration this answers
+ * false (the insert is refused, 23502) and the test itself is not affected.
+ */
+export async function recordTestToOwner(q: Query, input: { campaignId: string; stepIndex: number; providerMessageId?: string | null; to: string; fromForm: boolean }): Promise<boolean> {
+  try {
+    await q(
+      `insert into ${T.events} (subscriber_id, campaign_id, step_index, drip_email_id, event_type, provider_message_id, metadata)
+       values (null, $1, $2, $3, 'test_sent', $4, $5::jsonb)`,
+      [input.campaignId, input.stepIndex, dripEmailId(input.campaignId, input.stepIndex), input.providerMessageId || null, JSON.stringify({ test: true, to: input.to, copy: input.fromForm ? 'form' : 'saved' })],
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
+export type SignupSummary = {
+  /** Subscribers on the desk, by where they signed up. */
+  sources: { source: string; count: number }[]
+  /** Subscribed, consent on file, never mailed: they start at my next Save as active. */
+  waiting: number
+  /** Of those, the ones in a sequence that is not active yet. */
+  waitingForStart: number
+  /** My last "Send test to me", when the events table can hold it. */
+  lastTest: { campaignId: string; stepIndex: number; at: string } | null
+}
+
+/** Where sign-ups come from and how many are waiting for me to start their sequence. */
+export async function signupSummary(q: Query): Promise<SignupSummary> {
+  const sources = await q(
+    `select coalesce(nullif(opt_in_source, ''), source) as source, count(*)::int as n
+       from ${T.optins} where workspace_id = $1 and deleted_at is null
+      group by 1 order by n desc, 1`,
+    [RCG_WORKSPACE],
+  )
+  const waiting = (
+    await q(
+      `select count(*)::int as n, count(*) filter (where c.status <> 'active')::int as not_started
+         from ${T.optins} o join ${T.campaigns} c on c.id = o.lead_magnet
+        where o.workspace_id = $1 and o.deleted_at is null and c.deleted_at is null and o.status = 'subscribed' and o.unsubscribed_at is null
+          and o.consent_at is not null and o.next_drip_at is null and o.drip_step = 0
+          and not exists (select 1 from ${T.events} e where e.subscriber_id = o.id and e.event_type = 'sent')`,
+      [RCG_WORKSPACE],
+    )
+  ).rows[0]
+  const test = (await q(`select campaign_id, step_index, created_at::text as at from ${T.events} where event_type = 'test_sent' and subscriber_id is null order by created_at desc, id desc limit 1`)).rows[0]
+  return {
+    sources: sources.rows.map((r) => ({ source: str(r.source), count: num(r.n) })),
+    waiting: num(waiting?.n),
+    waitingForStart: num(waiting?.not_started),
+    lastTest: test ? { campaignId: str(test.campaign_id), stepIndex: num(test.step_index), at: str(test.at) } : null,
+  }
+}
+
 export async function getSubscriberDripProgress(q: Query, subscriberId: string): Promise<SubscriberDripProgress | null> {
   if (!idOk(subscriberId)) return null
   const sub = (

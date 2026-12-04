@@ -11,9 +11,11 @@ import { referralEmailStatus } from '@/lib/staff/referral-email-status'
 import { getSeoRow, seoReadiness, type SeoRow } from '@/lib/staff/seo/store'
 import { seoBrAvailable } from '@/lib/staff/seo/br-google'
 import { mutesReadiness } from '@/lib/staff/notification-mutes'
+import { brandWriterStatus } from '@/lib/staff/brand-writer'
 import { newsletterMailSettings } from '@/lib/staff/newsletter/mail'
 import { newsletterReadiness } from '@/lib/staff/newsletter/store'
 import { goalsReadiness } from '@/lib/staff/marketing/scorecard'
+import { competitorsReadiness } from '@/lib/staff/social-extras/competitors'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -116,6 +118,8 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
     ),
     // PLAT-871 line 5: Analytics reads RCG's numbers from HSKRG with this key. Name only.
     check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.', true),
+    // PLAT-871 line 10b. Optional: without it the Brand kit is built by hand.
+    check('brand-writer', 'Brand kit writer', brandWriterStatus(env).ready, 'OPENAI_API_KEY is set and the shared package knows RCG: Generate writes my kit in the first person.', `The writer is off; I build the kit by hand. ${brandWriterStatus(env).missing.join(' ')}`, true),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
     // PLAT-871 line 8: what nurture mail needs before a sequence can start. Names only.
     (() => {
@@ -161,7 +165,7 @@ export function seoGoogleCheck(row: SeoSourceState | null, env: Env): HealthChec
  * table that is not there yet is a setup step, not an outage, so monitors must not go red for it.
  */
 export async function rcgTableChecks(q: Query | null, env: Env = process.env): Promise<HealthCheck[]> {
-  const [seo, mutes, nurture, goals] = await Promise.all([seoReadiness(q), mutesReadiness(q), newsletterReadiness(q), goalsReadiness(q)])
+  const [seo, mutes, nurture, goals, competitors] = await Promise.all([seoReadiness(q), mutesReadiness(q), newsletterReadiness(q), goalsReadiness(q), competitorsReadiness(q)])
   const seoRow = seo.ready && q ? await getSeoRow(q).catch(() => null) : null
   return [
     { id: 'seo-table', label: 'SEO desk table (rcg.seo_workspace)', ok: seo.ready, detail: seo.ready ? 'The table is there and I can read and write it.' : seo.missing.join(' ') },
@@ -172,5 +176,7 @@ export async function rcgTableChecks(q: Query | null, env: Env = process.env): P
     { id: 'nurture-tables', label: 'Nurture sequences tables (rcg.newsletter_*)', ok: nurture.ready, detail: nurture.ready ? 'The five tables are there and I can read and write them.' : `Nurture sequences is off. ${nurture.missing.join(' ')}`, optional: true },
     // PLAT-871 line 9. Optional: without it the scorecard shows the default goals; only saving my own targets is off.
     { id: 'goals-table', label: 'Marketing goals table (rcg.marketing_goals)', ok: goals.ready, detail: goals.ready ? 'The table is there: I can save my own targets.' : `The scorecard shows the default goals. ${goals.missing.join(' ')}`, optional: true },
+    // PLAT-871 line 10. Optional: without it Social > Competitors says what is missing; nothing else depends on it.
+    { id: 'competitors-table', label: 'Competitors watchlist table (rcg.social_competitors)', ok: competitors.ready, detail: competitors.ready ? 'The table is there: I can keep my watchlist.' : `Social > Competitors is off. ${competitors.missing.join(' ')}`, optional: true },
   ]
 }

@@ -736,35 +736,50 @@ Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dis
 
 ${BR_DEMO_LINE}
 
-Are dispatch and customer updates still living in group texts?`;
+Are dispatch and customer updates still living in group texts?
+
+Best,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY = `Hi {{first_name|there}},
 
 AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
 You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will send you the sign-up. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want in. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY = `Hi {{first_name|there}},
 
 We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
 
 You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
 
-Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up this week. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY_B = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
 
-Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var OP_COLD_BODY = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -775,7 +790,10 @@ Whether you are launching a new board year or replacing a patchwork of tools, we
 
 ${PAV_DEMO_LINE}
 
-Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?
+
+Best,
+{{sender_name|Rob}}`;
 var BR_BACKLINK_BODY = `Hi {{first_name|there}},
 
 I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
@@ -788,7 +806,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|NoVA trade ops case study}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var OP_BACKLINK_BODY = `Hi {{first_name|there}},
 
 {{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
@@ -801,7 +822,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Officer Continuity Playbook}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_BACKLINK_BODY = `Hi {{first_name|there}},
 
 {{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
@@ -814,7 +838,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Peaks vs timeline editors}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_DESIGN_PARTNER_STARTER_ID = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS = {
   businessrocket: [
@@ -905,7 +932,7 @@ var OUTBOUND_COLD_STARTERS = {
       intent: "customer",
       variants: [
         {
-          subject: "Continuity for {{company|your}}'s board year",
+          subject: "Continuity for {{company|your school}}'s board year",
           body: OP_COLD_BODY
         },
         {
@@ -969,11 +996,11 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_DEFAULT = `Hi {{first_name|there}},
 
-Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+Following up on my last note. I know you're likely on a job site right now.
 
-We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+Business Rocket keeps dispatch, job updates and customer messages in one place, so your crew isn't chasing group texts and customers get updates without having to call.
 
-If you are looking to take on more work this winter, what is the best number to text?
+Worth a quick look? Reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE}
 
@@ -981,23 +1008,23 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_ENGAGED = `Hi {{first_name|there}},
 
-Saw you checked my last note.
+Circling back once on dispatch at {{company|your shop}}.
 
-Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+When job updates and customer messages live in one place, the office stops relaying texts and customers stop calling to ask where the crew is.
+
+If that would help, reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE}
 
 Best,
 {{sender_name|Rob}}`;
-var BR_BYE = `{{first_name|there}},
+var BR_BYE = `Hi {{first_name|there}},
 
-I am assuming you are booked solid right now, so I will stop checking in.
+I'll stop checking in for now. It sounds like the timing isn't right.
 
-If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+If dispatch and customer updates start piling up in group texts again, reply here and I'll send a quick walkthrough of Business Rocket.
 
-Take care out there.
-
-Cheers,
+Take care out there,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT = `Hey {{first_name|there}},
 
@@ -1071,14 +1098,14 @@ var OUTBOUND_BRAND_SEQUENCES = {
         id: "br-fu",
         delayDays: 4,
         variants: [
-          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT },
-          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED }
+          { subject: "Following up: dispatch at {{company|your shop}}", body: BR_FU_DEFAULT },
+          { subject: "One place for dispatch and customer updates", body: BR_FU_ENGAGED }
         ]
       },
       {
         id: "br-bye",
         delayDays: 7,
-        variants: [{ subject: "Permissions, moving on", body: BR_BYE }]
+        variants: [{ subject: "Closing the loop", body: BR_BYE }]
       }
     ]
   },
@@ -1350,7 +1377,12 @@ var WRITING_DIRECTIVE = {
   drop: (target) => d("text", { repair: "drop-sentences", target }),
   dashes: d("text", { repair: "dashes" }),
   firstPerson: d("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" }),
+  opener: d("text", { repair: "opener" }),
+  placeholderValues: d("text", { repair: "placeholder-values" }),
+  doubledWords: d("text", { repair: "doubled-words" }),
+  signOff: d("text", { repair: "sign-off" }),
+  subjectLength: d("text", { repair: "subject-length" })
 };
 
 // src/preflight-review.ts
@@ -3076,7 +3108,7 @@ function videoShakeMessage(shake) {
   return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
 }
 
-// ../social/dist/chunk-EK7EWFP3.js
+// ../social/dist/chunk-7GK44F42.js
 function isGbpChannel(channel) {
   return String(channel || "").toLowerCase().includes("google");
 }
@@ -3834,35 +3866,50 @@ Business Rocket gives NoVA trade shops Public, Client, and Staff surfaces so dis
 
 ${BR_DEMO_LINE2}
 
-Are dispatch and customer updates still living in group texts?`;
+Are dispatch and customer updates still living in group texts?
+
+Best,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY2 = `Hi {{first_name|there}},
 
 AuraFlux Peaks turns viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}.
 
 You can try it free for 7 days. No card. If it does not save your team time that week, you walk away.
 
-Reply yes to this email and I will send you the sign-up. No links to click.`;
+Reply yes to this email and I will send you the sign-up. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_COLD_BODY_B2 = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 AuraFlux Peaks handles the clip and publish path. Try it on {{company|your channel}} free for 7 days. No card, no charge.
 
-Reply yes if you want in. No checkout link in this note.`;
+Reply yes if you want in. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY2 = `Hi {{first_name|there}},
 
 We are opening a small set of free 7-day AuraFlux Peaks trials while we finish production testing. No card. No charge for those 7 days.
 
 You get Peaks: turn viewer moments into publish-ready clips and multi-platform posts for {{company|your channel}}. If it clearly saves your team time that week, you keep going. If not, you walk away.
 
-Reply yes to this email and I will send you the sign-up this week. No links to click.`;
+Reply yes to this email and I will send you the sign-up this week. No links to click.
+
+Peace,
+{{sender_name|Rob}}`;
 var AF_DP_COLD_BODY_B2 = `Hi {{first_name|there}},
 
 Clipping VODs and posting across platforms still eats the week for most operators I talk with.
 
 We are not selling hard yet. We want a few real channels on AuraFlux Peaks free for 7 days so we can finish testing with live workflows. No card, no charge.
 
-Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.`;
+Reply yes if you want a free 7-day trial for {{company|your channel}}. No checkout link in this note.
+
+Peace,
+{{sender_name|Rob}}`;
 var OP_COLD_BODY2 = `Hi {{first_name|there}},
 
 When a PTO or PTA board turns over, files, forms, and parent pages often scatter across personal drives and last year's tools.
@@ -3873,7 +3920,10 @@ Whether you are launching a new board year or replacing a patchwork of tools, we
 
 ${PAV_DEMO_LINE2}
 
-Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?`;
+Mind if I send a short PDF on how boards keep continuity without looking like an outside vendor?
+
+Best,
+{{sender_name|Rob}}`;
 var BR_BACKLINK_BODY2 = `Hi {{first_name|there}},
 
 I am with Business Rocket, helping {{client_brand|our brand}} with a small editorial exchange. {{company|Your site}} covers NoVA home services and local ops in a way that fits.
@@ -3886,7 +3936,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|NoVA trade ops case study}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var OP_BACKLINK_BODY2 = `Hi {{first_name|there}},
 
 {{company|Your site}} reaches parents and school communities that care about board continuity and fundraiser ops.
@@ -3899,7 +3952,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Officer Continuity Playbook}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_BACKLINK_BODY2 = `Hi {{first_name|there}},
 
 {{company|Your site}} covers clipping, streaming growth, or creator ops. That is a fit for a small editorial exchange around Peaks.
@@ -3912,7 +3968,10 @@ What we can offer:
 - We will cite or link your work from {{offer_url|our reciprocal page}}
   ({{offer_title|Peaks vs timeline editors}})
 
-If that swap is useful, reply yes and I will send the exact anchor and URL pair.`;
+If that swap is useful, reply yes and I will send the exact anchor and URL pair.
+
+Best,
+{{sender_name|Rob}}`;
 var AF_DESIGN_PARTNER_STARTER_ID2 = "af-peaks-trial";
 var OUTBOUND_COLD_STARTERS2 = {
   businessrocket: [
@@ -4003,7 +4062,7 @@ var OUTBOUND_COLD_STARTERS2 = {
       intent: "customer",
       variants: [
         {
-          subject: "Continuity for {{company|your}}'s board year",
+          subject: "Continuity for {{company|your school}}'s board year",
           body: OP_COLD_BODY2
         },
         {
@@ -4067,11 +4126,11 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_DEFAULT2 = `Hi {{first_name|there}},
 
-Just following up on my last note. I know you are likely on a job site or managing the crew right now.
+Following up on my last note. I know you're likely on a job site right now.
 
-We help local {{trade_type|trade}} shops fill schedule gaps with higher-margin commercial work without living in group texts.
+Business Rocket keeps dispatch, job updates and customer messages in one place, so your crew isn't chasing group texts and customers get updates without having to call.
 
-If you are looking to take on more work this winter, what is the best number to text?
+Worth a quick look? Reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE2}
 
@@ -4079,23 +4138,23 @@ Best,
 {{sender_name|Rob}}`;
 var BR_FU_ENGAGED2 = `Hi {{first_name|there}},
 
-Saw you checked my last note.
+Circling back once on dispatch at {{company|your shop}}.
 
-Text me a thumbs up at {{sender_phone|our shop line}} if you want more commercial contracts this winter. No calendar link.
+When job updates and customer messages live in one place, the office stops relaying texts and customers stop calling to ask where the crew is.
+
+If that would help, reply "yes" and I'll send a short walkthrough.
 
 ${BR_DEMO_LINE2}
 
 Best,
 {{sender_name|Rob}}`;
-var BR_BYE2 = `{{first_name|there}},
+var BR_BYE2 = `Hi {{first_name|there}},
 
-I am assuming you are booked solid right now, so I will stop checking in.
+I'll stop checking in for now. It sounds like the timing isn't right.
 
-If your pipeline slows later this winter and you want a steadier stream of local commercial leads, drop me a line here.
+If dispatch and customer updates start piling up in group texts again, reply here and I'll send a quick walkthrough of Business Rocket.
 
-Take care out there.
-
-Cheers,
+Take care out there,
 {{sender_name|Rob}}`;
 var AF_FU_DEFAULT2 = `Hey {{first_name|there}},
 
@@ -4169,14 +4228,14 @@ var OUTBOUND_BRAND_SEQUENCES2 = {
         id: "br-fu",
         delayDays: 4,
         variants: [
-          { subject: "Quick question re: your field crew", body: BR_FU_DEFAULT2 },
-          { subject: "Text me if you want more winter work", body: BR_FU_ENGAGED2 }
+          { subject: "Following up: dispatch at {{company|your shop}}", body: BR_FU_DEFAULT2 },
+          { subject: "One place for dispatch and customer updates", body: BR_FU_ENGAGED2 }
         ]
       },
       {
         id: "br-bye",
         delayDays: 7,
-        variants: [{ subject: "Permissions, moving on", body: BR_BYE2 }]
+        variants: [{ subject: "Closing the loop", body: BR_BYE2 }]
       }
     ]
   },
@@ -4497,7 +4556,7 @@ function findBannedPavilionMarketingTerms(text) {
   return hits;
 }
 
-// ../social/dist/chunk-EPHXCM5W.js
+// ../social/dist/chunk-CJOXZKBS.js
 function directivesKey(directives) {
   const one = (d22) => `${d22.kind}{${Object.keys(d22.set).sort().map((k) => `${k}=${JSON.stringify(d22.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -4753,7 +4812,12 @@ var WRITING_DIRECTIVE2 = {
   drop: (target) => d2("text", { repair: "drop-sentences", target }),
   dashes: d2("text", { repair: "dashes" }),
   firstPerson: d2("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d2("text", { repair: "merge-fallbacks" })
+  mergeFallbacks: d2("text", { repair: "merge-fallbacks" }),
+  opener: d2("text", { repair: "opener" }),
+  placeholderValues: d2("text", { repair: "placeholder-values" }),
+  doubledWords: d2("text", { repair: "doubled-words" }),
+  signOff: d2("text", { repair: "sign-off" }),
+  subjectLength: d2("text", { repair: "subject-length" })
 };
 var PREFLIGHT_GROUPS2 = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
 var GROUP_BY_ID = {
@@ -5527,7 +5591,7 @@ function conformTargetFor(input) {
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
 
-// ../social/dist/chunk-DM743T7E.js
+// ../social/dist/chunk-5SENEDZ4.js
 function socialFixFieldFor(message) {
   const m = message.toLowerCase();
   if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
@@ -7495,7 +7559,7 @@ function socialPreflightFingerprint(post, stage) {
   );
 }
 
-// ../social/dist/chunk-KSXD3X75.js
+// ../social/dist/chunk-KNAC4JFC.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());
