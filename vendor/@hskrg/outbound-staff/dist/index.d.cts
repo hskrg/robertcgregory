@@ -37,6 +37,18 @@ type WritingBannedHit = {
     term: string;
     excerpt: string;
 };
+/**
+ * A banned wording as plain data, so a brand can send one spec to the server gate and to a desk's
+ * live checklist. `source` is a RegExp source matched as a whole word (never inside a longer word);
+ * `flags` may add "i". `replace` is the rewording for this shape ($1.. are the source's groups);
+ * a pattern without it only finds.
+ */
+type WritingBanPattern = {
+    term: string;
+    source: string;
+    flags?: string;
+    replace?: string;
+};
 type WritingBrandRules = {
     /** Words or names that must never appear (brand kit generation.bannedTerms, house phrases). */
     bannedTerms?: readonly string[];
@@ -44,6 +56,18 @@ type WritingBrandRules = {
     voice?: 'i' | 'we';
     /** The brand's marketing ban finder (Pavilion: findBannedPavilionMarketingTerms). */
     marketingBan?: ((text: string) => WritingBannedHit[]) | null;
+    /**
+     * The brand's own rewording for a marketingBan hit that keeps the sentence's meaning (in code, no
+     * writer). Returns the text unchanged where it has no rewording. When set, the marketing-ban repair
+     * rewords first and drops only the sentences that still have a hit.
+     */
+    marketingBanRewrite?: ((text: string) => string) | null;
+    /**
+     * The fewest words a body may keep after a drop-sentences repair. Set to stop a repair from
+     * passing an email that lost the sentence carrying its message: a drop that would leave fewer is
+     * not applied and the item is held for a person. Off when not set (only an empty body is refused).
+     */
+    minWordsAfterDrop?: number;
     /** Off for desks that do not follow the house dash rule. Default on. */
     dashes?: boolean;
     /**
@@ -57,6 +81,10 @@ type WritingBrandRules = {
 type OutboundPreflightBrand = {
     bannedTerms?: string[];
     voice?: 'i' | 'we';
+    /** Banned wordings as plain data (the gate's own patterns), so the live row uses the gate's matcher. */
+    banPatterns?: WritingBanPattern[];
+    /** The fewest words a body may keep after a drop repair (the gate's number). */
+    minWordsAfterDrop?: number;
 } | null | undefined;
 /** The rules the checks run with: the brand's when the desk sends them, else the house rules. */
 declare function outboundRulesFor(brand: OutboundPreflightBrand, workspaceId?: string): WritingBrandRules;

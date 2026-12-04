@@ -150,13 +150,13 @@ var ui = {
   muted: "text-[var(--mail-muted,var(--social-muted,#5a6070))]",
   folderOn: "flex w-full items-center justify-between gap-2 rounded-md bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-2.5 py-1.5 text-left text-sm font-semibold text-[var(--mail-accent,var(--social-accent,#0f172a))]",
   folderOff: "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-[var(--mail-soft,var(--social-soft,#f3f4f6))]",
-  badgeOn: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent,var(--social-accent,#0f172a))] px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums text-[var(--mail-on-accent,#ffffff)]",
-  badgeOff: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums text-[var(--mail-accent,var(--social-accent,#0f172a))]",
+  badgeOn: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent,var(--social-accent,#0f172a))] px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[var(--mail-on-accent,#ffffff)]",
+  badgeOff: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[var(--mail-accent,var(--social-accent,#0f172a))]",
   rowOn: "group flex w-full gap-2 border-b border-l-2 border-[var(--mail-line,var(--social-line,#e5e7eb))] border-l-[var(--mail-accent,var(--social-accent,#0f172a))] bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-3 py-2.5 text-left",
   rowOff: "group flex w-full gap-2 border-b border-l-2 border-[var(--mail-line,var(--social-line,#e5e7eb))] border-l-transparent px-3 py-2.5 text-left hover:bg-[var(--mail-soft,var(--social-soft,#f3f4f6))]",
   notice: "whitespace-pre-line rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900",
   error: "whitespace-pre-line rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950",
-  sectionLabel: "px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wide text-[var(--mail-muted,var(--social-muted,#5a6070))]",
+  sectionLabel: "px-2.5 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-[var(--mail-muted,var(--social-muted,#5a6070))]",
   ourMessage: "rounded-lg border border-[var(--mail-line,var(--social-line,#e5e7eb))] bg-[var(--mail-out-bg,var(--mail-soft,#f7f8fa))]",
   theirMessage: "rounded-lg border border-[var(--mail-line,var(--social-line,#e5e7eb))] bg-[var(--mail-surface,#ffffff)]"
 };
@@ -170,7 +170,7 @@ var CHIP_TONE = {
 };
 var chipClass = (tone) => {
   var _a;
-  return `inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-4 ${(_a = CHIP_TONE[tone]) != null ? _a : CHIP_TONE.muted}`;
+  return `inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold leading-4 ${(_a = CHIP_TONE[tone]) != null ? _a : CHIP_TONE.muted}`;
 };
 function listTime(iso, now = /* @__PURE__ */ new Date()) {
   const d = new Date(iso);
@@ -203,11 +203,11 @@ function open(kind, message, opts) {
     const panel = document.createElement("div");
     panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
     if (opts.title) {
       const h = document.createElement("p");
       h.textContent = opts.title;
-      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
       panel.appendChild(h);
     }
     const p = document.createElement("p");
@@ -759,7 +759,7 @@ function MailBody({ text, html }) {
       {
         title: "Email body",
         sandbox: "allow-popups allow-popups-to-escape-sandbox allow-same-origin",
-        srcDoc: `<!DOCTYPE html><html><head><meta charset="utf-8" /><base target="_blank" /><style>html,body{margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.5;color:#1a1a1a;padding:2px;word-break:break-word}img{max-width:100%;height:auto}blockquote{margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;color:#555}</style></head><body>${sanitizeEmailHtml(rich)}</body></html>`,
+        srcDoc: `<!DOCTYPE html><html><head><meta charset="utf-8" /><base target="_blank" /><style>html,body{margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#1a1a1a;padding:2px;word-break:break-word}img{max-width:100%;height:auto}blockquote{margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;color:#555}</style></head><body>${sanitizeEmailHtml(rich)}</body></html>`,
         className: "block w-full border-0 bg-transparent",
         style: { minHeight: "4rem", height: "8rem" },
         onLoad: (e) => {
@@ -786,7 +786,7 @@ function ThreadView({ thread, mailbox, onReply, onAttachment, initiallyExpanded 
   const allOpen = thread.messages.every((m) => open2.has(m.id));
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "space-y-3", "data-testid": "mail-thread", children: [
     chips.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex flex-wrap items-center gap-1.5", "data-testid": "outbound-chips", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `text-[11px] font-semibold ${ui.muted}`, children: "Outbound:" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `text-xs font-semibold ${ui.muted}`, children: "Outbound:" }),
       chips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: chipClass(c.tone), children: c.label }, c.key))
     ] }) : null,
     thread.messages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -840,13 +840,13 @@ function MessageCard({
               who,
               ours ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `ml-2 ${chipClass("step")}`, children: m.draft ? "Draft" : "Sent" }) : null
             ] }),
-            expanded ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `truncate text-[11px] ${ui.muted}`, children: [
+            expanded ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `truncate text-xs ${ui.muted}`, children: [
               "to ",
               m.to.map((a) => a.address === mailbox ? "me" : shortName(a)).join(", ") || "(no recipient)",
               m.cc.length ? `, cc ${m.cc.map(shortName).join(", ")}` : ""
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `truncate text-xs ${ui.muted}`, children: m.snippet })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: `shrink-0 text-[11px] ${ui.muted}`, title: fullTime(m.date), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: `shrink-0 text-xs ${ui.muted}`, title: fullTime(m.date), children: [
             m.attachments.length ? "\u{1F4CE} " : "",
             expanded ? fullTime(m.date) : listTime(m.date)
           ] })
@@ -1240,7 +1240,7 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
   const composer = compose ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `${ui.card} space-y-2 p-3`, "data-testid": "mail-composer", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "text-sm font-bold", children: compose.mode === "compose" ? compose.draftId ? "Draft" : "New email" : compose.mode === "forward" ? "Forward" : compose.mode === "replyAll" ? "Reply all" : "Reply" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: `text-[11px] ${ui.muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: `text-xs ${ui.muted}`, children: [
         "From ",
         status == null ? void 0 : status.address
       ] })
@@ -1349,7 +1349,7 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: `${ui.link} ml-auto`, onClick: () => void discard(), children: "Discard" })
     ] }),
     grammarNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-xs ${ui.muted}`, children: grammarNote }) : null,
-    compose.draftId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-[11px] ${ui.muted}`, children: compose.dirty ? "Unsaved changes" : "Draft saved" }) : null
+    compose.draftId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-xs ${ui.muted}`, children: compose.dirty ? "Unsaved changes" : "Draft saved" }) : null
   ] }) : null;
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: ui.shell, "data-testid": "workspace-mailbox", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex flex-wrap items-start justify-between gap-3", children: [
@@ -1405,7 +1405,7 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
     (status == null ? void 0 : status.connected) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "grid grid-cols-1 gap-3 lg:h-[min(78vh,48rem)] lg:grid-cols-[13rem_minmax(0,22rem)_minmax(0,1fr)]", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("aside", { className: `${ui.pane} flex flex-col ${selectedId || compose ? "hidden lg:flex" : "flex max-h-56 lg:max-h-none"}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex items-center justify-between gap-2 border-b border-[var(--mail-line,#e5e7eb)] px-2.5 py-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-[11px] font-bold uppercase tracking-wide ${ui.muted}`, children: "Folders" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-xs font-bold uppercase tracking-wide ${ui.muted}`, children: "Folders" }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: ui.link, disabled: busy, onClick: () => void run(async () => (await loadFolders(), await loadList(), flash("Mailbox synced."))), children: "Sync" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("nav", { className: "flex-1 space-y-0.5 overflow-y-auto p-1.5", "aria-label": "Mail folders", children: [
@@ -1458,7 +1458,7 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
               "\u201D"
             ] }) : null
           ] }),
-          loadingList ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `text-[11px] ${ui.muted}`, children: "Loading\u2026" }) : null
+          loadingList ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `text-xs ${ui.muted}`, children: "Loading\u2026" }) : null
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex-1 overflow-y-auto border-t border-[var(--mail-line,#e5e7eb)]", "data-testid": "mail-list", children: [
           !loadingList && threads.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `p-3 text-sm ${ui.muted}`, children: "No conversations here." }) : null,
@@ -1480,11 +1480,11 @@ function WorkspaceMailbox({ endpoint, fetcher = (i, o) => fetch(i, o), title = "
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex items-baseline justify-between gap-2", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: `truncate text-sm ${t.unread ? "font-bold" : "font-medium"}`, children: [
                     who,
-                    t.messageCount > 1 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `ml-1 text-[11px] font-normal ${ui.muted}`, children: t.messageCount }) : null
+                    t.messageCount > 1 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `ml-1 text-xs font-normal ${ui.muted}`, children: t.messageCount }) : null
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `shrink-0 text-[11px] ${t.unread ? "font-bold" : ui.muted}`, children: listTime(t.date) })
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `shrink-0 text-xs ${t.unread ? "font-bold" : ui.muted}`, children: listTime(t.date) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: `truncate text-[13px] ${t.unread ? "font-semibold" : ""}`, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: `truncate text-[0.8125rem] ${t.unread ? "font-semibold" : ""}`, children: [
                   t.hasAttachments ? "\u{1F4CE} " : "",
                   t.subject
                 ] }),

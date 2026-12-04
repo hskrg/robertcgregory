@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/analytics-workspace",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Tableau-like analytics workspace for HSKRG Staff: filter bar with URL state (nuqs), KPI cards with period-over-period, drillable bar chart with cross-filter, TanStack table, CSV export. Reads only the scoped /api/analytics routes.",
   "license": "UNLICENSED",
   "type": "module",

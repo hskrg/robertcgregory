@@ -248,13 +248,13 @@ declare const ui: {
     readonly muted: "text-[var(--mail-muted,var(--social-muted,#5a6070))]";
     readonly folderOn: "flex w-full items-center justify-between gap-2 rounded-md bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-2.5 py-1.5 text-left text-sm font-semibold text-[var(--mail-accent,var(--social-accent,#0f172a))]";
     readonly folderOff: "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-[var(--mail-soft,var(--social-soft,#f3f4f6))]";
-    readonly badgeOn: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent,var(--social-accent,#0f172a))] px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums text-[var(--mail-on-accent,#ffffff)]";
-    readonly badgeOff: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums text-[var(--mail-accent,var(--social-accent,#0f172a))]";
+    readonly badgeOn: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent,var(--social-accent,#0f172a))] px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[var(--mail-on-accent,#ffffff)]";
+    readonly badgeOff: "min-w-5 shrink-0 rounded-full bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[var(--mail-accent,var(--social-accent,#0f172a))]";
     readonly rowOn: "group flex w-full gap-2 border-b border-l-2 border-[var(--mail-line,var(--social-line,#e5e7eb))] border-l-[var(--mail-accent,var(--social-accent,#0f172a))] bg-[var(--mail-accent-soft,var(--social-soft,#eef2f7))] px-3 py-2.5 text-left";
     readonly rowOff: "group flex w-full gap-2 border-b border-l-2 border-[var(--mail-line,var(--social-line,#e5e7eb))] border-l-transparent px-3 py-2.5 text-left hover:bg-[var(--mail-soft,var(--social-soft,#f3f4f6))]";
     readonly notice: "whitespace-pre-line rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900";
     readonly error: "whitespace-pre-line rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950";
-    readonly sectionLabel: "px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wide text-[var(--mail-muted,var(--social-muted,#5a6070))]";
+    readonly sectionLabel: "px-2.5 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-[var(--mail-muted,var(--social-muted,#5a6070))]";
     readonly ourMessage: "rounded-lg border border-[var(--mail-line,var(--social-line,#e5e7eb))] bg-[var(--mail-out-bg,var(--mail-soft,#f7f8fa))]";
     readonly theirMessage: "rounded-lg border border-[var(--mail-line,var(--social-line,#e5e7eb))] bg-[var(--mail-surface,#ffffff)]";
 };

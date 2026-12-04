@@ -142,7 +142,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-UK3UXFSR.js";
+} from "./chunk-GMC3CTNL.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -443,7 +443,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-MLHQKHYU.js";
+} from "./chunk-DM743T7E.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -620,6 +620,7 @@ import {
   readPreflightRecord,
   readStillFit,
   readWritingJob,
+  readableWritingText,
   renderPreflightMarkdown,
   replaceWritingDashes,
   replaceYoutubeDescriptionHook,
@@ -649,6 +650,7 @@ import {
   whyFailedText,
   withPngText,
   withSocialUtm,
+  writingBanFromPatterns,
   writingDirectiveSupported,
   writingFixGaps,
   writingImageChecks,
@@ -668,7 +670,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-Q3HB43FB.js";
+} from "./chunk-EPHXCM5W.js";
 import {
   __objRest,
   __spreadProps,
@@ -5409,7 +5411,7 @@ async function workRenderQueue(deps) {
       continue;
     }
     const error = String(outcome.error || "Make video failed.").slice(0, 500);
-    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|Long-form voiceover is too short|voice pace/i.test(error);
     if (!hard && job.attempts < job.maxAttempts) {
       const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
       await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
@@ -6616,6 +6618,7 @@ export {
   readStillFit,
   readWritingJob,
   readYoutubeStaffState,
+  readableWritingText,
   reconnectByFromRecords,
   reconnectByLine,
   reconnectDeadline,
@@ -6832,6 +6835,7 @@ export {
   wordUsed,
   workRenderQueue,
   workspaceSocialChannels,
+  writingBanFromPatterns,
   writingDirectiveSupported,
   writingFixGaps,
   writingImageChecks,

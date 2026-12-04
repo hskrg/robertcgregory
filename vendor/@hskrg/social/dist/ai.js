@@ -198,7 +198,7 @@ import {
   readPngText,
   strictSizeProblem,
   withPngText
-} from "./chunk-Q3HB43FB.js";
+} from "./chunk-EPHXCM5W.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
   OPENAI,
@@ -3761,7 +3761,7 @@ async function conformReusedFeedImage(cfg, input) {
   }
   const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
   const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
-  const { conformImageBytes } = await import("./media-conform-BLAAQJ5K.js");
+  const { conformImageBytes } = await import("./media-conform-HJP3Y7RS.js");
   let bytes;
   try {
     bytes = await conformImageBytes(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);

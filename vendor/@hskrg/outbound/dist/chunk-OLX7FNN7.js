@@ -504,6 +504,46 @@ var IMAGE_GALLERY_LADDER = [
   step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
   step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
 ];
+function readableWritingText(text) {
+  return String(text || "").replace(/<[^>]*>/g, " ").replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, " ").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ").replace(/\{\{[^}]*\}\}/g, " ");
+}
+var BAN_EDGE = "[^\\p{L}\\p{N}]";
+function banRegExp(p, global) {
+  const flags = `${global ? "g" : ""}${/i/.test(p.flags || "") ? "i" : ""}u`;
+  return new RegExp(`(^|${BAN_EDGE})(?:${p.source})(?=$|${BAN_EDGE})`, flags);
+}
+function writingBanFromPatterns(patterns) {
+  const list = (patterns || []).filter((p) => p && p.term && p.source);
+  const marketingBan = (text) => {
+    const t = readableWritingText(text);
+    const hits = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of list) {
+      if (seen.has(p.term)) continue;
+      const m = banRegExp(p, false).exec(t);
+      if (!m) continue;
+      seen.add(p.term);
+      const at = m.index + m[1].length;
+      hits.push({ term: p.term, excerpt: t.slice(Math.max(0, at - 30), at + m[0].length - m[1].length + 30).replace(/\s+/g, " ").trim() });
+    }
+    return hits;
+  };
+  const SKIP = /(<[^>]*>|\bhttps?:\/\/[^\s<>"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\{\{[^}]*\}\})/gi;
+  const marketingBanRewrite = (text) => {
+    const reword = list.filter((p) => typeof p.replace === "string");
+    if (!reword.length) return String(text || "");
+    return String(text || "").split(SKIP).map((part, i) => {
+      if (i % 2) return part;
+      let out = part;
+      for (const p of reword) {
+        const inner = new RegExp(`^(?:${p.source})$`, /i/.test(p.flags || "") ? "iu" : "u");
+        out = out.replace(banRegExp(p, true), (whole, lead) => lead + whole.slice(lead.length).replace(inner, p.replace));
+      }
+      return out;
+    }).join("").replace(/[ \t]{2,}/g, " ");
+  };
+  return { marketingBan, marketingBanRewrite };
+}
 var ESC = /[.*+?^${}()|[\]\\]/g;
 function textOf(d2) {
   return [d2.subject, d2.body].filter(Boolean).join("\n");
@@ -852,7 +892,7 @@ function writingPreflightChecks(scope) {
       howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
       manualFix: "Rewrite the sentence without the name.",
       ladder: [
-        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Reword the banned wording in code where the brand has a rewording, else drop those sentences (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
         step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
         step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
       ]
@@ -968,11 +1008,18 @@ async function applyWritingDirectives(input, directives, failures, hooks = {}, a
       else if (set.repair === "first-person-singular") next = { ...next, draft: { ...draft(), subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) } };
       else if (set.repair === "merge-fallbacks") next = { ...next, draft: { ...draft(), subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) } };
       else if (set.repair === "drop-sentences") {
+        if (set.target === "marketing-ban" && next.brand?.marketingBanRewrite) {
+          const reword = next.brand.marketingBanRewrite;
+          next = { ...next, draft: { ...draft(), subject: reword(draft().subject), body: reword(draft().body) } };
+        }
         const match = dropFor(String(set.target || ""), next);
         const footer = hooks.footer && next.compliance?.requireFooter ? hooks.footer(next).trim() : "";
         const head = footer ? withoutFooter(draft().body, footer) : draft().body;
         const kept = dropSentences(head, match);
-        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        const min = Number(next.brand?.minWordsAfterDrop) || 0;
+        const words = (t) => readableWritingText(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+        const thin = kept !== head && min > 0 && words(kept) < min;
+        if (!kept.trim() && head.trim() || thin) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
         else setBody(footer && head !== draft().body ? `${kept}
 ${footer}` : kept);
         if (match(draft().subject)) next = { ...next, draft: { ...draft(), subject: dropSentences(draft().subject, match) || draft().subject } };
@@ -1485,11 +1532,21 @@ function outboundPreflightRegistry() {
   registryCache ?? (registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] }));
   return registryCache;
 }
+function banRules(input) {
+  if (!input.banPatterns?.length) return input.marketingBan ? { marketingBan: input.marketingBan } : {};
+  const fromPatterns = writingBanFromPatterns(input.banPatterns);
+  const own = input.marketingBan;
+  return {
+    marketingBan: own ? (text) => [...own(text), ...fromPatterns.marketingBan(text)] : fromPatterns.marketingBan,
+    marketingBanRewrite: fromPatterns.marketingBanRewrite
+  };
+}
 function outboundBrandRules(input) {
   return {
     bannedTerms: [.../* @__PURE__ */ new Set([...input.kit?.generation?.bannedTerms || [], ...voiceDontTerms(input.kit?.voice?.donts), ...input.avoidTerms || [], ...BANNED_MARKETING_PHRASES])],
     ...input.voice ? { voice: input.voice } : {},
-    ...input.marketingBan ? { marketingBan: input.marketingBan } : {}
+    ...banRules(input),
+    ...input.minWordsAfterDrop ? { minWordsAfterDrop: input.minWordsAfterDrop } : {}
   };
 }
 

@@ -1,7 +1,7 @@
 import { MarketingWriteGateInput } from '@hskrg/contracts';
 export { S as StoredTrackingCheck, T as TrackingDnsRecord, g as gateOutboundLiveSend, i as isDedicatedTrackingHost, p as parseTrackingChecks, s as sendingDomainOf, a as setTrackingHost, t as trackingCheckFromLookup } from './tracking-gate-CkvqSgzA.js';
-import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-DIXM9ADT.js';
-export { O as OUTBOUND_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, o as outboundBrandRules, d as outboundPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-DIXM9ADT.js';
+import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-DbjcGbkD.js';
+export { O as OUTBOUND_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, o as outboundBrandRules, d as outboundPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-DbjcGbkD.js';
 
 type BrandMessageSendPlan = {
     ok: true;

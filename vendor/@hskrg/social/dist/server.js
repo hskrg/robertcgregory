@@ -12,7 +12,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-UK3UXFSR.js";
+} from "./chunk-GMC3CTNL.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -22,7 +22,7 @@ import {
 import {
   socialFixGaps,
   socialPostChecklist
-} from "./chunk-Y5ROLQLP.js";
+} from "./chunk-KSXD3X75.js";
 import {
   announcePreflightOverride,
   flagUnverifiedPublish,
@@ -33,7 +33,7 @@ import {
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf
-} from "./chunk-MLHQKHYU.js";
+} from "./chunk-DM743T7E.js";
 import {
   imageOverlayFromMeta,
   isTextImagePost
@@ -63,7 +63,7 @@ import {
   socialChannelOf,
   stillFramingProblem,
   youtubeSeoFromAiMeta
-} from "./chunk-Q3HB43FB.js";
+} from "./chunk-EPHXCM5W.js";
 import {
   __spreadProps,
   __spreadValues

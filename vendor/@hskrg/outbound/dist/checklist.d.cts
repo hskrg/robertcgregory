@@ -1,5 +1,5 @@
-import { W as WritingBrandRules, P as PreflightChecklistRow, a as PreflightRequirement, b as WritingHooks, c as PreflightCatalogEntry } from './preflight-registry-DIXM9ADT.cjs';
-export { O as OUTBOUND_PREFLIGHT_TARGET, o as outboundBrandRules, d as outboundPreflightRegistry } from './preflight-registry-DIXM9ADT.cjs';
+import { W as WritingBrandRules, P as PreflightChecklistRow, a as PreflightRequirement, b as WritingHooks, c as PreflightCatalogEntry } from './preflight-registry-DbjcGbkD.cjs';
+export { O as OUTBOUND_PREFLIGHT_TARGET, o as outboundBrandRules, d as outboundPreflightRegistry } from './preflight-registry-DbjcGbkD.cjs';
 
 /**
  * PLAT-862 phase 2: the outbound preflight checklist on every sequence step variant and Focus touch,
