@@ -16,7 +16,7 @@ import { SITE_ORIGIN } from '@/lib/site/pages'
 import { RCG_WORKSPACE, str, type Query } from '../data/query'
 import { newsletterFrom, newsletterMailReadiness, newsletterPostalAddress } from './mail'
 import { rcgNewsletterRules } from './rules'
-import { T, campaignSendState, findSubscriberByEmail, loadCampaignSteps, recordEvent, unsubscribeEmail } from './store'
+import { T, campaignSendState, findSubscriberByEmail, loadCampaignSteps, recordEvent, recordTestToOwner, unsubscribeEmail } from './store'
 import { unsubscribeUrl, wrapNewsletterHtml } from './track'
 
 type Env = Record<string, string | undefined>
@@ -167,8 +167,12 @@ const ADVANCE = `drip_step = drip_step + 1, next_drip_at = case when $2::text is
 
 export type SendDueResult = { sent: number; skipped?: 'mail-not-ready'; missing?: string[]; failed?: number }
 
-/** The daily drip run: send each due step of every started sequence, once. */
-export async function sendDueNurtureEmails(q: Query, env: Env, deps: SendDeps = {}, limit = 25): Promise<SendDueResult> {
+/**
+ * The daily drip run: send each due step of every started sequence, once. With `onlyId` it looks at
+ * that one subscriber only (a new sign-up to a running sequence gets the first email right away,
+ * under the same claim, gate and once-only rules).
+ */
+export async function sendDueNurtureEmails(q: Query, env: Env, deps: SendDeps = {}, limit = 25, onlyId: string | null = null): Promise<SendDueResult> {
   const mail = newsletterMailReadiness(env, true)
   if (!mail.ready) return { sent: 0, skipped: 'mail-not-ready', missing: mail.missing }
   const alert = deps.alert || defaultAlert
@@ -181,12 +185,13 @@ export async function sendDueNurtureEmails(q: Query, env: Env, deps: SendDeps = 
            and o.unsubscribed_at is null and o.status = 'subscribed' and o.consent_at is not null
            and o.next_drip_at is not null and o.next_drip_at <= now() + interval '${DUE_GRACE_MINUTES} minutes'
            and (o.claimed_at is null or o.claimed_at < now() - interval '30 minutes')
+           and ($4::bigint is null or o.id = $4::bigint)
          order by o.next_drip_at
          for update of o skip locked
          limit $2
       )
       returning id::text, email, drip_step, lead_magnet`,
-    [claimId, limit, RCG_WORKSPACE],
+    [claimId, limit, RCG_WORKSPACE, onlyId && /^\d{1,18}$/.test(onlyId) ? onlyId : null],
   )
   let sent = 0
   let failed = 0
@@ -267,6 +272,67 @@ export async function sendNewsletterTest(q: Query, env: Env, input: { campaignId
   } finally {
     await q(RELEASE, [sub.id, claimId]).catch(() => null)
   }
+}
+
+export const TEST_SUBJECT_PREFIX = '[Test] '
+
+/**
+ * "Send test to me" (my press): one email of a sequence to the signed-in owner's own address, and
+ * only that address. `ownerEmail` comes from the Staff session, never from the request body, so
+ * there is no way to aim it at anyone else. It needs no subscriber and makes none.
+ *
+ * The copy is what is in the form when given (so I can test before I save), otherwise the saved
+ * step. It passes the same send gate as a real email, carries the real footer, and its subject
+ * starts with [Test]. It is logged as test_sent with no subscriber (that needs the small migration
+ * db/plat-871-rcg-newsletter-test-events.sql; until then the test still sends and `logged` is
+ * false). It never moves a drip, and the unsubscribe link in it only acts on my own address.
+ */
+export async function sendTestToOwner(
+  q: Query,
+  env: Env,
+  input: { campaignId: string; stepIndex: number; ownerEmail: string; copy?: { subject: string; body: string } | null },
+  deps: SendDeps = {},
+): Promise<{ ok: true; to: string; logged: boolean }> {
+  const mail = newsletterMailReadiness(env, true)
+  if (!mail.ready) throw new Error(`I can't send a test yet. ${mail.missing.join(' ')}`)
+  const to = input.ownerEmail.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('I could not read my own address from the Staff session.')
+  const campaign = (await q(`select download_path from ${T.campaigns} where id = $1 and workspace_id = $2 and deleted_at is null`, [input.campaignId, RCG_WORKSPACE])).rows[0]
+  if (!campaign) throw new Error('That sequence is not on the desk.')
+  const saved = (await loadCampaignSteps(q, input.campaignId)).find((s) => s.stepIndex === input.stepIndex)
+  const subjectRaw = (input.copy?.subject ?? saved?.subject ?? '').trim().slice(0, 180)
+  const bodyRaw = (input.copy?.body ?? saved?.body ?? '').trim().slice(0, 12000)
+  if (!subjectRaw || !bodyRaw) throw new Error('That email has no subject or no body yet.')
+  // My own address is never mailed once it has bounced or complained, test or not.
+  const mine = await findSubscriberByEmail(q, to)
+  if (mine && (mine.status === 'bounced' || mine.status === 'complained')) throw new Error('My own address is marked as bounced or complained, so I do not mail it.')
+  const unsubscribe = unsubscribeUrl(to, env)
+  const from = newsletterFrom(env)
+  if (!unsubscribe || !from) throw new Error('Nurture mail is not set up.')
+  const ctx = { firstName: 'Rob', downloadPath: str(campaign.download_path), unsubscribeUrl: unsubscribe }
+  const body = renderDripBody(bodyRaw, ctx)
+  const footer = newsletterFooter(env, unsubscribe)
+  const listHeaders = listUnsubscribeHeaders(unsubscribe)
+  const pf = await gateNewsletterSend({
+    id: `${input.campaignId}:${input.stepIndex}:test`,
+    title: `${input.campaignId} step ${input.stepIndex + 1} (test)`,
+    subject: renderDripBody(subjectRaw, ctx),
+    text: `${body}${footer}`,
+    headers: listHeaders,
+    fromName: from.name,
+    to: { email: to, status: 'subscribed' },
+    legalName: from.name,
+    postalAddress: newsletterPostalAddress(env),
+    unsubscribeUrl: unsubscribe,
+    brand: await rcgNewsletterRules(q),
+  })
+  if (!pf.ok) throw new Error(`Preflight: ${pf.skip ? 'this address is suppressed.' : pf.reason}`)
+  const htmlText = pf.repaired && pf.text.includes(footer) ? pf.text.slice(0, pf.text.indexOf(footer)) : body
+  // No open pixel and no click redirect: a test has no subscriber to count against.
+  const html = `${textToHtml(htmlText).replace(/\n/g, '<br>\n')}<br>\n<br>\n<a href="${unsubscribe}">Unsubscribe</a>`
+  const providerId = await resendSend(env, { to, subject: `${TEST_SUBJECT_PREFIX}${pf.subject}`, text: pf.text, html, headers: { ...listHeaders, ...pf.headers } }, deps.fetch)
+  const logged = await recordTestToOwner(q, { campaignId: input.campaignId, stepIndex: input.stepIndex, providerMessageId: providerId, to, fromForm: Boolean(input.copy) })
+  return { ok: true, to, logged }
 }
 
 /** Public unsubscribe: every row for the address, plus one event on its newest row. */

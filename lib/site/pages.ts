@@ -89,7 +89,8 @@ export function footerLinks(): NavLink[] {
 export const CONTACT_EMAIL = 'rob@robertcgregory.com'
 
 /** Header and footer input every public page passes down. */
-export type ChromeProps = { blogLive?: boolean }
+/** `signup: false` leaves the footer's sign-up out on a page that already shows one (the blog). */
+export type ChromeProps = { blogLive?: boolean; signup?: boolean }
 
 export function absoluteUrl(path: string): string {
   return path === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${path}`
