@@ -24,8 +24,8 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 function page(title: string, body: string, status = 200) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title>
-<style>body{font-family:system-ui,sans-serif;background:#f7f4ee;color:#1a2744;display:grid;place-items:center;min-height:100vh;margin:0}main{background:#fff;border:1px solid #e2ddd3;border-top:4px solid #b8956a;border-radius:12px;padding:32px;max-width:420px;text-align:center}p{color:#4a5568}button{background:#1a2744;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer}</style></head>
-<body><main><h1 style="font-size:20px">${title}</h1>${body}</main></body></html>`
+<style>body{font-family:system-ui,sans-serif;background:#f7f4ee;color:#1a2744;display:grid;place-items:center;min-height:100vh;margin:0}main{background:#fff;border:1px solid #e2ddd3;border-top:4px solid #b8956a;border-radius:12px;padding:32px;max-width:420px;text-align:center}p{color:#4a5568}button{background:#1a2744;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:0.9375rem;cursor:pointer}</style></head>
+<body><main><h1 style="font-size:1.25rem">${title}</h1>${body}</main></body></html>`
   return new NextResponse(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', ...NO_STORE } })
 }
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
