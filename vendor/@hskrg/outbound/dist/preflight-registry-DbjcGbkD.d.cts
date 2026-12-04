@@ -313,6 +313,18 @@ type WritingBannedHit = {
     term: string;
     excerpt: string;
 };
+/**
+ * A banned wording as plain data, so a brand can send one spec to the server gate and to a desk's
+ * live checklist. `source` is a RegExp source matched as a whole word (never inside a longer word);
+ * `flags` may add "i". `replace` is the rewording for this shape ($1.. are the source's groups);
+ * a pattern without it only finds.
+ */
+type WritingBanPattern = {
+    term: string;
+    source: string;
+    flags?: string;
+    replace?: string;
+};
 type WritingBrandRules = {
     /** Words or names that must never appear (brand kit generation.bannedTerms, house phrases). */
     bannedTerms?: readonly string[];
@@ -320,6 +332,18 @@ type WritingBrandRules = {
     voice?: 'i' | 'we';
     /** The brand's marketing ban finder (Pavilion: findBannedPavilionMarketingTerms). */
     marketingBan?: ((text: string) => WritingBannedHit[]) | null;
+    /**
+     * The brand's own rewording for a marketingBan hit that keeps the sentence's meaning (in code, no
+     * writer). Returns the text unchanged where it has no rewording. When set, the marketing-ban repair
+     * rewords first and drops only the sentences that still have a hit.
+     */
+    marketingBanRewrite?: ((text: string) => string) | null;
+    /**
+     * The fewest words a body may keep after a drop-sentences repair. Set to stop a repair from
+     * passing an email that lost the sentence carrying its message: a drop that would leave fewer is
+     * not applied and the item is held for a person. Off when not set (only an empty body is refused).
+     */
+    minWordsAfterDrop?: number;
     /** Off for desks that do not follow the house dash rule. Default on. */
     dashes?: boolean;
     /**
@@ -480,6 +504,13 @@ declare function outboundBrandRules(input: {
     /** 'i' for RCG-facing copy. */
     voice?: 'i' | 'we';
     marketingBan?: ((text: string) => WritingBannedHit[]) | null;
+    /**
+     * PLAT-862: banned wordings as plain data (one spec for the server gate and a desk's live
+     * checklist): the finder and, for patterns with a `replace`, the rewording that runs before a drop.
+     */
+    banPatterns?: readonly WritingBanPattern[] | null;
+    /** The fewest words a body may keep after a drop-sentences repair (else it is held for a person). */
+    minWordsAfterDrop?: number;
 }): WritingBrandRules;
 
 export { OUTBOUND_PREFLIGHT_TARGET as O, type PreflightChecklistRow as P, type WritingBrandRules as W, type PreflightRequirement as a, type WritingHooks as b, type PreflightCatalogEntry as c, outboundPreflightRegistry as d, type PreflightRecord as e, type PreflightJobResult as f, type PreflightItemNotify as g, type WritingDraft as h, type WritingJobsDb as i, type WritingQueueResult as j, WRITING_JOBS_SQL as k, announcePreflight as l, memoryWritingJobsDb as m, outboundBrandRules as o, readWritingJob as r, writingJobsReady as w };

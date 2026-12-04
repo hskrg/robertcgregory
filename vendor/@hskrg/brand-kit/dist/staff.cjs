@@ -4190,7 +4190,7 @@ var marketingBanCheck = {
       blocker: "channel-or-brand-rule"
     };
   },
-  howToPass: "No banned name (Stone Hill, SHMS, Riverside, Bank of America...) anywhere in the caption, title, link, image or video source.",
+  howToPass: "No name from the brand's banned list (customer and demo names) anywhere in the caption, title, link, image or video source.",
   manualFix: "Rewrite the sentence without the name and pick a gallery image that is not a demo or internal capture.",
   ladder: [
     { label: "Rewrite the copy avoiding the banned names", directives: [{ kind: "text", set: { rewrite: "avoid-banned-terms" } }], blocker: "source-material" },
@@ -5334,9 +5334,9 @@ function PreflightChecklist(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
     /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
-        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
+        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
       ] }),
       props.onFixGaps && summary.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
@@ -5372,7 +5372,7 @@ function PreflightChecklist(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("span", { className: "normal-case tracking-normal", children: [
@@ -6098,11 +6098,11 @@ function open(kind, message, opts) {
     const panel = document.createElement("div");
     panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
     if (opts.title) {
       const h = document.createElement("p");
       h.textContent = opts.title;
-      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
       panel.appendChild(h);
     }
     const p = document.createElement("p");

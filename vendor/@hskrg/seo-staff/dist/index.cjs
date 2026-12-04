@@ -166,8 +166,8 @@ function LinkPassPanel({
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: `text-sm ${ui.ink}`, children: pass.note }),
     pass.rows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "overflow-x-auto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "w-full min-w-[720px] text-left text-xs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "w-full min-w-[45rem] text-left text-xs", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { className: "py-1 pr-2", children: "Source page" }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { className: "py-1 pr-2", children: "Anchor (real query)" }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { className: "py-1 pr-2", children: "Target page" }),
@@ -179,7 +179,7 @@ function LinkPassPanel({
           return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { className: "border-t border-[var(--social-line,#e5e7eb)] align-top", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { className: "py-1 pr-2", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("a", { href: row.sourcePage, target: "_blank", rel: "noreferrer", className: "underline", children: pathOf(row.sourcePage) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "block text-[11px] text-[var(--social-muted,#5a6070)]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "block text-xs text-[var(--social-muted,#5a6070)]", children: [
                 "ranks ",
                 row.sourcePosition,
                 " for \u201C",
@@ -195,7 +195,7 @@ function LinkPassPanel({
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "py-1 pr-2", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("a", { href: row.targetPage, target: "_blank", rel: "noreferrer", className: "underline", children: pathOf(row.targetPage) }) }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { className: "py-1 pr-2 text-right tabular-nums", children: [
               row.targetPosition.toFixed(1),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "block text-[11px] text-[var(--social-muted,#5a6070)]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "block text-xs text-[var(--social-muted,#5a6070)]", children: [
                 row.targetImpressions.toLocaleString("en-US"),
                 " impr."
               ] })
@@ -289,8 +289,8 @@ function ContentCleanupPanel({
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: `text-sm ${ui.ink}`, children: cleanup.note }),
     cleanup.rows.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "overflow-x-auto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "w-full min-w-[860px] text-left text-xs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "w-full min-w-[53.75rem] text-left text-xs", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { className: "py-1 pr-2", children: "Post" }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { className: "py-1 pr-2 text-right", children: "Words" }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { className: "py-1 pr-2 text-right", children: "Clicks" }),
@@ -302,7 +302,7 @@ function ContentCleanupPanel({
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { className: "border-t border-[var(--social-line,#e5e7eb)] align-top", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { className: "py-1 pr-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("a", { href: row.page, target: "_blank", rel: "noreferrer", className: "underline", children: pathOf2(row.page) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "block text-[11px] text-[var(--social-muted,#5a6070)]", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "block text-xs text-[var(--social-muted,#5a6070)]", children: [
               row.publishedAt ? `${row.publishedAt.slice(0, 10)} \xB7 ` : "",
               row.topQuery ? `top query \u201C${row.topQuery}\u201D` : "no Search Console rows"
             ] })
@@ -317,7 +317,7 @@ function ContentCleanupPanel({
               " into ",
               pathOf2(row.mergeInto)
             ] }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "block text-[11px] text-[var(--social-muted,#5a6070)]", children: row.reason })
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "block text-xs text-[var(--social-muted,#5a6070)]", children: row.reason })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "py-1", children: status(row.id) })
         ] }, row.id)) })
@@ -470,7 +470,7 @@ Path: Technical, Run technical crawl, then Refresh engine.`
       openFixes.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "space-y-3", children: openFixes.slice(0, 40).map((t2) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: ui.soft, children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `font-medium ${ui.ink}`, children: t2.title }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "rounded border border-[var(--social-border,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--social-muted,#5a6070)]", children: t2.applyKind === "code_change" ? "Code change" : "SEO-only" })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "rounded border border-[var(--social-border,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--social-muted,#5a6070)]", children: t2.applyKind === "code_change" ? "Code change" : "SEO-only" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 whitespace-pre-line ${ui.muted}`, children: t2.proposedFix }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "mt-1 truncate text-xs text-[var(--social-muted,#5a6070)]", children: t2.url }),
@@ -484,7 +484,7 @@ Path: Technical, Run technical crawl, then Refresh engine.`
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "space-y-3", children: approvedFixes.slice(0, 40).map((t2) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: ui.soft, children: [
           /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `font-medium ${ui.ink}`, children: t2.title }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "rounded border border-[var(--social-border,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--social-muted,#5a6070)]", children: t2.applyKind === "code_change" ? "Code change" : "SEO-only" })
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "rounded border border-[var(--social-border,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--social-muted,#5a6070)]", children: t2.applyKind === "code_change" ? "Code change" : "SEO-only" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: `mt-1 whitespace-pre-line ${ui.muted}`, children: t2.proposedFix }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "mt-1 truncate text-xs text-[var(--social-muted,#5a6070)]", children: t2.url }),
@@ -714,7 +714,7 @@ Engine uses it to open fix tickets.` })
       ["3XX", (_c = view.reportSummary.internal3xx) != null ? _c : 0]
     ].map(([label, n]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: `${ui.soft} text-center`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-2xl font-bold tabular-nums", children: n }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: label })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: label })
     ] }, String(label))) }) : null,
     o ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: ui.card, children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-baseline justify-between gap-2", children: [
@@ -831,7 +831,7 @@ function ConnectionsStrip({
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("article", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3", children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { className: "text-sm font-semibold text-[var(--social-ink,#1a1a1a)]", children: link.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: `rounded-full px-2 py-0.5 text-[11px] font-semibold ${link.pill ? "bg-neutral-200 text-neutral-800" : PILL[link.state]}`, children: link.pill || PILL_LABEL[link.state] })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: `rounded-full px-2 py-0.5 text-xs font-semibold ${link.pill ? "bg-neutral-200 text-neutral-800" : PILL[link.state]}`, children: link.pill || PILL_LABEL[link.state] })
       ] }),
       link.action !== "none" && link.state === "connected" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "mt-2 text-xs text-[var(--social-muted,#5a6070)]", children: [link.account, link.property, pulled ? `Pulled ${pulled}` : ""].filter(Boolean).join(" \xB7 ") || "Connected" }) : null,
       link.action === "none" && link.reason && link.reason !== link.pill ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "mt-2 text-xs text-[var(--social-muted,#5a6070)]", children: link.reason }) : null,
@@ -1013,9 +1013,9 @@ function PreflightChecklist(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
-        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
+        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
       ] }),
       props.onFixGaps && summary.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
@@ -1051,7 +1051,7 @@ function PreflightChecklist(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "normal-case tracking-normal", children: [
@@ -1072,7 +1072,7 @@ function PreflightRequirements(props) {
   const groups = PREFLIGHT_GROUPS.map((g) => ({ group: g, lines: props.requirements.filter((r) => r.group === g) })).filter((g) => g.lines.length);
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: `${t.card} ${t.soft} ${props.className || ""}`, "data-preflight-requirements": true, "aria-label": props.title || "What this will need", children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "flex w-full items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "What this will need" }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: t.muted, children: [
         props.requirements.length,
@@ -1081,7 +1081,7 @@ function PreflightRequirements(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: `mb-0.5 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: `mb-0.5 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: `ml-4 list-disc space-y-0.5 ${t.ink}`, children: g.lines.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("li", { children: l.text }, i)) })
     ] }, g.group)) }) : null
   ] });
@@ -1211,11 +1211,11 @@ function open(kind, message, opts) {
     const panel = document.createElement("div");
     panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
     if (opts.title) {
       const h = document.createElement("p");
       h.textContent = opts.title;
-      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
       panel.appendChild(h);
     }
     const p = document.createElement("p");
@@ -3228,12 +3228,12 @@ function Cell({ row, before }) {
   }
   const changed = before && before !== row.status;
   return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "inline-flex flex-col gap-0.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: `rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[row.status]}`, title: row.excerpt, children: STATUS_LABEL3[row.status] }),
-    changed ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-[10px] text-[var(--social-muted,#5a6070)]", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: `rounded px-1.5 py-0.5 text-xs font-semibold ${STATUS_CLASS[row.status]}`, title: row.excerpt, children: STATUS_LABEL3[row.status] }),
+    changed ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-xs text-[var(--social-muted,#5a6070)]", children: [
       "was ",
       STATUS_LABEL3[before].toLowerCase()
     ] }) : null,
-    row.flags.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-[10px] font-semibold text-red-700", children: [
+    row.flags.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-xs font-semibold text-red-700", children: [
       row.flags.length,
       " fact flag",
       row.flags.length === 1 ? "" : "s"
@@ -3389,15 +3389,15 @@ function BuyerQuestionPanel({ state, actions }) {
       ] }) : !(buyer == null ? void 0 : buyer.questions.length) ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: ui.muted, children: [
         "No buyer questions saved yet.",
         editable ? " Add up to 30 with Edit questions." : ""
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("table", { className: "w-full min-w-[640px] text-left text-sm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("tr", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: [
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("table", { className: "w-full min-w-[40rem] text-left text-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("tr", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: [
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { className: "py-1 pr-2", children: "Question" }),
           import_seo3.BUYER_ENGINES.map((e) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { className: "py-1 pr-2", children: import_seo3.BUYER_ENGINE_LABELS[e] }, e))
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tbody", { children: buyer.questions.map((q) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("tr", { className: "border-t border-[var(--social-line,#e5e7eb)] align-top", children: [
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("td", { className: "py-2 pr-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "text-left hover:underline", onClick: () => setSelected(selected === q.id ? null : q.id), children: q.text }),
-            q.branded ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "ml-1 text-[10px] font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "branded" }) : null
+            q.branded ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "ml-1 text-xs font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "branded" }) : null
           ] }),
           import_seo3.BUYER_ENGINES.map((e) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { className: "py-2 pr-2", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Cell, { row: latestByKey.get(`${q.id}:${e}`), before: (0, import_seo3.buyerWeekOverWeek)(buyer, q.id, e).before }) }, e))
         ] }, q.id)) })
@@ -3451,7 +3451,7 @@ function BuyerQuestionPanel({ state, actions }) {
         ] })
       ] }),
       urls.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: ui.muted, children: import_seo3.AI_VISIBILITY_EMPTY_COPY.empty }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "space-y-1 text-sm", children: urls.slice(0, 150).map((u) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { className: "flex flex-wrap items-baseline gap-2 border-t border-[var(--social-line,#e5e7eb)] pt-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "rounded bg-[var(--social-soft,#f3f4f6)] px-1.5 text-[10px] font-semibold uppercase", children: KIND_LABEL[u.kind] }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "rounded bg-[var(--social-soft,#f3f4f6)] px-1.5 text-xs font-semibold uppercase", children: KIND_LABEL[u.kind] }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("a", { href: u.url, target: "_blank", rel: "noreferrer noopener", className: "break-all hover:underline", children: u.url }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-xs text-[var(--social-muted,#5a6070)]", children: [
           u.count,
@@ -3564,7 +3564,7 @@ function RefreshPlanPanel({ plan }) {
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `text-sm ${ui.ink}`, children: stage.reason }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("ul", { className: "grid gap-3 text-sm sm:grid-cols-3", children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-[11px] font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Non-blog impressions, 28 days" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-xs font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Non-blog impressions, 28 days" }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "font-bold tabular-nums", children: [
           num2(stage.nonBlogMonthlyImpressions),
           " ",
@@ -3576,7 +3576,7 @@ function RefreshPlanPanel({ plan }) {
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-[11px] font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Site age in Search Console" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-xs font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Site age in Search Console" }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "font-bold tabular-nums", children: [
           stage.siteAgeDays == null ? "Unknown" : `${stage.siteAgeDays} days`,
           " ",
@@ -3588,15 +3588,15 @@ function RefreshPlanPanel({ plan }) {
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-[11px] font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Blog impressions (not counted)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-xs font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: "Blog impressions (not counted)" }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "font-bold tabular-nums", children: num2(stage.blogMonthlyImpressions) })
       ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: ui.muted, children: stage.mode === "refresh" ? "Refresh first: improve these non-blog pages. The weekly writer only starts a new post for a query no page answers yet." : "Build mode: the weekly writer keeps adding narrow use-case and question posts. The queue below is for reference." }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { className: "pt-2 text-sm font-semibold", children: "Refresh queue (non-blog pages)" }),
     plan.queue.length ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "overflow-x-auto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { className: "w-full min-w-[640px] text-left text-xs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { className: "w-full min-w-[40rem] text-left text-xs", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2", children: "Page" }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2", children: "Query" }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2 text-right", children: "Impressions" }),
@@ -3667,8 +3667,8 @@ function FreshnessReminders({ freshness }) {
         freshness.sitemapUrl,
         ". Refresh the content, then let its date move with the edit."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { className: "w-full min-w-[560px] text-left text-xs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { className: "text-[11px] uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("tr", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { className: "w-full min-w-[35rem] text-left text-xs", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { className: "text-xs uppercase text-[var(--social-muted,#5a6070)]", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2", children: "Page" }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2", children: "Type" }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { className: "py-1 pr-2", children: "Last updated" }),
@@ -3897,7 +3897,7 @@ function OverviewNumbers({ json }) {
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("section", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-4", children: [
     /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h2", { className: "text-sm font-semibold", children: "Overview" }),
     /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("ul", { className: "mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6", children: cells.map(([label, value]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("li", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-[11px] font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: label }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-xs font-semibold uppercase text-[var(--social-muted,#5a6070)]", children: label }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "mt-1 text-lg font-bold tabular-nums", children: value == null || value === "" ? "None" : String(value) })
     ] }, String(label))) }),
     stale ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "mt-3 text-sm text-amber-950", children: "Data is older than 3 days. Reconnect if a pull does not refresh it." }) : null

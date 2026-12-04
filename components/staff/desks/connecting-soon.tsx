@@ -7,7 +7,7 @@ const box = {
   borderRadius: 12,
   padding: "12px 16px",
   margin: "0 0 16px",
-  fontSize: 15,
+  fontSize: "0.9375rem",
   lineHeight: 1.5,
 } as const;
 

@@ -70,7 +70,7 @@ export function SeoSiteCheck() {
             const s = STATE[r.state] || { label: r.state === "not_applicable" ? "Does not apply" : "Not checked yet", tone: "bg-neutral-200 text-neutral-800" };
             return (
               <li key={r.id} className="flex flex-wrap items-start gap-2 text-sm" data-state={r.state}>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.tone}`}>{s.label}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.tone}`}>{s.label}</span>
                 <span className="min-w-0 flex-1">
                   <span className="font-medium text-[var(--social-ink,#1a2744)]">{r.title}</span>
                   {r.reason ? <span className="text-[var(--social-muted,#4a5568)]">{` ${r.reason}`}</span> : null}
@@ -158,8 +158,8 @@ export function SeoGoogleSource() {
             <li key={id} data-source={id} data-state={c.state} data-active={c.active ? "yes" : "no"} className="rounded-lg border border-[var(--social-line,#e2ddd3)] p-3">
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-semibold text-[var(--social-ink,#1a2744)]">{name}</span>
-                {c.active ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">Active</span> : null}
-                {c.state === "no-property" ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-900">Can&apos;t see my site</span> : null}
+                {c.active ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">Active</span> : null}
+                {c.state === "no-property" ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Can&apos;t see my site</span> : null}
               </p>
               <p className="mt-1 text-sm text-[var(--social-ink,#1a2744)]">{c.headline}{c.state === "connected" && src?.siteUrl ? ` · ${src.siteUrl}` : ""}.</p>
               {c.sees ? <p className={`mt-1 ${muted}`}>{c.sees}</p> : null}
@@ -215,7 +215,7 @@ export function RcgSeoDesk({ ready, missing, showSiteCheck }: { ready: boolean; 
   return (
     <section className="space-y-4 pb-24" data-seo-ready={ready ? "yes" : "no"}>
       <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--social-muted,#4a5568)]">SEO</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--social-muted,#4a5568)]">SEO</p>
         <h1 className="mt-1 text-2xl font-bold text-[var(--social-ink,#1a2744)]">robertcgregory.com</h1>
         <p className={`mt-1 whitespace-pre-line ${muted}`}>
           {`How my site shows up in Google search and in AI answers.

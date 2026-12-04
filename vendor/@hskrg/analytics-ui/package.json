@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/analytics-ui",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Zero-dependency SVG chart components for HSKRG Staff (the chart layer of @hskrg/analytics-workspace). Peer react only.",
   "license": "UNLICENSED",
   "type": "module",

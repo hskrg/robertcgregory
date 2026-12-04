@@ -1672,11 +1672,11 @@ function buildEmailPreviewDocument(opts) {
 <style>
   body { margin:0; padding:0; background:#eef1f4; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#1a1a1a; }
   .chrome { background:#fff; border-bottom:1px solid #e5e7eb; padding:14px 18px 12px; }
-  .subject { margin:0 0 8px; font-size:17px; font-weight:700; line-height:1.3; }
-  .meta { margin:0; font-size:12px; color:#5a6070; line-height:1.45; }
+  .subject { margin:0 0 8px; font-size:1.0625rem; font-weight:700; line-height:1.3; }
+  .meta { margin:0; font-size:.75rem; color:#5a6070; line-height:1.45; }
   .meta strong { color:#1a1a1a; font-weight:600; }
   .stage { padding:20px 12px 28px; }
-  .card { max-width:640px; margin:0 auto; background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:22px 20px; font-size:15px; line-height:1.55; word-break:break-word; }
+  .card { max-width:640px; margin:0 auto; background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:22px 20px; font-size:.9375rem; line-height:1.55; word-break:break-word; }
   .card a { color:#1d4ed8; }
 </style>
 </head>
@@ -1867,9 +1867,9 @@ function PreflightChecklist(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
-        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
+        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
       ] }),
       props.onFixGaps && summary.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -1905,7 +1905,7 @@ function PreflightChecklist(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "normal-case tracking-normal", children: [
@@ -1926,7 +1926,7 @@ function PreflightRequirements(props) {
   const groups = PREFLIGHT_GROUPS.map((g) => ({ group: g, lines: props.requirements.filter((r) => r.group === g) })).filter((g) => g.lines.length);
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `${t.card} ${t.soft} ${props.className || ""}`, "data-preflight-requirements": true, "aria-label": props.title || "What this will need", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "flex w-full items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "What this will need" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: t.muted, children: [
         props.requirements.length,
@@ -1935,7 +1935,7 @@ function PreflightRequirements(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `mb-0.5 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `mb-0.5 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: `ml-4 list-disc space-y-0.5 ${t.ink}`, children: g.lines.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: l.text }, i)) })
     ] }, g.group)) }) : null
   ] });
@@ -3143,7 +3143,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-RVBP7RLJ.js
+// ../outbound/dist/chunk-OLX7FNN7.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -3297,6 +3297,46 @@ var IMAGE_GALLERY_LADDER = [
   step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
   step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
 ];
+function readableWritingText(text) {
+  return String(text || "").replace(/<[^>]*>/g, " ").replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, " ").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ").replace(/\{\{[^}]*\}\}/g, " ");
+}
+var BAN_EDGE = "[^\\p{L}\\p{N}]";
+function banRegExp(p, global) {
+  const flags = `${global ? "g" : ""}${/i/.test(p.flags || "") ? "i" : ""}u`;
+  return new RegExp(`(^|${BAN_EDGE})(?:${p.source})(?=$|${BAN_EDGE})`, flags);
+}
+function writingBanFromPatterns(patterns) {
+  const list = (patterns || []).filter((p) => p && p.term && p.source);
+  const marketingBan = (text) => {
+    const t2 = readableWritingText(text);
+    const hits = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of list) {
+      if (seen.has(p.term)) continue;
+      const m = banRegExp(p, false).exec(t2);
+      if (!m) continue;
+      seen.add(p.term);
+      const at = m.index + m[1].length;
+      hits.push({ term: p.term, excerpt: t2.slice(Math.max(0, at - 30), at + m[0].length - m[1].length + 30).replace(/\s+/g, " ").trim() });
+    }
+    return hits;
+  };
+  const SKIP = /(<[^>]*>|\bhttps?:\/\/[^\s<>"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\{\{[^}]*\}\})/gi;
+  const marketingBanRewrite = (text) => {
+    const reword = list.filter((p) => typeof p.replace === "string");
+    if (!reword.length) return String(text || "");
+    return String(text || "").split(SKIP).map((part, i) => {
+      if (i % 2) return part;
+      let out = part;
+      for (const p of reword) {
+        const inner = new RegExp(`^(?:${p.source})$`, /i/.test(p.flags || "") ? "iu" : "u");
+        out = out.replace(banRegExp(p, true), (whole, lead) => lead + whole.slice(lead.length).replace(inner, p.replace));
+      }
+      return out;
+    }).join("").replace(/[ \t]{2,}/g, " ");
+  };
+  return { marketingBan, marketingBanRewrite };
+}
 var ESC = /[.*+?^${}()|[\]\\]/g;
 function textOf(d2) {
   return [d2.subject, d2.body].filter(Boolean).join("\n");
@@ -3625,7 +3665,7 @@ function writingPreflightChecks(scope) {
       howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
       manualFix: "Rewrite the sentence without the name.",
       ladder: [
-        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Reword the banned wording in code where the brand has a rewording, else drop those sentences (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
         step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
         step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
       ]
@@ -3718,7 +3758,7 @@ function withoutFooter(body, footer) {
   return at >= 0 ? body.slice(0, at).trimEnd() : body;
 }
 async function applyWritingDirectives(input2, directives, failures, hooks = {}, attempt = 1) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e, _f;
   let next = __spreadProps(__spreadValues({}, input2), { draft: __spreadProps(__spreadValues({}, input2.draft), { headers: __spreadValues({}, input2.draft.headers || {}) }) });
   const out = [];
   const draft = () => next.draft;
@@ -3747,11 +3787,18 @@ async function applyWritingDirectives(input2, directives, failures, hooks = {}, 
       else if (set.repair === "first-person-singular") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) }) });
       else if (set.repair === "merge-fallbacks") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) }) });
       else if (set.repair === "drop-sentences") {
+        if (set.target === "marketing-ban" && ((_a = next.brand) == null ? void 0 : _a.marketingBanRewrite)) {
+          const reword = next.brand.marketingBanRewrite;
+          next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: reword(draft().subject), body: reword(draft().body) }) });
+        }
         const match = dropFor(String(set.target || ""), next);
-        const footer = hooks.footer && ((_a = next.compliance) == null ? void 0 : _a.requireFooter) ? hooks.footer(next).trim() : "";
+        const footer = hooks.footer && ((_b = next.compliance) == null ? void 0 : _b.requireFooter) ? hooks.footer(next).trim() : "";
         const head = footer ? withoutFooter(draft().body, footer) : draft().body;
         const kept = dropSentences(head, match);
-        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        const min = Number((_c = next.brand) == null ? void 0 : _c.minWordsAfterDrop) || 0;
+        const words = (t2) => readableWritingText(t2).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+        const thin = kept !== head && min > 0 && words(kept) < min;
+        if (!kept.trim() && head.trim() || thin) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
         else setBody(footer && head !== draft().body ? `${kept}
 ${footer}` : kept);
         if (match(draft().subject)) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: dropSentences(draft().subject, match) || draft().subject }) });
@@ -3769,7 +3816,7 @@ ${footer}` : kept);
         if (alt) next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
         else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
       } else if (set.drop === "unconfirmed") {
-        const hosts = (_b = next.brand) == null ? void 0 : _b.imageHosts;
+        const hosts = (_d = next.brand) == null ? void 0 : _d.imageHosts;
         const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
         let body = draft().body;
         let html = draft().html;
@@ -3782,7 +3829,7 @@ ${footer}` : kept);
         out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
       }
     } else if (x.kind === "link" && set.repair === "unlink-gone") {
-      const gone = (((_c = next.facts) == null ? void 0 : _c.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      const gone = (((_e = next.facts) == null ? void 0 : _e.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
       let body = draft().body;
       for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
       let html = draft().html;
@@ -3807,7 +3854,7 @@ ${footer}`);
         if (got) next = __spreadProps(__spreadValues(__spreadValues({}, next), got), { draft: __spreadValues(__spreadValues({}, next.draft), got.draft || {}), compliance: __spreadValues(__spreadValues({}, next.compliance || {}), got.compliance || {}) });
         else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
       } else if (set.senderFallback === "company") {
-        const company = String(((_d = next.compliance) == null ? void 0 : _d.senderCompany) || "").trim();
+        const company = String(((_f = next.compliance) == null ? void 0 : _f.senderCompany) || "").trim();
         if (company) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { fromName: company }) });
         else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
       }
@@ -4080,11 +4127,21 @@ function outboundPreflightRegistry() {
   registryCache != null ? registryCache : registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] });
   return registryCache;
 }
+function banRules(input2) {
+  var _a;
+  if (!((_a = input2.banPatterns) == null ? void 0 : _a.length)) return input2.marketingBan ? { marketingBan: input2.marketingBan } : {};
+  const fromPatterns = writingBanFromPatterns(input2.banPatterns);
+  const own = input2.marketingBan;
+  return {
+    marketingBan: own ? (text) => [...own(text), ...fromPatterns.marketingBan(text)] : fromPatterns.marketingBan,
+    marketingBanRewrite: fromPatterns.marketingBanRewrite
+  };
+}
 function outboundBrandRules(input2) {
   var _a, _b, _c, _d;
-  return __spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues({
     bannedTerms: [.../* @__PURE__ */ new Set([...((_b = (_a = input2.kit) == null ? void 0 : _a.generation) == null ? void 0 : _b.bannedTerms) || [], ...voiceDontTerms((_d = (_c = input2.kit) == null ? void 0 : _c.voice) == null ? void 0 : _d.donts), ...input2.avoidTerms || [], ...BANNED_MARKETING_PHRASES2])]
-  }, input2.voice ? { voice: input2.voice } : {}), input2.marketingBan ? { marketingBan: input2.marketingBan } : {});
+  }, input2.voice ? { voice: input2.voice } : {}), banRules(input2)), input2.minWordsAfterDrop ? { minWordsAfterDrop: input2.minWordsAfterDrop } : {});
 }
 
 // ../outbound/dist/checklist.js
@@ -4129,7 +4186,7 @@ function Themed({ children }) {
 }
 function outboundRulesFor(brand, workspaceId) {
   const rcg = /^(rcg|rob|robertcgregory)/i.test(String(workspaceId || ""));
-  return outboundBrandRules({ avoidTerms: (brand == null ? void 0 : brand.bannedTerms) || [], voice: (brand == null ? void 0 : brand.voice) || (rcg ? "i" : void 0) });
+  return outboundBrandRules({ avoidTerms: (brand == null ? void 0 : brand.bannedTerms) || [], voice: (brand == null ? void 0 : brand.voice) || (rcg ? "i" : void 0), banPatterns: brand == null ? void 0 : brand.banPatterns, minWordsAfterDrop: brand == null ? void 0 : brand.minWordsAfterDrop });
 }
 async function fixOutboundGaps(copy, only, brand, workspaceId) {
   const out = await outboundFixGaps(copy, { brand: outboundRulesFor(brand, workspaceId), only });
@@ -4364,7 +4421,7 @@ function CallHoursBadge({ optimal }) {
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
     "span",
     {
-      className: `inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${optimal ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}`,
+      className: `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold tracking-wide ${optimal ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}`,
       children: optimal ? "Optimal Time" : "Outside Hours"
     }
   );
@@ -4379,8 +4436,8 @@ function VelocityRing({
   const r = 18;
   const c = 2 * Math.PI * r;
   const dash = `${pct2 * c} ${c}`;
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex items-center gap-2 min-w-[140px]", title: `${label}: ${value} / ${target}`, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { width: "44", height: "44", viewBox: "0 0 44 44", "aria-hidden": true, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex items-center gap-2 min-w-[8.75rem]", title: `${label}: ${value} / ${target}`, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { viewBox: "0 0 44 44", className: "h-11 w-11 shrink-0", "aria-hidden": true, children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("circle", { cx: "22", cy: "22", r, fill: "none", stroke: "#E5E7EB", strokeWidth: "4" }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
         "circle",
@@ -4396,7 +4453,7 @@ function VelocityRing({
           transform: "rotate(-90 22 22)"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("text", { x: "22", y: "26", textAnchor: "middle", className: "fill-[#1A1A1A]", style: { fontSize: 11, fontWeight: 700 }, children: value })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("text", { x: "22", y: "26", textAnchor: "middle", className: "fill-[#1A1A1A]", style: { fontSize: 12, fontWeight: 700 }, children: value })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex-1 text-xs leading-tight min-w-0", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "font-semibold text-[#1A1A1A]", children: label }),
@@ -4448,7 +4505,7 @@ function LinkRow({
       {
         type: "button",
         onClick: () => void onCopy(),
-        className: "shrink-0 rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A1A1A] hover:bg-[#F8F9FA]",
+        className: "shrink-0 rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1 text-xs font-semibold text-[#1A1A1A] hover:bg-[#F8F9FA]",
         children: copied ? "Copied" : "Copy"
       }
     ),
@@ -4458,7 +4515,7 @@ function LinkRow({
         href,
         target: "_blank",
         rel: "noopener noreferrer",
-        className: "shrink-0 rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A1A1A] hover:bg-[#F8F9FA]",
+        className: "shrink-0 rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2 py-1 text-xs font-semibold text-[#1A1A1A] hover:bg-[#F8F9FA]",
         children: "Open"
       }
     )
@@ -4472,10 +4529,10 @@ function ShortcutLegend() {
     { keys: "C", action: "Call" },
     { keys: "Cmd+Enter", action: "Send & Next" }
   ];
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sticky bottom-0 z-20 mt-2 rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white/95 px-3 py-2 shadow-sm backdrop-blur", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#5A6070]", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sticky bottom-0 z-20 mt-2 rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white/95 px-3 py-2 shadow-sm backdrop-blur", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5A6070]", children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "font-semibold uppercase tracking-wide text-[#1A1A1A]", children: "Shortcuts" }),
     chips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("kbd", { className: "rounded border border-[#D1D5DB] bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1A1A1A]", children: c.keys }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("kbd", { className: "rounded border border-[#D1D5DB] bg-[#F8F9FA] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#1A1A1A]", children: c.keys }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: c.action })
     ] }, c.keys))
   ] }) });
@@ -4500,7 +4557,7 @@ function UndoToast({
 function BrandCheatSheet({ brand }) {
   const lines = brandCheatSheet(brand);
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-teal-900", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "text-xs font-semibold uppercase tracking-wide text-teal-900", children: [
       OUTBOUND_BRAND_LABELS[brand],
       " cheat sheet"
     ] }),
@@ -4523,7 +4580,7 @@ function IntentFieldCards({
 }) {
   const keys = brandIntentFieldKeys(brand, intent);
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: [
       OUTBOUND_INTENT_LABELS[intent],
       " context"
     ] }),
@@ -4532,7 +4589,7 @@ function IntentFieldCards({
       const value = ((_a = fields[key]) == null ? void 0 : _a.trim()) || "";
       const isUrl = /^https?:\/\//i.test(value);
       return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "rounded-md bg-white px-2.5 py-2 border border-[var(--outbound-line,#e5e7eb)] min-w-0", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-[10px] font-semibold uppercase tracking-wide text-[#5A6070]", children: outboundFieldLabel(key) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: outboundFieldLabel(key) }),
         isUrl ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "mt-0.5", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LinkRow, { href: value }) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-sm text-[#1A1A1A] mt-0.5 break-words", children: value || "Add in CSV fields" })
       ] }, key);
     }) })
@@ -4917,14 +4974,14 @@ Emails send from this brand. Phone calls open on this device when you click Call
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(VelocityRing, { label: "Calls", value: velocity.callsMade, target: velocity.callTarget, accent: "#1D4ED8" })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.1fr)] min-h-[520px]", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "grid gap-3 lg:grid-cols-[13.75rem_minmax(0,1fr)_minmax(0,1.1fr)] min-h-[32.5rem]", children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white overflow-hidden flex flex-col", children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "px-3 py-2 border-b border-[var(--outbound-line,#e5e7eb)] text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: [
           "Today's queue (",
           queueHydrated ? queue.length : "\u2026",
           ")"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("ul", { className: "flex-1 overflow-y-auto max-h-[560px]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("ul", { className: "flex-1 overflow-y-auto max-h-[35rem]", children: [
           queue.map((item, i) => {
             const localOk = isCallableLocalHour(/* @__PURE__ */ new Date(), item.timezone);
             return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
@@ -4937,7 +4994,7 @@ Emails send from this brand. Phone calls open on this device when you click Call
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-sm font-semibold text-[#1A1A1A] truncate", children: item.name || item.email }),
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-xs text-[#5A6070] truncate", children: item.company || item.title || item.email }),
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "mt-1 flex flex-wrap items-center gap-1.5", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "text-[11px] text-[#5A6070]", children: formatLocalClock(/* @__PURE__ */ new Date(), item.timezone) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "text-xs text-[#5A6070]", children: formatLocalClock(/* @__PURE__ */ new Date(), item.timezone) }),
                     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CallHoursBadge, { optimal: localOk })
                   ] })
                 ]
@@ -4961,7 +5018,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
             return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: `rounded-lg border px-3 py-2 text-sm ${cls}`, children: banner.text });
           })(),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "rounded-lg border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] p-3 space-y-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-[11px] font-semibold uppercase tracking-wide text-[#5A6070]", children: "Lead context" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wide text-[#5A6070]", children: "Lead context" }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "flex flex-wrap gap-2 text-xs text-[#1A1A1A]", children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "rounded-full bg-white border border-[var(--outbound-line,#e5e7eb)] px-2 py-0.5", children: [
                 "Greeting: ",
@@ -4986,7 +5043,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
                     href: leadVars.channelUrl,
                     target: "_blank",
                     rel: "noopener noreferrer",
-                    className: "rounded-md bg-teal-700 px-2.5 py-1.5 text-[11px] font-semibold text-white",
+                    className: "rounded-md bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white",
                     children: "Open Channel"
                   }
                 ),
@@ -4995,7 +5052,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
                   {
                     type: "button",
                     onClick: () => void copyHandle(),
-                    className: "rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1A1A1A]",
+                    className: "rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1A1A1A]",
                     children: handleCopied ? "Handle copied" : `Copy Handle (${leadVars.channelHandle})`
                   }
                 ) : null
@@ -5119,7 +5176,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
             {
               type: "button",
               onClick: () => insertToken(t2.token),
-              className: "rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] px-2 py-1 text-[11px] font-mono font-medium text-[#1A1A1A] hover:bg-white",
+              className: "rounded-md border border-[var(--outbound-line,#e5e7eb)] bg-[#F8F9FA] px-2 py-1 text-xs font-mono font-medium text-[#1A1A1A] hover:bg-white",
               title: `Insert ${t2.token} at cursor`,
               children: t2.label
             },
@@ -5129,7 +5186,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
             "textarea",
             {
               ref: bodyRef,
-              className: "w-full flex-1 min-h-[180px] rounded-lg border-0 bg-transparent px-0 py-2 text-sm leading-relaxed focus:outline-none resize-y",
+              className: "w-full flex-1 min-h-[11.25rem] rounded-lg border-0 bg-transparent px-0 py-2 text-sm leading-relaxed focus:outline-none resize-y",
               placeholder: "Write the email. Keep it human.",
               value: body,
               onFocus: () => {
@@ -5177,7 +5234,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
                 children: "Fill from brand kit"
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "self-center text-[11px] text-[#5A6070]", children: "Path: campaign draft or template \u2192 edit \u2192 Send" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "self-center text-xs text-[#5A6070]", children: "Path: campaign draft or template \u2192 edit \u2192 Send" }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
               "button",
               {
@@ -5218,7 +5275,7 @@ Import a CSV on Prospects, or pick another list.` }) : null
               "textarea",
               {
                 ref: notesRef,
-                className: "mt-1 w-full flex-1 min-h-[140px] rounded-lg border border-[var(--outbound-line,#e5e7eb)] px-3 py-2 text-sm",
+                className: "mt-1 w-full flex-1 min-h-[8.75rem] rounded-lg border border-[var(--outbound-line,#e5e7eb)] px-3 py-2 text-sm",
                 value: notes,
                 onChange: (e) => setNotes(e.target.value),
                 placeholder: "What they said\u2026"
@@ -5434,7 +5491,7 @@ function SentTab({ api }) {
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "min-w-[220px] flex-1 text-xs font-semibold text-[#5A6070]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "min-w-[13.75rem] flex-1 text-xs font-semibold text-[#5A6070]", children: [
         "Search email or company",
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           "input",
@@ -5517,11 +5574,11 @@ function open(kind, message, opts) {
     const panel = document.createElement("div");
     panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
     if (opts.title) {
       const h = document.createElement("p");
       h.textContent = opts.title;
-      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
       panel.appendChild(h);
     }
     const p = document.createElement("p");
@@ -5687,8 +5744,8 @@ function StepMetricsPanel({ stats, expanded, onToggle }) {
       ] })
     ] }),
     (((_c = stats.linkClicks) == null ? void 0 : _c.length) || 0) > 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "mt-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "text-[11px] font-bold underline", onClick: onToggle, children: expanded ? "Hide link performance" : "Link performance" }),
-      expanded ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "mt-1 space-y-0.5 text-[11px] text-[#5A6070]", children: stats.linkClicks.map((lc) => {
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "text-xs font-bold underline", onClick: onToggle, children: expanded ? "Hide link performance" : "Link performance" }),
+      expanded ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "mt-1 space-y-0.5 text-xs text-[#5A6070]", children: stats.linkClicks.map((lc) => {
         var _a2;
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "truncate", children: [
           lc.count,
@@ -6143,7 +6200,7 @@ function MailboxesTab({
                 !m.imapHost ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                   "span",
                   {
-                    className: "ml-2 inline-flex rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900",
+                    className: "ml-2 inline-flex rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-900",
                     title: "IMAP is not connected, so replies will not sync into Outbound.",
                     children: "Replies aren't connected"
                   }
@@ -6560,10 +6617,10 @@ ${data.sourcingRun.note}` : ""
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "font-medium", children: [
                 l.name,
-                isPoolListName(l.name) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-[#5A6070]", children: "pool" }) : null,
-                isOutboundListName(l.name) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-teal-800", children: "outbound" }) : null,
+                isPoolListName(l.name) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ml-2 text-xs uppercase tracking-wide text-[#5A6070]", children: "pool" }) : null,
+                isOutboundListName(l.name) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ml-2 text-xs uppercase tracking-wide text-teal-800", children: "outbound" }) : null,
                 brand && OUTBOUND_INTENTS.map(
-                  (intent) => suggestedListName(brand, intent) === l.name ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ml-2 text-[10px] uppercase tracking-wide text-amber-800", children: [
+                  (intent) => suggestedListName(brand, intent) === l.name ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ml-2 text-xs uppercase tracking-wide text-amber-800", children: [
                     OUTBOUND_INTENT_LABELS[intent],
                     " pool"
                   ] }, intent) : null
@@ -6723,7 +6780,7 @@ ${data.sourcingRun.note}` : ""
           )
         ] }) : null
       ] }),
-      prospects.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "w-full text-sm min-w-[960px]", children: [
+      prospects.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "overflow-x-auto rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "w-full text-sm min-w-[60rem]", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { className: "bg-[#F7F8FA] text-left text-xs text-[#5A6070]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "p-2 w-8", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "input",
@@ -6787,14 +6844,14 @@ ${data.sourcingRun.note}` : ""
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs", children: ((_g = p.fields) == null ? void 0 : _g.gifted_subs_30d) || "\u2014" }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs whitespace-nowrap", children: ((_h = p.fields) == null ? void 0 : _h.estimated_monthly_sub_revenue_usd) ? `~$${p.fields.estimated_monthly_sub_revenue_usd} (est.)` : "\u2014" }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs", children: ((_i = p.fields) == null ? void 0 : _i.audience_band) || "\u2014" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs max-w-[120px] truncate", children: [(_j = p.fields) == null ? void 0 : _j.source_tag, (_k = p.fields) == null ? void 0 : _k.category_tag].filter(Boolean).join(" / ") || "\u2014" })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs max-w-[7.5rem] truncate", children: [(_j = p.fields) == null ? void 0 : _j.source_tag, (_k = p.fields) == null ? void 0 : _k.category_tag].filter(Boolean).join(" / ") || "\u2014" })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2", children: p.city || "\u2014" }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2", children: p.state || "\u2014" }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 whitespace-nowrap", children: formatRevenue(p.revenue) }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2", children: p.taxYear || "\u2014" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 max-w-[140px] truncate", children: p.website ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("a", { href: p.website, target: "_blank", rel: "noreferrer", className: "text-teal-800 underline", children: p.website.replace(/^https?:\/\//, "").slice(0, 28) }) : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 max-w-[8.75rem] truncate", children: p.website ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("a", { href: p.website, target: "_blank", rel: "noreferrer", className: "text-teal-800 underline", children: p.website.replace(/^https?:\/\//, "").slice(0, 28) }) : "\u2014" }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs", children: p.source || "\u2014" }),
             showLongForm ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs", children: longFormLabel(p) }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "p-2 text-xs", children: p.suppressed ? `Suppressed (${p.suppressed})` : p.emailStatus === "pending" || /@source\.pending$/i.test(p.email) ? "Needs email" : "OK" })
@@ -6930,7 +6987,7 @@ function CampaignEditor({
   };
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `${card} space-y-4`, children: [
     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-end gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "flex-1 min-w-[200px] text-sm font-medium", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "flex-1 min-w-[12.5rem] text-sm font-medium", children: [
         "Name",
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: input, value: name, disabled: locked, onChange: (e) => setName(e.target.value) })
       ] }),
@@ -7504,7 +7561,7 @@ function InboxTab({ api, setStatus }) {
       f || "all"
     )) }),
     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)] max-h-[600px] overflow-y-auto", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)] max-h-[37.5rem] overflow-y-auto", children: [
         messages.map((m) => {
           var _a2, _b2;
           return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
@@ -7520,10 +7577,10 @@ function InboxTab({ api, setStatus }) {
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex justify-between gap-2", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `text-sm truncate ${m.read ? "" : "font-bold"}`, children: m.prospectName || m.fromEmail }),
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[11px] text-[#5A6070] shrink-0", children: new Date(m.createdAt).toLocaleDateString() })
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-xs text-[#5A6070] shrink-0", children: new Date(m.createdAt).toLocaleDateString() })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-xs text-[#5A6070] truncate", children: m.subject }),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "text-[11px] mt-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "text-xs mt-1", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                     "span",
                     {

@@ -1899,7 +1899,7 @@ function LinkWarnings({ summary }) {
 function BlogPreflightBadge({ summary }) {
   if (!summary || summary.status === "none") return null;
   const look = summary.status === "needs_review" ? summary.override ? ["bg-amber-50 text-amber-800", "Passed by owner override"] : ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium ${look[0]}`, children: look[1] });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${look[0]}`, children: look[1] });
 }
 function BlogPreflightPanel({
   summary,
@@ -26840,9 +26840,9 @@ function PreflightChecklist(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-[10px] ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
-        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
+        props.badge ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
       ] }),
       props.onFixGaps && summary.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -26878,7 +26878,7 @@ function PreflightChecklist(props) {
     ] }),
     props.note ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
     open2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `mb-1 text-[11px] font-semibold uppercase tracking-wide ${t.muted}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "normal-case tracking-normal", children: [
@@ -27884,11 +27884,11 @@ function open(kind, message, opts) {
     const panel = document.createElement("div");
     panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:14px/1.5 system-ui,-apple-system,sans-serif";
+    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
     if (opts.title) {
       const h2 = document.createElement("p");
       h2.textContent = opts.title;
-      h2.style.cssText = "margin:0 0 6px;font-weight:700;font-size:15px";
+      h2.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
       panel.appendChild(h2);
     }
     const p2 = document.createElement("p");
@@ -28110,12 +28110,12 @@ function BlogArticlePreview({
     {
       className: wp ? "mx-auto max-w-3xl overflow-hidden border border-[#e5e7eb] bg-white shadow-sm" : "overflow-hidden rounded-xl border border-[var(--social-line,#e5e7eb)] bg-[#fafafa]",
       children: [
-        wp ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "border-b border-[#e5e7eb] bg-[#f6f7f7] px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#646970]", children: "WordPress-like reading view (theme may still differ on the live site)" }) : null,
+        wp ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "border-b border-[#e5e7eb] bg-[#f6f7f7] px-5 py-2 text-xs font-semibold uppercase tracking-wide text-[#646970]", children: "WordPress-like reading view (theme may still differ on the live site)" }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("header", { className: wp ? "px-6 py-8 sm:px-10" : "border-b border-[var(--social-line,#e5e7eb)] px-5 py-6 sm:px-8", children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             "p",
             {
-              className: wp ? "text-sm font-medium text-[#2271b1]" : "text-[11px] font-bold uppercase tracking-wide text-emerald-800",
+              className: wp ? "text-sm font-medium text-[#2271b1]" : "text-xs font-bold uppercase tracking-wide text-emerald-800",
               children: post.category
             }
           ),
@@ -28658,7 +28658,7 @@ function BlogGalleryModal({
                           className: "aspect-[4/3] w-full bg-[#f3f4f6] object-cover object-top"
                         }
                       ),
-                      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "block truncate px-2 py-1.5 text-[11px] text-[#374151]", children: item.label })
+                      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "block truncate px-2 py-1.5 text-xs text-[#374151]", children: item.label })
                     ]
                   }
                 ) }, item.id);
@@ -29460,7 +29460,7 @@ Nothing goes live until you Approve.` }),
         occ.slots.length ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "grid gap-1 sm:grid-cols-2", children: occ.slots.map((s2) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "li",
           {
-            className: "rounded border border-[var(--social-line,#e5e7eb)] px-2 py-1 text-[11px] text-[var(--social-ink,#1a1a1a)]",
+            className: "rounded border border-[var(--social-line,#e5e7eb)] px-2 py-1 text-xs text-[var(--social-ink,#1a1a1a)]",
             children: s2.label
           },
           s2.weekKey
@@ -29528,7 +29528,7 @@ Nothing goes live until you Approve.` }),
                     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
                       "span",
                       {
-                        className: `ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium ${((_a4 = post.problems) == null ? void 0 : _a4.length) ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`,
+                        className: `ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${((_a4 = post.problems) == null ? void 0 : _a4.length) ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`,
                         children: ((_b3 = post.problems) == null ? void 0 : _b3.length) ? "Fix rules first" : "Ready to approve"
                       }
                     ),

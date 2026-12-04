@@ -3793,7 +3793,7 @@ var marketingBanCheck = {
       blocker: "channel-or-brand-rule"
     };
   },
-  howToPass: "No banned name (Stone Hill, SHMS, Riverside, Bank of America...) anywhere in the caption, title, link, image or video source.",
+  howToPass: "No name from the brand's banned list (customer and demo names) anywhere in the caption, title, link, image or video source.",
   manualFix: "Rewrite the sentence without the name and pick a gallery image that is not a demo or internal capture.",
   ladder: [
     { label: "Rewrite the copy avoiding the banned names", directives: [{ kind: "text", set: { rewrite: "avoid-banned-terms" } }], blocker: "source-material" },

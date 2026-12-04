@@ -1,4 +1,4 @@
-import { S as SocialPreflightPost, aG as PreflightBlocker, bk as PreflightUnsupported, bA as SocialPreflightFacts, bB as SocialPreflightInput, aO as PreflightDirective, bC as SocialPreflightSibling } from './image-pool-B1L2XuQZ.cjs';
+import { S as SocialPreflightPost, aG as PreflightBlocker, bk as PreflightUnsupported, bA as SocialPreflightFacts, bB as SocialPreflightInput, aO as PreflightDirective, bC as SocialPreflightSibling } from './image-pool-DAH63Z5P.cjs';
 import { S as SocialVideoMotion } from './compositor-BSdEBt8-.cjs';
 
 declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;

@@ -747,6 +747,7 @@ __export(src_exports, {
   readStillFit: () => readStillFit,
   readWritingJob: () => readWritingJob,
   readYoutubeStaffState: () => readYoutubeStaffState,
+  readableWritingText: () => readableWritingText,
   reconnectByFromRecords: () => reconnectByFromRecords,
   reconnectByLine: () => reconnectByLine,
   reconnectDeadline: () => reconnectDeadline,
@@ -963,6 +964,7 @@ __export(src_exports, {
   wordUsed: () => wordUsed,
   workRenderQueue: () => workRenderQueue,
   workspaceSocialChannels: () => workspaceSocialChannels,
+  writingBanFromPatterns: () => writingBanFromPatterns,
   writingDirectiveSupported: () => writingDirectiveSupported,
   writingFixGaps: () => writingFixGaps,
   writingImageChecks: () => writingImageChecks,
@@ -3765,6 +3767,46 @@ function pictureSubject(pic, facts, rules) {
     stillProblem: probed ? (_c = stillFramingProblem({ aiMeta: rules.meta, imageUrl: pic.url, mark: (_b = facts == null ? void 0 : facts.fit) != null ? _b : null })) != null ? _c : "" : null
   } : {}), rules.size ? { size: rules.size, measured: probed && (facts == null ? void 0 : facts.width) && (facts == null ? void 0 : facts.height) ? { width: facts.width, height: facts.height } : null } : {}), rules.hosts ? __spreadValues({ gallery: true, confirmed: !problem }, problem ? { confirmProblem: problem } : {}) : {});
 }
+function readableWritingText(text2) {
+  return String(text2 || "").replace(/<[^>]*>/g, " ").replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, " ").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ").replace(/\{\{[^}]*\}\}/g, " ");
+}
+var BAN_EDGE = "[^\\p{L}\\p{N}]";
+function banRegExp(p, global) {
+  const flags = `${global ? "g" : ""}${/i/.test(p.flags || "") ? "i" : ""}u`;
+  return new RegExp(`(^|${BAN_EDGE})(?:${p.source})(?=$|${BAN_EDGE})`, flags);
+}
+function writingBanFromPatterns(patterns) {
+  const list = (patterns || []).filter((p) => p && p.term && p.source);
+  const marketingBan = (text2) => {
+    const t = readableWritingText(text2);
+    const hits = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of list) {
+      if (seen.has(p.term)) continue;
+      const m = banRegExp(p, false).exec(t);
+      if (!m) continue;
+      seen.add(p.term);
+      const at = m.index + m[1].length;
+      hits.push({ term: p.term, excerpt: t.slice(Math.max(0, at - 30), at + m[0].length - m[1].length + 30).replace(/\s+/g, " ").trim() });
+    }
+    return hits;
+  };
+  const SKIP2 = /(<[^>]*>|\bhttps?:\/\/[^\s<>"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\{\{[^}]*\}\})/gi;
+  const marketingBanRewrite = (text2) => {
+    const reword = list.filter((p) => typeof p.replace === "string");
+    if (!reword.length) return String(text2 || "");
+    return String(text2 || "").split(SKIP2).map((part, i) => {
+      if (i % 2) return part;
+      let out = part;
+      for (const p of reword) {
+        const inner = new RegExp(`^(?:${p.source})$`, /i/.test(p.flags || "") ? "iu" : "u");
+        out = out.replace(banRegExp(p, true), (whole, lead) => lead + whole.slice(lead.length).replace(inner, p.replace));
+      }
+      return out;
+    }).join("").replace(/[ \t]{2,}/g, " ");
+  };
+  return { marketingBan, marketingBanRewrite };
+}
 var ESC = /[.*+?^${}()|[\]\\]/g;
 function textOf(d2) {
   return [d2.subject, d2.body].filter(Boolean).join("\n");
@@ -4125,7 +4167,7 @@ function writingPreflightChecks(scope) {
       howToPass: "No name on the brand's banned-name list (the brand supplies it as marketingBan; the failure reason names each hit) appears anywhere in the subject, body or links.",
       manualFix: "Rewrite the sentence without the name.",
       ladder: [
-        step2("Drop the sentences that name a banned term (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
+        step2("Reword the banned wording in code where the brand has a rewording, else drop those sentences (code)", [WRITING_DIRECTIVE.drop("marketing-ban")], "source-material"),
         step2("Targeted rewrite avoiding the banned names", [WRITING_DIRECTIVE.rewrite("marketing-ban")], "source-material"),
         step2("Regenerate the copy with the ban list as a hard rule", [WRITING_DIRECTIVE.regenerate, WRITING_DIRECTIVE.drop("marketing-ban")], "source-material")
       ]
@@ -4241,7 +4283,7 @@ function withoutFooter(body, footer) {
   return at >= 0 ? body.slice(0, at).trimEnd() : body;
 }
 async function applyWritingDirectives(input, directives, failures, hooks = {}, attempt = 1) {
-  var _a2, _b, _c, _d;
+  var _a2, _b, _c, _d, _e, _f;
   let next = __spreadProps(__spreadValues({}, input), { draft: __spreadProps(__spreadValues({}, input.draft), { headers: __spreadValues({}, input.draft.headers || {}) }) });
   const out = [];
   const draft = () => next.draft;
@@ -4270,11 +4312,18 @@ async function applyWritingDirectives(input, directives, failures, hooks = {}, a
       else if (set.repair === "first-person-singular") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) }) });
       else if (set.repair === "merge-fallbacks") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) }) });
       else if (set.repair === "drop-sentences") {
+        if (set.target === "marketing-ban" && ((_a2 = next.brand) == null ? void 0 : _a2.marketingBanRewrite)) {
+          const reword = next.brand.marketingBanRewrite;
+          next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: reword(draft().subject), body: reword(draft().body) }) });
+        }
         const match = dropFor(String(set.target || ""), next);
-        const footer = hooks.footer && ((_a2 = next.compliance) == null ? void 0 : _a2.requireFooter) ? hooks.footer(next).trim() : "";
+        const footer = hooks.footer && ((_b = next.compliance) == null ? void 0 : _b.requireFooter) ? hooks.footer(next).trim() : "";
         const head = footer ? withoutFooter(draft().body, footer) : draft().body;
         const kept = dropSentences(head, match);
-        if (!kept.trim() && head.trim()) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
+        const min = Number((_c = next.brand) == null ? void 0 : _c.minWordsAfterDrop) || 0;
+        const words3 = (t) => readableWritingText(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+        const thin = kept !== head && min > 0 && words3(kept) < min;
+        if (!kept.trim() && head.trim() || thin) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
         else setBody(footer && head !== draft().body ? `${kept}
 ${footer}` : kept);
         if (match(draft().subject)) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: dropSentences(draft().subject, match) || draft().subject }) });
@@ -4292,7 +4341,7 @@ ${footer}` : kept);
         if (alt) next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
         else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
       } else if (set.drop === "unconfirmed") {
-        const hosts = (_b = next.brand) == null ? void 0 : _b.imageHosts;
+        const hosts = (_d = next.brand) == null ? void 0 : _d.imageHosts;
         const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
         let body = draft().body;
         let html = draft().html;
@@ -4305,7 +4354,7 @@ ${footer}` : kept);
         out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
       }
     } else if (x.kind === "link" && set.repair === "unlink-gone") {
-      const gone = (((_c = next.facts) == null ? void 0 : _c.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      const gone = (((_e = next.facts) == null ? void 0 : _e.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
       let body = draft().body;
       for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
       let html = draft().html;
@@ -4330,7 +4379,7 @@ ${footer}`);
         if (got) next = __spreadProps(__spreadValues(__spreadValues({}, next), got), { draft: __spreadValues(__spreadValues({}, next.draft), got.draft || {}), compliance: __spreadValues(__spreadValues({}, next.compliance || {}), got.compliance || {}) });
         else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
       } else if (set.senderFallback === "company") {
-        const company = String(((_d = next.compliance) == null ? void 0 : _d.senderCompany) || "").trim();
+        const company = String(((_f = next.compliance) == null ? void 0 : _f.senderCompany) || "").trim();
         if (company) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { fromName: company }) });
         else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
       }
@@ -14645,7 +14694,7 @@ var marketingBanCheck = {
       blocker: "channel-or-brand-rule"
     };
   },
-  howToPass: "No banned name (Stone Hill, SHMS, Riverside, Bank of America...) anywhere in the caption, title, link, image or video source.",
+  howToPass: "No name from the brand's banned list (customer and demo names) anywhere in the caption, title, link, image or video source.",
   manualFix: "Rewrite the sentence without the name and pick a gallery image that is not a demo or internal capture.",
   ladder: [
     { label: "Rewrite the copy avoiding the banned names", directives: [{ kind: "text", set: { rewrite: "avoid-banned-terms" } }], blocker: "source-material" },
@@ -18224,7 +18273,7 @@ async function workRenderQueue(deps) {
       continue;
     }
     const error = String(outcome.error || "Make video failed.").slice(0, 500);
-    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|voice pace/i.test(error);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|Long-form voiceover is too short|voice pace/i.test(error);
     if (!hard && job.attempts < job.maxAttempts) {
       const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
       await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
@@ -20397,6 +20446,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   readStillFit,
   readWritingJob,
   readYoutubeStaffState,
+  readableWritingText,
   reconnectByFromRecords,
   reconnectByLine,
   reconnectDeadline,
@@ -20613,6 +20663,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   wordUsed,
   workRenderQueue,
   workspaceSocialChannels,
+  writingBanFromPatterns,
   writingDirectiveSupported,
   writingFixGaps,
   writingImageChecks,

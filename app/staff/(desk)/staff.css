@@ -20,6 +20,17 @@
 @source "../../../vendor/@hskrg/seo-staff/dist";
 @source "../../../vendor/@hskrg/seo/dist";
 
+/*
+ * Staff text size (PLAT-873). One knob for every desk: the shared Staff shell (@hskrg/staff-app)
+ * sets the root font size to this value only while a Staff page is on screen, so all rem-based
+ * desk text and spacing scale together. 100% = 16px base; 112.5% = 18px base (body text about
+ * 15.75px, smallest labels 13.5px). Raise or lower it here. It never applies to my public pages:
+ * the shell rule is :root:has(.hsk-staff), and no public page has that element.
+ */
+:root {
+  --staff-font-scale: 112.5%;
+}
+
 /* RCG colors for the shared desk packages (Business Rocket sets the same variables). */
 :root {
   --social-accent: #1a2744;

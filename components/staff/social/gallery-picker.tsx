@@ -33,7 +33,7 @@ export function GalleryGrid({ items, picked, onPick }: { items: readonly RcgGall
           <img src={i.url} alt={i.name} loading="lazy" className={`aspect-square w-full rounded object-cover ${i.pickable ? "" : "opacity-50"}`} />
           <p className="mt-1 line-clamp-2 font-semibold text-[#1a2744]">{i.name}</p>
           <p className="mt-1">
-            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${CHIP[i.label]}`}>{i.label}</span>
+            <span className={`rounded border px-1.5 py-0.5 text-xs font-bold tracking-wide ${CHIP[i.label]}`}>{i.label}</span>
           </p>
           <p className="mt-1 text-[#4a5568]">{i.pickable ? i.note : i.whyNot}</p>
           {i.credit ? <p className="mt-1 text-[#4a5568]">{i.credit}</p> : null}

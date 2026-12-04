@@ -284,7 +284,7 @@ export function RcgOutboundDesk() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold">{q.stepIndex === 0 ? "First email" : `Follow-up ${q.stepIndex}`}</span>
                           {q.stepIndex > 0 ? <span className={`text-xs ${muted}`}>{q.delayDays} days after the previous step</span> : null}
-                          <span className={`rounded-full border border-[#e2ddd3] px-2 py-0.5 text-[11px] font-semibold ${muted}`}>{STATUS_LABEL[q.status] || q.status}</span>
+                          <span className={`rounded-full border border-[#e2ddd3] px-2 py-0.5 text-xs font-semibold ${muted}`}>{STATUS_LABEL[q.status] || q.status}</span>
                           {q.sentAt ? <span className={`text-xs ${muted}`}>Sent {when(q.sentAt)}</span> : null}
                         </div>
                         {q.status === "draft" ? (
@@ -504,7 +504,7 @@ export function RcgOutboundDesk() {
                     <td className="py-1.5 pr-3 font-semibold">{g.label}</td>
                     <td className="py-1.5 pr-3">
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${g.state === "missing" ? "border-[#B42318] text-[#B42318]" : `border-[#e2ddd3] ${muted}`}`}
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${g.state === "missing" ? "border-[#B42318] text-[#B42318]" : `border-[#e2ddd3] ${muted}`}`}
                       >
                         {GATE_LABEL[g.state]}
                       </span>
