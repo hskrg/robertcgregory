@@ -15,7 +15,7 @@ import { RCG_SEO_BASE, rcgSeoDeskApi, rcgSeoStaffApi, rcgSeoWorkspaceApi } from 
 const CONNECTED: Record<string, string> = {
   pulled: "Search Console is connected. The latest queries are below.",
   pick: "Search Console is connected. I still need to pick the robertcgregory.com property below.",
-  none: "Google is connected, but that account has no Search Console property. I should connect the account that owns robertcgregory.com.",
+  none: "Google is connected, but that account has no Search Console property for robertcgregory.com. The card below says what it sees and the one step.",
   pulled_br: "Search Console is connected through Business Rocket. The latest queries are below.",
 };
 
@@ -85,92 +85,114 @@ export function SeoSiteCheck() {
   );
 }
 
-type Source = { via?: string; ok?: boolean; connected?: boolean; account?: string | null; siteUrl?: string | null; ga4PropertyId?: string | null; missing?: string[]; ga4Note?: string | null; error?: string };
+type SourceCard = { state: "off" | "ready" | "connected" | "no-property" | "error"; active: boolean; account: string | null; headline: string; sees: string | null; fix: string | null; missing: string[]; note: string | null; hasToken?: boolean };
+type Sources = { active: "business-rocket" | "google" | null; siteUrl: string | null; google: SourceCard; businessRocket: SourceCard; error?: string };
+type SourceId = "business-rocket" | "google";
+
+/** The button for one source in one state, or null. `do` is the action the route gets. */
+export function seoSourceButton(id: SourceId, c: SourceCard, other: SourceCard): { label: string; do: "connect" | "recheck" | "useDirect" } | null {
+  if (c.state === "off") return null;
+  if (c.state === "error") return { label: "Check again", do: "recheck" };
+  if (c.active) return c.state === "no-property" || c.note ? { label: "Check again", do: "recheck" } : null;
+  // Not the active source. Business Rocket that cannot see my property is not offered as a switch.
+  if (id === "business-rocket") return c.state === "ready" ? { label: other.active ? "Switch to Business Rocket" : "Connect through Business Rocket", do: "connect" } : null;
+  if (c.hasToken) return { label: "Use my Google sign-in", do: "useDirect" };
+  return { label: other.active ? "Switch to my own Google sign-in" : "Connect Google directly", do: "connect" };
+}
 
 /**
- * Where my Search Console and Analytics numbers come from (PLAT-871): Business Rocket's Google
- * connection. Checked live from ?view=source, so the card says exactly what is missing and the one
- * step that fixes it. There is no Google sign-in on this desk.
+ * Where my Search Console and Analytics numbers come from (PLAT-871): my own Google sign-in or
+ * Business Rocket's Google connection. Both are shown, the active one is marked, and switching is
+ * my click. An account that cannot see robertcgregory.com says so, with what it sees and the one step.
  */
 export function SeoGoogleSource() {
-  const [src, setSrc] = useState<Source | null>(null);
+  const [src, setSrc] = useState<Sources | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = async () => {
     try {
       const r = await fetch(`${RCG_SEO_BASE}?view=source`, { cache: "no-store", credentials: "same-origin" });
-      const j = (await r.json().catch(() => ({}))) as Source;
-      if (!r.ok) throw new Error(j.error || "I could not check the Business Rocket connection just now.");
+      const j = (await r.json().catch(() => ({}))) as Sources;
+      if (!r.ok || !j.google) throw new Error(j.error || "I could not check the Google sources just now.");
       setSrc(j);
-      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "I could not check the Business Rocket connection just now.");
+      setError(e instanceof Error ? e.message : "I could not check the Google sources just now.");
     }
   };
   useEffect(() => {
     void load();
   }, []);
-  const connect = async () => {
+  const run = async (id: SourceId, action: "connect" | "recheck" | "useDirect") => {
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch(RCG_SEO_BASE, { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "connect", returnPath: "/staff/seo" }) });
+      const r = await fetch(RCG_SEO_BASE, { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, source: id, returnPath: "/staff/seo" }) });
       const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!r.ok || !j.url) throw new Error(j.error || "Business Rocket did not connect just now.");
-      window.location.href = j.url;
+      if (!r.ok) throw new Error(j.error || "That did not work just now.");
+      // Connect answers with where to go (Google's consent, or this desk again). A check reloads the desk.
+      window.location.href = j.url || "/staff/seo";
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Business Rocket did not connect just now.");
+      setError(e instanceof Error ? e.message : "That did not work just now.");
       setBusy(false);
       void load();
     }
   };
-  const who = src?.account ? ` (${src.account})` : "";
-  const state = !src ? "checking" : src.connected && src.ok ? "connected" : src.ok ? "ready" : "missing";
   const button = "rounded-lg bg-[var(--social-ink,#1a2744)] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50";
+  const rows: { id: SourceId; name: string; c: SourceCard; other: SourceCard }[] = src
+    ? [
+        { id: "business-rocket", name: "Through Business Rocket", c: src.businessRocket, other: src.google },
+        { id: "google", name: "My own Google sign-in", c: src.google, other: src.businessRocket },
+      ]
+    : [];
+  const problem = src ? rows.some((r) => r.c.active && r.c.state !== "connected") || !src.active : false;
   return (
-    <div role="status" data-seo-source={state} className={`${card} ${state === "connected" ? "" : "border-l-4 border-l-[#b8956a]"}`}>
-      <p className="text-sm font-semibold text-[var(--social-ink,#1a2744)]">
-        {state === "checking"
-          ? "Checking the Business Rocket connection…"
-          : state === "connected"
-            ? `Connected through Business Rocket${who}`
-            : state === "ready"
-              ? `Business Rocket${who} can read robertcgregory.com`
-              : "Search Console through Business Rocket is not ready"}
-      </p>
-      {state === "connected" ? (
-        <p className={`mt-1 ${muted}`}>
-          {`I read Search Console${src?.ga4PropertyId ? " and Analytics" : ""} for ${src?.siteUrl || "robertcgregory.com"} through Business Rocket's Google connection. Read-only: nothing here can change Search Console.`}
-        </p>
-      ) : null}
-      {state === "ready" ? <p className={`mt-1 ${muted}`}>Nothing to sign in to. One click and I start reading Search Console through Business Rocket.</p> : null}
-      {state === "missing" ? (
-        <>
-          <p className={`mt-1 ${muted}`}>The crawl, the checklists and the site check work now. Search Console and Traffic need this first:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--social-ink,#1a2744)]">
-            {(src?.missing || []).map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {src?.ga4Note && state !== "missing" ? <p className={`mt-2 ${muted}`}>{`Traffic: ${src.ga4Note}`}</p> : null}
+    <div role="status" data-seo-source={src ? src.active || "none" : "checking"} className={`${card} ${problem ? "border-l-4 border-l-[#b8956a]" : ""}`}>
+      <p className="text-sm font-semibold text-[var(--social-ink,#1a2744)]">Where my Search Console and Traffic numbers come from</p>
+      {!src && !error ? <p className={`mt-1 ${muted}`}>Checking the Google sources…</p> : null}
+      {src && !src.active ? <p className={`mt-1 ${muted}`}>No source is connected yet. I pick one below. Both only read; nothing here can change Search Console.</p> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
-      {state === "ready" || (state === "connected" && src?.ga4Note) ? (
-        <button type="button" className={`mt-3 ${button}`} disabled={busy} onClick={() => void connect()}>
-          {busy ? "Connecting…" : state === "ready" ? "Connect through Business Rocket" : "Check Analytics again"}
-        </button>
-      ) : null}
-      {state === "missing" ? (
-        <button type="button" className={`mt-3 ${button}`} disabled={busy} onClick={() => { setSrc(null); void load(); }}>
-          Check again
-        </button>
-      ) : null}
+      <ul className="mt-3 space-y-3">
+        {rows.map(({ id, name, c, other }) => {
+          const b = seoSourceButton(id, c, other);
+          return (
+            <li key={id} data-source={id} data-state={c.state} data-active={c.active ? "yes" : "no"} className="rounded-lg border border-[var(--social-line,#e2ddd3)] p-3">
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold text-[var(--social-ink,#1a2744)]">{name}</span>
+                {c.active ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">Active</span> : null}
+                {c.state === "no-property" ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-900">Can&apos;t see my site</span> : null}
+              </p>
+              <p className="mt-1 text-sm text-[var(--social-ink,#1a2744)]">{c.headline}{c.state === "connected" && src?.siteUrl ? ` · ${src.siteUrl}` : ""}.</p>
+              {c.sees ? <p className={`mt-1 ${muted}`}>{c.sees}</p> : null}
+              {c.fix ? <p className={`mt-1 ${muted}`}>To fix it: {c.fix} Then I click Check again.</p> : null}
+              {c.missing.length ? (
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--social-muted,#4a5568)]">
+                  {c.missing.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {c.note ? <p className={`mt-1 ${muted}`}>{c.note}</p> : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {b ? (
+                  <button type="button" className={button} disabled={busy} onClick={() => void run(id, b.do)}>
+                    {busy ? "Working…" : b.label}
+                  </button>
+                ) : null}
+                {id === "google" && c.active && c.state === "no-property" ? (
+                  <button type="button" className="rounded-lg border border-[var(--social-line,#e2ddd3)] px-3 py-1.5 text-sm font-semibold text-[var(--social-ink,#1a2744)] disabled:opacity-50" disabled={busy} onClick={() => void run("google", "connect")}>
+                    Sign in with a different Google account
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-export function RcgSeoDesk({ ready, missing, connectMissing, showSiteCheck, throughBr = false }: { ready: boolean; missing: string[]; connectMissing: string[]; showSiteCheck: boolean; throughBr?: boolean }) {
+export function RcgSeoDesk({ ready, missing, showSiteCheck }: { ready: boolean; missing: string[]; connectMissing?: string[]; showSiteCheck: boolean }) {
   const staffApi = useMemo(() => rcgSeoStaffApi(), []);
   const deskApi = useMemo(() => rcgSeoDeskApi(), []);
   const workspaceApi = useMemo(() => rcgSeoWorkspaceApi(), []);
@@ -213,19 +235,9 @@ This desk only reads the site. Every fix is a suggestion I paste in myself; noth
             ))}
           </ul>
         </div>
-      ) : throughBr ? (
+      ) : (
         <SeoGoogleSource />
-      ) : connectMissing.length ? (
-        <div role="status" data-seo-connect-missing className={`${card} border-l-4 border-l-[#b8956a]`}>
-          <p className="text-sm font-semibold text-[var(--social-ink,#1a2744)]">Search Console cannot connect yet</p>
-          <p className={`mt-1 ${muted}`}>The crawl, the checklists and the site check work now. Connect needs these settings on this deploy:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--social-ink,#1a2744)]">
-            {connectMissing.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      )}
 
       {showSiteCheck ? <SeoSiteCheck /> : null}
 

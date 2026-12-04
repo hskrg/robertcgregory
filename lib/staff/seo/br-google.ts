@@ -1,6 +1,7 @@
 /**
- * Search Console and Analytics through Business Rocket (PLAT-871). This desk has no Google
- * sign-in of its own (unless RCG_SEO_GOOGLE_DIRECT=1): every Google read goes to Business Rocket's
+ * Search Console and Analytics through Business Rocket (PLAT-871), the desk's second Google
+ * source next to my own Google sign-in. It is offered when BR_RCG_SEO_KEY is set, and used only
+ * after I choose it on the desk. In this source every Google read goes to Business Rocket's
  * read-only endpoint (POST {BR}/api/internal/seo/google-proxy), which answers with the Google
  * connection Business Rocket already has. I never hold a Google token here.
  *
@@ -18,19 +19,14 @@ export type BrSeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date }
 export const SEO_BR_KEY_ENV = 'BR_RCG_SEO_KEY'
 export const SEO_BR_URL_ENV = 'BR_SEO_PROXY_URL'
 export const SEO_BR_PATH = '/api/internal/seo/google-proxy'
-/** Stored where the direct connect keeps its sealed token: it marks "connected through Business Rocket". It is not a secret. */
-export const SEO_BR_MARK = 'via:business-rocket'
 /** Passed where the shared code wants a Google access token. Business Rocket uses its own; this is never sent. */
 export const SEO_BR_NO_TOKEN = 'through-business-rocket'
 const MIN_KEY = 16
 const TTL_SEC = 60
 
-/**
- * True unless this deploy opts back into its own Google sign-in with RCG_SEO_GOOGLE_DIRECT=1.
- * Business Rocket is the default so the desk never sends me to Google Cloud for a client.
- */
-export function seoThroughBr(env: Env): boolean {
-  return env.RCG_SEO_GOOGLE_DIRECT?.trim() !== '1'
+/** True when this deploy can ask Business Rocket (the key is set and long enough). */
+export function seoBrAvailable(env: Env): boolean {
+  return seoBrMissing(env).length === 0
 }
 
 /** What this deploy still needs before it can ask Business Rocket. Names only, never a value. */
@@ -58,7 +54,7 @@ export function signBrSeoToken(key: string, nowSec = Math.floor(Date.now() / 100
 
 export type BrSeoStatus = {
   account: string | null
-  gsc: { reachable: boolean; sites: string[] }
+  gsc: { reachable: boolean; sites: string[]; visibleProperties: number }
   ga4: { properties: { propertyId: string; displayName: string; uris: string[] }[]; error: string | null }
   fix: string | null
 }
@@ -95,7 +91,7 @@ export async function brSeoStatus(deps: BrSeoDeps): Promise<BrSeoStatus> {
   const j = await brSeoCall('status', {}, deps)
   return {
     account: typeof j.account === 'string' ? j.account : null,
-    gsc: { reachable: Boolean(j.gsc?.reachable), sites: Array.isArray(j.gsc?.sites) ? j.gsc!.sites.map(String) : [] },
+    gsc: { reachable: Boolean(j.gsc?.reachable), sites: Array.isArray(j.gsc?.sites) ? j.gsc!.sites.map(String) : [], visibleProperties: Number(j.gsc?.visibleProperties) || 0 },
     ga4: { properties: Array.isArray(j.ga4?.properties) ? j.ga4!.properties : [], error: typeof j.ga4?.error === 'string' ? j.ga4.error : null },
     fix: typeof j.fix === 'string' ? j.fix : null,
   }

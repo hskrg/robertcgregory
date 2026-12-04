@@ -18,10 +18,16 @@ export type SeoDeskExtras = {
   pullStatus: Record<string, unknown> | null
   moneyUrls: string[]
   queryExclusions: string[]
+  /** PLAT-871: 'business-rocket' when I chose to read Google through Business Rocket. Null = my own Google sign-in. */
+  googleSource: 'business-rocket' | null
 }
 
 export type SeoRow = {
   connected: boolean
+  /** Which Google source is active: Business Rocket's connection, my own sign-in, or none. */
+  via: 'business-rocket' | 'google' | null
+  /** A sealed token from my own Google sign-in is saved (it stays when I switch to Business Rocket). */
+  hasDirectToken: boolean
   email: string | null
   siteUrl: string | null
   sites: string[]
@@ -37,7 +43,7 @@ export type SeoRow = {
   desk: SeoDeskExtras
 }
 
-const COLUMNS = `google_email, (creds_enc is not null) as connected, site_url, sites, ga4_property_id, connected_by, connected_at,
+const COLUMNS = `google_email, (creds_enc is not null) as connected, (connected_at is not null) as linked, site_url, sites, ga4_property_id, connected_by, connected_at,
   snapshot, health, audit_overview, audit_report, engine, psi, desk`
 
 const JSON_COLUMNS = ['snapshot', 'health', 'audit_overview', 'audit_report', 'engine', 'psi', 'desk'] as const
@@ -62,7 +68,7 @@ export async function seoReadiness(q: Query | null): Promise<SeoReadiness> {
 }
 
 export function emptyDesk(): SeoDeskExtras {
-  return { competitors: [], snapshots: [], outreach: [], ideas: [], ga4Metrics: null, pullStatus: null, moneyUrls: [...SEO_KEY_PATHS], queryExclusions: [] }
+  return { competitors: [], snapshots: [], outreach: [], ideas: [], ga4Metrics: null, pullStatus: null, moneyUrls: [...SEO_KEY_PATHS], queryExclusions: [], googleSource: null }
 }
 
 export function normalizeDesk(raw: unknown): SeoDeskExtras {
@@ -80,12 +86,13 @@ export function normalizeDesk(raw: unknown): SeoDeskExtras {
     pullStatus: (d.pullStatus as Record<string, unknown>) || null,
     moneyUrls: Array.isArray(d.moneyUrls) && d.moneyUrls.length ? texts(d.moneyUrls) : base.moneyUrls,
     queryExclusions: texts(d.queryExclusions),
+    googleSource: d.googleSource === 'business-rocket' ? 'business-rocket' : null,
   }
 }
 
 export function emptySeoRow(): SeoRow {
   return {
-    connected: false, email: null, siteUrl: null, sites: [], ga4PropertyId: null, connectedBy: null, connectedAt: null,
+    connected: false, via: null, hasDirectToken: false, email: null, siteUrl: null, sites: [], ga4PropertyId: null, connectedBy: null, connectedAt: null,
     snapshot: null, health: null, auditOverview: null, auditReport: null, engine: null,
     psi: { lastPsi: null, quotaBlockedUntil: null }, desk: emptyDesk(),
   }
@@ -94,8 +101,14 @@ export function emptySeoRow(): SeoRow {
 function toRow(r: Row): SeoRow {
   const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, any>) : null)
   const psi = obj(r.psi)
+  const desk = normalizeDesk(r.desk)
+  const hasDirectToken = r.connected === true
+  // Business Rocket is active only when I chose it and the link was saved; otherwise my own token decides.
+  const via = desk.googleSource === 'business-rocket' && r.linked === true ? 'business-rocket' : hasDirectToken ? 'google' : null
   return {
-    connected: r.connected === true,
+    connected: via !== null,
+    via,
+    hasDirectToken,
     email: r.google_email ? String(r.google_email) : null,
     siteUrl: r.site_url ? String(r.site_url) : null,
     sites: Array.isArray(r.sites) ? (r.sites as unknown[]).map(String) : [],
@@ -108,7 +121,7 @@ function toRow(r: Row): SeoRow {
     auditReport: obj(r.audit_report),
     engine: obj(r.engine),
     psi: { lastPsi: obj(psi?.lastPsi), quotaBlockedUntil: typeof psi?.quotaBlockedUntil === 'string' ? psi.quotaBlockedUntil : null },
-    desk: normalizeDesk(r.desk),
+    desk,
   }
 }
 
@@ -143,6 +156,21 @@ export async function saveSeoConnection(q: Query, input: { email: string | null;
        google_email = excluded.google_email, creds_enc = excluded.creds_enc, site_url = excluded.site_url, sites = excluded.sites,
        ga4_property_id = excluded.ga4_property_id, connected_by = excluded.connected_by, connected_at = now(), snapshot = null, updated_at = now()`,
     [SEO_WORKSPACE, input.email, input.sealedToken, input.siteUrl, JSON.stringify(input.sites), input.ga4PropertyId, input.connectedBy],
+  )
+}
+
+/**
+ * Save what a Google source can see (account, properties, my property) WITHOUT touching the sealed
+ * token: used by the Business Rocket link and by a re-check of my own sign-in.
+ */
+export async function saveSeoLink(q: Query, input: { email: string | null; siteUrl: string | null; sites: string[]; ga4PropertyId: string | null; connectedBy: string }): Promise<void> {
+  await q(
+    `insert into ${SEO_TABLE} (workspace_id, google_email, site_url, sites, ga4_property_id, connected_by, connected_at, snapshot)
+     values ($1, $2, $3, $4::jsonb, $5, $6, now(), null)
+     on conflict (workspace_id) do update set
+       google_email = excluded.google_email, site_url = excluded.site_url, sites = excluded.sites,
+       ga4_property_id = excluded.ga4_property_id, connected_by = excluded.connected_by, connected_at = now(), snapshot = null, updated_at = now()`,
+    [SEO_WORKSPACE, input.email, input.siteUrl, JSON.stringify(input.sites), input.ga4PropertyId, input.connectedBy],
   )
 }
 
