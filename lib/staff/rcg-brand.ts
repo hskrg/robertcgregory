@@ -35,6 +35,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
   'staff.seo': 'seo',
   // PLAT-871 line 8: Nurture sequences (the shared shell calls the desk 'newsletter').
   'staff.nurture': 'newsletter',
+  // PLAT-871 line 9: the Marketing scorecard (goals against results; read-only apart from my targets).
+  'staff.marketing': 'marketing-scorecard',
   'rcg.pool': 'pool',
   'rcg.community': 'community',
   'rcg.roles': 'roles',
@@ -48,7 +50,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
  * PLAT-862 turned on SEO (robertcgregory.com; reads the public site, never writes to it).
  * Messages is not in this list: it switches on by env (rcgStaffModules below, PLAT-871).
  * PLAT-871 line 8 turned on Nurture sequences (my own list; nothing sends until I start a sequence).
- * Off by default: Customers, Ads, Partnerships, Marketing scorecard,
+ * PLAT-871 line 9 turned on the Marketing scorecard.
+ * Off by default: Customers, Ads, Partnerships,
  * Chat, SMS and Discounts. PLAT-649 turned on Health (Admin group), which only reads settings.
  */
 export const RCG_STAFF_MODULES: readonly string[] = [
@@ -66,6 +69,7 @@ export const RCG_STAFF_MODULES: readonly string[] = [
   'staff.health',
   'staff.seo',
   'staff.nurture',
+  'staff.marketing',
 ]
 
 /**
@@ -89,7 +93,7 @@ const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on Find projects (/find-projects).', pages: [{ label: 'Roles', href: '/staff/roles' }] },
 ]
 
-const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'newsletter', 'blog', 'brand', 'admin', 'help']
+const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'marketing-scorecard', 'newsletter', 'blog', 'brand', 'admin', 'help']
 
 /** The RCG profile for a module list. Desks whose module is off are hidden from the bar, Home and More. */
 export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): StaffShellBrand {

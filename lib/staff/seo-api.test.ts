@@ -16,7 +16,8 @@ import { pageSignals } from './seo/crawl'
 import { SEO_BR_NO_TOKEN, brSeoFetch, brSeoOperation, signBrSeoToken } from './seo/br-google'
 import { seoSourceButton } from '../../components/staff/desks/seo-desk'
 import { openSeoToken, sealSeoToken } from './seo/crypto'
-import { rcgSettingsChecks } from '../site/health'
+import { rcgSettingsChecks, rcgTableChecks, seoGoogleCheck } from '../site/health'
+import { healthNotifications } from './notifications'
 import { SEO_GOOGLE_SCOPES, newSeoState, readSeoState, seoConnectMissing } from './seo/google'
 import { samplePageSpeed } from './seo/psi'
 import { SESSION_COOKIE, signSession } from './session'
@@ -667,11 +668,42 @@ test('through Business Rocket: only the listed reads become operations; a write 
   assert.deepEqual(br.calls.map((c) => c.op || c.url), ['https://robertcgregory.com/about', 'gsc_sitemaps'])
 })
 
-test('Health has a row for the Business Rocket SEO key, by name only', () => {
-  const row = (e: Record<string, string | undefined>) => rcgSettingsChecks(e).find((c) => c.id === 'seo-google')!
-  assert.deepEqual([row({}).ok, row({}).optional], [false, true])
-  assert.match(row({}).detail, /BR_RCG_SEO_KEY is not set/)
-  assert.equal(row({ BR_RCG_SEO_KEY: 'short' }).ok, false)
-  assert.equal(row(brEnv).ok, true)
-  assert.ok(!row(brEnv).detail.includes(BR_KEY))
+test('Health: the SEO Google row follows the saved source; one connected source is OK and never an alert', async () => {
+  const site = 'sc-domain:robertcgregory.com'
+  const direct = seoGoogleCheck({ via: 'google', siteUrl: site, email: 'rob@robertcgregory.com' }, {})
+  assert.equal(direct.ok, true)
+  assert.match(direct.detail, /^Search Console is connected through my own Google sign-in as rob@robertcgregory\.com \(sc-domain:robertcgregory\.com\)\./)
+  assert.match(direct.detail, /optional backup source\. It is not set, and I do not need it\./)
+  assert.doesNotMatch(direct.detail, /no Search Console|Missing/)
+  assert.match(seoGoogleCheck({ via: 'google', siteUrl: site, email: null }, brEnv).detail, /Business Rocket is also set up as a backup source\./)
+  const viaBr = seoGoogleCheck({ via: 'business-rocket', siteUrl: site, email: 'robert@businessrocket.ai' }, brEnv)
+  assert.equal(viaBr.ok, true)
+  assert.match(viaBr.detail, /^Search Console is connected through Business Rocket/)
+  assert.ok(!viaBr.detail.includes(BR_KEY))
+  // Not OK only when no source can serve the desk, each with its one step.
+  const none = seoGoogleCheck({ via: null, siteUrl: null, email: null }, {})
+  assert.equal(none.ok, false)
+  assert.match(none.detail, /Neither source is connected.*One step: open SEO and press Connect Google\.$/)
+  assert.match(seoGoogleCheck({ via: 'google', siteUrl: null, email: 'rob@robertcgregory.com' }, {}).detail, /no robertcgregory\.com property is picked.*One step:/)
+  const brNoKey = seoGoogleCheck({ via: 'business-rocket', siteUrl: site, email: null }, { BR_RCG_SEO_KEY: 'short' })
+  assert.equal(brNoKey.ok, false)
+  assert.match(brNoKey.detail, /BR_RCG_SEO_KEY is not set/)
+  // The settings list no longer has an env-only row that can contradict the desk.
+  assert.equal(rcgSettingsChecks({}).some((c) => c.id === 'seo-google'), false)
+  // Alerts: the row never raises one of its own (as before); connected through my own sign-in with no BR key is simply OK.
+  assert.deepEqual(healthNotifications(null, [direct]), [])
+  assert.deepEqual(healthNotifications(null, [none, brNoKey]), [])
+  const unread = seoGoogleCheck(null, {})
+  assert.deepEqual([unread.ok, unread.optional], [false, true])
+  assert.deepEqual(healthNotifications(null, [unread]), [])
+  // From the saved row: rcgTableChecks reads rcg.seo_workspace as it is now.
+  const q = (async (text: string, params: unknown[] = []) => {
+    if (/to_regclass\(\$1\) is not null/.test(text) || /has_table_privilege/.test(text)) return { rows: [{ present: true, s: true, i: true, u: true }] }
+    if (/from rcg\.seo_workspace/.test(text)) return { rows: [{ google_email: 'rob@robertcgregory.com', connected: true, linked: true, site_url: site, sites: [site], ga4_property_id: '567247648', desk: {} }] }
+    if (/unnest\(\$1::text\[\]\)/.test(text)) return { rows: (params[0] as string[]).map((name) => ({ name, present: true, rights: 'select,insert,update' })) }
+    return { rows: [] }
+  }) as Parameters<typeof rcgTableChecks>[0]
+  const live = (await rcgTableChecks(q, {})).find((c) => c.id === 'seo-google')!
+  assert.equal(live.ok, true)
+  assert.match(live.detail, /through my own Google sign-in/)
 })

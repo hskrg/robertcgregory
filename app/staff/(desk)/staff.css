@@ -20,6 +20,7 @@
 @source "../../../vendor/@hskrg/seo-staff/dist";
 @source "../../../vendor/@hskrg/seo/dist";
 @source "../../../vendor/@hskrg/newsletter-staff/dist";
+@source "../../../vendor/@hskrg/marketing-ops-staff/dist";
 
 /*
  * Staff text size (PLAT-873). One knob for every desk: the shared Staff shell (@hskrg/staff-app)

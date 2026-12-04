@@ -14,7 +14,7 @@ test('RCG shell with the default modules: bar Home, Social, Outbound sequences, 
   const m = rcgShell()
   assert.equal(m.staffLabel, 'RCG Staff')
   assert.deepEqual(m.bar.map((d) => d.id), ['home', 'social', 'outbound', 'seo', 'pool', 'analytics', 'help'])
-  assert.deepEqual(m.desks.map((d) => d.id).sort(), ['admin', 'analytics', 'blog', 'brand', 'community', 'help', 'newsletter', 'outbound', 'pool', 'roles', 'seo', 'social'])
+  assert.deepEqual(m.desks.map((d) => d.id).sort(), ['admin', 'analytics', 'blog', 'brand', 'community', 'help', 'marketing-scorecard', 'newsletter', 'outbound', 'pool', 'roles', 'seo', 'social'])
   // PLAT-871 line 8: Nurture sequences is on, at /staff/nurture-sequences, not on the bar.
   assert.deepEqual(m.desks.find((d) => d.id === 'newsletter')!.pages.map((p) => [p.label, p.href]), [['Nurture sequences', '/staff/nurture-sequences']])
   // PLAT-862: the SEO desk (robertcgregory.com) is on, at /staff/seo.
@@ -38,8 +38,8 @@ test('Rob deselects a module and its desk leaves the bar, Home and More', () => 
 test('Home renders the RCG desk cards from the shared Staff home; off desks never show', () => {
   const html = renderToStaticMarkup(createElement(StaffHome, { model: buildStaffShell(RCG_STAFF, RCG_VIEWER) }))
   assert.match(html, /data-staff-brand="rcg"/)
-  for (const d of ['social', 'outbound', 'seo', 'newsletter', 'blog', 'brand', 'analytics', 'admin', 'pool', 'community', 'roles', 'help']) assert.match(html, new RegExp(`data-desk="${d}"`))
-  assert.doesNotMatch(html, /data-desk="(customers|ads|messages|partnerships|marketing-scorecard|chat|sms|discounts)"/)
+  for (const d of ['social', 'outbound', 'seo', 'marketing-scorecard', 'newsletter', 'blog', 'brand', 'analytics', 'admin', 'pool', 'community', 'roles', 'help']) assert.match(html, new RegExp(`data-desk="${d}"`))
+  assert.doesNotMatch(html, /data-desk="(customers|ads|messages|partnerships|chat|sms|discounts)"/)
 })
 
 test('sign-in brand is rcg (contracts 1.3.2); unknown and off desk paths say so; help links only on-desks', () => {

@@ -32,6 +32,11 @@
       "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
       "hash": "04bcd98cb9a04097839190a9f661d3c3e85ad41a2bdd0b0e226d79602c0ecf2b"
     },
+    "@hskrg/marketing-ops-staff": {
+      "version": "1.1.1",
+      "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
+      "hash": "6020f04bbc1dddbefaffdbf393de5847c50a439b3b0919edce01e2807d2aa4a9"
+    },
     "@hskrg/newsletter": {
       "version": "1.2.4",
       "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",

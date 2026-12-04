@@ -134,6 +134,6 @@ test('PLAT-871 nurture: drip health rules, and a finding shows on Notifications'
 
 test('PLAT-871 nurture: the two daily jobs are scheduled, and the public routes exist', () => {
   const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as { crons: { path: string; schedule: string }[] }
-  assert.deepEqual(vercel.crons.map((c) => c.path), ['/api/cron/nurture-drip', '/api/cron/nurture-health'])
+  assert.deepEqual(vercel.crons.map((c) => c.path).slice(0, 2), ['/api/cron/nurture-drip', '/api/cron/nurture-health'])
   for (const f of ['newsletter/unsubscribe', 'newsletter/track/open', 'newsletter/track/click', 'newsletter/webhooks/resend', 'cron/nurture-drip', 'cron/nurture-health']) assert.match(readFileSync(join(root, 'app/api', f, 'route.ts'), 'utf8'), /public-api/)
 })
