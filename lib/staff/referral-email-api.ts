@@ -29,6 +29,8 @@ import {
   updateReferralEmailDraft,
 } from './data/referral-email'
 import { referralEmailStatus, senderSettings } from './referral-email-status'
+import { loadOutboundProspects } from './outbound-prospects'
+import { OUTBOUND_WRITER_BATCH_MAX, writeForProspects, writerStatus, type WriterDeps, type WriterMode } from './outbound-writer'
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -57,15 +59,27 @@ export async function outboundCopyProblems(copy: { subject: string; body: string
 export async function referralEmailGet(req: NextRequest, env: Env, q: Query | null, now = new Date()) {
   const g = guard(req, env, q)
   if ('response' in g) return g.response
-  const [queue, sent, clicks, today, suppressions] = await Promise.all([listReferralEmail(g.q), sentView(g.q), clickView(g.q), sendsToday(g.q), listSuppressions(g.q)])
+  // PLAT-871: 500 steps, so a batch of written sequences is all on the page.
+  const [queue, sent, clicks, today, suppressions] = await Promise.all([listReferralEmail(g.q, 500), sentView(g.q), clickView(g.q), sendsToday(g.q), listSuppressions(g.q)])
+  // PLAT-871: the Pool prospects with their outreach angle and whether an email can be written yet.
+  // A failed read never hides the queue: the tab then says the Pool did not load.
+  const prospects = await loadOutboundProspects(g.q, queue)
+    .then((d) => ({ counts: d.counts, rows: d.rows.slice(0, PROSPECT_ROWS_MAX), shown: Math.min(d.rows.length, PROSPECT_ROWS_MAX) }))
+    .catch(() => null)
   return NextResponse.json(
-    { connected: true, ready: true, status: referralEmailStatus(env, now, today, sent.lastSentAt), queue, sent, clicks, suppressions, preflightBrand: RCG_OUTBOUND_PREFLIGHT_BRAND },
+    { connected: true, ready: true, status: referralEmailStatus(env, now, today, sent.lastSentAt), queue, sent, clicks, suppressions, prospects, writer: writerStatus(env), preflightBrand: RCG_OUTBOUND_PREFLIGHT_BRAND },
     { headers: NO_STORE },
   )
 }
 
+/** The most prospect rows one load sends to the page (ready first). */
+export const PROSPECT_ROWS_MAX = 300
+
 type Body = {
   action?: string
+  prospectId?: unknown
+  mode?: unknown
+  limit?: unknown
   toEmail?: unknown
   subject?: unknown
   emailBody?: unknown
@@ -83,7 +97,7 @@ type Body = {
   deducedAddress?: unknown
 }
 
-export async function referralEmailPost(req: NextRequest, env: Env, q: Query | null, now = new Date()) {
+export async function referralEmailPost(req: NextRequest, env: Env, q: Query | null, now = new Date(), writerDeps: WriterDeps = {}) {
   const g = guard(req, env, q)
   if ('response' in g) return g.response
   const body = (await req.json().catch(() => ({}))) as Body
@@ -118,6 +132,28 @@ export async function referralEmailPost(req: NextRequest, env: Env, q: Query | n
       postalAddress,
     })
     return NextResponse.json(decision, { headers: NO_STORE })
+  }
+
+  // PLAT-871: the writer. One prospect ('write-sequence') or the next ready ones ('write-batch', at
+  // most OUTBOUND_WRITER_BATCH_MAX). Saves DRAFT steps only: it never approves and never sends.
+  if (body.action === 'write-sequence' || body.action === 'write-batch') {
+    const mode: WriterMode = body.mode === 'starter' ? 'starter' : 'model'
+    const status = writerStatus(env)
+    if (mode === 'model' && !status.openai) return NextResponse.json({ error: status.missing, openaiConfigured: false }, { status: 503, headers: NO_STORE })
+    const one = body.action === 'write-sequence'
+    const id = String(body.prospectId || '').trim()
+    if (one && !id) return bad('Pick a prospect.')
+    const limit = Math.max(1, Math.min(OUTBOUND_WRITER_BATCH_MAX, Math.floor(Number(body.limit)) || OUTBOUND_WRITER_BATCH_MAX))
+    try {
+      const out = await writeForProspects(g.q, env, { ids: one ? [id] : undefined, mode, limit, createdBy: g.email }, writerDeps)
+      const written = out.outcomes.filter((o) => o.ok)
+      const skipped = out.outcomes.filter((o) => !o.ok)
+      if (one && !written.length) return bad(skipped[0] && !skipped[0].ok ? skipped[0].reason : 'Nothing was written.')
+      return NextResponse.json({ ok: true, written: written.length, skipped: skipped.length, outcomes: out.outcomes, readyLeft: out.readyLeft, batchMax: OUTBOUND_WRITER_BATCH_MAX }, { headers: NO_STORE })
+    } catch (e) {
+      const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : ''
+      return NextResponse.json({ error: /^[0-9A-Z]{5}$/.test(code) ? `The RCG database refused that (${code}).` : 'The writer could not read my Pool. Try again in a minute.' }, { status: 503, headers: NO_STORE })
+    }
   }
 
   if (body.action === 'save-email-draft') {
