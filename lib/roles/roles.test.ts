@@ -337,3 +337,42 @@ test('PLAT-576: the public list holds only approved roles with a summary and a w
   assert.deepEqual(filterRoles(pub, parseRoleFilters({ q: 'physics' })).map((r) => r.id), ['alignerr'])
   assert.equal(filterRoles(pub, parseRoleFilters({ platform: 'scale', domain: 'x', type: 'y' })).length, 3, 'unknown filter values are ignored')
 })
+
+test('PLAT-875: micro1 job pages carry the JobPosting in the streamed page payload, not a script tag', () => {
+  const posting = {
+    '@context': 'https://schema.org/',
+    '@type': 'JobPosting',
+    title: 'Protective Coatings Inspector',
+    description: '<p>Role Type: Contractor</p><p>You\u2019ll apply your expertise to a customer\u2019s project. Braces { } and "quotes" stay inside the text.</p>',
+    employmentType: 'CONTRACTOR',
+    baseSalary: { '@type': 'MonetaryAmount', currency: 'USD', value: { '@type': 'QuantitativeValue', minValue: 40, maxValue: 60, unitText: 'HOUR' } },
+    validThrough: '2027-02-01T20:46:08.000Z',
+  }
+  // The shape Next.js streams: a tag descriptor that points at a text chunk, then the chunk (byte length prefix), then more chunks.
+  const chunks = [
+    '9:[["$","$L2",null,{"id":"jobPosting-jsonld","type":"application/ld+json","children":"$14"}],false]\n',
+    `14:T1777,${JSON.stringify(posting)}`,
+    '9:[["$","div",null,{"children":"After the posting"}]]\n',
+  ]
+  const html = `<html><head><title>Protective Coatings Inspector | Apply on Job</title></head><body>${chunks.map((c) => `<script>self.__next_f.push([1,${JSON.stringify(c)}])</script>`).join('')}</body></html>`
+  assert.doesNotMatch(html, /<script[^>]*application\/ld\+json/)
+  const jp = parseJobPosting(html)
+  assert.ok(jp)
+  assert.equal(jp.title, 'Protective Coatings Inspector')
+  assert.equal(jp.pay, 'USD 40 to 60 per hour')
+  assert.equal(jp.oneTimePayment, false)
+  assert.match(jp.description, /Braces \{ \} and "quotes" stay inside the text\./)
+  // A payload with no JobPosting, a broken chunk, or other schema.org objects only: nothing.
+  assert.equal(parseJobPosting('<script>self.__next_f.push([1,"9:[[\\"$\\",\\"div\\"]]"])</script>'), null)
+  assert.equal(parseJobPosting('<script>self.__next_f.push([1,"14:T10,{\\"@context\\":\\"https://schema.org\\",\\"@type\\":\\"Organization\\",\\"name\\":\\"x\\"}"])</script>'), null)
+  assert.equal(parseJobPosting('<script>self.__next_f.push([1,"14:T10,{\\"@context\\":\\"https://schema.org/\\",\\"@type\\":\\"JobPosting\\",\\"title\\":\\"Cut off"])</script>'), null)
+})
+
+test('PLAT-875: the roles sync is scheduled (it never was, so the roles table stayed empty)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { fileURLToPath } = await import('node:url')
+  const cfg = JSON.parse(readFileSync(fileURLToPath(new URL('../../vercel.json', import.meta.url)), 'utf8')) as { crons: { path: string; schedule: string }[] }
+  const cron = cfg.crons.find((c) => c.path === '/api/cron/sync-roles')
+  assert.ok(cron, 'vercel.json has no cron for /api/cron/sync-roles')
+  assert.equal(cron.schedule.trim().split(/\s+/).length, 5)
+})

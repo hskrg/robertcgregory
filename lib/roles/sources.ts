@@ -158,15 +158,64 @@ function payText(base: unknown): string {
   return [cur, amount, unit ? `per ${unit}` : ''].filter(Boolean).join(' ')
 }
 
-/** The public JobPosting metadata on a job page (ld+json only; no other page text is read). */
-export function parseJobPosting(html: string): JobPostingFacts | null {
-  for (const m of String(html || '').matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    let data: unknown
+/**
+ * The text a Next.js page streams to the browser (self.__next_f.push chunks), decoded. micro1's job
+ * pages no longer print the JobPosting ld+json as a <script> tag in the HTML: the tag is created in
+ * the browser from this payload, so the same public JobPosting object sits here (PLAT-875).
+ */
+function flightText(html: string): string {
+  let out = ''
+  for (const m of String(html || '').matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
     try {
-      data = JSON.parse(m[1])
+      out += JSON.parse(m[1])
     } catch {
-      continue
+      // A chunk that is not a JSON string is skipped.
     }
+  }
+  return out
+}
+
+/** The JSON object that starts at `start` (a "{"), by brace matching outside strings. '' when it never closes. */
+function jsonObjectAt(text: string, start: number): string {
+  let depth = 0
+  let inString = false
+  for (let i = start; i < text.length && i < start + 200_000; i++) {
+    const ch = text[i]
+    if (inString) {
+      if (ch === '\\') i++
+      else if (ch === '"') inString = false
+    } else if (ch === '"') inString = true
+    else if (ch === '{') depth++
+    else if (ch === '}' && --depth === 0) return text.slice(start, i + 1)
+  }
+  return ''
+}
+
+/** Candidate ld+json documents on a page: real <script> tags first, then schema.org objects in the streamed payload. */
+function ldJsonDocuments(html: string): unknown[] {
+  const docs: unknown[] = []
+  const add = (raw: string) => {
+    try {
+      docs.push(JSON.parse(raw))
+    } catch {
+      // Not JSON: skipped.
+    }
+  }
+  for (const m of String(html || '').matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) add(m[1])
+  const flight = flightText(html)
+  for (const m of flight.matchAll(/\{"@context":"https?:\/\/schema\.org\/?"/g)) {
+    const raw = jsonObjectAt(flight, m.index)
+    if (raw) add(raw)
+  }
+  return docs
+}
+
+/**
+ * The public JobPosting metadata on a job page: the schema.org JobPosting object only (as a
+ * ld+json <script> tag, or the same object in the page's streamed payload). No other page text is read.
+ */
+export function parseJobPosting(html: string): JobPostingFacts | null {
+  for (const data of ldJsonDocuments(html)) {
     const jp = findJobPosting(data)
     if (!jp) continue
     const title = plain(String(jp.title || jp.name || '')).replace(/[–—]/g, '-').slice(0, 200)
