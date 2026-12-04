@@ -11,6 +11,11 @@ import { newsletterFrom, newsletterMailReadiness, newsletterMailSettings } from 
 import { campaignIdFromName, newsletterReadiness, normalizeSteps } from './newsletter/store'
 import { rcgNewsletterChecklistBrand, rcgNewsletterRulesFrom } from './newsletter/rules'
 import { SESSION_COOKIE, signSession } from './session'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { rcgSettingsChecks, rcgTableChecks } from '../site/health'
+import { rcgShell } from './desks'
+import { RCG_DRIP_BASE, fillDripAction, fillRcgDrip, rcgDripBrand } from './newsletter/drip-fill'
 
 const env = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: 'rob@robertcgregory.com' }
 const req = (who: string | null, body?: unknown) =>
@@ -108,4 +113,52 @@ test('PLAT-871 newsletter: steps and ids follow the Business Rocket rules; my ru
   assert.equal(rules.voice, 'i')
   assert.deepEqual(rcgNewsletterChecklistBrand(rules).voice, 'i')
   assert.ok(rcgNewsletterChecklistBrand(rules).bannedTerms.includes('synergy'))
+})
+
+test('PLAT-871 newsletter: the desk is on the shell, uses the shared screen with my rules, and says "I"', () => {
+  const desk = rcgShell({}).desks.find((d) => d.id === 'newsletter')!
+  assert.deepEqual(desk.pages.map((p) => p.href), ['/staff/nurture-sequences'])
+  const root = join(import.meta.dirname, '..', '..')
+  const page = readFileSync(join(root, 'app/staff/(desk)/nurture-sequences/page.tsx'), 'utf8')
+  const wrap = readFileSync(join(root, 'components/staff/desks/newsletter-desk.tsx'), 'utf8')
+  assert.match(wrap, /NewsletterStaff/)
+  assert.match(wrap, /preflightBrand=\{preflightBrand\}/)
+  assert.match(page, /rcgNewsletterChecklistBrand\(rules\)/)
+  for (const src of [page, wrap]) {
+    assert.doesNotMatch(src, /Connecting soon/)
+    assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /\b(we|our|us)\b/i)
+    assert.doesNotMatch(src, /\b(confirm|alert|prompt)\(/)
+  }
+  assert.match(readFileSync(join(root, 'app/staff/(desk)/staff.css'), 'utf8'), /newsletter-staff\/dist/)
+  assert.match(readFileSync(join(root, 'app/staff/(desk)/newsletter/page.tsx'), 'utf8'), /redirect\("\/staff\/nurture-sequences"\)/)
+})
+
+test('PLAT-871 newsletter: Health has a table row and a mail row, both optional, names only', async () => {
+  const mail = rcgSettingsChecks({ RESEND_API_KEY: 're_secret_value_1' }).find((c) => c.id === 'nurture-mail')!
+  assert.equal(mail.ok, false)
+  assert.equal(mail.optional, true)
+  assert.match(mail.detail, /Missing: RCG_NEWSLETTER_FROM, NEWSLETTER_TRACK_SECRET, RCG_NEWSLETTER_POSTAL_ADDRESS, RESEND_WEBHOOK_SECRET, CRON_SECRET\./)
+  assert.doesNotMatch(mail.detail, /re_secret_value_1/)
+  const table = (await rcgTableChecks(null)).find((c) => c.id === 'nurture-tables')!
+  assert.deepEqual([table.ok, table.optional], [false, true])
+  assert.match(table.detail, /Nurture sequences is off\. RCG_DATABASE_URL is not set/)
+})
+
+test('PLAT-871 newsletter: Write emails for me needs the key, writes as "I", and only fills the form', async () => {
+  const none = await fillRcgDrip(null, {})
+  assert.deepEqual([none.ok, none.ok ? 0 : none.status], [false, 503])
+  assert.match(none.ok ? '' : none.error, /OPENAI_API_KEY is not set/)
+  const brand = await rcgDripBrand(null)
+  assert.equal(brand.brandName, 'Rob Gregory')
+  assert.ok(brand.voiceDos?.some((d) => /first person singular/.test(d)))
+  assert.doesNotMatch(JSON.stringify(RCG_DRIP_BASE), /\b(we|our)\b/i)
+  // The action writes nothing: its only statement is the kit read, and without a key not even that.
+  const seen: string[] = []
+  const q: Query = async (text) => {
+    seen.push(text)
+    return { rows: [] }
+  }
+  const res = await fillDripAction({ body: { action: 'fillDrip', steps: [{ subject: 'a', body: 'b', waitDays: 0 }] }, q, env: {}, email: OWNER, req: req(OWNER, {}) })
+  assert.equal(res.status, 503)
+  assert.equal(seen.length, 0)
 })
