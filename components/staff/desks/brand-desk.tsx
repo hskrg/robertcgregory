@@ -2,14 +2,15 @@
 
 /**
  * Brand kit (PLAT-554): the shared @hskrg/brand-kit Staff screen on the RCG adapter, locked to
- * workspace rob-referrals. Hand entry (Save draft, no AI), Fields, presets and Approve come from
- * BrandKitStaff. Below it, logo and brand file uploads for the open kit (R2, same path as Social).
+ * workspace rob-referrals. The writer (PLAT-871 line 10b: follow-up questions, then the kit, in the
+ * first person), hand entry (Save draft, no AI), Fields with the preflight checklist and Fix the
+ * gaps, presets and Approve come from BrandKitStaff. When the writer is off the desk says what is missing. Below it, logo and brand file uploads for the open kit (R2, same path as Social).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BrandKit } from "@hskrg/brand-kit";
 import { BrandKitStaff } from "@hskrg/brand-kit/staff";
 import { ui } from "@hskrg/social-staff";
-import { rcgBrandKitApi, removeBrandAsset, uploadBrandAsset } from "@/lib/staff/brand-adapter";
+import { brandWriterState, rcgBrandKitApi, removeBrandAsset, uploadBrandAsset } from "@/lib/staff/brand-adapter";
 import type { RcgBrandAsset } from "@/lib/staff/brand-api";
 
 const INTRO =
@@ -26,6 +27,13 @@ export function RcgBrandDesk() {
   const [kit, setKit] = useState<BrandKit | null>(null);
   // Remount the shared screen after an upload so Fields shows the new logo URL.
   const [round, setRound] = useState(0);
+  const [writer, setWriter] = useState<{ ready: boolean; missing: string[] } | null>(null);
+
+  useEffect(() => {
+    brandWriterState()
+      .then(setWriter)
+      .catch(() => setWriter(null));
+  }, []);
 
   const reload = useCallback(async (id: string | null) => {
     if (!id || id === "new") return setKit(null);
@@ -42,6 +50,20 @@ export function RcgBrandDesk() {
 
   return (
     <div className="space-y-4" data-rcg-brand-kit="rob-referrals">
+      {writer && !writer.ready ? (
+        <div role="status" data-brand-writer-missing className="rounded-xl border border-l-4 border-[#e2ddd3] border-l-[#b8956a] bg-white p-4 text-sm text-[#1a2744]">
+          <p className="font-semibold">The writer is not on yet</p>
+          <p className="mt-1 text-[#4a5568]">
+            When it is, Generate asks me three questions and writes the whole kit in my own voice (first person), for me to edit and approve. Until then I build the kit by hand: Save draft (no AI), then Fields. It needs
+            this first:
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {writer.missing.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <BrandKitStaff key={round} api={api} intro={INTRO} initialKitId={kitId ?? undefined} onKitChange={setKitId} />
       {kit ? (
         <BrandUploads

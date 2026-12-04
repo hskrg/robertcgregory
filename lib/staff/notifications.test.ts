@@ -92,7 +92,7 @@ test('Health rows: the Outbound sending gate and the SEO table; optional rows ar
   const on = rcgSettingsChecks({ ROB_REFERRALS_SENDS_AUTHORIZED: 'yes', ROB_REFERRALS_WARMUP_START: '2026-12-01', ROB_REFERRALS_POSTAL_ADDRESS: '1 Main St' }, new Date('2026-12-03T15:00:00Z'))
   assert.equal(on.find((c) => c.id === 'outbound-gate')!.ok, true)
   assert.doesNotMatch(JSON.stringify(on), /1 Main St/)
-  assert.deepEqual(off.filter((c) => c.optional).map((c) => c.id).sort(), ['analytics', 'indexnow', 'mailbox', 'nurture-mail'])
+  assert.deepEqual(off.filter((c) => c.optional).map((c) => c.id).sort(), ['analytics', 'brand-writer', 'indexnow', 'mailbox', 'nurture-mail'])
   // No database: both table rows say so; neither throws.
   const tables = await rcgTableChecks(null)
   assert.deepEqual(tables.map((c) => [c.id, c.ok, Boolean(c.optional)]), [['seo-table', false, false], ['seo-google', false, true], ['mutes-table', false, true], ['nurture-tables', false, true], ['goals-table', false, true]])

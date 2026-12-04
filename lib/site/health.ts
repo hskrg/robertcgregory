@@ -11,6 +11,7 @@ import { referralEmailStatus } from '@/lib/staff/referral-email-status'
 import { getSeoRow, seoReadiness, type SeoRow } from '@/lib/staff/seo/store'
 import { seoBrAvailable } from '@/lib/staff/seo/br-google'
 import { mutesReadiness } from '@/lib/staff/notification-mutes'
+import { brandWriterStatus } from '@/lib/staff/brand-writer'
 import { newsletterMailSettings } from '@/lib/staff/newsletter/mail'
 import { newsletterReadiness } from '@/lib/staff/newsletter/store'
 import { goalsReadiness } from '@/lib/staff/marketing/scorecard'
@@ -116,6 +117,8 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
     ),
     // PLAT-871 line 5: Analytics reads RCG's numbers from HSKRG with this key. Name only.
     check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.', true),
+    // PLAT-871 line 10b. Optional: without it the Brand kit is built by hand.
+    check('brand-writer', 'Brand kit writer', brandWriterStatus(env).ready, 'OPENAI_API_KEY is set and the shared package knows RCG: Generate writes my kit in the first person.', `The writer is off; I build the kit by hand. ${brandWriterStatus(env).missing.join(' ')}`, true),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
     // PLAT-871 line 8: what nurture mail needs before a sequence can start. Names only.
     (() => {

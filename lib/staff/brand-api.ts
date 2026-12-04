@@ -3,13 +3,16 @@
  *
  * GET  /api/staff/brand              the RCG kits (workspace rob-referrals only)
  * POST /api/staff/brand              { action: create | fields | presets | approve | step, ... }
+ *                                    step = the writer (PLAT-871): { phase: followups | strategy, inputs, followups?, kitId? }
  * POST /api/staff/brand/asset        upload parts (?uploadId=&part=, raw bytes), then
  *                                    JSON { kitId, uploadId, parts, label?, useAsLogo? }
  *
  * Same @hskrg/brand-kit service code as the other brands' Staff (createBrandKitDraft,
  * saveBrandKitFields, saveDirectionPresets, approveBrandKit), on the RCG store. The workspace is
  * always rob-referrals: a body naming any other workspace is refused, never saved elsewhere.
- * There is no AI generation here (hand entry only). Uploads go to R2 through the same RCG media
+ * PLAT-871 line 10b: the writer is on when OPENAI_API_KEY is set and the vendored package knows
+ * RCG (lib/staff/brand-writer.ts); otherwise step answers 503 with what is missing and hand entry
+ * still works. The writer never approves a kit. Uploads go to R2 through the same RCG media
  * path as Social (rob-referrals-media/, served by hskrg.com /api/rob-media/).
  */
 import { NextResponse, type NextRequest } from 'next/server'
@@ -22,6 +25,7 @@ import {
   type BrandKit,
   type BrandKitFieldPatch,
   type BrandKitInputs,
+  type BrandFollowup,
 } from '@hskrg/brand-kit'
 import { ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, describeRobMedia, type RobMediaInfo } from '@hskrg/rcg'
 import type { R2Config } from '@hskrg/social/ai'
@@ -30,6 +34,7 @@ import { connectingSoonMessage } from './connecting'
 import { RCG_BRAND_VERSIONS_MISSING, listBrandKits, rcgBrandKitStore } from './data/brand-kits'
 import { completeRobMedia, putRobMediaPart, robMediaPublicUrl } from './data/media-store'
 import { RCG_WORKSPACE, type Query } from './data/query'
+import { brandWriterStatus, runRcgBrandStep, type BrandWriterDeps } from './brand-writer'
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -44,8 +49,6 @@ export type RcgBrandAsset = {
   uploadedBy: string
 }
 
-export const RCG_BRAND_NO_AI =
-  'RCG Staff builds the brand kit by hand: Save draft (no AI), then fill in Fields and approve. AI generation is not on here.'
 
 export const RCG_BRAND_MAX_ASSETS = 40
 
@@ -81,7 +84,7 @@ export async function brandGet(req: NextRequest, env: Env, q: Query | null) {
   const ws = req.nextUrl.searchParams.get('workspaceId')
   if (wrongWorkspace({ workspaceId: ws })) return fail('RCG Staff shows the rob-referrals brand kit only.', 400)
   try {
-    return NextResponse.json({ connected: true, workspaceId: RCG_WORKSPACE, kits: await listBrandKits(g.q) }, { headers: NO_STORE })
+    return NextResponse.json({ connected: true, workspaceId: RCG_WORKSPACE, kits: await listBrandKits(g.q), writer: brandWriterStatus(env) }, { headers: NO_STORE })
   } catch (err) {
     return dbError(err)
   }
@@ -92,6 +95,8 @@ type Body = {
   workspaceId?: string
   kitId?: string
   inputs?: BrandKitInputs
+  phase?: string
+  followups?: BrandFollowup[]
   fields?: BrandKitFieldPatch
   presets?: unknown
   url?: string
@@ -99,7 +104,7 @@ type Body = {
   overrideReason?: string
 }
 
-export async function brandPost(req: NextRequest, env: Env, q: Query | null) {
+export async function brandPost(req: NextRequest, env: Env, q: Query | null, writerDeps: BrandWriterDeps = {}) {
   const g = guard(req, env, q)
   if ('response' in g) return g.response
   const body = (await req.json().catch(() => ({}))) as Body
@@ -111,8 +116,13 @@ export async function brandPost(req: NextRequest, env: Env, q: Query | null) {
   try {
     let out: { ok: true; kit: BrandKit } | { ok: false; error: string; status: number }
     switch (body.action) {
-      case 'step':
-        return fail(RCG_BRAND_NO_AI, 501)
+      case 'step': {
+        // PLAT-871 line 10b: the shared writer for product 'rcg' (first person). 503 with what is
+        // missing until the key and the package are there. It saves a 'refining' kit, never an approved one.
+        const step = await runRcgBrandStep(store, env, { phase: body.phase, kitId: kitId || undefined, inputs: body.inputs, followups: body.followups, createdBy }, writerDeps)
+        if (!step.ok) return fail(step.error, step.status)
+        return NextResponse.json({ kit: step.kit, ...(step.warning ? { warning: step.warning } : store.snapshotsMissing ? { warning: RCG_BRAND_VERSIONS_MISSING } : {}) }, { headers: NO_STORE })
+      }
       case 'create':
         if (!body.inputs || typeof body.inputs !== 'object') return fail('Brand name is required.', 400)
         out = await createBrandKitDraft(store, { workspaceId, inputs: body.inputs, createdBy })
