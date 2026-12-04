@@ -32,6 +32,16 @@
       "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
       "hash": "04bcd98cb9a04097839190a9f661d3c3e85ad41a2bdd0b0e226d79602c0ecf2b"
     },
+    "@hskrg/newsletter": {
+      "version": "1.2.4",
+      "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
+      "hash": "246064950055e7ba52d82517cf1d234982df5dc1193e6af2ded5924ab64e32ed"
+    },
+    "@hskrg/newsletter-staff": {
+      "version": "1.3.4",
+      "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
+      "hash": "caa8ecc1894dde47bbbb847d0f46a7e7967da0cd128c872659c6326d59f1b31b"
+    },
     "@hskrg/outbound": {
       "version": "1.4.4",
       "sourceCommit": "5431c7973ced6aa4933d26ce2b71d0f2dd6146c2",
