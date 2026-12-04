@@ -15,7 +15,7 @@ import { RcgEmptyDesk } from '../../components/staff/mirror/empty-desk'
 import { rcgShell } from './desks'
 import { RCG_DISCOUNTS_DECISION, RCG_MIRROR_DESKS } from './mirror-desks'
 import { loadRcgPartnerships, rcgPartnerPrograms } from './partnerships'
-import { RCG_STAFF_MODULES, rcgStaffBrand } from './rcg-brand'
+import { RCG_DESK_BLURBS, RCG_STAFF_MODULES, rcgStaffBrand } from './rcg-brand'
 import { buildStaffShell } from '@hskrg/staff-app'
 
 const root = join(import.meta.dirname, '..', '..')
@@ -119,4 +119,21 @@ test('Ads is present and off: the shared ad surfaces say Ads off for RCG, and th
   assert.match(src, /I do not run paid ads/)
   assert.doesNotMatch(src, /<button|<form|fetch\(|oauth/i)
   assert.doesNotMatch(src, /from "@hskrg\/ads/)
+})
+
+test('the Home cards describe RCG, not the other brands, and Customers is asked off the bar (takes effect with staff-app 1.3.1)', () => {
+  const brand = rcgStaffBrand() as ReturnType<typeof rcgStaffBrand> & { blurbs?: Record<string, string>; offBar?: string[] }
+  assert.deepEqual(brand.offBar, ['customers'])
+  assert.deepEqual(Object.keys(brand.blurbs || {}).sort(), ['ads', 'chat', 'customers', 'partnerships', 'sms'])
+  for (const [id, text] of Object.entries(RCG_DESK_BLURBS)) {
+    assert.doesNotMatch(text, /\b(we|our|us)\b|Operator lines|Fleet|Stripe|connecting soon/i, id)
+    assert.ok(text.length <= 160, id)
+  }
+  assert.match(RCG_DESK_BLURBS.customers, /^I have no customers/)
+  // What the vendored shell does with them: 1.3.1 and later show my text and drop Customers from the bar; older copies ignore both.
+  const m = rcgShell({})
+  const card = m.desks.find((d) => d.id === 'sms')!.blurb
+  const applies = card === RCG_DESK_BLURBS.sms
+  assert.equal(m.bar.some((d) => d.id === 'customers'), !applies)
+  assert.equal(/Operator lines/.test(card), !applies)
 })

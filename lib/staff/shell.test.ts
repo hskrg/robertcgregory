@@ -13,8 +13,10 @@ import { signInNotice } from './sign-in-copy'
 test('RCG shell with the default modules: bar Home, Customers, Social, Outbound sequences, SEO, Pool, Analytics, Help', () => {
   const m = rcgShell()
   assert.equal(m.staffLabel, 'RCG Staff')
-  // PLAT-871 line 10c: Customers is on the bar, as on the other brands (an honest empty desk here).
-  assert.deepEqual(m.bar.map((d) => d.id), ['home', 'customers', 'social', 'outbound', 'seo', 'pool', 'analytics', 'help'])
+  // PLAT-871 line 10c: Customers is a desk (an honest empty state), asked off the bar.
+  // With @hskrg/staff-app 1.3.1 and later the shell honours offBar and Customers leaves the bar (it has no customers); older copies keep it.
+  const honoursOffBar = m.desks.find((d) => d.id === 'customers')!.blurb.startsWith('I have no customers')
+  assert.deepEqual(m.bar.map((d) => d.id), ['home', ...(honoursOffBar ? [] : ['customers']), 'social', 'outbound', 'seo', 'pool', 'analytics', 'help'])
   assert.deepEqual(m.desks.map((d) => d.id).sort(), ['admin', 'ads', 'analytics', 'blog', 'brand', 'chat', 'community', 'customers', 'help', 'marketing-scorecard', 'newsletter', 'outbound', 'partnerships', 'pool', 'roles', 'seo', 'sms', 'social'])
   // PLAT-871 line 8: Nurture sequences is on, at /staff/nurture-sequences, not on the bar.
   assert.deepEqual(m.desks.find((d) => d.id === 'newsletter')!.pages.map((p) => [p.label, p.href]), [['Nurture sequences', '/staff/nurture-sequences']])

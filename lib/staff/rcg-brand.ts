@@ -105,6 +105,15 @@ const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on Find projects (/find-projects).', pages: [{ label: 'Roles', href: '/staff/roles' }] },
 ]
 
+/** Card text for the desks whose shared wording is untrue for RCG (Home cards and the More menu). First person. */
+export const RCG_DESK_BLURBS: Record<string, string> = {
+  customers: 'I have no customers: nothing is for sale on robertcgregory.com.\nThis desk says what it would show and what it would take.',
+  ads: 'Paid ads are off for RCG, as for every HSKRG company brand.\nNothing connects and nothing spends.',
+  partnerships: 'The programs I am a referral partner for, with each link and my Pool numbers.\nNo codes, commissions or payouts are tracked here.',
+  chat: 'There is no chat box on robertcgregory.com.\nThis desk says what it would take to add one.',
+  sms: 'I have no text message line.\nThis desk says what it would take to add one.',
+}
+
 const SHARED_DESKS = ['customers', 'social', 'ads', 'messages', 'outbound', 'partnerships', 'seo', 'marketing-scorecard', 'newsletter', 'blog', 'brand', 'chat', 'sms', 'admin', 'help']
 
 /** The RCG profile for a module list. Desks whose module is off are hidden from the bar, Home and More. */
@@ -145,7 +154,13 @@ export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): S
       { label: 'Notifications', href: '/staff/notifications' },
     ]
   }
+  // PLAT-871 line 10c: what each mirrored desk is for RCG. The shared shell's card text describes
+  // the other brands (customer builds, operator phone lines, an affiliate program); these say what
+  // is true here. Customers stays off the bar: I have no customers, so the desk is an empty state.
+  // Both take effect with @hskrg/staff-app 1.3.1 (older copies ignore the two fields).
+  const cards: { blurbs: Record<string, string>; offBar: string[] } = { blurbs: RCG_DESK_BLURBS, offBar: ['customers'] }
   return {
+    ...cards,
     id: 'rcg',
     label: 'RCG',
     staffLabel: 'RCG Staff',
