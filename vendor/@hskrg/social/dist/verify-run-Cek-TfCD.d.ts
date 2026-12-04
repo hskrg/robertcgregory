@@ -1,7 +1,7 @@
-import { n as SocialAccountState } from './account-usable-CgN3KZiX.cjs';
-import { S as SocialPreflightPost, bD as SocialPreflightStage, bz as SocialPreflightBrand, bC as SocialPreflightSibling, bA as SocialPreflightFacts, b2 as PreflightRecord, aR as PreflightGate } from './image-pool-DAH63Z5P.cjs';
-import { S as SocialGeneratorHooks } from './apply-DOKKX4tx.cjs';
-import { e as SocialChannel, b as SocialProvider, f as SocialFormat, h as SocialPost, g as SocialAdapter, a as SocialErrorCode, d as SocialContext, c as SocialCredentials, l as SocialPublishResult, S as SocialFetch } from './types-4xa7acjd.cjs';
+import { n as SocialAccountState } from './account-usable-CgN3KZiX.js';
+import { S as SocialPreflightPost, bH as SocialPreflightStage, bD as SocialPreflightBrand, bG as SocialPreflightSibling, bE as SocialPreflightFacts, b6 as PreflightRecord, aV as PreflightGate } from './image-pool-DGeRrpC5.js';
+import { S as SocialGeneratorHooks } from './apply-CuYLkgUN.js';
+import { e as SocialChannel, b as SocialProvider, f as SocialFormat, h as SocialPost, g as SocialAdapter, a as SocialErrorCode, d as SocialContext, c as SocialCredentials, l as SocialPublishResult, S as SocialFetch } from './types-4xa7acjd.js';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
 type SocialChannelRule = {

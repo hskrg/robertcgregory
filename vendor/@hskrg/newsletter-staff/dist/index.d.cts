@@ -35,6 +35,11 @@ type WritingBrandRules = {
      * not applied and the item is held for a person. Off when not set (only an empty body is refused).
      */
     minWordsAfterDrop?: number;
+    /**
+     * PLAT-814: this brand never greets "Hi there,": a filled message with no first name opens with a
+     * plain "Hello," instead. Off by default ("Hi there," is a normal greeting; a bare "there," never is).
+     */
+    requireFirstName?: boolean;
     /** Off for desks that do not follow the house dash rule. Default on. */
     dashes?: boolean;
     /**

@@ -1,6 +1,8 @@
 import {
-  BANNED_MARKETING_PHRASES
-} from "./chunk-QOAXTVJE.js";
+  BANNED_MARKETING_PHRASES,
+  __spreadProps,
+  __spreadValues
+} from "./chunk-6UUYMRM4.js";
 
 // ../preflight/dist/index.js
 var PREFLIGHT_BLOCKER_LABEL = {
@@ -16,18 +18,20 @@ function directivesKey(directives) {
   return [...new Set(directives.map(one))].sort().join(";");
 }
 function assertPreflightCheck(check) {
-  const where = `Preflight check ${check?.id || "(no id)"}`;
+  var _a, _b, _c, _d, _e;
+  const where = `Preflight check ${(check == null ? void 0 : check.id) || "(no id)"}`;
   if (!check || typeof check.id !== "string" || !/^[a-z0-9][a-z0-9.-]*$/.test(check.id)) throw new Error(`${where}: id must be lowercase dotted words.`);
   if (!Number.isInteger(check.version) || check.version < 1) throw new Error(`${where}: version must be a positive integer.`);
-  if (!check.title?.trim()) throw new Error(`${where}: needs a title.`);
-  if (!check.howToPass?.trim()) throw new Error(`${where}: needs a plain-language howToPass.`);
-  if (!check.manualFix?.trim()) throw new Error(`${where}: needs a suggested manualFix.`);
-  if (!check.appliesTo?.kinds?.length) throw new Error(`${where}: appliesTo.kinds is empty.`);
+  if (!((_a = check.title) == null ? void 0 : _a.trim())) throw new Error(`${where}: needs a title.`);
+  if (!((_b = check.howToPass) == null ? void 0 : _b.trim())) throw new Error(`${where}: needs a plain-language howToPass.`);
+  if (!((_c = check.manualFix) == null ? void 0 : _c.trim())) throw new Error(`${where}: needs a suggested manualFix.`);
+  if (!((_e = (_d = check.appliesTo) == null ? void 0 : _d.kinds) == null ? void 0 : _e.length)) throw new Error(`${where}: appliesTo.kinds is empty.`);
   if (typeof check.run !== "function") throw new Error(`${where}: run is not a function.`);
   if (!Array.isArray(check.ladder) || check.ladder.length !== 3) throw new Error(`${where}: the ladder needs exactly 3 steps.`);
   const keys = check.ladder.map((s, i) => {
-    if (!s.label?.trim()) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
-    if (!s.directives?.length) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
+    var _a2, _b2;
+    if (!((_a2 = s.label) == null ? void 0 : _a2.trim())) throw new Error(`${where}: ladder step ${i + 1} needs a label.`);
+    if (!((_b2 = s.directives) == null ? void 0 : _b2.length)) throw new Error(`${where}: ladder step ${i + 1} has no directives.`);
     return directivesKey(s.directives);
   });
   if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
@@ -46,7 +50,10 @@ function createPreflightRegistry(checks = []) {
     forTarget(kind, channel) {
       const ch = String(channel || "").toLowerCase();
       return [...byId.values()].filter(
-        (c) => c.appliesTo.kinds.includes(kind) && (!c.appliesTo.channels?.length || ch && c.appliesTo.channels.includes(ch))
+        (c) => {
+          var _a;
+          return c.appliesTo.kinds.includes(kind) && (!((_a = c.appliesTo.channels) == null ? void 0 : _a.length) || ch && c.appliesTo.channels.includes(ch));
+        }
       );
     }
   };
@@ -67,6 +74,7 @@ async function runPreflight(registry, input, target) {
   return { pass: failures.length === 0, checks: checks.map((c) => `${c.id}@${c.version}`), failures };
 }
 async function runOne(check, input) {
+  var _a, _b, _c;
   try {
     const r = await check.run(input);
     if (r.pass || r.skipped) return null;
@@ -74,10 +82,10 @@ async function runOne(check, input) {
       checkId: check.id,
       version: check.version,
       title: check.title,
-      measured: r.measured ?? null,
-      limit: r.limit ?? null,
+      measured: (_a = r.measured) != null ? _a : null,
+      limit: (_b = r.limit) != null ? _b : null,
       reason: r.reason || `${check.title} failed.`,
-      blocker: r.blocker ?? check.ladder[0].blocker
+      blocker: (_c = r.blocker) != null ? _c : check.ladder[0].blocker
     };
   } catch (err) {
     return {
@@ -92,6 +100,7 @@ async function runOne(check, input) {
   }
 }
 function nextDirectives(registry, failures, n, tried, usedSteps, skip2) {
+  var _a, _b;
   for (let bump = 0; bump < PREFLIGHT_MAX_RETRIES; bump++) {
     const steps = [];
     const directives = [];
@@ -99,12 +108,12 @@ function nextDirectives(registry, failures, n, tried, usedSteps, skip2) {
     for (const f of failures) {
       const check = registry.get(f.checkId);
       if (!check) continue;
-      const floor = (usedSteps.get(f.checkId) ?? 0) + 1;
+      const floor = ((_a = usedSteps.get(f.checkId)) != null ? _a : 0) + 1;
       let idx = Math.max(n, floor) + bump;
       while (idx <= 3 && skip2) {
         const why = skip2(f.checkId, idx, check.ladder[idx - 1]);
         if (!why) break;
-        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: why.blocker ?? "missing-generator-option" });
+        skipped.push({ checkId: f.checkId, step: idx, label: check.ladder[idx - 1].label, reason: why.reason, blocker: (_b = why.blocker) != null ? _b : "missing-generator-option" });
         idx++;
       }
       if (idx > 3) continue;
@@ -131,23 +140,27 @@ function whyFailedText(f) {
   return `${reason} (measured ${m || "unknown"}, limit ${l || "unknown"}).`;
 }
 function reviewItem(registry, last, attempts, allSkipped = []) {
+  var _a, _b, _c, _d, _e, _f;
   const check = registry.get(last.checkId);
   const retries = [];
   for (const a of attempts) {
     if (a.n === 0) continue;
     const step3 = a.steps.find((s) => s.checkId === last.checkId);
     const stillFailing = a.failures.find((f) => f.checkId === last.checkId);
-    const unsupported2 = (a.unsupported || []).filter((u) => !step3 || check?.ladder[step3.step - 1]?.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
-    let blocker2 = stillFailing?.blocker ?? last.blocker;
+    const unsupported2 = (a.unsupported || []).filter((u) => {
+      var _a2;
+      return !step3 || ((_a2 = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _a2.directives.some((d2) => directivesKey([d2]) === directivesKey([u.directive])));
+    });
+    let blocker2 = (_a = stillFailing == null ? void 0 : stillFailing.blocker) != null ? _a : last.blocker;
     let stillFailed;
     if (a.error) {
       blocker2 = "unknown";
       stillFailed = `The retry errored: ${a.error}`;
     } else if (unsupported2.length) {
-      blocker2 = unsupported2[0].blocker ?? "missing-generator-option";
+      blocker2 = (_b = unsupported2[0].blocker) != null ? _b : "missing-generator-option";
       stillFailed = unsupported2.map((u) => u.reason).join(" ");
     } else if (stillFailing) {
-      blocker2 = step3 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : check?.ladder[step3.step - 1]?.blocker ?? stillFailing.blocker : stillFailing.blocker;
+      blocker2 = step3 ? stillFailing.blocker !== last.blocker ? stillFailing.blocker : (_d = (_c = check == null ? void 0 : check.ladder[step3.step - 1]) == null ? void 0 : _c.blocker) != null ? _d : stillFailing.blocker : stillFailing.blocker;
       stillFailed = whyFailedText(stillFailing);
     } else {
       stillFailed = "Passed on this retry, but a later retry for another check brought it back.";
@@ -165,14 +178,15 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
     whyFailed: whyFailedText(last),
     measured: last.measured,
     limit: last.limit,
-    whyNotAutomatic: { blocker, summary, retries, ...skipped.length ? { skipped } : {} },
-    whatItTakes: { criteria: check?.howToPass ?? last.reason, manualFix: check?.manualFix ?? "" }
+    whyNotAutomatic: __spreadValues({ blocker, summary, retries }, skipped.length ? { skipped } : {}),
+    whatItTakes: { criteria: (_e = check == null ? void 0 : check.howToPass) != null ? _e : last.reason, manualFix: (_f = check == null ? void 0 : check.manualFix) != null ? _f : "" }
   };
 }
 function buildPreflightRecord(opts) {
+  var _a, _b;
   const last = opts.attempts[opts.attempts.length - 1];
   const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
-  return {
+  return __spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -181,9 +195,8 @@ function buildPreflightRecord(opts) {
     attempts: opts.attempts,
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
-    at: (opts.at ?? /* @__PURE__ */ new Date()).toISOString(),
-    ...opts.skipped?.length ? { skipped: [...opts.skipped] } : {}
-  };
+    at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
+  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 function preflightHash(text) {
@@ -200,7 +213,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return {
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -209,20 +222,20 @@ function readPreflightRecord(raw) {
     attempts: arr(r.attempts),
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
-    at: String(r.at || ""),
-    ...Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {},
-    ...o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {}
-  };
+    at: String(r.at || "")
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function overridePreflight(record, input) {
+  var _a;
   const reason = String(input.reason || "").trim();
   const by = String(input.by || "").trim();
   if (!by) throw new Error("An override needs the owner who made it.");
   if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) throw new Error(`Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).`);
   if (record.status === "passed") throw new Error("This item already passed preflight; there is nothing to override.");
-  return { ...record, override: { by, reason: reason.slice(0, 1e3), at: (input.at ?? /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } };
+  return __spreadProps(__spreadValues({}, record), { override: { by, reason: reason.slice(0, 1e3), at: ((_a = input.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } });
 }
 function renderPreflightMarkdown(record, item) {
+  var _a;
   const lines = [
     `Preflight needs review: **${item.title || item.id}**${item.brand ? ` (${item.brand}${item.desk ? `, ${item.desk}` : ""})` : ""}.`,
     "",
@@ -235,7 +248,7 @@ function renderPreflightMarkdown(record, item) {
     lines.push(`**1. Why it failed:** ${r.whyFailed}`, "");
     lines.push(`**2. Why it can't pass automatically:** ${r.whyNotAutomatic.summary}`);
     for (const t of r.whyNotAutomatic.retries) {
-      lines.push(`- Retry ${t.n}: ${t.changed}. Still failed: ${t.stillFailed} Blocker: ${PREFLIGHT_BLOCKER_LABEL[t.blocker] ?? t.blocker}.`);
+      lines.push(`- Retry ${t.n}: ${t.changed}. Still failed: ${t.stillFailed} Blocker: ${(_a = PREFLIGHT_BLOCKER_LABEL[t.blocker]) != null ? _a : t.blocker}.`);
     }
     lines.push("", `**3. What it takes to pass:** ${r.whatItTakes.criteria}`);
     if (r.whatItTakes.manualFix) lines.push(`Suggested manual fix: ${r.whatItTakes.manualFix}`);
@@ -247,38 +260,38 @@ function readPreflightJob(raw) {
   if (!raw || typeof raw !== "object") return null;
   const j = raw;
   if (j.schema !== 1 || typeof j.key !== "string" || j.status !== "queued" && j.status !== "running") return null;
-  return {
+  return __spreadValues(__spreadProps(__spreadValues({
     schema: 1,
     key: j.key,
     stage: String(j.stage || "draft"),
     status: j.status,
-    startedAt: String(j.startedAt || ""),
-    ...j.leaseUntil ? { leaseUntil: String(j.leaseUntil) } : {},
+    startedAt: String(j.startedAt || "")
+  }, j.leaseUntil ? { leaseUntil: String(j.leaseUntil) } : {}), {
     attempts: Array.isArray(j.attempts) ? j.attempts : [],
     tried: Array.isArray(j.tried) ? j.tried.map(String) : [],
     usedSteps: j.usedSteps && typeof j.usedSteps === "object" ? j.usedSteps : {},
-    checks: Array.isArray(j.checks) ? j.checks.map(String) : [],
-    ...j.reason ? { reason: String(j.reason) } : {}
-  };
+    checks: Array.isArray(j.checks) ? j.checks.map(String) : []
+  }), j.reason ? { reason: String(j.reason) } : {});
 }
 function newPreflightJob(itemId, opts = {}) {
-  const at = (opts.now ?? /* @__PURE__ */ new Date()).toISOString();
-  return {
+  var _a, _b;
+  const at = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  return __spreadValues({
     schema: 1,
     key: `${itemId}@${at}`,
-    stage: opts.stage ?? "draft",
+    stage: (_b = opts.stage) != null ? _b : "draft",
     status: "queued",
     startedAt: at,
     attempts: [],
     tried: [],
     usedSteps: {},
-    checks: [],
-    ...opts.reason ? { reason: opts.reason } : {}
-  };
+    checks: []
+  }, opts.reason ? { reason: opts.reason } : {});
 }
 async function stepPreflightJob(opts) {
-  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
-  const job = { ...opts.job, status: "running", attempts: [...opts.job.attempts], tried: [...opts.job.tried], usedSteps: { ...opts.job.usedSteps } };
+  var _a, _b;
+  const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
+  const job = __spreadProps(__spreadValues({}, opts.job), { status: "running", attempts: [...opts.job.attempts], tried: [...opts.job.tried], usedSteps: __spreadValues({}, opts.job.usedSteps) });
   let input = opts.input;
   const finish = (pass3) => ({
     job,
@@ -292,7 +305,7 @@ async function stepPreflightJob(opts) {
     return run.pass ? finish(true) : { job, input, record: null };
   }
   const last = job.attempts[job.attempts.length - 1];
-  const max = Math.min(opts.maxRetries ?? PREFLIGHT_MAX_RETRIES, PREFLIGHT_MAX_RETRIES);
+  const max = Math.min((_b = opts.maxRetries) != null ? _b : PREFLIGHT_MAX_RETRIES, PREFLIGHT_MAX_RETRIES);
   if (!last.failures.length) return finish(true);
   const n = job.attempts.length;
   if (n > max) return finish(false);
@@ -304,7 +317,7 @@ async function stepPreflightJob(opts) {
   try {
     const applied = await opts.apply(input, pick.directives, last.failures, n);
     input = applied.input;
-    if (applied.unsupported.length) attempt.unsupported = applied.unsupported.map((u) => ({ ...u, reason: safePreflightText(u.reason, 300) }));
+    if (applied.unsupported.length) attempt.unsupported = applied.unsupported.map((u) => __spreadProps(__spreadValues({}, u), { reason: safePreflightText(u.reason, 300) }));
     if (opts.refresh) input = await opts.refresh(input).catch(() => input);
     const run = await runPreflight(opts.registry, input, opts.target);
     job.checks = run.checks;
@@ -318,10 +331,11 @@ async function stepPreflightJob(opts) {
   return { job, input, record: null };
 }
 async function preflightNow(opts) {
-  let job = newPreflightJob(opts.itemId, { stage: opts.stage, now: opts.now?.() });
+  var _a;
+  let job = newPreflightJob(opts.itemId, { stage: opts.stage, now: (_a = opts.now) == null ? void 0 : _a.call(opts) });
   let input = opts.input;
   for (let i = 0; i <= PREFLIGHT_MAX_RETRIES + 1; i++) {
-    const out = await stepPreflightJob({ ...opts, job, input, maxRetries: opts.retry === false ? 0 : opts.maxRetries });
+    const out = await stepPreflightJob(__spreadProps(__spreadValues({}, opts), { job, input, maxRetries: opts.retry === false ? 0 : opts.maxRetries }));
     job = out.job;
     input = out.input;
     if (out.record) return { record: out.record, input };
@@ -329,10 +343,10 @@ async function preflightNow(opts) {
   throw new Error("Preflight did not finish.");
 }
 async function announcePreflight(notify, item, e) {
-  if (!notify?.sink) return;
+  if (!(notify == null ? void 0 : notify.sink)) return;
   const body = e.event === "failed" ? renderPreflightMarkdown(e.record, { id: item.id, title: item.title, url: notify.itemUrl, brand: notify.brandLabel || notify.brand, desk: notify.desk }) : e.event === "passed" ? "Preflight passed." : "";
   try {
-    await notify.sink({
+    await notify.sink(__spreadValues(__spreadValues({
       brand: notify.brand,
       brandLabel: notify.brandLabel,
       desk: notify.desk,
@@ -341,19 +355,18 @@ async function announcePreflight(notify, item, e) {
       itemUrl: notify.itemUrl || "",
       checkIds: e.record.review.map((r) => r.checkId),
       body,
-      event: e.event,
-      ...e.by ? { by: e.by } : {},
-      ...e.reason ? { reason: e.reason } : {}
-    });
+      event: e.event
+    }, e.by ? { by: e.by } : {}), e.reason ? { reason: e.reason } : {}));
   } catch (err) {
     console.error("[preflight] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
   }
 }
 async function runPreflightJob(id, opts) {
-  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const started = now().getTime();
-  const budget = opts.budgetMs ?? 2e5;
-  const leaseMs = opts.leaseMs ?? 28e4;
+  const budget = (_b = opts.budgetMs) != null ? _b : 2e5;
+  const leaseMs = (_c = opts.leaseMs) != null ? _c : 28e4;
   let steps = 0;
   for (; ; ) {
     const loaded = await opts.store.load(id);
@@ -368,16 +381,16 @@ async function runPreflightJob(id, opts) {
       return { id, status: "busy", retries: Math.max(0, job.attempts.length - 1), note: "Another worker is running this preflight." };
     }
     if (steps > 0 && t - started >= budget) {
-      await opts.store.save(id, { input: loaded.input, changed: false, job: { ...job, status: "queued", leaseUntil: void 0 } });
+      await opts.store.save(id, { input: loaded.input, changed: false, job: __spreadProps(__spreadValues({}, job), { status: "queued", leaseUntil: void 0 }) });
       return { id, status: "pending", retries: Math.max(0, job.attempts.length - 1), note: "Paused between retries; the next sweep resumes it." };
     }
-    job = { ...job, status: "running", leaseUntil: new Date(t + leaseMs).toISOString() };
+    job = __spreadProps(__spreadValues({}, job), { status: "running", leaseUntil: new Date(t + leaseMs).toISOString() });
     await opts.store.save(id, { input: loaded.input, changed: false, job });
-    const out = await stepPreflightJob({ ...opts, job, input: loaded.input });
+    const out = await stepPreflightJob(__spreadProps(__spreadValues({}, opts), { job, input: loaded.input }));
     steps += 1;
     const changed = opts.fingerprint(out.input) !== opts.fingerprint(loaded.input);
     if (!out.record) {
-      await opts.store.save(id, { input: out.input, changed, job: { ...out.job, leaseUntil: void 0 } });
+      await opts.store.save(id, { input: out.input, changed, job: __spreadProps(__spreadValues({}, out.job), { leaseUntil: void 0 }) });
       continue;
     }
     const record = out.record;
@@ -388,7 +401,7 @@ async function runPreflightJob(id, opts) {
       await announcePreflight(opts.notify, item, { event: "failed", record });
       return { id, status: "needs_review", retries: Math.max(0, record.attempts.length - 1), note: `Needs review: ${record.review.map((r) => r.checkId).join(", ")}.` };
     }
-    if (prior?.status === "needs_review") await announcePreflight(opts.notify, item, { event: "passed", record: prior, reason: "Passed preflight after a change." });
+    if ((prior == null ? void 0 : prior.status) === "needs_review") await announcePreflight(opts.notify, item, { event: "passed", record: prior, reason: "Passed preflight after a change." });
     if (opts.onPassed) {
       try {
         await opts.onPassed(out.input, record);
@@ -399,11 +412,100 @@ async function runPreflightJob(id, opts) {
     return { id, status: "passed", retries: Math.max(0, record.attempts.length - 1), note: "Preflight passed." };
   }
 }
+var OVERLAY_PNG_KEY = "hskrg:overlay";
+var FIT_PNG_KEY = "hskrg:fit";
+var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+function isPng(buf) {
+  return buf.length >= 8 && PNG_SIG.every((b, i) => buf[i] === b);
+}
+function readPngText(png, key) {
+  if (!isPng(png)) return null;
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = (png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3]) >>> 0;
+    const type = String.fromCharCode(png[at + 4], png[at + 5], png[at + 6], png[at + 7]);
+    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "tEXt" && at + 8 + len <= png.length) {
+      const body = png.subarray(at + 8, at + 8 + len);
+      const zero = body.indexOf(0);
+      if (zero > 0 && String.fromCharCode(...body.subarray(0, zero)) === key) {
+        return String.fromCharCode(...body.subarray(zero + 1)).replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      }
+    }
+    at += 12 + len;
+  }
+  return null;
+}
+function readStillFit(png) {
+  const raw = readPngText(png, FIT_PNG_KEY);
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    return { fit: String(j.fit || ""), ratio: j.ratio, screenshot: j.screenshot === true };
+  } catch (e) {
+    return null;
+  }
+}
+function isScreenshotStill(aiMeta) {
+  const meta = aiMeta && typeof aiMeta === "object" ? aiMeta : {};
+  return meta.screenshot === true || meta.imageSource === "site" || meta.imageSource === "gallery";
+}
+var STILL_CROPPED_MESSAGE = "Screenshot is cover-cropped, so part of the page is cut off at the edges. Use Refit to platform canvas (framed on the brand background, nothing cropped) or Replace image.";
+var STILL_UNVERIFIED_MESSAGE = "Screenshot has no framing record, so it may be cover-cropped (cut off at the edges). Use Refit to platform canvas or Replace image.";
+function stillFramingProblem(input) {
+  const meta = input.aiMeta && typeof input.aiMeta === "object" ? input.aiMeta : {};
+  const fitRec = meta.imageFit;
+  if (fitRec && fitRec.url && fitRec.url === input.imageUrl) return null;
+  if (input.mark) return input.mark.screenshot && input.mark.fit === "cover" ? STILL_CROPPED_MESSAGE : null;
+  return isScreenshotStill(meta) ? STILL_UNVERIFIED_MESSAGE : null;
+}
+function imageSizeFromBytes(buf) {
+  const u8 = buf;
+  const be16 = (i) => u8[i] << 8 | u8[i + 1];
+  const be32 = (i) => (u8[i] << 24 >>> 0) + (u8[i + 1] << 16 | u8[i + 2] << 8 | u8[i + 3]);
+  const le16 = (i) => u8[i] | u8[i + 1] << 8;
+  if (u8.length >= 24 && u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    return { width: be32(16), height: be32(20), mime: "image/png" };
+  }
+  if (u8.length >= 10 && u8[0] === 71 && u8[1] === 73 && u8[2] === 70) {
+    return { width: le16(6), height: le16(8), mime: "image/gif" };
+  }
+  if (u8.length >= 30 && u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70 && u8[8] === 87 && u8[9] === 69) {
+    const chunk = String.fromCharCode(u8[12], u8[13], u8[14], u8[15]);
+    if (chunk === "VP8X") return { width: 1 + (u8[24] | u8[25] << 8 | u8[26] << 16), height: 1 + (u8[27] | u8[28] << 8 | u8[29] << 16), mime: "image/webp" };
+    if (chunk === "VP8 ") return { width: le16(26) & 16383, height: le16(28) & 16383, mime: "image/webp" };
+    if (chunk === "VP8L") {
+      const b = (i) => u8[21 + i];
+      return { width: 1 + ((b(1) & 63) << 8 | b(0)), height: 1 + ((b(3) & 15) << 10 | b(2) << 2 | (b(1) & 192) >> 6), mime: "image/webp" };
+    }
+    return null;
+  }
+  if (u8.length >= 4 && u8[0] === 255 && u8[1] === 216) {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 255) {
+        i += 1;
+        continue;
+      }
+      const marker = u8[i + 1];
+      if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = be16(i + 2);
+      const sof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+      if (sof) return { width: be16(i + 7), height: be16(i + 5), mime: "image/jpeg" };
+      i += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
 var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
 function hostOf(url) {
   try {
     return new URL(url).hostname.toLowerCase();
-  } catch {
+  } catch (e) {
     return "";
   }
 }
@@ -423,6 +525,46 @@ function imageSourceProblem(url, hosts) {
   if ([...hosts, ...IMAGE_PICKER_HOSTS].some((h) => hostMatches(host, h))) return "";
   return `${host} is not the brand gallery, the brand's own storage or site, or a picture library`;
 }
+async function probeImage(url, opts = {}) {
+  var _a, _b;
+  const f = (_a = opts.fetch) != null ? _a : typeof fetch === "function" ? fetch : null;
+  if (!f) return {};
+  const abs = url.startsWith("/") && !url.startsWith("//") && opts.origin ? `${opts.origin.replace(/\/$/, "")}${url}` : url;
+  if (!/^https?:\/\//i.test(abs)) return {};
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), (_b = opts.timeoutMs) != null ? _b : 8e3) : null;
+  try {
+    const res = await f(abs, __spreadValues({ headers: { Range: "bytes=0-65535" }, redirect: "follow" }, ctl ? { signal: ctl.signal } : {}));
+    if (!res.ok) return { status: res.status };
+    const body = new Uint8Array(await res.arrayBuffer());
+    const size = imageSizeFromBytes(body);
+    const png = isPng(body);
+    return __spreadProps(__spreadValues({
+      status: res.status
+    }, size ? { width: size.width, height: size.height, mime: size.mime } : {}), {
+      overlay: png ? Boolean(readPngText(body, OVERLAY_PNG_KEY)) : null,
+      fit: png ? readStillFit(body) : null
+    });
+  } catch (e) {
+    return { status: 0 };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function probeImages(urls, opts = {}) {
+  var _a, _b;
+  const list = [...new Set(urls.map((u) => String(u || "").trim()).filter(Boolean))].slice(0, (_a = opts.max) != null ? _a : 12);
+  const out = {};
+  const queue = [...list];
+  const workers = Array.from({ length: Math.min((_b = opts.concurrency) != null ? _b : 4, queue.length) }, async () => {
+    while (queue.length) {
+      const u = queue.shift();
+      out[u] = await probeImage(u, opts);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
 function markdownPictures(markdown) {
   const out = [];
   const re = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
@@ -431,14 +573,15 @@ function markdownPictures(markdown) {
   return out;
 }
 function htmlPictures(html) {
+  var _a, _b, _c;
   const out = [];
   const re = /<img\b[^>]*>/gi;
   let m;
   while (m = re.exec(String(html || ""))) {
     const tag = m[0];
-    const src = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] || "";
-    const alt = /\salt\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1] || "";
-    const w = /\swidth\s*=\s*["']?(\d+)/i.exec(tag)?.[1];
+    const src = ((_a = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag)) == null ? void 0 : _a[1]) || "";
+    const alt = ((_b = /\salt\s*=\s*["']([^"']*)["']/i.exec(tag)) == null ? void 0 : _b[1]) || "";
+    const w = (_c = /\swidth\s*=\s*["']?(\d+)/i.exec(tag)) == null ? void 0 : _c[1];
     if (!src || w === "1") continue;
     out.push({ url: src, alt: alt.trim() });
   }
@@ -469,6 +612,16 @@ function altTextFrom(...candidates) {
   }
   return "";
 }
+var pass = (reason) => ({ pass: true, reason });
+var skip = (reason) => ({ pass: true, skipped: true, reason });
+function fold(verdicts, none, unmeasured, fail) {
+  if (!verdicts.length) return pass(none);
+  const bad = verdicts.filter((v) => typeof v.problem === "string" && v.problem !== "");
+  if (bad.length) return __spreadValues({ pass: false }, fail(bad));
+  if (verdicts.every((v) => v.problem === null || v.problem === void 0)) return skip(unmeasured);
+  return pass("Passed.");
+}
+var joinReasons = (bad) => bad.length === 1 ? String(bad[0].problem) : bad.map((b) => `${b.subject.label}: ${b.problem}`).join(" ");
 var imageDirective = (set) => ({ kind: "image", set });
 var IMAGE_DIRECTIVE = {
   addCaption: imageDirective({ addCaption: true }),
@@ -504,6 +657,301 @@ var IMAGE_GALLERY_LADDER = [
   step("Make a new image at the exact size (Staff-made images are confirmed)", [IMAGE_DIRECTIVE.generateReplace], "missing-generator-option"),
   step("Drop the unconfirmed image so a person picks one", [IMAGE_DIRECTIVE.dropUnconfirmed], "missing-asset")
 ];
+var appliesTo = (o) => __spreadValues({ kinds: o.kinds }, o.channels ? { channels: o.channels } : {});
+function imageCaptionCheck(o) {
+  return {
+    id: "image.caption-required",
+    version: 1,
+    title: "Caption on the image",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.caption === "overlay" || s.caption === "alt");
+      if (!subjects.length) return pass("Not required here.");
+      const verdicts = subjects.map((s) => {
+        if (s.caption === "alt") return { subject: s, problem: String(s.alt || "").trim().length >= 3 ? "" : `The ${s.label} has no alt text (its caption for readers and search).` };
+        if (s.overlay === null || s.overlay === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.overlay ? "" : `The ${s.label} has no on-screen caption.` };
+      });
+      return fold(verdicts, "Not required here.", "Could not read the image marker.", (bad) => ({
+        measured: bad.length === 1 ? bad[0].subject.caption === "alt" ? "no alt text" : "no caption" : `${bad.length} images without a caption`,
+        limit: bad.every((b) => b.subject.caption === "alt") ? "alt text" : "caption band",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image that needs a caption has one: the first image of a text+image social post carries our on-screen caption band, and every blog or newsletter picture has alt text of 3 or more characters.",
+    manualFix: "Use Add caption on a social post (or pick a gallery image and add the caption to it); on a blog or newsletter picture, write its alt text.",
+    ladder: IMAGE_CAPTION_LADDER
+  };
+}
+function imageFramedStillCheck(o) {
+  return {
+    id: "image.framed-still",
+    version: 1,
+    title: "Screenshot stills framed, not cropped",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.framed);
+      return fold(
+        subjects.map((s) => ({ subject: s, problem: s.stillProblem })),
+        "Not required here.",
+        "Framing not measured.",
+        (bad) => ({ measured: "cover-cropped", limit: "framed", reason: joinReasons(bad), blocker: "source-material" })
+      );
+    },
+    howToPass: "A screenshot still is framed on the brand background with nothing cropped.",
+    manualFix: "Use Refit to platform canvas (framed) or Replace image.",
+    ladder: IMAGE_FRAMED_LADDER
+  };
+}
+function imageExactSizeCheck(o) {
+  return {
+    id: "image.exact-size",
+    version: 1,
+    title: "Exact image size and aspect",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.size && s.size.width > 0 && s.size.height > 0);
+      const verdicts = subjects.map((s) => {
+        if (!s.measured || !(s.measured.width > 0)) return { subject: s, problem: null };
+        const ok = s.measured.width === s.size.width && s.measured.height === s.size.height;
+        return { subject: s, problem: ok ? "" : `The ${s.label} is ${s.measured.width}x${s.measured.height}; it needs exactly ${s.size.width}x${s.size.height}.` };
+      });
+      return fold(verdicts, "No image here has a target size.", "Image size not measured.", (bad) => ({
+        measured: bad.map((b) => `${b.subject.measured.width}x${b.subject.measured.height}`).join(", "),
+        limit: bad.map((b) => `${b.subject.size.width}x${b.subject.size.height}`).join(", "),
+        reason: joinReasons(bad),
+        blocker: "source-material"
+      }));
+    },
+    howToPass: "Each image is exactly the size its slot needs (for example a blog header 1200x630, LinkedIn 1200x627, Instagram 1080x1350), so nothing is stretched or cropped.",
+    manualFix: "Refit the image to the slot canvas, or pick a gallery image already at that size.",
+    ladder: IMAGE_SIZE_LADDER
+  };
+}
+function imageGalleryConfirmedCheck(o) {
+  return {
+    id: "image.gallery-confirmed",
+    version: 1,
+    title: "Image confirmed from the gallery",
+    appliesTo: appliesTo(o),
+    run(input) {
+      const subjects = (o.subjects(input) || []).filter((s) => s.gallery);
+      const verdicts = subjects.map((s) => {
+        if (s.confirmed === null || s.confirmed === void 0) return { subject: s, problem: null };
+        return { subject: s, problem: s.confirmed ? "" : `The ${s.label} is not confirmed from the gallery${s.confirmProblem ? ` (${s.confirmProblem})` : ""}.` };
+      });
+      return fold(verdicts, "Not required here.", "Image source not known.", (bad) => ({
+        measured: bad.length === 1 ? "unconfirmed" : `${bad.length} unconfirmed images`,
+        limit: "gallery pick or confirmed source",
+        reason: joinReasons(bad),
+        blocker: "missing-asset"
+      }));
+    },
+    howToPass: "Every image was picked from the brand gallery or its Fill suggestion was confirmed by a person, or it comes from a source the desk confirms (the brand's own storage or site, or its picture library), never a file hot-linked from another site.",
+    manualFix: "Open the item and use Gallery (or Confirm on the suggested image); on a blog or newsletter, replace the picture with one from the gallery.",
+    ladder: IMAGE_GALLERY_LADDER
+  };
+}
+function imagePreflightChecks(o) {
+  return [imageCaptionCheck(o), imageFramedStillCheck(o), imageExactSizeCheck(o), imageGalleryConfirmedCheck(o)];
+}
+function pictureSubject(pic, facts, rules) {
+  var _a, _b, _c;
+  const probed = Boolean(facts && facts.status && facts.status >= 200 && facts.status < 400);
+  const problem = rules.hosts ? imageSourceProblem(pic.url, rules.hosts) : "";
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    url: pic.url,
+    label: pic.label
+  }, rules.caption ? { caption: rules.caption, alt: pic.alt, overlay: (_a = facts == null ? void 0 : facts.overlay) != null ? _a : null } : {}), rules.framed ? {
+    framed: true,
+    stillProblem: probed ? (_c = stillFramingProblem({ aiMeta: rules.meta, imageUrl: pic.url, mark: (_b = facts == null ? void 0 : facts.fit) != null ? _b : null })) != null ? _c : "" : null
+  } : {}), rules.size ? { size: rules.size, measured: probed && (facts == null ? void 0 : facts.width) && (facts == null ? void 0 : facts.height) ? { width: facts.width, height: facts.height } : null } : {}), rules.hosts ? __spreadValues({ gallery: true, confirmed: !problem }, problem ? { confirmProblem: problem } : {}) : {});
+}
+var TAG = /\{\{\s*([a-zA-Z0-9_.]+)\s*(?:\|\s*([^{}]*?))?\s*\}\}/g;
+function excerpt(text, index, len) {
+  return text.slice(Math.max(0, index - 30), index + len + 30).replace(/\s+/g, " ").trim();
+}
+function renderOutreachFallbacks(text) {
+  return String(text || "").replace(TAG, (_m, _k, fallback) => (fallback != null ? fallback : "").trim()).replace(/[ \t]{2,}/g, " ");
+}
+function splitOutreachFooter(body) {
+  const src = String(body || "").replace(/\r/g, "");
+  const lines = src.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/^--\s*$/.test(lines[i])) return { core: lines.slice(0, i).join("\n").trimEnd(), footer: lines.slice(i).join("\n") };
+  }
+  return { core: src.trimEnd(), footer: "" };
+}
+var CLOSING = /^(best|best regards|best wishes|all the best|regards|kind regards|warm regards|warmly|thanks|thanks again|thank you|many thanks|cheers|peace|sincerely|yours|yours truly|talk soon|take care|take care out there|respectfully|with thanks|gratefully|onward)[,!.]?$/i;
+function nameLike(line) {
+  const l = line.trim();
+  if (!l || l.length > 40 || /[.?!:;,@\d]$/.test(l) || /https?:|@|\d{3}/.test(l)) return false;
+  const words = l.replace(/^[-–—]\s*/, "").split(/\s+/);
+  return words.length >= 1 && words.length <= 4 && words.every((w) => new RegExp("^\\p{Lu}[\\p{L}'\u2019.-]*$", "u").test(w));
+}
+function sameName(line, sender) {
+  const l = line.trim().replace(/^[-–—]\s*/, "").replace(/[,.]$/, "").toLowerCase();
+  const s = sender.trim().toLowerCase();
+  if (!l || !s || !/^[\p{L}'’. -]+$/u.test(l)) return false;
+  const first = s.split(/\s+/)[0];
+  return l === s || l === first || l.length >= 3 && first.startsWith(l) || l.startsWith(`${s} `);
+}
+function outreachSignerName(fromName, senderCompany) {
+  const n = String(fromName || "").trim();
+  if (!n || n.includes("@") || /^sender$/i.test(n)) return "";
+  if (senderCompany && n.toLowerCase() === String(senderCompany).trim().toLowerCase()) return "";
+  return n;
+}
+function hasOutreachSignOff(body, opts = {}) {
+  const lines = splitOutreachFooter(body).core.split("\n").map((l) => l.trim()).filter(Boolean);
+  const from = Math.max(0, lines.length - 6);
+  for (let i = Math.max(from, 1); i < lines.length; i++) {
+    const l = lines[i];
+    if (/\{\{\s*sender_name\b/i.test(l) && l.replace(TAG, "").trim().length <= 3) return true;
+    if (opts.senderName && l.length <= 40 && !/[.?!:]$/.test(l) && sameName(l, opts.senderName)) return true;
+    const prev = lines[i - 1] || "";
+    if (CLOSING.test(prev) && nameLike(l)) return true;
+    if (new RegExp("^[-\u2013\u2014]\\s*\\p{Lu}", "u").test(l) && nameLike(l)) return true;
+  }
+  const last = lines.length > 1 ? lines[lines.length - 1] : "";
+  return nameLike(last) && last.split(/\s+/).length <= 3 && !CLOSING.test(last);
+}
+function addOutreachSignOff(body, opts = {}) {
+  const name = String(opts.senderName || "").trim();
+  const line = opts.template ? name ? `{{sender_name|${name}}}` : "{{sender_name}}" : name;
+  if (!line) return null;
+  const { core, footer } = splitOutreachFooter(body);
+  const signed = `${core}
+
+Best,
+${line}`;
+  return footer ? `${signed}
+
+${footer}` : signed;
+}
+var GREETING = "(?:hi|hello|hey|dear|good morning|good afternoon|good evening)";
+var FIRST_NAME_TAG = "\\{\\{\\s*first_?name\\s*(?:\\|[^{}]*)?\\}\\}";
+function firstLine(body) {
+  const lines = String(body || "").replace(/\r/g, "").split("\n");
+  const index = lines.findIndex((l) => l.trim());
+  return { index, line: index >= 0 ? lines[index].trim() : "", lines };
+}
+function repairPlaceholderOpener(subject, body, opts = {}) {
+  let s = String(subject || "");
+  const lead = new RegExp(`^\\s*(?:there|${FIRST_NAME_TAG})\\s*[,:!\\-\u2013\u2014]+\\s*`, "i");
+  if (lead.test(s) || /^\s*[,:\-–—]+\s*/.test(s)) {
+    s = s.replace(lead, "").replace(/^\s*[,:\-–—]+\s*/, "");
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  const { index, line, lines } = firstLine(body);
+  if (index < 0) return { subject: s, body };
+  let next = line;
+  const plain = opts.requireFirstName ? "Hello," : "Hi there,";
+  if (new RegExp(`^${FIRST_NAME_TAG}\\s*[,:!\\-\u2013\u2014]`, "i").test(line)) next = `Hi ${line}`;
+  else if (/^there\s*[,:!\-–—]/i.test(line)) next = line.replace(/^there\s*[,:!\-–—]+\s*/i, `${plain} `).trim();
+  else if (new RegExp(`^${GREETING}\\s+[,:!.]`, "i").test(line) || /^dear\s*[,:]/i.test(line)) next = line.replace(new RegExp(`^(?:${GREETING})\\s*[,:!.]+\\s*`, "i"), `${plain} `).trim();
+  else if (new RegExp(`^${GREETING}\\s+(?:first[_ ]?name|fname|name|friend|sir\\/madam|sir or madam|\\[[^\\]]*\\]|<[^>]*>)\\s*[,:!.]?\\s*$`, "i").test(line)) next = plain;
+  else if (opts.requireFirstName && new RegExp(`^${GREETING}\\s+there\\b`, "i").test(line)) next = line.replace(new RegExp(`^${GREETING}\\s+there\\b\\s*[,:!.]?\\s*`, "i"), "Hello, ").trim();
+  if (next === line) return { subject: s, body };
+  const copy = [...lines];
+  const m = /^((?:Hi there|Hello),)\s+(\S.*)$/.exec(next);
+  copy.splice(index, 1, ...m ? [m[1], "", m[2].charAt(0).toUpperCase() + m[2].slice(1)] : [next]);
+  return { subject: s, body: copy.join("\n") };
+}
+var OUTREACH_PLACEHOLDER_PHRASES = ["our shop line", "your company name", "company name here", "your name here", "lorem ipsum"];
+var PHONE_KEY = /phone|mobile|cell|sms|tel$|_tel|number/i;
+function findPlaceholderValues(text) {
+  var _a;
+  const src = String(text || "");
+  const hits = [];
+  const add = (term, from, index, len) => {
+    if (!hits.some((h) => h.term === term)) hits.push({ term, excerpt: excerpt(from, index, len) });
+  };
+  for (const m of src.matchAll(TAG)) {
+    const digits = (m[2] || "").replace(/\D/g, "").length;
+    if (PHONE_KEY.test(m[1]) && digits < 7) add(m[0], src, (_a = m.index) != null ? _a : 0, m[0].length);
+  }
+  const shown = src.replace(TAG, (_m, _k, fallback) => (fallback != null ? fallback : "").trim());
+  for (const p of OUTREACH_PLACEHOLDER_PHRASES) {
+    const at = shown.toLowerCase().indexOf(p);
+    if (at >= 0) add(p, shown, at, p.length);
+  }
+  const patterns = [
+    ["your's", /\byour['’]s\b/i],
+    ["empty brackets", /\[\s*\](?!\()|\(\s*\)|\{\s*\}/],
+    ["bracket placeholder", /\[[^\]\n]{1,40}\](?!\()|<\s*(?:first|last|full|company|your|name|insert)[^>\n]{0,30}>/i],
+    ["undefined", new RegExp("\\bundefined\\b|\\bNaN\\b|(?<![\\w-])null(?![\\w-])")],
+    ["dangling 's", /(?:^|\s)['’]s\b/]
+  ];
+  for (const [term, re] of patterns) {
+    const m = re.exec(shown);
+    if (m) add(term, shown, m.index, m[0].length);
+  }
+  return hits;
+}
+function repairPlaceholderValues(text) {
+  return String(text || "").replace(/(\{\{\s*[a-zA-Z0-9_.]+\s*\|\s*)(your)(\s*\}\}['’]s)/gi, (_m, a, y, b) => `${a}${y} team${b}`).replace(/\b([Yy])our['’]s\b/g, "$1our").replace(/^(\s*(?:hi|hello|hey|dear)\s+)(?:\[\s*(?:first[ _]?name|name|fname)\s*\]|<\s*(?:first[ _]?name|name|fname)\s*>)/gim, "$1{{first_name|there}}").replace(/[ \t]*(?:\[\s*\](?!\()|\(\s*\))/g, "").replace(/[ \t]{2,}/g, " ");
+}
+var OUTREACH_SUBJECT_MAX = 78;
+function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
+  var _a;
+  let s = String(subject || "").trim();
+  for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
+    let cut = -1;
+    for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
+      const before = s.slice(0, m.index);
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = (_a = m.index) != null ? _a : -1;
+    }
+    if (cut < 12) return null;
+    s = s.slice(0, cut).trim();
+  }
+  return renderOutreachFallbacks(s).trim().length > max ? null : s;
+}
+var TRACKING = /\b(?:saw|noticed|see|seen|can see|looks like|know)\s+(?:that\s+)?you(?:['’]ve|\s+have|\s+had)?\s+(?:already\s+)?(?:checked|opened|read|clicked|viewed|looked\s+(?:at|over)|went\s+through|visited|peeked)\b/i;
+function findTrackingClaims(text) {
+  const src = String(text || "");
+  const m = TRACKING.exec(src);
+  return m ? [{ term: m[0], excerpt: excerpt(src, m.index, m[0].length) }] : [];
+}
+var ORG_LABELS = /* @__PURE__ */ new Set(["pto", "pta", "ptsa", "ptso", "llc", "inc", "corp", "ltd"]);
+var DOUBLE_OK = /* @__PURE__ */ new Set(["that", "had", "very", "so", "no", "yes", "bye", "ha", "knock", "please", "really", "now", "blah", "is"]);
+var WORD = /[\p{L}\p{N}][\p{L}\p{N}'’&]*/gu;
+var ORG_TAG = /(\{\{\s*(?:company|organization|organisation|org|school|group)[a-z_]*\s*(?:\|[^{}]*)?\}\}(?:['’]s)?)([ \t]+)(PTO|PTA|PTSA|PTSO|LLC|Inc\.?|Corp\.?|Ltd\.?)(?![\p{L}\p{N}])/giu;
+function wordKey(w) {
+  return w.toLowerCase().replace(/['’]s$/, "");
+}
+function doubledPairs(line) {
+  var _a, _b, _c, _d;
+  const out = [];
+  const words = [...line.matchAll(WORD)];
+  for (let i = 1; i < words.length; i++) {
+    const a = words[i - 1];
+    const b = words[i];
+    const between = line.slice(((_a = a.index) != null ? _a : 0) + a[0].length, (_b = b.index) != null ? _b : 0);
+    if (!/^[ \t]+$/.test(between)) continue;
+    const ka = wordKey(a[0]);
+    const kb = wordKey(b[0]);
+    if (ka.length < 2 || /^\d+$/.test(ka)) continue;
+    const same = ka === kb && !DOUBLE_OK.has(ka);
+    const labels = ORG_LABELS.has(ka) && ORG_LABELS.has(kb);
+    if (same || labels) out.push({ index: (_c = a.index) != null ? _c : 0, end: ((_d = b.index) != null ? _d : 0) + b[0].length, first: a[0], second: b[0] });
+  }
+  return out;
+}
+function repairDoubledWords(text) {
+  return String(text || "").split("\n").map((line) => {
+    let out = line;
+    for (let guard = 0; guard < 20; guard++) {
+      const masked = out.replace(TAG, (m) => " ".repeat(m.length));
+      const p = doubledPairs(masked)[0];
+      if (!p) break;
+      const firstEnd = p.index + p.first.length;
+      out = out.slice(0, firstEnd) + out.slice(p.end);
+    }
+    return out;
+  }).join("\n").replace(ORG_TAG, "$1");
+}
 function readableWritingText(text) {
   return String(text || "").replace(/<[^>]*>/g, " ").replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, " ").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ").replace(/\{\{[^}]*\}\}/g, " ");
 }
@@ -583,11 +1031,12 @@ function maskUrls(text) {
   return String(text || "").replace(URLISH, (m) => " ".repeat(m.length));
 }
 function findFirstPersonPlural(text) {
+  var _a;
   const hits = [];
   const src = String(text || "");
   for (const m of maskUrls(src).matchAll(PLURAL)) {
     if (m[0] === "US") continue;
-    hits.push({ term: m[0], excerpt: excerptAround(src, m.index ?? 0, m[0].length) });
+    hits.push({ term: m[0], excerpt: excerptAround(src, (_a = m.index) != null ? _a : 0, m[0].length) });
   }
   return hits;
 }
@@ -605,21 +1054,23 @@ var SINGULAR = {
   us: "me"
 };
 function toFirstPersonSingular(text) {
+  var _a;
   const src = String(text || "");
   const parts = [];
   let last = 0;
   for (const m of src.matchAll(URLISH)) {
     parts.push(singularOf(src.slice(last, m.index)), m[0]);
-    last = (m.index ?? 0) + m[0].length;
+    last = ((_a = m.index) != null ? _a : 0) + m[0].length;
   }
   parts.push(singularOf(src.slice(last)));
   return parts.join("");
 }
 function singularOf(text) {
   return String(text || "").replace(/\b(we are|we were|we're|we've|we'll|we'd|we|ourselves|ours|our|us)\b/gi, (word, _g, offset, all) => {
+    var _a;
     if (word === "US") return word;
     const lower = word.toLowerCase().replace(/\s+/g, " ");
-    const next = SINGULAR[lower] ?? word;
+    const next = (_a = SINGULAR[lower]) != null ? _a : word;
     const startOfSentence = offset === 0 || /[.!?]\s*$|\n\s*$/.test(all.slice(Math.max(0, offset - 3), offset));
     if (next.startsWith("I")) return next;
     return startOfSentence || word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next;
@@ -638,7 +1089,7 @@ function fillMergeTagFallbacks(text) {
 function dropSentences(text, match) {
   return String(text || "").split("\n").map((line) => {
     if (!line.trim()) return line;
-    const parts = line.split(/(?<=[.!?])\s+/);
+    const parts = line.split(new RegExp("(?<=[.!?])\\s+"));
     const kept = parts.filter((p) => !match(p));
     return kept.length === parts.length ? line : kept.join(" ");
   }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -657,17 +1108,18 @@ function probeable(url, skip2) {
   return !skip2.some((s) => s && url.startsWith(s));
 }
 async function probeWritingLinks(draft, opts = {}) {
-  const f = opts.fetch ?? (typeof fetch === "function" ? fetch : null);
+  var _a, _b, _c;
+  const f = (_a = opts.fetch) != null ? _a : typeof fetch === "function" ? fetch : null;
   if (!f) return {};
-  const links = writingLinks(draft).filter((u) => probeable(u, opts.skip || [])).slice(0, opts.max ?? 15);
+  const links = writingLinks(draft).filter((u) => probeable(u, opts.skip || [])).slice(0, (_b = opts.max) != null ? _b : 15);
   const broken = [];
-  const timeout = opts.timeoutMs ?? 6e3;
+  const timeout = (_c = opts.timeoutMs) != null ? _c : 6e3;
   for (const url of links) {
     const go = async (method) => {
       const ctl = typeof AbortController === "function" ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
       try {
-        return (await f(url, { method, redirect: "follow", ...ctl ? { signal: ctl.signal } : {} })).status;
+        return (await f(url, __spreadValues({ method, redirect: "follow" }, ctl ? { signal: ctl.signal } : {}))).status;
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -683,8 +1135,9 @@ async function probeWritingLinks(draft, opts = {}) {
   return { brokenLinks: broken };
 }
 function writingLinkWarnings(input) {
+  var _a;
   const linked = new Set(writingLinks(input.draft));
-  return (input.facts?.brokenLinks || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
+  return (((_a = input.facts) == null ? void 0 : _a.brokenLinks) || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
 }
 var d = (kind, set) => ({ kind, set });
 var step2 = (label, directives, blocker) => ({ label, directives, blocker });
@@ -705,12 +1158,17 @@ var WRITING_DIRECTIVE = {
   drop: (target) => d("text", { repair: "drop-sentences", target }),
   dashes: d("text", { repair: "dashes" }),
   firstPerson: d("text", { repair: "first-person-singular" }),
-  mergeFallbacks: d("text", { repair: "merge-fallbacks" })
+  mergeFallbacks: d("text", { repair: "merge-fallbacks" }),
+  opener: d("text", { repair: "opener" }),
+  placeholderValues: d("text", { repair: "placeholder-values" }),
+  doubledWords: d("text", { repair: "doubled-words" }),
+  signOff: d("text", { repair: "sign-off" }),
+  subjectLength: d("text", { repair: "subject-length" })
 };
 var pass2 = (reason = "Passed.") => ({ pass: true, reason });
 var WRITING_RECIPIENT_CHECKS = ["writing.suppression"];
 function writingPreflightChecks(scope) {
-  const appliesTo2 = { kinds: scope.kinds, ...scope.channels ? { channels: scope.channels } : {} };
+  const appliesTo2 = __spreadValues({ kinds: scope.kinds }, scope.channels ? { channels: scope.channels } : {});
   return [
     {
       id: "writing.suppression",
@@ -741,11 +1199,12 @@ function writingPreflightChecks(scope) {
       title: "Unsubscribe link and header",
       appliesTo: appliesTo2,
       run(i) {
-        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        var _a, _b;
+        if (!((_a = i.compliance) == null ? void 0 : _a.requireFooter)) return pass2("Added at send.");
         const url = String(i.compliance.unsubscribeUrl || "").trim();
         if (!url) return { pass: false, measured: "none", limit: "a signed unsubscribe link", reason: "There is no unsubscribe link for this message (the unsubscribe secret is missing).", blocker: "missing-asset" };
         const inBody = i.draft.body.includes(url) || (i.draft.html || "").includes(url);
-        const header = Object.entries(i.draft.headers || {}).find(([k]) => k.toLowerCase() === "list-unsubscribe")?.[1] || "";
+        const header = ((_b = Object.entries(i.draft.headers || {}).find(([k]) => k.toLowerCase() === "list-unsubscribe")) == null ? void 0 : _b[1]) || "";
         const missing = [!inBody && "the link in the body", !header.includes(url) && "the List-Unsubscribe header"].filter(Boolean);
         if (!missing.length) return pass2();
         return { pass: false, measured: `missing ${missing.join(" and ")}`, limit: "link in body and List-Unsubscribe header", reason: `The message is missing ${missing.join(" and ")}.`, blocker: "unknown" };
@@ -764,7 +1223,8 @@ function writingPreflightChecks(scope) {
       title: "Postal address in the footer",
       appliesTo: appliesTo2,
       run(i) {
-        if (!i.compliance?.requireFooter) return pass2("Added at send.");
+        var _a;
+        if (!((_a = i.compliance) == null ? void 0 : _a.requireFooter)) return pass2("Added at send.");
         const address = String(i.compliance.postalAddress || "").trim();
         if (!address) return { pass: false, measured: "none", limit: "a postal address", reason: "The workspace has no postal address, so the footer cannot carry one.", blocker: "missing-asset" };
         if (norm(i.draft.body).includes(norm(address)) || norm(i.draft.html || "").includes(norm(address))) return pass2();
@@ -784,10 +1244,11 @@ function writingPreflightChecks(scope) {
       title: "Sender name",
       appliesTo: appliesTo2,
       run(i) {
-        const from = String(i.draft.fromName || i.compliance?.senderName || "").trim();
+        var _a, _b;
+        const from = String(i.draft.fromName || ((_a = i.compliance) == null ? void 0 : _a.senderName) || "").trim();
         if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
         if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
-        if (i.compliance?.requireFooter && !String(i.compliance.senderCompany || "").trim()) {
+        if (((_b = i.compliance) == null ? void 0 : _b.requireFooter) && !String(i.compliance.senderCompany || "").trim()) {
           return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
         }
         return pass2();
@@ -806,7 +1267,8 @@ function writingPreflightChecks(scope) {
       title: "No gone links",
       appliesTo: appliesTo2,
       run(i) {
-        const broken = i.facts?.brokenLinks;
+        var _a;
+        const broken = (_a = i.facts) == null ? void 0 : _a.brokenLinks;
         if (!broken) return { pass: true, skipped: true, reason: "Links were not probed at this stage." };
         const linked = new Set(writingLinks(i.draft));
         const gone = broken.filter((b) => linked.has(b.url) && isGoneLink(b.status));
@@ -836,8 +1298,9 @@ function writingPreflightChecks(scope) {
       title: "Brand kit banned terms and voice",
       appliesTo: appliesTo2,
       run(i) {
-        const hits = findWritingTermHits(textOf(i.draft), i.brand?.bannedTerms);
-        if (!hits.length) return pass2(i.brand?.bannedTerms?.length ? "No banned term." : "No banned terms for this brand.");
+        var _a, _b, _c;
+        const hits = findWritingTermHits(textOf(i.draft), (_a = i.brand) == null ? void 0 : _a.bannedTerms);
+        if (!hits.length) return pass2(((_c = (_b = i.brand) == null ? void 0 : _b.bannedTerms) == null ? void 0 : _c.length) ? "No banned term." : "No banned terms for this brand.");
         return {
           pass: false,
           measured: hits.map((h) => h.term).join(", "),
@@ -860,7 +1323,8 @@ function writingPreflightChecks(scope) {
       title: "No em or en dashes",
       appliesTo: appliesTo2,
       run(i) {
-        if (i.brand?.dashes === false) return pass2("Not a rule here.");
+        var _a;
+        if (((_a = i.brand) == null ? void 0 : _a.dashes) === false) return pass2("Not a rule here.");
         const n = (textOf(i.draft).match(/[–—]/g) || []).length;
         return n ? { pass: false, measured: n, limit: 0, reason: `${n} em or en dash${n === 1 ? "" : "es"} in the copy (house voice rule).`, blocker: "source-material" } : pass2();
       },
@@ -878,7 +1342,8 @@ function writingPreflightChecks(scope) {
       title: "Banned names (marketing ban)",
       appliesTo: appliesTo2,
       run(i) {
-        if (!i.brand?.marketingBan) return pass2("No ban list for this brand.");
+        var _a;
+        if (!((_a = i.brand) == null ? void 0 : _a.marketingBan)) return pass2("No ban list for this brand.");
         const hits = i.brand.marketingBan([textOf(i.draft), i.draft.html || ""].join("\n"));
         if (!hits.length) return pass2();
         return {
@@ -921,7 +1386,8 @@ function writingPreflightChecks(scope) {
       title: "First person singular (I, never we/our/us)",
       appliesTo: appliesTo2,
       run(i) {
-        if (i.brand?.voice !== "i") return pass2("Not a rule here.");
+        var _a;
+        if (((_a = i.brand) == null ? void 0 : _a.voice) !== "i") return pass2("Not a rule here.");
         const hits = findFirstPersonPlural(textOf(i.draft));
         if (!hits.length) return pass2();
         return {
@@ -942,9 +1408,33 @@ function writingPreflightChecks(scope) {
     }
   ];
 }
+function filledMessage(d2) {
+  return !/\{\{[^{}]*\}\}/.test(`${d2.subject}
+${d2.body}`);
+}
 function writingPictures(draft) {
   const seen = /* @__PURE__ */ new Set();
   return [...markdownPictures(draft.body), ...htmlPictures(draft.html || "")].filter((p) => seen.has(p.url) ? false : (seen.add(p.url), true));
+}
+function writingImageSubjects(input) {
+  if (input.stage === "send") return [];
+  return writingPictures(input.draft).map(
+    (p, i, all) => {
+      var _a, _b, _c, _d;
+      return pictureSubject(__spreadProps(__spreadValues({}, p), { label: all.length > 1 ? `picture ${i + 1}` : "picture" }), (_b = (_a = input.facts) == null ? void 0 : _a.images) == null ? void 0 : _b[p.url], {
+        caption: "alt",
+        framed: true,
+        hosts: (_d = (_c = input.brand) == null ? void 0 : _c.imageHosts) != null ? _d : null
+      });
+    }
+  );
+}
+function writingImageChecks(scope) {
+  return imagePreflightChecks(__spreadProps(__spreadValues({ kinds: scope.kinds }, scope.channels ? { channels: scope.channels } : {}), { subjects: writingImageSubjects }));
+}
+async function probeWritingImages(draft, opts = {}) {
+  const urls = writingPictures(draft).map((p) => p.url);
+  return urls.length ? probeImages(urls, opts) : {};
 }
 function writingPreflightRegistry(scope, extra = []) {
   return createPreflightRegistry([...writingPreflightChecks(scope), ...extra]);
@@ -954,21 +1444,32 @@ function writingPreflightFingerprint(draft) {
 }
 var unsupported = (directive, reason, blocker = "missing-generator-option") => ({ directive, reason, blocker });
 function dropFor(target, input) {
+  var _a;
   switch (target) {
     case "links": {
-      const gone = (input.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      const gone = (((_a = input.facts) == null ? void 0 : _a.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
       return (s) => gone.some((u) => s.includes(u));
     }
     case "banned-terms":
-      return (s) => findWritingTermHits(s, input.brand?.bannedTerms).length > 0;
+      return (s) => {
+        var _a2;
+        return findWritingTermHits(s, (_a2 = input.brand) == null ? void 0 : _a2.bannedTerms).length > 0;
+      };
     case "marketing-ban":
-      return (s) => Boolean(input.brand?.marketingBan && input.brand.marketingBan(s).length);
+      return (s) => {
+        var _a2;
+        return Boolean(((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) && input.brand.marketingBan(s).length);
+      };
     case "dashes":
       return (s) => /[–—]/.test(s);
     case "merge-tags":
       return (s) => findUnresolvedMergeTags(s).length > 0;
     case "voice":
       return (s) => findFirstPersonPlural(s).length > 0;
+    case "placeholder-values":
+      return (s) => findPlaceholderValues(s).length > 0;
+    case "tracking-claim":
+      return (s) => findTrackingClaims(s).length > 0;
     default:
       return () => false;
   }
@@ -980,10 +1481,11 @@ function withoutFooter(body, footer) {
   return at >= 0 ? body.slice(0, at).trimEnd() : body;
 }
 async function applyWritingDirectives(input, directives, failures, hooks = {}, attempt = 1) {
-  let next = { ...input, draft: { ...input.draft, headers: { ...input.draft.headers || {} } } };
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  let next = __spreadProps(__spreadValues({}, input), { draft: __spreadProps(__spreadValues({}, input.draft), { headers: __spreadValues({}, input.draft.headers || {}) }) });
   const out = [];
   const draft = () => next.draft;
-  const setBody = (body) => next = { ...next, draft: { ...next.draft, body } };
+  const setBody = (body) => next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, next.draft), { body }) });
   const writer = directives.filter((x) => x.kind === "text" && (x.set.repair === "rewrite" || x.set.repair === "regenerate"));
   if (writer.length) {
     const regenerate = writer.some((x) => x.set.repair === "regenerate");
@@ -997,32 +1499,51 @@ async function applyWritingDirectives(input, directives, failures, hooks = {}, a
         problems: failures.map((f) => f.reason),
         attempt
       });
-      if (res) next = { ...next, draft: { ...next.draft, subject: res.subject, body: res.body } };
+      if (res) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, next.draft), { subject: res.subject, body: res.body }) });
       else for (const x of writer) out.push(unsupported(x, "The writer gave nothing back.", "unknown"));
     }
   }
   for (const x of directives) {
     const set = x.set;
     if (x.kind === "text") {
-      if (set.repair === "dashes") next = { ...next, draft: { ...draft(), subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) } };
-      else if (set.repair === "first-person-singular") next = { ...next, draft: { ...draft(), subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) } };
-      else if (set.repair === "merge-fallbacks") next = { ...next, draft: { ...draft(), subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) } };
-      else if (set.repair === "drop-sentences") {
-        if (set.target === "marketing-ban" && next.brand?.marketingBanRewrite) {
+      if (set.repair === "dashes") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: replaceWritingDashes(draft().subject), body: replaceWritingDashes(draft().body) }) });
+      else if (set.repair === "first-person-singular") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: toFirstPersonSingular(draft().subject), body: toFirstPersonSingular(draft().body) }) });
+      else if (set.repair === "merge-fallbacks") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: fillMergeTagFallbacks(draft().subject), body: fillMergeTagFallbacks(draft().body) }) });
+      else if (set.repair === "opener") {
+        const fixed = repairPlaceholderOpener(draft().subject, draft().body, { requireFirstName: next.stage === "send" && Boolean((_a = next.brand) == null ? void 0 : _a.requireFirstName) });
+        next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: fixed.subject, body: fixed.body }) });
+      } else if (set.repair === "placeholder-values") next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: repairPlaceholderValues(draft().subject), body: repairPlaceholderValues(draft().body) }) });
+      else if (set.repair === "doubled-words") {
+        const parts = next.stage === "send" ? splitOutreachFooter(draft().body) : { core: draft().body, footer: "" };
+        const core = repairDoubledWords(parts.core);
+        next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: repairDoubledWords(draft().subject), body: parts.footer ? `${core}
+
+${parts.footer}` : core }) });
+      } else if (set.repair === "subject-length") {
+        const short = shortenOutreachSubject(draft().subject);
+        if (short === null) out.push(unsupported(x, "No clause can be cut to make the subject fit, so a person has to shorten it.", "source-material"));
+        else next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: short }) });
+      } else if (set.repair === "sign-off") {
+        const signer = outreachSignerName(draft().fromName || ((_b = next.compliance) == null ? void 0 : _b.senderName), (_c = next.compliance) == null ? void 0 : _c.senderCompany);
+        const signed = hasOutreachSignOff(draft().body, { senderName: signer }) ? draft().body : addOutreachSignOff(draft().body, { senderName: signer, template: next.stage !== "send" && !(signer && filledMessage(draft())) });
+        if (signed === null) out.push(unsupported(x, "The mailbox has no From name to sign with. Set it in the desk settings.", "missing-asset"));
+        else setBody(signed);
+      } else if (set.repair === "drop-sentences") {
+        if (set.target === "marketing-ban" && ((_d = next.brand) == null ? void 0 : _d.marketingBanRewrite)) {
           const reword = next.brand.marketingBanRewrite;
-          next = { ...next, draft: { ...draft(), subject: reword(draft().subject), body: reword(draft().body) } };
+          next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: reword(draft().subject), body: reword(draft().body) }) });
         }
         const match = dropFor(String(set.target || ""), next);
-        const footer = hooks.footer && next.compliance?.requireFooter ? hooks.footer(next).trim() : "";
+        const footer = hooks.footer && ((_e = next.compliance) == null ? void 0 : _e.requireFooter) ? hooks.footer(next).trim() : "";
         const head = footer ? withoutFooter(draft().body, footer) : draft().body;
         const kept = dropSentences(head, match);
-        const min = Number(next.brand?.minWordsAfterDrop) || 0;
+        const min = Number((_f = next.brand) == null ? void 0 : _f.minWordsAfterDrop) || 0;
         const words = (t) => readableWritingText(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
         const thin = kept !== head && min > 0 && words(kept) < min;
         if (!kept.trim() && head.trim() || thin) out.push(unsupported(x, "Dropping those sentences would leave almost nothing, so a person has to rewrite it.", "source-material"));
         else setBody(footer && head !== draft().body ? `${kept}
 ${footer}` : kept);
-        if (match(draft().subject)) next = { ...next, draft: { ...draft(), subject: dropSentences(draft().subject, match) || draft().subject } };
+        if (match(draft().subject)) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { subject: dropSentences(draft().subject, match) || draft().subject }) });
       }
     } else if (x.kind === "image") {
       const pics = writingPictures(draft());
@@ -1034,10 +1555,10 @@ ${footer}` : kept);
           body = setMarkdownPictureAlt(body, p.url, alt);
           if (html !== void 0) html = setHtmlPictureAlt(html, p.url, alt);
         }
-        if (alt) next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+        if (alt) next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
         else out.push(unsupported(x, "There is no subject to write alt text from.", "source-material"));
       } else if (set.drop === "unconfirmed") {
-        const hosts = next.brand?.imageHosts;
+        const hosts = (_g = next.brand) == null ? void 0 : _g.imageHosts;
         const bad = hosts ? pics.filter((p) => imageSourceProblem(p.url, hosts)) : [];
         let body = draft().body;
         let html = draft().html;
@@ -1045,17 +1566,17 @@ ${footer}` : kept);
           body = dropMarkdownPicture(body, p.url);
           if (html !== void 0) html = dropHtmlPicture(html, p.url);
         }
-        next = { ...next, draft: { ...draft(), body, ...html !== void 0 ? { html } : {} } };
+        next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body }), html !== void 0 ? { html } : {}) });
       } else {
         out.push(unsupported(x, "This desk has no image picker or image maker, so a person replaces the picture from the gallery."));
       }
     } else if (x.kind === "link" && set.repair === "unlink-gone") {
-      const gone = (next.facts?.brokenLinks || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
+      const gone = (((_h = next.facts) == null ? void 0 : _h.brokenLinks) || []).filter((b) => isGoneLink(b.status)).map((b) => b.url);
       let body = draft().body;
       for (const u of gone) body = body.split(u).join("").replace(/\(\s*\)/g, "");
       let html = draft().html;
       if (html) for (const u of gone) html = html.replace(new RegExp(`<a[^>]*href="${u.replace(ESC, "\\$&")}"[^>]*>([\\s\\S]*?)</a>`, "gi"), "$1");
-      next = { ...next, draft: { ...draft(), body: body.replace(/[ \t]{2,}/g, " "), ...html !== void 0 ? { html } : {} } };
+      next = __spreadProps(__spreadValues({}, next), { draft: __spreadValues(__spreadProps(__spreadValues({}, draft()), { body: body.replace(/[ \t]{2,}/g, " ") }), html !== void 0 ? { html } : {}) });
     } else if (x.kind === "email") {
       if (set.repair === "footer" || set.repair === "rebuild-footer") {
         if (!hooks.footer) out.push(unsupported(x, "This desk has no footer builder."));
@@ -1065,24 +1586,24 @@ ${footer}` : kept);
           if (footer && !base.includes(footer)) setBody(`${base.trimEnd()}
 
 ${footer}`);
-          if (set.repair === "rebuild-footer" && hooks.headers) next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+          if (set.repair === "rebuild-footer" && hooks.headers) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { headers: __spreadValues(__spreadValues({}, draft().headers || {}), hooks.headers(next)) }) });
         }
       } else if (set.repair === "unsubscribe-headers") {
         if (!hooks.headers) out.push(unsupported(x, "This desk has no List-Unsubscribe header builder."));
-        else next = { ...next, draft: { ...draft(), headers: { ...draft().headers || {}, ...hooks.headers(next) } } };
+        else next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { headers: __spreadValues(__spreadValues({}, draft().headers || {}), hooks.headers(next)) }) });
       } else if (set.refresh === "settings" || set.refresh === "sender") {
         const got = hooks.refresh ? await hooks.refresh(set.refresh, next).catch(() => null) : null;
-        if (got) next = { ...next, ...got, draft: { ...next.draft, ...got.draft || {} }, compliance: { ...next.compliance || {}, ...got.compliance || {} } };
+        if (got) next = __spreadProps(__spreadValues(__spreadValues({}, next), got), { draft: __spreadValues(__spreadValues({}, next.draft), got.draft || {}), compliance: __spreadValues(__spreadValues({}, next.compliance || {}), got.compliance || {}) });
         else out.push(unsupported(x, `Reloading the ${set.refresh} gave nothing new.`, "missing-asset"));
       } else if (set.senderFallback === "company") {
-        const company = String(next.compliance?.senderCompany || "").trim();
-        if (company) next = { ...next, draft: { ...draft(), fromName: company } };
+        const company = String(((_i = next.compliance) == null ? void 0 : _i.senderCompany) || "").trim();
+        if (company) next = __spreadProps(__spreadValues({}, next), { draft: __spreadProps(__spreadValues({}, draft()), { fromName: company }) });
         else out.push(unsupported(x, "The workspace has no sender company either.", "missing-asset"));
       }
     } else if (x.kind === "publish") {
       if (set.refresh === "suppression") {
         const got = hooks.refresh ? await hooks.refresh("suppression", next).catch(() => null) : null;
-        if (got?.recipient) next = { ...next, recipient: got.recipient };
+        if (got == null ? void 0 : got.recipient) next = __spreadProps(__spreadValues({}, next), { recipient: got.recipient });
         else out.push(unsupported(x, "The suppression list still has this address.", "channel-or-brand-rule"));
       } else if (set.hold) {
         out.push(unsupported(x, "Held until the desk settings are complete; nothing in the copy can fix it.", "missing-asset"));
@@ -1093,7 +1614,7 @@ ${footer}`);
   }
   if (hooks.facts && JSON.stringify(writingLinks(draft())) !== JSON.stringify(writingLinks(input.draft))) {
     const facts = await hooks.facts(draft()).catch(() => null);
-    if (facts) next = { ...next, facts };
+    if (facts) next = __spreadProps(__spreadValues({}, next), { facts });
   }
   return { input: next, unsupported: out };
 }
@@ -1112,13 +1633,14 @@ var WRITING_JOBS_SQL = `create table if not exists staff_preflight_jobs (
 create index if not exists staff_preflight_jobs_waiting on staff_preflight_jobs (desk, updated_at) where job is not null;`;
 var readyCache = /* @__PURE__ */ new WeakMap();
 async function writingJobsReady(db) {
+  var _a;
   const hit = readyCache.get(db);
   if (hit && Date.now() - hit.at < 3e5) return hit.ok;
   let ok = false;
   try {
     const r = await db.query(`select to_regclass('public.${WRITING_JOBS_TABLE}') is not null as ok`);
-    ok = Boolean(r.rows[0]?.ok);
-  } catch {
+    ok = Boolean((_a = r.rows[0]) == null ? void 0 : _a.ok);
+  } catch (e) {
     ok = false;
   }
   readyCache.set(db, { at: Date.now(), ok });
@@ -1128,10 +1650,10 @@ function writingOrigin(draft) {
   return preflightHash(JSON.stringify([String(draft.subject || "").trim(), String(draft.body || "").trim(), String(draft.html || "").trim()]));
 }
 function parseJson(v) {
-  if (typeof v !== "string") return v ?? null;
+  if (typeof v !== "string") return v != null ? v : null;
   try {
     return JSON.parse(v);
-  } catch {
+  } catch (e) {
     return null;
   }
 }
@@ -1150,8 +1672,9 @@ async function loadRow(db, id) {
   };
 }
 async function queueWritingJob(db, item, opts = {}) {
+  var _a;
   if (!await writingJobsReady(db)) return { id: item.id, queued: false, why: "not-ready" };
-  const now = opts.now ?? /* @__PURE__ */ new Date();
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
   const origin = writingOrigin(item.draft);
   const prior = await loadRow(db, item.id);
   if (prior) {
@@ -1172,14 +1695,15 @@ async function queueWritingJob(db, item, opts = {}) {
   return { id: item.id, queued: true, why: "queued" };
 }
 async function waitingWritingJobs(db, desk, opts = {}) {
+  var _a, _b;
   if (!await writingJobsReady(db)) return [];
-  const now = (opts.now ?? /* @__PURE__ */ new Date()).toISOString();
+  const now = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
   const r = await db.query(
     `select id from ${WRITING_JOBS_TABLE}
       where desk = $1 and job is not null
         and (job->>'leaseUntil' is null or (job->>'leaseUntil')::timestamptz <= $2::timestamptz)
       order by updated_at asc limit $3`,
-    [desk, now, opts.limit ?? 50]
+    [desk, now, (_b = opts.limit) != null ? _b : 50]
   );
   return r.rows.map((x) => String(x.id));
 }
@@ -1209,25 +1733,26 @@ function storeFor(db, brand) {
   };
 }
 async function runWritingJobs(db, ids, opts) {
+  var _a, _b;
   if (!ids.length || !await writingJobsReady(db)) return [];
-  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
+  const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const started = now().getTime();
-  const budget = opts.budgetMs ?? 2e5;
-  const hooks = { rewrite: opts.rewrite, ...opts.fetch ? { facts: (d2) => probeWritingLinks(d2, { fetch: opts.fetch }) } : {} };
+  const budget = (_b = opts.budgetMs) != null ? _b : 2e5;
+  const hooks = __spreadValues({ rewrite: opts.rewrite }, opts.fetch ? { facts: (d2) => probeWritingLinks(d2, { fetch: opts.fetch }) } : {});
   const out = [];
   for (const id of ids) {
     const left = budget - (now().getTime() - started);
     if (left <= 0) break;
     try {
       const row = await loadRow(db, id);
-      const origin = row?.origin || "";
+      const origin = (row == null ? void 0 : row.origin) || "";
       const result = await runPreflightJob(id, {
         store: storeFor(db, opts.brand),
         registry: opts.registry,
         target: opts.target,
         apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
         fingerprint: (i) => writingPreflightFingerprint(i.draft),
-        refresh: opts.fetch ? async (i) => ({ ...i, facts: await probeWritingLinks(i.draft, { fetch: opts.fetch }) }) : void 0,
+        refresh: opts.fetch ? async (i) => __spreadProps(__spreadValues({}, i), { facts: await probeWritingLinks(i.draft, { fetch: opts.fetch }) }) : void 0,
         notify: typeof opts.notify === "function" ? opts.notify(id) : opts.notify,
         onPassed: opts.writeBack ? async (input) => {
           const wrote = await opts.writeBack(id, input.draft, origin);
@@ -1265,7 +1790,7 @@ function memoryWritingJobsDb(opts = {}) {
       if (sql.startsWith("select to_regclass")) return { rows: [{ ok: opts.ready !== false }] };
       if (sql.startsWith("select id, desk, title, origin, draft, job, record")) {
         const r = rows.get(String(params[0]));
-        return { rows: r ? [{ ...r }] : [] };
+        return { rows: r ? [__spreadValues({}, r)] : [] };
       }
       if (sql.startsWith(`insert into ${WRITING_JOBS_TABLE}`)) {
         const [id, desk, title, origin, draft, job] = params;
@@ -1326,25 +1851,29 @@ function preflightGroupOf(check) {
 }
 function preflightCatalog(registry) {
   const checks = Array.isArray(registry) ? registry : registry.all();
-  return checks.map((c) => ({
-    id: c.id,
-    version: c.version,
-    title: c.title,
-    group: preflightGroupOf(c) ?? "Channel rules",
-    howToPass: c.howToPass,
-    manualFix: c.manualFix,
-    kinds: [...c.appliesTo.kinds],
-    ...c.appliesTo.channels?.length ? { channels: [...c.appliesTo.channels] } : {},
-    ladder: c.ladder.map((s) => s.label)
-  }));
+  return checks.map((c) => {
+    var _a, _b;
+    return __spreadProps(__spreadValues({
+      id: c.id,
+      version: c.version,
+      title: c.title,
+      group: (_a = preflightGroupOf(c)) != null ? _a : "Channel rules",
+      howToPass: c.howToPass,
+      manualFix: c.manualFix,
+      kinds: [...c.appliesTo.kinds]
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+      ladder: c.ladder.map((s) => s.label)
+    });
+  });
 }
 function catalogEntryApplies(entry, kind, channel) {
+  var _a;
   const ch = String(channel || "").toLowerCase();
-  return entry.kinds.includes(kind) && (!entry.channels?.length || Boolean(ch) && entry.channels.includes(ch));
+  return entry.kinds.includes(kind) && (!((_a = entry.channels) == null ? void 0 : _a.length) || Boolean(ch) && entry.channels.includes(ch));
 }
 function lastFailures(record) {
   const last = record.attempts[record.attempts.length - 1];
-  return new Map((last?.failures || []).map((f) => [f.checkId, f]));
+  return new Map(((last == null ? void 0 : last.failures) || []).map((f) => [f.checkId, f]));
 }
 function ranIds(record) {
   return new Set(record.checks.map((c) => c.replace(/@\d+$/, "")));
@@ -1356,7 +1885,7 @@ function preflightRetryHistory(record, checkId) {
     if (a.n < 1) continue;
     for (const s of a.steps.filter((x) => x.checkId === checkId)) {
       const still = a.failures.find((f) => f.checkId === checkId);
-      out.push({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed", ...still ? { reason: still.reason } : {} });
+      out.push(__spreadValues({ n: a.n, changed: s.label, outcome: still ? "failed" : "fixed" }, still ? { reason: still.reason } : {}));
     }
   }
   for (const s of record.skipped || []) {
@@ -1365,6 +1894,7 @@ function preflightRetryHistory(record, checkId) {
   return out.sort((a, b) => a.n - b.n);
 }
 function buildPreflightChecklist(input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const record = input.record || null;
   const fresh = record && !input.recordStale ? record : null;
   const fails = record ? lastFailures(record) : /* @__PURE__ */ new Map();
@@ -1383,38 +1913,37 @@ function buildPreflightChecklist(input) {
     };
     if (!applies) {
       if (input.includeNotApplicable) {
-        rows.push({ ...base, state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` });
+        rows.push(__spreadProps(__spreadValues({}, base), { state: "not_applicable", source: "none", measured: null, limit: null, reason: `Does not apply to this ${kindWords(input.kind)}${input.channel ? ` on ${input.channel}` : ""}.` }));
       }
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !(record?.override && f)) {
+    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
       rows.push(
-        f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }
+        f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
       );
       continue;
     }
-    if (fresh && f && record?.override) {
-      rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
+    if (fresh && f && (record == null ? void 0 : record.override)) {
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       continue;
     }
-    const l = input.live?.[e.id];
+    const l = (_a = input.live) == null ? void 0 : _a[e.id];
     if (l && !l.skipped) {
-      rows.push({ ...base, state: l.pass ? "pass" : "fail", source: "live", measured: l.measured ?? null, limit: l.limit ?? null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) });
+      rows.push(__spreadProps(__spreadValues({}, base), { state: l.pass ? "pass" : "fail", source: "live", measured: (_b = l.measured) != null ? _b : null, limit: (_c = l.limit) != null ? _c : null, reason: l.reason || (l.pass ? "OK" : `${e.title} failed.`) }));
       continue;
     }
     if (record && !fresh && f) {
-      rows.push({ ...base, state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` });
+      rows.push(__spreadProps(__spreadValues({}, base), { state: "fail", source: "stale-record", measured: f.measured, limit: f.limit, reason: `Last preflight: ${f.reason} Run preflight again after your change.` }));
       continue;
     }
-    rows.push({
-      ...base,
+    rows.push(__spreadProps(__spreadValues({}, base), {
       state: "pending",
       source: "none",
-      measured: l?.measured ?? null,
-      limit: l?.limit ?? null,
-      reason: l?.skipped ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
-    });
+      measured: (_d = l == null ? void 0 : l.measured) != null ? _d : null,
+      limit: (_e = l == null ? void 0 : l.limit) != null ? _e : null,
+      reason: (l == null ? void 0 : l.skipped) ? `Not measured yet: ${l.reason}` : "Not checked yet. Preflight runs it on save, Approve and Publish."
+    }));
   }
   if (record && input.includeRecordOnly !== false) {
     const known = new Set(input.catalog.map((e) => e.id));
@@ -1422,12 +1951,12 @@ function buildPreflightChecklist(input) {
       if (known.has(id)) continue;
       const f = fails.get(id);
       const review = record.review.find((r) => r.checkId === id);
-      const version = Number(record.checks.find((c) => c.replace(/@\d+$/, "") === id)?.split("@")[1]) || 1;
-      const title = f?.title || review?.title || id;
-      const base = { id, version, title, group: preflightGroupOf({ id }) ?? "Brand voice", howToPass: review?.whatItTakes.criteria || (f ? f.reason : "A brand rule; passed preflight."), manualFix: review?.whatItTakes.manualFix || "", retries: preflightRetryHistory(record, id) };
-      if (!fresh) rows.push({ ...base, state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: f?.measured ?? null, limit: f?.limit ?? null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." });
-      else if (f && record.override) rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
-      else rows.push(f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." });
+      const version = Number((_f = record.checks.find((c) => c.replace(/@\d+$/, "") === id)) == null ? void 0 : _f.split("@")[1]) || 1;
+      const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
+      const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
+      if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
+      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
+      else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
     }
   }
   return rows;
@@ -1451,25 +1980,29 @@ function catalogRequirements(catalog, kind, channel) {
   return PREFLIGHT_GROUPS.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
 }
 async function preflightFixGaps(opts) {
+  var _a, _b, _c, _d, _e;
   const supported = opts.supported || (() => true);
   let input = opts.input;
   const failing = async () => {
     const res = await evaluatePreflightChecks(opts.registry, input, opts.target(input));
     return Object.entries(res).filter(
-      ([id, r]) => !r.pass && !r.skipped && (!opts.only?.length || opts.only.includes(id)) && !opts.skip?.includes(id)
+      ([id, r]) => {
+        var _a2, _b2;
+        return !r.pass && !r.skipped && (!((_a2 = opts.only) == null ? void 0 : _a2.length) || opts.only.includes(id)) && !((_b2 = opts.skip) == null ? void 0 : _b2.includes(id));
+      }
     );
   };
   let now = await failing();
   const start = new Set(now.map(([id]) => id));
   const next = /* @__PURE__ */ new Map();
   const applied = [];
-  for (let round = 1; round <= (opts.rounds ?? 3) && now.length; round++) {
+  for (let round = 1; round <= ((_a = opts.rounds) != null ? _a : 3) && now.length; round++) {
     const directives = [];
     const failures = [];
     for (const [id, r] of now) {
       const check = opts.registry.get(id);
       if (!check) continue;
-      let k = next.get(id) ?? 0;
+      let k = (_b = next.get(id)) != null ? _b : 0;
       while (k < check.ladder.length) {
         const step3 = check.ladder[k++];
         if (step3.directives.every(supported)) {
@@ -1479,7 +2012,7 @@ async function preflightFixGaps(opts) {
         }
       }
       next.set(id, k);
-      failures.push({ checkId: id, version: check.version, title: check.title, measured: r.measured ?? null, limit: r.limit ?? null, reason: r.reason, blocker: r.blocker ?? check.ladder[0].blocker });
+      failures.push({ checkId: id, version: check.version, title: check.title, measured: (_c = r.measured) != null ? _c : null, limit: (_d = r.limit) != null ? _d : null, reason: r.reason, blocker: (_e = r.blocker) != null ? _e : check.ladder[0].blocker });
     }
     if (!directives.length) break;
     const out = await opts.apply(input, directives, failures, round);
@@ -1491,7 +2024,10 @@ async function preflightFixGaps(opts) {
     input,
     applied: [...new Set(applied)],
     fixed: [...start].filter((id) => !still.has(id)),
-    remaining: now.map(([id, r]) => ({ id, title: opts.registry.get(id)?.title || id, reason: r.reason, howToPass: opts.registry.get(id)?.howToPass || "" }))
+    remaining: now.map(([id, r]) => {
+      var _a2, _b2;
+      return { id, title: ((_a2 = opts.registry.get(id)) == null ? void 0 : _a2.title) || id, reason: r.reason, howToPass: ((_b2 = opts.registry.get(id)) == null ? void 0 : _b2.howToPass) || "" };
+    })
   };
 }
 function writingDirectiveSupported(d2, hooks = {}) {
@@ -1508,6 +2044,7 @@ function writingDirectiveSupported(d2, hooks = {}) {
   return false;
 }
 async function writingFixGaps(opts) {
+  var _a, _b;
   const hooks = opts.hooks || {};
   const out = await preflightFixGaps({
     registry: opts.registry,
@@ -1521,19 +2058,21 @@ async function writingFixGaps(opts) {
   const before = opts.input.draft;
   const after = out.input.draft;
   const changes = {};
-  for (const k of ["subject", "body", "fromName", "html"]) if ((after[k] ?? "") !== (before[k] ?? "")) changes[k] = after[k];
-  return { ...out, changes };
+  for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
+  return __spreadProps(__spreadValues({}, out), { changes });
 }
 
 // src/preflight-registry.ts
-var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
+var NEWSLETTER_PREFLIGHT_TARGET = { kind: "newsletter", channel: "newsletter" };
 var registryCache = null;
-function outboundPreflightRegistry() {
-  registryCache ?? (registryCache = writingPreflightRegistry({ kinds: ["email"], channels: ["outbound"] }));
+function newsletterPreflightRegistry() {
+  const scope = { kinds: ["newsletter"], channels: ["newsletter"] };
+  registryCache != null ? registryCache : registryCache = writingPreflightRegistry(scope, writingImageChecks(scope));
   return registryCache;
 }
 function banRules(input) {
-  if (!input.banPatterns?.length) return input.marketingBan ? { marketingBan: input.marketingBan } : {};
+  var _a;
+  if (!((_a = input.banPatterns) == null ? void 0 : _a.length)) return input.marketingBan ? { marketingBan: input.marketingBan } : {};
   const fromPatterns = writingBanFromPatterns(input.banPatterns);
   const own = input.marketingBan;
   return {
@@ -1541,22 +2080,20 @@ function banRules(input) {
     marketingBanRewrite: fromPatterns.marketingBanRewrite
   };
 }
-function outboundBrandRules(input) {
-  return {
-    bannedTerms: [.../* @__PURE__ */ new Set([...input.kit?.generation?.bannedTerms || [], ...voiceDontTerms(input.kit?.voice?.donts), ...input.avoidTerms || [], ...BANNED_MARKETING_PHRASES])],
-    ...input.voice ? { voice: input.voice } : {},
-    ...banRules(input),
-    ...input.minWordsAfterDrop ? { minWordsAfterDrop: input.minWordsAfterDrop } : {}
-  };
+function newsletterBrandRules(input) {
+  var _a, _b, _c, _d, _e;
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    bannedTerms: [.../* @__PURE__ */ new Set([...((_b = (_a = input.kit) == null ? void 0 : _a.generation) == null ? void 0 : _b.bannedTerms) || [], ...voiceDontTerms((_d = (_c = input.kit) == null ? void 0 : _c.voice) == null ? void 0 : _d.donts), ...BANNED_MARKETING_PHRASES])]
+  }, input.voice ? { voice: input.voice } : {}), ((_e = input.imageHosts) == null ? void 0 : _e.length) ? { imageHosts: input.imageHosts } : {}), banRules(input)), input.minWordsAfterDrop ? { minWordsAfterDrop: input.minWordsAfterDrop } : {});
 }
 
 export {
   overridePreflight,
-  renderPreflightMarkdown,
   preflightNow,
   announcePreflight,
   probeWritingLinks,
   WRITING_RECIPIENT_CHECKS,
+  probeWritingImages,
   writingPreflightFingerprint,
   applyWritingDirectives,
   WRITING_JOBS_TABLE,
@@ -1574,7 +2111,7 @@ export {
   evaluatePreflightChecks,
   catalogRequirements,
   writingFixGaps,
-  OUTBOUND_PREFLIGHT_TARGET,
-  outboundPreflightRegistry,
-  outboundBrandRules
+  NEWSLETTER_PREFLIGHT_TARGET,
+  newsletterPreflightRegistry,
+  newsletterBrandRules
 };

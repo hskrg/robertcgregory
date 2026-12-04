@@ -34,7 +34,7 @@ import {
   socialSlotDayKey,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-EK7EWFP3.js";
+} from "./chunk-7GK44F42.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -60,7 +60,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-EPHXCM5W.js";
+} from "./chunk-CJOXZKBS.js";
 import {
   __objRest,
   __spreadProps,

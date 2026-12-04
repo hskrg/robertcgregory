@@ -1,5 +1,5 @@
-import { S as SocialPreflightPost, aG as PreflightBlocker, bk as PreflightUnsupported, bA as SocialPreflightFacts, bB as SocialPreflightInput, aO as PreflightDirective, bC as SocialPreflightSibling } from './image-pool-DAH63Z5P.cjs';
-import { S as SocialVideoMotion } from './compositor-BSdEBt8-.cjs';
+import { S as SocialPreflightPost, aK as PreflightBlocker, bo as PreflightUnsupported, bE as SocialPreflightFacts, bF as SocialPreflightInput, aS as PreflightDirective, bG as SocialPreflightSibling } from './image-pool-DGeRrpC5.js';
+import { S as SocialVideoMotion } from './compositor-CM_H4fpl.js';
 
 declare const YOUTUBE_THUMBNAIL_MAX_BYTES: number;
 /** The slice of sharp this needs (`(await import('sharp')).default`). */

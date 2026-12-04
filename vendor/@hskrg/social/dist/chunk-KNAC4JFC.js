@@ -6,7 +6,7 @@ import {
   socialPreflightFingerprint,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-DM743T7E.js";
+} from "./chunk-5SENEDZ4.js";
 import {
   buildPreflightChecklist,
   catalogEntryApplies,
@@ -14,7 +14,7 @@ import {
   preflightCatalog,
   readPreflightRecord,
   socialChannelOf
-} from "./chunk-EPHXCM5W.js";
+} from "./chunk-CJOXZKBS.js";
 import {
   __spreadProps,
   __spreadValues

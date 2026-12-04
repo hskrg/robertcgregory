@@ -29,8 +29,11 @@ import {
   WRITING_JOBS_SQL,
   WRITING_JOBS_TABLE,
   WRITING_RECIPIENT_CHECKS,
+  addOutreachSignOff,
   announcePreflight,
+  appendOutreachSignature,
   applyWritingDirectives,
+  hasOutreachSignOff,
   memoryWritingJobsDb,
   outboundBrandRules,
   outboundPreflightRegistry,
@@ -40,13 +43,15 @@ import {
   queueWritingJob,
   readWritingJob,
   renderPreflightMarkdown,
+  repairDoubledWords,
+  repairPlaceholderOpener,
   runWritingJobs,
   waitingWritingJobs,
   writingJobsReady,
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-OLX7FNN7.js";
+} from "./chunk-4TEYYXTC.js";
 import {
   BR_DEMO_URL,
   HOUSE_STYLE_SYSTEM_LINES,
@@ -54,7 +59,7 @@ import {
   assertMarketingWriteAllowed,
   cleanMarketingCopy,
   mailboxCapLimit
-} from "./chunk-QOAXTVJE.js";
+} from "./chunk-C2QJBCC4.js";
 
 // src/brand-messages.ts
 function planBrandMessageSend(input) {
@@ -159,6 +164,24 @@ function requiredDemoUrl(brandName, intent) {
   if (/pavilion/i.test(brandName)) return PAV_DEMO_URL;
   return null;
 }
+var OUTBOUND_FILL_COPY_RULES = [
+  'Greeting: when the prospect has a first name, open with "Hi <first name>,". When firstName is empty, open with "Hi there," or "Hello,". Never open with a bare "there," and never start the subject with a name or a greeting.',
+  'Never write a placeholder or a blank: no brackets, no "your company name", no made-up phone number or contact detail. If a detail is not in the prospect data, write the sentence so it does not need it.',
+  "Use the company name exactly as given. Never add PTO, PTA, LLC or a similar label after it, and never repeat a word.",
+  "Never say you saw the reader open, read, check or click anything."
+];
+function fillSignOffRule(senderName) {
+  const name = String(senderName || "").trim();
+  return `End the body with a short closing line ("Best,") and then ${name ? `the sender's name, ${name},` : "{{sender_name}}"} alone on the last line.`;
+}
+function finishOutboundFill(draft, opts = {}) {
+  const opened = repairPlaceholderOpener(draft.subject, draft.body);
+  const subject = repairDoubledWords(opened.subject);
+  let body = repairDoubledWords(opened.body);
+  const name = String(opts.senderName || "").trim();
+  if (!hasOutreachSignOff(body, { senderName: name })) body = addOutreachSignOff(body, { senderName: name, template: !name }) ?? body;
+  return { subject, body };
+}
 function buildOutboundFillMessages(input) {
   const voice = input.kit.voice || {};
   const icp = input.kit.icp || {};
@@ -171,6 +194,8 @@ function buildOutboundFillMessages(input) {
     "Return JSON {subject, body}. Plain text only. No HTML.",
     "Under 120 words in the body. One clear CTA. Sound human and specific to the prospect.",
     "Never include a link to a pricing page, checkout, buy, subscribe, or /pricing URL.",
+    ...OUTBOUND_FILL_COPY_RULES,
+    fillSignOffRule(input.senderName),
     "If the brand is AuraFlux or the value prop is a free trial seat, the CTA must be reply-yes only. No website links in the body.",
     requiredDemoUrl(input.kit.brandName, input.intent) ? `The body must keep this exact URL, unchanged, on its own line before the closing CTA or sign-off: ${requiredDemoUrl(input.kit.brandName, input.intent)}. It is a sample site, not a client or case study.` : "",
     `Brand: ${input.kit.brandName}.`,
@@ -260,7 +285,8 @@ ${parsed.body}`, input.generation?.avoidTerms);
   if (hits.length) {
     return { ok: false, error: `Fill used a banned or must-avoid term (${hits.join(", ")}). Try again.` };
   }
-  return { ok: true, subject: parsed.subject, body: parsed.body };
+  const done = finishOutboundFill(parsed, { senderName: input.senderName });
+  return { ok: true, subject: done.subject, body: done.body };
 }
 
 // src/track.ts
@@ -1009,11 +1035,13 @@ async function sweepOutboundWriterJobs(db, opts) {
 }
 export {
   OUTBOUND_DEFAULT_MONTHLY_CAPS,
+  OUTBOUND_FILL_COPY_RULES,
   OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE,
   WRITING_JOBS_SQL,
   announcePreflight,
+  appendOutreachSignature as appendOutboundSignature,
   applyOutboundWriterCopy,
   buildOutboundClickUrl,
   buildOutboundFillMessages,
@@ -1028,6 +1056,7 @@ export {
   fillCapAllows,
   fillUsageLine,
   finalizeOutboundStepStats,
+  finishOutboundFill,
   focusCallCountSql,
   focusEmailDomainMatch,
   focusSkipError,

@@ -344,6 +344,11 @@ type WritingBrandRules = {
      * not applied and the item is held for a person. Off when not set (only an empty body is refused).
      */
     minWordsAfterDrop?: number;
+    /**
+     * PLAT-814: this brand never greets "Hi there,": a filled message with no first name opens with a
+     * plain "Hello," instead. Off by default ("Hi there," is a normal greeting; a bare "there," never is).
+     */
+    requireFirstName?: boolean;
     /** Off for desks that do not follow the house dash rule. Default on. */
     dashes?: boolean;
     /**
@@ -373,7 +378,7 @@ type WritingPreflightInput = {
 type WritingRewriteRequest = {
     draft: WritingDraft;
     mode: 'rewrite' | 'regenerate';
-    /** links, banned-terms, dashes, marketing-ban, merge-tags, voice. */
+    /** links, banned-terms, dashes, marketing-ban, merge-tags, voice, opener, placeholder-values, tracking-claim, doubled-words, sign-off, subject-length. */
     targets: string[];
     /** The failing reasons, as the writer's problem lines. */
     problems: string[];
@@ -484,13 +489,13 @@ type PreflightRequirement = {
     text: string;
 };
 
-declare const OUTBOUND_PREFLIGHT_TARGET: {
-    kind: "email";
+declare const NEWSLETTER_PREFLIGHT_TARGET: {
+    kind: "newsletter";
     channel: string;
 };
-declare function outboundPreflightRegistry(): PreflightRegistry<WritingPreflightInput>;
-/** The brand's writing rules from its approved kit: banned terms, quoted voice don'ts, house phrases. */
-declare function outboundBrandRules(input: {
+declare function newsletterPreflightRegistry(): PreflightRegistry<WritingPreflightInput>;
+/** The brand's writing rules from its kit: banned terms, quoted voice don'ts, house phrases. */
+declare function newsletterBrandRules(input: {
     kit?: {
         voice?: {
             donts?: string[];
@@ -499,9 +504,6 @@ declare function outboundBrandRules(input: {
             bannedTerms?: string[];
         };
     } | null;
-    /** Extra must-avoid terms (the run's generation input avoidTerms). */
-    avoidTerms?: readonly string[];
-    /** 'i' for RCG-facing copy. */
     voice?: 'i' | 'we';
     marketingBan?: ((text: string) => WritingBannedHit[]) | null;
     /**
@@ -511,6 +513,8 @@ declare function outboundBrandRules(input: {
     banPatterns?: readonly WritingBanPattern[] | null;
     /** The fewest words a body may keep after a drop-sentences repair (else it is held for a person). */
     minWordsAfterDrop?: number;
+    /** P3b: hosts whose pictures count as confirmed (turns on image.gallery-confirmed). */
+    imageHosts?: readonly string[];
 }): WritingBrandRules;
 
-export { OUTBOUND_PREFLIGHT_TARGET as O, type PreflightChecklistRow as P, type WritingBrandRules as W, type PreflightRequirement as a, type WritingHooks as b, type PreflightCatalogEntry as c, outboundPreflightRegistry as d, type PreflightRecord as e, type PreflightJobResult as f, type PreflightItemNotify as g, type WritingDraft as h, type WritingJobsDb as i, type WritingQueueResult as j, WRITING_JOBS_SQL as k, announcePreflight as l, memoryWritingJobsDb as m, outboundBrandRules as o, readWritingJob as r, writingJobsReady as w };
+export { NEWSLETTER_PREFLIGHT_TARGET as N, type PreflightChecklistRow as P, type WritingBrandRules as W, type PreflightRequirement as a, type WritingHooks as b, type PreflightCatalogEntry as c, newsletterPreflightRegistry as d, type PreflightRecord as e, type PreflightJobResult as f, type PreflightItemNotify as g, type WritingDraft as h, type WritingJobsDb as i, type WritingQueueResult as j, WRITING_JOBS_SQL as k, announcePreflight as l, memoryWritingJobsDb as m, newsletterBrandRules as n, readWritingJob as r, writingJobsReady as w };
