@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Libre_Baskerville, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { SiteAnalytics } from "@/components/site/site-analytics";
+import { googleSiteVerification } from "@/lib/site/analytics-tags";
 
 const display = Libre_Baskerville({
   subsets: ["latin"],
@@ -38,6 +39,8 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  // PLAT-871: optional Search Console fallback; nothing when the env is unset.
+  verification: googleSiteVerification(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION),
   openGraph: {
     type: "website",
     url: siteUrl,
@@ -79,10 +82,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>
-        {children}
+      {/* PLAT-871: the Google tag sits in <head> of the server HTML (never on /staff). */}
+      <head>
         <SiteAnalytics />
-      </body>
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
