@@ -23,7 +23,7 @@ import type { Query } from './query'
 import { stubDeskApi } from '../stub-api'
 import { poolAdd, poolGet, poolVerify } from '../pool-api'
 import { referralEmailGet, referralEmailPost } from '../referral-email-api'
-import { socialGet, socialMedia, socialPost } from '../social-api'
+import { socialGallery, socialGet, socialMedia, socialPost } from '../social-api'
 import { RCG_BRAND_NO_AI, brandAsset, brandGet, brandPost } from '../brand-api'
 import { RCG_BRAND_VERSIONS_MISSING, activeBrandKit } from './brand-kits'
 import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, assignProspectsProgram, listJobLinks, robOutboundDailyCap, saveJobLink } from '@hskrg/rcg/server'
@@ -527,6 +527,34 @@ test('Social: media upload is conformed and stored, then attached; approve rules
   assert.match(String((await act({ action: 'approve', id: 'sp_tt', note: 'ok' })).body.error), /hskrg\.com/)
   const yt = (await owner.query(`select id from staff_social_posts where caption like 'How AI data roles work%'`)).rows[0].id
   assert.match(String((await act({ action: 'approve', id: yt, note: 'ok' })).body.error), /video/)
+})
+
+test('PLAT-871 line 7: my gallery as rcg_staff: the label per channel, a hand pick keeps the still identity, the 90-day rule holds', { skip }, async () => {
+  const gallery = async (qs: string) => ((await (await socialGallery(socialReq('GET', undefined, `/api/staff/social/gallery?${qs}`), socialEnv, q)).json()) as { items: { postId: string; label: string; pickable: boolean; url: string }[] }).items
+  // The LinkedIn image post from the upload test above (scheduled for April 1) is the one still in my gallery.
+  const li = (await gallery(`network=linkedin&format=image&date=${NEXT_YEAR}-04-10`))[0]!
+  const src = { id: li.postId }
+  const url = li.url
+  assert.match(url, /rob-media\/[a-f0-9]{32}-1080x1080/)
+  assert.deepEqual([li.postId, li.label, li.pickable], [src.id, 'WAIT', false])
+  assert.deepEqual((await gallery(`network=facebook&format=image&date=${NEXT_YEAR}-04-10`)).filter((i) => i.url === url).map((i) => [i.label, i.pickable]), [['UNIQUE', true]])
+
+  const base = { action: 'write', format: 'image', link: 'micro1-company', caption: 'A picture from my gallery, on another channel.', time: '09:30', mediaUrl: url, galleryPostId: src.id }
+  const fb = await act({ ...base, network: 'facebook', date: `${NEXT_YEAR}-04-10` })
+  assert.equal(fb.status, 200, String(fb.body.error))
+  const saved = (await owner.query(`select media_urls, image_credit, status from staff_social_posts where id = $1`, [fb.body.id])).rows[0]
+  assert.deepEqual([saved.media_urls, JSON.parse(saved.image_credit), saved.status], [[url], { source: 'recycled', recycledFrom: url, postId: src.id }, 'held'])
+  // Too soon on the same channel: refused with the date; 90 or more days later it saves.
+  const soon = await act({ ...base, network: 'linkedin', date: `${NEXT_YEAR}-05-01` })
+  assert.match(String(soon.body.error), /I can use it there again from/)
+  const later = await act({ ...base, network: 'linkedin', date: `${NEXT_YEAR}-09-01` })
+  assert.equal(later.status, 200, String(later.body.error))
+  // A picture that is not on that RCG post is refused; the gallery is pictures only.
+  assert.match(String((await act({ ...base, network: 'facebook', date: `${NEXT_YEAR}-06-01`, galleryPostId: 'sp_tt' })).body.error), /not in my gallery/)
+  // The recycled copy and its original are one gallery item (two uses on LinkedIn, one on Facebook).
+  const again = (await gallery(`network=instagram&format=image`)).filter((i) => i.url === url)
+  assert.equal(again.length, 1)
+  await owner.query(`update staff_social_posts set status = 'cancelled' where id = any($1)`, [[fb.body.id, later.body.id]])
 })
 
 test('Social: Queue quick edit, cancel, Fill (PLAT-601: LinkedIn image only), accounts without tokens; nothing published', { skip }, async () => {

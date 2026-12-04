@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ROB_MEDIA_PART_BYTES, ROB_REFERRAL_ASSETS, ROB_REFERRAL_CHANNELS, robFormatsFor } from "@hskrg/rcg";
 import { Button } from "../pool/button";
+import { RcgGalleryPicker } from "./gallery-picker";
 
 const TITLE_MAX = 70;
 const LINK_LABEL: Record<string, string> = { site: "robertcgregory.com", none: "None" };
@@ -29,6 +30,8 @@ type Draft = {
   time: string;
   mediaUrl: string;
   coverUrl: string;
+  /** PLAT-871 line 7: set when the picture was picked from my gallery (the post it comes from). */
+  galleryPostId: string;
 };
 
 const EMPTY: Draft = {
@@ -44,6 +47,7 @@ const EMPTY: Draft = {
   time: "",
   mediaUrl: "",
   coverUrl: "",
+  galleryPostId: "",
 };
 
 type Pending = { uploadId: string; parts: number; role: "media" | "cover"; message: string };
@@ -59,7 +63,9 @@ export function RcgSocialWrite({ postId }: { postId?: string }) {
   const [busy, setBusy] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [mediaNote, setMediaNote] = useState("");
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  // A gallery pick is for one channel and format; changing either drops the pick (an upload stays).
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
+    setD((x) => ({ ...x, ...((k === "network" || k === "format") && x.galleryPostId ? { mediaUrl: "", galleryPostId: "" } : {}), [k]: v }));
   const formats = useMemo(() => robFormatsFor(d.network), [d.network]);
   const youtube = d.network === "youtube";
 
@@ -108,7 +114,8 @@ export function RcgSocialWrite({ postId }: { postId?: string }) {
       return;
     }
     setPending(null);
-    set(role === "cover" ? "coverUrl" : "mediaUrl", r.data.url);
+    if (role === "cover") set("coverUrl", r.data.url);
+    else setD((x) => ({ ...x, mediaUrl: r.data.url, galleryPostId: "" }));
     setMediaNote(`${role === "cover" ? "Cover" : "Media"}: ${r.data.detail}${r.data.conformed ? ` (${r.data.conformed})` : ""}`);
   };
 
@@ -248,6 +255,17 @@ export function RcgSocialWrite({ postId }: { postId?: string }) {
           </Button>
         </div>
       ) : null}
+      <RcgGalleryPicker
+        network={d.network}
+        format={d.format}
+        date={d.date}
+        postId={d.postId}
+        picked={d.galleryPostId ? d.mediaUrl : ""}
+        onPick={(i) => {
+          setD((x) => ({ ...x, mediaUrl: i.url, galleryPostId: i.postId }));
+          setMediaNote(`From my gallery: ${i.name} (${i.label}). ${i.note}${i.credit ? ` ${i.credit}; the credit line is added to the caption.` : ""}`);
+        }}
+      />
       {mediaNote ? <p className="text-xs text-[#5A6070]">{mediaNote}</p> : null}
       <div className="flex gap-2">
         <Button disabled={busy === "save" || (youtube && titleCount > TITLE_MAX)} onClick={() => void save()}>

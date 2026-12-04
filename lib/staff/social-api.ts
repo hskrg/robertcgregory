@@ -135,6 +135,8 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
       const { listRcgLibrary } = await import('./data/social')
       return NextResponse.json(await listRcgLibrary(g.q), { headers: NO_STORE })
     }
+    // PLAT-871 line 7: my gallery for one channel (stills already on RCG posts, with the 90-day label). Read only.
+    if (req.nextUrl.searchParams.get('view') === 'gallery') return rcgGalleryResponse(req, g.q)
     const id = req.nextUrl.searchParams.get('post')
     if (id) {
       const post = await getRobPost(g.q, id)
@@ -281,5 +283,32 @@ export async function socialMedia(req: NextRequest, env: Env, q: Query | null, m
     )
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Upload failed.' }, { status: 500, headers: NO_STORE })
+  }
+}
+
+async function rcgGalleryResponse(req: NextRequest, q: Query): Promise<NextResponse> {
+  const { listRcgGallery } = await import('./data/gallery')
+  const p = req.nextUrl.searchParams
+  const network = p.get('network') || 'linkedin'
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(p.get('date') || '') ? `${p.get('date')}T12:00:00Z` : ''
+  return NextResponse.json(await listRcgGallery(q, { network, format: p.get('format') || 'image', date, excludePostId: p.get('post') || undefined }), { headers: NO_STORE })
+}
+
+/**
+ * GET /api/staff/social/gallery (the other brands' gallery route). Owners only. Without the
+ * database it says what is missing (never "Connecting soon"): ready:false and an empty list.
+ */
+export async function socialGallery(req: NextRequest, env: Env, q: Query | null): Promise<NextResponse> {
+  const a = staffApiGate(req, env)
+  if ('response' in a) return a.response
+  if (!q) {
+    const missing = ['RCG_DATABASE_URL is not set on this deploy, so RCG Staff has no database. My gallery is the pictures on my posts.']
+    return NextResponse.json({ ready: false, missing, items: [], error: `My gallery is not set up yet. ${missing[0]}` }, { status: 503, headers: NO_STORE })
+  }
+  try {
+    return NextResponse.json({ ready: true, ...(await (await rcgGalleryResponse(req, q)).json()) }, { headers: NO_STORE })
+  } catch (err) {
+    const code = (err as { code?: string }).code || ''
+    return NextResponse.json({ error: `Could not read my gallery${code ? ` (${code})` : ''}.`, items: [] }, { status: 502, headers: NO_STORE })
   }
 }
