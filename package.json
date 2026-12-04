@@ -18,6 +18,7 @@
     "@hskrg/brand-kit": "file:vendor/@hskrg/brand-kit",
     "@hskrg/contracts": "file:vendor/@hskrg/contracts",
     "@hskrg/help-staff": "file:vendor/@hskrg/help-staff",
+    "@hskrg/marketing-ops-staff": "file:vendor/@hskrg/marketing-ops-staff",
     "@hskrg/newsletter": "file:vendor/@hskrg/newsletter",
     "@hskrg/newsletter-staff": "file:vendor/@hskrg/newsletter-staff",
     "@hskrg/outbound": "file:vendor/@hskrg/outbound",

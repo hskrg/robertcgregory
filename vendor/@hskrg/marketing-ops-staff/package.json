@@ -1,0 +1,46 @@
+{
+  "name": "@hskrg/marketing-ops-staff",
+  "version": "1.1.1",
+  "description": "The one HSKRG Marketing Ops scorecard Staff screen. Goals vs daily, weekly, and monthly activity for every brand and BR marketing client.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./staff": {
+      "types": "./dist/staff.d.ts",
+      "import": "./dist/staff.js",
+      "require": "./dist/staff.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "node --import tsx --test src/*.test.ts",
+    "pack:check": "npm pack --dry-run"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hskrg/platform.git",
+    "directory": "frontend/packages/marketing-ops-staff"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
