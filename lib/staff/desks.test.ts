@@ -20,11 +20,11 @@ const req = (path: string, cookies: Record<string, string> = {}, host = 'robertc
   })
 
 test('desk APIs without a database: 401 signed out, 403 non-owner, 503 Connecting soon for a desk, 404 otherwise; never rows', async () => {
-  assert.equal((await stubDeskApi(req('/api/staff/outbound'), ['outbound'], env)).status, 401)
+  assert.equal((await stubDeskApi(req('/api/staff/analytics'), ['analytics'], env)).status, 401)
   const other = signSession('someone@example.com', Date.now(), env)
   assert.equal((await stubDeskApi(req('/api/staff/blog', { [SESSION_COOKIE]: other }), ['blog'], env)).status, 403)
   const owner = signSession('rob@example.com', Date.now(), env)
-  for (const desk of ['outbound', 'blog', 'analytics', 'social', 'brand', 'pool', 'roles', 'community', 'referral-email']) {
+  for (const desk of ['blog', 'analytics', 'social', 'brand', 'pool', 'roles', 'community', 'referral-email']) {
     const r = await stubDeskApi(req(`/api/staff/${desk}`, { [SESSION_COOKIE]: owner }), [desk, 'query'], env)
     assert.equal(r.status, 503, desk)
     const body = (await r.json()) as Record<string, unknown>

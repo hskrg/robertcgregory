@@ -198,3 +198,23 @@ export async function clickView(q: Query): Promise<{ total30: number; rows: { as
   const rows = r.rows.map((x) => ({ asset: str(x.asset), channel: str(x.channel), n7: Number(x.n7), n30: Number(x.n30) }))
   return { total30: rows.reduce((a, x) => a + x.n30, 0), rows }
 }
+
+export type SuppressionView = { total: number; rows: { email: string; reason: string; at: string }[] }
+
+const SUPPRESSION_REASONS: Record<string, string> = { opt_out: 'Unsubscribed', bounce: 'Bounced', reply: 'Replied' }
+
+/**
+ * PLAT-871 line 4: the addresses the sending job never emails (unsubscribed, bounced, replied, or
+ * added by hand), newest first. Read only: rcg_staff has select on the list and nothing else.
+ */
+export async function listSuppressions(q: Query, limit = 200): Promise<SuppressionView> {
+  const r = await q(
+    `select email, reason, created_at, count(*) over ()::int as total from staff_referral_suppressions
+      where workspace_id = $1 order by created_at desc, email limit $2`,
+    [WS, Math.max(1, Math.min(limit, 500))],
+  )
+  return {
+    total: Number(r.rows[0]?.total ?? 0),
+    rows: r.rows.map((x) => ({ email: str(x.email), reason: SUPPRESSION_REASONS[str(x.reason)] || str(x.reason) || 'Suppressed', at: iso(x.created_at) || '' })),
+  }
+}

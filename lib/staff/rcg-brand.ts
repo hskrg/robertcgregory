@@ -109,10 +109,9 @@ export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): S
     ]
   }
   if (on.has('staff.outbound')) {
-    pages.outbound = [
-      { label: 'Sequences', href: '/staff/outbound-sequences' },
-      ...(on.has('rcg.email_outbound') ? [{ label: 'Referral email', href: '/staff/outbound-sequences/referral-email' }] : []),
-    ]
+    // PLAT-871: one page. Sequences is the referral email outbound (PLAT-523); the old
+    // "Referral email" page redirects to it.
+    pages.outbound = [{ label: 'Sequences', href: '/staff/outbound-sequences' }]
   }
   return {
     id: 'rcg',
