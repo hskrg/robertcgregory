@@ -1,0 +1,43 @@
+{
+  "name": "@hskrg/newsletter",
+  "version": "1.2.4",
+  "description": "Framework-neutral HSKRG brand newsletter drip CRM: types, merge tags, tracking wrap, CSV, and store contract.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./checklist": {
+      "types": "./dist/checklist.d.ts",
+      "import": "./dist/checklist.js",
+      "require": "./dist/checklist.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "node --import tsx --test src/*.test.ts",
+    "pack:check": "npm pack --dry-run"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hskrg/platform.git",
+    "directory": "frontend/packages/newsletter"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

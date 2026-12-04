@@ -68,5 +68,15 @@
       "destination": "/ugc-work",
       "permanent": true
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/nurture-drip",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/nurture-health",
+      "schedule": "30 16 * * *"
+    }
   ]
 }

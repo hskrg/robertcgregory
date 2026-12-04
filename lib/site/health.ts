@@ -10,6 +10,8 @@ import { rcgMailboxSet } from '@/lib/staff/rcg-brand'
 import { referralEmailStatus } from '@/lib/staff/referral-email-status'
 import { seoReadiness } from '@/lib/staff/seo/store'
 import { mutesReadiness } from '@/lib/staff/notification-mutes'
+import { newsletterMailSettings } from '@/lib/staff/newsletter/mail'
+import { newsletterReadiness } from '@/lib/staff/newsletter/store'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -115,6 +117,11 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
     // PLAT-871: the SEO desk reads Search Console and Analytics through Business Rocket with this key. Name only.
     check('seo-google', 'SEO Google key (through Business Rocket)', (env.BR_RCG_SEO_KEY?.trim() || '').length >= 16, 'BR_RCG_SEO_KEY is set: the SEO desk reads Search Console and Analytics through Business Rocket.', 'BR_RCG_SEO_KEY is not set (16 or more characters, the same value as on the Business Rocket project): the SEO desk has no Search Console or Traffic numbers.', true),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
+    // PLAT-871 line 8: what nurture mail needs before a sequence can start. Names only.
+    (() => {
+      const lacking = newsletterMailSettings(env).filter((x) => !x.ok).map((x) => x.name)
+      return check('nurture-mail', 'Nurture sequences mail', lacking.length === 0, 'Every nurture mail setting is set (Resend key, sender, link secret, postal address, webhook secret, cron secret).', `Nurture sequences cannot send. Missing: ${lacking.join(', ')}.`, true)
+    })(),
   ]
 }
 
@@ -123,10 +130,12 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
  * table that is not there yet is a setup step, not an outage, so monitors must not go red for it.
  */
 export async function rcgTableChecks(q: Query | null): Promise<HealthCheck[]> {
-  const [seo, mutes] = await Promise.all([seoReadiness(q), mutesReadiness(q)])
+  const [seo, mutes, nurture] = await Promise.all([seoReadiness(q), mutesReadiness(q), newsletterReadiness(q)])
   return [
     { id: 'seo-table', label: 'SEO desk table (rcg.seo_workspace)', ok: seo.ready, detail: seo.ready ? 'The table is there and I can read and write it.' : seo.missing.join(' ') },
     // Optional: without it alerts still list; only Mute is off.
     { id: 'mutes-table', label: 'Alert mutes table (rcg.notification_mutes)', ok: mutes.ready, detail: mutes.ready ? 'The table is there: I can mute a known alert.' : `Mute is off. ${mutes.missing.join(' ')}`, optional: true },
+    // PLAT-871 line 8. Optional: a setup step for a desk that sends nothing until it is done.
+    { id: 'nurture-tables', label: 'Nurture sequences tables (rcg.newsletter_*)', ok: nurture.ready, detail: nurture.ready ? 'The five tables are there and I can read and write them.' : `Nurture sequences is off. ${nurture.missing.join(' ')}`, optional: true },
   ]
 }

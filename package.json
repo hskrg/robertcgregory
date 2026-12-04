@@ -18,6 +18,8 @@
     "@hskrg/brand-kit": "file:vendor/@hskrg/brand-kit",
     "@hskrg/contracts": "file:vendor/@hskrg/contracts",
     "@hskrg/help-staff": "file:vendor/@hskrg/help-staff",
+    "@hskrg/newsletter": "file:vendor/@hskrg/newsletter",
+    "@hskrg/newsletter-staff": "file:vendor/@hskrg/newsletter-staff",
     "@hskrg/outbound": "file:vendor/@hskrg/outbound",
     "@hskrg/outbound-staff": "file:vendor/@hskrg/outbound-staff",
     "@hskrg/rcg": "file:vendor/@hskrg/rcg",
