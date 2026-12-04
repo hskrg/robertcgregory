@@ -18,9 +18,9 @@ export const DESK_STEPS: Readonly<Record<string, { label: string; step: string; 
   brand: { label: 'Brand kit', step: 'R7', reads: true },
   // Pool is fully live since R3 (its own routes under /api/staff/pool); this entry covers the stub.
   pool: { label: 'Pool', step: 'R3', reads: true },
-  // Referral email is fully live since R4 (its own route, /api/staff/referral-email).
+  // Outbound sequences is the referral email outbound, live since R4 (its own route,
+  // /api/staff/referral-email; PLAT-871 line 4 made it the whole Outbound desk).
   'referral-email': { label: 'Referral email', step: 'R4', reads: true },
-  outbound: { label: 'Outbound sequences', step: 'R4', reads: false },
   // Blog is live since PLAT-551 (its own route, /api/staff/blog); this entry covers the stub.
   blog: { label: 'Blog', step: 'R6', reads: false },
   analytics: { label: 'Analytics', step: 'H2', reads: false },

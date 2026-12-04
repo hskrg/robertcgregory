@@ -375,6 +375,9 @@ test('Referral email: status, queue, sent and click views as rcg_staff', { skip 
     insert into staff_referral_clicks (id, workspace_id, asset, channel, created_at)
     values ('rc_1', 'rob-referrals', 'micro1-role', 'linkedin', now()), ('rc_2', 'rob-referrals', 'micro1-role', 'linkedin', now() - interval '10 days'),
            ('rc_3', 'rob-referrals', 'mercor', 'youtube', now() - interval '2 days'), ('rc_4', 'rob-referrals', 'mercor', 'youtube', now() - interval '40 days');
+    insert into staff_referral_suppressions (workspace_id, email, reason, created_at)
+    values ('rob-referrals', 'out@gone.test', 'opt_out', now()), ('rob-referrals', 'bad@gone.test', 'bounce', now() - interval '1 day'), ('hskrg', 'other@brand.test', 'opt_out', now())
+    on conflict do nothing;
   `)
   const r = await referralEmailGet(emailReq(), emailEnv, q, new Date('2026-11-29T15:00:00Z'))
   assert.equal(r.status, 200)
@@ -383,7 +386,14 @@ test('Referral email: status, queue, sent and click views as rcg_staff', { skip 
     queue: { id: string }[]
     sent: { last7: Record<string, number>; last30: Record<string, number> }
     clicks: { total30: number; rows: { asset: string; n7: number; n30: number }[] }
+    suppressions: { total: number; rows: { email: string; reason: string }[] }
+    preflightBrand: { voice: string }
   }
+  // PLAT-871 line 4: the suppression list reads as rcg_staff, RCG rows only, newest first.
+  assert.deepEqual(d.suppressions.rows.filter((x) => x.email.endsWith('@gone.test')).map((x) => [x.email, x.reason]), [['out@gone.test', 'Unsubscribed'], ['bad@gone.test', 'Bounced']])
+  assert.equal(d.suppressions.rows.some((x) => x.email === 'other@brand.test'), false)
+  assert.equal(d.suppressions.total, d.suppressions.rows.length)
+  assert.equal(d.preflightBrand.voice, 'i')
   // Same cap the platform tick uses for warmup day 28 (brand ramp, clamped to the mailbox cap).
   assert.deepEqual([d.status.authorized, d.status.warmupDay, d.status.dailyCap, d.status.missing], [true, 28, robOutboundDailyCap(28, ROB_OUTBOUND_DEFAULT_DAILY_CAP), []])
   assert.equal(d.status.dailyCap, 20)

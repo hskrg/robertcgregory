@@ -20,7 +20,7 @@ test('RCG shell with the default modules: bar Home, Social, Outbound sequences, 
   // PLAT-649: Health (shared Admin desk), on the RCG page /staff/health, not on the bar.
   assert.deepEqual(m.desks.find((d) => d.id === 'admin')!.pages.map((p) => [p.label, p.href]), [['Health', '/staff/health']])
   assert.deepEqual(m.desks.find((d) => d.id === 'social')!.pages.map((p) => p.label), ['Queue', 'Calendar', 'Write', 'Library', 'Assets', 'Accounts', 'Spec'])
-  assert.deepEqual(m.desks.find((d) => d.id === 'outbound')!.pages.map((p) => p.href), ['/staff/outbound-sequences', '/staff/outbound-sequences/referral-email'])
+  assert.deepEqual(m.desks.find((d) => d.id === 'outbound')!.pages.map((p) => p.href), ['/staff/outbound-sequences'])
   assert.equal(m.desks.find((d) => d.id === 'analytics')!.ownerOnly, true)
 })
 
