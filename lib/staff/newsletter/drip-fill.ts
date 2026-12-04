@@ -6,7 +6,7 @@
  * do it. It fills the form only: nothing is saved and nothing is sent.
  */
 import { NextResponse } from 'next/server'
-import { dripBrandFromKit, dripCopyPlanForProduct, generateDripCopy, type DripCopyBrandInput, type DripKitSlice } from '@hskrg/newsletter'
+import { dripBrandFromKit, dripCopyPlanForProduct, generateDripCopy, type DripCopyBrandInput, type DripCopyStepInput, type DripKitSlice } from '@hskrg/newsletter'
 import { newsletterFixGaps } from '@hskrg/newsletter/checklist'
 import { activeBrandKit } from '../data/brand-kits'
 import type { Query } from '../data/query'
@@ -36,10 +36,10 @@ export async function rcgDripBrand(q: Query | null): Promise<DripCopyBrandInput>
   return { ...brand, voiceDos: [...(brand.voiceDos || []), 'Write as Rob in the first person singular: "I", "my". Never "we" or "our".'] }
 }
 
-export async function fillRcgDrip(q: Query | null, env: Env, input: { seedSteps?: Step[]; fetch?: typeof fetch } = {}): Promise<RcgDripFillResult> {
+export async function fillRcgDrip(q: Query | null, env: Env, input: { seedSteps?: Step[]; fetch?: typeof fetch; plan?: DripCopyStepInput[] } = {}): Promise<RcgDripFillResult> {
   const key = String(env.OPENAI_API_KEY || '').trim()
   if (!key) return { ok: false, error: 'OPENAI_API_KEY is not set on this deploy, so I have to write these emails by hand. The checklist and Fix the gaps still work.', status: 503, openaiConfigured: false }
-  const out = await generateDripCopy({ openaiKey: key, brand: await rcgDripBrand(q), plan: dripCopyPlanForProduct('rcg'), seedSteps: input.seedSteps, ...(input.fetch ? { fetch: input.fetch } : {}) })
+  const out = await generateDripCopy({ openaiKey: key, brand: await rcgDripBrand(q), plan: input.plan ?? dripCopyPlanForProduct('rcg'), seedSteps: input.seedSteps, ...(input.fetch ? { fetch: input.fetch } : {}) })
   if (!out.ok) return { ok: false, error: out.error, status: 502, openaiConfigured: true }
   const rules = await rcgNewsletterRules(q)
   const steps: Step[] = []

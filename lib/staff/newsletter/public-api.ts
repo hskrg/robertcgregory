@@ -14,8 +14,8 @@ import { reportNewsletterStaffAlert, resendEventIsBounce, resendEventIsComplaint
 import type { Query } from '../data/query'
 import type { NewsletterExtraAction } from '../newsletter-api'
 import { RCG_DRIP_CRON_JOB, rcgDripHealthFindings, stampNurtureCronRun } from './health'
-import { NURTURE_STAFF_URL, safeErrorText, sendDueNurtureEmails, sendNewsletterTest, unsubscribeNewsletterEmail, type SendDeps } from './send'
-import { findSubscriberByEmail, newsletterReadiness, recordEvent, setSubscriberStatus } from './store'
+import { NURTURE_STAFF_URL, safeErrorText, sendDueNurtureEmails, sendNewsletterTest, sendTestToOwner, unsubscribeNewsletterEmail, type SendDeps } from './send'
+import { TEST_EVENTS_MIGRATION_FILE, findSubscriberByEmail, newsletterReadiness, recordEvent, setSubscriberStatus } from './store'
 import { readUnsubscribeToken, trackSecret, verifyTrack } from './track'
 
 type Env = Record<string, string | undefined>
@@ -150,3 +150,23 @@ export const sendTestAction: NewsletterExtraAction = async ({ body, q, env }) =>
     return json({ error: err instanceof Error ? safeErrorText(err).replace(/^Error: /, '') : 'The test did not send.' }, 400)
   }
 }
+
+/**
+ * The desk's Send test to me action (my press). The address is the signed-in owner's, from the
+ * session: a `toEmail` or any other address in the body is ignored.
+ */
+export const makeSendTestToMeAction = (deps: SendDeps = {}): NewsletterExtraAction => async ({ body, q, env, email }) => {
+  const has = typeof body.subject === 'string' && typeof body.body === 'string'
+  try {
+    const out = await sendTestToOwner(q, env, {
+      campaignId: String(body.campaignId || ''),
+      stepIndex: Math.max(0, Math.min(11, Math.trunc(Number(body.stepIndex)) || 0)),
+      ownerEmail: email,
+      copy: has ? { subject: String(body.subject), body: String(body.body) } : null,
+    }, deps)
+    return json({ ok: true, to: out.to, logged: out.logged, note: `Test sent to ${out.to}. Its subject starts with [Test].${out.logged ? '' : ` It is not in the event log yet: that needs ${TEST_EVENTS_MIGRATION_FILE}.`}` })
+  } catch (err) {
+    return json({ error: err instanceof Error ? safeErrorText(err).replace(/^Error: /, '') : 'The test did not send.' }, 400)
+  }
+}
+export const sendTestToMeAction = makeSendTestToMeAction()

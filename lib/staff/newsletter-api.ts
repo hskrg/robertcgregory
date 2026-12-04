@@ -2,7 +2,7 @@
  * RCG Nurture sequences API (PLAT-871 line 8), the Business Rocket route
  * (web/app/api/staff/newsletter/route.ts) on RCG's database. Owners only (401/403 first).
  *
- * GET  /api/staff/newsletter   { ready, missing, databaseReady, mailReady, mailMissing, campaigns, overview }
+ * GET  /api/staff/newsletter   { ready, missing, databaseReady, mailReady, mailMissing, campaigns, overview, me, signups, writerReady }
  * POST /api/staff/newsletter   { action, ... } the shared desk's actions
  *
  * Works before the tables and the mail settings exist: GET answers 200 with ready:false and what is
@@ -33,6 +33,7 @@ import {
   newsletterReadiness,
   normalizeSteps,
   saveCampaign,
+  signupSummary,
   type CampaignStatus,
   type Readiness,
 } from './newsletter/store'
@@ -60,9 +61,10 @@ export async function newsletterGet(req: NextRequest, env: Env, q: Query | null,
   const r = await newsletterReadiness(q)
   if (!r.ready || !q) return json({ ready: false, missing: r.missing, databaseReady: false, mailReady: mail.ready, mailMissing: mail.missing, campaigns: [], overview: null })
   try {
-    const [campaigns, overview, used] = await Promise.all([listCampaigns(q, newsletterFrom(env)?.email || ''), getOverview(q), monthUsage(q)])
+    const [campaigns, overview, used, signups] = await Promise.all([listCampaigns(q, newsletterFrom(env)?.email || ''), getOverview(q), monthUsage(q), signupSummary(q)])
     const meters = [newsletterOpenUsageLine('Newsletter', used.newsletters), newsletterOpenUsageLine('Drip', used.drips)]
-    return json({ ready: true, missing: [], databaseReady: true, mailReady: mail.ready, mailMissing: mail.missing, campaigns, overview: { ...(overview || emptyOverview()), meters } })
+    // me: the signed-in owner, the one address Send test to me goes to. signups: sources and who is waiting.
+    return json({ ready: true, missing: [], databaseReady: true, mailReady: mail.ready, mailMissing: mail.missing, campaigns, overview: { ...(overview || emptyOverview()), meters }, me: g.email, signups, writerReady: Boolean(String(env.OPENAI_API_KEY || '').trim()) })
   } catch (e) {
     return refused(e)
   }
