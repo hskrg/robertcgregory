@@ -6,9 +6,9 @@
  * POST /api/staff/newsletter   { action, ... } the shared desk's actions
  *
  * Works before the tables and the mail settings exist: GET answers 200 with ready:false and what is
- * missing; every POST answers 503 "not set up" with the same list. Nothing here sends mail. Save as
- * active is the start switch, pressed by me: it runs the copy checklist first and is refused until
- * mail can send.
+ * missing; every POST answers 503 "not set up" with the same list. Save as active is the start
+ * switch, pressed by me: it is refused until mail can send, runs the copy checklist, then starts the
+ * people waiting in the sequence (the daily job sends). Nothing else here starts mail.
  */
 import { NextResponse, type NextRequest } from 'next/server'
 import { newsletterOpenUsageLine, preflightNewsletterCopy } from '@hskrg/newsletter'
@@ -16,6 +16,7 @@ import { staffApiGate } from './access'
 import type { Query } from './data/query'
 import { newsletterFrom, newsletterMailReadiness } from './newsletter/mail'
 import { rcgNewsletterRules } from './newsletter/rules'
+import { enrolWaiting } from './newsletter/send'
 import {
   bulkSubscribers,
   createCampaign,
@@ -110,7 +111,10 @@ export async function newsletterPost(req: NextRequest, env: Env, q: Query | null
         saveSteps = pf.steps.map((st, i) => ({ stepIndex: i, waitDays: st.waitDays, subject: st.subject, body: st.body, isActive: st.isActive !== false }))
       }
       const result = await saveCampaign(q, { id, name: s(body.name), status, downloadPath: s(body.downloadPath), steps: saveSteps, by: g.email })
-      return 'error' in result ? json({ error: result.error }, 400) : json({ ok: true })
+      if ('error' in result) return json({ error: result.error }, 400)
+      // My press on Save as active also starts the people already waiting in the sequence.
+      const started = status === 'active' ? await enrolWaiting(q, id) : 0
+      return json({ ok: true, ...(status === 'active' ? { started } : {}) })
     }
 
     if (action === 'listSubscribers') {

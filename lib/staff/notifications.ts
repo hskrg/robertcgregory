@@ -19,6 +19,7 @@ import { deskDiscrepancyNotifications, seoAlertNotifications, sortStaffNotificat
 import { rcgHealth, rcgSettingsChecks, rcgTableChecks, type HealthCheck, type RcgHealth } from '@/lib/site/health'
 import { RCG_WORKSPACE, iso, str, type Query, type Row } from './data/query'
 import { getSeoRow, seoReadiness } from './seo/store'
+import { rcgDripHealthFindings, type DripHealthFinding } from './newsletter/health'
 
 type Env = Record<string, string | undefined>
 
@@ -99,6 +100,8 @@ export type RcgNotificationSources = {
   emailSteps: readonly EmailStepRow[]
   failedPosts: readonly FailedPostRow[]
   seo: SeoHealthAlerts | null
+  /** PLAT-871 line 8: nurture drip health findings (overdue, blocked, job stopped, repeat send). */
+  nurture?: readonly DripHealthFinding[]
   /** Object ids (post or email step) whose row has since been published, sent or cancelled. */
   settled?: ReadonlySet<string>
 }
@@ -139,6 +142,9 @@ export function buildRcgNotifications(s: RcgNotificationSources): StaffNotificat
   }
   if (s.seo?.alerts.length) {
     out.push(...seoAlertNotifications({ workspaceId: RCG_WORKSPACE, brand: RCG_ALERT_BRAND, href: DESK_HREF.seo, checkedAt: s.seo.checkedAt, alerts: s.seo.alerts }))
+  }
+  for (const f of s.nurture || []) {
+    out.push({ id: `nurture:${RCG_WORKSPACE}:${f.kind}`, source: 'desk', brand: RCG_ALERT_BRAND, severity: f.kind === 'duplicate-send' || f.kind === 'cron-stale' ? 'error' : 'warning', title: clip(`${f.title}. ${f.detail.split('\n')[0]}`, 220), href: '/staff/nurture-sequences', firstSeen: null, resolved: false })
   }
   // PLAT-561: the desk log's own brand text ("Rob Referrals") never shows; Staff see RCG.
   return sortStaffNotifications(out.map((n) => ({ ...n, brand: RCG_ALERT_BRAND })))
@@ -195,14 +201,15 @@ async function readSeoAlerts(q: Query): Promise<SeoHealthAlerts | null> {
  * (its table check on Health is what turns red and lists here).
  */
 export async function listRcgNotifications(q: Query | null, env: Env = process.env, now: Date = new Date()): Promise<StaffNotification[]> {
-  const [health, tables, deskEvents, emailSteps, failedPosts, seo] = await Promise.all([
+  const [health, tables, deskEvents, emailSteps, failedPosts, seo, nurture] = await Promise.all([
     rcgHealth(q).catch(() => null),
     rcgTableChecks(q).catch(() => [] as HealthCheck[]),
     q ? readDeskEvents(q).catch(() => []) : [],
     q ? readEmailSteps(q).catch(() => []) : [],
     q ? readFailedPosts(q).catch(() => []) : [],
     q ? readSeoAlerts(q).catch(() => null) : null,
+    rcgDripHealthFindings(q, now),
   ])
   const settled = q && deskEvents.length ? await readSettled(q, deskEvents).catch(() => new Set<string>()) : new Set<string>()
-  return buildRcgNotifications({ health, checks: [...tables, ...rcgSettingsChecks(env, now)], deskEvents, emailSteps, failedPosts, seo, settled })
+  return buildRcgNotifications({ health, checks: [...tables, ...rcgSettingsChecks(env, now)], deskEvents, emailSteps, failedPosts, seo, nurture, settled })
 }
