@@ -11,7 +11,7 @@ const PROBE_TEXT: Record<Probe, string> = { ok: "OK", skipped: "Not checked (no 
  * /api/health reports to monitors) and the settings this deploy needs. Values are never shown.
  */
 export default async function HealthPage() {
-  const [h, tables] = await Promise.all([rcgHealth(rcgQuery()), rcgTableChecks(rcgQuery())]);
+  const [h, tables] = await Promise.all([rcgHealth(rcgQuery()), rcgTableChecks(rcgQuery(), process.env)]);
   const settings = rcgSettingsChecks(process.env);
   const probes: [string, Probe][] = [
     ["Social desk (rcg.social_posts)", h.socialDesk],

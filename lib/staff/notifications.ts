@@ -203,7 +203,7 @@ async function readSeoAlerts(q: Query): Promise<SeoHealthAlerts | null> {
 export async function listRcgNotifications(q: Query | null, env: Env = process.env, now: Date = new Date()): Promise<StaffNotification[]> {
   const [health, tables, deskEvents, emailSteps, failedPosts, seo, nurture] = await Promise.all([
     rcgHealth(q).catch(() => null),
-    rcgTableChecks(q).catch(() => [] as HealthCheck[]),
+    rcgTableChecks(q, env).catch(() => [] as HealthCheck[]),
     q ? readDeskEvents(q).catch(() => []) : [],
     q ? readEmailSteps(q).catch(() => []) : [],
     q ? readFailedPosts(q).catch(() => []) : [],
