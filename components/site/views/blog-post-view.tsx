@@ -6,6 +6,7 @@ import { jsonLdScript } from "@/lib/site/seo";
 import type { RcgBlogPost } from "@/lib/staff/data/blog";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
+import { UpdatesSignup } from "../updates-signup";
 
 /**
  * One post (PLAT-682), on the brand-blog post template (Pavilion BlogPostTemplate, Business Rocket
@@ -56,6 +57,7 @@ export function BlogPostView({ post }: { post: RcgBlogPost }) {
             </p>
           </aside>
         </article>
+        <UpdatesSignup source="blog_post" heading="Get my next guide by email" />
         <nav className="post-next" aria-label="More">
           <Link className="button button-secondary" href={hub.path}>
             {hub.nav}
@@ -65,7 +67,7 @@ export function BlogPostView({ post }: { post: RcgBlogPost }) {
           </Link>
         </nav>
       </main>
-      <SiteFooter blogLive />
+      <SiteFooter blogLive signup={false} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(blogPostJsonLd(post)) }} />
     </div>
   );

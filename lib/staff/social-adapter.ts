@@ -89,6 +89,9 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
     // PLAT-871: the Library lists the files already on RCG posts. No upload or add-link here
     // (files are added on Write), so the shared screen shows the list only.
     listLibrary: () => call('/api/staff/social?view=library'),
+    // PLAT-871 line 10: the Inbox. Comments are not collected for RCG yet: the list is empty and says what it needs.
+    // No syncInbox or replyInbox, so the shared screen shows neither button.
+    inbox: () => call('/api/staff/social/inbox'),
     // PLAT-612: status only for RCG's own Buffer login. No saveBufferConnection: the key never passes here.
     bufferMap: () => call('/api/staff/social?view=buffer'),
     // PLAT-559: Facebook, Instagram and TikTok connect in Buffer (RCG login); no direct Meta sign-in.

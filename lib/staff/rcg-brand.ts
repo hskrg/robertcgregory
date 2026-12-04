@@ -108,9 +108,14 @@ export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): S
       { label: 'Write', href: '/staff/social/write' },
       ...(on.has('rcg.social_extras')
         ? [
+            // PLAT-871 line 10: Inbox, Analytics, Competitors and Settings, the four Business Rocket has.
+            // Settings is Accounts plus the rules my posts run on (the old Accounts page redirects to it).
+            { label: 'Inbox', href: '/staff/social/inbox' },
             { label: 'Library', href: '/staff/social/library' },
             { label: 'Assets', href: '/staff/social/assets' },
-            { label: 'Accounts', href: '/staff/social/accounts' },
+            { label: 'Analytics', href: '/staff/social/analytics' },
+            { label: 'Competitors', href: '/staff/social/competitors' },
+            { label: 'Settings', href: '/staff/social/settings' },
             { label: 'Spec', href: '/staff/social/spec' },
           ]
         : []),

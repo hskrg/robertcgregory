@@ -169,7 +169,7 @@ declare function kpiQuery(r: Resolved): string;
  */
 declare function breakdownQuery(r: Resolved, dim: BreakdownDim): string;
 /** CSV export of exactly what is in view (brand and client filters applied). */
-declare function exportQuery(r: Resolved, dim: BreakdownDim): string;
+declare function exportQuery(r: Resolved, dim: BreakdownDim | 'total'): string;
 type TimeAgg = 'sum' | 'avg' | 'last';
 /**
  * PLAT-567: rates derived from their component sums (same table as @hskrg/analytics
@@ -296,6 +296,11 @@ type FilterBarProps = {
     grantedLevel: ScopeLevel | null;
     brands: Option[];
     clients: Option[];
+    /**
+     * PLAT-871: false for a brand that has no client accounts (RCG). The Client picker is gone and
+     * the tenant breakdown is called "Totals only".
+     */
+    hasClients?: boolean;
     /** Metrics offered in the picker. */
     metricChoices: MetricId[];
     /** PLAT-567: the active section's metrics grouped by family. Replaces the flat list when given. */
@@ -315,7 +320,7 @@ type FilterBarProps = {
     metricLabel?: (id: MetricId) => string;
 };
 /** Global filter bar. Every control writes the URL (nuqs), so the view is shareable. */
-declare function FilterBar({ r, grantedLevel, brands, clients, metricChoices, metricGroups, sectionLabel, today, set, onExport, exportBusy, exportDisabled, metricLabel }: FilterBarProps): react_jsx_runtime.JSX.Element;
+declare function FilterBar({ r, grantedLevel, brands, clients, metricChoices, metricGroups, sectionLabel, today, set, onExport, exportBusy, exportDisabled, metricLabel, hasClients }: FilterBarProps): react_jsx_runtime.JSX.Element;
 
 /**
  * PLAT-567 (PLAT-468 S10): workspace sections. One page, one tab per section, replacing the flat
@@ -422,6 +427,13 @@ type AnalyticsWorkspaceProps = {
      * parallel; the server's answer always wins and nothing is widened by it.
      */
     expectedLevel?: ScopeLevel;
+    /**
+     * PLAT-871: false for a brand that has no client accounts (RCG: brand-level facts only).
+     * Nothing about clients is rendered or asked for: no Client picker, no by-client bars or table,
+     * no drill-down, ?clientId in the URL is ignored, and the routes are never sent clientId or
+     * groupBy=client. A dimension breakdown (platform, campaign, channel) still works. Default true.
+     */
+    clients?: boolean;
     /** Injected for previews and tests; defaults to window.fetch (same-origin cookies). */
     fetcher?: Fetcher;
     /** "Today" for the default range; injected for previews and tests. */
@@ -432,7 +444,7 @@ type AnalyticsWorkspaceProps = {
  * it never talks to a database. Filters live in the URL via nuqs, so the host must mount a
  * nuqs adapter above it.
  */
-declare function AnalyticsWorkspace({ title, subtitle, endpoint, defaultMetrics, metricChoices, sections, defaultSection, renderDetail, brands, clientLabel, metricLabels, expectedLevel, fetcher, now, }: AnalyticsWorkspaceProps): react_jsx_runtime.JSX.Element;
+declare function AnalyticsWorkspace({ title, subtitle, endpoint, defaultMetrics, metricChoices, sections, defaultSection, renderDetail, brands, clientLabel, metricLabels, expectedLevel, clients: hasClients, fetcher, now, }: AnalyticsWorkspaceProps): react_jsx_runtime.JSX.Element;
 
 type DetailFormat = 'text' | 'count' | 'usd' | 'ratio' | 'pct' | 'date' | 'link';
 type DetailColumn = {
@@ -498,6 +510,12 @@ type WorkspaceViewProps = {
     exportBusy: boolean;
     /** Live message after an export attempt (e.g. not ready yet). */
     exportMessage: string | null;
+    /**
+     * PLAT-871: false for a brand with no client accounts (RCG). No Client picker, no bars or table
+     * by client, no drill-down, and no "client" wording anywhere; a breakdown shows only for a
+     * dimension (platform, campaign, channel). Defaults to true.
+     */
+    hasClients?: boolean;
 };
 declare function EmptyState({ title, body, action }: {
     title: string;

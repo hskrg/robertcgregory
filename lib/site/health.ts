@@ -15,6 +15,7 @@ import { brandWriterStatus } from '@/lib/staff/brand-writer'
 import { newsletterMailSettings } from '@/lib/staff/newsletter/mail'
 import { newsletterReadiness } from '@/lib/staff/newsletter/store'
 import { goalsReadiness } from '@/lib/staff/marketing/scorecard'
+import { competitorsReadiness } from '@/lib/staff/social-extras/competitors'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -164,7 +165,7 @@ export function seoGoogleCheck(row: SeoSourceState | null, env: Env): HealthChec
  * table that is not there yet is a setup step, not an outage, so monitors must not go red for it.
  */
 export async function rcgTableChecks(q: Query | null, env: Env = process.env): Promise<HealthCheck[]> {
-  const [seo, mutes, nurture, goals] = await Promise.all([seoReadiness(q), mutesReadiness(q), newsletterReadiness(q), goalsReadiness(q)])
+  const [seo, mutes, nurture, goals, competitors] = await Promise.all([seoReadiness(q), mutesReadiness(q), newsletterReadiness(q), goalsReadiness(q), competitorsReadiness(q)])
   const seoRow = seo.ready && q ? await getSeoRow(q).catch(() => null) : null
   return [
     { id: 'seo-table', label: 'SEO desk table (rcg.seo_workspace)', ok: seo.ready, detail: seo.ready ? 'The table is there and I can read and write it.' : seo.missing.join(' ') },
@@ -175,5 +176,7 @@ export async function rcgTableChecks(q: Query | null, env: Env = process.env): P
     { id: 'nurture-tables', label: 'Nurture sequences tables (rcg.newsletter_*)', ok: nurture.ready, detail: nurture.ready ? 'The five tables are there and I can read and write them.' : `Nurture sequences is off. ${nurture.missing.join(' ')}`, optional: true },
     // PLAT-871 line 9. Optional: without it the scorecard shows the default goals; only saving my own targets is off.
     { id: 'goals-table', label: 'Marketing goals table (rcg.marketing_goals)', ok: goals.ready, detail: goals.ready ? 'The table is there: I can save my own targets.' : `The scorecard shows the default goals. ${goals.missing.join(' ')}`, optional: true },
+    // PLAT-871 line 10. Optional: without it Social > Competitors says what is missing; nothing else depends on it.
+    { id: 'competitors-table', label: 'Competitors watchlist table (rcg.social_competitors)', ok: competitors.ready, detail: competitors.ready ? 'The table is there: I can keep my watchlist.' : `Social > Competitors is off. ${competitors.missing.join(' ')}`, optional: true },
   ]
 }

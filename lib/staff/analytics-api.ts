@@ -63,8 +63,8 @@ export const FORWARDED_PARAMS = ['metric', 'from', 'to', 'grain', 'groupBy', 'br
 export function forwardedQuery(sp: URLSearchParams): { ok: true; query: string } | { ok: false; status: 403; error: string } {
   const brand = sp.get('brandId')?.trim().toLowerCase()
   if (brand && brand !== RCG_ANALYTICS_BRAND) return { ok: false, status: 403, error: 'RCG Staff sees RCG only.' }
-  if (sp.get('clientId')?.trim()) return { ok: false, status: 403, error: 'RCG has no client accounts. Its numbers are brand-level only.' }
-  if (sp.get('groupBy') === 'client') return { ok: false, status: 403, error: 'RCG has no client accounts. Its numbers are brand-level only.' }
+  if (sp.get('clientId')?.trim()) return { ok: false, status: 403, error: 'That filter does not apply here. My numbers are for RCG as a whole.' }
+  if (sp.get('groupBy') === 'client') return { ok: false, status: 403, error: 'That filter does not apply here. My numbers are for RCG as a whole.' }
   const out = new URLSearchParams()
   for (const k of FORWARDED_PARAMS) {
     const v = sp.get(k)
