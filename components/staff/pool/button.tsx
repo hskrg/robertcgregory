@@ -1,5 +1,6 @@
 /** Small button with the same variants the moved Pool screens use (default, outline; size sm). */
-import type { ButtonHTMLAttributes } from "react";
+// React in scope so screens that use this also render under the node test runner (classic JSX there).
+import React, { type ButtonHTMLAttributes } from "react";
 
 export function Button({
   variant = "default",

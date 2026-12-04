@@ -3,6 +3,8 @@
 /**
  * RCG Outbound desk (PLAT-871 line 4): the Rob Referrals email outbound (PLAT-523), the one outbound
  * engine RCG has. Moved here from the "Referral email" page (PLAT-577 R4) and made whole:
+ *   Prospects     (PLAT-871) every Pool row with its outreach angle and whether an email can be
+ *                 written yet, and the writer: draft steps for one prospect or the next ready ones.
  *   Sequences     write a step, then each address with its first email and follow-ups. Every draft
  *                 step is editable in place with the shared copy checklist and "Fix the gaps for me"
  *                 (first person; Fix the gaps fills the form and never saves).
@@ -14,6 +16,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OutboundCopyChecklist, OutboundRequirements, type OutboundPreflightBrand } from "@hskrg/outbound-staff";
 import { Button } from "../pool/button";
+import { ChecklistGlance } from "../outbound/checklist-glance";
+import { RcgProspectsPanel, type ProspectsData, type WriteRequest, type WriterInfo } from "../outbound/prospects-panel";
 
 type QueueRow = {
   id: string;
@@ -41,7 +45,10 @@ type DeskData = {
     platformChecks: string;
     gate: GateRow[];
     rules: string[];
+    nextWindow?: { open: boolean; label: string };
   };
+  prospects?: ProspectsData | null;
+  writer?: WriterInfo;
   queue: QueueRow[];
   sent: { last7: Counts; last30: Counts; lastSentAt: string | null; recent: { kind: string; email: string; at: string }[] };
   clicks: { total30: number; rows: { asset: string; channel: string; n7: number; n30: number }[] };
@@ -51,6 +58,7 @@ type DeskData = {
 type Edit = { subject: string; body: string; delayDays: string };
 
 const TABS = [
+  ["prospects", "Prospects"],
   ["sequences", "Sequences"],
   ["sent", "Sent"],
   ["suppressions", "Suppressions"],
@@ -70,6 +78,24 @@ const input = "rounded-lg border border-[#e2ddd3] px-2 py-1";
 const muted = "text-[#4a5568]";
 const ink = "text-[#1a2744]";
 
+type WriteOutcome = { name: string; ok: boolean; steps?: number; personalised?: boolean; note?: string; reason?: string };
+
+/** What the writer did, one line per prospect, so nothing it skipped is silent. */
+export function writerNotice(outcomes: readonly WriteOutcome[], readyLeft: number): string {
+  const written = outcomes.filter((o) => o.ok);
+  const skipped = outcomes.filter((o) => !o.ok);
+  const steps = written.reduce((n, o) => n + (o.steps || 0), 0);
+  const lines = [
+    written.length
+      ? `Wrote ${steps} draft ${steps === 1 ? "step" : "steps"} for ${written.length} ${written.length === 1 ? "prospect" : "prospects"}. Nothing is approved or sent: I review each step on Sequences.`
+      : "The writer wrote nothing.",
+    ...written.map((o) => `- ${o.name}: ${o.steps} ${o.steps === 1 ? "step" : "steps"}. ${o.note || ""}`.trim()),
+    ...skipped.map((o) => `- Skipped ${o.name}: ${o.reason || "no reason given"}`),
+  ];
+  if (readyLeft > 0) lines.push(`${readyLeft} ready ${readyLeft === 1 ? "prospect is" : "prospects are"} left for the next run.`);
+  return lines.join("\n");
+}
+
 /** One address's steps in order, cancelled ones last. */
 export function groupSequences<T extends { toEmail: string; stepIndex: number; status: string }>(queue: readonly T[]): { toEmail: string; steps: T[] }[] {
   const by = new Map<string, T[]>();
@@ -88,7 +114,8 @@ export function RcgOutboundDesk() {
   const [err, setErr] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
-  const [tab, setTab] = useState<Tab>("sequences");
+  // PLAT-871: with no steps to work on, the desk opens on the prospects and the writer.
+  const [tabChoice, setTab] = useState<Tab | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [fixNote, setFixNote] = useState<Record<string, string>>({});
@@ -113,7 +140,7 @@ export function RcgOutboundDesk() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return { ok: r.ok, data: (await r.json().catch(() => ({}))) as { ok?: boolean; reason?: string; error?: string; warning?: string } };
+    return { ok: r.ok, data: (await r.json().catch(() => ({}))) as { ok?: boolean; reason?: string; error?: string; warning?: string; written?: number; readyLeft?: number; outcomes?: WriteOutcome[] } };
   };
   const act = async (key: string, payload: Record<string, unknown>, done: string) => {
     setBusy(key);
@@ -134,12 +161,31 @@ export function RcgOutboundDesk() {
 
   const sequences = useMemo(() => groupSequences(data?.queue || []), [data]);
 
+  /** The writer: draft steps only. The result names every prospect it wrote for or skipped, and why. */
+  const write = async (req: WriteRequest, key: string) => {
+    setBusy(key);
+    setNotice("");
+    try {
+      const r = await post(req);
+      if (!r.ok || r.data.error) {
+        setNotice(r.data.error || "The writer did not finish.");
+        return;
+      }
+      setNotice(writerNotice(r.data.outcomes || [], r.data.readyLeft ?? 0));
+      await load();
+    } finally {
+      setBusy("");
+    }
+  };
+
   if (err) return <p className="text-sm text-red-700">{err}</p>;
   if (!data) return <p className={`text-sm ${muted}`}>Loading Outbound…</p>;
   const s = data.status;
   const brand = data.preflightBrand || { voice: "i" as const };
   const waiting = data.queue.filter((q) => q.status === "approved").length;
   const drafts = data.queue.filter((q) => q.status === "draft").length;
+  const tab: Tab = tabChoice || (waiting + drafts > 0 ? "sequences" : "prospects");
+  const writer: WriterInfo = data.writer || { openai: false, missing: "The writer is not available on this deploy.", batchMax: 10 };
 
   return (
     <div className="space-y-3" data-outbound-desk>
@@ -155,7 +201,16 @@ export function RcgOutboundDesk() {
         {s.missing.length === 0 ? (
           <p className={ink}>
             <strong>Sending is on.</strong> Warmup day {s.warmupDay}. Today {s.sendsToday} of {s.dailyCap}. {waiting} approved {waiting === 1 ? "step is" : "steps are"} waiting,{" "}
-            {drafts} {drafts === 1 ? "draft needs" : "drafts need"} my approval.
+            {drafts} {drafts === 1 ? "draft needs" : "drafts need"} my approval.{" "}
+            {s.nextWindow ? (
+              <span data-next-window>
+                {waiting
+                  ? s.nextWindow.open
+                    ? `The next sends go out in today's window, at most ${Math.max(0, s.dailyCap - s.sendsToday)} more today.`
+                    : `The next sends go out ${s.nextWindow.label}, at most ${s.dailyCap} a day for now.`
+                  : `Once I approve steps, the first sends go out ${s.nextWindow.open ? "in today's window" : s.nextWindow.label} (Monday to Friday, 9 AM to 5 PM Eastern), at most ${s.dailyCap} a day for now.`}
+              </span>
+            ) : null}
           </p>
         ) : (
           <p className={ink}>
@@ -179,6 +234,8 @@ export function RcgOutboundDesk() {
           >
             {label}
             {id === "suppressions" && data.suppressions.total ? ` (${data.suppressions.total})` : ""}
+            {id === "prospects" && data.prospects ? ` (${data.prospects.counts.sourced})` : ""}
+            {id === "sequences" && drafts ? ` (${drafts} to approve)` : ""}
           </button>
         ))}
       </div>
@@ -187,6 +244,21 @@ export function RcgOutboundDesk() {
         <p className={`whitespace-pre-line text-sm ${ink}`} role="status">
           {notice}
         </p>
+      ) : null}
+
+      {tab === "prospects" ? (
+        <RcgProspectsPanel
+          data={data.prospects ?? null}
+          writer={writer}
+          busy={busy}
+          onWrite={(req, key) => void write(req, key)}
+          onWriteByHand={(to) => {
+            setEmail((cur) => ({ ...cur, toEmail: to }));
+            setTab("sequences");
+            setNotice(`Writing by hand to ${to}: the form on Sequences has the address.`);
+          }}
+          onOpenSequences={() => setTab("sequences")}
+        />
       ) : null}
 
       {tab === "sequences" ? (
@@ -208,7 +280,7 @@ export function RcgOutboundDesk() {
               One email to one Pool address. Saving again for the same address adds the next follow-up. I leave a follow-up subject empty to reply in
               the same thread.
             </p>
-            <OutboundRequirements brand={brand} workspaceId={WORKSPACE} />
+            <OutboundRequirements brand={brand} workspaceId={WORKSPACE} defaultOpen={!email.subject.trim() && !email.emailBody.trim()} />
             <div className="flex flex-wrap gap-3 text-sm">
               <label>
                 To{" "}
@@ -234,6 +306,7 @@ export function RcgOutboundDesk() {
               value={email.emailBody}
               onChange={(e) => setEmail({ ...email, emailBody: e.target.value })}
             />
+            <ChecklistGlance subject={email.subject} body={email.emailBody} stepIndex={0} brand={brand} workspaceId={WORKSPACE} />
             <OutboundCopyChecklist
               subject={email.subject}
               body={email.emailBody}
@@ -263,7 +336,25 @@ export function RcgOutboundDesk() {
           </form>
 
           {sequences.length === 0 ? (
-            <div className={`${card} text-sm ${muted}`}>No sequences yet. I write the first email above; it shows here as a draft step.</div>
+            <div className={`${card} text-sm ${ink}`} data-sequences-empty>
+              No steps are written yet.{" "}
+              {data.prospects?.counts.ready ? (
+                <>
+                  {data.prospects.counts.ready} {data.prospects.counts.ready === 1 ? "prospect is" : "prospects are"} ready:{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => setTab("prospects")}>
+                    write their emails from Prospects
+                  </button>
+                  , or write one by hand above.
+                </>
+              ) : (
+                <>
+                  <button type="button" className="font-semibold underline" onClick={() => setTab("prospects")}>
+                    Prospects
+                  </button>{" "}
+                  shows who I can write to and what the others need. I can also write a step by hand above for any Pool address.
+                </>
+              )}
+            </div>
           ) : (
             sequences.map((seq) => (
               <div key={seq.toEmail} className={card} data-sequence={seq.toEmail}>
@@ -303,6 +394,7 @@ export function RcgOutboundDesk() {
                                 <input className={`w-16 ${input}`} value={cur.delayDays} onChange={(e) => setCur({ delayDays: e.target.value })} />
                               </label>
                             ) : null}
+                            <ChecklistGlance subject={cur.subject} body={cur.body} stepIndex={q.stepIndex} brand={brand} workspaceId={WORKSPACE} />
                             <OutboundCopyChecklist
                               subject={cur.subject}
                               body={cur.body}
