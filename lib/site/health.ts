@@ -7,6 +7,9 @@
 import type { Query } from '@/lib/staff/data/query'
 import { robMediaR2Config } from '@/lib/staff/data/media-store'
 import { rcgMailboxSet } from '@/lib/staff/rcg-brand'
+import { referralEmailStatus } from '@/lib/staff/referral-email-status'
+import { seoReadiness } from '@/lib/staff/seo/store'
+import { mutesReadiness } from '@/lib/staff/notification-mutes'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -61,13 +64,16 @@ export async function rcgHealth(q: Query | null, now = () => Date.now(), timeout
   }
 }
 
-export type HealthCheck = { id: string; label: string; ok: boolean; detail: string }
+/** `optional` rows switch a desk on; missing, they are not a fault, so they raise no alert (PLAT-871 line 6). */
+export type HealthCheck = { id: string; label: string; ok: boolean; detail: string; optional?: boolean }
 
 const set = (env: Env, k: string) => Boolean(env[k]?.trim())
 
 /** The Staff Health desk list: settings this deploy needs, present or missing. Never a value. */
-export function rcgSettingsChecks(env: Env): HealthCheck[] {
-  const check = (id: string, label: string, ok: boolean, good: string, bad: string): HealthCheck => ({ id, label, ok, detail: ok ? good : bad })
+export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck[] {
+  const check = (id: string, label: string, ok: boolean, good: string, bad: string, optional = false): HealthCheck => ({ id, label, ok, detail: ok ? good : bad, ...(optional ? { optional } : {}) })
+  // PLAT-871 line 6: the Outbound sending gate, the settings the sending job checks that this deploy mirrors.
+  const gate = referralEmailStatus(env, now, 0, null)
   return [
     check('database', 'RCG database', set(env, 'RCG_DATABASE_URL'), 'RCG_DATABASE_URL is set (rcg_staff role).', 'RCG_DATABASE_URL is missing: every desk says Connecting soon.'),
     check('owners', 'Staff owners', set(env, 'RCG_STAFF_OWNERS'), 'RCG_STAFF_OWNERS is set.', 'RCG_STAFF_OWNERS is empty: nobody can open RCG Staff.'),
@@ -88,6 +94,13 @@ export function rcgSettingsChecks(env: Env): HealthCheck[] {
       'Sends are authorized (ROB_REFERRALS_SENDS_AUTHORIZED=yes).',
       'Sends are not authorized (ROB_REFERRALS_SENDS_AUTHORIZED). Referral email stays paused.',
     ),
+    check(
+      'outbound-gate',
+      'Outbound sending gate',
+      gate.missing.length === 0,
+      `Every setting I can see from here is in place${gate.warmupDay != null ? ` (warmup day ${gate.warmupDay}, up to ${gate.dailyCap} a day)` : ''}. The mailbox password and the unsubscribe key are checked by the sending job on hskrg.com.`,
+      `Outbound sequences cannot send. ${gate.missing.join(' ')}`,
+    ),
     // PLAT-871: Messages switches on when both are set. Names only, never the values.
     check(
       'mailbox',
@@ -95,9 +108,23 @@ export function rcgSettingsChecks(env: Env): HealthCheck[] {
       rcgMailboxSet(env),
       'RCG_MAILBOX_EMAIL and RCG_MAILBOX_APP_PASSWORD are set: Messages is on.',
       `Messages is off. Missing: ${[!String(env.RCG_MAILBOX_EMAIL || '').includes('@') ? 'RCG_MAILBOX_EMAIL' : '', !String(env.RCG_MAILBOX_APP_PASSWORD || '').replace(/\s/g, '') ? 'RCG_MAILBOX_APP_PASSWORD (a Google app password)' : ''].filter(Boolean).join(' and ')}.`,
+      true,
     ),
     // PLAT-871 line 5: Analytics reads RCG's numbers from HSKRG with this key. Name only.
-    check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.'),
-    check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.'),
+    check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.', true),
+    check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
+  ]
+}
+
+/**
+ * PLAT-871 line 6: desk tables that arrive by migration. Staff Health only, never /api/health: a
+ * table that is not there yet is a setup step, not an outage, so monitors must not go red for it.
+ */
+export async function rcgTableChecks(q: Query | null): Promise<HealthCheck[]> {
+  const [seo, mutes] = await Promise.all([seoReadiness(q), mutesReadiness(q)])
+  return [
+    { id: 'seo-table', label: 'SEO desk table (rcg.seo_workspace)', ok: seo.ready, detail: seo.ready ? 'The table is there and I can read and write it.' : seo.missing.join(' ') },
+    // Optional: without it alerts still list; only Mute is off.
+    { id: 'mutes-table', label: 'Alert mutes table (rcg.notification_mutes)', ok: mutes.ready, detail: mutes.ready ? 'The table is there: I can mute a known alert.' : `Mute is off. ${mutes.missing.join(' ')}`, optional: true },
   ]
 }
