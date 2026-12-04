@@ -73,7 +73,23 @@ declare function NewsletterRequirements(props: {
 }): react_jsx_runtime.JSX.Element;
 
 type NewsletterFetcher = (input: string, init?: RequestInit) => Promise<Response>;
-declare function NewsletterStaff({ endpoint, fetcher, intro, analyticsHref, preflightBrand, }: {
+/**
+ * PLAT-871: the "Send test to me" row under one email. The address is shown, never posted: the
+ * host decides where the test goes (the signed-in user's own address).
+ */
+declare function SelfTestRow({ index, email, mailReady, sending, disabled, note, onSend, }: {
+    index: number;
+    email: string;
+    mailReady: boolean;
+    sending: boolean;
+    disabled: boolean;
+    note?: {
+        ok: boolean;
+        text: string;
+    };
+    onSend: () => void;
+}): react_jsx_runtime.JSX.Element;
+declare function NewsletterStaff({ endpoint, fetcher, intro, analyticsHref, preflightBrand, initialTab, selfTest, activeSaveLabel, }: {
     endpoint: string;
     fetcher?: NewsletterFetcher;
     intro?: string;
@@ -84,6 +100,19 @@ declare function NewsletterStaff({ endpoint, fetcher, intro, analyticsHref, pref
     analyticsHref?: string;
     /** PLAT-862: the brand's writing rules (kit banned terms, voice) for the step checklist. */
     preflightBrand?: NewsletterPreflightBrand;
+    /** PLAT-871: the tab the desk opens on (the host opens Campaigns right after it makes a sequence). */
+    initialTab?: 'overview' | 'subscribers' | 'campaigns';
+    /**
+     * PLAT-871: "Send test to me". When set, every email shows a button that posts
+     * { action: 'sendTestToMe', campaignId, stepIndex, subject, body } with the copy in the form.
+     * The host sends it to the signed-in user's own address only (this `email` is shown, never
+     * posted) and needs no subscriber. Omit it and nothing changes.
+     */
+    selfTest?: {
+        email: string;
+    };
+    /** PLAT-871: the Save button's label while "Sending is on" is ticked, e.g. "Save as active". */
+    activeSaveLabel?: string;
 }): react_jsx_runtime.JSX.Element;
 
 /** True for a same-origin path or an absolute http(s) URL. Anything else is dropped. */
@@ -119,4 +148,4 @@ type EmailHtmlPreviewProps = {
 /** Visual email preview: rendered HTML creative in an iframe, not plain text. */
 declare function EmailHtmlPreview({ subject, fromLabel, toLabel, body, bodyHtml, title, minHeight, className, defaultOpen, }: EmailHtmlPreviewProps): react_jsx_runtime.JSX.Element;
 
-export { EmailHtmlPreview, type EmailHtmlPreviewProps, NewsletterAnalyticsLink, type NewsletterFetcher, type NewsletterPreflightBrand, NewsletterRequirements, NewsletterStaff, NewsletterStepChecklist, bodyToEmailFragment, buildEmailPreviewDocument, newsletterRulesFor, safeAnalyticsHref };
+export { EmailHtmlPreview, type EmailHtmlPreviewProps, NewsletterAnalyticsLink, type NewsletterFetcher, type NewsletterPreflightBrand, NewsletterRequirements, NewsletterStaff, NewsletterStepChecklist, SelfTestRow, bodyToEmailFragment, buildEmailPreviewDocument, newsletterRulesFor, safeAnalyticsHref };

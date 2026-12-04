@@ -43,6 +43,7 @@ __export(src_exports, {
   NewsletterRequirements: () => NewsletterRequirements,
   NewsletterStaff: () => NewsletterStaff,
   NewsletterStepChecklist: () => NewsletterStepChecklist,
+  SelfTestRow: () => SelfTestRow,
   bodyToEmailFragment: () => bodyToEmailFragment,
   buildEmailPreviewDocument: () => buildEmailPreviewDocument,
   newsletterRulesFor: () => newsletterRulesFor,
@@ -3047,6 +3048,30 @@ function SparkBars({
     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "mt-1 text-xs text-[#5A6070]", children: "Black opt-ins \xB7 blue opens \xB7 green clicks" })
   ] });
 }
+function SelfTestRow({
+  index,
+  email,
+  mailReady,
+  sending,
+  disabled,
+  note,
+  onSend
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-3 flex flex-wrap items-center gap-3", "data-self-test": index, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      "button",
+      {
+        type: "button",
+        disabled: disabled || !mailReady,
+        onClick: onSend,
+        className: "min-h-11 rounded-xl bg-[var(--outbound-accent,#111827)] px-4 text-sm font-bold text-white disabled:opacity-50",
+        children: sending ? "Sending\u2026" : "Send test to me"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-xs text-[#5A6070]", children: mailReady ? `Sends this email, as written here, to ${email} only. No subscriber gets it.` : "Email sending is not set up yet, so a test cannot go out." }),
+    (note == null ? void 0 : note.text) ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "status", className: `w-full text-sm font-semibold ${note.ok ? "text-emerald-800" : "text-red-700"}`, children: note.text }) : null
+  ] });
+}
 function NewsletterStaff({
   endpoint,
   fetcher = fetch,
@@ -3054,10 +3079,15 @@ function NewsletterStaff({
 Overview shows health. Subscribers is your list CRM.
 Campaigns edit the email timeline.`,
   analyticsHref,
-  preflightBrand
+  preflightBrand,
+  initialTab = "overview",
+  selfTest,
+  activeSaveLabel
 }) {
   var _a, _b, _c, _d, _e, _f, _g;
-  const [tab, setTab] = (0, import_react4.useState)("overview");
+  const [tab, setTab] = (0, import_react4.useState)(initialTab);
+  const [selfTestBusy, setSelfTestBusy] = (0, import_react4.useState)(null);
+  const [selfTestNote, setSelfTestNote] = (0, import_react4.useState)({});
   const [campaigns, setCampaigns] = (0, import_react4.useState)([]);
   const [overview, setOverview] = (0, import_react4.useState)(null);
   const [selected, setSelected] = (0, import_react4.useState)("");
@@ -3273,6 +3303,21 @@ Owners only: write why this copy can pass review (10+ characters), or Cancel to 
       setError(err instanceof Error ? err.message : "Test send failed.");
     } finally {
       setBusy(false);
+    }
+  }
+  async function sendTestToMe(index) {
+    const step3 = draft == null ? void 0 : draft.steps[index];
+    if (!draft || !step3 || !selfTest) return;
+    setSelfTestBusy(index);
+    setSelfTestNote((prev) => __spreadProps(__spreadValues({}, prev), { [index]: { ok: true, text: "" } }));
+    try {
+      const data = await post({ action: "sendTestToMe", campaignId: draft.id, stepIndex: index, subject: step3.subject, body: step3.body });
+      const text = typeof data.note === "string" && data.note ? data.note : `Test sent to ${selfTest.email}.`;
+      setSelfTestNote((prev) => __spreadProps(__spreadValues({}, prev), { [index]: { ok: true, text } }));
+    } catch (err) {
+      setSelfTestNote((prev) => __spreadProps(__spreadValues({}, prev), { [index]: { ok: false, text: err instanceof Error ? err.message : "The test did not send." } }));
+    } finally {
+      setSelfTestBusy(null);
     }
   }
   async function bulk(action) {
@@ -3808,13 +3853,26 @@ Mail: ${mailReady ? "ready" : "not configured"}.${!mailReady ? " Email sending i
                       title: `Email ${index + 1} preflight checklist (live)`,
                       onFix: (patch) => updateStep(index, patch)
                     }
-                  )
+                  ),
+                  selfTest ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                    SelfTestRow,
+                    {
+                      index,
+                      email: selfTest.email,
+                      mailReady,
+                      sending: selfTestBusy === index,
+                      disabled: busy || selfTestBusy !== null || !step3.subject.trim() || !step3.body.trim(),
+                      note: selfTestNote[index],
+                      onSend: () => void sendTestToMe(index)
+                    }
+                  ) : null
                 ] })
               ] }, `${step3.stepIndex}-${index}`);
             })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded-xl border border-dashed border-[var(--outbound-line,#e5e7eb)] p-4", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-bold", children: "Send test" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "text-sm font-bold", children: selfTest ? "Send test to a subscriber" : "Send test" }),
+            selfTest ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "mt-1 text-xs text-[#5A6070]", children: "Sends the saved email to an address that is already a subscriber of this sequence. To test on yourself, use Send test to me on the email above." }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-2 flex flex-wrap gap-2", children: [
               /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "select",
@@ -3889,7 +3947,7 @@ Mail: ${mailReady ? "ready" : "not configured"}.${!mailReady ? " Email sending i
                 disabled: busy,
                 onClick: () => void save(),
                 className: "min-h-11 rounded-xl bg-[var(--outbound-accent,#111827)] px-4 text-sm font-bold text-white disabled:opacity-50",
-                children: "Save campaign"
+                children: activeSaveLabel && draft.status === "active" ? activeSaveLabel : "Save campaign"
               }
             )
           ] })
@@ -3907,6 +3965,7 @@ Mail: ${mailReady ? "ready" : "not configured"}.${!mailReady ? " Email sending i
   NewsletterRequirements,
   NewsletterStaff,
   NewsletterStepChecklist,
+  SelfTestRow,
   bodyToEmailFragment,
   buildEmailPreviewDocument,
   newsletterRulesFor,
