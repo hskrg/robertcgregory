@@ -96,6 +96,8 @@ export function rcgSettingsChecks(env: Env): HealthCheck[] {
       'RCG_MAILBOX_EMAIL and RCG_MAILBOX_APP_PASSWORD are set: Messages is on.',
       `Messages is off. Missing: ${[!String(env.RCG_MAILBOX_EMAIL || '').includes('@') ? 'RCG_MAILBOX_EMAIL' : '', !String(env.RCG_MAILBOX_APP_PASSWORD || '').replace(/\s/g, '') ? 'RCG_MAILBOX_APP_PASSWORD (a Google app password)' : ''].filter(Boolean).join(' and ')}.`,
     ),
+    // PLAT-871 line 5: Analytics reads RCG's numbers from HSKRG with this key. Name only.
+    check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.'),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.'),
   ]
 }
