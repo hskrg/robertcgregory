@@ -112,6 +112,8 @@ export type WriteInput = {
   coverUrl?: string
   credit?: unknown
   addCredit?: boolean
+  /** PLAT-871 line 7: the picture was picked from my gallery; the RCG post it comes from. */
+  galleryPostId?: string
 }
 
 /** Media must be a file Staff stored (conformed) and actually in storage. */
@@ -172,11 +174,27 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
       if (blocked) fail(`${blocked} Change the YouTube title.`)
     } else text = composeYoutubeCaption(youtubeTitle, text)
   }
-  const credit = readImageCredit(input.credit)
+  // PLAT-871 line 7: a still picked from my gallery. Checked against RCG's own rows (the 90-day
+  // rule on this channel); the credit that keeps its identity is built here, never taken from the browser.
+  let galleryCredit = ''
+  let galleryUnsplash: ReturnType<typeof readImageCredit> = null
+  if (input.galleryPostId && input.mediaUrl) {
+    if (format !== 'image') fail('My gallery holds pictures. Pick one for an image post, or upload the video.')
+    const { RCG_GALLERY_POSTS_SQL, rcgGalleryPick } = await import('./gallery')
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) ? `${input.date}T12:00:00Z` : ''
+    const pick = rcgGalleryPick((await q(RCG_GALLERY_POSTS_SQL)).rows, { galleryPostId: String(input.galleryPostId), mediaUrl: String(input.mediaUrl), network, format, date: day, excludePostId: existing?.id })
+    if (!pick.ok) fail(pick.error)
+    else {
+      galleryCredit = pick.imageCredit
+      galleryUnsplash = pick.unsplash
+    }
+  }
+  // An Unsplash still keeps its credit line on the caption (their terms), picked by hand or not.
+  const credit = readImageCredit(input.credit) || galleryUnsplash
   const caption = withPhotoCredit(
     referralDraftCaption(text, { keepCaption: Boolean(input.keepCaption) || source === 'ugc', asset: asset || keptInvite }),
     credit,
-    Boolean(input.addCredit),
+    Boolean(input.addCredit) || Boolean(galleryUnsplash),
   )
   const nextLink = asset
     ? referralLink({ asset, channel: network, roleId: input.roleId })
@@ -218,7 +236,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
       coverUrl,
       scheduledAt,
       contentSource: source,
-      ...(credit ? { imageCredit: JSON.stringify(credit) } : input.credit === null ? { imageCredit: '' } : {}),
+      ...(galleryCredit ? { imageCredit: galleryCredit } : credit ? { imageCredit: JSON.stringify(credit) } : input.credit === null ? { imageCredit: '' } : {}),
     })
     if (!saved) fail('That post changed while you were editing it. Reload and check it.', 409)
     if (titleField) await setRobTitle(q, existing.id, youtubeTitle)
@@ -238,7 +256,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
     mediaUrls,
     coverUrl,
     scheduledAt,
-    imageCredit: credit ? JSON.stringify(credit) : '',
+    imageCredit: galleryCredit || (credit ? JSON.stringify(credit) : ''),
     contentSource: source,
     holdReason: `Draft until Rob approves. Narration voice ${ROB_REFERRALS_VOICE_NAME} (${ROB_REFERRALS_VOICE_ID}).`,
     sourceRef,
