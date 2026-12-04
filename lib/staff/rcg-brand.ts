@@ -113,6 +113,13 @@ export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): S
     // "Referral email" page redirects to it.
     pages.outbound = [{ label: 'Sequences', href: '/staff/outbound-sequences' }]
   }
+  if (on.has('staff.health')) {
+    // PLAT-871 line 6: Notifications sits with Health in Admin, like the other brands' alerts.
+    pages.admin = [
+      { label: 'Health', href: '/staff/health' },
+      { label: 'Notifications', href: '/staff/notifications' },
+    ]
+  }
   return {
     id: 'rcg',
     label: 'RCG',

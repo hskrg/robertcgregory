@@ -8,7 +8,7 @@ import { rcgStaffBrand } from "@/lib/staff/rcg-brand";
 import type { HoldcoBrandItem } from "@/lib/staff/holdco";
 
 /** `modules` comes from the server layout (rcgStaffModules): env-switched desks are not known in the browser. */
-export function RcgStaffChrome({ person, brands, modules, children }: { person: string; brands: HoldcoBrandItem[]; modules: readonly string[]; children: React.ReactNode }) {
+export function RcgStaffChrome({ person, brands, modules, banner, children }: { person: string; brands: HoldcoBrandItem[]; modules: readonly string[]; banner?: React.ReactNode; children: React.ReactNode }) {
   const brand = useMemo(() => rcgStaffBrand(modules), [modules]);
   const viewer = useMemo(() => ({ owner: true, modules }), [modules]);
   const pathname = usePathname() || "/staff";
@@ -22,6 +22,7 @@ export function RcgStaffChrome({ person, brands, modules, children }: { person: 
       person={person}
       brands={brands}
       signOutHref="/api/staff/auth/sign-out"
+      banner={banner}
     >
       {children}
     </StaffShellChrome>

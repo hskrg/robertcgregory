@@ -1,5 +1,5 @@
 import { DeskFrame } from "@/components/staff/desks/desk-frame";
-import { rcgHealth, rcgSettingsChecks, type Probe } from "@/lib/site/health";
+import { rcgHealth, rcgSettingsChecks, rcgTableChecks, type Probe } from "@/lib/site/health";
 import { rcgQuery } from "@/lib/staff/data/db";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ const PROBE_TEXT: Record<Probe, string> = { ok: "OK", skipped: "Not checked (no 
  * /api/health reports to monitors) and the settings this deploy needs. Values are never shown.
  */
 export default async function HealthPage() {
-  const h = await rcgHealth(rcgQuery());
+  const [h, tables] = await Promise.all([rcgHealth(rcgQuery()), rcgTableChecks(rcgQuery())]);
   const settings = rcgSettingsChecks(process.env);
   const probes: [string, Probe][] = [
     ["Social desk (rcg.social_posts)", h.socialDesk],
@@ -32,7 +32,18 @@ export default async function HealthPage() {
             <strong>{label}:</strong> {PROBE_TEXT[p]}
           </li>
         ))}
+        {tables.map((c) => (
+          <li key={c.id} data-ok={c.ok}>
+            <strong>
+              {c.ok ? "OK" : "Missing"}: {c.label}.
+            </strong>{" "}
+            {c.detail}
+          </li>
+        ))}
       </ul>
+      <p>
+        Anything failing here also shows on <a href="/staff/notifications">Notifications</a>.
+      </p>
       <h2>Settings</h2>
       <ul data-health="settings">
         {settings.map((c) => (
