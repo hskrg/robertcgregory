@@ -31,6 +31,13 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
   // PLAT-649: the shared Admin > Health desk (deploy and settings checks), RCG's own page.
   'staff.health': 'admin',
   'staff.customers': 'customers',
+  // PLAT-871 line 10c and 10d: the desks the other brands have. Customers, Website chat and Customer
+  // Support say honestly that RCG has nothing behind them; Partnerships shows the programs I refer for;
+  // Ads is present and off. Discounts is not here: it is Stripe promo codes and RCG has no checkout.
+  'staff.chat': 'chat',
+  'staff.sms': 'sms',
+  'staff.partnerships': 'partnerships',
+  'staff.ads': 'ads',
   'staff.messages': 'messages',
   'staff.seo': 'seo',
   // PLAT-871 line 8: Nurture sequences (the shared shell calls the desk 'newsletter').
@@ -51,8 +58,8 @@ export const RCG_MODULE_DESK: Readonly<Record<string, string>> = {
  * Messages is not in this list: it switches on by env (rcgStaffModules below, PLAT-871).
  * PLAT-871 line 8 turned on Nurture sequences (my own list; nothing sends until I start a sequence).
  * PLAT-871 line 9 turned on the Marketing scorecard.
- * Off by default: Customers, Ads, Partnerships,
- * Chat, SMS and Discounts. PLAT-649 turned on Health (Admin group), which only reads settings.
+ * PLAT-871 line 10c and 10d turned on Customers, Website chat, Customer Support, Partnerships and
+ * Ads (present, off). Off: Discounts (no checkout to discount). PLAT-649 turned on Health (Admin group), which only reads settings.
  */
 export const RCG_STAFF_MODULES: readonly string[] = [
   'staff.social',
@@ -70,6 +77,11 @@ export const RCG_STAFF_MODULES: readonly string[] = [
   'staff.seo',
   'staff.nurture',
   'staff.marketing',
+  'staff.customers',
+  'staff.partnerships',
+  'staff.ads',
+  'staff.chat',
+  'staff.sms',
 ]
 
 /**
@@ -93,7 +105,7 @@ const BRAND_DESKS: readonly (StaffShellBrandDesk & { moduleId: string })[] = [
   { id: 'roles', label: 'Roles', moduleId: 'rcg.roles', blurb: 'Referral roles waiting for approval before they show on Find projects (/find-projects).', pages: [{ label: 'Roles', href: '/staff/roles' }] },
 ]
 
-const SHARED_DESKS = ['customers', 'social', 'messages', 'outbound', 'seo', 'marketing-scorecard', 'newsletter', 'blog', 'brand', 'admin', 'help']
+const SHARED_DESKS = ['customers', 'social', 'ads', 'messages', 'outbound', 'partnerships', 'seo', 'marketing-scorecard', 'newsletter', 'blog', 'brand', 'chat', 'sms', 'admin', 'help']
 
 /** The RCG profile for a module list. Desks whose module is off are hidden from the bar, Home and More. */
 export function rcgStaffBrand(modules: readonly string[] = RCG_STAFF_MODULES): StaffShellBrand {
