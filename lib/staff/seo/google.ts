@@ -1,5 +1,11 @@
 /**
- * Search Console for the RCG SEO desk (PLAT-862). Its own Google consent, separate from Staff
+ * Search Console for the RCG SEO desk (PLAT-862).
+ *
+ * PLAT-871: by default the desk reads Google THROUGH BUSINESS ROCKET (br-google.ts): no Google
+ * client, no consent and no token here. The direct consent below is only used when
+ * RCG_SEO_GOOGLE_DIRECT=1 is set on the deploy.
+ *
+ * The direct path: its own Google consent, separate from Staff
  * sign-in (lib/staff/google.ts asks for openid and email only):
  *   - scopes: Search Console read-only and Analytics read-only, plus openid and email for "Connected as".
  *     Read-only means this desk can never submit, change or remove anything in Search Console.
@@ -16,6 +22,7 @@ import {
 } from '@hskrg/seo'
 import type { Query } from '../data/query'
 import { sessionSecret } from '../session'
+import { SEO_BR_MARK, SEO_BR_NO_TOKEN, brSeoFetch, brSeoStatus, seoBrMissing, seoThroughBr } from './br-google'
 import { openSeoToken, sealSeoToken, seoTokenKey } from './crypto'
 import { SEO_DOMAIN, SEO_KEY_PATHS, SEO_ORIGIN } from './site'
 import { getSeoRow, getSeoSealedToken, saveSeoConnection, saveSeoJson } from './store'
@@ -43,6 +50,7 @@ export function seoGoogleApp(env: Env): { clientId: string; clientSecret: string
 
 /** What this deploy still needs before Connect can work. Empty = ready to connect. */
 export function seoConnectMissing(env: Env): string[] {
+  if (seoThroughBr(env)) return seoBrMissing(env)
   const out: string[] = []
   if (!seoGoogleApp(env)) out.push('A Google sign-in client (RCG_SEO_GOOGLE_CLIENT_ID and RCG_SEO_GOOGLE_CLIENT_SECRET, or the Staff sign-in client).')
   if (!seoTokenKey(env)) out.push('RCG_SEO_TOKEN_KEY (32 or more characters), which seals the Search Console token before it is stored.')
@@ -78,6 +86,7 @@ export function readSeoState(state: string | null | undefined, email: string, en
 }
 
 export function seoConnectUrl(input: { email: string; origin: string; returnPath?: string | null }, deps: SeoDeps): string {
+  if (seoThroughBr(deps.env)) throw new Error('This desk reads Google through Business Rocket. There is no Google sign-in to start.')
   const app = seoGoogleApp(deps.env)
   if (!app) throw new Error('Google sign-in is not set up for the SEO desk on this deploy.')
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -104,6 +113,11 @@ async function tokenCall(params: Record<string, string>, deps: SeoDeps): Promise
 
 /** A short-lived access token from the sealed refresh token. */
 export async function seoAccessToken(q: Query, deps: SeoDeps): Promise<string> {
+  if (seoThroughBr(deps.env)) {
+    if ((await getSeoSealedToken(q)) == null) throw new Error('Connect Search Console through Business Rocket first.')
+    // Business Rocket holds the Google token. This placeholder only fills the shared code's argument; brSeoFetch drops it.
+    return SEO_BR_NO_TOKEN
+  }
   const app = seoGoogleApp(deps.env)
   if (!app) throw new Error('Google sign-in is not set up for the SEO desk on this deploy.')
   const refresh = openSeoToken(await getSeoSealedToken(q), deps.env)
@@ -111,7 +125,24 @@ export async function seoAccessToken(q: Query, deps: SeoDeps): Promise<string> {
   return (await tokenCall({ client_id: app.clientId, client_secret: app.clientSecret, refresh_token: refresh, grant_type: 'refresh_token' }, deps)).accessToken
 }
 
-const seoFetch = (deps: SeoDeps) => (deps.fetchImpl || fetch) as unknown as SeoFetch
+const seoFetch = (deps: SeoDeps) => (seoThroughBr(deps.env) ? brSeoFetch(deps) : deps.fetchImpl || fetch) as unknown as SeoFetch
+
+/**
+ * Connect through Business Rocket (PLAT-871): ask whether its Google account can see
+ * robertcgregory.com, keep the property and my Analytics property, pull once. No token is stored.
+ */
+export async function connectSeoThroughBr(q: Query, input: { email: string }, deps: SeoDeps): Promise<{ siteUrl: string | null; sites: string[]; ga4Error: string | null }> {
+  const status = await brSeoStatus(deps)
+  if (!status.gsc.reachable) throw new Error(status.fix || `Business Rocket's Google account cannot see ${SEO_DOMAIN} in Search Console yet.`)
+  const sites = status.gsc.sites
+  const siteUrl = pickGscProperty(sites, SEO_DOMAIN)
+  const props = status.ga4.properties
+  const ga4PropertyId = pickGa4Property(props.map((p) => ({ propertyId: p.propertyId, displayName: p.displayName, account: '', uris: p.uris })), SEO_DOMAIN) || props[0]?.propertyId || null
+  const ga4Error = ga4PropertyId ? null : `Search Console is connected through Business Rocket. Traffic stays empty: ${status.ga4.error || `Business Rocket's Google account sees no Analytics property for ${SEO_DOMAIN}.`}`
+  await saveSeoConnection(q, { email: status.account, sealedToken: SEO_BR_MARK, siteUrl, sites, ga4PropertyId, connectedBy: input.email })
+  if (siteUrl) await pullSeoSnapshot(q, deps).catch(() => {})
+  return { siteUrl, sites, ga4Error }
+}
 
 /** Finish the consent: keep the sealed token, pick the robertcgregory.com property, pull once. */
 export async function completeSeoConnect(q: Query, input: { code: string; origin: string; email: string }, deps: SeoDeps): Promise<{ siteUrl: string | null; sites: string[]; ga4Error: string | null }> {

@@ -1,6 +1,7 @@
 import { DeskFrame } from "@/components/staff/desks/desk-frame";
 import { RcgSeoDesk } from "@/components/staff/desks/seo-desk";
 import { rcgQuery } from "@/lib/staff/data/db";
+import { seoThroughBr } from "@/lib/staff/seo/br-google";
 import { seoConnectMissing } from "@/lib/staff/seo/google";
 import { getSeoRow, seoReadiness } from "@/lib/staff/seo/store";
 
@@ -17,7 +18,7 @@ export default async function SeoPage() {
   const crawled = state.ready && q ? await getSeoRow(q).then((r) => Boolean(r.auditReport)).catch(() => false) : false;
   return (
     <DeskFrame deskId="seo" label="SEO" connecting={false}>
-      <RcgSeoDesk ready={state.ready} missing={state.missing} connectMissing={seoConnectMissing(process.env)} showSiteCheck={!crawled} />
+      <RcgSeoDesk ready={state.ready} missing={state.missing} connectMissing={seoConnectMissing(process.env)} showSiteCheck={!crawled} throughBr={seoThroughBr(process.env)} />
     </DeskFrame>
   );
 }

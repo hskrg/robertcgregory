@@ -16,6 +16,7 @@ const CONNECTED: Record<string, string> = {
   pulled: "Search Console is connected. The latest queries are below.",
   pick: "Search Console is connected. I still need to pick the robertcgregory.com property below.",
   none: "Google is connected, but that account has no Search Console property. I should connect the account that owns robertcgregory.com.",
+  pulled_br: "Search Console is connected through Business Rocket. The latest queries are below.",
 };
 
 const card = "rounded-xl border border-[var(--social-line,#e2ddd3)] bg-white p-4";
@@ -84,7 +85,92 @@ export function SeoSiteCheck() {
   );
 }
 
-export function RcgSeoDesk({ ready, missing, connectMissing, showSiteCheck }: { ready: boolean; missing: string[]; connectMissing: string[]; showSiteCheck: boolean }) {
+type Source = { via?: string; ok?: boolean; connected?: boolean; account?: string | null; siteUrl?: string | null; ga4PropertyId?: string | null; missing?: string[]; ga4Note?: string | null; error?: string };
+
+/**
+ * Where my Search Console and Analytics numbers come from (PLAT-871): Business Rocket's Google
+ * connection. Checked live from ?view=source, so the card says exactly what is missing and the one
+ * step that fixes it. There is no Google sign-in on this desk.
+ */
+export function SeoGoogleSource() {
+  const [src, setSrc] = useState<Source | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const load = async () => {
+    try {
+      const r = await fetch(`${RCG_SEO_BASE}?view=source`, { cache: "no-store", credentials: "same-origin" });
+      const j = (await r.json().catch(() => ({}))) as Source;
+      if (!r.ok) throw new Error(j.error || "I could not check the Business Rocket connection just now.");
+      setSrc(j);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "I could not check the Business Rocket connection just now.");
+    }
+  };
+  useEffect(() => {
+    void load();
+  }, []);
+  const connect = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(RCG_SEO_BASE, { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "connect", returnPath: "/staff/seo" }) });
+      const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!r.ok || !j.url) throw new Error(j.error || "Business Rocket did not connect just now.");
+      window.location.href = j.url;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Business Rocket did not connect just now.");
+      setBusy(false);
+      void load();
+    }
+  };
+  const who = src?.account ? ` (${src.account})` : "";
+  const state = !src ? "checking" : src.connected && src.ok ? "connected" : src.ok ? "ready" : "missing";
+  const button = "rounded-lg bg-[var(--social-ink,#1a2744)] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50";
+  return (
+    <div role="status" data-seo-source={state} className={`${card} ${state === "connected" ? "" : "border-l-4 border-l-[#b8956a]"}`}>
+      <p className="text-sm font-semibold text-[var(--social-ink,#1a2744)]">
+        {state === "checking"
+          ? "Checking the Business Rocket connection…"
+          : state === "connected"
+            ? `Connected through Business Rocket${who}`
+            : state === "ready"
+              ? `Business Rocket${who} can read robertcgregory.com`
+              : "Search Console through Business Rocket is not ready"}
+      </p>
+      {state === "connected" ? (
+        <p className={`mt-1 ${muted}`}>
+          {`I read Search Console${src?.ga4PropertyId ? " and Analytics" : ""} for ${src?.siteUrl || "robertcgregory.com"} through Business Rocket's Google connection. Read-only: nothing here can change Search Console.`}
+        </p>
+      ) : null}
+      {state === "ready" ? <p className={`mt-1 ${muted}`}>Nothing to sign in to. One click and I start reading Search Console through Business Rocket.</p> : null}
+      {state === "missing" ? (
+        <>
+          <p className={`mt-1 ${muted}`}>The crawl, the checklists and the site check work now. Search Console and Traffic need this first:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--social-ink,#1a2744)]">
+            {(src?.missing || []).map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {src?.ga4Note && state !== "missing" ? <p className={`mt-2 ${muted}`}>{`Traffic: ${src.ga4Note}`}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
+      {state === "ready" || (state === "connected" && src?.ga4Note) ? (
+        <button type="button" className={`mt-3 ${button}`} disabled={busy} onClick={() => void connect()}>
+          {busy ? "Connecting…" : state === "ready" ? "Connect through Business Rocket" : "Check Analytics again"}
+        </button>
+      ) : null}
+      {state === "missing" ? (
+        <button type="button" className={`mt-3 ${button}`} disabled={busy} onClick={() => { setSrc(null); void load(); }}>
+          Check again
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function RcgSeoDesk({ ready, missing, connectMissing, showSiteCheck, throughBr = false }: { ready: boolean; missing: string[]; connectMissing: string[]; showSiteCheck: boolean; throughBr?: boolean }) {
   const staffApi = useMemo(() => rcgSeoStaffApi(), []);
   const deskApi = useMemo(() => rcgSeoDeskApi(), []);
   const workspaceApi = useMemo(() => rcgSeoWorkspaceApi(), []);
@@ -127,6 +213,8 @@ This desk only reads the site. Every fix is a suggestion I paste in myself; noth
             ))}
           </ul>
         </div>
+      ) : throughBr ? (
+        <SeoGoogleSource />
       ) : connectMissing.length ? (
         <div role="status" data-seo-connect-missing className={`${card} border-l-4 border-l-[#b8956a]`}>
           <p className="text-sm font-semibold text-[var(--social-ink,#1a2744)]">Search Console cannot connect yet</p>

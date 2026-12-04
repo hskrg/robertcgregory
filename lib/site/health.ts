@@ -112,6 +112,8 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
     ),
     // PLAT-871 line 5: Analytics reads RCG's numbers from HSKRG with this key. Name only.
     check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.', true),
+    // PLAT-871: the SEO desk reads Search Console and Analytics through Business Rocket with this key. Name only.
+    check('seo-google', 'SEO Google key (through Business Rocket)', (env.BR_RCG_SEO_KEY?.trim() || '').length >= 16, 'BR_RCG_SEO_KEY is set: the SEO desk reads Search Console and Analytics through Business Rocket.', 'BR_RCG_SEO_KEY is not set (16 or more characters, the same value as on the Business Rocket project): the SEO desk has no Search Console or Traffic numbers.', true),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
   ]
 }
