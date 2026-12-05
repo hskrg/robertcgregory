@@ -9,6 +9,7 @@ import { ROB_FILL_DEFAULT_WEEKS, ROB_REFERRAL_CHANNELS, isRobCheckedNetwork, rob
 import { rcgBufferLinkedNetworks } from './buffer'
 import { storedLiveLink } from '@hskrg/social'
 import { rcgPreflight } from './preflight'
+import { loadStoredPreflights, withStoredPreflight } from './stored-preflight'
 import type { StaffCadenceSnapshot, StaffChannel, StaffPost, StaffPostStatus } from '@hskrg/social-staff'
 import { iso, RCG_WORKSPACE, str, type Query, type Row } from './query'
 
@@ -324,6 +325,8 @@ export async function loadSocial(
 ): Promise<{ workspaceId: string; channels: StaffChannel[]; posts: StaffPost[]; notice: string; cadence: StaffCadenceSnapshot; preflightBrand: Record<string, unknown> }> {
   const [posts, connected] = await Promise.all([listRobPosts(q), connectedNetworks(q)])
   const { RCG_PREFLIGHT_BRAND } = await import('./fix-gaps')
+  // PLAT-903: the stored Approve check record of each post (what was checked, and the image on record).
+  const stored = await loadStoredPreflights(q, WS, posts.map((p) => p.id))
   return {
     workspaceId: WS,
     // PLAT-862: RCG's preflight rules, so the desk checklist runs them live (records here are always fresh).
@@ -341,7 +344,7 @@ export async function loadSocial(
       posts
         .filter((p) => p.status !== 'cancelled')
         .map(async (p) => {
-          const staff = toStaffPost(p)
+          const staff = withStoredPreflight(toStaffPost(p), stored.get(p.id))
           if (p.status !== 'held' || !isRobCheckedNetwork(p.network)) return staff
           const record = await rcgPreflight(p, posts).catch(() => null)
           return record ? { ...staff, ai: { ...(staff.ai || {}), preflight: record } } : staff
