@@ -12,12 +12,13 @@
  *     test_sent once db/plat-871-rcg-newsletter-test-events.sql is applied (before it: sent, not logged);
  *   - no statement needs DELETE.
  *
- * Runs only when RCG_TEST_DATABASE_URL is a local superuser URL (database rcg_newsletter_optin_it).
+ * Runs only when TEST_DATABASE_URL is a local superuser URL (database rcg_newsletter_optin_it).
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { skipUnlessSafeTestDb, testDatabaseUrl } from '@/lib/test/safe-test-db'
 import pg from 'pg'
 import { NextRequest } from 'next/server'
 import type { Query } from './data/query'
@@ -28,7 +29,8 @@ import { sendDueNurtureEmails, sendTestToOwner } from './newsletter/send'
 import { UPDATES_SEQUENCE_ID, WELCOME_STARTER_STEPS, ensureUpdatesSequence, startWelcomeAction, startWelcomeSequence } from './newsletter/starter'
 import { SESSION_COOKIE, signSession } from './session'
 
-const admin = process.env.RCG_TEST_DATABASE_URL || ''
+const safe = skipUnlessSafeTestDb()
+const admin = safe ? '' : testDatabaseUrl()
 const isLocal = (u: string) => {
   try {
     return ['127.0.0.1', 'localhost'].includes(new URL(u).hostname)
@@ -36,7 +38,7 @@ const isLocal = (u: string) => {
     return false
   }
 }
-const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refusing non-local database' : false
+const skip = safe || (!isLocal(admin) ? 'refusing non-local database' : false)
 const DB = 'rcg_newsletter_optin_it'
 const root = join(import.meta.dirname, '..', '..')
 const SQL = readFileSync(join(root, 'db', 'plat-871-rcg-newsletter.sql'), 'utf8')
