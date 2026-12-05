@@ -29,6 +29,7 @@ import {
   DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
+  IMAGE_VISION_MODEL,
   LIVE_LINK_GRACE_MINUTES,
   META_GRAPH_VERSION,
   META_INSTAGRAM_DM_SCOPES,
@@ -86,6 +87,8 @@ import {
   connectionInvalidated,
   connectionInvalidationEvents,
   dedupeGbpIdenticalText,
+  deskCheckRecord,
+  deskChecklistRows,
   deskDailyCounts,
   deskEventLabel,
   deskLogSchemaSql,
@@ -94,6 +97,12 @@ import {
   exchangeMetaCode,
   facebookAdapter,
   filterDeskEvents,
+  galleryCaptureHealth,
+  geminiImageVisionProbe,
+  imageCaptionApproveProblem,
+  imageEvidenceOf,
+  imageVisionPrompt,
+  imageVisionReviewFlag,
   instagramAdapter,
   isBufferChannelKind,
   isBufferOwner,
@@ -116,6 +125,7 @@ import {
   observePublishedPost,
   openDeskDiscrepancies,
   parseConnectionDirectoryRows,
+  parseImageVisionAnswer,
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
   planLiveLinkBackfill,
@@ -142,7 +152,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-WOAE3VOK.js";
+} from "./chunk-O3PRUR3Q.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -223,6 +233,7 @@ import {
   CHANNEL_SPEC_SHORT_PACE,
   CHANNEL_SPEC_VOICE_ID,
   CONTENT_PREFLIGHT_CHECKS,
+  DAY_REPEAT_TOPIC_CHECK,
   DEFAULT_IMAGE_MIX_MAX_SHARE,
   DEFAULT_IMAGE_MIX_WEIGHTS,
   DEFAULT_NO_EMOJI_CHANNELS,
@@ -230,6 +241,7 @@ import {
   FEED_REUSE_CHANNELS,
   FLEET_BRAND_FIT,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
+  GENERIC_POOL_WORDS,
   HARD_REMAKE_GUARD,
   IMAGE_MIX_SOURCES,
   IMAGE_PROVENANCE_META,
@@ -240,6 +252,7 @@ import {
   RECYCLE_MAX_SHARE,
   RECYCLE_MIN_DAYS,
   RECYCLE_WINDOW_DAYS,
+  RELEVANCE_FLOOR_SOURCES,
   REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   SOCIAL_PREFLIGHT_CHECKS,
   UNSPLASH_NOT_CONFIGURED,
@@ -275,6 +288,8 @@ import {
   codeFixKeepsBodyCheck,
   compactDirectionLines,
   currentUiCheck,
+  dayIdeasOnOtherChannels,
+  dayTopicRepeatAcrossChannels,
   dedupeHashtags,
   dropBannedSentences,
   dropOffBrandSentences,
@@ -322,6 +337,7 @@ import {
   imageSourceOrder,
   imageSourcesUsedOnChannel,
   instagramFramingCheck,
+  isGenericImageQuery,
   isMediaContentType,
   isUnapprovedVideoUrl,
   isVideoPost,
@@ -353,11 +369,14 @@ import {
   planRecycle,
   planShortLaneReuse,
   poolAspectFit,
+  poolContentWords,
   poolImageFromGallery,
   poolImageFromSite,
   poolImageMeta,
   poolImagesFromUnsplash,
   poolRelevance,
+  poolRelevanceProblem,
+  poolStem,
   poolWords,
   postEngagement,
   postImageMixSource,
@@ -443,7 +462,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-5SENEDZ4.js";
+} from "./chunk-FIO34H5K.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -497,7 +516,7 @@ import {
   socialChannelDayClash,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -1129,9 +1148,9 @@ function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new 
     const month = grokDayKey(candidate.scheduledAt).slice(0, 7);
     const clash = others.find((row2) => {
       if (row2.channel !== candidate.channel || !HOLDS_MEDIA.has(row2.status) || mediaKey(row2.imageHash) !== image) return false;
-      const ms = Date.parse(row2.scheduledAt);
-      if (!Number.isFinite(ms) || !Number.isFinite(atMs)) return true;
-      return Math.abs(atMs - ms) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
+      const ms2 = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(ms2) || !Number.isFinite(atMs)) return true;
+      return Math.abs(atMs - ms2) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
     });
     if (clash) {
       return block(
@@ -1326,9 +1345,9 @@ function stampToSeconds(at) {
   const text = at.trim();
   const hms = text.match(/^(\d+):(\d{2}):(\d{2})$/);
   if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
-  const ms = text.match(/^(\d{1,2}):(\d{2})$/);
-  if (!ms) return null;
-  return Number(ms[1]) * 60 + Number(ms[2]);
+  const ms2 = text.match(/^(\d{1,2}):(\d{2})$/);
+  if (!ms2) return null;
+  return Number(ms2[1]) * 60 + Number(ms2[2]);
 }
 function chapterProblems(chapters, format, durationSeconds) {
   var _a;
@@ -1467,12 +1486,12 @@ function youtubeContextFromMeta(meta) {
   const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
   const topic = typeof (meta == null ? void 0 : meta.topic) === "string" && meta.topic || (post && typeof post.topic === "string" ? post.topic : "") || "";
   const brief = typeof (meta == null ? void 0 : meta.brief) === "string" && meta.brief || (post && typeof post.brief === "string" ? post.brief : "") || "";
-  const ms = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
+  const ms2 = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
   const seconds = meta && typeof meta.durationSeconds === "number" ? meta.durationSeconds : 0;
   return {
     topic: topic.trim(),
     brief: brief.trim(),
-    durationSeconds: ms > 0 ? Math.round(ms / 1e3) : seconds > 0 ? Math.round(seconds) : 0
+    durationSeconds: ms2 > 0 ? Math.round(ms2 / 1e3) : seconds > 0 ? Math.round(seconds) : 0
   };
 }
 function tagsFromSpokenTitle(title) {
@@ -1519,8 +1538,8 @@ function asChapters(value) {
   return value.map((row2) => {
     if (!row2 || typeof row2 !== "object") return null;
     const at = "at" in row2 && typeof row2.at === "string" ? row2.at : "";
-    const label = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
-    return at || label ? { at, label } : null;
+    const label2 = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
+    return at || label2 ? { at, label: label2 } : null;
   }).filter((chapter) => Boolean(chapter));
 }
 function asTags(value) {
@@ -1995,11 +2014,11 @@ function tiktokOAuthUrl(app, opts) {
   });
   return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
 }
-async function tokenRequest(ctx, label, params) {
+async function tokenRequest(ctx, label2, params) {
   var _a;
   const { data } = await requestJson(
     ctx,
-    label,
+    label2,
     `${API}/oauth/token/`,
     {
       method: "POST",
@@ -2009,7 +2028,7 @@ async function tokenRequest(ctx, label, params) {
     tiktokClassify
   );
   const t = (_a = data == null ? void 0 : data.data) != null ? _a : data;
-  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label}: no access token returned.`);
+  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label2}: no access token returned.`);
   return {
     accessToken: t.access_token,
     refreshToken: t.refresh_token || void 0,
@@ -2669,8 +2688,8 @@ function adapterFor(channel, adapters) {
   var _a, _b;
   const adapter = adapters[channel];
   if (!adapter) {
-    const label = (_b = (_a = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a.label) != null ? _b : channel;
-    throw new SocialPublishError("config", `${label} publishing is not available yet.`);
+    const label2 = (_b = (_a = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a.label) != null ? _b : channel;
+    throw new SocialPublishError("config", `${label2} publishing is not available yet.`);
   }
   return adapter;
 }
@@ -2789,8 +2808,8 @@ async function runDueSocialPosts(store, opts = {}) {
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
-        throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
+        const label2 = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
+        throw new SocialPublishError("config", `Connect ${label2} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, opts);
       const proof = platformPostProof(result2);
@@ -3531,7 +3550,7 @@ var inflight = /* @__PURE__ */ new Map();
 function refreshLocksInFlight() {
   return inflight.size;
 }
-var defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+var defaultSleep = (ms2) => new Promise((resolve) => setTimeout(resolve, ms2));
 async function runLocked(opts) {
   var _a, _b, _c, _d, _e;
   const sleep = (_a = opts.sleep) != null ? _a : defaultSleep;
@@ -5238,6 +5257,142 @@ function guardPublishedTransition(input) {
   return { status: someLive ? "partial" : "failed", error, missing: verdict.missing, proof: { ok: false, reason: verdict.reason, check } };
 }
 
+// src/auto-fill.ts
+var AUTO_FILL_DEFAULT_ON = true;
+var AUTO_FILL_ACTOR = "auto-fill";
+var AUTO_FILL_MIN_HOURS_BETWEEN = 20;
+var AUTO_FILL_NEXT_MONTH_LEAD_DAYS = 7;
+function autoFillEnabled(setting) {
+  if (setting === false || setting === 0) return false;
+  if (typeof setting === "string" && /^(false|off|0|no|disabled)$/i.test(setting.trim())) return false;
+  return AUTO_FILL_DEFAULT_ON;
+}
+function ymdInZone(at, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+  const n = (t) => {
+    var _a;
+    return Number((_a = parts.find((p) => p.type === t)) == null ? void 0 : _a.value);
+  };
+  return { y: n("year"), m: n("month"), d: n("day") };
+}
+var pad = (n) => String(n).padStart(2, "0");
+var lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function autoFillThrough(now, timeZone = "America/New_York", leadDays = AUTO_FILL_NEXT_MONTH_LEAD_DAYS) {
+  const { y, m, d } = ymdInZone(now, timeZone);
+  const end = lastDay(y, m);
+  if (end - d >= leadDays) return `${y}-${pad(m)}-${pad(end)}`;
+  const ny = m === 12 ? y + 1 : y;
+  const nm = m === 12 ? 1 : m + 1;
+  return `${ny}-${pad(nm)}-${pad(lastDay(ny, nm))}`;
+}
+function autoFillAction(input) {
+  var _a;
+  if (!autoFillEnabled(input.setting)) return { action: "idle", reason: "Auto-fill is turned off for this desk." };
+  if (input.running) return { action: "step", jobId: input.running.id, reason: "A fill is running; ran its next step." };
+  if (input.openSlots === null) return { action: "idle", reason: "Open slots could not be counted; nothing started." };
+  if (input.openSlots <= 0) return { action: "idle", reason: "No open slots." };
+  const minHours = (_a = input.minHoursBetween) != null ? _a : AUTO_FILL_MIN_HOURS_BETWEEN;
+  const last = input.lastAutoStartedAt ? Date.parse(input.lastAutoStartedAt) : NaN;
+  if (Number.isFinite(last) && input.now.getTime() - last < minHours * 36e5) {
+    const hours = Math.max(1, Math.ceil((last + minHours * 36e5 - input.now.getTime()) / 36e5));
+    return { action: "idle", reason: `${input.openSlots} open slot${input.openSlots === 1 ? "" : "s"}; the last auto-fill started under ${minHours} hours ago. Next try in about ${hours} hour${hours === 1 ? "" : "s"}.` };
+  }
+  return {
+    action: "start",
+    through: autoFillThrough(input.now, input.timeZone),
+    reason: `${input.openSlots} open slot${input.openSlots === 1 ? "" : "s"}; started a fill.`
+  };
+}
+function autoFillHeldAlert(input) {
+  const held = input.rows.filter((r) => r.outcome === "held");
+  const errors = input.rows.filter((r) => r.outcome === "error");
+  if (!held.length && !errors.length) return null;
+  const label2 = input.labelFor || ((id) => id);
+  const byChannel = /* @__PURE__ */ new Map();
+  for (const r of [...held, ...errors]) {
+    const c = byChannel.get(r.channel) || { held: 0, errors: 0, checks: /* @__PURE__ */ new Map(), errorNote: "" };
+    if (r.outcome === "held") c.held += 1;
+    else {
+      c.errors += 1;
+      if (!c.errorNote && r.reason) c.errorNote = r.reason.replace(/\s+/g, " ").slice(0, 160);
+    }
+    for (const id of r.failedChecks || []) c.checks.set(id, (c.checks.get(id) || 0) + 1);
+    byChannel.set(r.channel, c);
+  }
+  const lines = [...byChannel.entries()].sort((a, b) => b[1].held + b[1].errors - (a[1].held + a[1].errors)).map(([channel, c]) => {
+    const parts = [];
+    if (c.held) {
+      const rules = [...c.checks.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${label2(id)} (${n})`);
+      parts.push(`${c.held} draft${c.held === 1 ? "" : "s"} failed preflight and stay${c.held === 1 ? "s" : ""} a draft${rules.length ? `: ${rules.join(", ")}` : ""}`);
+    }
+    if (c.errors) parts.push(`${c.errors} could not be drafted${c.errorNote ? ` (${c.errorNote})` : ""}`);
+    return `${channel}: ${parts.join("; ")}.`;
+  });
+  const total = held.length + errors.length;
+  return {
+    title: `${input.brandLabel}: auto-fill left ${total} slot${total === 1 ? "" : "s"} unscheduled`,
+    lines,
+    held: held.length,
+    errors: errors.length
+  };
+}
+
+// src/cancel-sweep.ts
+var SWEEP_DUE_SOON_DAYS = 7;
+var DAY_MS4 = 864e5;
+var GOING_OUT = /* @__PURE__ */ new Set(["scheduled", "publishing"]);
+function ms(at) {
+  if (!at) return NaN;
+  return at instanceof Date ? at.getTime() : Date.parse(String(at));
+}
+function label(p) {
+  var _a;
+  const topic = typeof ((_a = p.aiMeta) == null ? void 0 : _a.topic) === "string" ? p.aiMeta.topic : "";
+  const hook = String(p.caption || "").split("\n").find((l) => l.trim()) || "";
+  return (String(p.title || "").trim() || topic.trim() || hook.trim() || "(no title)").replace(/\s+/g, " ").slice(0, 90);
+}
+function sweepDueSoon(toCancel, opts = {}) {
+  var _a;
+  const now = (opts.now || /* @__PURE__ */ new Date()).getTime();
+  const until = now + ((_a = opts.days) != null ? _a : SWEEP_DUE_SOON_DAYS) * DAY_MS4;
+  const tz = opts.timeZone || "America/New_York";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return toCancel.map((p) => ({ p, t: ms(p.scheduledAt) })).filter(({ p, t }) => GOING_OUT.has(String(p.status || "").toLowerCase()) && Number.isFinite(t) && t >= now && t <= until).sort((a, b) => a.t - b.t || a.p.id.localeCompare(b.p.id)).map(({ p, t }) => ({ id: p.id, brand: String(p.brand || "").trim(), channel: p.channel, status: String(p.status), scheduledAt: new Date(t).toISOString(), when: `${fmt.format(new Date(t))} ET`, what: label(p) }));
+}
+function sweepApprovalToken(rows) {
+  if (!rows.length) return "";
+  return preflightHash(rows.map((r) => `${r.id}|${r.scheduledAt}|${r.status}`).join("\n"));
+}
+function renderSweepDueSoon(rows, opts = {}) {
+  var _a;
+  const days = (_a = opts.days) != null ? _a : SWEEP_DUE_SOON_DAYS;
+  const total = opts.total === void 0 ? "" : ` (of ${opts.total} this sweep would cancel)`;
+  if (!rows.length) return `No post this sweep would cancel is due in the next ${days} days${total}.`;
+  return [
+    `${rows.length} post${rows.length === 1 ? "" : "s"} this sweep would cancel ${rows.length === 1 ? "is" : "are"} due in the next ${days} days${total}:`,
+    ...rows.map((r) => `- ${r.when}: ${r.brand ? `${r.brand}, ` : ""}${r.channel}, ${r.status}: "${r.what}" (${r.id})`),
+    `Nothing is cancelled until Rob says yes to this list. Approval token: ${sweepApprovalToken(rows)}`
+  ].join("\n");
+}
+function sweepCommitGate(input) {
+  var _a, _b, _c;
+  const dueSoon = sweepDueSoon(input.toCancel, input);
+  if (!dueSoon.length) return { ok: true, dueSoon, reason: "Nothing this sweep cancels is due soon." };
+  const token = sweepApprovalToken(dueSoon);
+  const report = renderSweepDueSoon(dueSoon, { days: input.days, total: input.toCancel.length });
+  const by = String(((_a = input.approval) == null ? void 0 : _a.by) || "").trim();
+  const given = String(((_b = input.approval) == null ? void 0 : _b.token) || "").trim();
+  if (!by || !given) return { ok: false, dueSoon, token, report, reason: `Refused: ${dueSoon.length} post${dueSoon.length === 1 ? "" : "s"} due in the next ${(_c = input.days) != null ? _c : SWEEP_DUE_SOON_DAYS} days would be cancelled and Rob has not said yes to the list.` };
+  if (given !== token) return { ok: false, dueSoon, token, report, reason: "Refused: the list of posts due soon changed since it was approved. Show the new list and get a new yes." };
+  return { ok: true, dueSoon, reason: `Approved by ${by} for this list of ${dueSoon.length}.` };
+}
+function assertSweepMayCommit(input) {
+  const gate = sweepCommitGate(input);
+  if (!gate.ok) throw new Error(`${gate.reason}
+${gate.report}`);
+  return gate.dueSoon;
+}
+
 // src/render-queue.ts
 import { randomUUID } from "crypto";
 var RENDER_JOB_TABLE = "hskrg_social_render_jobs";
@@ -5952,6 +6107,10 @@ export {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
   AURAFLUX_LINKEDIN_ORG_URN,
+  AUTO_FILL_ACTOR,
+  AUTO_FILL_DEFAULT_ON,
+  AUTO_FILL_MIN_HOURS_BETWEEN,
+  AUTO_FILL_NEXT_MONTH_LEAD_DAYS,
   AVERAGE_HASH_MAX_DISTANCE,
   BOARD_ALERT_SOURCE_LABEL,
   BUFFER_ACCOUNTS,
@@ -5990,6 +6149,7 @@ export {
   CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS,
+  DAY_REPEAT_TOPIC_CHECK,
   DEFAULT_IMAGE_MIX_MAX_SHARE,
   DEFAULT_IMAGE_MIX_WEIGHTS,
   DEFAULT_NO_EMOJI_CHANNELS,
@@ -6011,6 +6171,7 @@ export {
   GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
+  GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
   GOOGLE_INVALID_GRANT_HINT,
@@ -6033,6 +6194,7 @@ export {
   IMAGE_PROVENANCE_META,
   IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER,
+  IMAGE_VISION_MODEL,
   LANE_REUSE_RULES,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
@@ -6085,6 +6247,7 @@ export {
   RECYCLE_MIN_DAYS,
   RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS,
+  RELEVANCE_FLOOR_SOURCES,
   RENDER_BACKOFF_MS,
   RENDER_JOB_TABLE,
   RENDER_LEASE_MS,
@@ -6116,6 +6279,7 @@ export {
   SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
+  SWEEP_DUE_SOON_DAYS,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -6180,6 +6344,7 @@ export {
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
+  assertSweepMayCommit,
   assessPublishedPost,
   assetOriginCounts,
   assetOriginLine,
@@ -6187,6 +6352,10 @@ export {
   attachLaneReuseCovers,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
+  autoFillAction,
+  autoFillEnabled,
+  autoFillHeldAlert,
+  autoFillThrough,
   averageHash,
   averageHashDistance,
   avoidIdeasDirection,
@@ -6296,6 +6465,8 @@ export {
   creativePresetFor,
   currentSocialRenderVersion,
   currentUiCheck,
+  dayIdeasOnOtherChannels,
+  dayTopicRepeatAcrossChannels,
   daysLeft,
   dedupeGbpIdenticalText,
   dedupeHashtags,
@@ -6304,6 +6475,8 @@ export {
   defaultOutboundAuto,
   defaultSocialAllowlist,
   describeMeasured,
+  deskCheckRecord,
+  deskChecklistRows,
   deskDailyCounts,
   deskEventLabel,
   deskLogSchemaSql,
@@ -6376,6 +6549,7 @@ export {
   formatSocialConnectionsSection,
   framedStillCheck,
   freshIdeaPool,
+  galleryCaptureHealth,
   galleryConfirmedCheck,
   galleryPickConfirmed,
   gbp4x3Enabled,
@@ -6384,6 +6558,7 @@ export {
   gbpHashtagsLeft,
   gbpProfileVideosDue,
   gbpSendText,
+  geminiImageVisionProbe,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleBusinessLocalPostBody,
@@ -6413,7 +6588,9 @@ export {
   ideaPoolCapacity,
   imageCapacityLines,
   imageCapacityPreflightEvent,
+  imageCaptionApproveProblem,
   imageCaptionCheck,
+  imageEvidenceOf,
   imageExactSizeCheck,
   imageFramedStillCheck,
   imageGalleryConfirmedCheck,
@@ -6435,6 +6612,8 @@ export {
   imageSourceOrder,
   imageSourceProblem,
   imageSourcesUsedOnChannel,
+  imageVisionPrompt,
+  imageVisionReviewFlag,
   instagramAdapter,
   instagramFramingCheck,
   introspectLinkedInToken,
@@ -6448,6 +6627,7 @@ export {
   isForcedHandPostChannel,
   isGbpApiAccessDenied,
   isGbpChannel,
+  isGenericImageQuery,
   isGoneLink,
   isGonePostError,
   isGoogleConsentRequired,
@@ -6550,6 +6730,7 @@ export {
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
+  parseImageVisionAnswer,
   parseReconnectReminderKey,
   parseSocialConnections,
   parseYoutubeDescription,
@@ -6581,11 +6762,14 @@ export {
   pollBufferPost,
   pollBufferPostWithLink,
   poolAspectFit,
+  poolContentWords,
   poolImageFromGallery,
   poolImageFromSite,
   poolImageMeta,
   poolImagesFromUnsplash,
   poolRelevance,
+  poolRelevanceProblem,
+  poolStem,
   poolWords,
   postEngagement,
   postImageMixSource,
@@ -6689,6 +6873,7 @@ export {
   renderQueueLine,
   renderQueueProgress,
   renderQueueTableReady,
+  renderSweepDueSoon,
   renderVersionCheck,
   renderedByDesk,
   repairDoubledWords,
@@ -6806,6 +6991,9 @@ export {
   stripGbpHashtags,
   stripHashtags,
   summarizeMonthFill,
+  sweepApprovalToken,
+  sweepCommitGate,
+  sweepDueSoon,
   sweepPreflightJobs,
   sweepWritingJobs,
   syncBufferAfterChange,

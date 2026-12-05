@@ -6,7 +6,7 @@ import {
   socialPreflightFingerprint,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-5SENEDZ4.js";
+} from "./chunk-FIO34H5K.js";
 import {
   buildPreflightChecklist,
   catalogEntryApplies,

@@ -1,8 +1,8 @@
-import { bJ as StillFitMark, S as SocialPreflightPost, bD as SocialPreflightBrand, bC as SocialImageVision, bE as SocialPreflightFacts, bI as SocialVideoTiming, bH as SocialPreflightStage, b6 as PreflightRecord, aV as PreflightGate } from './image-pool-DGeRrpC5.cjs';
-import { K as BufferSyncRow, aD as SocialPrePublishHold, aF as SocialPreflightNotify, ah as PreflightCardSink, ak as PublishLogEntry, a0 as DeskLogEvent, D as DeskLogInput, a1 as DeskLogFilter, Z as DeskDiscrepancy, X as DeskDailyCount, aQ as VerifiablePost, aT as VerifyLookupCreds, aU as VerifyMedia, aR as VerifierStore, N as ConnectionDirectoryRow, P as ConnectionSourceStatus, M as ConnectionDirectory } from './verify-run-CfJ_9qTg.cjs';
+import { bN as StillFitMark, b as SocialPreflightPost, bH as SocialPreflightBrand, a as SocialImageVision, bI as SocialPreflightFacts, bM as SocialVideoTiming, bL as SocialPreflightStage, bb as PreflightRecord, a_ as PreflightGate } from './image-pool-C_j9vs43.cjs';
+import { K as BufferSyncRow, aD as SocialPrePublishHold, aF as SocialPreflightNotify, ah as PreflightCardSink, ak as PublishLogEntry, a0 as DeskLogEvent, D as DeskLogInput, a1 as DeskLogFilter, Z as DeskDiscrepancy, X as DeskDailyCount, aQ as VerifiablePost, aT as VerifyLookupCreds, aU as VerifyMedia, aR as VerifierStore, N as ConnectionDirectoryRow, P as ConnectionSourceStatus, M as ConnectionDirectory } from './verify-run-B_t8yHVv.cjs';
 import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
-import { S as SocialGeneratorHooks } from './apply-DJuGOeF7.cjs';
+import { S as SocialGeneratorHooks } from './apply-BPUU4h70.cjs';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.cjs';
 import './account-usable-CgN3KZiX.cjs';
 import './types-4xa7acjd.cjs';
@@ -231,7 +231,9 @@ type SocialStoreOptions = {
     requireFramedStills?: boolean;
     /**
      * PLAT-771: the brand's vision probe for the image checks (image.current-ui, image.matches-caption).
-     * Omit to skip those checks (unless the brand rules set requireImageVision).
+     * Omit to skip those checks (unless the brand rules set requireImageVision). PLAT-902: with a
+     * probe wired a mismatch holds the post; a look that could not run does not block Approve, the
+     * post is flagged for review (ai_meta.imageReviewFlag).
      */
     probeImageVision?: SocialFactProbes['probeImageVision'];
     /** Tests: replace the PNG head read used for the PLAT-556 fit record. null = no record / cannot read. */

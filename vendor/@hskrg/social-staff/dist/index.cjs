@@ -229,7 +229,7 @@ function galleryListParts(list) {
   return notice ? { items, notice } : { items };
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
@@ -922,47 +922,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1378,6 +1337,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -3349,7 +3349,7 @@ function videoShakeMessage(shake) {
   return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
 }
 
-// ../social/dist/chunk-7HCJSBJO.js
+// ../social/dist/chunk-32HDVJF4.js
 function isGbpChannel(channel) {
   return String(channel || "").toLowerCase().includes("google");
 }
@@ -4077,47 +4077,6 @@ var BANNED_RE2 = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS2 = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients2(clients) {
-  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds2(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS2];
-  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel2(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS2[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS2 = marketingOrgIds2();
-var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
-function syncMarketingOrgs2() {
-  const ids = MARKETING_ORG_IDS2;
-  ids.splice(0, ids.length, ...marketingOrgIds2());
-  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
-  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
-}
-syncMarketingOrgs2();
-onClientOrgsChange2(syncMarketingOrgs2);
-var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
-var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS2 = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet22 = new Set(ORDER_PRODUCTS2);
-var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var BR_DEMO_URL2 = "https://homeservicesportal.com";
 var PAV_DEMO_URL2 = "https://communityboardhq.com";
 var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
@@ -4533,6 +4492,47 @@ var OUTBOUND_BRAND_SEQUENCES2 = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
 var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
@@ -5857,7 +5857,7 @@ function conformTargetFor(input) {
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
 
-// ../social/dist/chunk-3CL6GMEJ.js
+// ../social/dist/chunk-FIO34H5K.js
 function socialFixFieldFor(message) {
   const m = message.toLowerCase();
   if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
@@ -7830,7 +7830,7 @@ function socialPreflightFingerprint(post, stage) {
   );
 }
 
-// ../social/dist/chunk-2KMD4GCN.js
+// ../social/dist/chunk-GUHCBXUB.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());

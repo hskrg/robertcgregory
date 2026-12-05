@@ -87,6 +87,11 @@ type MarketingGoal = {
     direction: 'at_least' | 'at_most';
     label: string;
     channel: MarketingChannel;
+    /**
+     * PLAT-830 option A: a code-default SEO traffic target that the scorecard replaces with the
+     * trailing actual +20% when it has one. Never set on a target someone saved or a client profile set.
+     */
+    targetFrom?: 'trailing_plus_20';
 };
 type MarketingActual = {
     kpiId: MarketingKpiId;
@@ -167,7 +172,6 @@ declare function buildFleetScorecard(opts: {
     }[];
     now?: Date;
 }): FleetScorecard;
-/** Outbound Focus desk: brand Sales ops only (not marketing clients, not AuraFlux). */
 declare function orgRunsOutbound(orgId: MarketingOrgId): boolean;
 /** Social Media Marketing runs for brands and for clients unless the profile says `social: false`. */
 declare function orgRunsSocial(orgId: MarketingOrgId, clients?: readonly ClientOrgProfile[] | null): boolean;

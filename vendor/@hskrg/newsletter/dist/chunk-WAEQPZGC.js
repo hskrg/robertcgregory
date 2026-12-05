@@ -2,7 +2,7 @@ import {
   BANNED_MARKETING_PHRASES,
   __spreadProps,
   __spreadValues
-} from "./chunk-6UUYMRM4.js";
+} from "./chunk-VV3LOW5L.js";
 
 // ../preflight/dist/index.js
 var PREFLIGHT_BLOCKER_LABEL = {

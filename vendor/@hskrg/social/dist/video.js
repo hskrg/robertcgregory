@@ -31,7 +31,7 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-MPHW5TKW.js";
+} from "./chunk-TYW6GXWG.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -73,7 +73,7 @@ import {
   shortScriptFits,
   shortScriptGate,
   voiceoverScriptOf
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost

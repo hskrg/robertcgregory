@@ -394,6 +394,22 @@ type StaffShellBrand = {
     also?: Readonly<Record<string, readonly string[]>>;
     /** Label overrides per desk id. Keep these rare: the point is the same names everywhere. */
     labels?: Readonly<Record<string, string>>;
+    /**
+     * Card text overrides per desk id (Home cards and the More menu), PLAT-871. For a brand where the
+     * shared wording is untrue: RCG has no customers, operator phone lines or affiliate program, so
+     * its cards say what the desk is for that brand. Unlisted desks keep the shared text.
+     */
+    blurbs?: Readonly<Record<string, string>>;
+    /**
+     * Shared bar desks this brand keeps off the bar (PLAT-871). The desk stays on Home and in More.
+     * RCG keeps Customers off the bar: it has no customers, so the desk is an empty state.
+     */
+    offBar?: readonly string[];
+    /**
+     * Bar order for the shared bar desks (PLAT-871). Listed ids come first, in this order; the rest
+     * keep the shared order after them. Home stays first; the brand's own desks, Analytics and Help stay last.
+     */
+    barOrder?: readonly string[];
     /** Where the Analytics desk lives. Defaults to /staff/analytics. */
     analyticsHref?: string;
     /** Turn the Analytics desk off for this brand entirely (it is on for every brand by default). */

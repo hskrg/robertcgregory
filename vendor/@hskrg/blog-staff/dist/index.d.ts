@@ -374,6 +374,8 @@ type BlogPost = {
         question: string;
         answer: string;
     }[];
+    /** PLAT-707: an archived row (an old import kept for its URL). It is not a draft to fix, approve or schedule. */
+    archived?: boolean;
     /** Why this post cannot be approved yet. */
     problems?: string[];
     /** PLAT-618 P2: preflight status, and the needs-review record (why, why not automatic, how to pass). */

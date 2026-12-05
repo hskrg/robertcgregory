@@ -34,7 +34,7 @@ import {
   socialSlotDayKey,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -2603,9 +2603,17 @@ async function imageMixCandidates(opts) {
       else notes.push({ source: "unsplash", reason: `search failed: ${found.error}` });
       if (found.ok && !found.images.length) notes.push({ source: "unsplash", reason: "the search found no photo for this idea" });
     }
-    const ranked = rankImagePool(items, rankOpts);
+    const offTopic = [];
+    const ranked = rankImagePool(items, __spreadProps(__spreadValues({}, rankOpts), {
+      onRelevanceSkip: (img, reason) => {
+        var _a3;
+        offTopic.push(reason);
+        (_a3 = opts.onRelevanceSkip) == null ? void 0 : _a3.call(opts, img, reason);
+      }
+    }));
+    if (offTopic.length) notes.push({ source: s, reason: `${offTopic.length} ${offTopic[0]}` });
     if (!ranked.length) {
-      if (items.length) notes.push({ source: s, reason: `no ${s} still is free on ${opts.channel} (all used this month or within 90 days, or already tried)` });
+      if (items.length && !offTopic.length) notes.push({ source: s, reason: `no ${s} still is free on ${opts.channel} (all used this month or within 90 days, or already tried)` });
       continue;
     }
     for (const image of ranked.slice(0, per)) candidates.push({ source: s, image });
@@ -2655,6 +2663,14 @@ function poolWords(text) {
     out.push(raw.length > 4 && raw.endsWith("s") && !raw.endsWith("ss") ? raw.slice(0, -1) : raw);
   }
   return out;
+}
+var GENERIC_POOL_WORDS = new Set(
+  "work working already thing things stuff people person someone anyone everyone time day days week weeks year years today now make makes making made get gets getting got need needs want wants way ways good great better best new real really right big small little lot lots much many more most first last next every each other another one two three know knows think look looks see use uses using used take takes give gives help helps start stop keep going come back still even ever never always here there business company brand team become without second hand part kind".split(
+    " "
+  )
+);
+function poolContentWords(text) {
+  return [...new Set(poolWords(text).filter((w) => !GENERIC_POOL_WORDS.has(w) && !/^\d+$/.test(w)))];
 }
 function words(list) {
   return [...new Set(list.flatMap(poolWords))];
@@ -2754,11 +2770,26 @@ function recycledPoolImages(posts) {
   return out;
 }
 function unsplashQueryForPost(input) {
-  const topic = poolWords(input.topic).filter((w) => !/^\d+$/.test(w)).slice(0, 4);
   const industry = poolWords(input.industry);
   const city = poolWords(input.city);
-  const all = [.../* @__PURE__ */ new Set([...industry, ...topic.filter((w) => !industry.includes(w)), ...city])];
+  const title = poolContentWords(input.topic).slice(0, 4);
+  const taken = /* @__PURE__ */ new Set([...industry, ...title, ...city]);
+  const counts = /* @__PURE__ */ new Map();
+  poolWords(input.body).forEach((w, i) => {
+    if (GENERIC_POOL_WORDS.has(w) || /^\d+$/.test(w) || taken.has(w)) return;
+    const c = counts.get(w);
+    if (c) c.n += 1;
+    else counts.set(w, { n: 1, first: i });
+  });
+  const score = (w, c) => c.n * 2 + (w.length >= 6 ? 1 : 0);
+  const body = [...counts.entries()].sort((a, b) => score(b[0], b[1]) - score(a[0], a[1]) || a[1].first - b[1].first).map(([w]) => w).slice(0, Math.max(2, 4 - title.length));
+  const given = Boolean(String(input.topic || "").trim() || String(input.body || "").trim());
+  if (given && !title.length && !body.length) return "";
+  const all = [.../* @__PURE__ */ new Set([...industry, ...title.filter((w) => !industry.includes(w)), ...body, ...city])];
   return all.slice(0, 8).join(" ");
+}
+function isGenericImageQuery(query) {
+  return poolContentWords(query).length === 0;
 }
 function poolImagesFromUnsplash(json, input) {
   var _a2, _b, _c;
@@ -2852,6 +2883,30 @@ function poolRelevance(img, topic) {
   if (!want.size) return 0;
   return new Set(img.keywords.filter((k) => want.has(k))).size;
 }
+function poolStem(word) {
+  let w = String(word || "").toLowerCase();
+  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  else if (w.length > 4 && w.endsWith("es")) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  if (w.length > 3 && w[w.length - 1] === w[w.length - 2] && !/[aeiouls]/.test(w[w.length - 1])) w = w.slice(0, -1);
+  return w;
+}
+var RELEVANCE_FLOOR_SOURCES = /* @__PURE__ */ new Set(["unsplash", "recycled"]);
+function poolRelevanceProblem(img, caption) {
+  if (!RELEVANCE_FLOOR_SOURCES.has(img.source)) return null;
+  const body = String(caption.body || "").trim();
+  const topic = String(caption.topic || "").trim();
+  if (!body && !topic) return null;
+  const want = poolContentWords(body || topic);
+  const label = img.source === "unsplash" ? "stock photo" : "recycled image";
+  if (!want.length) return `${label} skipped: the caption has no content words to match a picture to`;
+  const shown = img.source === "unsplash" ? poolWords(img.alt) : img.keywords;
+  if (img.source === "unsplash" && !shown.length) return `${label} skipped: it has no description to check against the caption`;
+  const have = new Set(shown.filter((w) => !GENERIC_POOL_WORDS.has(w)).map(poolStem));
+  if (want.some((w) => have.has(poolStem(w)))) return null;
+  return `${label} skipped: nothing it shows matches the caption${body ? " body" : ""} (${want.slice(0, 5).join(", ")})`;
+}
 var TIER = { site: 0, gallery: 1, staff_screenshot: 2, recycled: 3, unsplash: 4 };
 function rankImagePool(pool, opts) {
   var _a2;
@@ -2863,6 +2918,7 @@ function rankImagePool(pool, opts) {
   const seen = /* @__PURE__ */ new Set();
   const ranked = [];
   pool.forEach((img, i) => {
+    var _a3;
     const key = imageSourceKey(img.url);
     if (!key || seen.has(key) || use.blocked.has(key) || exclude.has(key)) return;
     if (opts.allowAi === false && String(img.provenance.imageSource || "") === "ai") return;
@@ -2870,6 +2926,13 @@ function rankImagePool(pool, opts) {
 ${img.alt}
 ${img.page || ""}`;
     if (banned.some((b) => b.pattern.test(hay))) return;
+    if (opts.relevanceFloor !== false) {
+      const off = poolRelevanceProblem(img, { topic: opts.topic, body: opts.body });
+      if (off) {
+        (_a3 = opts.onRelevanceSkip) == null ? void 0 : _a3.call(opts, img, off);
+        return;
+      }
+    }
     seen.add(key);
     const u = use.onChannel.get(key);
     ranked.push(__spreadProps(__spreadValues({}, img), {
@@ -2877,7 +2940,7 @@ ${img.page || ""}`;
       rank: {
         unused: !u,
         lastUsedAt: u && u.lastMs ? new Date(u.lastMs).toISOString() : null,
-        relevance: poolRelevance(img, opts.topic),
+        relevance: poolRelevance(img, [opts.topic, opts.body].filter(Boolean).join(" ")),
         fit: poolAspectFit(img, canvas),
         channelsThisMonth: use.monthAnyChannel.get(key) || 0
       }
@@ -2923,6 +2986,7 @@ function planImagesForSlots(opts) {
       at: slot.scheduledAt,
       posts,
       topic: slot.topic,
+      body: slot.body,
       timeZone: opts.timeZone,
       minDays: opts.minDays,
       allowAi: (_a2 = opts.allowAi) == null ? void 0 : _a2.call(opts, slot.channel),
@@ -3560,6 +3624,63 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
         return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf2(atMs2)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
       }
     }
+  }
+  return { repeat: false };
+}
+function dayIdeasOnOtherChannels(candidate, existing, opts = {}) {
+  const tz = opts.timeZone || "America/New_York";
+  const day = dayKeyOf(candidate.scheduledAt, tz);
+  if (!day) return [];
+  const out = /* @__PURE__ */ new Set();
+  for (const p of existing) {
+    if (p.id === candidate.id || p.channel === candidate.channel || !LIVE.has(String(p.status || ""))) continue;
+    const at = runAtMs(p);
+    if (dayKeyOf(Number.isFinite(at) ? at : null, tz) !== day) continue;
+    const text = socialIdeaText(p);
+    if (text) out.add(text);
+  }
+  return [...out];
+}
+var DAY_REPEAT_TOPIC_CHECK = "day.repeat-topic";
+function sharedAssetKeys(p) {
+  const m = p.aiMeta || {};
+  const out = [p.id];
+  if (typeof m.videoGroupId === "string" && m.videoGroupId.trim()) out.push(`group:${m.videoGroupId.trim()}`);
+  const pack = m.feedPack && typeof m.feedPack === "object" ? m.feedPack : null;
+  if (pack && typeof pack.id === "string" && pack.id) out.push(`pack:${pack.id}`);
+  if (pack && typeof pack.masterId === "string" && pack.masterId) out.push(pack.masterId);
+  const lane = m.laneReuse && typeof m.laneReuse === "object" ? m.laneReuse : null;
+  if (lane && typeof lane.masterId === "string" && lane.masterId) out.push(lane.masterId);
+  if (lane && typeof lane.groupKey === "string" && lane.groupKey) out.push(lane.groupKey.startsWith("asset:") ? lane.groupKey : `group:${lane.groupKey}`);
+  const asset = socialAssetKey(p);
+  if (asset) out.push(`asset:${asset}`);
+  return out;
+}
+function dayKeyOf(at, timeZone) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t = at instanceof Date ? at.getTime() : typeof at === "number" ? at : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+}
+function dayTopicRepeatAcrossChannels(candidate, existing, opts = {}) {
+  const tz = opts.timeZone || "America/New_York";
+  const idea = socialIdeaKey(candidate);
+  const day = dayKeyOf(candidate.scheduledAt, tz);
+  if (!idea || !day) return { repeat: false };
+  const mine = new Set(sharedAssetKeys(candidate));
+  for (const p of existing) {
+    if (p.id === candidate.id || p.channel === candidate.channel) continue;
+    if (!LIVE.has(String(p.status || ""))) continue;
+    const at = runAtMs(p);
+    if (dayKeyOf(Number.isFinite(at) ? at : null, tz) !== day) continue;
+    if (socialIdeaKey(p) !== idea) continue;
+    if (sharedAssetKeys(p).some((k) => mine.has(k))) continue;
+    return {
+      repeat: true,
+      otherId: p.id,
+      otherChannel: p.channel,
+      reason: `the same topic is already going out on ${p.channel} that day (${day}, ${p.id}) as a separate post; one topic goes out once a day, on the channels that share its asset`
+    };
   }
   return { repeat: false };
 }
@@ -4414,6 +4535,8 @@ async function runMonthFill(deps) {
         repeat = repeatNow();
       }
       if (repeat.repeat) return await hold(`Not scheduled: ${repeat.reason}. Each asset and idea goes on a platform once a month.`, [`month.repeat-${repeat.kind}`]);
+      const dayRepeat = dayTopicRepeatAcrossChannels(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      if (dayRepeat.repeat) return await hold(`Not scheduled: ${dayRepeat.reason}. Pick another topic for this slot, or move it to another day.`, [DAY_REPEAT_TOPIC_CHECK]);
       if (missingRequiredImage(p, imageRequired)) {
         const got = await giveRequiredImage(p);
         p = await store.getSocialPost(workspaceId, p.id) || p;
@@ -4503,7 +4626,7 @@ async function runMonthFill(deps) {
   const details = [];
   for (const draft of fresh) details.push(await processDraft(draft));
   const triedIdeas = /* @__PURE__ */ new Map();
-  const isRepeatHold = (r) => (r.failedChecks || []).some((c) => REPEAT_CHECK.test(c));
+  const isRepeatHold = (r) => (r.failedChecks || []).some((c) => REPEAT_CHECK.test(c) || c === DAY_REPEAT_TOPIC_CHECK);
   const isRemakeHold = (r) => (r.failedChecks || []).some((c) => REMAKE_FAIL_CHECKS.has(c));
   const isSpecHold = (r) => (r.failedChecks || []).includes("spec.self-check");
   for (let attempt = 1; attempt <= maxRedraft && store.cancelSocialPost; attempt++) {
@@ -4527,7 +4650,8 @@ async function runMonthFill(deps) {
       const used = monthIdeasToAvoid(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
       const heldIds = new Set(held.map((h) => h.id));
       const drafted = all.filter((x) => x.id !== p.id && pending.has(x.id) && !heldIds.has(x.id) && x.channel === p.channel && String(x.status) === "draft").map(socialIdeaText).filter(Boolean);
-      avoid[p.channel] = [.../* @__PURE__ */ new Set([...avoid[p.channel] || [], ...tried, ...used, ...drafted])];
+      const sameDay = dayIdeasOnOtherChannels(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      avoid[p.channel] = [.../* @__PURE__ */ new Set([...avoid[p.channel] || [], ...tried, ...used, ...drafted, ...sameDay])];
       if (specProblems.has(p.id)) problems[p.channel] = [.../* @__PURE__ */ new Set([...problems[p.channel] || [], ...specProblems.get(p.id)])].slice(0, 6);
       await store.setSocialPostAiMeta(workspaceId, p.id, __spreadProps(__spreadValues({}, p.aiMeta || {}), {
         monthFillCancel: { reason: r.reason || "", checks: r.failedChecks || [], attempt, at: (/* @__PURE__ */ new Date()).toISOString(), by: "month-fill", redraft: true }
@@ -4838,6 +4962,7 @@ var MONTH_FILL_SPEC_FIELDS = {
   "month.repeat-idea": "repetition.avoidIdeas",
   "month.repeat-asset": "repetition.avoidAssets",
   "month.repeat-content": "repetition.avoidIdeas",
+  "day.repeat-topic": "repetition.avoidIdeas",
   "text.word-frequency": "text.brandWords",
   "media.required": "media.kind",
   "media.thumbnail-required": "media.thumbnailRequired",
@@ -5151,16 +5276,22 @@ export {
   imageSourceMixRows,
   imageSourceMixLines,
   poolWords,
+  GENERIC_POOL_WORDS,
+  poolContentWords,
   poolImageFromGallery,
   poolImageFromSite,
   recycledPoolImages,
   unsplashQueryForPost,
+  isGenericImageQuery,
   poolImagesFromUnsplash,
   unsplashPoolSearch,
   buildImagePool,
   channelCanvas,
   poolAspectFit,
   poolRelevance,
+  poolStem,
+  RELEVANCE_FLOOR_SOURCES,
+  poolRelevanceProblem,
   rankImagePool,
   poolImageMeta,
   planImagesForSlots,
@@ -5195,6 +5326,9 @@ export {
   RECYCLE_MAX_SHARE,
   isVideoPost2 as isVideoPost,
   monthRepeatOnPlatform,
+  dayIdeasOnOtherChannels,
+  DAY_REPEAT_TOPIC_CHECK,
+  dayTopicRepeatAcrossChannels,
   postEngagement,
   RECYCLE_WINDOW_DAYS,
   assetOriginOf,

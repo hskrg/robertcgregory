@@ -1891,7 +1891,7 @@ __export(ai_exports, {
 });
 module.exports = __toCommonJS(ai_exports);
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
@@ -2624,6 +2624,111 @@ var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by ste
 function blogTitlePromisesBenefit(title) {
   return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
 }
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
+var SENTENCE_BREAK_RE = /[.!?]\s+\S/;
+var ABBREVIATION_RE = /\b(?:vs|etc|inc|ltd|co|no|st|mr|mrs|dr|e\.g|i\.e)\.(?=\s)/gi;
+var TITLE_MINOR_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "nor",
+  "for",
+  "of",
+  "in",
+  "on",
+  "at",
+  "to",
+  "by",
+  "with",
+  "from",
+  "as",
+  "vs",
+  "via",
+  "per",
+  "is",
+  "are",
+  "your",
+  "you",
+  "my",
+  "our",
+  "it",
+  "its"
+]);
+var BLOG_TARGET_QUERY_MAX_WORDS = 12;
+function withoutAbbreviations(text3) {
+  return text3.replace(ABBREVIATION_RE, (m) => m.replace(".", ""));
+}
+function blogTargetPhraseBriefProblem(phrase) {
+  const text3 = phrase.replace(/\s+/g, " ").trim();
+  if (!text3) return null;
+  if (/[.]$/.test(text3)) return "the phrase ends with a period, so it is a sentence from a brief, not a search query";
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) return "the phrase has a sentence break, so it is a brief, not a search query";
+  if (BRIEF_LEAD_RE.test(text3)) {
+    return `the phrase starts with "${text3.split(" ")[0]}", a content idea or pain point from a brief, not a search query`;
+  }
+  if (text3.split(" ").length > BLOG_TARGET_QUERY_MAX_WORDS) {
+    return `the phrase is over ${BLOG_TARGET_QUERY_MAX_WORDS} words, so it is a sentence, not a search query`;
+  }
+  return null;
+}
+function tidyBlogTitle(title) {
+  return title.replace(/\s+/g, " ").trim().replace(/[.\s]+$/g, "");
+}
+function wordsOf(title) {
+  return title.split(/\s+/).filter(Boolean);
+}
+function inconsistentTitleCase(title) {
+  const words2 = wordsOf(title).slice(1);
+  const kind = (raw) => {
+    const w = raw.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, "");
+    if (w.length < 2 || TITLE_MINOR_WORDS.has(w.toLowerCase())) return "skip";
+    if (w === w.toUpperCase()) return "skip";
+    if (/^[A-Z]/.test(w)) return "cap";
+    return /^[a-z]/.test(w) ? "low" : "skip";
+  };
+  const kinds = words2.map(kind).filter((k) => k !== "skip");
+  const firstCap = kinds.indexOf("cap");
+  const lastCap = kinds.lastIndexOf("cap");
+  if (firstCap === -1 || kinds.filter((k) => k === "cap").length < 3) return false;
+  return kinds.slice(firstCap, lastCap + 1).includes("low");
+}
+function blogTitleReadsProblems(title) {
+  const text3 = title.replace(/\s+/g, " ").trim();
+  if (!text3) return [];
+  const problems = [];
+  const first = wordsOf(text3);
+  if (BENEFIT_VERB_RE.test(text3) && first.length > 1) {
+    const next = first[1].replace(/^[^A-Za-z]+/, "");
+    if (/^[a-z]/.test(next) || BRIEF_LEAD_RE.test(next)) {
+      problems.push(`"${first[0]} ${first[1]}" glues a verb onto a fragment (${/^[a-z]/.test(next) ? "a lowercase phrase" : "an imperative or pain point from a brief"})`);
+    }
+  }
+  if (/\.$/.test(text3)) problems.push("the title ends with a period");
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) problems.push("the title has a sentence break in the middle");
+  if (inconsistentTitleCase(text3)) problems.push("the title mixes Title Case and lowercase words");
+  return problems;
+}
 var BLOG_TARGET_QUERY_MAX = BLOG_TITLE_MAX;
 function fitBlogTargetQuery(phrase, maxLen = BLOG_TARGET_QUERY_MAX) {
   const clean2 = phrase.replace(/\s+/g, " ").trim();
@@ -2746,6 +2851,9 @@ function validateBlogPostDraft(draft, ctx) {
       field: "title",
       message: "title must promise a clear, action-oriented benefit (lead with the outcome or a verb like Simplify, Build, or Migrate)"
     });
+  }
+  for (const why of blogTitleReadsProblems(draft.title || "")) {
+    problems.push({ field: "title", message: `title must read as natural English: ${why}` });
   }
   if (draft.pillar !== void 0 && !isBlogPillarId(draft.pillar)) {
     problems.push({ field: "pillar", message: "assign exactly one content pillar" });
@@ -2987,6 +3095,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -3104,89 +3218,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -3602,6 +3633,89 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -5475,7 +5589,7 @@ function buildBlogSystem(product) {
     "Across the section bodies, include at least 3 markdown links drawn from OFFER PAGES and RELATED BLOG POSTS (copy those URLs exactly). Prefer a mix: offer pages for the buy step, related posts for the cluster. Do not invent a /blog/ slug. The cap grows with length: 5 up to 1,000 words, 8 over 1,000 words, and 10 over 2,000 words. Also include 2 to 3 markdown links to real https sources, using the authorities named in the FACTS when it names them. Never invent a URL or a statistic.",
     "faq: 4 to 5 short questions a buyer asks, each answered in one to three sentences.",
     'cta: one direct command with a strong verb (Book, Get, Claim, Start, Save) that names what the reader gets on the linked page. Never "learn more", "find out more", "discover", "explore", or "visit our site". url: copy exactly one URL from OFFER PAGES.',
-    'title: under 60 characters so search results do not cut it off. The title must contain the exact target query near the front and promise a clear, action-oriented benefit, leading with the outcome or a verb like Simplify, Build, or Migrate. A title that only names the topic fails. Do not start with "Why choose", "Best", "Top", or "Is". Never use a formulaic Alternative title. Do not end with a question mark. The target query itself must be 60 characters or fewer (about 3 to 6 words) so it can fit in the title. When the given TARGET QUERY is longer, shorten it to a buyer search phrase that fits, then use that shorter phrase everywhere. seoDescription: 120 to 155 characters, containing the exact target query, and do not start with Discover. excerpt: one or two sentences. category: one or two words.',
+    'title: under 60 characters so search results do not cut it off. The title must contain the exact target query near the front and promise a clear, action-oriented benefit, leading with the outcome or a verb like Simplify, Build, or Migrate. The title must read as a natural English headline: a complete phrase, one capitalization style throughout, no period at the end and no sentence break inside, and never a verb stuck on the front of a fragment ("Simplify Show before and after images" fails). Write the headline around the target query yourself. A title that only names the topic fails. Do not start with "Why choose", "Best", "Top", or "Is". Never use a formulaic Alternative title. Do not end with a question mark. The target query itself must be 60 characters or fewer (about 3 to 6 words) so it can fit in the title. When the given TARGET QUERY is longer, shorten it to a buyer search phrase that fits, then use that shorter phrase everywhere. seoDescription: 120 to 155 characters, containing the exact target query, and do not start with Discover. excerpt: one or two sentences. category: one or two words.',
     pillarLinesForProduct(product),
     "Facts: use only the BRAND CONTEXT and FACTS. When a number would help and none is given, describe it without one.",
     "Use the exact target query in the title, the search snippet, and the opening. After that, write naturally with semantic variants and related concepts. There is no repetition count to hit, and keyword stuffing fails the draft.",
@@ -5584,22 +5698,23 @@ function injectExactPhrase(text, phrase) {
   return `${lead}. ${text}`.trim();
 }
 function titleWithPhraseAndBenefit(phrase, currentTitle = "") {
-  let needle = fitBlogTargetQuery(phrase);
-  if (needle.length < 3) {
-    return { title: currentTitle.trim().slice(0, BLOG_TITLE_MAX), phrase: needle };
+  const needle = fitBlogTargetQuery(phrase);
+  let title = tidyBlogTitle(currentTitle);
+  if (title.length > BLOG_TITLE_MAX) {
+    const clipped = title.slice(0, BLOG_TITLE_MAX + 1);
+    const at = clipped.lastIndexOf(" ");
+    title = tidyBlogTitle(at > 12 ? clipped.slice(0, at) : title.slice(0, BLOG_TITLE_MAX));
   }
-  const ok = (title2, q) => Boolean(title2) && title2.length <= BLOG_TITLE_MAX && title2.toLowerCase().includes(q.toLowerCase()) && blogTitlePromisesBenefit(title2);
-  let title = injectExactPhrase(currentTitle.trim() || needle, needle);
-  if (title.length > BLOG_TITLE_MAX) title = title.slice(0, BLOG_TITLE_MAX).trim();
-  if (ok(title, needle)) return { title, phrase: needle };
-  for (const verb of ["Simplify", "Build", "Streamline", "Migrate"]) {
-    const room = BLOG_TITLE_MAX - verb.length - 1;
-    const short = fitBlogTargetQuery(needle, Math.max(12, room));
-    const candidate = `${verb} ${short}`.trim();
-    if (ok(candidate, short)) return { title: candidate, phrase: short };
+  const problems = [];
+  if (!title) problems.push("title is required");
+  else {
+    if (needle.length >= 3 && !title.toLowerCase().includes(needle.toLowerCase())) {
+      problems.push("title must contain the primary search phrase");
+    }
+    if (!blogTitlePromisesBenefit(title)) problems.push("title must promise a clear benefit");
+    problems.push(...blogTitleReadsProblems(title));
   }
-  const fallback = `${needle.charAt(0).toUpperCase()}${needle.slice(1)}`.slice(0, BLOG_TITLE_MAX).trim();
-  return { title: fallback, phrase: needle };
+  return { title, phrase: needle, problems };
 }
 function ensurePhrasePlacement(draft) {
   const placed = titleWithPhraseAndBenefit(draft.targetQuery.trim(), draft.title);
@@ -5865,6 +5980,8 @@ async function repairBlogPost(cfg, input) {
   if (!input.targetQuery.trim() && !input.current.title.trim()) {
     return { ok: false, error: "No title or search phrase to repair toward." };
   }
+  const repairBrief = input.targetQuery.trim() ? blogTargetPhraseBriefProblem(input.targetQuery) : null;
+  if (repairBrief) return { ok: false, error: `The target phrase is a brief, not a search phrase: ${repairBrief}. Replace it with the words a buyer would search for.` };
   if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
   const model = blogModel(cfg);
   const messages = [
@@ -5970,10 +6087,11 @@ ${input.current.bodyMarkdown.slice(0, 14e3)}`
         content: [
           `Fix these problems and return the full JSON again: ${entry.problems.join("; ")}`,
           `Your section lengths now: ${sectionCounts}. Every section body must be 200 to 260 words, so the whole post lands between 1250 and 1450 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not summarize the current post back shorter.`,
+          entry.problems.some((p) => /^title:/.test(p)) ? "Rewrite the title yourself as a natural English headline that contains the exact target query and promises a benefit. Do not put a verb in front of a fragment, do not end it with a period, and use one capitalization style." : "",
           "Put the exact targetQuery in the title, the seoDescription, and the answer. In the section bodies, use natural variants and related concepts instead of repeating it.",
           "Include one real markdown comparison table (header, separator, 3 to 5 rows) that helps the reader decide.",
           "Count the links as you write: at least 3 markdown links to OFFER PAGES or other posts on this site, up to the length cap (5 up to 1,000 words, 8 over 1,000 words, 10 over 2,000 words), and 2 to 3 markdown links to real https sources. Every extra link is a failure."
-        ].join("\n")
+        ].filter(Boolean).join("\n")
       }
     );
   }
@@ -6141,6 +6259,8 @@ async function writeBlogPost(cfg, input) {
   }
   if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
   if (!input.targetQuery.trim()) return { ok: false, error: "No topic to write about." };
+  const brief = blogTargetPhraseBriefProblem(input.targetQuery);
+  if (brief) return { ok: false, error: `The target phrase is a brief, not a search phrase: ${brief}. Replace it with the words a buyer would search for.` };
   if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
   const fittedQuery = fitBlogTargetQuery(input.targetQuery.trim());
   const writeInput = fittedQuery === input.targetQuery.trim() ? input : __spreadProps(__spreadValues({}, input), { targetQuery: fittedQuery });
@@ -6221,6 +6341,7 @@ ${writeInput.directionBlock.trim().slice(0, 4e3)}` : "")
         content: [
           `Fix these problems and return the full JSON again: ${lastProblems}`,
           uniqueProblems.some((p) => /words \(has/.test(p) || /1200 to 2500/.test(p)) ? `Your section lengths now: ${sectionLengths(draft)}. Every section body must be 200 to 260 words so the post lands between 1300 and 1600 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not shorten anything that already passes.` : "",
+          uniqueProblems.some((p) => /^title:/.test(p)) ? "Rewrite the title yourself as a natural English headline that contains the exact target query and promises a benefit. Do not put a verb in front of a fragment, do not end it with a period, and use one capitalization style." : "",
           uniqueProblems.some((p) => /comparison table/i.test(p)) ? "Add one real markdown comparison table with a header row, a separator row, and 3 to 5 data rows that help the reader decide." : ""
         ].filter(Boolean).join("\n")
       }

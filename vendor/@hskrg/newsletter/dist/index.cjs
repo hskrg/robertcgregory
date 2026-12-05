@@ -37,10 +37,10 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2, __defProps2, __getOwnPropDescs2, __getOwnPropSymbols2, __hasOwnProp2, __propIsEnum2, __defNormalProp2, __spreadValues2, __spreadProps2;
-var init_chunk_N3ETBM74 = __esm({
-  "../contracts/dist/chunk-N3ETBM74.js"() {
+var init_chunk_ORMEWXMH = __esm({
+  "../contracts/dist/chunk-ORMEWXMH.js"() {
     "use strict";
     __defProp2 = Object.defineProperty;
     __defProps2 = Object.defineProperties;
@@ -166,11 +166,11 @@ function assertMarketingWriteAllowed(input) {
   }
   return { ok: true };
 }
-var PROGRAM_MODULE_CONTRACT_VERSION, PROGRAM_MODULE_CAPABILITY, PROGRAM_MODULE_CONTRACTS, MODULE_PRODUCTS, MODULE_GROUPS, PRODUCT_MODULE_IDS, ALL, PAVILION, PAVILION_BR, BR, AF, RCG, MODULE_DEFINITIONS, MODULE_CATALOG, MODULE_PRESET_PAVILION_DEMO, CUSTOMER_EXCLUDED_MODULES, MODULE_PRESET_PAVILION_CUSTOMER, MODULE_PRESET_DEDICATED_SCHOOL, MODULE_PRESET_BR_STARTER, MODULE_PRESET_AF_STARTER, MODULE_PRESET_FLIPPA_LEAD_SITE, MODULE_PRESET_FLIPPA_TRADES_OS, MODULE_PRESET_FLIPPA_MEMBERSHIP, MODULE_PRESET_FLIPPA_PROGRAMS, MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER, MODULE_PRESET_FLIPPA_RETAIL, MODULE_PRESET_FLIPPA_FUNDRAISING, MODULE_PRESET_FLIPPA_SCHOOL_FULL, MODULE_PRESET_CEDAR_GROVE, MODULE_PRESET_FIELDLANE, LISTING_BASELINE_PRESETS, FLIPPA_MARKETPLACE_PRESETS, MODULE_PRESETS, CUSTOMER_MARKETING_ENTITLEMENTS, productSet, moduleSet, groupSet, STORE_KEY, GSC_STALE_DAYS, GA4_STALE_DAYS, ADS_STALE_DAYS, KPI_METRICS, EXTRA_METRICS, METRICS, METRIC_IDS, BANNED_MARKETING_PHRASES, HOUSE_STYLE_SYSTEM_LINES, BANNED_RE, MARKETING_BRAND_ORG_IDS, MARKETING_BRAND_LABELS, MARKETING_ORG_IDS, MARKETING_ORG_LABELS, FULL_MARKETING_SURFACES, ORDER_PRODUCTS, labelPattern, ORDER_BILLING_EVENTS, productSet2, eventSet, BR_DEMO_URL, PAV_DEMO_URL, BR_DEMO_LINE, PAV_DEMO_LINE, BR_COLD_BODY, AF_COLD_BODY, AF_COLD_BODY_B, AF_DP_COLD_BODY, AF_DP_COLD_BODY_B, OP_COLD_BODY, BR_BACKLINK_BODY, OP_BACKLINK_BODY, AF_BACKLINK_BODY, AF_DESIGN_PARTNER_STARTER_ID, OUTBOUND_COLD_STARTERS, PAV_FU_DEFAULT, PAV_FU_ENGAGED, PAV_BYE, BR_FU_DEFAULT, BR_FU_ENGAGED, BR_BYE, AF_FU_DEFAULT, AF_FU_ENGAGED, AF_BYE, OUTBOUND_BRAND_SEQUENCES, AF_LONG_FORM_MIN_SECONDS, AF_TWITCH_AVG_STREAM_MIN_SECONDS, NOVA_PROSPECT_COUNTIES, MIDATLANTIC_PROSPECT_COUNTIES, SITE_BUILDER_LABEL, PAVILION_JUNK_EMAIL, NOISE_DOMAINS, SEO_FIX_CODE_CHANGE_ISSUE_IDS, CODE_CHANGE_SET, ENTERPRISE_ROLES, ENTERPRISE_ROLE_LEVEL, BRAND_STAFF_ALLOWLIST_SOURCE;
+var PROGRAM_MODULE_CONTRACT_VERSION, PROGRAM_MODULE_CAPABILITY, PROGRAM_MODULE_CONTRACTS, MODULE_PRODUCTS, MODULE_GROUPS, PRODUCT_MODULE_IDS, ALL, PAVILION, PAVILION_BR, BR, AF, RCG, MODULE_DEFINITIONS, MODULE_CATALOG, MODULE_PRESET_PAVILION_DEMO, CUSTOMER_EXCLUDED_MODULES, MODULE_PRESET_PAVILION_CUSTOMER, MODULE_PRESET_DEDICATED_SCHOOL, MODULE_PRESET_BR_STARTER, MODULE_PRESET_AF_STARTER, MODULE_PRESET_FLIPPA_LEAD_SITE, MODULE_PRESET_FLIPPA_TRADES_OS, MODULE_PRESET_FLIPPA_MEMBERSHIP, MODULE_PRESET_FLIPPA_PROGRAMS, MODULE_PRESET_FLIPPA_EVENTS_VOLUNTEER, MODULE_PRESET_FLIPPA_RETAIL, MODULE_PRESET_FLIPPA_FUNDRAISING, MODULE_PRESET_FLIPPA_SCHOOL_FULL, MODULE_PRESET_CEDAR_GROVE, MODULE_PRESET_FIELDLANE, LISTING_BASELINE_PRESETS, FLIPPA_MARKETPLACE_PRESETS, MODULE_PRESETS, CUSTOMER_MARKETING_ENTITLEMENTS, productSet, moduleSet, groupSet, BLOG_TITLE_BENEFIT_VERBS, BRIEF_IMPERATIVES, BRIEF_PAIN_LEADS, BRIEF_LEAD_RE, BENEFIT_VERB_RE, STORE_KEY, GSC_STALE_DAYS, GA4_STALE_DAYS, ADS_STALE_DAYS, KPI_METRICS, EXTRA_METRICS, METRICS, METRIC_IDS, BANNED_MARKETING_PHRASES, HOUSE_STYLE_SYSTEM_LINES, BANNED_RE, BR_DEMO_URL, PAV_DEMO_URL, BR_DEMO_LINE, PAV_DEMO_LINE, BR_COLD_BODY, AF_COLD_BODY, AF_COLD_BODY_B, AF_DP_COLD_BODY, AF_DP_COLD_BODY_B, OP_COLD_BODY, BR_BACKLINK_BODY, OP_BACKLINK_BODY, AF_BACKLINK_BODY, AF_DESIGN_PARTNER_STARTER_ID, OUTBOUND_COLD_STARTERS, PAV_FU_DEFAULT, PAV_FU_ENGAGED, PAV_BYE, BR_FU_DEFAULT, BR_FU_ENGAGED, BR_BYE, AF_FU_DEFAULT, AF_FU_ENGAGED, AF_BYE, OUTBOUND_BRAND_SEQUENCES, MARKETING_BRAND_ORG_IDS, MARKETING_BRAND_LABELS, MARKETING_ORG_IDS, MARKETING_ORG_LABELS, FULL_MARKETING_SURFACES, ORDER_PRODUCTS, labelPattern, ORDER_BILLING_EVENTS, productSet2, eventSet, AF_LONG_FORM_MIN_SECONDS, AF_TWITCH_AVG_STREAM_MIN_SECONDS, NOVA_PROSPECT_COUNTIES, MIDATLANTIC_PROSPECT_COUNTIES, SITE_BUILDER_LABEL, PAVILION_JUNK_EMAIL, NOISE_DOMAINS, SEO_FIX_CODE_CHANGE_ISSUE_IDS, CODE_CHANGE_SET, ENTERPRISE_ROLES, ENTERPRISE_ROLE_LEVEL, BRAND_STAFF_ALLOWLIST_SOURCE;
 var init_dist = __esm({
   "../contracts/dist/index.js"() {
     "use strict";
-    init_chunk_N3ETBM74();
+    init_chunk_ORMEWXMH();
     PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
     PROGRAM_MODULE_CAPABILITY = {
       catalog: "programs.catalog",
@@ -659,6 +659,25 @@ var init_dist = __esm({
     productSet = new Set(MODULE_PRODUCTS);
     moduleSet = new Set(PRODUCT_MODULE_IDS);
     groupSet = new Set(MODULE_GROUPS);
+    BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+    BRIEF_IMPERATIVES = [
+      "show",
+      "demo",
+      "demonstrate",
+      "showcase",
+      "teach",
+      "highlight",
+      "explain",
+      "illustrate",
+      "emphasize",
+      "emphasise",
+      "discuss",
+      "describe",
+      "educate"
+    ];
+    BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+    BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+    BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
     STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
     GSC_STALE_DAYS = 4;
     GA4_STALE_DAYS = 2;
@@ -684,6 +703,12 @@ var init_dist = __esm({
     EXTRA_METRICS = {
       "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
       "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+      // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+      "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+      "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+      "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+      "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+      "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
       "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
       // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
       "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -801,33 +826,6 @@ var init_dist = __esm({
       `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
       "gi"
     );
-    MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-    MARKETING_BRAND_LABELS = {
-      pavilion: "Pavilion",
-      businessrocket: "Business Rocket",
-      auraflux: "AuraFlux",
-      rcg: "RCG"
-    };
-    MARKETING_ORG_IDS = marketingOrgIds();
-    MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-    syncMarketingOrgs();
-    onClientOrgsChange(syncMarketingOrgs);
-    FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-      "social",
-      "outbound",
-      "ads",
-      "seo-blog"
-    ]);
-    ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-    labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-    ORDER_BILLING_EVENTS = [
-      "payment_failed",
-      "payment_recovered",
-      "cancelled",
-      "reactivated"
-    ];
-    productSet2 = new Set(ORDER_PRODUCTS);
-    eventSet = new Set(ORDER_BILLING_EVENTS);
     BR_DEMO_URL = "https://homeservicesportal.com";
     PAV_DEMO_URL = "https://communityboardhq.com";
     BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1243,6 +1241,33 @@ Best,
         ]
       }
     };
+    MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+    MARKETING_BRAND_LABELS = {
+      pavilion: "Pavilion",
+      businessrocket: "Business Rocket",
+      auraflux: "AuraFlux",
+      rcg: "RCG"
+    };
+    MARKETING_ORG_IDS = marketingOrgIds();
+    MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+    syncMarketingOrgs();
+    onClientOrgsChange(syncMarketingOrgs);
+    FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+      "social",
+      "outbound",
+      "ads",
+      "seo-blog"
+    ]);
+    ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+    labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+    ORDER_BILLING_EVENTS = [
+      "payment_failed",
+      "payment_recovered",
+      "cancelled",
+      "reactivated"
+    ];
+    productSet2 = new Set(ORDER_PRODUCTS);
+    eventSet = new Set(ORDER_BILLING_EVENTS);
     AF_LONG_FORM_MIN_SECONDS = 20 * 60;
     AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
     NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1577,6 +1602,7 @@ __export(src_exports, {
   CRON_UNSUBSCRIBE_GRACE_UNTIL: () => CRON_UNSUBSCRIBE_GRACE_UNTIL,
   DRIP_COPY_ROLES: () => DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT: () => DRIP_COPY_SYSTEM_PROMPT,
+  INTERNAL_NURTURE_DOMAINS: () => INTERNAL_NURTURE_DOMAINS,
   MERGE_TAG_OPTIONS: () => MERGE_TAG_OPTIONS,
   NEWSLETTER_PREFLIGHT_TARGET: () => NEWSLETTER_PREFLIGHT_TARGET,
   NEWSLETTER_WRITER_DESK: () => NEWSLETTER_WRITER_DESK,
@@ -1584,6 +1610,7 @@ __export(src_exports, {
   announcePreflight: () => announcePreflight,
   applyMergeTags: () => applyMergeTags,
   applyNewsletterWriterCopy: () => applyNewsletterWriterCopy,
+  assessDripHealth: () => assessDripHealth,
   boardAlertSinkInput: () => boardAlertSinkInput,
   buildClickTrackUrl: () => buildClickTrackUrl,
   buildDripCopyMessages: () => buildDripCopyMessages,
@@ -1611,6 +1638,7 @@ __export(src_exports, {
   gateNewsletterSend: () => gateNewsletterSend,
   generateDripCopy: () => generateDripCopy,
   httpUrlOrNull: () => httpUrlOrNull,
+  isInternalNurtureEmail: () => isInternalNurtureEmail,
   isTestAlertWorkspace: () => isTestAlertWorkspace,
   listUnsubscribeHeaders: () => listUnsubscribeHeaders,
   mapCsvRows: () => mapCsvRows,
@@ -1978,13 +2006,28 @@ function verifyTrackToken(token, secret) {
   }
 }
 var HREF_RE = /href\s*=\s*(["'])(https?:\/\/[^"']+)\1/gi;
+var BARE_URL_RE = /https?:\/\/[^\s<>"']+/gi;
+var SKIP_SEGMENT_RE = /(<a\b[\s\S]*?<\/a>|<[^>]*>)/gi;
+function linkBareUrls(html) {
+  return html.split(SKIP_SEGMENT_RE).map((seg, i) => {
+    if (i % 2 === 1) return seg;
+    return seg.replace(BARE_URL_RE, (url) => {
+      const m = url.match(/[.,;:!?)\]]+$/);
+      const tail = m ? m[0] : "";
+      const clean = tail ? url.slice(0, -tail.length) : url;
+      if (!clean) return url;
+      return `<a href="${clean}">${clean}</a>${tail}`;
+    });
+  }).join("");
+}
 function wrapTrackedHtml(opts) {
   let html = String(opts.body || "").trim();
   if (!/<[a-zA-Z]/.test(html)) {
     html = html.split(/\n/).map((line) => line.trimEnd()).join("<br>\n");
   } else {
-    html = html.replace(/\n/g, "<br>\n");
+    html = html.replace(/(<br\s*\/?>)?\n/gi, (m, br) => br ? m : "<br>\n");
   }
+  html = linkBareUrls(html);
   html = html.replace(HREF_RE, (_m, quote, url) => {
     if (/\/unsubscribe/i.test(url) || /unsubscribe_link/i.test(url)) {
       return `href=${quote}${url}${quote}`;
@@ -4332,12 +4375,77 @@ async function sweepNewsletterWriterJobs(db, opts) {
   const ids = await waitingWritingJobs(db, NEWSLETTER_WRITER_DESK);
   return { waiting: ids.length, results: await runNewsletterWriterJobs(db, ids, opts) };
 }
+
+// src/drip-health.ts
+var STUCK_OVERDUE_MS = 48 * 60 * 6e4;
+var FROZEN_WINDOW_MS = 7 * 24 * 60 * 6e4;
+function assessDripHealth(input) {
+  var _a;
+  const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
+  const nowMs = now.getTime();
+  let stuckEnrollments = 0;
+  let frozenSteps = 0;
+  let lastSentAt = null;
+  const alerts = [];
+  for (const e of input.enrollments) {
+    if (e.status !== "active") continue;
+    const nextAtMs = Date.parse(e.nextAt);
+    if (!isNaN(nextAtMs) && nowMs - nextAtMs > STUCK_OVERDUE_MS) {
+      stuckEnrollments++;
+    }
+    if (e.lastSentAt !== null) {
+      const lastMs = Date.parse(e.lastSentAt);
+      if (!isNaN(lastMs) && nowMs - lastMs > FROZEN_WINDOW_MS) {
+        frozenSteps++;
+      }
+      if (lastSentAt === null || Date.parse(e.lastSentAt) > Date.parse(lastSentAt)) {
+        lastSentAt = e.lastSentAt;
+      }
+    }
+  }
+  if (stuckEnrollments > 0) {
+    alerts.push(
+      `${stuckEnrollments} active enrollment${stuckEnrollments === 1 ? "" : "s"} overdue by more than 48h`
+    );
+  }
+  if (frozenSteps > 0) {
+    alerts.push(
+      `${frozenSteps} active enrollment${frozenSteps === 1 ? "" : "s"} with step unchanged for more than 7 days`
+    );
+  }
+  return {
+    ok: stuckEnrollments === 0 && frozenSteps === 0,
+    stuckEnrollments,
+    frozenSteps,
+    lastSentAt,
+    alerts
+  };
+}
+
+// src/internal-email.ts
+var INTERNAL_NURTURE_DOMAINS = [
+  "auraflux.co",
+  "businessrocket.ai",
+  "onpavilion.com",
+  "hskrg.com",
+  "robertcgregory.com"
+];
+function isInternalNurtureEmail(raw) {
+  const email = String(raw || "").trim().toLowerCase();
+  const at = email.lastIndexOf("@");
+  if (at <= 0 || at === email.length - 1) return false;
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (!local || !domain || domain.includes(" ") || !domain.includes(".")) return false;
+  return INTERNAL_NURTURE_DOMAINS.some((d2) => domain === d2 || domain.endsWith(`.${d2}`));
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BOARD_ALERT_SOURCE_LABEL,
   CRON_UNSUBSCRIBE_GRACE_UNTIL,
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
+  INTERNAL_NURTURE_DOMAINS,
   MERGE_TAG_OPTIONS,
   NEWSLETTER_PREFLIGHT_TARGET,
   NEWSLETTER_WRITER_DESK,
@@ -4345,6 +4453,7 @@ async function sweepNewsletterWriterJobs(db, opts) {
   announcePreflight,
   applyMergeTags,
   applyNewsletterWriterCopy,
+  assessDripHealth,
   boardAlertSinkInput,
   buildClickTrackUrl,
   buildDripCopyMessages,
@@ -4372,6 +4481,7 @@ async function sweepNewsletterWriterJobs(db, opts) {
   gateNewsletterSend,
   generateDripCopy,
   httpUrlOrNull,
+  isInternalNurtureEmail,
   isTestAlertWorkspace,
   listUnsubscribeHeaders,
   mapCsvRows,

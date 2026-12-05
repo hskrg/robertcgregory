@@ -10,8 +10,8 @@ import {
   generateDripCopy,
   parseDripCopyJson,
   shortDripCopyPlan
-} from "./chunk-PUDMZCR7.js";
-import "./chunk-6UUYMRM4.js";
+} from "./chunk-3MP2PKYW.js";
+import "./chunk-VV3LOW5L.js";
 export {
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,

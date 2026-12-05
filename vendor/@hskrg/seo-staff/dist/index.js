@@ -750,6 +750,29 @@ function SeoDesk({
 // src/desk-shell.tsx
 import { useEffect as useEffect9, useState as useState13 } from "react";
 
+// src/connect.ts
+function canStartGoogleConnect(api) {
+  return Boolean(api.integrationsUrl || api.integrationsPost || api.connectUrl);
+}
+async function googleConnectUrl(api, tool) {
+  try {
+    if (api.integrationsPost) {
+      const started = await api.integrationsPost("start_auth", { tool, returnPath: api.settingsHref });
+      const url = started == null ? void 0 : started.authUrl;
+      if (typeof url === "string" && url) return { url };
+      const why = typeof (started == null ? void 0 : started.message) === "string" ? started.message : typeof (started == null ? void 0 : started.error) === "string" ? started.error : "";
+      if (!api.connectUrl) return { error: why || "Could not start Google sign-in" };
+    }
+    if (api.connectUrl) {
+      const url = await api.connectUrl(tool);
+      if (typeof url === "string" && url) return { url };
+    }
+    return { error: "Google sign-in is not set up on this desk." };
+  } catch (err) {
+    return { error: err instanceof Error && err.message ? err.message : "Could not start Google sign-in" };
+  }
+}
+
 // src/connections.tsx
 import { linksFromWorkspace } from "@hskrg/seo";
 import { jsx as jsx8, jsxs as jsxs7 } from "react/jsx-runtime";
@@ -2483,6 +2506,7 @@ function SettingsPanel({
   const [pickSelected, setPickSelected] = useState9("");
   const isClient = api.workspaceKind === "client";
   const canConnect = Boolean(api.integrationsUrl);
+  const canSignIn = canConnect || canStartGoogleConnect(api);
   const loadIntegrations = useCallback3(async () => {
     if (!api.integrationsUrl) return;
     const res = await fetch(api.integrationsUrl());
@@ -2557,7 +2581,12 @@ function SettingsPanel({
     setBusy(true);
     setOauthMsg(null);
     try {
-      if (!api.integrationsUrl) return;
+      if (!api.integrationsUrl) {
+        const started = await googleConnectUrl(api, tool);
+        if ("url" in started) window.location.href = started.url;
+        else setOauthMsg(started.error);
+        return;
+      }
       const res = await fetch(api.integrationsUrl(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2756,7 +2785,7 @@ function SettingsPanel({
         ),
         inviteUrl ? /* @__PURE__ */ jsx12("p", { className: "break-all rounded border bg-[var(--social-soft,#f3f4f6)] px-2 py-1 font-mono text-xs", children: inviteUrl }) : null
       ] }) : null,
-      canConnect ? /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-2", children: [
+      canSignIn ? /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-2", children: [
         /* @__PURE__ */ jsx12(
           "button",
           {
@@ -2777,7 +2806,7 @@ function SettingsPanel({
             children: "Connect Analytics"
           }
         ),
-        /* @__PURE__ */ jsx12(
+        canConnect ? /* @__PURE__ */ jsx12(
           "button",
           {
             type: "button",
@@ -2802,7 +2831,7 @@ function SettingsPanel({
             },
             children: "Check PageSpeed"
           }
-        )
+        ) : null
       ] }) : null,
       psi ? /* @__PURE__ */ jsx12("p", { className: "text-sm text-[var(--social-muted,#5a6070)]", children: psi }) : null,
       pickOptions.length > 0 ? /* @__PURE__ */ jsxs11("div", { className: "space-y-2 rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white p-4", children: [
@@ -3727,7 +3756,6 @@ function SeoDeskShell({
     };
   }, [workspaceApi]);
   async function connect(link) {
-    var _a2;
     if (link.action === "none") return;
     if (link.id === "google_ads" || link.id === "meta_ads") {
       const platform = link.id === "google_ads" ? "google_ads" : "meta";
@@ -3741,9 +3769,9 @@ function SeoDeskShell({
     setConnectBusy(true);
     try {
       const tool = link.id === "ga4" ? "ga4" : "gsc";
-      const started = await ((_a2 = workspaceApi.integrationsPost) == null ? void 0 : _a2.call(workspaceApi, "start_auth", { tool, returnPath: workspaceApi.settingsHref }));
-      const url = started == null ? void 0 : started.authUrl;
-      if (typeof url === "string" && url) window.location.href = url;
+      const started = await googleConnectUrl(workspaceApi, tool);
+      if ("url" in started) window.location.href = started.url;
+      else setTab("settings");
     } finally {
       setConnectBusy(false);
     }

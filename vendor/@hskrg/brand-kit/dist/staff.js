@@ -35,37 +35,38 @@ import { Fragment as Fragment2, jsx as jsx12, jsxs as jsxs10 } from "react/jsx-r
 import { Fragment as Fragment3, jsx as jsx13, jsxs as jsxs11 } from "react/jsx-runtime";
 import { useMemo as useMemo3, useRef as useRef3, useState as useState10 } from "react";
 import { jsx as jsx14, jsxs as jsxs12 } from "react/jsx-runtime";
+import { jsxs as jsxs13 } from "react/jsx-runtime";
 import { useState as useState11 } from "react";
-import { jsx as jsx15, jsxs as jsxs13 } from "react/jsx-runtime";
+import { jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
 import { useState as useState12 } from "react";
-import { jsx as jsx16, jsxs as jsxs14 } from "react/jsx-runtime";
+import { jsx as jsx16, jsxs as jsxs15 } from "react/jsx-runtime";
 import { useRef as useRef4, useState as useState13 } from "react";
-import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs15 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs16 } from "react/jsx-runtime";
 import { useEffect as useEffect6, useMemo as useMemo4, useState as useState14 } from "react";
-import { jsx as jsx18, jsxs as jsxs16 } from "react/jsx-runtime";
+import { jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
 import { useState as useState15 } from "react";
-import { jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
-import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
+import { jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
 import { useEffect as useEffect8, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
-import { jsx as jsx21, jsxs as jsxs19 } from "react/jsx-runtime";
+import { jsx as jsx21, jsxs as jsxs20 } from "react/jsx-runtime";
 import { useMemo as useMemo7, useState as useState18 } from "react";
-import { jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
+import { jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
 import { useEffect as useEffect13, useState as useState23 } from "react";
 import { useCallback as useCallback2, useEffect as useEffect10, useState as useState20 } from "react";
 import { useEffect as useEffect9, useMemo as useMemo8, useState as useState19 } from "react";
-import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
-import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs23 } from "react/jsx-runtime";
 import { useCallback as useCallback3, useEffect as useEffect11, useState as useState21 } from "react";
-import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs24 } from "react/jsx-runtime";
 import { useCallback as useCallback4, useEffect as useEffect12, useState as useState22 } from "react";
-import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
-import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
-import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx26, jsxs as jsxs25 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs26 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs27 } from "react/jsx-runtime";
 import { jsx as jsx29 } from "react/jsx-runtime";
-import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
+import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs28 } from "react/jsx-runtime";
 import { useCallback as useCallback5, useEffect as useEffect14, useMemo as useMemo9, useState as useState24 } from "react";
-import { jsx as jsx31, jsxs as jsxs28 } from "react/jsx-runtime";
-import { jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
+import { jsx as jsx31, jsxs as jsxs29 } from "react/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs30 } from "react/jsx-runtime";
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -557,6 +558,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -614,6 +634,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -731,47 +757,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1187,6 +1172,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1976,6 +2002,25 @@ var MODULE_PRESETS2 = [
 var productSet3 = new Set(MODULE_PRODUCTS2);
 var moduleSet2 = new Set(PRODUCT_MODULE_IDS2);
 var groupSet2 = new Set(MODULE_GROUPS2);
+var BLOG_TITLE_BENEFIT_VERBS2 = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES2 = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS2 = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE2 = new RegExp(`^(?:${[...BRIEF_IMPERATIVES2, ...BRIEF_PAIN_LEADS2].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE2 = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS2.join("|")})\\b`);
 var STORE_KEY2 = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store2() {
   const g = globalThis;
@@ -2033,6 +2078,12 @@ var KPI_METRICS2 = {
 var EXTRA_METRICS2 = {
   "funnel.opt_ins": def2("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def2("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def2("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def2("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def2("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def2("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def2("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
   "sales.orders": def2("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def2("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
@@ -2150,47 +2201,6 @@ var BANNED_RE2 = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS2 = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients2(clients) {
-  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds2(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS2];
-  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel2(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS2[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS2 = marketingOrgIds2();
-var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
-function syncMarketingOrgs2() {
-  const ids = MARKETING_ORG_IDS2;
-  ids.splice(0, ids.length, ...marketingOrgIds2());
-  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
-  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
-}
-syncMarketingOrgs2();
-onClientOrgsChange2(syncMarketingOrgs2);
-var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
-var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS2 = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet22 = new Set(ORDER_PRODUCTS2);
-var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var BR_DEMO_URL2 = "https://homeservicesportal.com";
 var PAV_DEMO_URL2 = "https://communityboardhq.com";
 var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
@@ -2606,6 +2616,47 @@ var OUTBOUND_BRAND_SEQUENCES2 = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
 var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
@@ -4713,6 +4764,11 @@ var MIX = new Set(IMAGE_MIX_SOURCES);
 var STOP = new Set(
   "the and for with your you our from that this what when where how why are was were will can into about just than then them they their have has had not but all any its it\u2019s it's out who more most what\u2019s here there one two get got new best tips need know before after day days week month year make made use using some also each every very much many over under only".split(" ")
 );
+var GENERIC_POOL_WORDS = new Set(
+  "work working already thing things stuff people person someone anyone everyone time day days week weeks year years today now make makes making made get gets getting got need needs want wants way ways good great better best new real really right big small little lot lots much many more most first last next every each other another one two three know knows think look looks see use uses using used take takes give gives help helps start stop keep going come back still even ever never always here there business company brand team become without second hand part kind".split(
+    " "
+  )
+);
 var DAY_MS2 = 24 * 3600 * 1e3;
 var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
 var CHANNEL_SPEC_SHORT_PACE = {
@@ -5235,7 +5291,7 @@ import { useEffect as useEffect16, useState as useState26 } from "react";
 
 // ../preflight/dist/ui.js
 import { useEffect as useEffect15, useState as useState25 } from "react";
-import { jsx as jsx33, jsxs as jsxs30 } from "react/jsx-runtime";
+import { jsx as jsx33, jsxs as jsxs31 } from "react/jsx-runtime";
 var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
 function preflightChecklistSummary(rows) {
   const applicable = rows.filter((r) => r.state !== "not_applicable");
@@ -5286,8 +5342,8 @@ var STATE_LABEL = {
 function Row({ row }) {
   const [open2, setOpen] = useState25(row.state === "fail");
   const mv = measuredVsLimit(row);
-  return /* @__PURE__ */ jsxs30("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
-    /* @__PURE__ */ jsxs30(
+  return /* @__PURE__ */ jsxs31("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
+    /* @__PURE__ */ jsxs31(
       "button",
       {
         type: "button",
@@ -5296,9 +5352,9 @@ function Row({ row }) {
         onClick: () => setOpen((v) => !v),
         children: [
           /* @__PURE__ */ jsx33("span", { "aria-hidden": true, className: `mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${DOT[row.state]}` }),
-          /* @__PURE__ */ jsxs30("span", { className: `min-w-0 flex-1 ${t.ink}`, children: [
+          /* @__PURE__ */ jsxs31("span", { className: `min-w-0 flex-1 ${t.ink}`, children: [
             /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: row.title }),
-            /* @__PURE__ */ jsxs30("span", { className: `ml-1 ${row.state === "fail" ? "text-red-700" : t.muted}`, children: [
+            /* @__PURE__ */ jsxs31("span", { className: `ml-1 ${row.state === "fail" ? "text-red-700" : t.muted}`, children: [
               STATE_LABEL[row.state],
               mv ? ` \xB7 ${mv}` : ""
             ] })
@@ -5306,21 +5362,21 @@ function Row({ row }) {
         ]
       }
     ),
-    open2 ? /* @__PURE__ */ jsxs30("div", { className: `space-y-1 border-t border-[var(--social-line,#e5e7eb)] px-2 py-1.5 ${t.ink}`, children: [
+    open2 ? /* @__PURE__ */ jsxs31("div", { className: `space-y-1 border-t border-[var(--social-line,#e5e7eb)] px-2 py-1.5 ${t.ink}`, children: [
       row.state !== "pass" || row.source !== "record" ? /* @__PURE__ */ jsx33("p", { className: row.state === "fail" ? "text-red-800" : t.muted, children: row.reason }) : null,
-      /* @__PURE__ */ jsxs30("p", { children: [
+      /* @__PURE__ */ jsxs31("p", { children: [
         /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: "How to pass:" }),
         " ",
         row.howToPass
       ] }),
-      row.state === "fail" && row.manualFix ? /* @__PURE__ */ jsxs30("p", { children: [
+      row.state === "fail" && row.manualFix ? /* @__PURE__ */ jsxs31("p", { children: [
         /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: "Suggested fix:" }),
         " ",
         row.manualFix
       ] }) : null,
-      row.retries.length ? /* @__PURE__ */ jsxs30("div", { children: [
+      row.retries.length ? /* @__PURE__ */ jsxs31("div", { children: [
         /* @__PURE__ */ jsx33("p", { className: "font-semibold", children: "Automatic retries" }),
-        /* @__PURE__ */ jsx33("ol", { className: "ml-4 list-decimal space-y-0.5", children: row.retries.map((r, i) => /* @__PURE__ */ jsxs30("li", { children: [
+        /* @__PURE__ */ jsx33("ol", { className: "ml-4 list-decimal space-y-0.5", children: row.retries.map((r, i) => /* @__PURE__ */ jsxs31("li", { children: [
           "Retry ",
           r.n,
           ": ",
@@ -5342,9 +5398,9 @@ function PreflightChecklist(props) {
   const [fixing, setFixing] = useState25(false);
   const groups = groupPreflightRows(props.rows);
   const tone = summary.failed ? "text-red-800" : summary.pending ? "text-amber-900" : "text-emerald-800";
-  return /* @__PURE__ */ jsxs30("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
-    /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap items-center gap-2", children: [
-      /* @__PURE__ */ jsxs30("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
+  return /* @__PURE__ */ jsxs31("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
+    /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap items-center gap-2", children: [
+      /* @__PURE__ */ jsxs31("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
         /* @__PURE__ */ jsx33("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ jsx33("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
         props.badge ? /* @__PURE__ */ jsx33("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
@@ -5382,11 +5438,11 @@ function PreflightChecklist(props) {
       ) : null
     ] }),
     props.note ? /* @__PURE__ */ jsx33("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
-    open2 ? /* @__PURE__ */ jsx33("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs30("div", { children: [
-      /* @__PURE__ */ jsxs30("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
+    open2 ? /* @__PURE__ */ jsx33("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs31("div", { children: [
+      /* @__PURE__ */ jsxs31("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
-        /* @__PURE__ */ jsxs30("span", { className: "normal-case tracking-normal", children: [
+        /* @__PURE__ */ jsxs31("span", { className: "normal-case tracking-normal", children: [
           "(",
           g.rows.filter((r) => r.state === "pass").length,
           "/",
@@ -6049,7 +6105,7 @@ async function brandKitFixGaps(kit2, only = []) {
 }
 
 // src/checklist-panel.tsx
-import { Fragment as Fragment12, jsx as jsx34, jsxs as jsxs31 } from "react/jsx-runtime";
+import { Fragment as Fragment12, jsx as jsx34, jsxs as jsxs32 } from "react/jsx-runtime";
 function BrandKitChecklistPanel(props) {
   const [list2, setList] = useState26(null);
   const [fix, setFix] = useState26(null);
@@ -6064,7 +6120,7 @@ function BrandKitChecklistPanel(props) {
     };
   }, [key]);
   if (!list2) return null;
-  return /* @__PURE__ */ jsxs31("div", { className: "space-y-1", children: [
+  return /* @__PURE__ */ jsxs32("div", { className: "space-y-1", children: [
     /* @__PURE__ */ jsx34(
       PreflightChecklist,
       {
@@ -6076,12 +6132,12 @@ function BrandKitChecklistPanel(props) {
         fixGapsTitle: "Works out the field fixes for every failing check and lists them. Nothing is saved until you save them."
       }
     ),
-    fix ? /* @__PURE__ */ jsxs31("div", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white px-2 py-1 text-xs", role: "status", children: [
-      fix.changes.length ? /* @__PURE__ */ jsxs31(Fragment12, { children: [
+    fix ? /* @__PURE__ */ jsxs32("div", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white px-2 py-1 text-xs", role: "status", children: [
+      fix.changes.length ? /* @__PURE__ */ jsxs32(Fragment12, { children: [
         /* @__PURE__ */ jsx34("p", { className: "font-semibold", children: "Fixes ready (not saved yet):" }),
         /* @__PURE__ */ jsx34("ul", { className: "ml-4 list-disc", children: fix.changes.map((c) => /* @__PURE__ */ jsx34("li", { children: c }, c)) })
       ] }) : /* @__PURE__ */ jsx34("p", { children: "No gap could be fixed automatically." }),
-      fix.remaining.length ? /* @__PURE__ */ jsxs31("p", { className: "mt-1", children: [
+      fix.remaining.length ? /* @__PURE__ */ jsxs32("p", { className: "mt-1", children: [
         "Still needs you: ",
         fix.remaining.map((r) => `${r.title} (${r.howToPass})`).join(" ")
       ] }) : null,
@@ -6200,7 +6256,7 @@ function promptInPage(message, opts = {}) {
 
 // src/direction-box.tsx
 import { useEffect as useEffect17, useMemo as useMemo10, useState as useState27 } from "react";
-import { Fragment as Fragment13, jsx as jsx35, jsxs as jsxs32 } from "react/jsx-runtime";
+import { Fragment as Fragment13, jsx as jsx35, jsxs as jsxs33 } from "react/jsx-runtime";
 var EMPTY_DIRECTION = { direction: {}, presetId: null };
 var LIST_KEYS = ["references", "mustSay", "mustAvoid"];
 function lines(v) {
@@ -6253,7 +6309,7 @@ function DirectionBox({
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ jsxs32(
+  return /* @__PURE__ */ jsxs33(
     "details",
     {
       className: `rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2`,
@@ -6261,14 +6317,14 @@ function DirectionBox({
       onToggle: (e) => setOpen(e.target.open),
       "data-testid": `direction-box-${desk}`,
       children: [
-        /* @__PURE__ */ jsxs32("summary", { className: `cursor-pointer text-sm font-semibold ${ui.ink}`, children: [
+        /* @__PURE__ */ jsxs33("summary", { className: `cursor-pointer text-sm font-semibold ${ui.ink}`, children: [
           title,
           /* @__PURE__ */ jsx35("span", { className: `ml-2 text-xs font-normal ${ui.muted}`, children: empty ? "Empty: uses the approved kit as is." : chosen ? `Preset: ${chosen.name}` : "Custom direction" })
         ] }),
-        /* @__PURE__ */ jsxs32("div", { className: "mt-3 space-y-3", children: [
-          presets.length ? /* @__PURE__ */ jsxs32("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs33("div", { className: "mt-3 space-y-3", children: [
+          presets.length ? /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
             /* @__PURE__ */ jsx35("span", { children: "Saved preset" }),
-            /* @__PURE__ */ jsxs32(
+            /* @__PURE__ */ jsxs33(
               "select",
               {
                 className: ui.input,
@@ -6277,7 +6333,7 @@ function DirectionBox({
                 onChange: (e) => onChange(__spreadProps(__spreadValues({}, value), { presetId: e.target.value || null })),
                 children: [
                   /* @__PURE__ */ jsx35("option", { value: "", children: "None" }),
-                  presets.map((p) => /* @__PURE__ */ jsxs32("option", { value: p.id, children: [
+                  presets.map((p) => /* @__PURE__ */ jsxs33("option", { value: p.id, children: [
                     p.name,
                     p.desk === "any" ? " (all desks)" : ""
                   ] }, p.id))
@@ -6285,7 +6341,7 @@ function DirectionBox({
               }
             )
           ] }) : null,
-          /* @__PURE__ */ jsx35("div", { className: "grid gap-2 sm:grid-cols-2", children: FIELDS.filter((f) => !f.desks || f.desks.includes(desk)).map((f) => /* @__PURE__ */ jsxs32("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx35("div", { className: "grid gap-2 sm:grid-cols-2", children: FIELDS.filter((f) => !f.desks || f.desks.includes(desk)).map((f) => /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
             /* @__PURE__ */ jsx35("span", { children: f.label }),
             /* @__PURE__ */ jsx35(
               "input",
@@ -6298,14 +6354,14 @@ function DirectionBox({
               }
             )
           ] }, f.key)) }),
-          ctaLinks.length ? /* @__PURE__ */ jsxs32("label", { className: ui.label, children: [
+          ctaLinks.length ? /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
             /* @__PURE__ */ jsx35("span", { children: "CTA link (from the kit)" }),
-            /* @__PURE__ */ jsxs32("select", { className: ui.input, disabled, value: d4.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
+            /* @__PURE__ */ jsxs33("select", { className: ui.input, disabled, value: d4.ctaUrl || "", onChange: (e) => set({ ctaUrl: e.target.value || void 0 }), children: [
               /* @__PURE__ */ jsx35("option", { value: "", children: "Kit default" }),
               ctaLinks.map((l) => /* @__PURE__ */ jsx35("option", { value: l.url, children: l.label }, l.url))
             ] })
           ] }) : null,
-          /* @__PURE__ */ jsx35("div", { className: "grid gap-2 sm:grid-cols-3", children: LIST_KEYS.map((key) => /* @__PURE__ */ jsxs32("label", { className: ui.label, children: [
+          /* @__PURE__ */ jsx35("div", { className: "grid gap-2 sm:grid-cols-3", children: LIST_KEYS.map((key) => /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
             /* @__PURE__ */ jsx35("span", { children: key === "mustSay" ? "Must say (one per line)" : key === "mustAvoid" ? "Must avoid (one per line)" : "References (one per line)" }),
             /* @__PURE__ */ jsx35(
               "textarea",
@@ -6317,9 +6373,9 @@ function DirectionBox({
               }
             )
           ] }, key)) }),
-          showSourceMode ? /* @__PURE__ */ jsxs32("label", { className: ui.label, children: [
+          showSourceMode ? /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
             /* @__PURE__ */ jsx35("span", { children: "Content source" }),
-            /* @__PURE__ */ jsxs32(
+            /* @__PURE__ */ jsxs33(
               "select",
               {
                 className: ui.input,
@@ -6335,9 +6391,9 @@ function DirectionBox({
             )
           ] }) : null,
           /* @__PURE__ */ jsx35("p", { className: `text-xs ${ui.muted}`, children: "Direction steers topic, angle, format, and source. Guards stay on: no invented stats or offers, banned terms, platform specs, and disclosures." }),
-          /* @__PURE__ */ jsxs32("div", { className: "flex flex-wrap items-end gap-2", children: [
+          /* @__PURE__ */ jsxs33("div", { className: "flex flex-wrap items-end gap-2", children: [
             /* @__PURE__ */ jsx35("button", { type: "button", className: ui.secondary, disabled: disabled || empty, onClick: () => onChange({ direction: {}, presetId: null }), children: "Clear" }),
-            onSavePreset ? /* @__PURE__ */ jsxs32(Fragment13, { children: [
+            onSavePreset ? /* @__PURE__ */ jsxs33(Fragment13, { children: [
               /* @__PURE__ */ jsx35(
                 "input",
                 {
@@ -6429,7 +6485,7 @@ function KitDirectionBox({
 }
 
 // src/staff.tsx
-import { Fragment as Fragment14, jsx as jsx36, jsxs as jsxs33 } from "react/jsx-runtime";
+import { Fragment as Fragment14, jsx as jsx36, jsxs as jsxs34 } from "react/jsx-runtime";
 var TABS = ["Positioning", "Customer", "Competition", "Voice", "Archetype", "Growth"];
 function emptyInputs() {
   return {
@@ -6488,18 +6544,18 @@ function Diff({ before, after }) {
     ["UVP", before.positioning.uvp || "None", after.positioning.uvp || "None"],
     ["SEO pillars", pillars(before), pillars(after)]
   ];
-  return /* @__PURE__ */ jsxs33("details", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2 text-sm", open: true, children: [
+  return /* @__PURE__ */ jsxs34("details", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] px-3 py-2 text-sm", open: true, children: [
     /* @__PURE__ */ jsx36("summary", { className: `cursor-pointer text-xs font-semibold ${ui.ink}`, children: "Previous vs current" }),
-    /* @__PURE__ */ jsx36("dl", { className: "mt-2 grid gap-2 md:grid-cols-2", children: rows.map(([label, a, b]) => /* @__PURE__ */ jsxs33("div", { className: "contents", children: [
-      /* @__PURE__ */ jsxs33("div", { children: [
-        /* @__PURE__ */ jsxs33("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
+    /* @__PURE__ */ jsx36("dl", { className: "mt-2 grid gap-2 md:grid-cols-2", children: rows.map(([label, a, b]) => /* @__PURE__ */ jsxs34("div", { className: "contents", children: [
+      /* @__PURE__ */ jsxs34("div", { children: [
+        /* @__PURE__ */ jsxs34("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
           "Previous ",
           label
         ] }),
         /* @__PURE__ */ jsx36("dd", { className: ui.ink, children: a })
       ] }),
-      /* @__PURE__ */ jsxs33("div", { children: [
-        /* @__PURE__ */ jsxs33("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
+      /* @__PURE__ */ jsxs34("div", { children: [
+        /* @__PURE__ */ jsxs34("dt", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: [
           "Current ",
           label
         ] }),
@@ -6571,11 +6627,11 @@ function KitFields({
   });
   const [presets, setPresets] = useState28(g.presets || []);
   const set = (patch) => setF(__spreadValues(__spreadValues({}, f), patch));
-  const area = (key, label, hint) => /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+  const area = (key, label, hint) => /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
     /* @__PURE__ */ jsx36("span", { children: label }),
     /* @__PURE__ */ jsx36("textarea", { className: `${ui.input} min-h-16`, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
   ] });
-  const line = (key, label, hint) => /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+  const line = (key, label, hint) => /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
     /* @__PURE__ */ jsx36("span", { children: label }),
     /* @__PURE__ */ jsx36("input", { className: ui.input, value: String(f[key]), placeholder: hint, onChange: (e) => set({ [key]: e.target.value }) })
   ] });
@@ -6602,7 +6658,7 @@ function KitFields({
       ctaLinks: textToLinks(f.ctaLinks)
     }
   });
-  return /* @__PURE__ */ jsxs33("div", { className: "space-y-3", "data-testid": "brand-kit-fields", children: [
+  return /* @__PURE__ */ jsxs34("div", { className: "space-y-3", "data-testid": "brand-kit-fields", children: [
     /* @__PURE__ */ jsx36("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Edit the saved kit field by field. Real facts only.\nOffers and proof listed here are the only ones writers may use." }),
     line("statement", "Positioning statement"),
     line("uvp", "UVP"),
@@ -6620,9 +6676,9 @@ function KitFields({
     area("banned", "Banned terms (one per line)"),
     area("visualStyle", "Visual style"),
     line("logoUrl", "Logo URL", "https://"),
-    /* @__PURE__ */ jsxs33("fieldset", { className: "space-y-1", children: [
+    /* @__PURE__ */ jsxs34("fieldset", { className: "space-y-1", children: [
       /* @__PURE__ */ jsx36("legend", { className: `text-xs font-medium ${ui.ink}`, children: "Image sources" }),
-      /* @__PURE__ */ jsx36("div", { className: "flex flex-wrap gap-3", children: BRAND_IMAGE_SOURCES.map((src) => /* @__PURE__ */ jsxs33("label", { className: "flex items-center gap-1 text-sm", children: [
+      /* @__PURE__ */ jsx36("div", { className: "flex flex-wrap gap-3", children: BRAND_IMAGE_SOURCES.map((src) => /* @__PURE__ */ jsxs34("label", { className: "flex items-center gap-1 text-sm", children: [
         /* @__PURE__ */ jsx36(
           "input",
           {
@@ -6638,23 +6694,23 @@ function KitFields({
     line("voiceId", "Voice ID (video narration)"),
     area("ctaLinks", "CTA links: label | url (one per line)"),
     line("offerUrl", "Default offer URL", "https://"),
-    /* @__PURE__ */ jsxs33("div", { className: "grid gap-2 sm:grid-cols-3", children: [
+    /* @__PURE__ */ jsxs34("div", { className: "grid gap-2 sm:grid-cols-3", children: [
       line("primary", "Primary color", "#rrggbb"),
       line("secondary", "Secondary color", "#rrggbb"),
       line("accent", "Accent color", "#rrggbb")
     ] }),
-    /* @__PURE__ */ jsxs33("div", { className: "grid gap-2 sm:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs34("div", { className: "grid gap-2 sm:grid-cols-2", children: [
       line("display", "Display font"),
       line("body", "Body font")
     ] }),
     /* @__PURE__ */ jsx36("button", { type: "button", className: ui.primary, disabled: busy, onClick: save, children: busy ? "Saving\u2026" : "Save fields" }),
-    onSavePresets ? /* @__PURE__ */ jsxs33("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
+    onSavePresets ? /* @__PURE__ */ jsxs34("div", { className: "space-y-2 border-t border-[var(--social-line,#e5e7eb)] pt-3", children: [
       /* @__PURE__ */ jsx36("p", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: "Direction presets" }),
-      presets.length ? /* @__PURE__ */ jsx36("ul", { className: "space-y-1 text-sm", children: presets.map((p) => /* @__PURE__ */ jsxs33("li", { className: "flex items-center justify-between gap-2", children: [
-        /* @__PURE__ */ jsxs33("span", { className: ui.ink, children: [
+      presets.length ? /* @__PURE__ */ jsx36("ul", { className: "space-y-1 text-sm", children: presets.map((p) => /* @__PURE__ */ jsxs34("li", { className: "flex items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxs34("span", { className: ui.ink, children: [
           p.name,
           " ",
-          /* @__PURE__ */ jsxs33("span", { className: ui.muted, children: [
+          /* @__PURE__ */ jsxs34("span", { className: ui.muted, children: [
             "(",
             p.desk,
             ")"
@@ -6805,8 +6861,8 @@ ${out.summary}` : "Colors refreshed from the website."
     competitors[i] = __spreadValues(__spreadValues({}, competitors[i]), patch);
     setInputs(__spreadProps(__spreadValues({}, inputs), { competitors }));
   };
-  return /* @__PURE__ */ jsxs33("div", { className: "grid gap-4 lg:grid-cols-2", children: [
-    /* @__PURE__ */ jsxs33("section", { className: `${ui.card} space-y-4`, children: [
+  return /* @__PURE__ */ jsxs34("div", { className: "grid gap-4 lg:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs34("section", { className: `${ui.card} space-y-4`, children: [
       /* @__PURE__ */ jsx36("div", { className: "flex flex-wrap gap-2", children: ["intake", "questions", "kit", ...canEditFields ? ["fields"] : []].map((s) => /* @__PURE__ */ jsx36(
         "button",
         {
@@ -6818,16 +6874,16 @@ ${out.summary}` : "Colors refreshed from the website."
         },
         s
       )) }),
-      step4 === "intake" ? /* @__PURE__ */ jsxs33("div", { className: "space-y-3", children: [
-        publicMode ? /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+      step4 === "intake" ? /* @__PURE__ */ jsxs34("div", { className: "space-y-3", children: [
+        publicMode ? /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Email (needed for the full kit)" }),
           /* @__PURE__ */ jsx36("input", { className: ui.input, type: "email", value: email, placeholder: "you@company.com", onChange: (e) => setEmail(e.target.value) })
         ] }) : null,
-        /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Brand name" }),
           /* @__PURE__ */ jsx36("input", { className: ui.input, value: inputs.brandName, onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { brandName: e.target.value })) })
         ] }),
-        /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Website" }),
           /* @__PURE__ */ jsx36(
             "input",
@@ -6839,12 +6895,12 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }),
-        ((_c = inputs.socials) == null ? void 0 : _c.length) ? /* @__PURE__ */ jsxs33("div", { className: "space-y-1", children: [
+        ((_c = inputs.socials) == null ? void 0 : _c.length) ? /* @__PURE__ */ jsxs34("div", { className: "space-y-1", children: [
           /* @__PURE__ */ jsx36("p", { className: `text-xs font-medium ${ui.ink}`, children: "Socials on the site" }),
           /* @__PURE__ */ jsx36("ul", { className: "space-y-1 text-sm", children: inputs.socials.map((item) => /* @__PURE__ */ jsx36("li", { children: /* @__PURE__ */ jsx36("a", { className: "underline", href: item.url, target: "_blank", rel: "noreferrer", children: item.network }) }, item.network)) })
         ] }) : null,
         inputs.websiteContext ? /* @__PURE__ */ jsx36("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Pulled from the live site and its social links.\nEdit anything that is wrong, then generate." }) : null,
-        /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Pitch" }),
           /* @__PURE__ */ jsx36(
             "textarea",
@@ -6856,14 +6912,14 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }),
-        /* @__PURE__ */ jsxs33("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsxs34("div", { className: "space-y-1", children: [
           /* @__PURE__ */ jsx36("p", { className: `text-xs font-medium ${ui.ink}`, children: "Competitors" }),
-          inputs.competitors.slice(0, 3).map((c, i) => /* @__PURE__ */ jsxs33("div", { className: "grid gap-2 sm:grid-cols-2", children: [
+          inputs.competitors.slice(0, 3).map((c, i) => /* @__PURE__ */ jsxs34("div", { className: "grid gap-2 sm:grid-cols-2", children: [
             /* @__PURE__ */ jsx36("input", { className: ui.input, placeholder: `Competitor ${i + 1}`, value: c.name, onChange: (e) => setCompetitor(i, { name: e.target.value }) }),
             /* @__PURE__ */ jsx36("input", { className: ui.input, placeholder: "URL (optional)", value: c.url || "", onChange: (e) => setCompetitor(i, { url: e.target.value }) })
           ] }, i))
         ] }),
-        /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Vibe" }),
           /* @__PURE__ */ jsx36(
             "select",
@@ -6880,7 +6936,7 @@ ${out.summary}` : "Colors refreshed from the website."
             }
           )
         ] }),
-        noWebsite ? /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        noWebsite ? /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Color palette (no website)" }),
           /* @__PURE__ */ jsx36(
             "select",
@@ -6893,20 +6949,20 @@ ${out.summary}` : "Colors refreshed from the website."
           ),
           /* @__PURE__ */ jsx36("span", { className: `mt-1 text-xs ${ui.muted}`, children: "Pick a palette so logo concepts and Canva have locked hex colors." })
         ] }) : null,
-        /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: "Tone notes" }),
           /* @__PURE__ */ jsx36("textarea", { className: `${ui.input} min-h-16`, value: inputs.vibeNotes || "", onChange: (e) => setInputs(__spreadProps(__spreadValues({}, inputs), { vibeNotes: e.target.value })) })
         ] }),
         publicMode && !emailOk ? /* @__PURE__ */ jsx36("p", { className: `text-sm ${ui.muted}`, children: "Add your email to generate the kit." }) : null,
-        /* @__PURE__ */ jsxs33("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxs34("div", { className: "flex flex-wrap gap-2", children: [
           /* @__PURE__ */ jsx36("button", { type: "button", className: ui.primary, disabled: busy || !intakeOk || !emailOk, onClick: () => void generate(), children: busy ? "Working\u2026" : "Generate kit" }),
           /* @__PURE__ */ jsx36("button", { type: "button", className: ui.secondary, disabled: busy || !intakeOk, onClick: () => void askQuestions(), children: "Sharpen with three questions" }),
           !publicMode && api.create && !kit2 ? /* @__PURE__ */ jsx36("button", { type: "button", className: ui.secondary, disabled: busy || !inputs.brandName.trim(), onClick: () => void saveDraft(), children: "Save draft (no AI)" }) : null
         ] })
       ] }) : null,
-      step4 === "questions" ? /* @__PURE__ */ jsxs33("div", { className: "space-y-3", children: [
+      step4 === "questions" ? /* @__PURE__ */ jsxs34("div", { className: "space-y-3", children: [
         /* @__PURE__ */ jsx36("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Answer these three questions.\nThen generate the full kit." }),
-        followups.map((f, i) => /* @__PURE__ */ jsxs33("label", { className: ui.label, children: [
+        followups.map((f, i) => /* @__PURE__ */ jsxs34("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx36("span", { children: f.question }),
           /* @__PURE__ */ jsx36(
             "textarea",
@@ -6918,13 +6974,13 @@ ${out.summary}` : "Colors refreshed from the website."
           )
         ] }, i)),
         publicMode && !emailOk ? /* @__PURE__ */ jsx36("p", { className: `text-sm ${ui.muted}`, children: "Add your email on the Intake step to generate the kit." }) : null,
-        /* @__PURE__ */ jsxs33("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxs34("div", { className: "flex flex-wrap gap-2", children: [
           /* @__PURE__ */ jsx36("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => setStep("intake"), children: "Back" }),
           /* @__PURE__ */ jsx36("button", { type: "button", className: ui.primary, disabled: busy || !emailOk, onClick: () => void generate(), children: busy ? "Generating\u2026" : "Generate kit" })
         ] })
       ] }) : null,
-      step4 === "kit" && kit2 ? /* @__PURE__ */ jsxs33("div", { className: "space-y-3", children: [
-        !publicMode ? /* @__PURE__ */ jsxs33("p", { className: `text-sm ${ui.muted}`, children: [
+      step4 === "kit" && kit2 ? /* @__PURE__ */ jsxs34("div", { className: "space-y-3", children: [
+        !publicMode ? /* @__PURE__ */ jsxs34("p", { className: `text-sm ${ui.muted}`, children: [
           "Status: ",
           /* @__PURE__ */ jsx36("strong", { className: ui.ink, children: kit2.status })
         ] }) : null,
@@ -6939,7 +6995,7 @@ ${out.summary}` : "Colors refreshed from the website."
             }) : void 0
           }
         ) : null,
-        /* @__PURE__ */ jsxs33("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxs34("div", { className: "flex flex-wrap gap-2", children: [
           api.approve ? /* @__PURE__ */ jsx36("button", { type: "button", className: ui.primary, disabled: busy || kit2.status === "approved", onClick: () => void approve(), children: kit2.status === "approved" ? "Approved" : "Approve kit" }) : null,
           /* @__PURE__ */ jsx36("button", { type: "button", className: ui.secondary, disabled: busy || !strategy, onClick: download, children: "Download brand-guidelines.md" }),
           api.exportDocxUrl ? /* @__PURE__ */ jsx36(
@@ -7001,7 +7057,7 @@ ${out.summary}` : "Colors refreshed from the website."
       warning ? /* @__PURE__ */ jsx36("p", { className: ui.warning, children: warning }) : null,
       error ? /* @__PURE__ */ jsx36("p", { className: ui.error, children: error }) : null
     ] }),
-    /* @__PURE__ */ jsx36("section", { className: `${ui.card} space-y-3`, children: strategy ? /* @__PURE__ */ jsxs33(Fragment14, { children: [
+    /* @__PURE__ */ jsx36("section", { className: `${ui.card} space-y-3`, children: strategy ? /* @__PURE__ */ jsxs34(Fragment14, { children: [
       /* @__PURE__ */ jsx36("div", { className: "flex flex-wrap gap-1.5", children: TABS.map((t2) => /* @__PURE__ */ jsx36("button", { type: "button", className: tab === t2 ? ui.pillOn : ui.pillOff, onClick: () => setTab(t2), children: t2 }, t2)) }),
       /* @__PURE__ */ jsx36("h3", { className: `text-lg font-semibold ${ui.ink}`, children: tab }),
       /* @__PURE__ */ jsx36("div", { className: `whitespace-pre-wrap text-sm leading-relaxed ${ui.ink}`, children: preview(tab, strategy) }),
@@ -7045,30 +7101,30 @@ function BrandKitStaff({
   const openKit = openId && openId !== "new" ? (kits || []).find((k) => k.id === openId) || null : null;
   const editor = kits && (openId === "new" || openKit) ? /* @__PURE__ */ jsx36(KitEditor, { api, kit: openKit, knownInputs, onSaved: saved, publicMode }, (_a2 = openKit == null ? void 0 : openKit.id) != null ? _a2 : "new") : null;
   if (publicMode) return editor;
-  return /* @__PURE__ */ jsxs33("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs33("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+  return /* @__PURE__ */ jsxs34("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs34("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
       /* @__PURE__ */ jsx36("p", { className: `text-sm ${ui.muted}`, children: intro }),
       /* @__PURE__ */ jsx36("button", { type: "button", className: ui.primary, onClick: () => open2("new"), children: "New kit" })
     ] }),
     error ? /* @__PURE__ */ jsx36("p", { className: ui.error, children: error }) : null,
     kits === null && !error ? /* @__PURE__ */ jsx36("p", { className: `text-sm ${ui.muted}`, children: "Loading kits\u2026" }) : null,
     kits && openId && openId !== "new" && !openKit ? /* @__PURE__ */ jsx36("p", { className: ui.error, children: "That kit was not found in this workspace." }) : null,
-    kits && kits.length === 0 && openId === null ? /* @__PURE__ */ jsxs33("div", { className: `${ui.card} text-center`, children: [
+    kits && kits.length === 0 && openId === null ? /* @__PURE__ */ jsxs34("div", { className: `${ui.card} text-center`, children: [
       /* @__PURE__ */ jsx36("p", { className: `font-semibold ${ui.ink}`, children: "No kits yet" }),
       /* @__PURE__ */ jsx36("p", { className: `mt-1 whitespace-pre-line text-sm ${ui.muted}`, children: "Start a kit with New kit.\nApprove it so Staff can write posts from it." })
     ] }) : null,
-    kits && kits.length ? /* @__PURE__ */ jsx36("ul", { className: "grid gap-2 sm:grid-cols-2 lg:grid-cols-3", children: kits.map((k) => /* @__PURE__ */ jsx36("li", { children: /* @__PURE__ */ jsxs33(
+    kits && kits.length ? /* @__PURE__ */ jsx36("ul", { className: "grid gap-2 sm:grid-cols-2 lg:grid-cols-3", children: kits.map((k) => /* @__PURE__ */ jsx36("li", { children: /* @__PURE__ */ jsxs34(
       "button",
       {
         type: "button",
         onClick: () => open2(k.id),
         className: `${ui.card} w-full text-left ${openId === k.id ? "ring-2 ring-[var(--social-accent,#0f172a)]" : ""}`,
         children: [
-          /* @__PURE__ */ jsxs33("div", { className: "flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxs34("div", { className: "flex items-center justify-between gap-2", children: [
             /* @__PURE__ */ jsx36("strong", { className: `truncate text-sm ${ui.ink}`, children: k.title }),
             /* @__PURE__ */ jsx36("span", { className: `text-xs font-semibold uppercase ${ui.muted}`, children: k.id === active ? "active" : k.status })
           ] }),
-          /* @__PURE__ */ jsxs33("p", { className: `mt-1 text-xs ${ui.muted}`, children: [
+          /* @__PURE__ */ jsxs34("p", { className: `mt-1 text-xs ${ui.muted}`, children: [
             "Updated ",
             new Date(k.updatedAt).toLocaleDateString()
           ] })
@@ -7093,10 +7149,10 @@ function ClientBrandKitStaff({
   const [workspaceId, setWorkspaceId] = useState28(initial);
   const api = useMemo11(() => workspaceId ? workspaceBrandKitApi(workspaceId, { base, docx }) : null, [workspaceId, base, docx]);
   const known = useMemo11(() => workspaceId ? knownInputsFor == null ? void 0 : knownInputsFor(workspaceId) : void 0, [workspaceId, knownInputsFor]);
-  return /* @__PURE__ */ jsxs33("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ jsxs33("label", { className: `block text-sm ${ui.ink}`, children: [
+  return /* @__PURE__ */ jsxs34("div", { className: "space-y-4", children: [
+    /* @__PURE__ */ jsxs34("label", { className: `block text-sm ${ui.ink}`, children: [
       /* @__PURE__ */ jsx36("span", { className: "font-semibold", children: "Client workspace" }),
-      /* @__PURE__ */ jsxs33(
+      /* @__PURE__ */ jsxs34(
         "select",
         {
           className: "mt-1 block w-full rounded-lg border border-[var(--social-line,#e5e7eb)] bg-white px-3 py-2 text-sm",

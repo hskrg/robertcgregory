@@ -9,7 +9,7 @@ var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp = (obj2, key, value) => key in obj2 ? __defProp(obj2, key, { enumerable: true, configurable: true, writable: true, value }) : obj2[key] = value;
 var __spreadValues = (a, b) => {
   for (var prop in b || (b = {}))
     if (__hasOwnProp.call(b, prop))
@@ -619,6 +619,42 @@ function businessRocketQueueSql() {
       from social_integrations s
       where s.workspace_id = $1
     ) i) as connections`;
+}
+
+// src/image-vision.ts
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+function imageVisionReviewFlag(post, vision) {
+  const image = String((post.imageUrls || [])[0] || "").trim();
+  if (!image || String(post.videoUrl || "").trim() || vision) return "";
+  return "Flagged for review: the image was not compared with the caption (the vision check did not run). Look at the image before it goes out.";
+}
+
+// src/preflight-evidence.ts
+function obj(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v;
+  if (typeof v === "string" && v.trim().startsWith("{")) {
+    try {
+      const j = JSON.parse(v);
+      return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+var str = (v) => typeof v === "string" ? v.trim() : "";
+function imageEvidenceOf(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  const creditRaw = obj(m.imageCredit);
+  const pool = obj(m.imagePool);
+  const source = str(m.imageMixSource) || str(m.imageSource) || str(creditRaw == null ? void 0 : creditRaw.source) || str(pool == null ? void 0 : pool.source);
+  const sourceUrl = str(m.imageSourceUrl) || str(m.galleryUrl) || str(m.imageOriginalUrl) || str(creditRaw == null ? void 0 : creditRaw.recycledFrom);
+  const query = str(pool == null ? void 0 : pool.query) || str(creditRaw == null ? void 0 : creditRaw.query) || str(m.imageQuery);
+  const credit = creditRaw ? Object.fromEntries(
+    ["photographer", "photoUrl", "profileUrl", "photoId", "recycledFrom", "model"].map((k) => [k, str(creditRaw[k])]).filter(([, v]) => v)
+  ) : null;
+  if (!source && !sourceUrl && !query && !(credit && Object.keys(credit).length)) return null;
+  return { source, sourceUrl, credit: credit && Object.keys(credit).length ? credit : null, query };
 }
 
 // ../preflight/dist/index.js
@@ -2240,14 +2276,14 @@ function withSocialUtm(url, opts) {
   return u.toString();
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
-var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp2 = (obj2, key, value) => key in obj2 ? __defProp2(obj2, key, { enumerable: true, configurable: true, writable: true, value }) : obj2[key] = value;
 var __spreadValues2 = (a, b) => {
   for (var prop in b || (b = {}))
     if (__hasOwnProp2.call(b, prop))
@@ -2734,6 +2770,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -2791,6 +2846,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -2908,47 +2969,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -3364,6 +3384,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -3801,9 +3862,9 @@ function shortPaceVerdict(input) {
 function voiceoverScriptOf(aiMeta) {
   var _a2, _b;
   const m = aiMeta || {};
-  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
-  const post = obj(m.post);
-  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  const obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj2(m.post);
+  const candidates = [obj2(m.storyboard), obj2(post == null ? void 0 : post.storyboard), obj2((_a2 = obj2(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj2((_b = obj2(m.visual)) == null ? void 0 : _b.storyboard)];
   for (const sb of candidates) {
     const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
     if (vo) return vo;
@@ -5636,6 +5697,11 @@ function preflightBoardClient(cfg) {
     }
   };
 }
+var DEFAULT_PREFLIGHT_PARENT_ISSUE = "PLAT-880";
+function preflightParentRef(config = {}) {
+  var _a2, _b;
+  return String((_a2 = config.parentIssue) != null ? _a2 : "").trim() || String((_b = process.env.PREFLIGHT_PARENT_ISSUE) != null ? _b : "").trim() || DEFAULT_PREFLIGHT_PARENT_ISSUE;
+}
 var parentCache = /* @__PURE__ */ new Map();
 async function resolveParent(client, ref, cacheKey, log) {
   var _a2, _b;
@@ -5668,7 +5734,7 @@ function eventLine(e, stamp, apiKey) {
   return e.event === "overridden" ? `Overridden by ${who} (${stamp}): ${item}. Reason: ${why || "(none given)"}` : `Passed preflight (${stamp}): ${item}${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`;
 }
 async function filePreflightCard(e, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d;
   const config = opts.config || {};
   const apiKey = ((_b = (_a2 = config.apiKey) != null ? _a2 : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
   if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
@@ -5714,17 +5780,13 @@ ${marker}`;
       ].join("\n"),
       labels: preflightCardLabels({ brand: e.brand, desk })
     });
-    const parentRef = String((_f = (_e = config.parentIssue) != null ? _e : process.env.PREFLIGHT_PARENT_ISSUE) != null ? _f : "").trim();
-    if (!parentRef) {
-      log(`[preflight] PREFLIGHT_PARENT_ISSUE not set; filed the ${label} ${day} preflight card without a parent`);
-    } else {
-      const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
-      if (parentId) {
-        try {
-          await client.update(made.id, { parentIssueId: parentId });
-        } catch (e2) {
-          log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
-        }
+    const parentRef = preflightParentRef(config);
+    const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
+    if (parentId) {
+      try {
+        await client.update(made.id, { parentIssueId: parentId });
+      } catch (e2) {
+        log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
       }
     }
     await client.comment(made.id, failureLine(e, stamp, apiKey));
@@ -6436,11 +6498,22 @@ function createSocialStore(opts) {
     probeStillFit: opts.probeStillFit,
     probeImageVision: opts.probeImageVision
   });
+  async function preflightImageMeta(workspaceId, id, extraMeta) {
+    var _a3;
+    try {
+      const res = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const stored = ((_a3 = res.rows[0]) == null ? void 0 : _a3.ai_meta) || {};
+      const evidence = imageEvidenceOf(__spreadValues(__spreadValues({}, stored), extraMeta || {}));
+      return evidence ? { preflightImage: __spreadProps(__spreadValues({}, evidence), { at: (/* @__PURE__ */ new Date()).toISOString() }) } : {};
+    } catch (e) {
+      return {};
+    }
+  }
   async function savePreflight(workspaceId, id, record, extraMeta) {
     await q(
       `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now()
        where workspace_id = $1 and id = $2`,
-      [workspaceId, id, JSON.stringify(__spreadValues({ preflight: record }, extraMeta || {}))]
+      [workspaceId, id, JSON.stringify(__spreadValues(__spreadValues({ preflight: record }, extraMeta || {}), await preflightImageMeta(workspaceId, id, extraMeta)))]
     );
   }
   async function runPreflightFor(workspaceId, id, o = {}) {
@@ -6451,12 +6524,14 @@ function createSocialStore(opts) {
     const brand = brandRules(workspaceId);
     const post = preflightPostOf(p);
     const probes = factProbes();
+    const firstFacts = o.stage === "draft" ? {} : await gatherSocialPreflightFacts(post, brand, probes);
+    const visionMissed = o.stage !== "draft" && Boolean(opts.probeImageVision) && imageVisionReviewFlag(post, firstFacts.imageVision) !== "";
     const out = await preflightSocialPost({
       post,
       stage: o.stage || "approve",
       brand,
       siblings: await preflightSiblings(p),
-      facts: o.stage === "draft" ? {} : await gatherSocialPreflightFacts(post, brand, probes),
+      facts: firstFacts,
       gatherFacts: o.stage === "draft" ? void 0 : (next) => gatherSocialPreflightFacts(next, brand, probes),
       hooks: o.hooks,
       retry: o.retry,
@@ -6472,7 +6547,9 @@ function createSocialStore(opts) {
       );
     }
     const meta = out.post.aiMeta && out.post.aiMeta !== p.aiMeta ? out.post.aiMeta : null;
-    await savePreflight(workspaceId, id, out.record, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : void 0);
+    const reviewFlag = o.stage === "draft" || !opts.probeImageVision ? {} : { imageReviewFlag: visionMissed ? { at: (/* @__PURE__ */ new Date()).toISOString(), reason: imageVisionReviewFlag(post, null) } : null };
+    if (visionMissed) console.warn("[social.preflight] image not compared with the caption; flagged for review", workspaceId, id);
+    await savePreflight(workspaceId, id, out.record, __spreadValues(__spreadValues({}, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : {}), reviewFlag));
     return { record: out.record, changed: out.changed };
   }
   async function preflightForApprove(p) {
