@@ -4,13 +4,14 @@
  * insert and update (no DELETE), that readiness says what is missing before the migration, and
  * that the dry-run script passes.
  *
- * Runs only when RCG_TEST_DATABASE_URL is a local superuser URL. Creates database rcg_newsletter_it
+ * Runs only when TEST_DATABASE_URL is a local superuser URL. Creates database rcg_newsletter_it
  * and (if missing) role rcg_staff, and drops the database at the end.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { skipUnlessSafeTestDb, testDatabaseUrl } from '@/lib/test/safe-test-db'
 import pg from 'pg'
 import { NextRequest } from 'next/server'
 import type { Query } from './data/query'
@@ -39,7 +40,8 @@ import { SESSION_COOKIE, signSession } from './session'
 // @ts-expect-error plain ESM script without types
 import { dryRun, passed } from '../../scripts/plat-871-newsletter-dry-run.mjs'
 
-const admin = process.env.RCG_TEST_DATABASE_URL || ''
+const safe = skipUnlessSafeTestDb()
+const admin = safe ? '' : testDatabaseUrl()
 const isLocal = (u: string) => {
   try {
     return ['127.0.0.1', 'localhost'].includes(new URL(u).hostname)
@@ -47,7 +49,7 @@ const isLocal = (u: string) => {
     return false
   }
 }
-const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refusing non-local database' : false
+const skip = safe || (!isLocal(admin) ? 'refusing non-local database' : false)
 const DB = 'rcg_newsletter_it'
 const SQL = readFileSync(join(import.meta.dirname, '..', '..', 'db', 'plat-871-rcg-newsletter.sql'), 'utf8')
 const withDb = (u: string, db: string) => {

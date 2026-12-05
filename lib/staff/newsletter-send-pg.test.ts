@@ -4,13 +4,14 @@
  * before I start a sequence; a step sends once; unsubscribe, bounce and delete stop the drip; and
  * no statement needs DELETE.
  *
- * Runs only when RCG_TEST_DATABASE_URL is a local superuser URL (database rcg_newsletter_send_it).
+ * Runs only when TEST_DATABASE_URL is a local superuser URL (database rcg_newsletter_send_it).
  */
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { skipUnlessSafeTestDb, testDatabaseUrl } from '@/lib/test/safe-test-db'
 import pg from 'pg'
 import { NextRequest } from 'next/server'
 import type { Query } from './data/query'
@@ -22,7 +23,8 @@ import { createCampaign, findSubscriberByEmail, getSubscriberEvents, importSubsc
 import { listRcgNotifications } from './notifications'
 import { SESSION_COOKIE, signSession } from './session'
 
-const admin = process.env.RCG_TEST_DATABASE_URL || ''
+const safe = skipUnlessSafeTestDb()
+const admin = safe ? '' : testDatabaseUrl()
 const isLocal = (u: string) => {
   try {
     return ['127.0.0.1', 'localhost'].includes(new URL(u).hostname)
@@ -30,7 +32,7 @@ const isLocal = (u: string) => {
     return false
   }
 }
-const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refusing non-local database' : false
+const skip = safe || (!isLocal(admin) ? 'refusing non-local database' : false)
 const DB = 'rcg_newsletter_send_it'
 const SQL = readFileSync(join(import.meta.dirname, '..', '..', 'db', 'plat-871-rcg-newsletter.sql'), 'utf8')
 const withDb = (u: string, db: string) => {

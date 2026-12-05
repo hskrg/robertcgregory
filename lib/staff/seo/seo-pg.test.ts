@@ -3,20 +3,22 @@
  * desk store run as rcg_staff. Proves the store's statements work with only select, insert and
  * update, that readiness says what is missing before the migration, and that the dry-run script passes.
  *
- * Runs only when RCG_TEST_DATABASE_URL is a local superuser URL. Creates database rcg_seo_it and
+ * Runs only when TEST_DATABASE_URL is a local superuser URL. Creates database rcg_seo_it and
  * (if missing) role rcg_staff, and drops the database at the end.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { skipUnlessSafeTestDb, testDatabaseUrl } from '@/lib/test/safe-test-db'
 import pg from 'pg'
 import type { Query } from '../data/query'
 import { clearSeoConnection, getSeoRow, getSeoSealedToken, saveSeoConnection, saveSeoJson, seoReadiness, setSeoProperty } from './store'
 // @ts-expect-error plain ESM script without types
 import { dryRun, passed } from '../../../scripts/plat-862-seo-dry-run.mjs'
 
-const admin = process.env.RCG_TEST_DATABASE_URL || ''
+const safe = skipUnlessSafeTestDb()
+const admin = safe ? '' : testDatabaseUrl()
 const isLocal = (u: string) => {
   try {
     return ['127.0.0.1', 'localhost'].includes(new URL(u).hostname)
@@ -24,7 +26,7 @@ const isLocal = (u: string) => {
     return false
   }
 }
-const skip = !admin ? 'RCG_TEST_DATABASE_URL not set' : !isLocal(admin) ? 'refusing non-local database' : false
+const skip = safe || (!isLocal(admin) ? 'refusing non-local database' : false)
 const DB = 'rcg_seo_it'
 const SQL = readFileSync(join(import.meta.dirname, '..', '..', '..', 'db', 'plat-862-rcg-seo.sql'), 'utf8')
 const withDb = (u: string, db: string) => {
