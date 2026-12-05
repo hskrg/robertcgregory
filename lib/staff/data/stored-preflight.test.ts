@@ -57,7 +57,7 @@ test('PLAT-903: the newest record per post is read in one query and added to the
   assert.equal(log.length, 6)
   assert.equal(log[0].action, 'publish_now')
   assert.equal(log.at(-1)?.action, 'Checks held this post', 'stored last, so the Queue (newest first) shows the headline first')
-  const untouched = { id: 'p3' }
+  const untouched: { id: string; ai?: Record<string, unknown> } = { id: 'p3' }
   assert.equal(withStoredPreflight(untouched, map.get('p3')), untouched)
   // A failed read never breaks the page.
   assert.equal((await loadStoredPreflights(async () => { throw new Error('view missing') }, 'rob-referrals', ['p1'])).size, 0)
