@@ -31,37 +31,38 @@ import { Fragment as Fragment2, jsx as jsx12, jsxs as jsxs10 } from "react/jsx-r
 import { Fragment as Fragment3, jsx as jsx13, jsxs as jsxs11 } from "react/jsx-runtime";
 import { useMemo as useMemo3, useRef as useRef3, useState as useState10 } from "react";
 import { jsx as jsx14, jsxs as jsxs12 } from "react/jsx-runtime";
+import { jsxs as jsxs13 } from "react/jsx-runtime";
 import { useState as useState11 } from "react";
-import { jsx as jsx15, jsxs as jsxs13 } from "react/jsx-runtime";
+import { jsx as jsx15, jsxs as jsxs14 } from "react/jsx-runtime";
 import { useState as useState12 } from "react";
-import { jsx as jsx16, jsxs as jsxs14 } from "react/jsx-runtime";
+import { jsx as jsx16, jsxs as jsxs15 } from "react/jsx-runtime";
 import { useRef as useRef4, useState as useState13 } from "react";
-import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs15 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx17, jsxs as jsxs16 } from "react/jsx-runtime";
 import { useEffect as useEffect6, useMemo as useMemo4, useState as useState14 } from "react";
-import { jsx as jsx18, jsxs as jsxs16 } from "react/jsx-runtime";
+import { jsx as jsx18, jsxs as jsxs17 } from "react/jsx-runtime";
 import { useState as useState15 } from "react";
-import { jsx as jsx19, jsxs as jsxs17 } from "react/jsx-runtime";
-import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs18 } from "react/jsx-runtime";
+import { jsx as jsx19, jsxs as jsxs18 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx20, jsxs as jsxs19 } from "react/jsx-runtime";
 import { useEffect as useEffect8, useMemo as useMemo6, useRef as useRef6, useState as useState17 } from "react";
-import { jsx as jsx21, jsxs as jsxs19 } from "react/jsx-runtime";
+import { jsx as jsx21, jsxs as jsxs20 } from "react/jsx-runtime";
 import { useMemo as useMemo7, useState as useState18 } from "react";
-import { jsx as jsx22, jsxs as jsxs20 } from "react/jsx-runtime";
+import { jsx as jsx22, jsxs as jsxs21 } from "react/jsx-runtime";
 import { useEffect as useEffect13, useState as useState23 } from "react";
 import { useCallback as useCallback2, useEffect as useEffect10, useState as useState20 } from "react";
 import { useEffect as useEffect9, useMemo as useMemo8, useState as useState19 } from "react";
-import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs21 } from "react/jsx-runtime";
-import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment6, jsx as jsx23, jsxs as jsxs22 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx24, jsxs as jsxs23 } from "react/jsx-runtime";
 import { useCallback as useCallback3, useEffect as useEffect11, useState as useState21 } from "react";
-import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment8, jsx as jsx25, jsxs as jsxs24 } from "react/jsx-runtime";
 import { useCallback as useCallback4, useEffect as useEffect12, useState as useState22 } from "react";
-import { jsx as jsx26, jsxs as jsxs24 } from "react/jsx-runtime";
-import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs25 } from "react/jsx-runtime";
-import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx26, jsxs as jsxs25 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs26 } from "react/jsx-runtime";
+import { Fragment as Fragment10, jsx as jsx28, jsxs as jsxs27 } from "react/jsx-runtime";
 import { jsx as jsx29 } from "react/jsx-runtime";
-import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs27 } from "react/jsx-runtime";
+import { Fragment as Fragment11, jsx as jsx30, jsxs as jsxs28 } from "react/jsx-runtime";
 import { useCallback as useCallback5, useEffect as useEffect14, useMemo as useMemo9, useState as useState24 } from "react";
-import { jsx as jsx31, jsxs as jsxs28 } from "react/jsx-runtime";
-import { jsx as jsx32, jsxs as jsxs29 } from "react/jsx-runtime";
+import { jsx as jsx31, jsxs as jsxs29 } from "react/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs30 } from "react/jsx-runtime";
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -553,6 +554,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -610,6 +630,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -727,47 +753,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1183,6 +1168,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1972,6 +1998,25 @@ var MODULE_PRESETS2 = [
 var productSet3 = new Set(MODULE_PRODUCTS2);
 var moduleSet2 = new Set(PRODUCT_MODULE_IDS2);
 var groupSet2 = new Set(MODULE_GROUPS2);
+var BLOG_TITLE_BENEFIT_VERBS2 = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES2 = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS2 = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE2 = new RegExp(`^(?:${[...BRIEF_IMPERATIVES2, ...BRIEF_PAIN_LEADS2].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE2 = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS2.join("|")})\\b`);
 var STORE_KEY2 = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store2() {
   const g = globalThis;
@@ -2029,6 +2074,12 @@ var KPI_METRICS2 = {
 var EXTRA_METRICS2 = {
   "funnel.opt_ins": def2("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def2("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def2("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def2("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def2("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def2("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def2("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
   "sales.orders": def2("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def2("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
@@ -2146,47 +2197,6 @@ var BANNED_RE2 = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS2 = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients2(clients) {
-  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds2(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS2];
-  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel2(orgId, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS2[orgId];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
-}
-var MARKETING_ORG_IDS2 = marketingOrgIds2();
-var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
-function syncMarketingOrgs2() {
-  const ids = MARKETING_ORG_IDS2;
-  ids.splice(0, ids.length, ...marketingOrgIds2());
-  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
-  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
-}
-syncMarketingOrgs2();
-onClientOrgsChange2(syncMarketingOrgs2);
-var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
-var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS2 = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet22 = new Set(ORDER_PRODUCTS2);
-var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var BR_DEMO_URL2 = "https://homeservicesportal.com";
 var PAV_DEMO_URL2 = "https://communityboardhq.com";
 var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
@@ -2602,6 +2612,47 @@ var OUTBOUND_BRAND_SEQUENCES2 = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a2.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues4({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
 var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
@@ -4709,6 +4760,11 @@ var MIX = new Set(IMAGE_MIX_SOURCES);
 var STOP = new Set(
   "the and for with your you our from that this what when where how why are was were will can into about just than then them they their have has had not but all any its it\u2019s it's out who more most what\u2019s here there one two get got new best tips need know before after day days week month year make made use using some also each every very much many over under only".split(" ")
 );
+var GENERIC_POOL_WORDS = new Set(
+  "work working already thing things stuff people person someone anyone everyone time day days week weeks year years today now make makes making made get gets getting got need needs want wants way ways good great better best new real really right big small little lot lots much many more most first last next every each other another one two three know knows think look looks see use uses using used take takes give gives help helps start stop keep going come back still even ever never always here there business company brand team become without second hand part kind".split(
+    " "
+  )
+);
 var DAY_MS2 = 24 * 3600 * 1e3;
 var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
 var CHANNEL_SPEC_SHORT_PACE = {
@@ -4801,7 +4857,7 @@ function publicAccountLabel(label, opts = {}) {
 }
 
 // src/staff.tsx
-import { Fragment as Fragment12, jsx as jsx33, jsxs as jsxs30 } from "react/jsx-runtime";
+import { Fragment as Fragment12, jsx as jsx33, jsxs as jsxs31 } from "react/jsx-runtime";
 var ROWS_SHOWN = 50;
 function pct(n) {
   return `${(n * 100).toFixed(1)}%`;
@@ -4828,19 +4884,19 @@ function HealthCard({
 }) {
   var _a2;
   const ga4 = (_a2 = health == null ? void 0 : health.ga4) != null ? _a2 : null;
-  return /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-    /* @__PURE__ */ jsxs30("div", { children: [
+  return /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+    /* @__PURE__ */ jsxs31("div", { children: [
       /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google health" }),
       /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: health ? `Checked ${new Date(health.checkedAt).toLocaleString()}.
 Runs every morning. New issues are emailed.` : "Not checked yet.\nRuns every morning, or check now." })
     ] }),
-    /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
+    /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap gap-2", children: [
       onCheck ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: onCheck, children: busy ? "Checking\u2026" : "Check now" }) : null,
       !ga4Linked && onConnect ? /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: onConnect, children: "Connect Analytics" }) : null
     ] }),
     health && health.alerts.length === 0 ? /* @__PURE__ */ jsx33("p", { className: `text-sm font-semibold ${ui.ink}`, children: "No issues found." }) : null,
-    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ jsx33("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ jsxs30("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
-      /* @__PURE__ */ jsxs30("p", { className: `font-semibold ${ui.ink}`, children: [
+    (health == null ? void 0 : health.alerts.length) ? /* @__PURE__ */ jsx33("ul", { className: "space-y-2", children: health.alerts.map((a) => /* @__PURE__ */ jsxs31("li", { className: "rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 text-sm", children: [
+      /* @__PURE__ */ jsxs31("p", { className: `font-semibold ${ui.ink}`, children: [
         /* @__PURE__ */ jsx33("span", { className: a.severity === "high" ? "text-red-700" : "text-amber-700", children: a.severity === "high" ? "Fix now" : "Check soon" }),
         `: ${a.title}`
       ] }),
@@ -4894,10 +4950,10 @@ function SeoStaff({ api, notice, error: initialError }) {
   const staleDays = Number.isFinite(pulledAtMs) ? Math.floor((Date.now() - pulledAtMs) / 864e5) : null;
   const gscStale = staleDays != null && staleDays > 3;
   const showConnectPrompt = Boolean((state == null ? void 0 : state.configured) && !state.connected && !snap);
-  return /* @__PURE__ */ jsxs30("div", { className: "space-y-4", children: [
+  return /* @__PURE__ */ jsxs31("div", { className: "space-y-4", children: [
     message ? /* @__PURE__ */ jsx33("p", { className: ui.notice, children: message }) : null,
     error ? /* @__PURE__ */ jsx33("p", { className: ui.error, children: error }) : null,
-    gscStale && snap ? /* @__PURE__ */ jsxs30("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+    gscStale && snap ? /* @__PURE__ */ jsxs31("p", { className: "rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
       "Search Console data is stale (",
       staleDays,
       " days old, pulled",
@@ -4915,41 +4971,41 @@ function SeoStaff({ api, notice, error: initialError }) {
         onConnect: () => void connect()
       }
     ) : null,
-    /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google Search Console" }),
+    /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Google sign-in (Search Console and Analytics)" }),
       !state && loading ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Loading\u2026" }) : null,
       !state && !loading ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Could not load Search Console status. Reload to try again." }) : null,
       state && !state.configured ? /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: "Google sign-in is not set up on this deploy.\nAdd the Google OAuth client, then come back to connect." }) : null,
-      showConnectPrompt ? /* @__PURE__ */ jsxs30("div", { className: "space-y-2", children: [
+      showConnectPrompt ? /* @__PURE__ */ jsxs31("div", { className: "space-y-2", children: [
         /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Connect the Google account that owns ${(state == null ? void 0 : state.domain) || "this site"} in Search Console.
 We pull rankings and can resubmit sitemaps. We never edit your site content.` }),
         /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Connect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ jsxs30("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
-        /* @__PURE__ */ jsx33("p", { className: "font-semibold", children: "Google Search Console needs reconnecting" }),
+      (state == null ? void 0 : state.configured) && snap && (state.needsReconnect || !state.connected) ? /* @__PURE__ */ jsxs31("div", { className: "space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950", children: [
+        /* @__PURE__ */ jsx33("p", { className: "font-semibold", children: "Google sign-in needs reconnecting (Search Console and Analytics)" }),
         /* @__PURE__ */ jsx33("p", { children: "Last pulled data stays visible below. Connect Google again to refresh." }),
         /* @__PURE__ */ jsx33("button", { type: "button", className: ui.primary, disabled: busy, onClick: () => void connect(), children: "Reconnect Google" })
       ] }) : null,
-      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ jsxs30("div", { className: "space-y-3", children: [
+      (state == null ? void 0 : state.connected) ? /* @__PURE__ */ jsxs31("div", { className: "space-y-3", children: [
         (() => {
           const who = publicAccountLabel(state.email, { property: state.siteUrl });
-          return who ? /* @__PURE__ */ jsxs30("p", { className: `text-sm ${ui.muted}`, children: [
+          return who ? /* @__PURE__ */ jsxs31("p", { className: `text-sm ${ui.muted}`, children: [
             "Connected as ",
             /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: who }),
-            state.siteUrl ? /* @__PURE__ */ jsxs30(Fragment12, { children: [
+            state.siteUrl ? /* @__PURE__ */ jsxs31(Fragment12, { children: [
               " \xB7 ",
               /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: state.siteUrl })
             ] }) : null,
             "."
-          ] }) : state.siteUrl ? /* @__PURE__ */ jsxs30("p", { className: `text-sm ${ui.muted}`, children: [
+          ] }) : state.siteUrl ? /* @__PURE__ */ jsxs31("p", { className: `text-sm ${ui.muted}`, children: [
             "Property ",
             /* @__PURE__ */ jsx33("strong", { className: ui.ink, children: state.siteUrl }),
             "."
           ] }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Connected." });
         })(),
-        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ jsxs30("label", { className: ui.label, children: [
+        state.siteUrl && state.sites.length <= 1 ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Using the mapped Search Console property." }) : state.sites.length ? /* @__PURE__ */ jsxs31("label", { className: ui.label, children: [
           /* @__PURE__ */ jsx33("span", { children: "Property" }),
-          /* @__PURE__ */ jsxs30(
+          /* @__PURE__ */ jsxs31(
             "select",
             {
               className: ui.input,
@@ -4964,7 +5020,7 @@ We pull rankings and can resubmit sitemaps. We never edit your site content.` })
           )
         ] }) : state.siteUrl ? /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Mapped property is saved. Pull to refresh rankings." }) : /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `This Google account has no verified Search Console properties.
 Add ${state.domain} in Search Console, or connect the account that owns it.` }),
-        /* @__PURE__ */ jsxs30("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxs31("div", { className: "flex flex-wrap gap-2", children: [
           /* @__PURE__ */ jsx33(
             "button",
             {
@@ -4975,27 +5031,27 @@ Add ${state.domain} in Search Console, or connect the account that owns it.` }),
               children: busy ? "Pulling\u2026" : "Pull now"
             }
           ),
-          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Switch Google account" }),
+          /* @__PURE__ */ jsx33("button", { type: "button", className: ui.secondary, disabled: busy, onClick: () => void connect(), children: "Reconnect or switch Google account" }),
           /* @__PURE__ */ jsx33("button", { type: "button", className: ui.danger, disabled: busy, onClick: () => void run(() => api.disconnect(), "Disconnected."), children: "Disconnect" })
         ] })
       ] }) : null
     ] }),
-    snap ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs30("div", { children: [
+    snap ? /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
         /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Rankings" }),
         /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Last ${snap.days} days on ${snap.siteUrl}: ${num(snap.totals.clicks)} clicks, ${num(snap.totals.impressions)} impressions, ${num(filteredRows.length || snap.totals.queries)} queries.
 Top-10 keywords: ${top10Count}.
 Pulled ${new Date(snap.importedAt).toLocaleString()}.` })
       ] }),
-      filteredRows.length ? /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs30("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+      filteredRows.length ? /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs31("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs31("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 font-semibold", children: "Query" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ jsx33("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+        /* @__PURE__ */ jsx33("tbody", { children: filteredRows.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs31("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
           /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3", children: r.query }),
           /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
           /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
@@ -5004,20 +5060,20 @@ Pulled ${new Date(snap.importedAt).toLocaleString()}.` })
         ] }, r.query)) })
       ] }) }) : /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "No search queries in this window yet." })
     ] }) : null,
-    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs30("div", { children: [
+    (state == null ? void 0 : state.pages) && state.pages.length ? /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
         /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Top pages" }),
         /* @__PURE__ */ jsx33("p", { className: `text-sm ${ui.muted}`, children: "Search Analytics by page for the same window as Rankings." })
       ] }),
-      /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs30("table", { className: "w-full text-left text-sm", children: [
-        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
+      /* @__PURE__ */ jsx33("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs31("table", { className: "w-full text-left text-sm", children: [
+        /* @__PURE__ */ jsx33("thead", { children: /* @__PURE__ */ jsxs31("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] text-xs uppercase ${ui.muted}`, children: [
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 font-semibold", children: "Page" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Clicks" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "Impressions" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 pr-3 text-right font-semibold", children: "CTR" }),
           /* @__PURE__ */ jsx33("th", { className: "py-2 text-right font-semibold", children: "Position" })
         ] }) }),
-        /* @__PURE__ */ jsx33("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs30("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
+        /* @__PURE__ */ jsx33("tbody", { children: state.pages.slice(0, ROWS_SHOWN).map((r) => /* @__PURE__ */ jsxs31("tr", { className: `border-b border-[var(--social-line,#e5e7eb)] last:border-0 ${ui.ink}`, children: [
           /* @__PURE__ */ jsx33("td", { className: "max-w-[28rem] truncate py-2 pr-3", title: r.page, children: r.page }),
           /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.clicks) }),
           /* @__PURE__ */ jsx33("td", { className: "py-2 pr-3 text-right tabular-nums", children: num(r.impressions) }),
@@ -5026,32 +5082,32 @@ Pulled ${new Date(snap.importedAt).toLocaleString()}.` })
         ] }, r.page)) })
       ] }) })
     ] }) : null,
-    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs30("div", { children: [
+    (state == null ? void 0 : state.coverageBuckets) && state.coverageBuckets.length ? /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
         /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Index sample" }),
         /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `URL Inspection grouped by coverage state.
 This is a sample, not the full Pages report in Search Console.` })
       ] }),
-      /* @__PURE__ */ jsx33("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ jsxs30("li", { className: ui.ink, children: [
+      /* @__PURE__ */ jsx33("ul", { className: "space-y-2 text-sm", children: state.coverageBuckets.map((b) => /* @__PURE__ */ jsxs31("li", { className: ui.ink, children: [
         /* @__PURE__ */ jsx33("span", { className: "font-semibold", children: b.count }),
         ` \xB7 ${b.coverageState}`
       ] }, b.coverageState)) })
     ] }) : null,
-    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ jsxs30("section", { className: `${ui.card} space-y-3`, children: [
-      /* @__PURE__ */ jsxs30("div", { children: [
+    (state == null ? void 0 : state.connected) && state.siteUrl && api.submitSitemap ? /* @__PURE__ */ jsxs31("section", { className: `${ui.card} space-y-3`, children: [
+      /* @__PURE__ */ jsxs31("div", { children: [
         /* @__PURE__ */ jsx33("h2", { className: `text-lg font-semibold ${ui.ink}`, children: "Sitemaps" }),
         /* @__PURE__ */ jsx33("p", { className: `whitespace-pre-line text-sm ${ui.muted}`, children: `Resubmit tells Google to fetch the feed again.
 Same as Indexing \u2192 Sitemaps \u2192 Submit in Search Console.
 If Google rejects the token, use Switch Google account once.` })
       ] }),
-      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ jsx33("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ jsxs30(
+      state.sitemaps && state.sitemaps.length ? /* @__PURE__ */ jsx33("ul", { className: "space-y-3", children: state.sitemaps.map((s) => /* @__PURE__ */ jsxs31(
         "li",
         {
           className: "flex flex-col gap-2 rounded-lg border border-[var(--social-line,#e5e7eb)] p-3 sm:flex-row sm:items-center sm:justify-between",
           children: [
-            /* @__PURE__ */ jsxs30("div", { className: "min-w-0 space-y-1 text-sm", children: [
+            /* @__PURE__ */ jsxs31("div", { className: "min-w-0 space-y-1 text-sm", children: [
               /* @__PURE__ */ jsx33("p", { className: `break-all font-medium ${ui.ink}`, children: s.path }),
-              /* @__PURE__ */ jsxs30("p", { className: ui.muted, children: [
+              /* @__PURE__ */ jsxs31("p", { className: ui.muted, children: [
                 s.isPending ? "Pending Google fetch" : s.lastDownloaded ? `Last read ${new Date(s.lastDownloaded).toLocaleString()}` : s.lastSubmitted ? `Last submitted ${new Date(s.lastSubmitted).toLocaleString()}` : "Submitted",
                 s.errors ? ` \xB7 ${s.errors} errors` : "",
                 s.warnings ? ` \xB7 ${s.warnings} warnings` : ""

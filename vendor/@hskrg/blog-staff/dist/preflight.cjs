@@ -63,6 +63,7 @@ __export(preflight_exports, {
   blogPreflightSummary: () => blogPreflightSummary,
   blogRepairProblems: () => blogRepairProblems,
   blogSiblingLinksCheck: () => blogSiblingLinksCheck,
+  blogTitleReadsCheck: () => blogTitleReadsCheck,
   checkBlogPreflight: () => checkBlogPreflight,
   findDuplicateBlogTopic: () => findDuplicateBlogTopic,
   fitBlogSnippet: () => fitBlogSnippet,
@@ -798,7 +799,7 @@ function preflightGroupOf(check) {
   return null;
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
@@ -1326,6 +1327,108 @@ var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by ste
 function blogTitlePromisesBenefit(title) {
   return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
 }
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
+var SENTENCE_BREAK_RE = /[.!?]\s+\S/;
+var ABBREVIATION_RE = /\b(?:vs|etc|inc|ltd|co|no|st|mr|mrs|dr|e\.g|i\.e)\.(?=\s)/gi;
+var TITLE_MINOR_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "nor",
+  "for",
+  "of",
+  "in",
+  "on",
+  "at",
+  "to",
+  "by",
+  "with",
+  "from",
+  "as",
+  "vs",
+  "via",
+  "per",
+  "is",
+  "are",
+  "your",
+  "you",
+  "my",
+  "our",
+  "it",
+  "its"
+]);
+function withoutAbbreviations(text3) {
+  return text3.replace(ABBREVIATION_RE, (m) => m.replace(".", ""));
+}
+function tidyBlogTitle(title) {
+  return title.replace(/\s+/g, " ").trim().replace(/[.\s]+$/g, "");
+}
+function wordsOf(title) {
+  return title.split(/\s+/).filter(Boolean);
+}
+function inconsistentTitleCase(title) {
+  const words2 = wordsOf(title).slice(1);
+  const kind = (raw) => {
+    const w = raw.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, "");
+    if (w.length < 2 || TITLE_MINOR_WORDS.has(w.toLowerCase())) return "skip";
+    if (w === w.toUpperCase()) return "skip";
+    if (/^[A-Z]/.test(w)) return "cap";
+    return /^[a-z]/.test(w) ? "low" : "skip";
+  };
+  const kinds = words2.map(kind).filter((k) => k !== "skip");
+  const firstCap = kinds.indexOf("cap");
+  const lastCap = kinds.lastIndexOf("cap");
+  if (firstCap === -1 || kinds.filter((k) => k === "cap").length < 3) return false;
+  return kinds.slice(firstCap, lastCap + 1).includes("low");
+}
+function blogTitleReadsProblems(title) {
+  const text3 = title.replace(/\s+/g, " ").trim();
+  if (!text3) return [];
+  const problems = [];
+  const first = wordsOf(text3);
+  if (BENEFIT_VERB_RE.test(text3) && first.length > 1) {
+    const next = first[1].replace(/^[^A-Za-z]+/, "");
+    if (/^[a-z]/.test(next) || BRIEF_LEAD_RE.test(next)) {
+      problems.push(`"${first[0]} ${first[1]}" glues a verb onto a fragment (${/^[a-z]/.test(next) ? "a lowercase phrase" : "an imperative or pain point from a brief"})`);
+    }
+  }
+  if (/\.$/.test(text3)) problems.push("the title ends with a period");
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) problems.push("the title has a sentence break in the middle");
+  if (inconsistentTitleCase(text3)) problems.push("the title mixes Title Case and lowercase words");
+  return problems;
+}
+function blogTitleBenefitVerb(title) {
+  var _a;
+  const first = title.trim().split(/\s+/)[0] || "";
+  return (_a = BLOG_TITLE_BENEFIT_VERBS.find((v) => v.toLowerCase() === first.toLowerCase())) != null ? _a : null;
+}
+function blogTitleRepeatsVerbPattern(title, recentTitles) {
+  const verb = blogTitleBenefitVerb(title);
+  if (!verb) return null;
+  const same = recentTitles.slice(0, 5).filter((t) => blogTitleBenefitVerb(t) === verb).length;
+  return same > 1 ? verb : null;
+}
 var BLOG_INTERNAL_LINKS_MIN = 3;
 var BLOG_INTERNAL_LINKS_SHORT_MAX = 5;
 var BLOG_INTERNAL_LINKS_LONG_MAX = 8;
@@ -1449,6 +1552,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -1566,47 +1675,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -2022,6 +2090,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -3087,6 +3196,35 @@ var blogDuplicateTopicCheck = {
     { label: "Regenerate on a new topic", directives: [{ kind: "text", set: { repair: "regenerate", strict: true, newTopic: true } }], blocker: "source-material" }
   ]
 };
+var blogTitleReadsCheck = {
+  id: "blog.title-reads",
+  version: 1,
+  title: "Title reads naturally",
+  appliesTo: { kinds: ["blog"] },
+  run: (input) => {
+    var _a;
+    const title = String(input.post.title || "").trim();
+    if (!title) return { pass: true, skipped: true, reason: "No title yet." };
+    const problems = blogTitleReadsProblems(title);
+    const repeated = ((_a = input.context) == null ? void 0 : _a.recentTitles) ? blogTitleRepeatsVerbPattern(title, input.context.recentTitles) : null;
+    if (repeated) problems.push(`"${repeated}" already leads more than 1 of the last 5 titles on this blog`);
+    if (!problems.length) return { pass: true, reason: "The title reads as natural English.", measured: title };
+    return {
+      pass: false,
+      measured: title,
+      limit: "a natural English headline",
+      reason: `"${title}": ${problems.join("; ")}.`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "The title is a natural English headline: no verb stuck on a lowercase or imperative fragment, no sentence break or period, one capitalization style, and not the same leading verb as the last few titles.",
+  manualFix: "Rewrite the Title field as a plain headline that still contains the search phrase and promises a benefit.",
+  ladder: [
+    { label: "Tidy the title in code (trailing period, doubled spaces)", directives: [{ kind: "text", set: { repair: "tidy-title" } }], blocker: "unknown" },
+    rewriteStep("title", "the title, as a natural English headline"),
+    regenerateStep
+  ]
+};
 var blogFirstPersonCheck = {
   id: "blog.first-person-singular",
   version: 1,
@@ -3161,6 +3299,7 @@ async function probeBlogFacts(post, opts = {}) {
 }
 var BLOG_PREFLIGHT_CHECKS = [
   ...ROW_SPECS.map(rowCheck),
+  blogTitleReadsCheck,
   blogSiblingLinksCheck,
   blogBrokenLinksCheck,
   blogDuplicateTopicCheck,
@@ -3396,6 +3535,8 @@ async function applyBlogDirectives(input, directives, failures, hooks = {}, atte
     } else if (r === "truncate") {
       const max = Number(d2.set.max) || 60;
       post = __spreadProps(__spreadValues({}, post), { title: truncateAtWord(post.title, max) });
+    } else if (r === "tidy-title") {
+      post = __spreadProps(__spreadValues({}, post), { title: tidyBlogTitle(post.title) });
     } else if (r === "fit-snippet") {
       post = __spreadProps(__spreadValues({}, post), { seoDescription: fitBlogSnippet(post.seoDescription || "", post.excerpt) });
     } else if (r === "unlink-broken") {
@@ -3820,6 +3961,7 @@ function blogChecklistRows(checks) {
   blogPreflightSummary,
   blogRepairProblems,
   blogSiblingLinksCheck,
+  blogTitleReadsCheck,
   checkBlogPreflight,
   findDuplicateBlogTopic,
   fitBlogSnippet,

@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/brand-kit",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "The one HSKRG Brand Strategy kit: kit types, OpenAI generator, export, approve rules, and the Staff screen for every brand.",
   "license": "UNLICENSED",
   "type": "module",

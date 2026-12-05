@@ -20,7 +20,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-YTSZ7WEZ.js";
+} from "./chunk-WAEQPZGC.js";
 import {
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
@@ -33,11 +33,11 @@ import {
   generateDripCopy,
   parseDripCopyJson,
   shortDripCopyPlan
-} from "./chunk-PUDMZCR7.js";
+} from "./chunk-3MP2PKYW.js";
 import {
   __spreadProps,
   __spreadValues
-} from "./chunk-6UUYMRM4.js";
+} from "./chunk-VV3LOW5L.js";
 
 // src/merge.ts
 var TAG_RE = /\{\{\s*(first_name|firstname|download|audit|unsubscribe_link|unsubscribe)\s*\}\}/gi;
@@ -361,13 +361,28 @@ function verifyTrackToken(token, secret) {
   }
 }
 var HREF_RE = /href\s*=\s*(["'])(https?:\/\/[^"']+)\1/gi;
+var BARE_URL_RE = /https?:\/\/[^\s<>"']+/gi;
+var SKIP_SEGMENT_RE = /(<a\b[\s\S]*?<\/a>|<[^>]*>)/gi;
+function linkBareUrls(html) {
+  return html.split(SKIP_SEGMENT_RE).map((seg, i) => {
+    if (i % 2 === 1) return seg;
+    return seg.replace(BARE_URL_RE, (url) => {
+      const m = url.match(/[.,;:!?)\]]+$/);
+      const tail = m ? m[0] : "";
+      const clean = tail ? url.slice(0, -tail.length) : url;
+      if (!clean) return url;
+      return `<a href="${clean}">${clean}</a>${tail}`;
+    });
+  }).join("");
+}
 function wrapTrackedHtml(opts) {
   let html = String(opts.body || "").trim();
   if (!/<[a-zA-Z]/.test(html)) {
     html = html.split(/\n/).map((line) => line.trimEnd()).join("<br>\n");
   } else {
-    html = html.replace(/\n/g, "<br>\n");
+    html = html.replace(/(<br\s*\/?>)?\n/gi, (m, br) => br ? m : "<br>\n");
   }
+  html = linkBareUrls(html);
   html = html.replace(HREF_RE, (_m, quote, url) => {
     if (/\/unsubscribe/i.test(url) || /unsubscribe_link/i.test(url)) {
       return `href=${quote}${url}${quote}`;
@@ -770,7 +785,7 @@ function dripWriterRewrite(opts) {
     var _a, _b, _c, _d;
     const key = opts.openaiKey.trim();
     if (!key) return null;
-    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-7JMC2SDH.js");
+    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-XTKSDZDZ.js");
     const { system, user } = buildDripRewriteMessages({ brandName: opts.brandName, voiceDonts: opts.voiceDonts, seed: { subject: req.draft.subject, body: req.draft.body }, fixLines: writingRewriteLines(req) });
     const res = await (opts.fetch || fetch)("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -873,11 +888,76 @@ async function sweepNewsletterWriterJobs(db, opts) {
   const ids = await waitingWritingJobs(db, NEWSLETTER_WRITER_DESK);
   return { waiting: ids.length, results: await runNewsletterWriterJobs(db, ids, opts) };
 }
+
+// src/drip-health.ts
+var STUCK_OVERDUE_MS = 48 * 60 * 6e4;
+var FROZEN_WINDOW_MS = 7 * 24 * 60 * 6e4;
+function assessDripHealth(input) {
+  var _a;
+  const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
+  const nowMs = now.getTime();
+  let stuckEnrollments = 0;
+  let frozenSteps = 0;
+  let lastSentAt = null;
+  const alerts = [];
+  for (const e of input.enrollments) {
+    if (e.status !== "active") continue;
+    const nextAtMs = Date.parse(e.nextAt);
+    if (!isNaN(nextAtMs) && nowMs - nextAtMs > STUCK_OVERDUE_MS) {
+      stuckEnrollments++;
+    }
+    if (e.lastSentAt !== null) {
+      const lastMs = Date.parse(e.lastSentAt);
+      if (!isNaN(lastMs) && nowMs - lastMs > FROZEN_WINDOW_MS) {
+        frozenSteps++;
+      }
+      if (lastSentAt === null || Date.parse(e.lastSentAt) > Date.parse(lastSentAt)) {
+        lastSentAt = e.lastSentAt;
+      }
+    }
+  }
+  if (stuckEnrollments > 0) {
+    alerts.push(
+      `${stuckEnrollments} active enrollment${stuckEnrollments === 1 ? "" : "s"} overdue by more than 48h`
+    );
+  }
+  if (frozenSteps > 0) {
+    alerts.push(
+      `${frozenSteps} active enrollment${frozenSteps === 1 ? "" : "s"} with step unchanged for more than 7 days`
+    );
+  }
+  return {
+    ok: stuckEnrollments === 0 && frozenSteps === 0,
+    stuckEnrollments,
+    frozenSteps,
+    lastSentAt,
+    alerts
+  };
+}
+
+// src/internal-email.ts
+var INTERNAL_NURTURE_DOMAINS = [
+  "auraflux.co",
+  "businessrocket.ai",
+  "onpavilion.com",
+  "hskrg.com",
+  "robertcgregory.com"
+];
+function isInternalNurtureEmail(raw) {
+  const email = String(raw || "").trim().toLowerCase();
+  const at = email.lastIndexOf("@");
+  if (at <= 0 || at === email.length - 1) return false;
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (!local || !domain || domain.includes(" ") || !domain.includes(".")) return false;
+  return INTERNAL_NURTURE_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
 export {
   BOARD_ALERT_SOURCE_LABEL,
   CRON_UNSUBSCRIBE_GRACE_UNTIL,
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
+  INTERNAL_NURTURE_DOMAINS,
   MERGE_TAG_OPTIONS,
   NEWSLETTER_PREFLIGHT_TARGET,
   NEWSLETTER_WRITER_DESK,
@@ -885,6 +965,7 @@ export {
   announcePreflight,
   applyMergeTags,
   applyNewsletterWriterCopy,
+  assessDripHealth,
   boardAlertSinkInput,
   buildClickTrackUrl,
   buildDripCopyMessages,
@@ -912,6 +993,7 @@ export {
   gateNewsletterSend,
   generateDripCopy,
   httpUrlOrNull,
+  isInternalNurtureEmail,
   isTestAlertWorkspace,
   listUnsubscribeHeaders,
   mapCsvRows,

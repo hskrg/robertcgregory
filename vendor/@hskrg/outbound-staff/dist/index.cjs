@@ -54,20 +54,24 @@ __export(src_exports, {
   BrandMessages: () => BrandMessages,
   EmailHtmlPreview: () => EmailHtmlPreview,
   FocusMode: () => FocusMode,
+  OUTBOUND_FROM_NAME_MAX: () => OUTBOUND_FROM_NAME_MAX,
   OutboundCopyChecklist: () => OutboundCopyChecklist,
   OutboundRequirements: () => OutboundRequirements,
   OutboundStaff: () => OutboundStaff,
   bodyToEmailFragment: () => bodyToEmailFragment,
   buildEmailPreviewDocument: () => buildEmailPreviewDocument,
   fixOutboundGaps: () => fixOutboundGaps,
-  outboundRulesFor: () => outboundRulesFor
+  mailboxFromNameSaveBody: () => mailboxFromNameSaveBody,
+  outboundFromDisplayName: () => outboundFromDisplayName,
+  outboundRulesFor: () => outboundRulesFor,
+  validateOutboundFromName: () => validateOutboundFromName
 });
 module.exports = __toCommonJS(src_exports);
 
 // src/staff.tsx
 var import_react6 = require("react");
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
@@ -561,6 +565,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -618,6 +641,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -735,47 +764,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var OUTBOUND_RAMP = { startPerDay: 5, stepPerDay: 3, maxPerMailbox: 50 };
 var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
 var OUTBOUND_BRAND_DAILY_CAP = 50;
@@ -1553,6 +1541,47 @@ Approve campaign copy first, then Queue for tomorrow.`,
     fetchLabel: "Fetch more (25)"
   };
 }
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1968,7 +1997,7 @@ function PreflightRequirements(props) {
   ] });
 }
 
-// ../outbound/dist/chunk-C2QJBCC4.js
+// ../outbound/dist/chunk-DO7HYWKV.js
 var __defProp3 = Object.defineProperty;
 var __defProps3 = Object.defineProperties;
 var __getOwnPropDescs3 = Object.getOwnPropertyDescriptors;
@@ -2460,6 +2489,25 @@ var MODULE_PRESETS2 = [
 var productSet3 = new Set(MODULE_PRODUCTS2);
 var moduleSet2 = new Set(PRODUCT_MODULE_IDS2);
 var groupSet2 = new Set(MODULE_GROUPS2);
+var BLOG_TITLE_BENEFIT_VERBS2 = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES2 = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS2 = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE2 = new RegExp(`^(?:${[...BRIEF_IMPERATIVES2, ...BRIEF_PAIN_LEADS2].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE2 = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS2.join("|")})\\b`);
 var STORE_KEY2 = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store2() {
   const g = globalThis;
@@ -2517,6 +2565,12 @@ var KPI_METRICS2 = {
 var EXTRA_METRICS2 = {
   "funnel.opt_ins": def2("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def2("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def2("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def2("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def2("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def2("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def2("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS2, "week7"),
   "sales.orders": def2("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def2("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS2, "week7"),
@@ -2634,47 +2688,6 @@ var BANNED_RE2 = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES2.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS2 = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients2(clients) {
-  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds2(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS2];
-  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel2(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS2[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS2 = marketingOrgIds2();
-var MARKETING_ORG_LABELS2 = __spreadValues3({}, MARKETING_BRAND_LABELS2);
-function syncMarketingOrgs2() {
-  const ids = MARKETING_ORG_IDS2;
-  ids.splice(0, ids.length, ...marketingOrgIds2());
-  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
-  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
-}
-syncMarketingOrgs2();
-onClientOrgsChange2(syncMarketingOrgs2);
-var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
-var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS2 = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet22 = new Set(ORDER_PRODUCTS2);
-var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var BR_DEMO_URL2 = "https://homeservicesportal.com";
 var PAV_DEMO_URL2 = "https://communityboardhq.com";
 var BR_DEMO_LINE2 = `Here's an example of what your new website could look like: ${BR_DEMO_URL2}`;
@@ -3090,6 +3103,47 @@ var OUTBOUND_BRAND_SEQUENCES2 = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS2 = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS2 = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients2(clients) {
+  return resolveClientOrgs2(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds2(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS2];
+  for (const p of scorecardClients2(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel2(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS2[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs2(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS2 = marketingOrgIds2();
+var MARKETING_ORG_LABELS2 = __spreadValues3({}, MARKETING_BRAND_LABELS2);
+function syncMarketingOrgs2() {
+  const ids = MARKETING_ORG_IDS2;
+  ids.splice(0, ids.length, ...marketingOrgIds2());
+  for (const key of Object.keys(MARKETING_ORG_LABELS2)) delete MARKETING_ORG_LABELS2[key];
+  for (const id of ids) MARKETING_ORG_LABELS2[id] = marketingOrgLabel2(id);
+}
+syncMarketingOrgs2();
+onClientOrgsChange2(syncMarketingOrgs2);
+var ORDER_PRODUCTS2 = ["pavilion", "businessrocket"];
+var labelPattern2 = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS2 = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet22 = new Set(ORDER_PRODUCTS2);
+var eventSet2 = new Set(ORDER_BILLING_EVENTS2);
 var AF_LONG_FORM_MIN_SECONDS2 = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS2 = 60 * 60;
 var NOVA_PROSPECT_COUNTIES2 = ["Loudoun", "Fairfax", "Prince William"];
@@ -3197,7 +3251,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-4TEYYXTC.js
+// ../outbound/dist/chunk-HV7X4FD3.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -6096,6 +6150,41 @@ function promptInPage(message, opts = {}) {
   return open("prompt", message, opts);
 }
 
+// src/from-name.ts
+var OUTBOUND_FROM_NAME_MAX = 120;
+function validateOutboundFromName(raw) {
+  const value = String(raw != null ? raw : "").replace(/\s+/g, " ").trim();
+  if (value.length > OUTBOUND_FROM_NAME_MAX) {
+    return { ok: false, error: `From name must be ${OUTBOUND_FROM_NAME_MAX} characters or fewer.` };
+  }
+  if (value.includes("@") || /https?:\/\//i.test(value)) {
+    return { ok: false, error: "From name must be a person or brand name, not an email address or URL." };
+  }
+  if (value && !/[\p{L}]/u.test(value)) {
+    return { ok: false, error: "From name must include a letter." };
+  }
+  return { ok: true, value };
+}
+function outboundFromDisplayName(fromName, senderCompany) {
+  const parsed = validateOutboundFromName(fromName);
+  if (parsed.ok && parsed.value) return parsed.value;
+  return String(senderCompany || "").replace(/\s+/g, " ").trim();
+}
+function mailboxFromNameSaveBody(mailboxId, fromName) {
+  const parsed = validateOutboundFromName(fromName);
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true,
+    value: parsed.value,
+    body: {
+      action: "updateMailbox",
+      mailboxId,
+      fromName: parsed.value,
+      reason: "Updated From name"
+    }
+  };
+}
+
 // src/staff.tsx
 var import_jsx_runtime6 = require("react/jsx-runtime");
 function clientFor(endpoint, fetcher) {
@@ -6614,12 +6703,13 @@ function MailboxesTab({
   const [dns, setDns] = (0, import_react6.useState)({});
   const [testTo, setTestTo] = (0, import_react6.useState)("");
   const [sigDraft, setSigDraft] = (0, import_react6.useState)({});
+  const [fromNameDraft, setFromNameDraft] = (0, import_react6.useState)({});
   const set = (k, v) => setForm((f) => __spreadProps(__spreadValues({}, f), { [k]: v }));
   const mailboxes = (_a = data.mailboxes) != null ? _a : [];
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "space-y-4", children: [
     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("ul", { className: "rounded-xl border border-[var(--outbound-line,#e5e7eb)] bg-white divide-y divide-[var(--outbound-line,#e5e7eb)]", children: [
       mailboxes.map((m) => {
-        var _a2, _b, _c, _d, _e;
+        var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j;
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "p-3 space-y-2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
@@ -6716,13 +6806,45 @@ function MailboxesTab({
             c.detail
           ] }, c.check)) }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "block text-sm font-medium", children: [
+            "From name",
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "input",
+              {
+                className: input,
+                value: (_b = (_a2 = fromNameDraft[m.id]) != null ? _a2 : m.fromName) != null ? _b : "",
+                onChange: (e) => setFromNameDraft((d2) => __spreadProps(__spreadValues({}, d2), { [m.id]: e.target.value })),
+                placeholder: "Rob Gregory",
+                autoComplete: "name",
+                maxLength: 120
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "text-xs text-[#5A6070]", children: "The name on the From line. If this is blank, sends fall back to Sender company (the legal name in the footer). Sender company is not changed here." }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            Button,
+            {
+              type: "button",
+              size: "sm",
+              variant: "outline",
+              disabled: busy || ((_d = (_c = fromNameDraft[m.id]) != null ? _c : m.fromName) != null ? _d : "") === ((_e = m.fromName) != null ? _e : ""),
+              onClick: () => void run(async () => {
+                var _a3, _b2;
+                const saved = mailboxFromNameSaveBody(m.id, (_b2 = (_a3 = fromNameDraft[m.id]) != null ? _a3 : m.fromName) != null ? _b2 : "");
+                if (!saved.ok) throw new Error(saved.error);
+                await post(api, "", saved.body);
+                return saved.value ? `From name saved as ${saved.value}.` : "From name cleared. Sends will use Sender company on the From line.";
+              }),
+              children: "Save From name"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "block text-sm font-medium", children: [
             "Signature",
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "textarea",
               {
                 className: input,
                 rows: 3,
-                value: (_b = (_a2 = sigDraft[m.id]) != null ? _a2 : m.signature) != null ? _b : "",
+                value: (_g = (_f = sigDraft[m.id]) != null ? _f : m.signature) != null ? _g : "",
                 onChange: (e) => setSigDraft((d2) => __spreadProps(__spreadValues({}, d2), { [m.id]: e.target.value })),
                 placeholder: signaturePlaceholder
               }
@@ -6735,7 +6857,7 @@ function MailboxesTab({
               type: "button",
               size: "sm",
               variant: "outline",
-              disabled: busy || ((_d = (_c = sigDraft[m.id]) != null ? _c : m.signature) != null ? _d : "") === ((_e = m.signature) != null ? _e : ""),
+              disabled: busy || ((_i = (_h = sigDraft[m.id]) != null ? _h : m.signature) != null ? _i : "") === ((_j = m.signature) != null ? _j : ""),
               onClick: () => void run(async () => {
                 var _a3, _b2;
                 await post(api, "", {
@@ -8215,11 +8337,15 @@ function BrandMessages({ endpoint, fetcher = (i, o) => fetch(i, o) }) {
   BrandMessages,
   EmailHtmlPreview,
   FocusMode,
+  OUTBOUND_FROM_NAME_MAX,
   OutboundCopyChecklist,
   OutboundRequirements,
   OutboundStaff,
   bodyToEmailFragment,
   buildEmailPreviewDocument,
   fixOutboundGaps,
-  outboundRulesFor
+  mailboxFromNameSaveBody,
+  outboundFromDisplayName,
+  outboundRulesFor,
+  validateOutboundFromName
 });

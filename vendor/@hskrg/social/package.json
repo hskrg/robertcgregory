@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/social",
-  "version": "1.5.65",
+  "version": "1.5.77",
   "description": "Framework-neutral HSKRG social publishing contract, channel policy, scheduler, platform adapters, AI post writer, image renderer, and local FFmpeg video make path.",
   "license": "UNLICENSED",
   "type": "module",

@@ -183,4 +183,38 @@ type EmailHtmlPreviewProps = {
 /** Visual email preview: rendered HTML creative in an iframe, not plain text. */
 declare function EmailHtmlPreview({ subject, fromLabel, toLabel, body, bodyHtml, title, minHeight, className, defaultOpen, }: EmailHtmlPreviewProps): react_jsx_runtime.JSX.Element;
 
-export { BrandCheatSheet, BrandMessages, type BrandMessagesProps, EmailHtmlPreview, type EmailHtmlPreviewProps, type FocusMailbox, FocusMode, type FocusModeProps, OutboundCopyChecklist, type OutboundFetcher, type OutboundPreflightBrand, OutboundRequirements, OutboundStaff, type OutboundStaffProps, bodyToEmailFragment, buildEmailPreviewDocument, fixOutboundGaps, outboundRulesFor };
+/**
+ * The SMTP / preflight From display name.
+ *
+ * mailbox.fromName wins when it is a real person or brand name. If it is
+ * missing or looks like an email, sends fall back to Settings "Sender
+ * company" (the legal footer entity). That company field is not the From
+ * name and must not be overwritten to change how a message is addressed.
+ */
+declare const OUTBOUND_FROM_NAME_MAX = 120;
+type OutboundFromNameResult = {
+    ok: true;
+    value: string;
+} | {
+    ok: false;
+    error: string;
+};
+declare function validateOutboundFromName(raw: unknown): OutboundFromNameResult;
+/** mailbox.fromName first; otherwise Sender company. Empty if both are missing. */
+declare function outboundFromDisplayName(fromName: string | null | undefined, senderCompany?: string | null): string;
+type MailboxFromNameSave = {
+    ok: true;
+    value: string;
+    body: {
+        action: 'updateMailbox';
+        mailboxId: string;
+        fromName: string;
+        reason: string;
+    };
+} | {
+    ok: false;
+    error: string;
+};
+declare function mailboxFromNameSaveBody(mailboxId: string, fromName: string): MailboxFromNameSave;
+
+export { BrandCheatSheet, BrandMessages, type BrandMessagesProps, EmailHtmlPreview, type EmailHtmlPreviewProps, type FocusMailbox, FocusMode, type FocusModeProps, type MailboxFromNameSave, OUTBOUND_FROM_NAME_MAX, OutboundCopyChecklist, type OutboundFetcher, type OutboundFromNameResult, type OutboundPreflightBrand, OutboundRequirements, OutboundStaff, type OutboundStaffProps, bodyToEmailFragment, buildEmailPreviewDocument, fixOutboundGaps, mailboxFromNameSaveBody, outboundFromDisplayName, outboundRulesFor, validateOutboundFromName };

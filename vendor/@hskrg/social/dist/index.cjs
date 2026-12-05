@@ -9,7 +9,7 @@ var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp = (obj2, key, value) => key in obj2 ? __defProp(obj2, key, { enumerable: true, configurable: true, writable: true, value }) : obj2[key] = value;
 var __spreadValues = (a, b) => {
   for (var prop in b || (b = {}))
     if (__hasOwnProp.call(b, prop))
@@ -63,6 +63,10 @@ __export(src_exports, {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID: () => AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID: () => AURAFLUX_FACEBOOK_PAGE_ID,
   AURAFLUX_LINKEDIN_ORG_URN: () => AURAFLUX_LINKEDIN_ORG_URN,
+  AUTO_FILL_ACTOR: () => AUTO_FILL_ACTOR,
+  AUTO_FILL_DEFAULT_ON: () => AUTO_FILL_DEFAULT_ON,
+  AUTO_FILL_MIN_HOURS_BETWEEN: () => AUTO_FILL_MIN_HOURS_BETWEEN,
+  AUTO_FILL_NEXT_MONTH_LEAD_DAYS: () => AUTO_FILL_NEXT_MONTH_LEAD_DAYS,
   AVERAGE_HASH_MAX_DISTANCE: () => AVERAGE_HASH_MAX_DISTANCE,
   BOARD_ALERT_SOURCE_LABEL: () => BOARD_ALERT_SOURCE_LABEL,
   BUFFER_ACCOUNTS: () => BUFFER_ACCOUNTS,
@@ -101,6 +105,7 @@ __export(src_exports, {
   CONTENT_PREFLIGHT_CHECKS: () => CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR: () => CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS: () => CREATIVE_PRESETS,
+  DAY_REPEAT_TOPIC_CHECK: () => DAY_REPEAT_TOPIC_CHECK,
   DEFAULT_IMAGE_MIX_MAX_SHARE: () => DEFAULT_IMAGE_MIX_MAX_SHARE,
   DEFAULT_IMAGE_MIX_WEIGHTS: () => DEFAULT_IMAGE_MIX_WEIGHTS,
   DEFAULT_NO_EMOJI_CHANNELS: () => DEFAULT_NO_EMOJI_CHANNELS,
@@ -122,6 +127,7 @@ __export(src_exports, {
   GBP_LOCAL_POST_VIDEO: () => GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS: () => GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
+  GENERIC_POOL_WORDS: () => GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES: () => GOOGLE_IDENTITY_SCOPES,
   GOOGLE_INVALID_GRANT_HINT: () => GOOGLE_INVALID_GRANT_HINT,
@@ -144,6 +150,7 @@ __export(src_exports, {
   IMAGE_PROVENANCE_META: () => IMAGE_PROVENANCE_META,
   IMAGE_SAME_CHANNEL_DAYS: () => IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER: () => IMAGE_SIZE_LADDER,
+  IMAGE_VISION_MODEL: () => IMAGE_VISION_MODEL,
   LANE_REUSE_RULES: () => LANE_REUSE_RULES,
   LINKEDIN_API_VERSION: () => LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES: () => LINKEDIN_HSKRGCO_SCOPES,
@@ -196,6 +203,7 @@ __export(src_exports, {
   RECYCLE_MIN_DAYS: () => RECYCLE_MIN_DAYS,
   RECYCLE_WINDOW_DAYS: () => RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS: () => REFRESH_MARGIN_MS,
+  RELEVANCE_FLOOR_SOURCES: () => RELEVANCE_FLOOR_SOURCES,
   RENDER_BACKOFF_MS: () => RENDER_BACKOFF_MS,
   RENDER_JOB_TABLE: () => RENDER_JOB_TABLE,
   RENDER_LEASE_MS: () => RENDER_LEASE_MS,
@@ -227,6 +235,7 @@ __export(src_exports, {
   SOCIAL_VIDEO_RENDER_VERSION: () => SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE: () => STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE: () => STILL_UNVERIFIED_MESSAGE,
+  SWEEP_DUE_SOON_DAYS: () => SWEEP_DUE_SOON_DAYS,
   SocialPublishError: () => SocialPublishError,
   TIKTOK_CHUNK_BYTES: () => TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES: () => TIKTOK_SCOPES,
@@ -291,6 +300,7 @@ __export(src_exports, {
   approveCreativeProblems: () => approveCreativeProblems,
   assertBufferAccountsFitFree: () => assertBufferAccountsFitFree,
   assertPreflightCheck: () => assertPreflightCheck,
+  assertSweepMayCommit: () => assertSweepMayCommit,
   assessPublishedPost: () => assessPublishedPost,
   assetOriginCounts: () => assetOriginCounts,
   assetOriginLine: () => assetOriginLine,
@@ -298,6 +308,10 @@ __export(src_exports, {
   attachLaneReuseCovers: () => attachLaneReuseCovers,
   authFailureAccountPlatforms: () => authFailureAccountPlatforms,
   authFailureMarksAccount: () => authFailureMarksAccount,
+  autoFillAction: () => autoFillAction,
+  autoFillEnabled: () => autoFillEnabled,
+  autoFillHeldAlert: () => autoFillHeldAlert,
+  autoFillThrough: () => autoFillThrough,
   averageHash: () => averageHash,
   averageHashDistance: () => averageHashDistance,
   avoidIdeasDirection: () => avoidIdeasDirection,
@@ -407,6 +421,8 @@ __export(src_exports, {
   creativePresetFor: () => creativePresetFor,
   currentSocialRenderVersion: () => currentSocialRenderVersion,
   currentUiCheck: () => currentUiCheck,
+  dayIdeasOnOtherChannels: () => dayIdeasOnOtherChannels,
+  dayTopicRepeatAcrossChannels: () => dayTopicRepeatAcrossChannels,
   daysLeft: () => daysLeft,
   dedupeGbpIdenticalText: () => dedupeGbpIdenticalText,
   dedupeHashtags: () => dedupeHashtags,
@@ -415,6 +431,8 @@ __export(src_exports, {
   defaultOutboundAuto: () => defaultOutboundAuto,
   defaultSocialAllowlist: () => defaultSocialAllowlist,
   describeMeasured: () => describeMeasured,
+  deskCheckRecord: () => deskCheckRecord,
+  deskChecklistRows: () => deskChecklistRows,
   deskDailyCounts: () => deskDailyCounts,
   deskEventLabel: () => deskEventLabel,
   deskLogSchemaSql: () => deskLogSchemaSql,
@@ -487,6 +505,7 @@ __export(src_exports, {
   formatSocialConnectionsSection: () => formatSocialConnectionsSection,
   framedStillCheck: () => framedStillCheck,
   freshIdeaPool: () => freshIdeaPool,
+  galleryCaptureHealth: () => galleryCaptureHealth,
   galleryConfirmedCheck: () => galleryConfirmedCheck,
   galleryPickConfirmed: () => galleryPickConfirmed,
   gbp4x3Enabled: () => gbp4x3Enabled,
@@ -495,6 +514,7 @@ __export(src_exports, {
   gbpHashtagsLeft: () => gbpHashtagsLeft,
   gbpProfileVideosDue: () => gbpProfileVideosDue,
   gbpSendText: () => gbpSendText,
+  geminiImageVisionProbe: () => geminiImageVisionProbe,
   geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
   googleBusinessAdapter: () => googleBusinessAdapter,
   googleBusinessLocalPostBody: () => googleBusinessLocalPostBody,
@@ -524,7 +544,9 @@ __export(src_exports, {
   ideaPoolCapacity: () => ideaPoolCapacity,
   imageCapacityLines: () => imageCapacityLines,
   imageCapacityPreflightEvent: () => imageCapacityPreflightEvent,
+  imageCaptionApproveProblem: () => imageCaptionApproveProblem,
   imageCaptionCheck: () => imageCaptionCheck,
+  imageEvidenceOf: () => imageEvidenceOf,
   imageExactSizeCheck: () => imageExactSizeCheck,
   imageFramedStillCheck: () => imageFramedStillCheck,
   imageGalleryConfirmedCheck: () => imageGalleryConfirmedCheck,
@@ -546,6 +568,8 @@ __export(src_exports, {
   imageSourceOrder: () => imageSourceOrder,
   imageSourceProblem: () => imageSourceProblem,
   imageSourcesUsedOnChannel: () => imageSourcesUsedOnChannel,
+  imageVisionPrompt: () => imageVisionPrompt,
+  imageVisionReviewFlag: () => imageVisionReviewFlag,
   instagramAdapter: () => instagramAdapter,
   instagramFramingCheck: () => instagramFramingCheck,
   introspectLinkedInToken: () => introspectLinkedInToken,
@@ -559,6 +583,7 @@ __export(src_exports, {
   isForcedHandPostChannel: () => isForcedHandPostChannel,
   isGbpApiAccessDenied: () => isGbpApiAccessDenied,
   isGbpChannel: () => isGbpChannel,
+  isGenericImageQuery: () => isGenericImageQuery,
   isGoneLink: () => isGoneLink,
   isGonePostError: () => isGonePostError,
   isGoogleConsentRequired: () => isGoogleConsentRequired,
@@ -661,6 +686,7 @@ __export(src_exports, {
   parseBufferConnectionPublic: () => parseBufferConnectionPublic,
   parseConnectionDirectoryRows: () => parseConnectionDirectoryRows,
   parseGoogleOAuthError: () => parseGoogleOAuthError,
+  parseImageVisionAnswer: () => parseImageVisionAnswer,
   parseReconnectReminderKey: () => parseReconnectReminderKey,
   parseSocialConnections: () => parseSocialConnections,
   parseYoutubeDescription: () => parseYoutubeDescription,
@@ -692,11 +718,14 @@ __export(src_exports, {
   pollBufferPost: () => pollBufferPost,
   pollBufferPostWithLink: () => pollBufferPostWithLink,
   poolAspectFit: () => poolAspectFit,
+  poolContentWords: () => poolContentWords,
   poolImageFromGallery: () => poolImageFromGallery,
   poolImageFromSite: () => poolImageFromSite,
   poolImageMeta: () => poolImageMeta,
   poolImagesFromUnsplash: () => poolImagesFromUnsplash,
   poolRelevance: () => poolRelevance,
+  poolRelevanceProblem: () => poolRelevanceProblem,
+  poolStem: () => poolStem,
   poolWords: () => poolWords,
   postEngagement: () => postEngagement,
   postImageMixSource: () => postImageMixSource,
@@ -800,6 +829,7 @@ __export(src_exports, {
   renderQueueLine: () => renderQueueLine,
   renderQueueProgress: () => renderQueueProgress,
   renderQueueTableReady: () => renderQueueTableReady,
+  renderSweepDueSoon: () => renderSweepDueSoon,
   renderVersionCheck: () => renderVersionCheck,
   renderedByDesk: () => renderedByDesk,
   repairDoubledWords: () => repairDoubledWords,
@@ -917,6 +947,9 @@ __export(src_exports, {
   stripGbpHashtags: () => stripGbpHashtags,
   stripHashtags: () => stripHashtags,
   summarizeMonthFill: () => summarizeMonthFill,
+  sweepApprovalToken: () => sweepApprovalToken,
+  sweepCommitGate: () => sweepCommitGate,
+  sweepDueSoon: () => sweepDueSoon,
   sweepPreflightJobs: () => sweepPreflightJobs,
   sweepWritingJobs: () => sweepWritingJobs,
   syncBufferAfterChange: () => syncBufferAfterChange,
@@ -1467,7 +1500,7 @@ function resolveSocialContext(ctx) {
   var _a2, _b;
   return {
     fetch: (_a2 = ctx == null ? void 0 : ctx.fetch) != null ? _a2 : ((input, init) => globalThis.fetch(input, init)),
-    sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms2) => new Promise((resolve) => setTimeout(resolve, ms2)))
+    sleep: (_b = ctx == null ? void 0 : ctx.sleep) != null ? _b : ((ms3) => new Promise((resolve) => setTimeout(resolve, ms3)))
   };
 }
 function expectProvider(creds, provider) {
@@ -1492,12 +1525,12 @@ function errorText(body) {
   if (typeof b.message === "string" && b.message) return b.message;
   return "";
 }
-async function requestJson(ctx, label, url, init = {}, classify) {
+async function requestJson(ctx, label2, url, init = {}, classify) {
   let res;
   try {
     res = await ctx.fetch(url, init);
   } catch (err) {
-    throw new SocialPublishError("transient", `${label}: ${err instanceof Error ? err.message : String(err)}`);
+    throw new SocialPublishError("transient", `${label2}: ${err instanceof Error ? err.message : String(err)}`);
   }
   const text2 = await res.text().catch(() => "");
   let body = null;
@@ -1510,28 +1543,28 @@ async function requestJson(ctx, label, url, init = {}, classify) {
   }
   const custom = classify == null ? void 0 : classify(res.status, body);
   if (custom) {
-    const e = new SocialPublishError(custom.code, `${label}: ${custom.message}`, res.status);
+    const e = new SocialPublishError(custom.code, `${label2}: ${custom.message}`, res.status);
     if (custom.metaCode != null && Number.isFinite(custom.metaCode)) e.metaCode = custom.metaCode;
     throw e;
   }
   if (!res.ok) {
-    throw new SocialPublishError(codeForStatus(res.status), `${label}: ${errorText(body) || `HTTP ${res.status}`}`, res.status);
+    throw new SocialPublishError(codeForStatus(res.status), `${label2}: ${errorText(body) || `HTTP ${res.status}`}`, res.status);
   }
   return { data: body, headers: res.headers, status: res.status };
 }
-async function fetchMediaBytes(ctx, label, url) {
+async function fetchMediaBytes(ctx, label2, url) {
   let res;
   try {
     res = await ctx.fetch(url);
   } catch (err) {
-    throw new SocialPublishError("transient", `${label}: media download failed: ${err instanceof Error ? err.message : String(err)}`);
+    throw new SocialPublishError("transient", `${label2}: media download failed: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!res.ok) {
     const code = res.status >= 500 ? "transient" : "validation";
-    throw new SocialPublishError(code, `${label}: media download returned HTTP ${res.status}.`, res.status);
+    throw new SocialPublishError(code, `${label2}: media download returned HTTP ${res.status}.`, res.status);
   }
   const bytes = await res.arrayBuffer();
-  if (!bytes.byteLength) throw new SocialPublishError("validation", `${label}: media file is empty.`);
+  if (!bytes.byteLength) throw new SocialPublishError("validation", `${label2}: media file is empty.`);
   return bytes;
 }
 function bearer(token, extra = {}) {
@@ -2005,11 +2038,11 @@ function findYoutubeInternalPageName(text2) {
   const direct = YOUTUBE_INTERNAL_PAGE_NAMES.find((name) => lower2.includes(name));
   if (direct) return direct;
   const hits = [];
-  for (const label of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
-    if (label.includes(" ")) {
-      if (lower2.includes(label)) hits.push(label);
-    } else if (new RegExp(`\\b${label}\\b`, "i").test(text2)) {
-      hits.push(label);
+  for (const label2 of YOUTUBE_STAFF_NAV_SECTION_LABELS) {
+    if (label2.includes(" ")) {
+      if (lower2.includes(label2)) hits.push(label2);
+    } else if (new RegExp(`\\b${label2}\\b`, "i").test(text2)) {
+      hits.push(label2);
     }
   }
   const unique = [...new Set(hits)];
@@ -2100,7 +2133,7 @@ function youtubeChapterLines(script, durationSeconds) {
   }
   if (kept.length < 3) return null;
   if (durationSeconds - kept[kept.length - 1][0] < 10) return null;
-  return kept.map(([at, label]) => `${stamp(at)} ${label}`);
+  return kept.map(([at, label2]) => `${stamp(at)} ${label2}`);
 }
 function chunkWords(text2, n) {
   const words3 = text2.split(/\s+/).filter(Boolean);
@@ -3652,7 +3685,7 @@ var IMAGE_DIRECTIVE = {
   generateReplace: imageDirective({ source: "generate", exactSize: true, replace: "unconfirmed" }),
   dropUnconfirmed: imageDirective({ drop: "unconfirmed" })
 };
-var step = (label, directives, blocker) => ({ label, directives, blocker });
+var step = (label2, directives, blocker) => ({ label: label2, directives, blocker });
 var IMAGE_CAPTION_LADDER = [
   step("Add the caption band to the image (alt text from the nearest heading on a blog or newsletter picture)", [IMAGE_DIRECTIVE.addCaption], "missing-generator-option"),
   step("Refit the image to the canvas, then add the caption", [IMAGE_DIRECTIVE.refitAddCaption], "missing-generator-option"),
@@ -4197,7 +4230,7 @@ function writingLinkWarnings(input) {
   return (((_a2 = input.facts) == null ? void 0 : _a2.brokenLinks) || []).filter((b) => linked.has(b.url) && !isGoneLink(b.status));
 }
 var d = (kind, set) => ({ kind, set });
-var step2 = (label, directives, blocker) => ({ label, directives, blocker });
+var step2 = (label2, directives, blocker) => ({ label: label2, directives, blocker });
 var WRITING_DIRECTIVE = {
   footer: d("email", { repair: "footer" }),
   headers: d("email", { repair: "unsubscribe-headers" }),
@@ -5453,14 +5486,14 @@ function youtubeCaptionTitleProblem(caption, context) {
   return `${blocked} The first line of the caption is the YouTube title.`;
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
 var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
 var __hasOwnProp2 = Object.prototype.hasOwnProperty;
 var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
-var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp2 = (obj2, key, value) => key in obj2 ? __defProp2(obj2, key, { enumerable: true, configurable: true, writable: true, value }) : obj2[key] = value;
 var __spreadValues2 = (a, b) => {
   for (var prop in b || (b = {}))
     if (__hasOwnProp2.call(b, prop))
@@ -5683,9 +5716,9 @@ function defaultSurfaces(group) {
   return ["staff"];
 }
 var MODULE_CATALOG = MODULE_DEFINITIONS.map(
-  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
+  ([id, label2, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
     id,
-    label,
+    label: label2,
     group,
     products: [...products],
     summary,
@@ -5948,6 +5981,25 @@ var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
 var SOCIAL_HASHTAGS_MAX = 5;
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -5994,8 +6046,8 @@ function findClientOrg(workspaceId, clients) {
 var GSC_STALE_DAYS = 4;
 var GA4_STALE_DAYS = 2;
 var ADS_STALE_DAYS = 2;
-function def(label, unit, direction, desk, source, staleDays, window) {
-  return { label, unit, direction, desk, source, staleDays, window };
+function def(label2, unit, direction, desk, source, staleDays, window) {
+  return { label: label2, unit, direction, desk, source, staleDays, window };
 }
 var KPI_METRICS = {
   "seo.health_open": def("Open SEO health issues", "count", "down", "seo", "internal", null, "snapshot"),
@@ -6018,6 +6070,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -6135,47 +6193,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId2, clients) {
-  var _a2;
-  const brand = MARKETING_BRAND_LABELS[orgId2];
-  if (brand) return brand;
-  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId2)) == null ? void 0 : _a2.label) || orgId2;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -6591,6 +6608,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId2, clients) {
+  var _a2;
+  const brand = MARKETING_BRAND_LABELS[orgId2];
+  if (brand) return brand;
+  return ((_a2 = resolveClientOrgs(clients).find((p) => p.id === orgId2)) == null ? void 0 : _a2.label) || orgId2;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -6805,10 +6863,10 @@ function bufferReady(state) {
   return (state == null ? void 0 : state.cutover) === true && (state == null ? void 0 : state.mapped) === true;
 }
 var NATIVE_CHANNELS = /* @__PURE__ */ new Set(["facebook", "instagram", "linkedin", "youtube"]);
-function surface(mode, label, canConnect = false) {
+function surface(mode, label2, canConnect = false) {
   return {
     mode,
-    label,
+    label: label2,
     applicable: mode === "buffer" || mode === "native",
     buffer: mode === "buffer",
     native: mode === "native",
@@ -6967,9 +7025,9 @@ function reviewGrokApproval(candidate, queue, reviewedAt = (/* @__PURE__ */ new 
     const month = grokDayKey(candidate.scheduledAt).slice(0, 7);
     const clash = others.find((row2) => {
       if (row2.channel !== candidate.channel || !HOLDS_MEDIA.has(row2.status) || mediaKey(row2.imageHash) !== image) return false;
-      const ms2 = Date.parse(row2.scheduledAt);
-      if (!Number.isFinite(ms2) || !Number.isFinite(atMs2)) return true;
-      return Math.abs(atMs2 - ms2) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
+      const ms3 = Date.parse(row2.scheduledAt);
+      if (!Number.isFinite(ms3) || !Number.isFinite(atMs2)) return true;
+      return Math.abs(atMs2 - ms3) < IMAGE_SAME_CHANNEL_DAYS * DAY_MS || grokDayKey(row2.scheduledAt).slice(0, 7) === month;
     });
     if (clash) {
       return block(
@@ -7164,9 +7222,9 @@ function stampToSeconds(at) {
   const text2 = at.trim();
   const hms = text2.match(/^(\d+):(\d{2}):(\d{2})$/);
   if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
-  const ms2 = text2.match(/^(\d{1,2}):(\d{2})$/);
-  if (!ms2) return null;
-  return Number(ms2[1]) * 60 + Number(ms2[2]);
+  const ms3 = text2.match(/^(\d{1,2}):(\d{2})$/);
+  if (!ms3) return null;
+  return Number(ms3[1]) * 60 + Number(ms3[2]);
 }
 function chapterProblems(chapters, format, durationSeconds) {
   var _a2;
@@ -7305,12 +7363,12 @@ function youtubeContextFromMeta(meta) {
   const post = meta && typeof meta.post === "object" && meta.post ? meta.post : null;
   const topic = typeof (meta == null ? void 0 : meta.topic) === "string" && meta.topic || (post && typeof post.topic === "string" ? post.topic : "") || "";
   const brief = typeof (meta == null ? void 0 : meta.brief) === "string" && meta.brief || (post && typeof post.brief === "string" ? post.brief : "") || "";
-  const ms2 = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
+  const ms3 = meta && typeof meta.videoDurationMs === "number" ? meta.videoDurationMs : 0;
   const seconds = meta && typeof meta.durationSeconds === "number" ? meta.durationSeconds : 0;
   return {
     topic: topic.trim(),
     brief: brief.trim(),
-    durationSeconds: ms2 > 0 ? Math.round(ms2 / 1e3) : seconds > 0 ? Math.round(seconds) : 0
+    durationSeconds: ms3 > 0 ? Math.round(ms3 / 1e3) : seconds > 0 ? Math.round(seconds) : 0
   };
 }
 function tagsFromSpokenTitle(title) {
@@ -7357,8 +7415,8 @@ function asChapters(value) {
   return value.map((row2) => {
     if (!row2 || typeof row2 !== "object") return null;
     const at = "at" in row2 && typeof row2.at === "string" ? row2.at : "";
-    const label = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
-    return at || label ? { at, label } : null;
+    const label2 = "label" in row2 && typeof row2.label === "string" ? row2.label : "";
+    return at || label2 ? { at, label: label2 } : null;
   }).filter((chapter) => Boolean(chapter));
 }
 function asTags(value) {
@@ -7798,7 +7856,7 @@ function alertSupersededByOk(c) {
 function parseSocialConnections(raw) {
   var _a2, _b, _c, _d, _e, _f;
   if (!Array.isArray(raw)) return [];
-  const str = (v) => typeof v === "string" ? v : v == null ? null : String(v);
+  const str2 = (v) => typeof v === "string" ? v : v == null ? null : String(v);
   const out = [];
   for (const r of raw) {
     if (!r || typeof r !== "object") continue;
@@ -7807,27 +7865,27 @@ function parseSocialConnections(raw) {
     const allow = o.allowlist && typeof o.allowlist === "object" ? o.allowlist : null;
     out.push({
       brand: o.brand,
-      brandId: (_a2 = str(o.brandId)) != null ? _a2 : void 0,
+      brandId: (_a2 = str2(o.brandId)) != null ? _a2 : void 0,
       network: o.network,
-      workspaceId: (_b = str(o.workspaceId)) != null ? _b : void 0,
-      accountLabel: (_c = str(o.accountLabel)) != null ? _c : void 0,
-      accountRef: (_d = str(o.accountRef)) != null ? _d : void 0,
+      workspaceId: (_b = str2(o.workspaceId)) != null ? _b : void 0,
+      accountLabel: (_c = str2(o.accountLabel)) != null ? _c : void 0,
+      accountRef: (_d = str2(o.accountRef)) != null ? _d : void 0,
       connected: o.connected === true,
-      status: str(o.status),
-      health: str(o.health),
-      failingClass: (_e = str(o.failingClass)) != null ? _e : null,
-      failingSince: str(o.failingSince),
-      lastError: str(o.lastError),
-      lastErrorAt: str(o.lastErrorAt),
-      lastOkAt: str(o.lastOkAt),
+      status: str2(o.status),
+      health: str2(o.health),
+      failingClass: (_e = str2(o.failingClass)) != null ? _e : null,
+      failingSince: str2(o.failingSince),
+      lastError: str2(o.lastError),
+      lastErrorAt: str2(o.lastErrorAt),
+      lastOkAt: str2(o.lastOkAt),
       lastErrorHttp: typeof o.lastErrorHttp === "number" ? o.lastErrorHttp : null,
-      reconnectBy: str(o.reconnectBy),
-      reconnectUrl: str(o.reconnectUrl),
+      reconnectBy: str2(o.reconnectBy),
+      reconnectUrl: str2(o.reconnectUrl),
       allowlist: allow && typeof allow.state === "string" ? __spreadValues({
         state: allow.state,
         expected: Array.isArray(allow.expected) ? allow.expected.map(String) : void 0,
-        actual: (_f = str(allow.actual)) != null ? _f : void 0
-      }, str(allow.aliasOf) ? { aliasOf: str(allow.aliasOf) } : {}) : null
+        actual: (_f = str2(allow.actual)) != null ? _f : void 0
+      }, str2(allow.aliasOf) ? { aliasOf: str2(allow.aliasOf) } : {}) : null
     });
   }
   return out;
@@ -9131,11 +9189,11 @@ function tiktokOAuthUrl(app, opts) {
   });
   return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
 }
-async function tokenRequest(ctx, label, params) {
+async function tokenRequest(ctx, label2, params) {
   var _a2;
   const { data } = await requestJson(
     ctx,
-    label,
+    label2,
     `${API}/oauth/token/`,
     {
       method: "POST",
@@ -9145,7 +9203,7 @@ async function tokenRequest(ctx, label, params) {
     tiktokClassify
   );
   const t = (_a2 = data == null ? void 0 : data.data) != null ? _a2 : data;
-  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label}: no access token returned.`);
+  if (!(t == null ? void 0 : t.access_token)) throw new SocialPublishError("auth", `${label2}: no access token returned.`);
   return {
     accessToken: t.access_token,
     refreshToken: t.refresh_token || void 0,
@@ -9420,12 +9478,12 @@ async function revokeGoogleToken(token, fetchImpl = fetch) {
     body = JSON.parse(text2);
   } catch (e) {
   }
-  const str = (v) => typeof v === "string" && v ? v.split(value).join("[redacted]").slice(0, 300) : void 0;
+  const str2 = (v) => typeof v === "string" && v ? v.split(value).join("[redacted]").slice(0, 300) : void 0;
   return __spreadValues(__spreadValues(__spreadValues({
     ok: alreadyInvalid,
     status: res.status,
     alreadyInvalid
-  }, str(body.error) ? { error: str(body.error) } : {}), str(body.error_description) ? { errorDescription: str(body.error_description) } : {}), str(body.error_subtype) ? { errorSubtype: str(body.error_subtype) } : {});
+  }, str2(body.error) ? { error: str2(body.error) } : {}), str2(body.error_description) ? { errorDescription: str2(body.error_description) } : {}), str2(body.error_subtype) ? { errorSubtype: str2(body.error_subtype) } : {});
 }
 async function listYouTubeChannels(accessToken, context) {
   const ctx = resolveSocialContext(context);
@@ -10169,8 +10227,8 @@ function adapterFor(channel, adapters) {
   var _a2, _b;
   const adapter = adapters[channel];
   if (!adapter) {
-    const label = (_b = (_a2 = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a2.label) != null ? _b : channel;
-    throw new SocialPublishError("config", `${label} publishing is not available yet.`);
+    const label2 = (_b = (_a2 = SOCIAL_CHANNEL_RULES[channel]) == null ? void 0 : _a2.label) != null ? _b : channel;
+    throw new SocialPublishError("config", `${label2} publishing is not available yet.`);
   }
   return adapter;
 }
@@ -10289,8 +10347,8 @@ async function runDueSocialPosts(store2, opts = {}) {
     try {
       const creds = await store2.resolveCredentials(post);
       if (!creds) {
-        const label = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
-        throw new SocialPublishError("config", `Connect ${label} in Staff, Social, then retry.`);
+        const label2 = (_i = (_h = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _h.label) != null ? _i : post.channel;
+        throw new SocialPublishError("config", `Connect ${label2} in Staff, Social, then retry.`);
       }
       const result3 = await publishSocialPost(post, creds, opts);
       const proof = platformPostProof(result3);
@@ -11031,7 +11089,7 @@ var inflight = /* @__PURE__ */ new Map();
 function refreshLocksInFlight() {
   return inflight.size;
 }
-var defaultSleep = (ms2) => new Promise((resolve) => setTimeout(resolve, ms2));
+var defaultSleep = (ms3) => new Promise((resolve) => setTimeout(resolve, ms3));
 async function runLocked(opts) {
   var _a2, _b, _c, _d, _e;
   const sleep = (_a2 = opts.sleep) != null ? _a2 : defaultSleep;
@@ -11793,26 +11851,26 @@ var iso2 = (v) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 };
 function connectionDirectoryRow(input) {
-  const str = (v, max = 200) => String(v != null ? v : "").trim().slice(0, max);
+  const str2 = (v, max = 200) => String(v != null ? v : "").trim().slice(0, max);
   const http = input.lastErrorHttp == null || input.lastErrorHttp === "" ? null : Number(input.lastErrorHttp);
-  const appKey = str(input.appKey, 60);
+  const appKey = str2(input.appKey, 60);
   return {
-    brand: str(input.brand, 80),
-    workspaceId: str(input.workspaceId, 80),
-    network: str(input.network, 40).toLowerCase(),
-    accountLabel: str(input.accountLabel, 160),
+    brand: str2(input.brand, 80),
+    workspaceId: str2(input.workspaceId, 80),
+    network: str2(input.network, 40).toLowerCase(),
+    accountLabel: str2(input.accountLabel, 160),
     accountRef: safeConnectionIdentity(input.accountRef),
     appKey,
-    clientKeyName: str(input.clientKeyName, 60) || appClientKeyName(appKey),
+    clientKeyName: str2(input.clientKeyName, 60) || appClientKeyName(appKey),
     identity: safeConnectionIdentity(input.identity),
     connectedBy: safeConnectionIdentity(input.connectedBy),
     connectedAt: iso2(input.connectedAt),
-    status: input.status == null ? null : str(input.status, 30),
-    health: input.health == null ? null : str(input.health, 30),
+    status: input.status == null ? null : str2(input.status, 30),
+    health: input.health == null ? null : str2(input.health, 30),
     lastVerifiedAt: iso2(input.lastVerifiedAt),
     expiresAt: iso2(input.expiresAt),
-    expiryNote: str(input.expiryNote, 120),
-    lastError: input.lastError == null || input.lastError === "" ? null : str(input.lastError, 300),
+    expiryNote: str2(input.expiryNote, 120),
+    lastError: input.lastError == null || input.lastError === "" ? null : str2(input.lastError, 300),
     lastErrorAt: iso2(input.lastErrorAt),
     lastErrorHttp: http != null && Number.isFinite(http) ? Math.trunc(http) : null
   };
@@ -12481,9 +12539,9 @@ function bufferMediaProblem(post) {
     if (path.endsWith(".webp") || path.endsWith(".gif")) return "Google Business image must be JPG or PNG.";
   }
   if (post.channel === "facebook" || post.channel === "instagram") {
-    const label = post.channel === "facebook" ? "Facebook" : "Instagram";
-    if (post.mediaKind === "image" && !/\.(jpe?g|png)$/.test(path)) return `${label} image URL must be JPG or PNG.`;
-    if (post.mediaKind === "video" && !/\.(mp4|mov)$/.test(path)) return `${label} video URL must be MP4 or MOV.`;
+    const label2 = post.channel === "facebook" ? "Facebook" : "Instagram";
+    if (post.mediaKind === "image" && !/\.(jpe?g|png)$/.test(path)) return `${label2} image URL must be JPG or PNG.`;
+    if (post.mediaKind === "video" && !/\.(mp4|mov)$/.test(path)) return `${label2} video URL must be MP4 or MOV.`;
   }
   if (post.channel === "tiktok") {
     if (post.mediaKind !== "video") return "TikTok needs one video.";
@@ -13632,7 +13690,7 @@ function conformTargetFor(input) {
     };
   }
   const preferred = presets.map((p) => ({ width: p.width, height: p.height })).find((s) => shared.some((x) => key(x) === key(s))) || shared[0];
-  const label = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
+  const label2 = presets.length === 1 ? presets[0].label : presets.map((p) => p.label).join(" + ");
   return {
     ok: true,
     presets,
@@ -13640,7 +13698,7 @@ function conformTargetFor(input) {
       kind: input.kind,
       width: preferred.width,
       height: preferred.height,
-      label,
+      label: label2,
       accept: shared.filter((s) => key(s) !== key(preferred))
     }
   };
@@ -13819,14 +13877,14 @@ function readImageCredit(value) {
   if (!value || typeof value !== "object") return null;
   const v = value;
   if (v.source !== "unsplash" || typeof v.photoId !== "string" || !/^[A-Za-z0-9_-]{6,40}$/.test(v.photoId)) return null;
-  const str = (k) => typeof v[k] === "string" ? String(v[k]).slice(0, 300) : "";
+  const str2 = (k) => typeof v[k] === "string" ? String(v[k]).slice(0, 300) : "";
   const safeUrl2 = (u) => /^https:\/\/unsplash\.com\//.test(u) ? u : "";
   return {
     source: "unsplash",
     photoId: v.photoId,
-    photographer: str("photographer") || "Unknown",
-    profileUrl: safeUrl2(str("profileUrl")),
-    photoUrl: safeUrl2(str("photoUrl"))
+    photographer: str2("photographer") || "Unknown",
+    profileUrl: safeUrl2(str2("profileUrl")),
+    photoUrl: safeUrl2(str2("photoUrl"))
   };
 }
 function withPhotoCredit(caption, credit, add) {
@@ -14381,9 +14439,9 @@ function shortPaceVerdict(input) {
 function voiceoverScriptOf(aiMeta) {
   var _a2, _b;
   const m = aiMeta || {};
-  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
-  const post = obj(m.post);
-  const candidates = [obj(m.storyboard), obj(post == null ? void 0 : post.storyboard), obj((_a2 = obj(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj((_b = obj(m.visual)) == null ? void 0 : _b.storyboard)];
+  const obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+  const post = obj2(m.post);
+  const candidates = [obj2(m.storyboard), obj2(post == null ? void 0 : post.storyboard), obj2((_a2 = obj2(post == null ? void 0 : post.visual)) == null ? void 0 : _a2.storyboard), obj2((_b = obj2(m.visual)) == null ? void 0 : _b.storyboard)];
   for (const sb of candidates) {
     const vo = typeof (sb == null ? void 0 : sb.voiceover) === "string" ? sb.voiceover.trim() : "";
     if (vo) return vo;
@@ -14426,7 +14484,7 @@ function youtubeTitleFromCaption(caption, max = 70) {
 function socialCodeFixBodyProblem(channel, before, after, opts = {}) {
   const ch2 = socialChannelOf(channel) || channel;
   const rule = SOCIAL_CHANNEL_RULES[ch2];
-  const label = (rule == null ? void 0 : rule.label) || channel;
+  const label2 = (rule == null ? void 0 : rule.label) || channel;
   const b = String(before || "");
   const a = String(after || "");
   const tags = (t) => new Set((stripHashtagsOff(t).match(/[#＃][\p{L}\p{N}_]+/gu) || []).map((x) => x.slice(1).toLowerCase()));
@@ -14434,17 +14492,17 @@ function socialCodeFixBodyProblem(channel, before, after, opts = {}) {
   if (ch2 !== "google_business" && !opts.allowSentenceDrops && !overMax) {
     const kept = tags(a);
     const dropped = [...tags(b)].filter((t) => !kept.has(t));
-    if (dropped.length) return `The code fix dropped hashtags ${dropped.map((t) => `#${t}`).join(" ")}, and ${label} allows hashtags.`;
+    if (dropped.length) return `The code fix dropped hashtags ${dropped.map((t) => `#${t}`).join(" ")}, and ${label2} allows hashtags.`;
   }
   if (a.length >= b.length || opts.allowSentenceDrops) return null;
   const base = ch2 === "google_business" ? stripHashtags(b) : b;
   const max = rule == null ? void 0 : rule.captionMax;
   if (max && base.length > max) {
     if (a.length >= max - 40) return null;
-    return `The code fix cut the body to ${a.length} characters; ${label} only needs it at ${max} or fewer.`;
+    return `The code fix cut the body to ${a.length} characters; ${label2} only needs it at ${max} or fewer.`;
   }
   if (a === base) return null;
-  return `The code fix shortened the body from ${b.length} to ${a.length} characters, and it was within ${label}'s limit${max ? ` of ${max}` : ""}.`;
+  return `The code fix shortened the body from ${b.length} to ${a.length} characters, and it was within ${label2}'s limit${max ? ` of ${max}` : ""}.`;
 }
 function stripHashtagsOff(text2) {
   return String(text2 || "").split(/(https?:\/\/\S+)/g).filter((part) => !/^https?:\/\//.test(part)).join(" ");
@@ -14526,10 +14584,10 @@ var VIDEO_FORMATS = /* @__PURE__ */ new Set(["video", "short", "reel", "story"])
 function formatMediaMisfit(post, format) {
   var _a2;
   const ch2 = socialChannelOf(post.channel) || post.channel;
-  const label = ((_a2 = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _a2.label) || String(post.channel);
+  const label2 = ((_a2 = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _a2.label) || String(post.channel);
   if (VIDEO_FORMATS.has(format)) return "";
   const hasVideo = Boolean(String(post.videoUrl || "").trim()) || (post.imageUrls || []).some((u) => VIDEO_FILE.test(String(u)));
-  if (hasVideo) return `The attached video does not fit a ${label} ${format} post (text and an image). Attach an image instead, then run preflight again.`;
+  if (hasVideo) return `The attached video does not fit a ${label2} ${format} post (text and an image). Attach an image instead, then run preflight again.`;
   return "";
 }
 var nohook = (directive, what) => ({
@@ -15491,12 +15549,12 @@ var brandFitCheck = {
     if (!key || !FLEET_BRAND_FIT[key]) return pass5("No brand-fit rules for this desk.");
     const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
     if (!hits.length) return pass5();
-    const label = FLEET_BRAND_FIT[key].label;
+    const label2 = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
       measured: hits.map((h) => `${h.term} (${h.brand})`).join(", "),
-      limit: `${label} terms only`,
-      reason: `This is a ${label} post, but it uses ${hits.map((h) => `${h.brand}'s "${h.term}" ("${h.excerpt}")`).join("; ")}.`,
+      limit: `${label2} terms only`,
+      reason: `This is a ${label2} post, but it uses ${hits.map((h) => `${h.brand}'s "${h.term}" ("${h.excerpt}")`).join("; ")}.`,
       blocker: "channel-or-brand-rule"
     };
   },
@@ -15711,8 +15769,8 @@ function zonedParts(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
 }
 function dayKeyInTimeZone(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
   const p = zonedParts(date, timeZone);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+  const pad2 = (n) => String(n).padStart(2, "0");
+  return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
 }
 
 // src/ai/fill-backoff.ts
@@ -16009,22 +16067,22 @@ function assetsOnChannel(probe, posts, timeZone) {
 }
 function channelSpecPrompt(spec, opts = {}) {
   var _a2;
-  const label = spec.channel === "linkedin" ? "LinkedIn" : spec.channel === "tiktok" ? "TikTok" : spec.channel === "youtube" ? "YouTube" : spec.channel === "google_business" ? "Google Business" : spec.channel.charAt(0).toUpperCase() + spec.channel.slice(1);
+  const label2 = spec.channel === "linkedin" ? "LinkedIn" : spec.channel === "tiktok" ? "TikTok" : spec.channel === "youtube" ? "YouTube" : spec.channel === "google_business" ? "Google Business" : spec.channel.charAt(0).toUpperCase() + spec.channel.slice(1);
   const t = spec.text;
   const m = spec.media;
   const mustSay = [
-    `${label} rules (hard requirements): at most ${t.maxChars} characters${t.titleMax ? `, a title of at most ${t.titleMax} characters` : ""}.`,
+    `${label2} rules (hard requirements): at most ${t.maxChars} characters${t.titleMax ? `, a title of at most ${t.titleMax} characters` : ""}.`,
     t.maxHashtags ? `At most ${t.maxHashtags} hashtags, each once, in one block at the end.` : "No hashtags.",
     t.emoji ? "Emoji allowed, sparingly." : "No emoji.",
     t.link === "bio" ? 'Links do not click here: say "link in bio", no URL in the copy.' : t.link === "button" ? "The link goes on the button, not in the copy." : "One link, in the copy."
   ];
-  if (m.kind === "image") mustSay.push(`${label} needs an image${m.size ? ` at exactly ${m.size.width}x${m.size.height}` : ""}: describe a picture that shows what the caption says.`);
+  if (m.kind === "image") mustSay.push(`${label2} needs an image${m.size ? ` at exactly ${m.size.width}x${m.size.height}` : ""}: describe a picture that shows what the caption says.`);
   if (m.kind === "video") mustSay.push(`A ${m.size ? `${m.size.width}x${m.size.height} ` : ""}video, voiced by Rob-HSKRG only.`);
   if (m.kind === "video" && !(m.size && m.size.width > m.size.height)) {
     const p = spec.voice.shortPace;
     mustSay.push(`Shorts: a ${p.scriptWords.min} to ${p.scriptWords.max} word voiceover (${p.targetSeconds.min} to ${p.targetSeconds.max} s at natural voice speed, never sped up), scenes planned to fill the time, each on screen ${p.minSceneSeconds} s or more.`);
   }
-  if (m.kind !== "video" && !m.allowedSources.includes("ai")) mustSay.push(`${label} images: ${imageSourceWords(m.allowedSources)} only, never an AI-made picture.`);
+  if (m.kind !== "video" && !m.allowedSources.includes("ai")) mustSay.push(`${label2} images: ${imageSourceWords(m.allowedSources)} only, never an AI-made picture.`);
   if (m.thumbnailRequired) mustSay.push("A custom 16:9 thumbnail (1280x720, 2 MB or less) is attached.");
   if (t.productFacts.length) mustSay.push(`Only claim these product facts: ${t.productFacts.slice(0, 8).join("; ")}.`);
   for (const w of t.brandWords) mustSay.push(w.prompt);
@@ -16037,7 +16095,7 @@ function channelSpecPrompt(spec, opts = {}) {
   ];
   const words3 = mustAvoid.length ? [`Never use or claim: ${mustAvoid.join(", ")}`] : [];
   const ideas = spec.repetition.avoidIdeas.slice(0, (_a2 = opts.maxIdeas) != null ? _a2 : 12);
-  if (ideas.length) words3.push(`Ideas already used on ${label}, write about a different idea: ${ideas.join(" | ")}`);
+  if (ideas.length) words3.push(`Ideas already used on ${label2}, write about a different idea: ${ideas.join(" | ")}`);
   return { mustSay: compactDirectionLines(mustSay), mustAvoid: compactDirectionLines(words3) };
 }
 function imageSourceWords(sources) {
@@ -16152,6 +16210,7 @@ var MONTH_FILL_SPEC_FIELDS = {
   "month.repeat-idea": "repetition.avoidIdeas",
   "month.repeat-asset": "repetition.avoidAssets",
   "month.repeat-content": "repetition.avoidIdeas",
+  "day.repeat-topic": "repetition.avoidIdeas",
   "text.word-frequency": "text.brandWords",
   "media.required": "media.kind",
   "media.thumbnail-required": "media.thumbnailRequired",
@@ -16392,13 +16451,13 @@ function ideaCapacityPreflightEvent(input) {
   const short2 = input.rows.filter((r) => r.shortfall > 0);
   if (!short2.length) return null;
   const month = short2[0].month;
-  const label = input.brandLabel || input.brand;
+  const label2 = input.brandLabel || input.brand;
   return __spreadProps(__spreadValues({
     brand: input.brand
   }, input.brandLabel ? { brandLabel: input.brandLabel } : {}), {
     desk: "Social",
     itemId: `idea-capacity:${month}`,
-    itemTitle: `${label} idea pool is short for ${month}`,
+    itemTitle: `${label2} idea pool is short for ${month}`,
     itemUrl: input.itemUrl || "",
     checkIds: ["month.idea-capacity"],
     body: [
@@ -16548,9 +16607,17 @@ async function imageMixCandidates(opts) {
       else notes.push({ source: "unsplash", reason: `search failed: ${found.error}` });
       if (found.ok && !found.images.length) notes.push({ source: "unsplash", reason: "the search found no photo for this idea" });
     }
-    const ranked = rankImagePool(items, rankOpts);
+    const offTopic = [];
+    const ranked = rankImagePool(items, __spreadProps(__spreadValues({}, rankOpts), {
+      onRelevanceSkip: (img, reason) => {
+        var _a3;
+        offTopic.push(reason);
+        (_a3 = opts.onRelevanceSkip) == null ? void 0 : _a3.call(opts, img, reason);
+      }
+    }));
+    if (offTopic.length) notes.push({ source: s, reason: `${offTopic.length} ${offTopic[0]}` });
     if (!ranked.length) {
-      if (items.length) notes.push({ source: s, reason: `no ${s} still is free on ${opts.channel} (all used this month or within 90 days, or already tried)` });
+      if (items.length && !offTopic.length) notes.push({ source: s, reason: `no ${s} still is free on ${opts.channel} (all used this month or within 90 days, or already tried)` });
       continue;
     }
     for (const image of ranked.slice(0, per)) candidates.push({ source: s, image });
@@ -16600,6 +16667,14 @@ function poolWords(text2) {
     out.push(raw.length > 4 && raw.endsWith("s") && !raw.endsWith("ss") ? raw.slice(0, -1) : raw);
   }
   return out;
+}
+var GENERIC_POOL_WORDS = new Set(
+  "work working already thing things stuff people person someone anyone everyone time day days week weeks year years today now make makes making made get gets getting got need needs want wants way ways good great better best new real really right big small little lot lots much many more most first last next every each other another one two three know knows think look looks see use uses using used take takes give gives help helps start stop keep going come back still even ever never always here there business company brand team become without second hand part kind".split(
+    " "
+  )
+);
+function poolContentWords(text2) {
+  return [...new Set(poolWords(text2).filter((w) => !GENERIC_POOL_WORDS.has(w) && !/^\d+$/.test(w)))];
 }
 function words(list) {
   return [...new Set(list.flatMap(poolWords))];
@@ -16671,8 +16746,8 @@ function recycledPoolImages(posts) {
     const m = p.aiMeta || {};
     const url = https(m.imageSourceUrl) || https(m.galleryUrl) || https(m.imageOriginalUrl);
     const at = String(p.status) === "published" && p.publishedAt ? p.publishedAt : p.scheduledAt;
-    const ms2 = at ? Date.parse(at instanceof Date ? at.toISOString() : String(at)) : NaN;
-    return { p, m, url, ms: ms2, at: Number.isFinite(ms2) ? new Date(ms2).toISOString() : null };
+    const ms3 = at ? Date.parse(at instanceof Date ? at.toISOString() : String(at)) : NaN;
+    return { p, m, url, ms: ms3, at: Number.isFinite(ms3) ? new Date(ms3).toISOString() : null };
   }).filter((r) => r.url).sort((a, b) => (Number.isFinite(b.ms) ? b.ms : 0) - (Number.isFinite(a.ms) ? a.ms : 0));
   const seen = /* @__PURE__ */ new Set();
   const out = [];
@@ -16699,11 +16774,26 @@ function recycledPoolImages(posts) {
   return out;
 }
 function unsplashQueryForPost(input) {
-  const topic = poolWords(input.topic).filter((w) => !/^\d+$/.test(w)).slice(0, 4);
   const industry = poolWords(input.industry);
   const city = poolWords(input.city);
-  const all = [.../* @__PURE__ */ new Set([...industry, ...topic.filter((w) => !industry.includes(w)), ...city])];
+  const title = poolContentWords(input.topic).slice(0, 4);
+  const taken = /* @__PURE__ */ new Set([...industry, ...title, ...city]);
+  const counts = /* @__PURE__ */ new Map();
+  poolWords(input.body).forEach((w, i) => {
+    if (GENERIC_POOL_WORDS.has(w) || /^\d+$/.test(w) || taken.has(w)) return;
+    const c = counts.get(w);
+    if (c) c.n += 1;
+    else counts.set(w, { n: 1, first: i });
+  });
+  const score = (w, c) => c.n * 2 + (w.length >= 6 ? 1 : 0);
+  const body = [...counts.entries()].sort((a, b) => score(b[0], b[1]) - score(a[0], a[1]) || a[1].first - b[1].first).map(([w]) => w).slice(0, Math.max(2, 4 - title.length));
+  const given = Boolean(String(input.topic || "").trim() || String(input.body || "").trim());
+  if (given && !title.length && !body.length) return "";
+  const all = [.../* @__PURE__ */ new Set([...industry, ...title.filter((w) => !industry.includes(w)), ...body, ...city])];
   return all.slice(0, 8).join(" ");
+}
+function isGenericImageQuery(query) {
+  return poolContentWords(query).length === 0;
 }
 function poolImagesFromUnsplash(json, input) {
   var _a2, _b, _c;
@@ -16797,6 +16887,30 @@ function poolRelevance(img, topic) {
   if (!want.size) return 0;
   return new Set(img.keywords.filter((k) => want.has(k))).size;
 }
+function poolStem(word) {
+  let w = String(word || "").toLowerCase();
+  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  else if (w.length > 4 && w.endsWith("es")) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  if (w.length > 3 && w[w.length - 1] === w[w.length - 2] && !/[aeiouls]/.test(w[w.length - 1])) w = w.slice(0, -1);
+  return w;
+}
+var RELEVANCE_FLOOR_SOURCES = /* @__PURE__ */ new Set(["unsplash", "recycled"]);
+function poolRelevanceProblem(img, caption) {
+  if (!RELEVANCE_FLOOR_SOURCES.has(img.source)) return null;
+  const body = String(caption.body || "").trim();
+  const topic = String(caption.topic || "").trim();
+  if (!body && !topic) return null;
+  const want = poolContentWords(body || topic);
+  const label2 = img.source === "unsplash" ? "stock photo" : "recycled image";
+  if (!want.length) return `${label2} skipped: the caption has no content words to match a picture to`;
+  const shown = img.source === "unsplash" ? poolWords(img.alt) : img.keywords;
+  if (img.source === "unsplash" && !shown.length) return `${label2} skipped: it has no description to check against the caption`;
+  const have = new Set(shown.filter((w) => !GENERIC_POOL_WORDS.has(w)).map(poolStem));
+  if (want.some((w) => have.has(poolStem(w)))) return null;
+  return `${label2} skipped: nothing it shows matches the caption${body ? " body" : ""} (${want.slice(0, 5).join(", ")})`;
+}
 var TIER = { site: 0, gallery: 1, staff_screenshot: 2, recycled: 3, unsplash: 4 };
 function rankImagePool(pool, opts) {
   var _a2;
@@ -16808,6 +16922,7 @@ function rankImagePool(pool, opts) {
   const seen = /* @__PURE__ */ new Set();
   const ranked = [];
   pool.forEach((img, i) => {
+    var _a3;
     const key = imageSourceKey(img.url);
     if (!key || seen.has(key) || use.blocked.has(key) || exclude.has(key)) return;
     if (opts.allowAi === false && String(img.provenance.imageSource || "") === "ai") return;
@@ -16815,6 +16930,13 @@ function rankImagePool(pool, opts) {
 ${img.alt}
 ${img.page || ""}`;
     if (banned.some((b) => b.pattern.test(hay))) return;
+    if (opts.relevanceFloor !== false) {
+      const off = poolRelevanceProblem(img, { topic: opts.topic, body: opts.body });
+      if (off) {
+        (_a3 = opts.onRelevanceSkip) == null ? void 0 : _a3.call(opts, img, off);
+        return;
+      }
+    }
     seen.add(key);
     const u = use.onChannel.get(key);
     ranked.push(__spreadProps(__spreadValues({}, img), {
@@ -16822,7 +16944,7 @@ ${img.page || ""}`;
       rank: {
         unused: !u,
         lastUsedAt: u && u.lastMs ? new Date(u.lastMs).toISOString() : null,
-        relevance: poolRelevance(img, opts.topic),
+        relevance: poolRelevance(img, [opts.topic, opts.body].filter(Boolean).join(" ")),
         fit: poolAspectFit(img, canvas),
         channelsThisMonth: use.monthAnyChannel.get(key) || 0
       }
@@ -16868,6 +16990,7 @@ function planImagesForSlots(opts) {
       at: slot.scheduledAt,
       posts,
       topic: slot.topic,
+      body: slot.body,
       timeZone: opts.timeZone,
       minDays: opts.minDays,
       allowAi: (_a2 = opts.allowAi) == null ? void 0 : _a2.call(opts, slot.channel),
@@ -16979,13 +17102,13 @@ function imageCapacityPreflightEvent(input) {
   const short2 = input.rows.filter((r) => r.shortfall > 0);
   if (!short2.length) return null;
   const month = short2[0].month;
-  const label = input.brandLabel || input.brand;
+  const label2 = input.brandLabel || input.brand;
   return __spreadProps(__spreadValues({
     brand: input.brand
   }, input.brandLabel ? { brandLabel: input.brandLabel } : {}), {
     desk: "Social",
     itemId: `image-capacity:${month}`,
-    itemTitle: `${label} image pool is short for ${month}`,
+    itemTitle: `${label2} image pool is short for ${month}`,
     itemUrl: input.itemUrl || "",
     checkIds: ["month.image-capacity"],
     body: [
@@ -17313,23 +17436,23 @@ function imageSourcesUsedOnChannel(posts, opts) {
     const status = String(p.status || "draft");
     const keys = imageSourceKeysOf(p);
     if (!keys.length) continue;
-    const ms2 = runAtMs(p);
+    const ms3 = runAtMs(p);
     const sameChannel = String(p.channel || "").toLowerCase() === channel;
     if (IMAGE_TAKEN.has(status)) {
-      const sameMonth = Boolean(month) && monthOf(Number.isFinite(ms2) ? new Date(ms2) : null, tz) === month;
+      const sameMonth = Boolean(month) && monthOf(Number.isFinite(ms3) ? new Date(ms3) : null, tz) === month;
       if (sameMonth) for (const k of keys) monthAnyChannel.set(k, (monthAnyChannel.get(k) || 0) + 1);
       if (!sameChannel) continue;
       for (const k of keys) {
         const cur = onChannel.get(k);
-        const when = Number.isFinite(ms2) ? ms2 : 0;
+        const when = Number.isFinite(ms3) ? ms3 : 0;
         onChannel.set(k, { lastMs: Math.max((_b = cur == null ? void 0 : cur.lastMs) != null ? _b : 0, when), count: ((_c = cur == null ? void 0 : cur.count) != null ? _c : 0) + 1 });
       }
-      const near = !Number.isFinite(ms2) || !Number.isFinite(atMs2) || Math.abs(atMs2 - ms2) < minDays * DAY_MS5;
+      const near = !Number.isFinite(ms3) || !Number.isFinite(atMs2) || Math.abs(atMs2 - ms3) < minDays * DAY_MS5;
       if (sameMonth || near) for (const k of keys) blocked.add(k);
       continue;
     }
     const cancel = (p.aiMeta || {}).monthFillCancel;
-    if (sameChannel && status === "cancelled" && cancel && typeof cancel === "object" && day && Number.isFinite(ms2) && new Date(ms2).toISOString().slice(0, 10) === day) {
+    if (sameChannel && status === "cancelled" && cancel && typeof cancel === "object" && day && Number.isFinite(ms3) && new Date(ms3).toISOString().slice(0, 10) === day) {
       for (const k of keys) blocked.add(k);
     }
   }
@@ -17464,8 +17587,8 @@ function runAtMs(p) {
   if (!at) return NaN;
   return at instanceof Date ? at.getTime() : Date.parse(String(at));
 }
-function dayOf2(ms2) {
-  return Number.isFinite(ms2) ? new Date(ms2).toISOString().slice(0, 10) : "unknown date";
+function dayOf2(ms3) {
+  return Number.isFinite(ms3) ? new Date(ms3).toISOString().slice(0, 10) : "unknown date";
 }
 function monthRepeatOnPlatform(candidate, existing, opts = {}) {
   var _a2;
@@ -17505,6 +17628,63 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
         return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf2(atMs2)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
       }
     }
+  }
+  return { repeat: false };
+}
+function dayIdeasOnOtherChannels(candidate, existing, opts = {}) {
+  const tz = opts.timeZone || "America/New_York";
+  const day = dayKeyOf(candidate.scheduledAt, tz);
+  if (!day) return [];
+  const out = /* @__PURE__ */ new Set();
+  for (const p of existing) {
+    if (p.id === candidate.id || p.channel === candidate.channel || !LIVE.has(String(p.status || ""))) continue;
+    const at = runAtMs(p);
+    if (dayKeyOf(Number.isFinite(at) ? at : null, tz) !== day) continue;
+    const text2 = socialIdeaText(p);
+    if (text2) out.add(text2);
+  }
+  return [...out];
+}
+var DAY_REPEAT_TOPIC_CHECK = "day.repeat-topic";
+function sharedAssetKeys(p) {
+  const m = p.aiMeta || {};
+  const out = [p.id];
+  if (typeof m.videoGroupId === "string" && m.videoGroupId.trim()) out.push(`group:${m.videoGroupId.trim()}`);
+  const pack = m.feedPack && typeof m.feedPack === "object" ? m.feedPack : null;
+  if (pack && typeof pack.id === "string" && pack.id) out.push(`pack:${pack.id}`);
+  if (pack && typeof pack.masterId === "string" && pack.masterId) out.push(pack.masterId);
+  const lane = m.laneReuse && typeof m.laneReuse === "object" ? m.laneReuse : null;
+  if (lane && typeof lane.masterId === "string" && lane.masterId) out.push(lane.masterId);
+  if (lane && typeof lane.groupKey === "string" && lane.groupKey) out.push(lane.groupKey.startsWith("asset:") ? lane.groupKey : `group:${lane.groupKey}`);
+  const asset = socialAssetKey(p);
+  if (asset) out.push(`asset:${asset}`);
+  return out;
+}
+function dayKeyOf(at, timeZone) {
+  if (at === null || at === void 0 || at === "") return "";
+  const t = at instanceof Date ? at.getTime() : typeof at === "number" ? at : Date.parse(String(at));
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+}
+function dayTopicRepeatAcrossChannels(candidate, existing, opts = {}) {
+  const tz = opts.timeZone || "America/New_York";
+  const idea = socialIdeaKey(candidate);
+  const day = dayKeyOf(candidate.scheduledAt, tz);
+  if (!idea || !day) return { repeat: false };
+  const mine = new Set(sharedAssetKeys(candidate));
+  for (const p of existing) {
+    if (p.id === candidate.id || p.channel === candidate.channel) continue;
+    if (!LIVE.has(String(p.status || ""))) continue;
+    const at = runAtMs(p);
+    if (dayKeyOf(Number.isFinite(at) ? at : null, tz) !== day) continue;
+    if (socialIdeaKey(p) !== idea) continue;
+    if (sharedAssetKeys(p).some((k) => mine.has(k))) continue;
+    return {
+      repeat: true,
+      otherId: p.id,
+      otherChannel: p.channel,
+      reason: `the same topic is already going out on ${p.channel} that day (${day}, ${p.id}) as a separate post; one topic goes out once a day, on the channels that share its asset`
+    };
   }
   return { repeat: false };
 }
@@ -17585,7 +17765,7 @@ function planAssetOriginCounts(rows) {
   return out;
 }
 function assetOriginLine(c) {
-  const part = (k, label) => `${label} ${c[k].unique} unique / ${c[k].recycled} recycled`;
+  const part = (k, label2) => `${label2} ${c[k].unique} unique / ${c[k].recycled} recycled`;
   return `assets: ${part("short", "Shorts")}; ${part("image", "image+text")}; ${part("long", "long videos")}`;
 }
 function planRecycle(slots, posts, opts = {}) {
@@ -18359,6 +18539,8 @@ async function runMonthFill(deps) {
         repeat = repeatNow();
       }
       if (repeat.repeat) return await hold(`Not scheduled: ${repeat.reason}. Each asset and idea goes on a platform once a month.`, [`month.repeat-${repeat.kind}`]);
+      const dayRepeat = dayTopicRepeatAcrossChannels(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      if (dayRepeat.repeat) return await hold(`Not scheduled: ${dayRepeat.reason}. Pick another topic for this slot, or move it to another day.`, [DAY_REPEAT_TOPIC_CHECK]);
       if (missingRequiredImage(p, imageRequired)) {
         const got = await giveRequiredImage(p);
         p = await store2.getSocialPost(workspaceId, p.id) || p;
@@ -18448,7 +18630,7 @@ async function runMonthFill(deps) {
   const details = [];
   for (const draft of fresh) details.push(await processDraft(draft));
   const triedIdeas = /* @__PURE__ */ new Map();
-  const isRepeatHold = (r) => (r.failedChecks || []).some((c) => REPEAT_CHECK.test(c));
+  const isRepeatHold = (r) => (r.failedChecks || []).some((c) => REPEAT_CHECK.test(c) || c === DAY_REPEAT_TOPIC_CHECK);
   const isRemakeHold = (r) => (r.failedChecks || []).some((c) => REMAKE_FAIL_CHECKS.has(c));
   const isSpecHold = (r) => (r.failedChecks || []).includes("spec.self-check");
   for (let attempt = 1; attempt <= maxRedraft && store2.cancelSocialPost; attempt++) {
@@ -18472,7 +18654,8 @@ async function runMonthFill(deps) {
       const used = monthIdeasToAvoid(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
       const heldIds = new Set(held.map((h) => h.id));
       const drafted = all.filter((x) => x.id !== p.id && pending.has(x.id) && !heldIds.has(x.id) && x.channel === p.channel && String(x.status) === "draft").map(socialIdeaText).filter(Boolean);
-      avoid[p.channel] = [.../* @__PURE__ */ new Set([...avoid[p.channel] || [], ...tried, ...used, ...drafted])];
+      const sameDay = dayIdeasOnOtherChannels(p, [...all.filter((x) => x.id !== p.id && !pending.has(x.id)), ...scheduledNow], { timeZone: deps.timeZone });
+      avoid[p.channel] = [.../* @__PURE__ */ new Set([...avoid[p.channel] || [], ...tried, ...used, ...drafted, ...sameDay])];
       if (specProblems.has(p.id)) problems[p.channel] = [.../* @__PURE__ */ new Set([...problems[p.channel] || [], ...specProblems.get(p.id)])].slice(0, 6);
       await store2.setSocialPostAiMeta(workspaceId, p.id, __spreadProps(__spreadValues({}, p.aiMeta || {}), {
         monthFillCancel: { reason: r.reason || "", checks: r.failedChecks || [], attempt, at: (/* @__PURE__ */ new Date()).toISOString(), by: "month-fill", redraft: true }
@@ -18520,6 +18703,312 @@ async function runMonthFill(deps) {
 }
 async function finishRenderedPosts(deps, postIds) {
   return runMonthFill(__spreadProps(__spreadValues({}, deps), { finishOnly: postIds, enqueueRender: void 0, renderVideo: void 0, laneReuse: void 0, recycle: void 0, feedReuse: void 0, ideaPool: void 0 }));
+}
+
+// src/auto-fill.ts
+var AUTO_FILL_DEFAULT_ON = true;
+var AUTO_FILL_ACTOR = "auto-fill";
+var AUTO_FILL_MIN_HOURS_BETWEEN = 20;
+var AUTO_FILL_NEXT_MONTH_LEAD_DAYS = 7;
+function autoFillEnabled(setting) {
+  if (setting === false || setting === 0) return false;
+  if (typeof setting === "string" && /^(false|off|0|no|disabled)$/i.test(setting.trim())) return false;
+  return AUTO_FILL_DEFAULT_ON;
+}
+function ymdInZone(at, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+  const n = (t) => {
+    var _a2;
+    return Number((_a2 = parts.find((p) => p.type === t)) == null ? void 0 : _a2.value);
+  };
+  return { y: n("year"), m: n("month"), d: n("day") };
+}
+var pad = (n) => String(n).padStart(2, "0");
+var lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function autoFillThrough(now, timeZone = "America/New_York", leadDays = AUTO_FILL_NEXT_MONTH_LEAD_DAYS) {
+  const { y, m, d: d2 } = ymdInZone(now, timeZone);
+  const end = lastDay(y, m);
+  if (end - d2 >= leadDays) return `${y}-${pad(m)}-${pad(end)}`;
+  const ny = m === 12 ? y + 1 : y;
+  const nm = m === 12 ? 1 : m + 1;
+  return `${ny}-${pad(nm)}-${pad(lastDay(ny, nm))}`;
+}
+function autoFillAction(input) {
+  var _a2;
+  if (!autoFillEnabled(input.setting)) return { action: "idle", reason: "Auto-fill is turned off for this desk." };
+  if (input.running) return { action: "step", jobId: input.running.id, reason: "A fill is running; ran its next step." };
+  if (input.openSlots === null) return { action: "idle", reason: "Open slots could not be counted; nothing started." };
+  if (input.openSlots <= 0) return { action: "idle", reason: "No open slots." };
+  const minHours = (_a2 = input.minHoursBetween) != null ? _a2 : AUTO_FILL_MIN_HOURS_BETWEEN;
+  const last = input.lastAutoStartedAt ? Date.parse(input.lastAutoStartedAt) : NaN;
+  if (Number.isFinite(last) && input.now.getTime() - last < minHours * 36e5) {
+    const hours = Math.max(1, Math.ceil((last + minHours * 36e5 - input.now.getTime()) / 36e5));
+    return { action: "idle", reason: `${input.openSlots} open slot${input.openSlots === 1 ? "" : "s"}; the last auto-fill started under ${minHours} hours ago. Next try in about ${hours} hour${hours === 1 ? "" : "s"}.` };
+  }
+  return {
+    action: "start",
+    through: autoFillThrough(input.now, input.timeZone),
+    reason: `${input.openSlots} open slot${input.openSlots === 1 ? "" : "s"}; started a fill.`
+  };
+}
+function autoFillHeldAlert(input) {
+  const held = input.rows.filter((r) => r.outcome === "held");
+  const errors = input.rows.filter((r) => r.outcome === "error");
+  if (!held.length && !errors.length) return null;
+  const label2 = input.labelFor || ((id) => id);
+  const byChannel = /* @__PURE__ */ new Map();
+  for (const r of [...held, ...errors]) {
+    const c = byChannel.get(r.channel) || { held: 0, errors: 0, checks: /* @__PURE__ */ new Map(), errorNote: "" };
+    if (r.outcome === "held") c.held += 1;
+    else {
+      c.errors += 1;
+      if (!c.errorNote && r.reason) c.errorNote = r.reason.replace(/\s+/g, " ").slice(0, 160);
+    }
+    for (const id of r.failedChecks || []) c.checks.set(id, (c.checks.get(id) || 0) + 1);
+    byChannel.set(r.channel, c);
+  }
+  const lines = [...byChannel.entries()].sort((a, b) => b[1].held + b[1].errors - (a[1].held + a[1].errors)).map(([channel, c]) => {
+    const parts = [];
+    if (c.held) {
+      const rules = [...c.checks.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${label2(id)} (${n})`);
+      parts.push(`${c.held} draft${c.held === 1 ? "" : "s"} failed preflight and stay${c.held === 1 ? "s" : ""} a draft${rules.length ? `: ${rules.join(", ")}` : ""}`);
+    }
+    if (c.errors) parts.push(`${c.errors} could not be drafted${c.errorNote ? ` (${c.errorNote})` : ""}`);
+    return `${channel}: ${parts.join("; ")}.`;
+  });
+  const total = held.length + errors.length;
+  return {
+    title: `${input.brandLabel}: auto-fill left ${total} slot${total === 1 ? "" : "s"} unscheduled`,
+    lines,
+    held: held.length,
+    errors: errors.length
+  };
+}
+
+// src/image-vision.ts
+var IMAGE_VISION_MODEL = "gemini-2.5-flash";
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var CACHE_MAX = 500;
+function imageVisionPrompt(post, opts) {
+  var _a2, _b;
+  const ui = opts.currentUi;
+  const uiLines = ui ? [
+    "",
+    `The ${opts.brandLabel} app UI today (version ${ui.version || "current"}):`,
+    `- Main navigation: ${((_a2 = ui.nav) == null ? void 0 : _a2.length) ? ui.nav.join(", ") : "(not given)"}.`,
+    "- These screens, buttons and labels were REMOVED and must not appear in a screenshot:",
+    ((_b = ui.retired) == null ? void 0 : _b.length) ? ui.retired.map((r) => `- ${r}`).join("\n") : "- (none listed)"
+  ] : [];
+  return [
+    `You check one social media image for the ${opts.brandLabel} brand before it is posted.`,
+    ...uiLines,
+    "",
+    "The caption of the post:",
+    '"""',
+    String(post.caption || "").slice(0, 2e3),
+    '"""',
+    "",
+    "Answer in JSON only, with these keys:",
+    `- screenshot (boolean): the image is (or contains) a screenshot of the ${opts.brandLabel} app.`,
+    "- outdatedUi (boolean): it is an app screenshot AND it shows a removed screen, button or label, or navigation that does not match today's. false when it is not an app screenshot or no UI facts were given.",
+    '- outdatedReason (string): what is outdated, in a few words ("" when not outdated).',
+    "- matchesCaption (boolean): the image shows what the caption talks about (its subject, setting, feature or moment). A plain brand image with no claim is a match. A picture of an unrelated subject (for example a gym on a post about recording client calls) is NOT a match.",
+    '- mismatchReason (string): why it does not match ("" when it matches).'
+  ].join("\n");
+}
+function parseImageVisionAnswer(text2) {
+  const raw = String(text2 || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1));
+    if (typeof j.outdatedUi !== "boolean" || typeof j.matchesCaption !== "boolean") return null;
+    return j;
+  } catch (e) {
+    return null;
+  }
+}
+function geminiImageVisionProbe(deps) {
+  const cache = /* @__PURE__ */ new Map();
+  const model = deps.model || IMAGE_VISION_MODEL;
+  return async function probeImageVision(post, brand) {
+    var _a2, _b, _c, _d, _e;
+    const url = String((post.imageUrls || [])[0] || "").trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    const ui = (brand == null ? void 0 : brand.currentUi) || null;
+    const key = JSON.stringify([url.split("?")[0], String(post.caption || "").trim(), (ui == null ? void 0 : ui.version) || ""]);
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const apiKey = deps.apiKey !== void 0 ? deps.apiKey : String(typeof process !== "undefined" && ((_a2 = process.env) == null ? void 0 : _a2.GEMINI_API_KEY) || "").trim();
+    if (!apiKey && !deps.ask) return null;
+    try {
+      const prompt = imageVisionPrompt(post, { brandLabel: deps.brandLabel, currentUi: ui });
+      let text2;
+      if (deps.ask) text2 = await deps.ask({ url, prompt });
+      else {
+        const fetchImpl = deps.fetchImpl || fetch;
+        const img = await fetchImpl(url, { signal: AbortSignal.timeout(1e4) });
+        if (!img.ok) return null;
+        const type = String(img.headers.get("content-type") || "image/jpeg").split(";")[0];
+        if (!/^image\//.test(type)) return null;
+        const buf = Buffer.from(await img.arrayBuffer());
+        if (!buf.length || buf.length > MAX_IMAGE_BYTES) return null;
+        const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          signal: AbortSignal.timeout(25e3),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ inlineData: { mimeType: type, data: buf.toString("base64") } }, { text: prompt }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json" }
+          })
+        });
+        if (!res.ok) return null;
+        const body = await res.json();
+        text2 = (((_d = (_c = (_b = body.candidates) == null ? void 0 : _b[0]) == null ? void 0 : _c.content) == null ? void 0 : _d.parts) || []).map((p) => p.text || "").join("");
+      }
+      const j = parseImageVisionAnswer(text2);
+      if (!j) return null;
+      const out = {
+        url,
+        screenshot: Boolean(j.screenshot),
+        outdatedUi: j.outdatedUi,
+        outdatedReason: String(j.outdatedReason || "").slice(0, 300),
+        matchesCaption: j.matchesCaption,
+        mismatchReason: String(j.mismatchReason || "").slice(0, 300),
+        uiVersion: (ui == null ? void 0 : ui.version) || "",
+        model
+      };
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(key, out);
+      return out;
+    } catch (err) {
+      (_e = deps.log) == null ? void 0 : _e.call(deps, `image vision probe failed: ${err instanceof Error ? err.message.slice(0, 200) : "failed"}`);
+      return null;
+    }
+  };
+}
+function imageCaptionApproveProblem(post, vision) {
+  const image = String((post.imageUrls || [])[0] || "").trim();
+  if (!image || String(post.videoUrl || "").trim()) return "";
+  if (!vision || vision.matchesCaption) return "";
+  return `The image does not match the caption: ${vision.mismatchReason || "it shows something the caption does not talk about"}. Pick an image of what the caption names, or rewrite the caption to describe the image.`;
+}
+function imageVisionReviewFlag(post, vision) {
+  const image = String((post.imageUrls || [])[0] || "").trim();
+  if (!image || String(post.videoUrl || "").trim() || vision) return "";
+  return "Flagged for review: the image was not compared with the caption (the vision check did not run). Look at the image before it goes out.";
+}
+
+// src/cancel-sweep.ts
+var SWEEP_DUE_SOON_DAYS = 7;
+var DAY_MS6 = 864e5;
+var GOING_OUT = /* @__PURE__ */ new Set(["scheduled", "publishing"]);
+function ms2(at) {
+  if (!at) return NaN;
+  return at instanceof Date ? at.getTime() : Date.parse(String(at));
+}
+function label(p) {
+  var _a2;
+  const topic = typeof ((_a2 = p.aiMeta) == null ? void 0 : _a2.topic) === "string" ? p.aiMeta.topic : "";
+  const hook = String(p.caption || "").split("\n").find((l) => l.trim()) || "";
+  return (String(p.title || "").trim() || topic.trim() || hook.trim() || "(no title)").replace(/\s+/g, " ").slice(0, 90);
+}
+function sweepDueSoon(toCancel, opts = {}) {
+  var _a2;
+  const now = (opts.now || /* @__PURE__ */ new Date()).getTime();
+  const until = now + ((_a2 = opts.days) != null ? _a2 : SWEEP_DUE_SOON_DAYS) * DAY_MS6;
+  const tz = opts.timeZone || "America/New_York";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return toCancel.map((p) => ({ p, t: ms2(p.scheduledAt) })).filter(({ p, t }) => GOING_OUT.has(String(p.status || "").toLowerCase()) && Number.isFinite(t) && t >= now && t <= until).sort((a, b) => a.t - b.t || a.p.id.localeCompare(b.p.id)).map(({ p, t }) => ({ id: p.id, brand: String(p.brand || "").trim(), channel: p.channel, status: String(p.status), scheduledAt: new Date(t).toISOString(), when: `${fmt.format(new Date(t))} ET`, what: label(p) }));
+}
+function sweepApprovalToken(rows) {
+  if (!rows.length) return "";
+  return preflightHash(rows.map((r) => `${r.id}|${r.scheduledAt}|${r.status}`).join("\n"));
+}
+function renderSweepDueSoon(rows, opts = {}) {
+  var _a2;
+  const days = (_a2 = opts.days) != null ? _a2 : SWEEP_DUE_SOON_DAYS;
+  const total = opts.total === void 0 ? "" : ` (of ${opts.total} this sweep would cancel)`;
+  if (!rows.length) return `No post this sweep would cancel is due in the next ${days} days${total}.`;
+  return [
+    `${rows.length} post${rows.length === 1 ? "" : "s"} this sweep would cancel ${rows.length === 1 ? "is" : "are"} due in the next ${days} days${total}:`,
+    ...rows.map((r) => `- ${r.when}: ${r.brand ? `${r.brand}, ` : ""}${r.channel}, ${r.status}: "${r.what}" (${r.id})`),
+    `Nothing is cancelled until Rob says yes to this list. Approval token: ${sweepApprovalToken(rows)}`
+  ].join("\n");
+}
+function sweepCommitGate(input) {
+  var _a2, _b, _c;
+  const dueSoon = sweepDueSoon(input.toCancel, input);
+  if (!dueSoon.length) return { ok: true, dueSoon, reason: "Nothing this sweep cancels is due soon." };
+  const token = sweepApprovalToken(dueSoon);
+  const report = renderSweepDueSoon(dueSoon, { days: input.days, total: input.toCancel.length });
+  const by = String(((_a2 = input.approval) == null ? void 0 : _a2.by) || "").trim();
+  const given = String(((_b = input.approval) == null ? void 0 : _b.token) || "").trim();
+  if (!by || !given) return { ok: false, dueSoon, token, report, reason: `Refused: ${dueSoon.length} post${dueSoon.length === 1 ? "" : "s"} due in the next ${(_c = input.days) != null ? _c : SWEEP_DUE_SOON_DAYS} days would be cancelled and Rob has not said yes to the list.` };
+  if (given !== token) return { ok: false, dueSoon, token, report, reason: "Refused: the list of posts due soon changed since it was approved. Show the new list and get a new yes." };
+  return { ok: true, dueSoon, reason: `Approved by ${by} for this list of ${dueSoon.length}.` };
+}
+function assertSweepMayCommit(input) {
+  const gate = sweepCommitGate(input);
+  if (!gate.ok) throw new Error(`${gate.reason}
+${gate.report}`);
+  return gate.dueSoon;
+}
+
+// src/preflight-evidence.ts
+function obj(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v;
+  if (typeof v === "string" && v.trim().startsWith("{")) {
+    try {
+      const j = JSON.parse(v);
+      return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+var str = (v) => typeof v === "string" ? v.trim() : "";
+function imageEvidenceOf(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  const creditRaw = obj(m.imageCredit);
+  const pool = obj(m.imagePool);
+  const source = str(m.imageMixSource) || str(m.imageSource) || str(creditRaw == null ? void 0 : creditRaw.source) || str(pool == null ? void 0 : pool.source);
+  const sourceUrl = str(m.imageSourceUrl) || str(m.galleryUrl) || str(m.imageOriginalUrl) || str(creditRaw == null ? void 0 : creditRaw.recycledFrom);
+  const query = str(pool == null ? void 0 : pool.query) || str(creditRaw == null ? void 0 : creditRaw.query) || str(m.imageQuery);
+  const credit = creditRaw ? Object.fromEntries(
+    ["photographer", "photoUrl", "profileUrl", "photoId", "recycledFrom", "model"].map((k) => [k, str(creditRaw[k])]).filter(([, v]) => v)
+  ) : null;
+  if (!source && !sourceUrl && !query && !(credit && Object.keys(credit).length)) return null;
+  return { source, sourceUrl, credit: credit && Object.keys(credit).length ? credit : null, query };
+}
+function deskCheckRecord(input) {
+  var _a2;
+  const failed = input.checks.find((c) => !c.pass);
+  return {
+    version: 1,
+    desk: input.desk,
+    stage: "approve",
+    at: (input.at || /* @__PURE__ */ new Date()).toISOString(),
+    by: input.by,
+    status: failed ? "held" : "passed",
+    checks: input.checks.map((c) => __spreadValues({ id: c.id, title: c.title, pass: c.pass, reason: String(c.reason || "").slice(0, 400) }, c.skipped ? { skipped: true } : {})),
+    heldReason: failed ? failed.reason : "",
+    image: (_a2 = input.image) != null ? _a2 : null
+  };
+}
+function deskChecklistRows(record) {
+  var _a2;
+  if (!record || !Array.isArray(record.checks)) return [];
+  const rows = record.checks.map((c) => ({ id: c.id, title: c.title, state: c.skipped ? "skipped" : c.pass ? "pass" : "fail", detail: c.reason || (c.pass ? "OK" : "") }));
+  const img = record.image;
+  if (img) {
+    const who = ((_a2 = img.credit) == null ? void 0 : _a2.photographer) ? `, credit ${img.credit.photographer}` : "";
+    const q = img.query ? `, found by "${img.query}"` : "";
+    rows.push({ id: "image.evidence", title: "Image on record", state: "pass", detail: `${img.source || "unknown source"}${who}${q}${img.sourceUrl ? ` (${img.sourceUrl})` : ""}` });
+  }
+  return rows;
 }
 
 // src/render-queue.ts
@@ -19516,6 +20005,19 @@ function filterDeskEvents(events, f) {
     (e) => (!f.workspaceId || e.workspaceId === f.workspaceId) && (!f.brand || e.brand === f.brand) && (!f.desk || e.desk === f.desk) && (!f.outcome || e.outcome === f.outcome) && (!f.objectId || e.objectId === f.objectId) && (!Number.isFinite(since) || Date.parse(e.at) >= since) && (!q || [e.objectId, e.request, e.error, e.platformUrl, e.channel, e.actor].some((s) => s.toLowerCase().includes(q)))
   );
 }
+function galleryCaptureHealth(events, now, windowMs = 24 * 60 * 60 * 1e3) {
+  let successes = 0;
+  let failures = 0;
+  for (const e of events) {
+    if (e.action !== "gallery_capture") continue;
+    const t = Date.parse(e.at);
+    if (!Number.isFinite(t) || t > now || now - t > windowMs) continue;
+    if (e.outcome === "ok" || e.outcome === "verified") successes += 1;
+    else if (e.outcome === "failed" || e.outcome === "skipped") failures += 1;
+  }
+  const total = successes + failures;
+  return { successes, failures, total, successRate: total ? successes / total : null, alert: failures >= 3 && successes === 0 };
+}
 
 // src/verify.ts
 var HASHTAG = /#[\p{L}\p{N}_]+/gu;
@@ -20202,6 +20704,10 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
   AURAFLUX_LINKEDIN_ORG_URN,
+  AUTO_FILL_ACTOR,
+  AUTO_FILL_DEFAULT_ON,
+  AUTO_FILL_MIN_HOURS_BETWEEN,
+  AUTO_FILL_NEXT_MONTH_LEAD_DAYS,
   AVERAGE_HASH_MAX_DISTANCE,
   BOARD_ALERT_SOURCE_LABEL,
   BUFFER_ACCOUNTS,
@@ -20240,6 +20746,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   CONTENT_PREFLIGHT_CHECKS,
   CREATIVE_OUTPUT_SAR,
   CREATIVE_PRESETS,
+  DAY_REPEAT_TOPIC_CHECK,
   DEFAULT_IMAGE_MIX_MAX_SHARE,
   DEFAULT_IMAGE_MIX_WEIGHTS,
   DEFAULT_NO_EMOJI_CHANNELS,
@@ -20261,6 +20768,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
+  GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
   GOOGLE_INVALID_GRANT_HINT,
@@ -20283,6 +20791,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   IMAGE_PROVENANCE_META,
   IMAGE_SAME_CHANNEL_DAYS,
   IMAGE_SIZE_LADDER,
+  IMAGE_VISION_MODEL,
   LANE_REUSE_RULES,
   LINKEDIN_API_VERSION,
   LINKEDIN_HSKRGCO_SCOPES,
@@ -20335,6 +20844,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   RECYCLE_MIN_DAYS,
   RECYCLE_WINDOW_DAYS,
   REFRESH_MARGIN_MS,
+  RELEVANCE_FLOOR_SOURCES,
   RENDER_BACKOFF_MS,
   RENDER_JOB_TABLE,
   RENDER_LEASE_MS,
@@ -20366,6 +20876,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   SOCIAL_VIDEO_RENDER_VERSION,
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
+  SWEEP_DUE_SOON_DAYS,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -20430,6 +20941,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
+  assertSweepMayCommit,
   assessPublishedPost,
   assetOriginCounts,
   assetOriginLine,
@@ -20437,6 +20949,10 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   attachLaneReuseCovers,
   authFailureAccountPlatforms,
   authFailureMarksAccount,
+  autoFillAction,
+  autoFillEnabled,
+  autoFillHeldAlert,
+  autoFillThrough,
   averageHash,
   averageHashDistance,
   avoidIdeasDirection,
@@ -20546,6 +21062,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   creativePresetFor,
   currentSocialRenderVersion,
   currentUiCheck,
+  dayIdeasOnOtherChannels,
+  dayTopicRepeatAcrossChannels,
   daysLeft,
   dedupeGbpIdenticalText,
   dedupeHashtags,
@@ -20554,6 +21072,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   defaultOutboundAuto,
   defaultSocialAllowlist,
   describeMeasured,
+  deskCheckRecord,
+  deskChecklistRows,
   deskDailyCounts,
   deskEventLabel,
   deskLogSchemaSql,
@@ -20626,6 +21146,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   formatSocialConnectionsSection,
   framedStillCheck,
   freshIdeaPool,
+  galleryCaptureHealth,
   galleryConfirmedCheck,
   galleryPickConfirmed,
   gbp4x3Enabled,
@@ -20634,6 +21155,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   gbpHashtagsLeft,
   gbpProfileVideosDue,
   gbpSendText,
+  geminiImageVisionProbe,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleBusinessLocalPostBody,
@@ -20663,7 +21185,9 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   ideaPoolCapacity,
   imageCapacityLines,
   imageCapacityPreflightEvent,
+  imageCaptionApproveProblem,
   imageCaptionCheck,
+  imageEvidenceOf,
   imageExactSizeCheck,
   imageFramedStillCheck,
   imageGalleryConfirmedCheck,
@@ -20685,6 +21209,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   imageSourceOrder,
   imageSourceProblem,
   imageSourcesUsedOnChannel,
+  imageVisionPrompt,
+  imageVisionReviewFlag,
   instagramAdapter,
   instagramFramingCheck,
   introspectLinkedInToken,
@@ -20698,6 +21224,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   isForcedHandPostChannel,
   isGbpApiAccessDenied,
   isGbpChannel,
+  isGenericImageQuery,
   isGoneLink,
   isGonePostError,
   isGoogleConsentRequired,
@@ -20800,6 +21327,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   parseBufferConnectionPublic,
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
+  parseImageVisionAnswer,
   parseReconnectReminderKey,
   parseSocialConnections,
   parseYoutubeDescription,
@@ -20831,11 +21359,14 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   pollBufferPost,
   pollBufferPostWithLink,
   poolAspectFit,
+  poolContentWords,
   poolImageFromGallery,
   poolImageFromSite,
   poolImageMeta,
   poolImagesFromUnsplash,
   poolRelevance,
+  poolRelevanceProblem,
+  poolStem,
   poolWords,
   postEngagement,
   postImageMixSource,
@@ -20939,6 +21470,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   renderQueueLine,
   renderQueueProgress,
   renderQueueTableReady,
+  renderSweepDueSoon,
   renderVersionCheck,
   renderedByDesk,
   repairDoubledWords,
@@ -21056,6 +21588,9 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   stripGbpHashtags,
   stripHashtags,
   summarizeMonthFill,
+  sweepApprovalToken,
+  sweepCommitGate,
+  sweepDueSoon,
   sweepPreflightJobs,
   sweepWritingJobs,
   syncBufferAfterChange,

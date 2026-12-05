@@ -1,4 +1,3 @@
-// ../contracts/dist/chunk-N3ETBM74.js
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -18,6 +17,27 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+
+// ../contracts/dist/chunk-ORMEWXMH.js
+var __defProp2 = Object.defineProperty;
+var __defProps2 = Object.defineProperties;
+var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols2 = Object.getOwnPropertySymbols;
+var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+var __propIsEnum2 = Object.prototype.propertyIsEnumerable;
+var __defNormalProp2 = (obj, key, value) => key in obj ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues2 = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp2.call(b, prop))
+      __defNormalProp2(a, prop, b[prop]);
+  if (__getOwnPropSymbols2)
+    for (var prop of __getOwnPropSymbols2(b)) {
+      if (__propIsEnum2.call(b, prop))
+        __defNormalProp2(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps2 = (a, b) => __defProps2(a, __getOwnPropDescs2(b));
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -228,7 +248,7 @@ function defaultSurfaces(group) {
   return ["staff"];
 }
 var MODULE_CATALOG = MODULE_DEFINITIONS.map(
-  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues(__spreadValues({
+  ([id, label, group, products, summary, surfaces, requires, contract]) => __spreadValues2(__spreadValues2({
     id,
     label,
     group,
@@ -518,6 +538,25 @@ function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -532,7 +571,7 @@ function cleanId(value) {
   return String(value || "").replace(/^www\./i, "").trim().toLowerCase();
 }
 function cleanProfile(p) {
-  return __spreadProps(__spreadValues({}, p), {
+  return __spreadProps2(__spreadValues2({}, p), {
     id: cleanId(p.id),
     aliases: (p.aliases || []).map(cleanId).filter(Boolean),
     aliasFragments: (p.aliasFragments || []).map(cleanId).filter(Boolean),
@@ -575,6 +614,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -672,7 +717,7 @@ var EXTRA_METRICS = {
   // New lead records in the brand's own CRM store that day (not opt-ins, not ad leads).
   "crm.leads_day": def("CRM leads", "count", "up", "funnel", "crm", null, "day")
 };
-var METRICS = __spreadValues(__spreadValues({}, KPI_METRICS), EXTRA_METRICS);
+var METRICS = __spreadValues2(__spreadValues2({}, KPI_METRICS), EXTRA_METRICS);
 var METRIC_IDS = Object.keys(METRICS);
 var BANNED_MARKETING_PHRASES = [
   "Delve",
@@ -695,396 +740,6 @@ var BANNED_RE = new RegExp(
 function cleanMarketingCopy(text3, max = 8e3) {
   return String(text3 || "").replace(/[\u2013\u2014]/g, "-").replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(BANNED_RE, "").replace(/\bIn today's fast-paced world[,.]?\s*/gi, "").replace(/[ \t]{2,}/g, " ").trim().slice(0, max);
 }
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
-var OUTBOUND_RAMP = { startPerDay: 5, stepPerDay: 3, maxPerMailbox: 50 };
-var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
-var OUTBOUND_BRAND_DAILY_CAP = 50;
-function emailDomain(email) {
-  var _a;
-  return ((_a = email.split("@")[1]) != null ? _a : "").trim().toLowerCase();
-}
-function isBrandDomainEmail(email) {
-  return OUTBOUND_BRAND_DOMAINS.includes(emailDomain(email));
-}
-function mailboxCapLimit(email) {
-  return isBrandDomainEmail(email) ? OUTBOUND_BRAND_DAILY_CAP : OUTBOUND_RAMP.maxPerMailbox;
-}
-var DEFAULT_SEND_WINDOW = {
-  timezone: "America/New_York",
-  startHour: 9,
-  endHour: 17,
-  days: [1, 2, 3, 4, 5]
-};
-function buildReachRegion(input) {
-  const crawlOk = Math.max(0, input.crawlOk | 0);
-  const deducedActive = Math.max(0, input.deducedActive | 0);
-  const pendingEmailResolve = Math.max(0, input.pendingEmailResolve | 0);
-  return {
-    region: input.region,
-    crawlOk,
-    deducedActive,
-    pendingEmailResolve,
-    metroTotal: crawlOk + deducedActive + pendingEmailResolve
-  };
-}
-function stripQuoted(text3) {
-  const lines = text3.replace(/\r\n/g, "\n").split("\n");
-  const out = [];
-  for (const line of lines) {
-    if (/^On .+wrote:\s*$/i.test(line.trim()) || /^-{2,}\s*Original Message/i.test(line.trim())) break;
-    if (/^From:\s/i.test(line.trim()) && out.length > 0) break;
-    if (line.trim().startsWith(">")) continue;
-    out.push(line);
-  }
-  return out.join("\n").trim();
-}
-var RULES = [
-  ["unsubscribe", /\b(unsubscribe|remove me|take me off|stop emailing|stop contacting|opt[ -]?out|do not (email|contact))\b/i],
-  ["not_interested", /\b(not interested|no thanks|no thank you|not a fit|we('re| are) all set|not for us|please don'?t)\b/i],
-  ["not_now", /\b(not right now|maybe later|next (quarter|year|month)|reach (back )?out in|circle back|check back|bad time)\b/i],
-  ["interested", /\b(interested|let'?s (talk|chat|connect)|book|schedule|call me|a call|demo|send (me )?(more|info|details)|sounds good|pricing|how much|tell me more|yes)\b/i]
-];
-var BOUNCE_FROM = /mailer-daemon|postmaster|mail-daemon|mail delivery subsystem|noreply-dmarc|bounce[@.]/i;
-var BOUNCE_SUBJECT = /undeliverable|delivery status notification|delivery has failed|mail delivery (failed|subsystem)|returned mail|address not found|user unknown|mailbox (not found|unavailable)|no such user|dns error|domain.*couldn'?t be found|failure notice|non[- ]delivery/i;
-var BOUNCE_BODY = /\b(address not found|user unknown|mailbox (does )?not exist|no such user|recipient rejected|550\s*5\.\d\.\d|5\.1\.1|5\.1\.2|5\.4\.4|dns type ['"]?mx['"]?|had no relevant answers|domain .* couldn'?t be found|unable to receive mail)\b/i;
-function isBounceNotice(input) {
-  const from = String(input.from || "").toLowerCase();
-  const subject = String(input.subject || "").toLowerCase();
-  const text3 = String(input.text || "");
-  if (BOUNCE_FROM.test(from) || BOUNCE_SUBJECT.test(subject)) return true;
-  if (BOUNCE_BODY.test(text3) && (BOUNCE_SUBJECT.test(subject) || BOUNCE_FROM.test(from) || /delivery status|undeliver/i.test(subject))) {
-    return true;
-  }
-  if (/550\s*5\.[0-9]\.[0-9]/.test(text3) && /address|recipient|mailbox|user|domain/i.test(text3)) return true;
-  return false;
-}
-function headerValue(headers, name) {
-  if (!headers) return "";
-  const want = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === want && value) return String(value).trim();
-  }
-  return "";
-}
-function dsnField(blob, name) {
-  var _a;
-  const match = blob.match(new RegExp(`(?:^|\\n)\\s*${name}\\s*:\\s*(.+)`, "i"));
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function brandDomain(email) {
-  var _a;
-  const host = ((_a = email.split("@")[1]) != null ? _a : "").toLowerCase();
-  return /^(auraflux\.co|onpavilion\.com|businessrocket\.ai|hskrg\.com)$/i.test(host);
-}
-function inboundBodyText(input) {
-  var _a, _b;
-  const plain = String((_a = input.text) != null ? _a : "").trim();
-  const html = String((_b = input.html) != null ? _b : "");
-  if (!html.trim()) return plain;
-  const stripped = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
-  if (!stripped) return plain;
-  if (!plain) return stripped;
-  if (extractSuggestedEmail(stripped) && !extractSuggestedEmail(plain)) return stripped;
-  return stripped.length > plain.length ? stripped : plain;
-}
-function isAddressChangePhrase(text3) {
-  return /\b(migrating our emails?|new email is|now reachable at|has moved to|please use|update your contacts|no longer (using|monitor)|please contact)\b/i.test(
-    text3
-  );
-}
-var EMAIL_TOKEN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
-var BOARDISH_LOCAL = /^(board|info|office|pta|pto|contact|hello|admin)$/i;
-var ROLE_LOCAL = /^(president|chair|treasurer|secretary|vp|vicepresident|vice-president)$/i;
-var GOES_TO_ALL = /\bgoes to all\b/i;
-function normalizeSuggestedEmail(raw) {
-  let s = String(raw || "").trim();
-  if (!s) return "";
-  try {
-    s = decodeURIComponent(s.replace(/\+/g, "%20"));
-  } catch (e) {
-  }
-  s = s.trim().replace(/^mailto:/i, "").split("?")[0].trim();
-  s = s.replace(/^[^a-zA-Z0-9]+/, "").replace(/[^a-zA-Z0-9._+-]+$/g, "");
-  return s.trim().toLowerCase();
-}
-function isUsableSuggestedEmail(email, skip) {
-  const addr = normalizeSuggestedEmail(email);
-  if (!addr.includes("@") || skip.has(addr)) return false;
-  if (brandDomain(addr) || BOUNCE_FROM.test(addr)) return false;
-  if (/@(?:www\.)/i.test(addr)) return false;
-  if (/%[0-9a-f]{2}/i.test(addr) || /\s/.test(addr)) return false;
-  return true;
-}
-function extractSuggestedEmails(text3, avoid = []) {
-  var _a;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const match of text3.matchAll(EMAIL_TOKEN)) {
-    const addr = normalizeSuggestedEmail((_a = match[0]) != null ? _a : "");
-    if (!isUsableSuggestedEmail(addr, skip) || seen.has(addr)) continue;
-    seen.add(addr);
-    found.push(addr);
-  }
-  return found;
-}
-function rankSuggestedEmails(text3, avoid = []) {
-  var _a, _b, _c;
-  const skip = new Set(
-    avoid.map((item) => normalizeSuggestedEmail(item)).filter(Boolean)
-  );
-  const directed = [
-    /update your contacts to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /contact\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\s+instead/i,
-    /(?:please use|reach (?:us|me) at|write to)\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /migrating our emails? to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /new email is\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /now reachable at\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /has moved to\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
-    /please use\s+([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i
-  ];
-  const directedHits = [];
-  for (const pattern of directed) {
-    const found = normalizeSuggestedEmail(((_a = text3.match(pattern)) == null ? void 0 : _a[1]) || "");
-    if (found && isUsableSuggestedEmail(found, skip) && !directedHits.includes(found)) {
-      directedHits.push(found);
-    }
-  }
-  const all = extractSuggestedEmails(text3, avoid);
-  const candidates = [.../* @__PURE__ */ new Set([...directedHits, ...all])];
-  if (!candidates.length) return { suggestedEmail: "", alternatives: [] };
-  const scored = candidates.map((addr, index) => {
-    var _a2, _b2;
-    const local = (_a2 = addr.split("@")[0]) != null ? _a2 : "";
-    const domain = (_b2 = addr.split("@")[1]) != null ? _b2 : "";
-    const nearGoesToAll = (() => {
-      const idx = text3.toLowerCase().indexOf(addr);
-      if (idx < 0) return false;
-      const window = text3.slice(Math.max(0, idx - 80), idx + addr.length + 80);
-      return GOES_TO_ALL.test(window);
-    })();
-    const boardish = BOARDISH_LOCAL.test(local) ? 1 : 0;
-    const role = ROLE_LOCAL.test(local) ? 1 : 0;
-    const oldDomains = [...skip].map((e) => {
-      var _a3;
-      return (_a3 = e.split("@")[1]) != null ? _a3 : "";
-    }).filter(Boolean);
-    const newDomain = domain && !oldDomains.includes(domain) ? 1 : 0;
-    let score = 0;
-    if (boardish && newDomain) score += 300;
-    else if (boardish) score += 200;
-    if (nearGoesToAll && boardish) score += 50;
-    if (role) score += 100;
-    if (directedHits.includes(addr)) score += 25;
-    score += Math.max(0, 20 - index);
-    return { addr, score };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  const suggestedEmail = (_c = (_b = scored[0]) == null ? void 0 : _b.addr) != null ? _c : "";
-  const alternatives = scored.map((s) => s.addr).filter((addr) => addr !== suggestedEmail);
-  return { suggestedEmail, alternatives };
-}
-function extractSuggestedEmail(text3, avoid = []) {
-  return rankSuggestedEmails(text3, avoid).suggestedEmail;
-}
-function extractOooUntil(text3) {
-  var _a;
-  const match = text3.match(
-    /\b(?:until|back on|return(?:ing)? on|returning)\s+([A-Za-z]{3,9}\.?\s+\d{1,2}(?:,\s*\d{4})?|\d{4}-\d{2}-\d{2})/i
-  );
-  return ((_a = match == null ? void 0 : match[1]) != null ? _a : "").replace(/\s+/g, " ").trim();
-}
-function mailboxGone(diagnostic) {
-  return /no mail-enabled subscriptions|mailbox (is )?unavailable|user unknown|does not exist|no such user|address not found|tenant (has no|does not have)/i.test(
-    diagnostic
-  );
-}
-function inspectInboundMail(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const from = String((_a = input.from) != null ? _a : "").trim();
-  const subject = String((_b = input.subject) != null ? _b : "").trim();
-  const text3 = String((_c = input.text) != null ? _c : "").trim();
-  const blob = `${subject}
-${text3}`;
-  const headers = (_d = input.headers) != null ? _d : {};
-  const contentType = `${(_e = input.contentType) != null ? _e : ""} ${headerValue(headers, "content-type")}`.toLowerCase();
-  const autoSubmitted = headerValue(headers, "auto-submitted").toLowerCase();
-  const precedence = headerValue(headers, "precedence").toLowerCase();
-  const hasAutoHeader = autoSubmitted !== "" && autoSubmitted !== "no" || headerValue(headers, "x-autoreply") !== "" || headerValue(headers, "x-autorespond") !== "" || headerValue(headers, "x-auto-response-suppress") !== "" || /^(auto_reply|bulk|junk)$/.test(precedence);
-  const autoSubject = /^(automatic reply|auto:|out of office|autoreply|please update your contacts)\b/i.test(subject);
-  const autoBody = /\b(no longer (using|monitor\w*) this email|no-longer-monitored|has left|out of (the )?office|automatic reply|auto-?reply|migrating our emails?|new email is|now reachable at|has moved to|please use)\b/i.test(
-    text3
-  );
-  const fromDaemon = BOUNCE_FROM.test(from);
-  const action = dsnField(blob, "Action").toLowerCase();
-  const statusLine = dsnField(blob, "Status");
-  const statusCode = (_i = (_h = (_f = statusLine.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _f[1]) != null ? _h : (_g = blob.match(/\b([45]\.\d{1,3}\.\d{1,3})\b/)) == null ? void 0 : _g[1]) != null ? _i : "";
-  const diagnostic = dsnField(blob, "Diagnostic-Code") || dsnField(blob, "Diagnostic");
-  const finalRaw = dsnField(blob, "Final-Recipient") || dsnField(blob, "Original-Recipient");
-  const finalRecipient = ((_j = finalRaw.split(";").pop()) != null ? _j : finalRaw).replace(/[<>]/g, "").trim().toLowerCase();
-  const isDsn = fromDaemon || contentType.includes("multipart/report") || contentType.includes("delivery-status") || Boolean(action || statusCode || diagnostic) && (fromDaemon || BOUNCE_SUBJECT.test(subject));
-  const gone = mailboxGone(`${diagnostic}
-${text3}
-${subject}`);
-  const hard = action.startsWith("fail") || statusCode.startsWith("5.") || gone || /\bfailure\b/i.test(subject) && isDsn;
-  const soft = !hard && (action.startsWith("delay") || statusCode.startsWith("4."));
-  const pauseImmediately = hard || soft && gone;
-  const pick2 = rankSuggestedEmails(blob, [finalRecipient, from]);
-  const suggestedEmail = pick2.suggestedEmail;
-  const suggestedAlternatives = pick2.alternatives;
-  const oooUntil = extractOooUntil(blob);
-  const reasonLine = isDsn ? (diagnostic || text3.split("\n").map((line) => line.trim()).find(Boolean) || subject).slice(0, 4e3) : (text3.replace(/\s+/g, " ").trim() || subject).slice(0, 4e3);
-  const base = {
-    finalRecipient,
-    action,
-    status: statusCode || statusLine,
-    diagnostic,
-    reasonLine,
-    suggestedEmail,
-    suggestedAlternatives,
-    oooUntil,
-    pauseImmediately
-  };
-  if (isDsn && (hard || isBounceNotice({ from, subject, text: text3 }))) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "bounce",
-      replyClass: "bounce",
-      countsAsReply: false,
-      suppress: true,
-      pauseImmediately: true,
-      reviewType: "Bounced"
-    });
-  }
-  if (isDsn && soft) {
-    return __spreadProps(__spreadValues({}, base), {
-      kind: "deferred",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      reviewType: "Deferred"
-    });
-  }
-  if (hasAutoHeader || autoSubject || autoBody) {
-    const addressChange = Boolean(suggestedEmail) || isAddressChangePhrase(blob);
-    return __spreadProps(__spreadValues({}, base), {
-      kind: addressChange ? "address_change" : oooUntil ? "ooo" : "auto",
-      replyClass: "out_of_office",
-      countsAsReply: false,
-      suppress: false,
-      pauseImmediately: false,
-      reviewType: addressChange ? "Address change" : oooUntil ? `Out of office until ${oooUntil}` : "Auto-reply"
-    });
-  }
-  const body = stripQuoted(text3);
-  let replyClass = "reply";
-  for (const [cls, re] of RULES) {
-    if (re.test(body)) {
-      replyClass = cls;
-      break;
-    }
-  }
-  return __spreadProps(__spreadValues({}, base), {
-    kind: "human",
-    replyClass,
-    countsAsReply: true,
-    suppress: suppressesAddress(replyClass),
-    pauseImmediately: false,
-    reviewType: ""
-  });
-}
-function suppressesAddress(cls) {
-  return cls !== "out_of_office";
-}
-var OUTBOUND_BRAND_LABELS = {
-  auraflux: "AuraFlux",
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket"
-};
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1500,6 +1155,89 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1608,20 +1346,10 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
 });
 
 export {
+  __spreadValues,
+  __spreadProps,
   BANNED_MARKETING_PHRASES,
   HOUSE_STYLE_SYSTEM_LINES,
   cleanMarketingCopy,
-  assertMarketingWriteAllowed,
-  isBrandDomainEmail,
-  mailboxCapLimit,
-  DEFAULT_SEND_WINDOW,
-  buildReachRegion,
-  inboundBodyText,
-  isAddressChangePhrase,
-  normalizeSuggestedEmail,
-  rankSuggestedEmails,
-  inspectInboundMail,
-  OUTBOUND_BRAND_LABELS,
-  BR_DEMO_URL,
-  PAV_DEMO_URL
+  assertMarketingWriteAllowed
 };

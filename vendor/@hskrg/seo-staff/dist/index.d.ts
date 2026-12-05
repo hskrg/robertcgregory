@@ -190,6 +190,8 @@ type SeoWorkspaceApi = {
     /** Integrations GET/POST when the brand wires Google OAuth on a separate route. */
     integrationsGet?(): Promise<Response>;
     integrationsPost?(action: string, payload?: unknown): Promise<any>;
+    /** PLAT-892: direct Google sign-in URL per tool, for brands with no integrations route. */
+    connectUrl?(tool: 'gsc' | 'ga4'): Promise<string | null | undefined> | string | null | undefined;
     loadPaidPoll?(): Promise<SeoPaidPollPlanView | null>;
     loadBrandPillars?(): Promise<string[]>;
     loadBrandKit?(): Promise<{

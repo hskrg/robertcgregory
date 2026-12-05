@@ -784,4 +784,42 @@ declare function sweepNewsletterWriterJobs(db: WritingJobsDb, opts: NewsletterWr
     results: NewsletterWriterResult[];
 }>;
 
-export { BOARD_ALERT_SOURCE_LABEL, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BulkSubscriberAction, CRON_UNSUBSCRIBE_GRACE_UNTIL, type CampaignMetrics, type CampaignStatus, type CreateCampaignInput, type CsvColumnMap, DRIP_COPY_ROLES, DRIP_COPY_SYSTEM_PROMPT, type DripCopyBrandInput, type DripCopyRole, type DripCopyStepInput, type DripCopyStepResult, type DripEnrollmentStatus, type DripKitSlice, type DripStep, type DripStepHistoryItem, type EmailEventType, type GenerateDripCopyResult, type LinkClickStat, MERGE_TAG_OPTIONS, type MergeContext, NEWSLETTER_WRITER_DESK, type NewsletterAnalyticsData, type NewsletterCampaign, type NewsletterCopyPreflightResult, type NewsletterEmailEvent, type NewsletterSendGate, type NewsletterSendInput, type NewsletterStaffAlert, type NewsletterStore, type NewsletterSubscriber, type NewsletterWriterApproval, type NewsletterWriterResult, type NewsletterWriterRunOptions, type OverviewMetrics, PreflightItemNotify, PreflightRecord, type RecordEventInput, type SaveCampaignInput, type SendTestInput, type StepStats, type SubscriberDripProgress, type SubscriberListQuery, type SubscriberStatus, type TrackTokenPayload, type UpsertSubscriberInput, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyMergeTags, applyNewsletterWriterCopy, boardAlertSinkInput, buildClickTrackUrl, buildDripCopyMessages, buildDripCopyUserPrompt, buildDripRewriteMessages, buildOpenTrackUrl, buildSubscriberDripProgress, checkNewsletterAutoActivate, complianceFooter, cronUnsubscribeGraceOpen, defaultDripCopyPlan, demoBlocksNewsletterDraft, dripBrandFromKit, dripCopyPlanForProduct, dripEmailId, dripSeedStubs, dripWriterRewrite, emptyStepStats, enrichLinkClicks, enrollmentStatus, fileBoardAlert, finalizeStepStats, formatNextAction, formatStepLabel, gateNewsletterSend, generateDripCopy, httpUrlOrNull, isTestAlertWorkspace, listUnsubscribeHeaders, mapCsvRows, newsletterCapAllows, newsletterCopyItemId, newsletterOpenUsageLine, newsletterUsageLine, normalizeAlertSlug, parseCsv, parseDripCopyJson, parseDripEmailId, parseNewsletterCopyItemId, preflightNewsletterCopy, publicFormMaySubscribe, queueNewsletterWriterJobs, rate, readWriterHistory, reportNewsletterStaffAlert, resendEventIsBounce, resendEventIsComplaint, resendEventIsDeliveryDelay, resolveClickRedirect, runNewsletterWriterJobs, serializeCsv, setBoardAlertSink, shortDripCopyPlan, signTrackToken, signUnsubscribeToken, stableAlertFingerprint, sweepNewsletterWriterJobs, transparentGifBytes, unsubscribeVerifySecrets, verifyResendWebhook, verifyTrackToken, verifyUnsubscribeToken, wrapTrackedHtml, writerAutoApprovedNote };
+/**
+ * PLAT-842: pure drip-health assessor for the newsletter / nurture pipeline.
+ *
+ * AuraFlux already had a JS version (auraflux/lib/services/nurture_health.js).
+ * This canonical TypeScript version is the shared implementation; brand wrappers
+ * in `businessrocket/web/lib/nurture-health.ts` and
+ * `pavilion/frontend/lib/ops/nurture-health.ts` import from here.
+ *
+ * No DB calls — the caller queries enrollments and passes them in.
+ */
+type DripHealthResult = {
+    ok: boolean;
+    /** Active enrollments whose next_at is overdue by more than 48h. */
+    stuckEnrollments: number;
+    /** Active enrollments whose step_index has not changed in more than 7 days. */
+    frozenSteps: number;
+    lastSentAt: string | null;
+    alerts: string[];
+};
+declare function assessDripHealth(input: {
+    enrollments: Array<{
+        id: string;
+        status: string;
+        nextAt: string;
+        stepIndex: number;
+        lastSentAt: string | null;
+    }>;
+    now?: Date;
+}): DripHealthResult;
+
+/**
+ * Addresses that belong to HSKRG staff or test inboxes, not real customers.
+ * Lead-form tests may still save an opt-in; they must never enter a nurture drip.
+ */
+declare const INTERNAL_NURTURE_DOMAINS: readonly ["auraflux.co", "businessrocket.ai", "onpavilion.com", "hskrg.com", "robertcgregory.com"];
+/** True for any mailbox at an HSKRG brand domain, including plus-aliases and subdomains. */
+declare function isInternalNurtureEmail(raw: string): boolean;
+
+export { BOARD_ALERT_SOURCE_LABEL, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BulkSubscriberAction, CRON_UNSUBSCRIBE_GRACE_UNTIL, type CampaignMetrics, type CampaignStatus, type CreateCampaignInput, type CsvColumnMap, DRIP_COPY_ROLES, DRIP_COPY_SYSTEM_PROMPT, type DripCopyBrandInput, type DripCopyRole, type DripCopyStepInput, type DripCopyStepResult, type DripEnrollmentStatus, type DripHealthResult, type DripKitSlice, type DripStep, type DripStepHistoryItem, type EmailEventType, type GenerateDripCopyResult, INTERNAL_NURTURE_DOMAINS, type LinkClickStat, MERGE_TAG_OPTIONS, type MergeContext, NEWSLETTER_WRITER_DESK, type NewsletterAnalyticsData, type NewsletterCampaign, type NewsletterCopyPreflightResult, type NewsletterEmailEvent, type NewsletterSendGate, type NewsletterSendInput, type NewsletterStaffAlert, type NewsletterStore, type NewsletterSubscriber, type NewsletterWriterApproval, type NewsletterWriterResult, type NewsletterWriterRunOptions, type OverviewMetrics, PreflightItemNotify, PreflightRecord, type RecordEventInput, type SaveCampaignInput, type SendTestInput, type StepStats, type SubscriberDripProgress, type SubscriberListQuery, type SubscriberStatus, type TrackTokenPayload, type UpsertSubscriberInput, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyMergeTags, applyNewsletterWriterCopy, assessDripHealth, boardAlertSinkInput, buildClickTrackUrl, buildDripCopyMessages, buildDripCopyUserPrompt, buildDripRewriteMessages, buildOpenTrackUrl, buildSubscriberDripProgress, checkNewsletterAutoActivate, complianceFooter, cronUnsubscribeGraceOpen, defaultDripCopyPlan, demoBlocksNewsletterDraft, dripBrandFromKit, dripCopyPlanForProduct, dripEmailId, dripSeedStubs, dripWriterRewrite, emptyStepStats, enrichLinkClicks, enrollmentStatus, fileBoardAlert, finalizeStepStats, formatNextAction, formatStepLabel, gateNewsletterSend, generateDripCopy, httpUrlOrNull, isInternalNurtureEmail, isTestAlertWorkspace, listUnsubscribeHeaders, mapCsvRows, newsletterCapAllows, newsletterCopyItemId, newsletterOpenUsageLine, newsletterUsageLine, normalizeAlertSlug, parseCsv, parseDripCopyJson, parseDripEmailId, parseNewsletterCopyItemId, preflightNewsletterCopy, publicFormMaySubscribe, queueNewsletterWriterJobs, rate, readWriterHistory, reportNewsletterStaffAlert, resendEventIsBounce, resendEventIsComplaint, resendEventIsDeliveryDelay, resolveClickRedirect, runNewsletterWriterJobs, serializeCsv, setBoardAlertSink, shortDripCopyPlan, signTrackToken, signUnsubscribeToken, stableAlertFingerprint, sweepNewsletterWriterJobs, transparentGifBytes, unsubscribeVerifySecrets, verifyResendWebhook, verifyTrackToken, verifyUnsubscribeToken, wrapTrackedHtml, writerAutoApprovedNote };

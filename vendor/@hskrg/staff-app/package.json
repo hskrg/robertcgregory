@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/staff-app",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "The three HSKRG apps, the one Staff bar and the shared Staff shell (home, desk bar, owners-only Analytics). Brands and customers show a desk only when its module is on.",
   "license": "UNLICENSED",
   "type": "module",

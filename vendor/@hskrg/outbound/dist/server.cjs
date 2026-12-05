@@ -20,13 +20,24 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/server/index.ts
 var server_exports = {};
 __export(server_exports, {
+  IMAP_FETCH_CHUNK: () => IMAP_FETCH_CHUNK,
+  IMAP_MAX_PER_TICK: () => IMAP_MAX_PER_TICK,
+  LEASE_DDL_FOR: () => LEASE_DDL_FOR,
   OUTBOUND_TABLE_KEYS: () => OUTBOUND_TABLE_KEYS,
+  OUTBOUND_TICK_LEASE_MS: () => OUTBOUND_TICK_LEASE_MS,
+  accountKey: () => accountKey,
+  applyInboundReplyStats: () => applyInboundReplyStats,
   assertOutboundDesk: () => assertOutboundDesk,
+  chunks: () => chunks,
   columnsInCreateTable: () => columnsInCreateTable,
+  createLeaseLock: () => createLeaseLock,
   createOutboundStore: () => createOutboundStore,
+  groupByAccount: () => groupByAccount,
   ident: () => ident,
+  inboundMessageStatsSql: () => inboundMessageStatsSql,
   outboundDeskObjectId: () => outboundDeskObjectId,
-  outboundPauseNote: () => outboundPauseNote
+  outboundPauseNote: () => outboundPauseNote,
+  planUidSync: () => planUidSync
 });
 module.exports = __toCommonJS(server_exports);
 
@@ -97,7 +108,7 @@ function assertOutboundDesk(schemaSql, tables) {
   }
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -591,6 +602,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -648,6 +678,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -765,47 +801,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
 function emailDomain(email) {
   var _a;
@@ -1523,6 +1518,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1983,6 +2019,32 @@ function outboundSentGeneration(raw, opts = {}) {
     return { kitId: out.kitId, kitUpdatedAt: out.kitUpdatedAt, presetId: out.presetId, desk: out.desk, direction: {}, at: out.at, ...out.edited ? { edited: true } : {} };
   }
   return out;
+}
+
+// src/server/reply-stats.ts
+function inboundMessageStatsSql(messagesTable) {
+  return `select campaign_id,
+       count(*) filter (where direction = 'out')::text as sent,
+       count(distinct coalesce(enrollment_id, lower(from_email))) filter (where direction = 'in' and coalesce(classification, 'reply') <> 'bounce')::text as replied,
+       count(distinct coalesce(enrollment_id, lower(from_email))) filter (where direction = 'in' and classification = 'interested')::text as interested
+     from ${messagesTable} where workspace_id = $1 and campaign_id is not null group by campaign_id`;
+}
+function applyInboundReplyStats(campaigns, rows) {
+  if (!campaigns?.length) return campaigns ?? [];
+  const byId = new Map((rows ?? []).map((r) => [r.campaign_id, r]));
+  return campaigns.map((c) => {
+    const row = byId.get(c.id);
+    if (!row) return c;
+    return {
+      ...c,
+      stats: {
+        ...c.stats,
+        ...row.sent != null ? { sent: Number(row.sent) } : {},
+        replied: Number(row.replied ?? 0),
+        interested: Number(row.interested ?? 0)
+      }
+    };
+  });
 }
 
 // src/server/store.ts
@@ -2563,37 +2625,32 @@ function createOutboundStore(opts) {
     const stats = await q(
       `select campaign_id, count(*)::text as enrolled,
        count(*) filter (where status = 'active')::text as active,
-       count(*) filter (where status = 'replied')::text as replied,
        count(*) filter (where status = 'bounced')::text as bounced,
        count(*) filter (where status = 'unsubscribed')::text as unsubscribed
      from ${t.enrollments} where workspace_id = $1 group by campaign_id`,
       [workspaceId]
     );
     const msgs = await q(
-      `select campaign_id,
-       count(*) filter (where direction = 'out')::text as sent,
-       count(distinct enrollment_id) filter (where direction = 'in' and classification = 'interested')::text as interested
-     from ${t.messages} where workspace_id = $1 and campaign_id is not null group by campaign_id`,
+      inboundMessageStatsSql(t.messages),
       [workspaceId]
     );
-    const s = new Map(stats.rows.map((r) => [r.campaign_id, r]));
-    const m = new Map(msgs.rows.map((r) => [r.campaign_id, r]));
-    return res.rows.map((r) => {
-      const st = s.get(r.id);
-      const ms = m.get(r.id);
+    const enrolled = new Map(stats.rows.map((r) => [r.campaign_id, r]));
+    const campaigns = res.rows.map((r) => {
+      const st = enrolled.get(r.id);
       return {
         ...mapCampaign(r),
         stats: {
           enrolled: Number(st?.enrolled ?? 0),
           active: Number(st?.active ?? 0),
-          sent: Number(ms?.sent ?? 0),
-          replied: Number(st?.replied ?? 0),
-          interested: Number(ms?.interested ?? 0),
+          sent: 0,
+          replied: 0,
+          interested: 0,
           bounced: Number(st?.bounced ?? 0),
           unsubscribed: Number(st?.unsubscribed ?? 0)
         }
       };
     });
+    return applyInboundReplyStats(campaigns, msgs.rows);
   }
   async function getCampaign(workspaceId, id) {
     await gate();
@@ -4418,13 +4475,115 @@ ${fullText}`;
     actMailReview
   };
 }
+
+// src/server/lease-lock.ts
+var import_node_crypto = require("crypto");
+function LEASE_DDL_FOR(table) {
+  if (!/^[a-z_][a-z0-9_]*$/.test(table)) {
+    throw new Error(`createLeaseLock: invalid table name "${table}" \u2014 must match /^[a-z_][a-z0-9_]*$/`);
+  }
+  return `
+create table if not exists ${table} (
+  name text primary key,
+  holder text not null,
+  acquired_at timestamptz not null default now(),
+  expires_at timestamptz not null
+)`;
+}
+var OUTBOUND_TICK_LEASE_MS = 33e4;
+function createLeaseLock({
+  query,
+  table
+}) {
+  if (!/^[a-z_][a-z0-9_]*$/.test(table)) {
+    throw new Error(`createLeaseLock: invalid table name "${table}" \u2014 must match /^[a-z_][a-z0-9_]*$/`);
+  }
+  const acquireSql = `
+insert into ${table} (name, holder, acquired_at, expires_at)
+values ($1, $2, now(), now() + ($3::int * interval '1 millisecond'))
+on conflict (name) do update
+   set holder = excluded.holder, acquired_at = excluded.acquired_at, expires_at = excluded.expires_at
+ where ${table}.expires_at < now()
+returning holder`;
+  const releaseSql = `delete from ${table} where name = $1 and holder = $2`;
+  let ddlReady = null;
+  return async function withLease(name, ttlMs, fn) {
+    if (!ddlReady) {
+      ddlReady = query(LEASE_DDL_FOR(table)).then(
+        () => void 0,
+        (err) => {
+          ddlReady = null;
+          throw err;
+        }
+      );
+    }
+    await ddlReady;
+    const holder = (0, import_node_crypto.randomUUID)();
+    const got = await query(acquireSql, [name, holder, Math.max(1e3, Math.round(ttlMs))]);
+    if (!got.rows.length || got.rows[0]?.holder !== holder) return null;
+    try {
+      return await fn();
+    } finally {
+      await query(releaseSql, [name, holder]).catch(() => void 0);
+    }
+  };
+}
+
+// src/server/mailbox-sync.ts
+var IMAP_FETCH_CHUNK = 20;
+var IMAP_MAX_PER_TICK = 200;
+function planUidSync(input) {
+  const max = input.max ?? IMAP_MAX_PER_TICK;
+  if (input.folder !== void 0 && input.cursor > 0 && (input.storedFolder ?? "INBOX") !== input.folder) {
+    return { kind: "reset", reason: `cursor belongs to ${input.storedFolder || "INBOX (untracked)"}, now reading ${input.folder}` };
+  }
+  if (input.storedValidity && input.validity && input.storedValidity !== input.validity) {
+    return { kind: "reset", reason: `UIDVALIDITY changed (${input.storedValidity} to ${input.validity})` };
+  }
+  if (input.cursor > 0 && input.uidNext > 0 && input.cursor >= input.uidNext) {
+    return { kind: "reset", reason: `cursor ${input.cursor} is ahead of the mailbox (UIDNEXT ${input.uidNext})` };
+  }
+  const pending = [...new Set(input.pendingUids.map(Number))].filter((u) => u > input.cursor).sort((a, b) => a - b);
+  if (!pending.length) return { kind: "none" };
+  return { kind: "uids", uids: pending.slice(0, max), pending: pending.length };
+}
+function chunks(list, size = IMAP_FETCH_CHUNK) {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+function accountKey(m) {
+  return `${String(m.imapHost || "").toLowerCase()}|${String(m.username || "").trim().toLowerCase()}`;
+}
+function groupByAccount(rows, isSandbox) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    const key = accountKey(r);
+    groups.set(key, [...groups.get(key) ?? [], r]);
+  }
+  return [...groups.values()].map((list) => {
+    const canonical = list.find((r) => !isSandbox(r.workspaceId)) ?? list[0];
+    return { canonical, others: list.filter((r) => r !== canonical) };
+  });
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  IMAP_FETCH_CHUNK,
+  IMAP_MAX_PER_TICK,
+  LEASE_DDL_FOR,
   OUTBOUND_TABLE_KEYS,
+  OUTBOUND_TICK_LEASE_MS,
+  accountKey,
+  applyInboundReplyStats,
   assertOutboundDesk,
+  chunks,
   columnsInCreateTable,
+  createLeaseLock,
   createOutboundStore,
+  groupByAccount,
   ident,
+  inboundMessageStatsSql,
   outboundDeskObjectId,
-  outboundPauseNote
+  outboundPauseNote,
+  planUidSync
 });

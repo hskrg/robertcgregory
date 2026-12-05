@@ -77,7 +77,10 @@ test('PLAT-871 scorecard: owners only; it shows with the default goals before th
   // What RCG does not measure is gray (null), never a made-up 0.
   const gray = cellOf(cells, 'seo.referring_domains', 'monthly')
   assert.deepEqual([gray.actual, gray.status], [null, 'gray'])
-  assert.equal(cells.some((c) => c.kpiId.startsWith('ads.') || c.kpiId.startsWith('outbound.')), false)
+  assert.equal(cells.some((c) => c.kpiId.startsWith('ads.')), false)
+  // PLAT-830 (contracts 1.3.9): RCG's referral email is on the scorecard; not fed yet, so gray, never a made-up 0.
+  const outbound = cells.filter((c) => c.kpiId.startsWith('outbound.')).map((c) => [c.kpiId, c.period, c.actual, c.status])
+  assert.deepEqual(outbound.sort(), [['outbound.emails_sent', 'daily', null, 'gray'], ['outbound.replies', 'weekly', null, 'gray']])
   assert.equal(writes.length, 0, 'reading the scorecard writes nothing')
 })
 

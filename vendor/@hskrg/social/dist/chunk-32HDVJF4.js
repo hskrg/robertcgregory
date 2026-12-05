@@ -143,7 +143,7 @@ function brandNameForGeoPolicy(workspaceOrBrand) {
   return workspaceOrBrand;
 }
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -876,6 +876,111 @@ var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by ste
 function blogTitlePromisesBenefit(title) {
   return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
 }
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
+var SENTENCE_BREAK_RE = /[.!?]\s+\S/;
+var ABBREVIATION_RE = /\b(?:vs|etc|inc|ltd|co|no|st|mr|mrs|dr|e\.g|i\.e)\.(?=\s)/gi;
+var TITLE_MINOR_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "nor",
+  "for",
+  "of",
+  "in",
+  "on",
+  "at",
+  "to",
+  "by",
+  "with",
+  "from",
+  "as",
+  "vs",
+  "via",
+  "per",
+  "is",
+  "are",
+  "your",
+  "you",
+  "my",
+  "our",
+  "it",
+  "its"
+]);
+var BLOG_TARGET_QUERY_MAX_WORDS = 12;
+function withoutAbbreviations(text3) {
+  return text3.replace(ABBREVIATION_RE, (m) => m.replace(".", ""));
+}
+function blogTargetPhraseBriefProblem(phrase) {
+  const text3 = phrase.replace(/\s+/g, " ").trim();
+  if (!text3) return null;
+  if (/[.]$/.test(text3)) return "the phrase ends with a period, so it is a sentence from a brief, not a search query";
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) return "the phrase has a sentence break, so it is a brief, not a search query";
+  if (BRIEF_LEAD_RE.test(text3)) {
+    return `the phrase starts with "${text3.split(" ")[0]}", a content idea or pain point from a brief, not a search query`;
+  }
+  if (text3.split(" ").length > BLOG_TARGET_QUERY_MAX_WORDS) {
+    return `the phrase is over ${BLOG_TARGET_QUERY_MAX_WORDS} words, so it is a sentence, not a search query`;
+  }
+  return null;
+}
+function tidyBlogTitle(title) {
+  return title.replace(/\s+/g, " ").trim().replace(/[.\s]+$/g, "");
+}
+function wordsOf(title) {
+  return title.split(/\s+/).filter(Boolean);
+}
+function inconsistentTitleCase(title) {
+  const words = wordsOf(title).slice(1);
+  const kind = (raw) => {
+    const w = raw.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, "");
+    if (w.length < 2 || TITLE_MINOR_WORDS.has(w.toLowerCase())) return "skip";
+    if (w === w.toUpperCase()) return "skip";
+    if (/^[A-Z]/.test(w)) return "cap";
+    return /^[a-z]/.test(w) ? "low" : "skip";
+  };
+  const kinds = words.map(kind).filter((k) => k !== "skip");
+  const firstCap = kinds.indexOf("cap");
+  const lastCap = kinds.lastIndexOf("cap");
+  if (firstCap === -1 || kinds.filter((k) => k === "cap").length < 3) return false;
+  return kinds.slice(firstCap, lastCap + 1).includes("low");
+}
+function blogTitleReadsProblems(title) {
+  const text3 = title.replace(/\s+/g, " ").trim();
+  if (!text3) return [];
+  const problems = [];
+  const first = wordsOf(text3);
+  if (BENEFIT_VERB_RE.test(text3) && first.length > 1) {
+    const next = first[1].replace(/^[^A-Za-z]+/, "");
+    if (/^[a-z]/.test(next) || BRIEF_LEAD_RE.test(next)) {
+      problems.push(`"${first[0]} ${first[1]}" glues a verb onto a fragment (${/^[a-z]/.test(next) ? "a lowercase phrase" : "an imperative or pain point from a brief"})`);
+    }
+  }
+  if (/\.$/.test(text3)) problems.push("the title ends with a period");
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) problems.push("the title has a sentence break in the middle");
+  if (inconsistentTitleCase(text3)) problems.push("the title mixes Title Case and lowercase words");
+  return problems;
+}
 var BLOG_TARGET_QUERY_MAX = BLOG_TITLE_MAX;
 function fitBlogTargetQuery(phrase, maxLen = BLOG_TARGET_QUERY_MAX) {
   const clean = phrase.replace(/\s+/g, " ").trim();
@@ -998,6 +1103,9 @@ function validateBlogPostDraft(draft, ctx) {
       field: "title",
       message: "title must promise a clear, action-oriented benefit (lead with the outcome or a verb like Simplify, Build, or Migrate)"
     });
+  }
+  for (const why of blogTitleReadsProblems(draft.title || "")) {
+    problems.push({ field: "title", message: `title must read as natural English: ${why}` });
   }
   if (draft.pillar !== void 0 && !isBlogPillarId(draft.pillar)) {
     problems.push({ field: "pillar", message: "assign exactly one content pillar" });
@@ -1252,6 +1360,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -1369,89 +1483,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1867,6 +1898,89 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -2318,6 +2432,9 @@ export {
   blogPillarsForProduct,
   BLOG_TITLE_MAX,
   blogTitlePromisesBenefit,
+  blogTargetPhraseBriefProblem,
+  tidyBlogTitle,
+  blogTitleReadsProblems,
   fitBlogTargetQuery,
   BLOG_WORDS_MIN,
   BLOG_WORDS_MAX,

@@ -22,6 +22,7 @@ var src_exports = {};
 __export(src_exports, {
   OUTBOUND_DEFAULT_MONTHLY_CAPS: () => OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES: () => OUTBOUND_FILL_COPY_RULES,
+  OUTBOUND_FROM_NAME_MAX: () => OUTBOUND_FROM_NAME_MAX,
   OUTBOUND_PREFLIGHT_TARGET: () => OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK: () => OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE: () => SENT_BACKFILL_SINCE,
@@ -60,6 +61,7 @@ __export(src_exports, {
   isOutboundProductionRuntime: () => isOutboundProductionRuntime,
   isPtoPtaOwnAddress: () => isPtoPtaOwnAddress,
   isSchoolOrGovHost: () => isSchoolOrGovHost,
+  mailboxFromNameSaveBody: () => mailboxFromNameSaveBody,
   matchesFocusSend: () => matchesFocusSend,
   memoryWritingJobsDb: () => memoryWritingJobsDb,
   normalizeMessageId: () => normalizeMessageId,
@@ -69,6 +71,7 @@ __export(src_exports, {
   outboundCopyItemId: () => outboundCopyItemId,
   outboundCopyRefusal: () => outboundCopyRefusal,
   outboundFillRewrite: () => outboundFillRewrite,
+  outboundFromDisplayName: () => outboundFromDisplayName,
   outboundGenerationColumnSql: () => outboundGenerationColumnSql,
   outboundListUnsubscribeHeaders: () => outboundListUnsubscribeHeaders,
   outboundMonthKey: () => outboundMonthKey,
@@ -105,6 +108,7 @@ __export(src_exports, {
   sweepOutboundWriterJobs: () => sweepOutboundWriterJobs,
   trackingCheckFromLookup: () => trackingCheckFromLookup,
   transparentGifBytes: () => transparentGifBytes,
+  validateOutboundFromName: () => validateOutboundFromName,
   verifyOutboundTrackToken: () => verifyOutboundTrackToken,
   verifyOutboundUnsubscribeToken: () => verifyOutboundUnsubscribeToken,
   wrapOutboundTrackedHtml: () => wrapOutboundTrackedHtml,
@@ -113,7 +117,7 @@ __export(src_exports, {
 });
 module.exports = __toCommonJS(src_exports);
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -633,6 +637,25 @@ function customerBrandLiteIncluded(product, _fullMarketingAddOn) {
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -690,6 +713,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -810,89 +839,6 @@ var BANNED_RE = new RegExp(
 function cleanMarketingCopy(text3, max = 8e3) {
   return String(text3 || "").replace(/[\u2013\u2014]/g, "-").replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(BANNED_RE, "").replace(/\bIn today's fast-paced world[,.]?\s*/gi, "").replace(/[ \t]{2,}/g, " ").trim().slice(0, max);
 }
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var OUTBOUND_RAMP = { startPerDay: 5, stepPerDay: 3, maxPerMailbox: 50 };
 var OUTBOUND_BRAND_DOMAINS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "hskrg.com"];
 var OUTBOUND_BRAND_DAILY_CAP = 50;
@@ -1321,6 +1267,89 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -4542,10 +4571,46 @@ async function sweepOutboundWriterJobs(db, opts) {
   const ids = await waitingWritingJobs(db, OUTBOUND_WRITER_DESK);
   return { waiting: ids.length, results: await runOutboundWriterJobs(db, ids, opts) };
 }
+
+// src/from-name.ts
+var OUTBOUND_FROM_NAME_MAX = 120;
+function validateOutboundFromName(raw) {
+  const value = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (value.length > OUTBOUND_FROM_NAME_MAX) {
+    return { ok: false, error: `From name must be ${OUTBOUND_FROM_NAME_MAX} characters or fewer.` };
+  }
+  if (value.includes("@") || /https?:\/\//i.test(value)) {
+    return { ok: false, error: "From name must be a person or brand name, not an email address or URL." };
+  }
+  if (value && !/[\p{L}]/u.test(value)) {
+    return { ok: false, error: "From name must include a letter." };
+  }
+  return { ok: true, value };
+}
+function outboundFromDisplayName(fromName, senderCompany) {
+  const parsed = validateOutboundFromName(fromName);
+  if (parsed.ok && parsed.value) return parsed.value;
+  return String(senderCompany || "").replace(/\s+/g, " ").trim();
+}
+function mailboxFromNameSaveBody(mailboxId, fromName) {
+  const parsed = validateOutboundFromName(fromName);
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true,
+    value: parsed.value,
+    body: {
+      action: "updateMailbox",
+      mailboxId,
+      fromName: parsed.value,
+      reason: "Updated From name"
+    }
+  };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES,
+  OUTBOUND_FROM_NAME_MAX,
   OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE,
@@ -4584,6 +4649,7 @@ async function sweepOutboundWriterJobs(db, opts) {
   isOutboundProductionRuntime,
   isPtoPtaOwnAddress,
   isSchoolOrGovHost,
+  mailboxFromNameSaveBody,
   matchesFocusSend,
   memoryWritingJobsDb,
   normalizeMessageId,
@@ -4593,6 +4659,7 @@ async function sweepOutboundWriterJobs(db, opts) {
   outboundCopyItemId,
   outboundCopyRefusal,
   outboundFillRewrite,
+  outboundFromDisplayName,
   outboundGenerationColumnSql,
   outboundListUnsubscribeHeaders,
   outboundMonthKey,
@@ -4629,6 +4696,7 @@ async function sweepOutboundWriterJobs(db, opts) {
   sweepOutboundWriterJobs,
   trackingCheckFromLookup,
   transparentGifBytes,
+  validateOutboundFromName,
   verifyOutboundTrackToken,
   verifyOutboundUnsubscribeToken,
   wrapOutboundTrackedHtml,

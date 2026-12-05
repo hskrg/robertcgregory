@@ -1,6 +1,6 @@
 import {
   BANNED_MARKETING_PHRASES
-} from "./chunk-C2QJBCC4.js";
+} from "./chunk-DO7HYWKV.js";
 
 // ../preflight/dist/index.js
 var PREFLIGHT_BLOCKER_LABEL = {

@@ -464,6 +464,11 @@ type BlogPreflightContext = {
     siblingUrls?: string[];
     /** Other own-site posts (cluster hub, related posts) the link floor may add. */
     relatedUrls?: string[];
+    /**
+     * PLAT-835: the titles of this workspace's last posts, newest first (the post itself left out).
+     * Only the newest 5 are read, by blog.title-reads. Unset = that one rule is skipped.
+     */
+    recentTitles?: string[];
     /** Other posts on this blog, for the duplicate-topic check. The post itself is skipped by id. */
     otherPosts?: Array<{
         id: string;
@@ -535,6 +540,13 @@ declare function findDuplicateBlogTopic(post: BlogPreflightPost, others: BlogPre
     why: string;
 } | null;
 declare const blogDuplicateTopicCheck: PreflightCheck<BlogPreflightInput>;
+/**
+ * PLAT-835: the title reads as natural English. Hard fail on a benefit verb (Simplify, Build,
+ * Streamline, Migrate) stuck on a lowercase or imperative fragment ("Simplify Show before and
+ * after images"), a sentence break or a trailing period, inconsistent Title Case, and the same
+ * leading benefit verb in more than 1 of the workspace's last 5 titles.
+ */
+declare const blogTitleReadsCheck: PreflightCheck<BlogPreflightInput>;
 /**
  * PLAT-618 P3 (Rob 12/1): a desk whose voice is first person singular (RCG: context.voice 'i')
  * never says we, our or us. Links are not read. Other desks pass.
@@ -872,4 +884,4 @@ declare function blogDraftGreen(post: Partial<BlogPreflightPost>, record: unknow
  */
 declare function blogChecklistRows(checks: readonly BlogEditorCheck[]): PreflightChecklistRow[];
 
-export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogChecklistRows, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };
+export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogChecklistRows, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, blogTitleReadsCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };

@@ -51,7 +51,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-4TEYYXTC.js";
+} from "./chunk-HV7X4FD3.js";
 import {
   BR_DEMO_URL,
   HOUSE_STYLE_SYSTEM_LINES,
@@ -59,7 +59,7 @@ import {
   assertMarketingWriteAllowed,
   cleanMarketingCopy,
   mailboxCapLimit
-} from "./chunk-C2QJBCC4.js";
+} from "./chunk-DO7HYWKV.js";
 
 // src/brand-messages.ts
 function planBrandMessageSend(input) {
@@ -1033,9 +1033,45 @@ async function sweepOutboundWriterJobs(db, opts) {
   const ids = await waitingWritingJobs(db, OUTBOUND_WRITER_DESK);
   return { waiting: ids.length, results: await runOutboundWriterJobs(db, ids, opts) };
 }
+
+// src/from-name.ts
+var OUTBOUND_FROM_NAME_MAX = 120;
+function validateOutboundFromName(raw) {
+  const value = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (value.length > OUTBOUND_FROM_NAME_MAX) {
+    return { ok: false, error: `From name must be ${OUTBOUND_FROM_NAME_MAX} characters or fewer.` };
+  }
+  if (value.includes("@") || /https?:\/\//i.test(value)) {
+    return { ok: false, error: "From name must be a person or brand name, not an email address or URL." };
+  }
+  if (value && !/[\p{L}]/u.test(value)) {
+    return { ok: false, error: "From name must include a letter." };
+  }
+  return { ok: true, value };
+}
+function outboundFromDisplayName(fromName, senderCompany) {
+  const parsed = validateOutboundFromName(fromName);
+  if (parsed.ok && parsed.value) return parsed.value;
+  return String(senderCompany || "").replace(/\s+/g, " ").trim();
+}
+function mailboxFromNameSaveBody(mailboxId, fromName) {
+  const parsed = validateOutboundFromName(fromName);
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true,
+    value: parsed.value,
+    body: {
+      action: "updateMailbox",
+      mailboxId,
+      fromName: parsed.value,
+      reason: "Updated From name"
+    }
+  };
+}
 export {
   OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES,
+  OUTBOUND_FROM_NAME_MAX,
   OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE,
@@ -1074,6 +1110,7 @@ export {
   isOutboundProductionRuntime,
   isPtoPtaOwnAddress,
   isSchoolOrGovHost,
+  mailboxFromNameSaveBody,
   matchesFocusSend,
   memoryWritingJobsDb,
   normalizeMessageId,
@@ -1083,6 +1120,7 @@ export {
   outboundCopyItemId,
   outboundCopyRefusal,
   outboundFillRewrite,
+  outboundFromDisplayName,
   outboundGenerationColumnSql,
   outboundListUnsubscribeHeaders,
   outboundMonthKey,
@@ -1119,6 +1157,7 @@ export {
   sweepOutboundWriterJobs,
   trackingCheckFromLookup,
   transparentGifBytes,
+  validateOutboundFromName,
   verifyOutboundTrackToken,
   verifyOutboundUnsubscribeToken,
   wrapOutboundTrackedHtml,

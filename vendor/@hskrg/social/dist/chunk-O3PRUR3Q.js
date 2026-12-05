@@ -10,12 +10,12 @@ import {
 } from "./chunk-7CYA2744.js";
 import {
   republishNoDuplicateRefusal
-} from "./chunk-5SENEDZ4.js";
+} from "./chunk-FIO34H5K.js";
 import {
   gbpHashtagMessage,
   gbpSendText,
   isGbpChannel
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import {
   __objRest,
   __spreadProps,
@@ -739,26 +739,26 @@ var iso = (v) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 };
 function connectionDirectoryRow(input) {
-  const str = (v, max = 200) => String(v != null ? v : "").trim().slice(0, max);
+  const str2 = (v, max = 200) => String(v != null ? v : "").trim().slice(0, max);
   const http = input.lastErrorHttp == null || input.lastErrorHttp === "" ? null : Number(input.lastErrorHttp);
-  const appKey = str(input.appKey, 60);
+  const appKey = str2(input.appKey, 60);
   return {
-    brand: str(input.brand, 80),
-    workspaceId: str(input.workspaceId, 80),
-    network: str(input.network, 40).toLowerCase(),
-    accountLabel: str(input.accountLabel, 160),
+    brand: str2(input.brand, 80),
+    workspaceId: str2(input.workspaceId, 80),
+    network: str2(input.network, 40).toLowerCase(),
+    accountLabel: str2(input.accountLabel, 160),
     accountRef: safeConnectionIdentity(input.accountRef),
     appKey,
-    clientKeyName: str(input.clientKeyName, 60) || appClientKeyName(appKey),
+    clientKeyName: str2(input.clientKeyName, 60) || appClientKeyName(appKey),
     identity: safeConnectionIdentity(input.identity),
     connectedBy: safeConnectionIdentity(input.connectedBy),
     connectedAt: iso(input.connectedAt),
-    status: input.status == null ? null : str(input.status, 30),
-    health: input.health == null ? null : str(input.health, 30),
+    status: input.status == null ? null : str2(input.status, 30),
+    health: input.health == null ? null : str2(input.health, 30),
     lastVerifiedAt: iso(input.lastVerifiedAt),
     expiresAt: iso(input.expiresAt),
-    expiryNote: str(input.expiryNote, 120),
-    lastError: input.lastError == null || input.lastError === "" ? null : str(input.lastError, 300),
+    expiryNote: str2(input.expiryNote, 120),
+    lastError: input.lastError == null || input.lastError === "" ? null : str2(input.lastError, 300),
     lastErrorAt: iso(input.lastErrorAt),
     lastErrorHttp: http != null && Number.isFinite(http) ? Math.trunc(http) : null
   };
@@ -1201,6 +1201,176 @@ function toCatchUpQueuePost(post) {
   };
 }
 
+// src/image-vision.ts
+var IMAGE_VISION_MODEL = "gemini-2.5-flash";
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var CACHE_MAX = 500;
+function imageVisionPrompt(post, opts) {
+  var _a, _b;
+  const ui = opts.currentUi;
+  const uiLines = ui ? [
+    "",
+    `The ${opts.brandLabel} app UI today (version ${ui.version || "current"}):`,
+    `- Main navigation: ${((_a = ui.nav) == null ? void 0 : _a.length) ? ui.nav.join(", ") : "(not given)"}.`,
+    "- These screens, buttons and labels were REMOVED and must not appear in a screenshot:",
+    ((_b = ui.retired) == null ? void 0 : _b.length) ? ui.retired.map((r) => `- ${r}`).join("\n") : "- (none listed)"
+  ] : [];
+  return [
+    `You check one social media image for the ${opts.brandLabel} brand before it is posted.`,
+    ...uiLines,
+    "",
+    "The caption of the post:",
+    '"""',
+    String(post.caption || "").slice(0, 2e3),
+    '"""',
+    "",
+    "Answer in JSON only, with these keys:",
+    `- screenshot (boolean): the image is (or contains) a screenshot of the ${opts.brandLabel} app.`,
+    "- outdatedUi (boolean): it is an app screenshot AND it shows a removed screen, button or label, or navigation that does not match today's. false when it is not an app screenshot or no UI facts were given.",
+    '- outdatedReason (string): what is outdated, in a few words ("" when not outdated).',
+    "- matchesCaption (boolean): the image shows what the caption talks about (its subject, setting, feature or moment). A plain brand image with no claim is a match. A picture of an unrelated subject (for example a gym on a post about recording client calls) is NOT a match.",
+    '- mismatchReason (string): why it does not match ("" when it matches).'
+  ].join("\n");
+}
+function parseImageVisionAnswer(text2) {
+  const raw = String(text2 || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1));
+    if (typeof j.outdatedUi !== "boolean" || typeof j.matchesCaption !== "boolean") return null;
+    return j;
+  } catch (e) {
+    return null;
+  }
+}
+function geminiImageVisionProbe(deps) {
+  const cache = /* @__PURE__ */ new Map();
+  const model = deps.model || IMAGE_VISION_MODEL;
+  return async function probeImageVision(post, brand) {
+    var _a, _b, _c, _d, _e;
+    const url = String((post.imageUrls || [])[0] || "").trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    const ui = (brand == null ? void 0 : brand.currentUi) || null;
+    const key = JSON.stringify([url.split("?")[0], String(post.caption || "").trim(), (ui == null ? void 0 : ui.version) || ""]);
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const apiKey = deps.apiKey !== void 0 ? deps.apiKey : String(typeof process !== "undefined" && ((_a = process.env) == null ? void 0 : _a.GEMINI_API_KEY) || "").trim();
+    if (!apiKey && !deps.ask) return null;
+    try {
+      const prompt = imageVisionPrompt(post, { brandLabel: deps.brandLabel, currentUi: ui });
+      let text2;
+      if (deps.ask) text2 = await deps.ask({ url, prompt });
+      else {
+        const fetchImpl = deps.fetchImpl || fetch;
+        const img = await fetchImpl(url, { signal: AbortSignal.timeout(1e4) });
+        if (!img.ok) return null;
+        const type = String(img.headers.get("content-type") || "image/jpeg").split(";")[0];
+        if (!/^image\//.test(type)) return null;
+        const buf = Buffer.from(await img.arrayBuffer());
+        if (!buf.length || buf.length > MAX_IMAGE_BYTES) return null;
+        const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          signal: AbortSignal.timeout(25e3),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ inlineData: { mimeType: type, data: buf.toString("base64") } }, { text: prompt }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json" }
+          })
+        });
+        if (!res.ok) return null;
+        const body = await res.json();
+        text2 = (((_d = (_c = (_b = body.candidates) == null ? void 0 : _b[0]) == null ? void 0 : _c.content) == null ? void 0 : _d.parts) || []).map((p) => p.text || "").join("");
+      }
+      const j = parseImageVisionAnswer(text2);
+      if (!j) return null;
+      const out = {
+        url,
+        screenshot: Boolean(j.screenshot),
+        outdatedUi: j.outdatedUi,
+        outdatedReason: String(j.outdatedReason || "").slice(0, 300),
+        matchesCaption: j.matchesCaption,
+        mismatchReason: String(j.mismatchReason || "").slice(0, 300),
+        uiVersion: (ui == null ? void 0 : ui.version) || "",
+        model
+      };
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(key, out);
+      return out;
+    } catch (err) {
+      (_e = deps.log) == null ? void 0 : _e.call(deps, `image vision probe failed: ${err instanceof Error ? err.message.slice(0, 200) : "failed"}`);
+      return null;
+    }
+  };
+}
+function imageCaptionApproveProblem(post, vision) {
+  const image = String((post.imageUrls || [])[0] || "").trim();
+  if (!image || String(post.videoUrl || "").trim()) return "";
+  if (!vision || vision.matchesCaption) return "";
+  return `The image does not match the caption: ${vision.mismatchReason || "it shows something the caption does not talk about"}. Pick an image of what the caption names, or rewrite the caption to describe the image.`;
+}
+function imageVisionReviewFlag(post, vision) {
+  const image = String((post.imageUrls || [])[0] || "").trim();
+  if (!image || String(post.videoUrl || "").trim() || vision) return "";
+  return "Flagged for review: the image was not compared with the caption (the vision check did not run). Look at the image before it goes out.";
+}
+
+// src/preflight-evidence.ts
+function obj(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v;
+  if (typeof v === "string" && v.trim().startsWith("{")) {
+    try {
+      const j = JSON.parse(v);
+      return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+var str = (v) => typeof v === "string" ? v.trim() : "";
+function imageEvidenceOf(meta) {
+  const m = meta && typeof meta === "object" ? meta : {};
+  const creditRaw = obj(m.imageCredit);
+  const pool = obj(m.imagePool);
+  const source = str(m.imageMixSource) || str(m.imageSource) || str(creditRaw == null ? void 0 : creditRaw.source) || str(pool == null ? void 0 : pool.source);
+  const sourceUrl = str(m.imageSourceUrl) || str(m.galleryUrl) || str(m.imageOriginalUrl) || str(creditRaw == null ? void 0 : creditRaw.recycledFrom);
+  const query = str(pool == null ? void 0 : pool.query) || str(creditRaw == null ? void 0 : creditRaw.query) || str(m.imageQuery);
+  const credit = creditRaw ? Object.fromEntries(
+    ["photographer", "photoUrl", "profileUrl", "photoId", "recycledFrom", "model"].map((k) => [k, str(creditRaw[k])]).filter(([, v]) => v)
+  ) : null;
+  if (!source && !sourceUrl && !query && !(credit && Object.keys(credit).length)) return null;
+  return { source, sourceUrl, credit: credit && Object.keys(credit).length ? credit : null, query };
+}
+function deskCheckRecord(input) {
+  var _a;
+  const failed = input.checks.find((c) => !c.pass);
+  return {
+    version: 1,
+    desk: input.desk,
+    stage: "approve",
+    at: (input.at || /* @__PURE__ */ new Date()).toISOString(),
+    by: input.by,
+    status: failed ? "held" : "passed",
+    checks: input.checks.map((c) => __spreadValues({ id: c.id, title: c.title, pass: c.pass, reason: String(c.reason || "").slice(0, 400) }, c.skipped ? { skipped: true } : {})),
+    heldReason: failed ? failed.reason : "",
+    image: (_a = input.image) != null ? _a : null
+  };
+}
+function deskChecklistRows(record) {
+  var _a;
+  if (!record || !Array.isArray(record.checks)) return [];
+  const rows = record.checks.map((c) => ({ id: c.id, title: c.title, state: c.skipped ? "skipped" : c.pass ? "pass" : "fail", detail: c.reason || (c.pass ? "OK" : "") }));
+  const img = record.image;
+  if (img) {
+    const who = ((_a = img.credit) == null ? void 0 : _a.photographer) ? `, credit ${img.credit.photographer}` : "";
+    const q = img.query ? `, found by "${img.query}"` : "";
+    rows.push({ id: "image.evidence", title: "Image on record", state: "pass", detail: `${img.source || "unknown source"}${who}${q}${img.sourceUrl ? ` (${img.sourceUrl})` : ""}` });
+  }
+  return rows;
+}
+
 // src/publish-now.ts
 var PUBLISH_REASON_MIN = 3;
 var PUBLISH_LOG_MAX = 50;
@@ -1523,6 +1693,19 @@ function filterDeskEvents(events, f) {
   return events.filter(
     (e) => (!f.workspaceId || e.workspaceId === f.workspaceId) && (!f.brand || e.brand === f.brand) && (!f.desk || e.desk === f.desk) && (!f.outcome || e.outcome === f.outcome) && (!f.objectId || e.objectId === f.objectId) && (!Number.isFinite(since) || Date.parse(e.at) >= since) && (!q || [e.objectId, e.request, e.error, e.platformUrl, e.channel, e.actor].some((s) => s.toLowerCase().includes(q)))
   );
+}
+function galleryCaptureHealth(events, now, windowMs = 24 * 60 * 60 * 1e3) {
+  let successes = 0;
+  let failures = 0;
+  for (const e of events) {
+    if (e.action !== "gallery_capture") continue;
+    const t = Date.parse(e.at);
+    if (!Number.isFinite(t) || t > now || now - t > windowMs) continue;
+    if (e.outcome === "ok" || e.outcome === "verified") successes += 1;
+    else if (e.outcome === "failed" || e.outcome === "skipped") failures += 1;
+  }
+  const total = successes + failures;
+  return { successes, failures, total, successRate: total ? successes / total : null, alert: failures >= 3 && successes === 0 };
 }
 
 // src/verify.ts
@@ -2107,6 +2290,15 @@ export {
   nextOpenDailySlots,
   planBufferSwitchDryRun,
   toCatchUpQueuePost,
+  IMAGE_VISION_MODEL,
+  imageVisionPrompt,
+  parseImageVisionAnswer,
+  geminiImageVisionProbe,
+  imageCaptionApproveProblem,
+  imageVisionReviewFlag,
+  imageEvidenceOf,
+  deskCheckRecord,
+  deskChecklistRows,
   PUBLISH_REASON_MIN,
   PUBLISH_LOG_MAX,
   socialVideoQuietHours,
@@ -2130,6 +2322,7 @@ export {
   openDeskDiscrepancies,
   deskDailyCounts,
   filterDeskEvents,
+  galleryCaptureHealth,
   normalizeCaption,
   duplicateHashtags,
   captionOverlap,

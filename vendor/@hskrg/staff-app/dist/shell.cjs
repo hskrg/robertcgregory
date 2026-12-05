@@ -346,16 +346,16 @@ function moduleOn(viewer, moduleId) {
   return moduleId == null || modules === "all" || modules.includes(moduleId);
 }
 function toDesk(brand, desk) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const label = (_b = (_a = brand.labels) == null ? void 0 : _a[desk.id]) != null ? _b : desk.label;
   const pages = (_f = (_d = (_c = brand.pages) == null ? void 0 : _c[desk.id]) != null ? _d : desk.pages) != null ? _f : [{ label, href: (_e = desk.href) != null ? _e : `/staff/${desk.id}` }];
   return {
     id: desk.id,
     label,
-    blurb: desk.blurb,
+    blurb: (_h = (_g = brand.blurbs) == null ? void 0 : _g[desk.id]) != null ? _h : desk.blurb,
     pages: pages.map((page) => __spreadValues({}, page)),
-    also: [...(_g = desk.also) != null ? _g : [], ...(_i = (_h = brand.also) == null ? void 0 : _h[desk.id]) != null ? _i : []].map((source) => new RegExp(source)),
-    ownerOnly: (_j = desk.ownerOnly) != null ? _j : false
+    also: [...(_i = desk.also) != null ? _i : [], ...(_k = (_j = brand.also) == null ? void 0 : _j[desk.id]) != null ? _k : []].map((source) => new RegExp(source)),
+    ownerOnly: (_l = desk.ownerOnly) != null ? _l : false
   };
 }
 function analyticsDesk(brand) {
@@ -400,12 +400,18 @@ function buildStaffShell(brand, viewer) {
   const desks = groups.flatMap((group) => group.desks);
   const byId = new Map(desks.map((desk) => [desk.id, desk]));
   const shared = STAFF_BAR.filter(
-    (desk) => desk.id !== "home" && desk.id !== "help" && sharedDeskOn(brand, desk.id) && moduleOn(viewer, desk.moduleId)
+    (desk) => {
+      var _a2;
+      return desk.id !== "home" && desk.id !== "help" && sharedDeskOn(brand, desk.id) && !((_a2 = brand.offBar) == null ? void 0 : _a2.includes(desk.id)) && moduleOn(viewer, desk.moduleId);
+    }
   ).flatMap((desk) => {
     var _a2, _b2;
     const local = byId.get(desk.id);
     return local ? [__spreadProps(__spreadValues({}, local), { label: (_b2 = (_a2 = brand.labels) == null ? void 0 : _a2[desk.id]) != null ? _b2 : desk.label })] : [];
-  });
+  }).map((desk, at) => {
+    var _a2, _b2;
+    return { desk, at, rank: (_b2 = (_a2 = brand.barOrder) == null ? void 0 : _a2.indexOf(desk.id)) != null ? _b2 : -1 };
+  }).sort((a, b) => (a.rank === -1 ? 1 : 0) - (b.rank === -1 ? 1 : 0) || (a.rank === -1 ? a.at - b.at : a.rank - b.rank)).map((x) => x.desk);
   const own = ((_a = brand.brandDesks) != null ? _a : []).filter((desk) => desk.onBar && moduleOn(viewer, desk.moduleId)).flatMap((desk) => {
     var _a2;
     return (_a2 = byId.get(desk.id)) != null ? _a2 : [];

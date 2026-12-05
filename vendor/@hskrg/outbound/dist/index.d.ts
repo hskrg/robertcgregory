@@ -811,4 +811,38 @@ declare function sweepOutboundWriterJobs(db: WritingJobsDb, opts: OutboundWriter
     results: OutboundWriterResult[];
 }>;
 
-export { type BrandMailHandlerDeps, type BrandMailItem, type BrandMailResponse, type BrandMessageDeps, type BrandMessageMailbox, type BrandMessageSendPlan, type BrandMessageSendResult, type DomainMatchInput, type DomainMatchResult, type FocusSendRef, type FocusVelocityTables, type GenerateOutboundFillResult, type GmailSentPlan, type LinkClickStat, OUTBOUND_DEFAULT_MONTHLY_CAPS, OUTBOUND_FILL_COPY_RULES, OUTBOUND_WRITER_DESK, type OutboundCampaignMetrics, type OutboundConsentBasis, type OutboundCopyPreflightResult, type OutboundCopyStep, type OutboundCopyVariant, type OutboundFillProspect, type OutboundFillRetry, type OutboundGenerationInput, type OutboundKitSlice, type OutboundSendGate, type OutboundSendInput, type OutboundSentGeneration, type OutboundStepStats, type OutboundTrackPayload, type OutboundUsageMeter, type OutboundWriterApproval, type OutboundWriterResult, type OutboundWriterRunOptions, type PavilionFocusTouchInput, type PavilionFocusTouchResult, PreflightItemNotify, PreflightRecord, SENT_BACKFILL_SINCE, type SentDeskTables, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyOutboundWriterCopy, buildOutboundClickUrl, buildOutboundFillMessages, buildOutboundOpenUrl, checkOutboundAutoApprove, complianceFooterLines, consentAllowsSend, createBrandMailDeps, emailDomain, emptyOutboundStepStats, enrichOutboundLinkClicks, fillCapAllows, fillUsageLine, finalizeOutboundStepStats, finishOutboundFill, focusCallCountSql, focusEmailDomainMatch, focusSkipError, focusTouch1EmailCountSql, gateOutboundSend, generateOutboundFill, handleBrandMail, hostFromEmailOrUrl, httpUrlOrNull, isCanadianProspect, isFreeMailHost, isLikelyTrackBot, isOutboundProductionRuntime, isPtoPtaOwnAddress, isSchoolOrGovHost, matchesFocusSend, normalizeMessageId, outboundAvoidHits, outboundConsentRefusal, outboundCopyItemId, outboundCopyRefusal, outboundFillRewrite, outboundGenerationColumnSql, outboundListUnsubscribeHeaders, outboundMonthKey, outboundSendRefusalText, outboundSentGeneration, outboundSentListSql, parseOutboundCopyItemId, parseOutboundFillJson, pavilionFocusSendGate, pavilionFocusTouchBlock, placesEnrichmentEnabled, placesUsageLine, planBrandMessageSend, planGmailSentSync, preflightOutboundCopy, queueOutboundWriterJobs, rate, readOutboundSentGeneration, readWriterHistory, recipientDomainHasMx, remainingOutboundUsage, requireOutboundTrackSecret, requireOutboundUnsubscribeSecret, resolveOutboundClickRedirect, runOutboundWriterJobs, sendBrandMessage, signOutboundTrackToken, signOutboundUnsubscribeToken, sweepOutboundWriterJobs, transparentGifBytes, verifyOutboundTrackToken, verifyOutboundUnsubscribeToken, wrapOutboundTrackedHtml, writerAutoApprovedNote };
+/**
+ * The SMTP / preflight From display name.
+ *
+ * mailbox.fromName wins when it is a real person or brand name. If it is
+ * missing or looks like an email, sends fall back to Settings "Sender
+ * company" (the legal footer entity). That company field is not the From
+ * name and must not be overwritten to change how a message is addressed.
+ */
+declare const OUTBOUND_FROM_NAME_MAX = 120;
+type OutboundFromNameResult = {
+    ok: true;
+    value: string;
+} | {
+    ok: false;
+    error: string;
+};
+declare function validateOutboundFromName(raw: unknown): OutboundFromNameResult;
+/** mailbox.fromName first; otherwise Sender company. Empty if both are missing. */
+declare function outboundFromDisplayName(fromName: string | null | undefined, senderCompany?: string | null): string;
+type MailboxFromNameSave = {
+    ok: true;
+    value: string;
+    body: {
+        action: 'updateMailbox';
+        mailboxId: string;
+        fromName: string;
+        reason: string;
+    };
+} | {
+    ok: false;
+    error: string;
+};
+declare function mailboxFromNameSaveBody(mailboxId: string, fromName: string): MailboxFromNameSave;
+
+export { type BrandMailHandlerDeps, type BrandMailItem, type BrandMailResponse, type BrandMessageDeps, type BrandMessageMailbox, type BrandMessageSendPlan, type BrandMessageSendResult, type DomainMatchInput, type DomainMatchResult, type FocusSendRef, type FocusVelocityTables, type GenerateOutboundFillResult, type GmailSentPlan, type LinkClickStat, type MailboxFromNameSave, OUTBOUND_DEFAULT_MONTHLY_CAPS, OUTBOUND_FILL_COPY_RULES, OUTBOUND_FROM_NAME_MAX, OUTBOUND_WRITER_DESK, type OutboundCampaignMetrics, type OutboundConsentBasis, type OutboundCopyPreflightResult, type OutboundCopyStep, type OutboundCopyVariant, type OutboundFillProspect, type OutboundFillRetry, type OutboundFromNameResult, type OutboundGenerationInput, type OutboundKitSlice, type OutboundSendGate, type OutboundSendInput, type OutboundSentGeneration, type OutboundStepStats, type OutboundTrackPayload, type OutboundUsageMeter, type OutboundWriterApproval, type OutboundWriterResult, type OutboundWriterRunOptions, type PavilionFocusTouchInput, type PavilionFocusTouchResult, PreflightItemNotify, PreflightRecord, SENT_BACKFILL_SINCE, type SentDeskTables, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyOutboundWriterCopy, buildOutboundClickUrl, buildOutboundFillMessages, buildOutboundOpenUrl, checkOutboundAutoApprove, complianceFooterLines, consentAllowsSend, createBrandMailDeps, emailDomain, emptyOutboundStepStats, enrichOutboundLinkClicks, fillCapAllows, fillUsageLine, finalizeOutboundStepStats, finishOutboundFill, focusCallCountSql, focusEmailDomainMatch, focusSkipError, focusTouch1EmailCountSql, gateOutboundSend, generateOutboundFill, handleBrandMail, hostFromEmailOrUrl, httpUrlOrNull, isCanadianProspect, isFreeMailHost, isLikelyTrackBot, isOutboundProductionRuntime, isPtoPtaOwnAddress, isSchoolOrGovHost, mailboxFromNameSaveBody, matchesFocusSend, normalizeMessageId, outboundAvoidHits, outboundConsentRefusal, outboundCopyItemId, outboundCopyRefusal, outboundFillRewrite, outboundFromDisplayName, outboundGenerationColumnSql, outboundListUnsubscribeHeaders, outboundMonthKey, outboundSendRefusalText, outboundSentGeneration, outboundSentListSql, parseOutboundCopyItemId, parseOutboundFillJson, pavilionFocusSendGate, pavilionFocusTouchBlock, placesEnrichmentEnabled, placesUsageLine, planBrandMessageSend, planGmailSentSync, preflightOutboundCopy, queueOutboundWriterJobs, rate, readOutboundSentGeneration, readWriterHistory, recipientDomainHasMx, remainingOutboundUsage, requireOutboundTrackSecret, requireOutboundUnsubscribeSecret, resolveOutboundClickRedirect, runOutboundWriterJobs, sendBrandMessage, signOutboundTrackToken, signOutboundUnsubscribeToken, sweepOutboundWriterJobs, transparentGifBytes, validateOutboundFromName, verifyOutboundTrackToken, verifyOutboundUnsubscribeToken, wrapOutboundTrackedHtml, writerAutoApprovedNote };

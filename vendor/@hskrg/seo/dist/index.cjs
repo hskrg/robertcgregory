@@ -90,6 +90,7 @@ __export(src_exports, {
   SEO_FRESHNESS_KIND_LABELS: () => SEO_FRESHNESS_KIND_LABELS,
   SEO_LINK_PASS_DEFAULTS: () => SEO_LINK_PASS_DEFAULTS,
   SEO_LINK_PASS_VERSION: () => SEO_LINK_PASS_VERSION,
+  SEO_PULL_STALE_DAYS: () => SEO_PULL_STALE_DAYS,
   SEO_REFRESH_PLAN_VERSION: () => SEO_REFRESH_PLAN_VERSION,
   SEO_REFRESH_REASON_LABELS: () => SEO_REFRESH_REASON_LABELS,
   SEO_STAGE_THRESHOLDS: () => SEO_STAGE_THRESHOLDS,
@@ -251,6 +252,7 @@ __export(src_exports, {
   seoLinkState: () => seoLinkState,
   seoPageClassifier: () => seoPageClassifier,
   seoPageKey: () => seoPageKey,
+  seoPullProblem: () => seoPullProblem,
   serpItemTypes: () => serpItemTypes,
   serveMarkdownForPage: () => serveMarkdownForPage,
   serviceJsonLd: () => serviceJsonLd,
@@ -273,7 +275,7 @@ __export(src_exports, {
 });
 module.exports = __toCommonJS(src_exports);
 
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
 var __defProps2 = Object.defineProperties;
 var __getOwnPropDescs2 = Object.getOwnPropertyDescriptors;
@@ -767,6 +769,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -837,6 +858,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -954,47 +981,6 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key3 of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key3];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1410,6 +1396,47 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues2({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key3 of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key3];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];
@@ -1671,8 +1698,34 @@ function surfaceWorkspace(json, workspaceId) {
   var _a, _b;
   return workspaceId || json.workspaceId || ((_b = (_a = json.bundle) == null ? void 0 : _a.config) == null ? void 0 : _b.id) || staffSurfaceOrg(void 0);
 }
+var SEO_PULL_STALE_DAYS = { gsc: GSC_STALE_DAYS, ga4: GA4_STALE_DAYS };
+var PULL_FAILED = {
+  gsc: /(search console|gsc)[^.]*\b(check|refresh|pull)\b[^.]*\bfailed/i,
+  ga4: /(google analytics|ga4)[^.]*\b(check|refresh|pull)\b[^.]*\bfailed/i
+};
+function shortDay(iso) {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "";
+}
+function seoPullProblem(input) {
+  const lines = Array.isArray(input.healthSkipped) ? input.healthSkipped.map((l) => String(l || "")) : [];
+  const failed = lines.find((l) => PULL_FAILED[input.source].test(l));
+  const last = input.lastPulled && Number.isFinite(Date.parse(input.lastPulled)) ? input.lastPulled : null;
+  const lastText = last ? `Last good pull ${shortDay(last)}.` : "No good pull yet.";
+  if (failed) return { kind: "failing", reason: `${lastText} Last error: ${failed.replace(/\s+/g, " ").slice(0, 200)}` };
+  if (!last) return null;
+  const ageDays = ((input.now || /* @__PURE__ */ new Date()).getTime() - Date.parse(last)) / 864e5;
+  if (ageDays > SEO_PULL_STALE_DAYS[input.source] + 1) {
+    return { kind: "stale", reason: `${lastText} No new data for ${Math.floor(ageDays)} days.` };
+  }
+  return null;
+}
+function honestState(state, problem) {
+  if (state.state !== "connected" || !problem) return state;
+  return { state: "needs_reconnect", reason: problem.reason };
+}
 function linksFromWorkspace(json, opts) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
   const root = json || {};
   const conn = (_b = (_a = root.bundle) == null ? void 0 : _a.config) == null ? void 0 : _b.connection;
   const list = conn == null ? void 0 : conn.integrations;
@@ -1688,7 +1741,7 @@ function linksFromWorkspace(json, opts) {
   const ga4Token = integrationTokenOk(ga4, liveGoogle, managerTokenOk);
   const gscMapped = Boolean(gscProperty);
   const ga4Mapped = Boolean(ga4Property);
-  const gscState = seoLinkState({
+  const gscRaw = seoLinkState({
     hasToken: gscToken,
     status: (gsc == null ? void 0 : gsc.status) || (gscToken && gscMapped ? "connected" : null),
     lastError: gsc == null ? void 0 : gsc.lastError,
@@ -1697,7 +1750,7 @@ function linksFromWorkspace(json, opts) {
     propertyAccessible: (gsc == null ? void 0 : gsc.propertyAccessible) !== false && (gscMapped ? managerTokenOk : true),
     propertyLabel: gscProperty
   });
-  const ga4State = seoLinkState({
+  const ga4Raw = seoLinkState({
     hasToken: ga4Token,
     status: (ga4 == null ? void 0 : ga4.status) || (ga4Token && ga4Mapped ? "connected" : null),
     lastError: ga4 == null ? void 0 : ga4.lastError,
@@ -1706,11 +1759,14 @@ function linksFromWorkspace(json, opts) {
     propertyAccessible: (ga4 == null ? void 0 : ga4.propertyAccessible) !== false && (ga4Mapped ? managerTokenOk : true),
     propertyLabel: ga4Property
   });
+  const skipped = (_m = (_l = root.bundle) == null ? void 0 : _l.health) == null ? void 0 : _m.skipped;
+  const gscState = honestState(gscRaw, seoPullProblem({ source: "gsc", lastPulled: pulled(metrics), healthSkipped: skipped, now: opts == null ? void 0 : opts.now }));
+  const ga4State = honestState(ga4Raw, seoPullProblem({ source: "ga4", lastPulled: pulled((_n = root.bundle) == null ? void 0 : _n.ga4Metrics), healthSkipped: skipped, now: opts == null ? void 0 : opts.now }));
   const orgId = surfaceWorkspace(root, opts == null ? void 0 : opts.workspaceId);
   const gbpPolicy = gbpSurface(orgId);
   const googleAdsPolicy = googleAdsSurface(orgId);
   const metaAdsPolicy = metaAdsSurface(orgId);
-  const gbp = (_m = (_l = root.bundle) == null ? void 0 : _l.config) == null ? void 0 : _m.gbp;
+  const gbp = (_p = (_o = root.bundle) == null ? void 0 : _o.config) == null ? void 0 : _p.gbp;
   return [
     __spreadProps(__spreadValues({
       id: "gsc",
@@ -1727,7 +1783,7 @@ function linksFromWorkspace(json, opts) {
     }, ga4State), {
       account: publicAccountLabel(ga4 == null ? void 0 : ga4.accountLabel, { clientDesk, property: ga4Property }),
       property: ga4Property,
-      lastPulled: pulled((_n = root.bundle) == null ? void 0 : _n.ga4Metrics),
+      lastPulled: pulled((_q = root.bundle) == null ? void 0 : _q.ga4Metrics),
       action: ga4State.state === "needs_reconnect" ? "reconnect" : ga4State.state === "not_connected" ? "connect" : "none"
     }),
     {
@@ -6053,6 +6109,7 @@ function parseDfsSerpAiTask(task) {
   SEO_FRESHNESS_KIND_LABELS,
   SEO_LINK_PASS_DEFAULTS,
   SEO_LINK_PASS_VERSION,
+  SEO_PULL_STALE_DAYS,
   SEO_REFRESH_PLAN_VERSION,
   SEO_REFRESH_REASON_LABELS,
   SEO_STAGE_THRESHOLDS,
@@ -6214,6 +6271,7 @@ function parseDfsSerpAiTask(task) {
   seoLinkState,
   seoPageClassifier,
   seoPageKey,
+  seoPullProblem,
   serpItemTypes,
   serveMarkdownForPage,
   serviceJsonLd,

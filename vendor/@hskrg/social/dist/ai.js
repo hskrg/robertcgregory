@@ -60,7 +60,7 @@ import {
   selectBrollTopics,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-MPHW5TKW.js";
+} from "./chunk-TYW6GXWG.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   capabilitiesForBrand,
@@ -162,7 +162,9 @@ import {
   blogPillarsForProduct,
   blogPostClusterRef,
   blogReadingMinutes,
+  blogTargetPhraseBriefProblem,
   blogTitlePromisesBenefit,
+  blogTitleReadsProblems,
   brandNameForGeoPolicy,
   composeBlogHtml,
   composeBlogMarkdown,
@@ -179,9 +181,10 @@ import {
   normalizeBlogPath,
   productRequiresBlogPillar,
   socialChannelDaysTaken,
+  tidyBlogTitle,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import {
   isBannedPavilionMarketingSource
 } from "./chunk-WPTYTXJM.js";
@@ -244,7 +247,7 @@ function buildBlogSystem(product) {
     "Across the section bodies, include at least 3 markdown links drawn from OFFER PAGES and RELATED BLOG POSTS (copy those URLs exactly). Prefer a mix: offer pages for the buy step, related posts for the cluster. Do not invent a /blog/ slug. The cap grows with length: 5 up to 1,000 words, 8 over 1,000 words, and 10 over 2,000 words. Also include 2 to 3 markdown links to real https sources, using the authorities named in the FACTS when it names them. Never invent a URL or a statistic.",
     "faq: 4 to 5 short questions a buyer asks, each answered in one to three sentences.",
     'cta: one direct command with a strong verb (Book, Get, Claim, Start, Save) that names what the reader gets on the linked page. Never "learn more", "find out more", "discover", "explore", or "visit our site". url: copy exactly one URL from OFFER PAGES.',
-    'title: under 60 characters so search results do not cut it off. The title must contain the exact target query near the front and promise a clear, action-oriented benefit, leading with the outcome or a verb like Simplify, Build, or Migrate. A title that only names the topic fails. Do not start with "Why choose", "Best", "Top", or "Is". Never use a formulaic Alternative title. Do not end with a question mark. The target query itself must be 60 characters or fewer (about 3 to 6 words) so it can fit in the title. When the given TARGET QUERY is longer, shorten it to a buyer search phrase that fits, then use that shorter phrase everywhere. seoDescription: 120 to 155 characters, containing the exact target query, and do not start with Discover. excerpt: one or two sentences. category: one or two words.',
+    'title: under 60 characters so search results do not cut it off. The title must contain the exact target query near the front and promise a clear, action-oriented benefit, leading with the outcome or a verb like Simplify, Build, or Migrate. The title must read as a natural English headline: a complete phrase, one capitalization style throughout, no period at the end and no sentence break inside, and never a verb stuck on the front of a fragment ("Simplify Show before and after images" fails). Write the headline around the target query yourself. A title that only names the topic fails. Do not start with "Why choose", "Best", "Top", or "Is". Never use a formulaic Alternative title. Do not end with a question mark. The target query itself must be 60 characters or fewer (about 3 to 6 words) so it can fit in the title. When the given TARGET QUERY is longer, shorten it to a buyer search phrase that fits, then use that shorter phrase everywhere. seoDescription: 120 to 155 characters, containing the exact target query, and do not start with Discover. excerpt: one or two sentences. category: one or two words.',
     pillarLinesForProduct(product),
     "Facts: use only the BRAND CONTEXT and FACTS. When a number would help and none is given, describe it without one.",
     "Use the exact target query in the title, the search snippet, and the opening. After that, write naturally with semantic variants and related concepts. There is no repetition count to hit, and keyword stuffing fails the draft.",
@@ -353,22 +356,23 @@ function injectExactPhrase(text, phrase) {
   return `${lead}. ${text}`.trim();
 }
 function titleWithPhraseAndBenefit(phrase, currentTitle = "") {
-  let needle = fitBlogTargetQuery(phrase);
-  if (needle.length < 3) {
-    return { title: currentTitle.trim().slice(0, BLOG_TITLE_MAX), phrase: needle };
+  const needle = fitBlogTargetQuery(phrase);
+  let title = tidyBlogTitle(currentTitle);
+  if (title.length > BLOG_TITLE_MAX) {
+    const clipped = title.slice(0, BLOG_TITLE_MAX + 1);
+    const at = clipped.lastIndexOf(" ");
+    title = tidyBlogTitle(at > 12 ? clipped.slice(0, at) : title.slice(0, BLOG_TITLE_MAX));
   }
-  const ok = (title2, q) => Boolean(title2) && title2.length <= BLOG_TITLE_MAX && title2.toLowerCase().includes(q.toLowerCase()) && blogTitlePromisesBenefit(title2);
-  let title = injectExactPhrase(currentTitle.trim() || needle, needle);
-  if (title.length > BLOG_TITLE_MAX) title = title.slice(0, BLOG_TITLE_MAX).trim();
-  if (ok(title, needle)) return { title, phrase: needle };
-  for (const verb of ["Simplify", "Build", "Streamline", "Migrate"]) {
-    const room = BLOG_TITLE_MAX - verb.length - 1;
-    const short = fitBlogTargetQuery(needle, Math.max(12, room));
-    const candidate = `${verb} ${short}`.trim();
-    if (ok(candidate, short)) return { title: candidate, phrase: short };
+  const problems = [];
+  if (!title) problems.push("title is required");
+  else {
+    if (needle.length >= 3 && !title.toLowerCase().includes(needle.toLowerCase())) {
+      problems.push("title must contain the primary search phrase");
+    }
+    if (!blogTitlePromisesBenefit(title)) problems.push("title must promise a clear benefit");
+    problems.push(...blogTitleReadsProblems(title));
   }
-  const fallback = `${needle.charAt(0).toUpperCase()}${needle.slice(1)}`.slice(0, BLOG_TITLE_MAX).trim();
-  return { title: fallback, phrase: needle };
+  return { title, phrase: needle, problems };
 }
 function ensurePhrasePlacement(draft) {
   const placed = titleWithPhraseAndBenefit(draft.targetQuery.trim(), draft.title);
@@ -634,6 +638,8 @@ async function repairBlogPost(cfg, input) {
   if (!input.targetQuery.trim() && !input.current.title.trim()) {
     return { ok: false, error: "No title or search phrase to repair toward." };
   }
+  const repairBrief = input.targetQuery.trim() ? blogTargetPhraseBriefProblem(input.targetQuery) : null;
+  if (repairBrief) return { ok: false, error: `The target phrase is a brief, not a search phrase: ${repairBrief}. Replace it with the words a buyer would search for.` };
   if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
   const model = blogModel(cfg);
   const messages = [
@@ -739,10 +745,11 @@ ${input.current.bodyMarkdown.slice(0, 14e3)}`
         content: [
           `Fix these problems and return the full JSON again: ${entry.problems.join("; ")}`,
           `Your section lengths now: ${sectionCounts}. Every section body must be 200 to 260 words, so the whole post lands between 1250 and 1450 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not summarize the current post back shorter.`,
+          entry.problems.some((p) => /^title:/.test(p)) ? "Rewrite the title yourself as a natural English headline that contains the exact target query and promises a benefit. Do not put a verb in front of a fragment, do not end it with a period, and use one capitalization style." : "",
           "Put the exact targetQuery in the title, the seoDescription, and the answer. In the section bodies, use natural variants and related concepts instead of repeating it.",
           "Include one real markdown comparison table (header, separator, 3 to 5 rows) that helps the reader decide.",
           "Count the links as you write: at least 3 markdown links to OFFER PAGES or other posts on this site, up to the length cap (5 up to 1,000 words, 8 over 1,000 words, 10 over 2,000 words), and 2 to 3 markdown links to real https sources. Every extra link is a failure."
-        ].join("\n")
+        ].filter(Boolean).join("\n")
       }
     );
   }
@@ -910,6 +917,8 @@ async function writeBlogPost(cfg, input) {
   }
   if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
   if (!input.targetQuery.trim()) return { ok: false, error: "No topic to write about." };
+  const brief = blogTargetPhraseBriefProblem(input.targetQuery);
+  if (brief) return { ok: false, error: `The target phrase is a brief, not a search phrase: ${brief}. Replace it with the words a buyer would search for.` };
   if (!input.offerUrls.length) return { ok: false, error: "No offer pages to link to." };
   const fittedQuery = fitBlogTargetQuery(input.targetQuery.trim());
   const writeInput = fittedQuery === input.targetQuery.trim() ? input : __spreadProps(__spreadValues({}, input), { targetQuery: fittedQuery });
@@ -990,6 +999,7 @@ ${writeInput.directionBlock.trim().slice(0, 4e3)}` : "")
         content: [
           `Fix these problems and return the full JSON again: ${lastProblems}`,
           uniqueProblems.some((p) => /words \(has/.test(p) || /1200 to 2500/.test(p)) ? `Your section lengths now: ${sectionLengths(draft)}. Every section body must be 200 to 260 words so the post lands between 1300 and 1600 words. Expand each short section with concrete steps, worked detail from the brand context, and the objections a reader raises. Do not pad, do not repeat yourself, and do not shorten anything that already passes.` : "",
+          uniqueProblems.some((p) => /^title:/.test(p)) ? "Rewrite the title yourself as a natural English headline that contains the exact target query and promises a benefit. Do not put a verb in front of a fragment, do not end it with a period, and use one capitalization style." : "",
           uniqueProblems.some((p) => /comparison table/i.test(p)) ? "Add one real markdown comparison table with a header row, a separator row, and 3 to 5 data rows that help the reader decide." : ""
         ].filter(Boolean).join("\n")
       }

@@ -3,7 +3,7 @@ export { D as DEFAULT_CADENCE_WINDOW_WEEKS, l as SHORTS_PER_MONTH, m as SOCIAL_A
 import { S as SocialFetch } from './types-4xa7acjd.cjs';
 import { S as ShortScriptRetryStep, a as SharpLike } from './media-conform-BTODNbE-.cjs';
 import { U as UsableAccountLike, S as SocialAccountUsableOpts } from './account-usable-CgN3KZiX.cjs';
-import { P as PoolImage } from './image-pool-DGeRrpC5.cjs';
+import { P as PoolImage } from './image-pool-C_j9vs43.cjs';
 import { L as LedgerEntry, M as MediaUse } from './media-pick-BCvPW4Vk.cjs';
 export { A as AI_SUBJECT_WINDOW_DAYS, E as EXCLUSIVE_ACCOUNT_SOURCES, F as FEED_WEIGHTS, I as IMAGE_WINDOW_DAYS, a as LINKEDIN_WEIGHTS, b as MediaAsset, c as MediaProvider, d as MediaSource, S as SourceWeights, V as VIDEO_WINDOW_DAYS, e as aiSubjectAllowed, f as assetAllowed, g as blockedKeysForBrand, h as hashAssetKey, l as ledgerEntriesFromUse, p as pickMedia, i as pickSource, u as unavailableKeys, w as weightsForShare } from './media-pick-BCvPW4Vk.cjs';
 export { A as ApplyGeoHashtagOpts, G as GeoHashtagMode, a as GeoHashtagPolicy, b as applyGeoHashtagPolicy, c as applyGeoHashtagsToCaption, d as brandNameForGeoPolicy, g as geoHashtagPolicyForBrand, i as isLocationHashtag } from './geo-hashtags-CGeGh7qV.cjs';
@@ -528,13 +528,16 @@ declare function normalizeWrittenBlog(raw: Record<string, unknown>, targetQuery:
  */
 declare function injectExactPhrase(text: string, phrase: string): string;
 /**
- * Build a ≤60 title that contains the search phrase and promises a benefit.
- * Code owns this so Fix gaps never loops on title/phrase alone.
- * May shorten the phrase so "Simplify {phrase}" still fits in 60 chars.
+ * Keep the writer's title, trimmed to {@link BLOG_TITLE_MAX} at a word boundary, and report what
+ * is wrong with it. PLAT-835: code never builds a title by putting a verb (Simplify, Build,
+ * Streamline, Migrate) or the raw phrase in front of it. A title that lacks the phrase, a benefit
+ * or natural wording goes back to the writer with these problems (the draft validator lists
+ * them), and after the retries the draft is held with how to pass.
  */
 declare function titleWithPhraseAndBenefit(phrase: string, currentTitle?: string): {
     title: string;
     phrase: string;
+    problems: string[];
 };
 /** Title, search snippet, and opening must each contain the exact target query. */
 declare function ensurePhrasePlacement(draft: BlogPostDraft): BlogPostDraft;

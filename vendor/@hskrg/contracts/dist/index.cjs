@@ -20,6 +20,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -86,7 +98,9 @@ __export(index_exports, {
   BLOG_SEO_DESCRIPTION_MAX: () => BLOG_SEO_DESCRIPTION_MAX,
   BLOG_SEO_DESCRIPTION_MIN: () => BLOG_SEO_DESCRIPTION_MIN,
   BLOG_TARGET_QUERY_MAX: () => BLOG_TARGET_QUERY_MAX,
+  BLOG_TARGET_QUERY_MAX_WORDS: () => BLOG_TARGET_QUERY_MAX_WORDS,
   BLOG_TITLE_BENEFIT_PATTERN: () => BLOG_TITLE_BENEFIT_PATTERN,
+  BLOG_TITLE_BENEFIT_VERBS: () => BLOG_TITLE_BENEFIT_VERBS,
   BLOG_TITLE_MAX: () => BLOG_TITLE_MAX,
   BLOG_WORDS_MAX: () => BLOG_WORDS_MAX,
   BLOG_WORDS_MIN: () => BLOG_WORDS_MIN,
@@ -116,6 +130,7 @@ __export(index_exports, {
   CUSTOMER_LIFECYCLE_STAGES: () => CUSTOMER_LIFECYCLE_STAGES,
   CUSTOMER_MARKETING_ENTITLEMENTS: () => CUSTOMER_MARKETING_ENTITLEMENTS,
   ContractValidationError: () => ContractValidationError,
+  DAY_COUNT_FIELDS: () => DAY_COUNT_FIELDS,
   DEEP_CRAWL_PATH_HINT: () => DEEP_CRAWL_PATH_HINT,
   DEFAULT_CADENCE_SLOT_HOUR: () => DEFAULT_CADENCE_SLOT_HOUR,
   DEFAULT_CADENCE_SLOT_MINUTE: () => DEFAULT_CADENCE_SLOT_MINUTE,
@@ -199,6 +214,8 @@ __export(index_exports, {
   NATIVE_AUTO_LABEL: () => NATIVE_AUTO_LABEL,
   NAV_ZONES: () => NAV_ZONES,
   NOT_MANAGED_LABEL: () => NOT_MANAGED_LABEL,
+  NOT_MEASURED_KPIS: () => NOT_MEASURED_KPIS,
+  NOT_MEASURED_NOTE: () => NOT_MEASURED_NOTE,
   NOVA_PROSPECT_CITY_HINT: () => NOVA_PROSPECT_CITY_HINT,
   NOVA_PROSPECT_COUNTIES: () => NOVA_PROSPECT_COUNTIES,
   ORDER_ACTIONS: () => ORDER_ACTIONS,
@@ -232,6 +249,7 @@ __export(index_exports, {
   OUTBOUND_RAMP: () => OUTBOUND_RAMP,
   OUTBOUND_REPLY_CLASSES: () => OUTBOUND_REPLY_CLASSES,
   OUTBOUND_REQUIRED_DNS: () => OUTBOUND_REQUIRED_DNS,
+  OUTBOUND_SCORECARD_ORG_IDS: () => OUTBOUND_SCORECARD_ORG_IDS,
   OUTBOUND_STAGGER_WINDOWS: () => OUTBOUND_STAGGER_WINDOWS,
   OUTBOUND_UNDO_BUFFER_MS: () => OUTBOUND_UNDO_BUFFER_MS,
   PAGE_TEMPLATES: () => PAGE_TEMPLATES,
@@ -297,8 +315,12 @@ __export(index_exports, {
   STAFF_CUSTOMER_CRM_SCHEMA_SQL: () => STAFF_CUSTOMER_CRM_SCHEMA_SQL,
   STAFF_ROLES_CONTRACT: () => STAFF_ROLES_CONTRACT,
   STAFF_SURFACE_BRANDS: () => STAFF_SURFACE_BRANDS,
+  TARGETS_UNSET_DAYS: () => TARGETS_UNSET_DAYS,
+  TARGETS_UNSET_RATIO: () => TARGETS_UNSET_RATIO,
   TIKTOK_AUTO_LABEL: () => TIKTOK_AUTO_LABEL,
   TIKTOK_ON_HOLD_LABEL: () => TIKTOK_ON_HOLD_LABEL,
+  TRAILING_TARGET_LIFT: () => TRAILING_TARGET_LIFT,
+  TRAILING_TARGET_NOTE: () => TRAILING_TARGET_NOTE,
   US_PROSPECT_STATES: () => US_PROSPECT_STATES,
   VERTICAL_AUDIENCE: () => VERTICAL_AUDIENCE,
   VERTICAL_FORBIDDEN_WORDS: () => VERTICAL_FORBIDDEN_WORDS,
@@ -330,7 +352,11 @@ __export(index_exports, {
   blogPillarsForProduct: () => blogPillarsForProduct,
   blogPostClusterRef: () => blogPostClusterRef,
   blogReadingMinutes: () => blogReadingMinutes,
+  blogTargetPhraseBriefProblem: () => blogTargetPhraseBriefProblem,
+  blogTitleBenefitVerb: () => blogTitleBenefitVerb,
   blogTitlePromisesBenefit: () => blogTitlePromisesBenefit,
+  blogTitleReadsProblems: () => blogTitleReadsProblems,
+  blogTitleRepeatsVerbPattern: () => blogTitleRepeatsVerbPattern,
   brandCheatSheet: () => brandCheatSheet,
   brandContextForPrompt: () => brandContextForPrompt,
   brandIntentFieldKeys: () => brandIntentFieldKeys,
@@ -374,6 +400,7 @@ __export(index_exports, {
   customerBrandLiteIncluded: () => customerBrandLiteIncluded,
   customerDomainRecords: () => customerDomainRecords,
   customerProvisionModules: () => customerProvisionModules,
+  dayCountContractProblems: () => dayCountContractProblems,
   daysBetween: () => daysBetween,
   defaultGoalsForOrg: () => defaultGoalsForOrg,
   deobfuscateEmails: () => deobfuscateEmails,
@@ -398,6 +425,7 @@ __export(index_exports, {
   findClientOrg: () => findClientOrg,
   fitBlogTargetQuery: () => fitBlogTargetQuery,
   flattenDigest: () => flattenDigest,
+  flattenFieldMap: () => flattenFieldMap,
   fleetSliceSeriesQuery: () => fleetSliceSeriesQuery,
   fleetSliceSeriesWindow: () => fleetSliceSeriesWindow,
   focusQueueSortKey: () => focusQueueSortKey,
@@ -458,6 +486,7 @@ __export(index_exports, {
   isTwitchLongForm: () => isTwitchLongForm,
   isValidEmail: () => isValidEmail,
   isYoutubeLongForm: () => isYoutubeLongForm,
+  kpiMeasured: () => kpiMeasured,
   landingAfterSignIn: () => landingAfterSignIn,
   lifecycleFromProvisioningStatus: () => lifecycleFromProvisioningStatus,
   localParts: () => localParts,
@@ -498,6 +527,7 @@ __export(index_exports, {
   orgRunsOutbound: () => orgRunsOutbound,
   orgRunsSocial: () => orgRunsSocial,
   outboundBounceAction: () => outboundBounceAction,
+  outboundEmailTarget: () => outboundEmailTarget,
   outboundListName: () => outboundListName,
   outboundSourceDeskCopy: () => outboundSourceDeskCopy,
   parseBuildApiResponse: () => parseBuildApiResponse,
@@ -579,6 +609,8 @@ __export(index_exports, {
   suggestedListName: () => suggestedListName,
   supportsCustomerWebsiteBuild: () => supportsCustomerWebsiteBuild,
   suppressesAddress: () => suppressesAddress,
+  targetsUnsetCheck: () => targetsUnsetCheck,
+  tidyBlogTitle: () => tidyBlogTitle,
   tiktokSurface: () => tiktokSurface,
   toOutboundCsv: () => toOutboundCsv,
   unresolvedTags: () => unresolvedTags,
@@ -2077,6 +2109,122 @@ var BLOG_TITLE_BENEFIT_PATTERN = /\b(how|guide to|checklist|playbook|step by ste
 function blogTitlePromisesBenefit(title) {
   return BLOG_TITLE_BENEFIT_PATTERN.test(title.trim());
 }
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
+var SENTENCE_BREAK_RE = /[.!?]\s+\S/;
+var ABBREVIATION_RE = /\b(?:vs|etc|inc|ltd|co|no|st|mr|mrs|dr|e\.g|i\.e)\.(?=\s)/gi;
+var TITLE_MINOR_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "nor",
+  "for",
+  "of",
+  "in",
+  "on",
+  "at",
+  "to",
+  "by",
+  "with",
+  "from",
+  "as",
+  "vs",
+  "via",
+  "per",
+  "is",
+  "are",
+  "your",
+  "you",
+  "my",
+  "our",
+  "it",
+  "its"
+]);
+var BLOG_TARGET_QUERY_MAX_WORDS = 12;
+function withoutAbbreviations(text3) {
+  return text3.replace(ABBREVIATION_RE, (m) => m.replace(".", ""));
+}
+function blogTargetPhraseBriefProblem(phrase) {
+  const text3 = phrase.replace(/\s+/g, " ").trim();
+  if (!text3) return null;
+  if (/[.]$/.test(text3)) return "the phrase ends with a period, so it is a sentence from a brief, not a search query";
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) return "the phrase has a sentence break, so it is a brief, not a search query";
+  if (BRIEF_LEAD_RE.test(text3)) {
+    return `the phrase starts with "${text3.split(" ")[0]}", a content idea or pain point from a brief, not a search query`;
+  }
+  if (text3.split(" ").length > BLOG_TARGET_QUERY_MAX_WORDS) {
+    return `the phrase is over ${BLOG_TARGET_QUERY_MAX_WORDS} words, so it is a sentence, not a search query`;
+  }
+  return null;
+}
+function tidyBlogTitle(title) {
+  return title.replace(/\s+/g, " ").trim().replace(/[.\s]+$/g, "");
+}
+function wordsOf(title) {
+  return title.split(/\s+/).filter(Boolean);
+}
+function inconsistentTitleCase(title) {
+  const words = wordsOf(title).slice(1);
+  const kind = (raw) => {
+    const w = raw.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, "");
+    if (w.length < 2 || TITLE_MINOR_WORDS.has(w.toLowerCase())) return "skip";
+    if (w === w.toUpperCase()) return "skip";
+    if (/^[A-Z]/.test(w)) return "cap";
+    return /^[a-z]/.test(w) ? "low" : "skip";
+  };
+  const kinds = words.map(kind).filter((k) => k !== "skip");
+  const firstCap = kinds.indexOf("cap");
+  const lastCap = kinds.lastIndexOf("cap");
+  if (firstCap === -1 || kinds.filter((k) => k === "cap").length < 3) return false;
+  return kinds.slice(firstCap, lastCap + 1).includes("low");
+}
+function blogTitleReadsProblems(title) {
+  const text3 = title.replace(/\s+/g, " ").trim();
+  if (!text3) return [];
+  const problems = [];
+  const first = wordsOf(text3);
+  if (BENEFIT_VERB_RE.test(text3) && first.length > 1) {
+    const next = first[1].replace(/^[^A-Za-z]+/, "");
+    if (/^[a-z]/.test(next) || BRIEF_LEAD_RE.test(next)) {
+      problems.push(`"${first[0]} ${first[1]}" glues a verb onto a fragment (${/^[a-z]/.test(next) ? "a lowercase phrase" : "an imperative or pain point from a brief"})`);
+    }
+  }
+  if (/\.$/.test(text3)) problems.push("the title ends with a period");
+  if (SENTENCE_BREAK_RE.test(withoutAbbreviations(text3))) problems.push("the title has a sentence break in the middle");
+  if (inconsistentTitleCase(text3)) problems.push("the title mixes Title Case and lowercase words");
+  return problems;
+}
+function blogTitleBenefitVerb(title) {
+  var _a;
+  const first = title.trim().split(/\s+/)[0] || "";
+  return (_a = BLOG_TITLE_BENEFIT_VERBS.find((v) => v.toLowerCase() === first.toLowerCase())) != null ? _a : null;
+}
+function blogTitleRepeatsVerbPattern(title, recentTitles) {
+  const verb = blogTitleBenefitVerb(title);
+  if (!verb) return null;
+  const same = recentTitles.slice(0, 5).filter((t) => blogTitleBenefitVerb(t) === verb).length;
+  return same > 1 ? verb : null;
+}
 var BLOG_TARGET_QUERY_MAX = BLOG_TITLE_MAX;
 function fitBlogTargetQuery(phrase, maxLen = BLOG_TARGET_QUERY_MAX) {
   const clean = phrase.replace(/\s+/g, " ").trim();
@@ -2201,6 +2349,9 @@ function validateBlogPostDraft(draft, ctx) {
       field: "title",
       message: "title must promise a clear, action-oriented benefit (lead with the outcome or a verb like Simplify, Build, or Migrate)"
     });
+  }
+  for (const why of blogTitleReadsProblems(draft.title || "")) {
+    problems.push({ field: "title", message: `title must read as natural English: ${why}` });
   }
   if (draft.pillar !== void 0 && !isBlogPillarId(draft.pillar)) {
     problems.push({ field: "pillar", message: "assign exactly one content pillar" });
@@ -2567,6 +2718,7 @@ var TOP_KEYS = /* @__PURE__ */ new Set([
   "salesYesterday",
   "adsLeads",
   "adsLeadsNote",
+  "adsLeadsWeek7",
   "adsMetrics",
   "internal",
   "external",
@@ -2601,7 +2753,7 @@ var TRAFFIC_KEYS = [
   "aiKeyEvents"
 ];
 var TRAFFIC_OPTIONAL_NUM = ["siteSessions", "siteKeyEvents", "aiSessions", "aiKeyEvents"];
-var INTERNAL_NUM = ["blogPosts", "socialPosts", "seoBriefs", "seoFixes", "outboundEmails", "outboundCalls"];
+var INTERNAL_NUM = ["blogPosts", "socialPosts", "blogPostsWeek7", "socialPostsWeek7", "seoBriefsWeek7", "seoFixesWeek7", "seoBriefs", "seoFixes", "outboundEmails", "outboundCalls"];
 var EXTERNAL_NUM = ["top10Keywords", "referringDomains", "healthOpen"];
 var BLOCK_KEYS = [
   "social",
@@ -2708,6 +2860,11 @@ function parseOrgDigest(raw) {
   for (const k of TRAFFIC_OPTIONAL_NUM) if (t[k] !== void 0) digest.traffic[k] = num2(`traffic.${k}`, t[k]);
   if (raw.youtubeSubscribers !== void 0) digest.youtubeSubscribers = num2("youtubeSubscribers", raw.youtubeSubscribers);
   if (raw.crmLeadsYesterday !== void 0) digest.crmLeadsYesterday = num2("crmLeadsYesterday", raw.crmLeadsYesterday);
+  if (raw.adsLeadsWeek7 !== void 0) digest.adsLeadsWeek7 = num2("adsLeadsWeek7", raw.adsLeadsWeek7);
+  if (internal.blogPostsWeek7 !== void 0) digest.internal.blogPostsWeek7 = num2("internal.blogPostsWeek7", internal.blogPostsWeek7);
+  if (internal.socialPostsWeek7 !== void 0) digest.internal.socialPostsWeek7 = num2("internal.socialPostsWeek7", internal.socialPostsWeek7);
+  if (internal.seoBriefsWeek7 !== void 0) digest.internal.seoBriefsWeek7 = num2("internal.seoBriefsWeek7", internal.seoBriefsWeek7);
+  if (internal.seoFixesWeek7 !== void 0) digest.internal.seoFixesWeek7 = num2("internal.seoFixesWeek7", internal.seoFixesWeek7);
   for (const k of Object.keys(internal)) if (![...INTERNAL_NUM, "notes"].includes(k)) dropped.push(`internal.${k}`);
   for (const k of Object.keys(external)) if (![...EXTERNAL_NUM, "notes"].includes(k)) dropped.push(`external.${k}`);
   const out = digest;
@@ -2727,6 +2884,13 @@ function parseOrgDigest(raw) {
   }
   return { digest, droppedFields: dropped };
 }
+var DAY_COUNT_FIELDS = [
+  { path: "internal.blogPosts", metricId: "seo.posts_published", weekPath: "internal.blogPostsWeek7", weekMetricId: "seo.posts_published_week7" },
+  { path: "internal.socialPosts", metricId: "social.posts_published", weekPath: "internal.socialPostsWeek7", weekMetricId: "social.posts_published_week7" },
+  { path: "internal.seoBriefs", metricId: "seo.keyword_briefs", weekPath: "internal.seoBriefsWeek7", weekMetricId: "seo.keyword_briefs_week7" },
+  { path: "internal.seoFixes", metricId: "seo.fixes_applied", weekPath: "internal.seoFixesWeek7", weekMetricId: "seo.fixes_applied_week7" },
+  { path: "adsLeads", metricId: "ads.leads", weekPath: "adsLeadsWeek7", weekMetricId: "ads.leads_week7" }
+];
 var FLATTEN_MAP = [
   ["traffic.clicks", "seo.organic_clicks"],
   ["traffic.impressions", "seo.organic_impressions"],
@@ -2743,6 +2907,12 @@ var FLATTEN_MAP = [
   ["adsMetrics.conversions", "ads.conversions"],
   ["internal.blogPosts", "seo.posts_published"],
   ["internal.socialPosts", "social.posts_published"],
+  // PLAT-823: the 7-day totals the brands used to put in the two day fields above.
+  ["internal.blogPostsWeek7", "seo.posts_published_week7"],
+  ["internal.socialPostsWeek7", "social.posts_published_week7"],
+  ["internal.seoBriefsWeek7", "seo.keyword_briefs_week7"],
+  ["internal.seoFixesWeek7", "seo.fixes_applied_week7"],
+  ["adsLeadsWeek7", "ads.leads_week7"],
   ["internal.seoBriefs", "seo.keyword_briefs"],
   ["internal.seoFixes", "seo.fixes_applied"],
   ["internal.outboundEmails", "outbound.emails_sent"],
@@ -2829,6 +2999,36 @@ var FLATTEN_MAP = [
   ["youtubeSubscribers", "youtube.subscribers"],
   ["crmLeadsYesterday", "crm.leads_day"]
 ];
+function digestValue(d, path) {
+  let cur = d;
+  for (const key of path.split(".")) {
+    if (cur == null || typeof cur !== "object") return void 0;
+    cur = cur[key];
+  }
+  return typeof cur === "number" || cur === null ? cur : void 0;
+}
+function dayCountContractProblems(digest, expected) {
+  const problems = [];
+  for (const field of DAY_COUNT_FIELDS) {
+    const want = expected[field.path];
+    if (!want) continue;
+    const day = digestValue(digest, field.path);
+    const week = digestValue(digest, field.weekPath);
+    if (day !== want.daily) {
+      problems.push(`${field.path} (${field.metricId}, window day) is ${String(day)} but yesterday's real count is ${String(want.daily)}`);
+    }
+    if (want.daily !== want.week7 && day === want.week7 && want.week7 != null) {
+      problems.push(`${field.path} carries the 7-day total ${want.week7} in a day field`);
+    }
+    if (week !== want.week7) {
+      problems.push(`${field.weekPath} (${field.weekMetricId}) is ${String(week)} but the 7-day count is ${String(want.week7)}`);
+    }
+  }
+  return problems;
+}
+function flattenFieldMap() {
+  return FLATTEN_MAP;
+}
 var YOUTUBE_ROW_MAP = [
   ["yesterday", "views", "youtube.views_day"],
   ["yesterday", "minutesWatched", "youtube.watch_minutes_day"],
@@ -2899,6 +3099,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -3137,946 +3343,6 @@ function parseManagedHostingFlag(raw) {
   const s = String(raw != null ? raw : "").trim().toLowerCase();
   return s === "1" || s === "true" || s === "yes" || s === "on";
 }
-
-// src/marketing-scorecard.ts
-var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
-var SCORE_PERIODS = ["daily", "weekly", "monthly"];
-var SCORE_STATUSES = ["green", "yellow", "red", "gray"];
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
-};
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var SOCIAL_VELOCITY_PLATFORMS = ["linkedin", "facebook", "instagram", "youtube"];
-var YELLOW_RATIO = 0.8;
-function scoreKpi(goal, actual) {
-  if (actual == null || !Number.isFinite(actual)) return "gray";
-  const target = goal.target;
-  if (goal.direction === "at_most") {
-    if (actual <= target) return "green";
-    if (actual <= target + Math.max(1, Math.ceil(target * 0.5)) || actual <= target + 2) return "yellow";
-    return "red";
-  }
-  if (target <= 0) return actual >= 0 ? "green" : "red";
-  if (actual >= target) return "green";
-  if (actual >= target * YELLOW_RATIO) return "yellow";
-  return "red";
-}
-function overallStatus(cells) {
-  const live = cells.filter((c) => c.status !== "gray");
-  if (!live.length) return "gray";
-  if (live.some((c) => c.status === "red")) return "red";
-  if (live.some((c) => c.status === "yellow")) return "yellow";
-  return "green";
-}
-function velocityHealthPct(cells) {
-  const live = cells.filter((c) => c.status !== "gray");
-  if (!live.length) return null;
-  const green = live.filter((c) => c.status === "green").length;
-  return Math.round(100 * green / live.length);
-}
-function weeklySocialDeficit(opts) {
-  var _a, _b, _c;
-  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
-  const weekday = (_b = opts.weekday) != null ? _b : now.getDay();
-  const hour = (_c = opts.hour) != null ? _c : now.getHours();
-  const pastWedNoon = weekday > 3 || weekday === 3 && hour >= 12;
-  if (!pastWedNoon) return false;
-  if (opts.actual == null || !Number.isFinite(opts.actual) || opts.target <= 0) return false;
-  return opts.actual / opts.target < 0.4;
-}
-function socialPlatformPace(opts) {
-  const share = opts.weeklyTarget > 0 ? opts.weeklyTarget / SOCIAL_VELOCITY_PLATFORMS.length : 0;
-  return SOCIAL_VELOCITY_PLATFORMS.map((platform) => {
-    var _a;
-    const actual = (_a = opts.byPlatform[platform]) != null ? _a : 0;
-    const target = Math.max(1, Math.round(share)) || 1;
-    const deltaPct = share <= 0 ? 0 : Math.round((actual - share) / share * 100);
-    return { platform, actual, target, deltaPct };
-  });
-}
-function buildOrgScorecard(opts) {
-  var _a;
-  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
-  const byKey = new Map(opts.actuals.map((a) => [`${a.kpiId}:${a.period}`, a]));
-  const cells = opts.goals.map((goal) => {
-    var _a2, _b;
-    const hit = byKey.get(`${goal.kpiId}:${goal.period}`);
-    const actual = (_a2 = hit == null ? void 0 : hit.value) != null ? _a2 : null;
-    return __spreadValues({
-      kpiId: goal.kpiId,
-      period: goal.period,
-      channel: goal.channel,
-      label: goal.label,
-      target: goal.target,
-      direction: goal.direction,
-      actual,
-      status: scoreKpi(goal, actual),
-      asOf: (_b = hit == null ? void 0 : hit.asOf) != null ? _b : null
-    }, (hit == null ? void 0 : hit.note) ? { note: hit.note } : {});
-  });
-  return {
-    orgId: opts.orgId,
-    label: marketingOrgLabel(opts.orgId),
-    generatedAt,
-    cells,
-    overall: overallStatus(cells),
-    velocityHealthPct: velocityHealthPct(cells)
-  };
-}
-function buildFleetScorecard(opts) {
-  var _a;
-  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
-  return {
-    generatedAt,
-    orgs: opts.orgs.map(
-      (row) => buildOrgScorecard({
-        orgId: row.orgId,
-        goals: row.goals,
-        actuals: row.actuals,
-        now: opts.now
-      })
-    )
-  };
-}
-function orgRunsOutbound(orgId) {
-  return orgId === "businessrocket" || orgId === "pavilion";
-}
-function clientProfile(orgId, clients) {
-  return resolveClientOrgs(clients).find((p) => p.id === orgId) || null;
-}
-function orgRunsSocial(orgId, clients) {
-  var _a;
-  return ((_a = clientProfile(orgId, clients)) == null ? void 0 : _a.social) !== false;
-}
-function orgRunsAds(orgId, now = /* @__PURE__ */ new Date(), clients) {
-  var _a;
-  const ads = (_a = clientProfile(orgId, clients)) == null ? void 0 : _a.ads;
-  if (ads === true) return true;
-  if (ads && typeof ads === "object") return now.toISOString().slice(0, 10) < ads.endOn;
-  return false;
-}
-var BRAND_TARGETS = {
-  "seo.organic_clicks:weekly": { pavilion: 400, businessrocket: 200, auraflux: 150 },
-  "seo.organic_impressions:weekly": { pavilion: 8e3, businessrocket: 4e3, auraflux: 3e3 },
-  "seo.organic_sessions:weekly": { pavilion: 350, businessrocket: 180, auraflux: 120 },
-  "seo.referring_domains:monthly": { businessrocket: 80 }
-};
-function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date(), clients) {
-  const client = clientProfile(orgId, clients);
-  const t = (key, fallback) => {
-    var _a, _b, _c, _d;
-    return (_d = (_c = (_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? _c : (_b = BRAND_TARGETS[key]) == null ? void 0 : _b[orgId]) != null ? _d : fallback;
-  };
-  const seoDaily = [
-    {
-      kpiId: "seo.health_open",
-      period: "daily",
-      target: 0,
-      direction: "at_most",
-      label: "Open Google health issues",
-      channel: "seo"
-    }
-  ];
-  const seoWeekly = [
-    {
-      kpiId: "seo.organic_clicks",
-      period: "weekly",
-      target: t("seo.organic_clicks:weekly", 120),
-      direction: "at_least",
-      label: "Organic clicks (28d pull)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.organic_impressions",
-      period: "weekly",
-      target: t("seo.organic_impressions:weekly", 2500),
-      direction: "at_least",
-      label: "Organic impressions (28d pull)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.organic_sessions",
-      period: "weekly",
-      target: t("seo.organic_sessions:weekly", 100),
-      direction: "at_least",
-      label: "Organic sessions (GA4)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.money_urls_indexed_pct",
-      period: "weekly",
-      target: 100,
-      direction: "at_least",
-      label: "Money URLs indexed %",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.posts_published",
-      period: "weekly",
-      target: 1,
-      direction: "at_least",
-      label: "Posts published this week",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.top10_keywords",
-      period: "weekly",
-      target: t("seo.top10_keywords:weekly", 25),
-      direction: "at_least",
-      label: "Keywords in top 10",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.keyword_briefs",
-      period: "weekly",
-      target: 2,
-      direction: "at_least",
-      label: "Keyword briefs staged for editor",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.fixes_applied",
-      period: "weekly",
-      target: 3,
-      direction: "at_least",
-      label: "Audit fixes marked applied",
-      channel: "seo"
-    }
-  ];
-  const seoMonthly = [
-    {
-      kpiId: "seo.referring_domains",
-      period: "monthly",
-      target: t("seo.referring_domains:monthly", 50),
-      direction: "at_least",
-      label: "Referring domains",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.backlink_wins",
-      period: "monthly",
-      target: t("seo.backlink_wins:monthly", 4),
-      direction: "at_least",
-      label: "Backlink wins logged (white-hat)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.posts_published",
-      period: "monthly",
-      target: 4,
-      direction: "at_least",
-      label: "Posts published this month",
-      channel: "seo"
-    }
-  ];
-  const social = orgRunsSocial(orgId, clients) ? [
-    {
-      kpiId: "social.posts_published",
-      period: "weekly",
-      target: t("social.posts_published:weekly", 5),
-      direction: "at_least",
-      label: "Social posts published this week",
-      channel: "social"
-    },
-    {
-      kpiId: "social.posts_published",
-      period: "monthly",
-      target: t("social.posts_published:monthly", 20),
-      direction: "at_least",
-      label: "Social posts published this month",
-      channel: "social"
-    }
-  ] : [];
-  const ads = orgRunsAds(orgId, now, clients) ? [
-    {
-      kpiId: "ads.leads",
-      period: "weekly",
-      target: t("ads.leads:weekly", 3),
-      direction: "at_least",
-      label: "Paid leads",
-      channel: "ads"
-    }
-  ] : [];
-  const outbound = orgRunsOutbound(orgId) ? [
-    {
-      kpiId: "outbound.replies",
-      period: "weekly",
-      target: 3,
-      direction: "at_least",
-      label: "Outbound replies",
-      channel: "outbound"
-    },
-    {
-      kpiId: "outbound.emails_sent",
-      period: "daily",
-      target: 25,
-      direction: "at_least",
-      label: "Focus emails sent",
-      channel: "outbound"
-    },
-    {
-      kpiId: "outbound.calls_made",
-      period: "daily",
-      target: 40,
-      direction: "at_least",
-      label: "Focus calls logged",
-      channel: "outbound"
-    }
-  ] : [];
-  return [...seoDaily, ...seoWeekly, ...seoMonthly, ...social, ...ads, ...outbound];
-}
-function mergeGoals(defaults, overrides) {
-  const map = new Map(defaults.map((g) => [`${g.kpiId}:${g.period}`, g]));
-  const allowed = new Set(map.keys());
-  for (const g of overrides) {
-    const key = `${g.kpiId}:${g.period}`;
-    if (!allowed.has(key)) continue;
-    map.set(key, g);
-  }
-  return [...map.values()];
-}
-
-// src/marketing-write-gate.ts
-var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
-  "social",
-  "outbound",
-  "ads",
-  "seo-blog"
-]);
-function assertMarketingWriteAllowed(input) {
-  if (!input.isCustomerOrg) return { ok: true };
-  const product = input.product;
-  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
-  if (entitlement.brandLite === "none") {
-    return {
-      ok: false,
-      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
-    };
-  }
-  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
-    return { ok: false, error: "Brand Lite is not entitled for this customer." };
-  }
-  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
-    if (input.brandLiteApprovedKit === false) {
-      return {
-        ok: false,
-        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-      };
-    }
-    return { ok: true };
-  }
-  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
-    return {
-      ok: false,
-      error: "Full marketing add-on is required for this customer desk."
-    };
-  }
-  if (input.brandLiteApprovedKit === false) {
-    return {
-      ok: false,
-      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
-    };
-  }
-  return { ok: true };
-}
-
-// src/meta-ads-token.ts
-var META_ADS_TOKEN_CONTRACT_VERSION = "meta-ads-token.v1";
-function debugData(json) {
-  if (!json || typeof json !== "object") return null;
-  const data = json.data;
-  if (!data || typeof data !== "object") return null;
-  return data;
-}
-function assessMetaAdsToken(json, expectedAppId) {
-  var _a;
-  const base = {
-    ok: false,
-    kind: "other",
-    kindLabel: "Unknown token",
-    problems: [],
-    neverExpires: false,
-    expiresAt: null
-  };
-  const data = debugData(json);
-  if (!data) {
-    return __spreadProps(__spreadValues({}, base), { problems: ["Meta did not recognize that token. Paste the full token the client generated, with no spaces."] });
-  }
-  if ((_a = data.error) == null ? void 0 : _a.message) {
-    return __spreadProps(__spreadValues({}, base), { problems: [`Meta rejected that token: ${data.error.message}`] });
-  }
-  if (!data.is_valid) {
-    return __spreadProps(__spreadValues({}, base), { problems: ["That token is not valid. It may have been revoked or pasted incompletely. Generate a fresh one and paste it again."] });
-  }
-  const appId = String(data.app_id || "");
-  if (expectedAppId && appId && appId !== expectedAppId) {
-    return __spreadProps(__spreadValues({}, base), {
-      problems: [
-        `That token was generated for a different app (${data.application || appId}), not the brand Meta app (${expectedAppId}). When generating the token, the client must pick the brand Meta app (${expectedAppId}).`
-      ]
-    });
-  }
-  const type = String(data.type || "").toUpperCase();
-  const kind = type === "SYSTEM_USER" ? "system_user" : type === "USER" ? "user" : "other";
-  const kindLabel = kind === "system_user" ? "Client system user token" : kind === "user" ? "Facebook user token" : `${type || "Unknown"} token`;
-  const problems = [];
-  if (kind === "other") {
-    problems.push(
-      `That is a ${type || "unknown"}-type token. Ads reads need a system user token (best) or a user token generated for the brand Meta app with ads access.`
-    );
-  }
-  const scopes = Array.isArray(data.scopes) ? data.scopes.map((s) => String(s)) : [];
-  if (scopes.length && !scopes.includes("ads_read") && !scopes.includes("ads_management")) {
-    problems.push(
-      "That token does not include ads_read. Regenerate it and select ads_read (add ads_management only if the client wants Staff to change campaigns)."
-    );
-  }
-  const expiresRaw = typeof data.expires_at === "number" ? data.expires_at : null;
-  const neverExpires = expiresRaw === 0;
-  const expiresAt = expiresRaw && expiresRaw > 0 ? new Date(expiresRaw * 1e3).toISOString() : null;
-  return {
-    ok: problems.length === 0,
-    kind,
-    kindLabel,
-    problems,
-    neverExpires,
-    expiresAt
-  };
-}
-
-// src/naming.ts
-var MODULE_NAMING_VERSION = "naming.v1";
-var MODULE_VERTICALS = ["school", "service", "video", "referral"];
-var PRODUCT_VERTICAL = {
-  pavilion: "school",
-  businessrocket: "service",
-  auraflux: "video",
-  rcg: "referral"
-};
-var VERTICAL_LABEL = {
-  school: "School brand",
-  service: "Service brand",
-  video: "Video brand",
-  referral: "Referral brand"
-};
-var VERTICAL_AUDIENCE = {
-  neutral: { member: "member", members: "members", org: "organization", team: "team", portal: "Member portal" },
-  school: { member: "family", members: "families", org: "school", team: "board and volunteers", portal: "Family portal" },
-  service: { member: "customer", members: "customers", org: "business", team: "team", portal: "Customer portal" },
-  video: { member: "creator", members: "creators", org: "channel", team: "team", portal: "Creator portal" },
-  referral: { member: "contact", members: "contacts", org: "brand", team: "owners", portal: "Contact portal" }
-};
-var VERTICAL_MODULE_NAMING = {
-  "site.home": {
-    school: { label: "School home", summary: "Home page families and the community land on" },
-    service: { label: "Business home", summary: "Home page customers land on, with booking calls to action" }
-  },
-  "site.marketing_pages": {
-    school: { label: "PTO info pages", summary: "About, board, contact, volunteer, legal" },
-    service: { label: "Company pages", summary: "About, team, service area, contact, legal" }
-  },
-  "site.events": {
-    school: { label: "School events", summary: "Family nights, fundraisers, and meetings" },
-    service: { label: "Workshops and events", summary: "Open houses, workshops, and seasonal promos" }
-  },
-  "site.retail": {
-    school: { label: "School store", summary: "Spirit wear catalog, cart, and checkout" }
-  },
-  "site.membership_public": {
-    school: { label: "PTO membership", summary: "Join the PTO and add extras at checkout" },
-    service: { label: "Service plans", summary: "Maintenance plans and add-ons customers buy online" }
-  },
-  "site.signups": {
-    school: { label: "Volunteer sign-ups", summary: "Volunteer and event sign-up pages" },
-    service: { label: "Booking sign-ups", summary: "Appointment and time-slot sign-up pages" }
-  },
-  "site.surveys": {
-    school: { label: "Family surveys", summary: "Survey families and see results" },
-    service: { label: "Customer surveys", summary: "Feedback forms and results" }
-  },
-  "site.blog": {
-    school: { label: "PTO blog", summary: "News and stories for families" },
-    service: { label: "Company blog", summary: "Tips, news, and local service posts" }
-  },
-  "portal.family": {
-    school: { label: "Family portal", summary: "Signed-in home for parents and their students" },
-    service: { label: "Customer portal", summary: "Signed-in home for customers: jobs, estimates, invoices" }
-  },
-  "portal.membership": {
-    school: { label: "Membership and add-ons", summary: "Families join, renew, and add extras" },
-    service: { label: "Plans and add-ons", summary: "Customers manage service plans and renewals" }
-  },
-  "portal.messages": {
-    school: { label: "Family inbox", summary: "Messages from the PTO to parents" },
-    service: { label: "Customer inbox", summary: "Messages between your office and customers" }
-  },
-  "portal.community": {
-    school: { label: "Community feed", summary: "Grade, class, and committee posts" },
-    service: { label: "Customer updates", summary: "Announcements and updates for customers" }
-  },
-  "staff.membership": {
-    school: { label: "Membership admin", summary: "Manage PTO membership, add-ons, and invites" },
-    service: { label: "Plans admin", summary: "Manage service plans, add-ons, and invites" }
-  },
-  "staff.members": {
-    school: { label: "Family lookup", summary: "Find a family, see students, act as them for support" },
-    service: { label: "Customer lookup", summary: "Find a customer, see their history, act as them for support" }
-  },
-  "staff.messages": {
-    school: { label: "Message families", summary: "Send notes to family inboxes" },
-    service: { label: "Message customers", summary: "Send notes to customer inboxes" }
-  },
-  "staff.community": {
-    school: { label: "Community moderation", summary: "Pin and hide family posts" },
-    service: { label: "Updates moderation", summary: "Pin and hide customer posts" }
-  },
-  "staff.events": {
-    school: { label: "School events admin", summary: "Create and manage family events" },
-    service: { label: "Events admin", summary: "Create and manage workshops and promos" }
-  },
-  "staff.signups": {
-    school: { label: "Volunteer sheets", summary: "Volunteer and shift sheets" },
-    service: { label: "Shift and appointment sheets", summary: "Crew shifts and appointment slots" }
-  },
-  "staff.comms": {
-    school: { label: "Comms calendar", summary: "School-year communications plan" },
-    service: { label: "Marketing calendar", summary: "Campaigns and customer communications plan" }
-  },
-  "staff.newsletter": {
-    school: { label: "Broadcasts", summary: "One-off family newsletter sends to a list" },
-    service: { label: "Nurture sequences", summary: "Opt-in welcome and follow-ups for customers" }
-  },
-  "staff.pos": {
-    school: { label: "Event-day POS", summary: "Card sales at events and pickups" },
-    service: { label: "Field payments", summary: "Take card payments on site" }
-  },
-  "staff.budget": {
-    school: { label: "PTO budget", summary: "Budget lines vs actuals with bank sync for the treasurer" },
-    service: { label: "Budget", summary: "Budget lines vs actuals with bank sync" }
-  },
-  "staff.expenses": {
-    school: { label: "Reimbursements", summary: "Volunteer reimbursement requests and approvals" },
-    service: { label: "Expenses", summary: "Team expense and reimbursement queue" }
-  },
-  "staff.timesheets": {
-    school: { label: "Instructor timesheets", summary: "Enrichment instructor and contractor hours" },
-    service: { label: "Crew timesheets", summary: "Technician and contractor hours" }
-  },
-  "staff.tax": {
-    school: { label: "W-9 / 990 helpers", summary: "Contractor W-9s and the PTO 990 worksheet" },
-    service: { label: "W-9 helpers", summary: "Contractor W-9 worksheets" }
-  },
-  "staff.check_in": {
-    school: { label: "Event check-in", summary: "Tablet check-in at the door" },
-    service: { label: "Appointment check-in", summary: "Tablet check-in for walk-ins and appointments" }
-  },
-  "staff.directory_print": {
-    school: { label: "Family directory", summary: "Printable family and student directory" },
-    service: { label: "Customer directory", summary: "Printable customer contact list" }
-  },
-  "staff.sms": {
-    school: { label: "Text families", summary: "Mass text messages to families" },
-    service: { label: "Text customers", summary: "Appointment reminders and mass texts" }
-  }
-};
-var VERTICAL_PRESET_NAMING = {
-  "pavilion-customer": { label: "Pavilion school", summary: "New Pavilion school. Everything in the demo except legacy CMS and the owner fleet console." },
-  "br-starter": { label: "Business Rocket starter", summary: "Starter features for a Business Rocket client. Not a trial." },
-  "flippa-lead-site": {
-    label: "Marketplace: Local Lead Site",
-    summary: "Visitor site App for Flippa. No member portal or trades."
-  },
-  "flippa-trades-os": {
-    label: "Marketplace: Field Service OS",
-    summary: "Site + client portal + Staff trades. First Flippa App listing."
-  },
-  "flippa-membership": {
-    label: "Marketplace: Membership Portal",
-    summary: "Membership site + family portal + Staff members."
-  },
-  "flippa-programs": {
-    label: "Marketplace: Programs & Enrichment",
-    summary: "Programs catalog + portal enroll + Staff programs."
-  },
-  "flippa-events-volunteer": {
-    label: "Marketplace: Events & Volunteer",
-    summary: "Events, sign-up sheets, and Staff ops."
-  },
-  "flippa-retail": {
-    label: "Marketplace: Retail / Store",
-    summary: "Store, POS, discounts, and portal store card."
-  },
-  "flippa-fundraising": {
-    label: "Marketplace: Fundraising",
-    summary: "Fundraising, donate, P2P, and portal raise."
-  },
-  "cedar-grove": {
-    label: "Cedar Grove (community portal)",
-    summary: "Clone of the Cedar Grove baseline with your organization name. Full Pavilion customer surfaces."
-  },
-  fieldlane: {
-    label: "Fieldlane (field service)",
-    summary: "Clone of the Fieldlane baseline with your business name. Site, client portal, and Staff trades."
-  },
-  "flippa-school-full": {
-    label: "Marketplace: School / PTO Full Stack",
-    summary: "Full Pavilion customer surfaces for Flippa. No legacy CMS."
-  }
-};
-function verticalForScope(scope) {
-  return scope === "hskrg" ? null : PRODUCT_VERTICAL[scope];
-}
-function moduleNaming(module2, scope) {
-  var _a;
-  const vertical = verticalForScope(scope);
-  const named = vertical ? (_a = VERTICAL_MODULE_NAMING[module2.id]) == null ? void 0 : _a[vertical] : void 0;
-  return named != null ? named : { label: module2.label, summary: module2.summary };
-}
-function nameModulesFor(modules, scope) {
-  return modules.map((module2) => __spreadValues(__spreadValues({}, module2), moduleNaming(module2, scope)));
-}
-function namedModulesForProduct(product) {
-  return nameModulesFor(modulesForProduct(product), product);
-}
-function namePresetsFor(presets, scope) {
-  if (scope === "hskrg") return [...presets];
-  return presets.map((preset) => {
-    const named = VERTICAL_PRESET_NAMING[preset.id];
-    return named && preset.product === scope ? __spreadProps(__spreadValues({}, preset), { label: named.label, notes: named.summary }) : preset;
-  });
-}
-function namedPresetsForProduct(product) {
-  return namePresetsFor(
-    MODULE_PRESETS.filter((preset) => preset.product === product),
-    product
-  );
-}
-var VERTICAL_FORBIDDEN_WORDS = {
-  neutral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|customers?|clients?)\b/i,
-  school: /\b(customers?|clients?|crew|technicians?|jobs?|invoices?)\b/i,
-  service: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|volunteers?|board|990)\b/i,
-  video: /\b(famil(y|ies)|parents?|students?|PTO|school)\b/i,
-  referral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade)\b/i
-};
-
-// src/orders.ts
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var ORDER_STAGES = [
-  "building",
-  "built",
-  "needs_review",
-  "signed_off",
-  "domain",
-  "welcomed",
-  "live",
-  "removed"
-];
-var ORDER_ACTIONS = [
-  "retry",
-  "preview-link",
-  "sign-off",
-  "set-domain",
-  "check-domain",
-  "hand-off",
-  "resend-login",
-  "remove-test"
-];
-var CUSTOMIZING = ["built", "welcomed"];
-var PRE_HANDOFF = ["built", "welcomed", "signed_off", "domain"];
-function orderActionBlocked(action, order) {
-  if (order.stage === "removed") return "This order was removed.";
-  switch (action) {
-    case "retry":
-      return order.stage === "needs_review" || order.stage === "building" ? null : "Only a failed or stuck build can be retried.";
-    case "remove-test":
-      if (!order.testMode) return "Only test-mode orders can be removed here. Live orders are removed 30 days after a cancel.";
-      return order.stage === "building" ? "Wait for the build to finish, then remove it." : null;
-    case "preview-link":
-      return PRE_HANDOFF.includes(order.stage) ? null : "Preview links are for sites that are not handed off yet.";
-    case "sign-off":
-      return CUSTOMIZING.includes(order.stage) ? null : "Sign-off comes after the build and before the domain.";
-    case "set-domain":
-      return order.stage === "signed_off" || order.stage === "domain" ? null : "Mark the customer sign-off on the temp site first.";
-    case "check-domain":
-      return order.stage === "domain" && order.primaryDomain ? null : "Set the primary domain first.";
-    case "hand-off":
-      if (order.billing === "cancelled") {
-        return "This customer cancelled. Reactivate the subscription before handing off.";
-      }
-      if (order.stage === "domain" && order.primaryDomain) return null;
-      if (order.stage === "signed_off" && order.testMode) return null;
-      return order.stage === "signed_off" ? "Set the primary domain and wait for it to resolve before handing off." : "Hand-off needs customer sign-off and a resolving primary domain.";
-    case "resend-login":
-      return order.stage === "live" ? null : "The customer gets a login only at hand-off.";
-  }
-}
-var BRAND_DOMAIN_ROOTS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "vercel.app"];
-var BRAND_EXACT_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com", "builds.hskrg.com"]);
-var MULTI_PART_SUFFIXES = /* @__PURE__ */ new Set([
-  "co.uk",
-  "org.uk",
-  "ac.uk",
-  "gov.uk",
-  "me.uk",
-  "com.au",
-  "org.au",
-  "net.au",
-  "edu.au",
-  "co.nz",
-  "org.nz",
-  "co.za",
-  "com.br",
-  "com.mx",
-  "co.jp",
-  "co.in",
-  "k12.ca.us"
-]);
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-function normalizeCustomerDomain(input, opts = {}) {
-  var _a;
-  let host = input.trim().toLowerCase();
-  host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
-  host = host.split(/[/?#]/)[0] || "";
-  host = host.replace(/:\d+$/, "").replace(/\.$/, "");
-  if (!host) return { ok: false, error: "Enter the customer domain, like example.org." };
-  if (/\s|@/.test(host)) return { ok: false, error: "A domain has no spaces or @." };
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
-    return { ok: false, error: "Enter a domain name, not an IP address." };
-  }
-  const labels = host.split(".");
-  if (labels.length < 2 || host.length > 253 || !labels.every((label) => labelPattern.test(label))) {
-    return { ok: false, error: "That is not a valid domain name." };
-  }
-  const tld = labels[labels.length - 1];
-  if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(tld)) {
-    return { ok: false, error: "That is not a valid domain name." };
-  }
-  if (MULTI_PART_SUFFIXES.has(host)) return { ok: false, error: "That is a public suffix, not a domain." };
-  const roots = [...BRAND_DOMAIN_ROOTS, ...(_a = opts.reservedDomainRoots) != null ? _a : configuredReservedDomainRoots()];
-  if (BRAND_EXACT_HOSTS.has(host) || roots.some((root) => host === root || host.endsWith(`.${root}`))) {
-    return { ok: false, error: "That is one of our own domains. Enter the customer domain." };
-  }
-  return { ok: true, domain: host };
-}
-function registrableDomain(domain) {
-  const labels = domain.split(".");
-  const lastTwo = labels.slice(-2).join(".");
-  const lastThree = labels.slice(-3).join(".");
-  if (MULTI_PART_SUFFIXES.has(lastThree) && labels.length >= 4) return labels.slice(-4).join(".");
-  if (MULTI_PART_SUFFIXES.has(lastTwo) && labels.length >= 3) return lastThree;
-  return lastTwo;
-}
-function companionDomain(domain) {
-  const zone = registrableDomain(domain);
-  if (domain === zone) return `www.${zone}`;
-  if (domain === `www.${zone}`) return zone;
-  return null;
-}
-function customerDomainRecords(domain) {
-  const zone = registrableDomain(domain);
-  const record = (host) => host === zone ? { zone, type: "A", name: "@", value: "76.76.21.21", proxied: false } : { zone, type: "CNAME", name: host.slice(0, -(zone.length + 1)), value: "cname.vercel-dns.com", proxied: false };
-  const twin = companionDomain(domain);
-  return twin ? [record(domain), record(twin)] : [record(domain)];
-}
-var ORDER_BILLING_STATES = ["paid", "past_due", "cancelled"];
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var ORDER_REMOVAL_DAYS = 30;
-function checkoutPaymentBuilds(paymentStatus) {
-  return paymentStatus === "paid" || paymentStatus === "no_payment_required";
-}
-function orderRemovalDate(cancelledAt) {
-  return new Date(cancelledAt.getTime() + ORDER_REMOVAL_DAYS * 24 * 60 * 60 * 1e3);
-}
-function applyOrderBillingEvent(state, event, occurredAt) {
-  if (state.stage === "removed") return state;
-  switch (event) {
-    case "payment_failed":
-      return state.billing === "cancelled" ? state : __spreadProps(__spreadValues({}, state), { billing: "past_due" });
-    case "payment_recovered":
-      return state.billing === "past_due" ? __spreadProps(__spreadValues({}, state), { billing: "paid" }) : state;
-    case "cancelled":
-      if (state.billing === "cancelled") return state;
-      return __spreadProps(__spreadValues({}, state), {
-        billing: "cancelled",
-        removeAfter: orderRemovalDate(occurredAt).toISOString()
-      });
-    case "reactivated":
-      return __spreadProps(__spreadValues({}, state), { billing: "paid", removeAfter: null });
-  }
-}
-function orderBillingEventFromStripe(input) {
-  const firstInvoice = input.billingReason === "subscription_create";
-  switch (input.type) {
-    case "customer.subscription.deleted":
-      return "cancelled";
-    case "invoice.payment_failed":
-      return firstInvoice ? null : "payment_failed";
-    case "invoice.paid":
-      return firstInvoice ? null : "payment_recovered";
-    case "customer.subscription.updated":
-      if (input.subscriptionStatus === "past_due" || input.subscriptionStatus === "unpaid") return "payment_failed";
-      if (input.subscriptionStatus === "active") return "payment_recovered";
-      return null;
-    default:
-      return null;
-  }
-}
-function orderFromTestCheckout(stripeCheckoutSessionId) {
-  return typeof stripeCheckoutSessionId === "string" && stripeCheckoutSessionId.startsWith("cs_test_");
-}
-function orderDueForRemoval(state, now) {
-  if (state.stage === "removed" || state.billing !== "cancelled" || !state.removeAfter) return false;
-  return new Date(state.removeAfter).getTime() <= now.getTime();
-}
-function orderPitch(intake) {
-  const kind = intake.product === "businessrocket" ? "service business" : "school parent organization";
-  const site = intake.websiteUrl ? ` Current website: ${intake.websiteUrl}.` : "";
-  return `${intake.customerName} is a ${kind} that bought online at checkout.${site}`;
-}
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
-var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function text2(record, key, issues, required = false) {
-  const value = record[key];
-  if (value == null || value === "") {
-    if (required) issues.push({ path: key, message: "is required" });
-    return void 0;
-  }
-  if (typeof value !== "string") {
-    issues.push({ path: key, message: "must be a string" });
-    return void 0;
-  }
-  const trimmed = value.trim();
-  if (required && !trimmed) issues.push({ path: key, message: "is required" });
-  return trimmed || void 0;
-}
-function orderProduct(value, issues) {
-  if (typeof value !== "string" || !productSet2.has(value)) {
-    issues.push({ path: "product", message: `must be one of ${ORDER_PRODUCTS.join(", ")}` });
-    return void 0;
-  }
-  return value;
-}
-function optional(key, value) {
-  return value ? { [key]: value } : {};
-}
-function parsePaidOrderIntake(value) {
-  var _a;
-  if (!isRecord(value)) {
-    throw new ContractValidationError("PaidOrderIntake", [{ path: "$", message: "must be an object" }]);
-  }
-  const issues = [];
-  const product = orderProduct(value.product, issues);
-  const stripeCheckoutSessionId = text2(value, "stripeCheckoutSessionId", issues, true);
-  const customerName = text2(value, "customerName", issues, true);
-  const adminEmail = text2(value, "adminEmail", issues, true);
-  if (adminEmail && !emailPattern.test(adminEmail)) {
-    issues.push({ path: "adminEmail", message: "must be a valid email address" });
-  }
-  let amountCents;
-  if (value.amountCents != null) {
-    if (typeof value.amountCents !== "number" || !Number.isInteger(value.amountCents) || value.amountCents < 0) {
-      issues.push({ path: "amountCents", message: "must be a whole number of cents" });
-    } else {
-      amountCents = value.amountCents;
-    }
-  }
-  const fields = {
-    stripeCustomerId: text2(value, "stripeCustomerId", issues),
-    stripeSubscriptionId: text2(value, "stripeSubscriptionId", issues),
-    offerId: text2(value, "offerId", issues),
-    firstName: text2(value, "firstName", issues),
-    lastName: text2(value, "lastName", issues),
-    websiteUrl: text2(value, "websiteUrl", issues),
-    modulePresetId: text2(value, "modulePresetId", issues),
-    currency: text2(value, "currency", issues)
-  };
-  let managedHostingAddOn;
-  if (value.managedHostingAddOn != null) {
-    if (typeof value.managedHostingAddOn !== "boolean") {
-      issues.push({ path: "managedHostingAddOn", message: "must be a boolean" });
-    } else {
-      managedHostingAddOn = value.managedHostingAddOn;
-    }
-  }
-  if (issues.length || !product || !stripeCheckoutSessionId || !customerName || !adminEmail) {
-    throw new ContractValidationError("PaidOrderIntake", issues);
-  }
-  return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
-    product,
-    stripeCheckoutSessionId,
-    customerName,
-    adminEmail: adminEmail.toLowerCase()
-  }, optional("stripeCustomerId", fields.stripeCustomerId)), optional("stripeSubscriptionId", fields.stripeSubscriptionId)), optional("offerId", fields.offerId)), optional("firstName", fields.firstName)), optional("lastName", fields.lastName)), optional("websiteUrl", fields.websiteUrl)), optional("modulePresetId", fields.modulePresetId)), optional("currency", (_a = fields.currency) == null ? void 0 : _a.toUpperCase())), managedHostingAddOn != null ? { managedHostingAddOn } : {}), amountCents != null ? { amountCents } : {});
-}
-function safeParsePaidOrderIntake(value) {
-  return safeParse(parsePaidOrderIntake, value);
-}
-function parsePaidOrderBillingUpdate(value) {
-  if (!isRecord(value)) {
-    throw new ContractValidationError("PaidOrderBillingUpdate", [{ path: "$", message: "must be an object" }]);
-  }
-  const issues = [];
-  const product = orderProduct(value.product, issues);
-  const event = typeof value.event === "string" && eventSet.has(value.event) ? value.event : void 0;
-  if (!event) issues.push({ path: "event", message: `must be one of ${ORDER_BILLING_EVENTS.join(", ")}` });
-  const occurredAt = text2(value, "occurredAt", issues, true);
-  if (occurredAt && Number.isNaN(Date.parse(occurredAt))) {
-    issues.push({ path: "occurredAt", message: "must be an ISO date" });
-  }
-  const stripeCheckoutSessionId = text2(value, "stripeCheckoutSessionId", issues);
-  const stripeCustomerId = text2(value, "stripeCustomerId", issues);
-  const stripeSubscriptionId = text2(value, "stripeSubscriptionId", issues);
-  if (!stripeCheckoutSessionId && !stripeCustomerId && !stripeSubscriptionId) {
-    issues.push({ path: "$", message: "needs a Stripe checkout session, customer, or subscription id" });
-  }
-  if (issues.length || !product || !event || !occurredAt) {
-    throw new ContractValidationError("PaidOrderBillingUpdate", issues);
-  }
-  return __spreadValues(__spreadValues(__spreadValues({
-    product,
-    event,
-    occurredAt: new Date(occurredAt).toISOString()
-  }, optional("stripeCheckoutSessionId", stripeCheckoutSessionId)), optional("stripeCustomerId", stripeCustomerId)), optional("stripeSubscriptionId", stripeSubscriptionId));
-}
-function safeParsePaidOrderBillingUpdate(value) {
-  return safeParse(parsePaidOrderBillingUpdate, value);
-}
-
-// src/package-stamp.ts
-var HSKRG_PACKAGE_STAMP = "2026-11-18-sync-proof";
 
 // src/outbound.ts
 var OUTBOUND_CONTRACT_VERSION = "outbound.v1";
@@ -5573,6 +4839,996 @@ Approve campaign copy first, then Queue for tomorrow.`,
     fetchLabel: "Fetch more (25)"
   };
 }
+
+// src/marketing-scorecard.ts
+var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
+var SCORE_PERIODS = ["daily", "weekly", "monthly"];
+var SCORE_STATUSES = ["green", "yellow", "red", "gray"];
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var SOCIAL_VELOCITY_PLATFORMS = ["linkedin", "facebook", "instagram", "youtube"];
+var YELLOW_RATIO = 0.8;
+function scoreKpi(goal, actual) {
+  if (actual == null || !Number.isFinite(actual)) return "gray";
+  const target = goal.target;
+  if (goal.direction === "at_most") {
+    if (actual <= target) return "green";
+    if (actual <= target + Math.max(1, Math.ceil(target * 0.5)) || actual <= target + 2) return "yellow";
+    return "red";
+  }
+  if (target <= 0) return actual >= 0 ? "green" : "red";
+  if (actual >= target) return "green";
+  if (actual >= target * YELLOW_RATIO) return "yellow";
+  return "red";
+}
+function overallStatus(cells) {
+  const live = cells.filter((c) => c.status !== "gray");
+  if (!live.length) return "gray";
+  if (live.some((c) => c.status === "red")) return "red";
+  if (live.some((c) => c.status === "yellow")) return "yellow";
+  return "green";
+}
+function velocityHealthPct(cells) {
+  const live = cells.filter((c) => c.status !== "gray");
+  if (!live.length) return null;
+  const green = live.filter((c) => c.status === "green").length;
+  return Math.round(100 * green / live.length);
+}
+function weeklySocialDeficit(opts) {
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weekday = (_b = opts.weekday) != null ? _b : now.getDay();
+  const hour = (_c = opts.hour) != null ? _c : now.getHours();
+  const pastWedNoon = weekday > 3 || weekday === 3 && hour >= 12;
+  if (!pastWedNoon) return false;
+  if (opts.actual == null || !Number.isFinite(opts.actual) || opts.target <= 0) return false;
+  return opts.actual / opts.target < 0.4;
+}
+function socialPlatformPace(opts) {
+  const share = opts.weeklyTarget > 0 ? opts.weeklyTarget / SOCIAL_VELOCITY_PLATFORMS.length : 0;
+  return SOCIAL_VELOCITY_PLATFORMS.map((platform) => {
+    var _a;
+    const actual = (_a = opts.byPlatform[platform]) != null ? _a : 0;
+    const target = Math.max(1, Math.round(share)) || 1;
+    const deltaPct = share <= 0 ? 0 : Math.round((actual - share) / share * 100);
+    return { platform, actual, target, deltaPct };
+  });
+}
+function buildOrgScorecard(opts) {
+  var _a;
+  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  const byKey = new Map(opts.actuals.map((a) => [`${a.kpiId}:${a.period}`, a]));
+  const cells = opts.goals.map((goal) => {
+    var _a2, _b, _c;
+    const hit = byKey.get(`${goal.kpiId}:${goal.period}`);
+    const actual = (_a2 = hit == null ? void 0 : hit.value) != null ? _a2 : null;
+    if (!kpiMeasured(opts.orgId, goal.kpiId)) {
+      return {
+        kpiId: goal.kpiId,
+        period: goal.period,
+        channel: goal.channel,
+        label: goal.label,
+        target: goal.target,
+        direction: goal.direction,
+        actual,
+        status: "gray",
+        asOf: (_b = hit == null ? void 0 : hit.asOf) != null ? _b : null,
+        note: NOT_MEASURED_NOTE
+      };
+    }
+    const target = trailingTarget(goal, actual);
+    const notes = [hit == null ? void 0 : hit.note, target !== goal.target ? TRAILING_TARGET_NOTE : ""].filter(Boolean);
+    return __spreadValues({
+      kpiId: goal.kpiId,
+      period: goal.period,
+      channel: goal.channel,
+      label: goal.label,
+      target,
+      direction: goal.direction,
+      actual,
+      status: scoreKpi({ target, direction: goal.direction }, actual),
+      asOf: (_c = hit == null ? void 0 : hit.asOf) != null ? _c : null
+    }, notes.length ? { note: notes.join(" \xB7 ") } : {});
+  });
+  return {
+    orgId: opts.orgId,
+    label: marketingOrgLabel(opts.orgId),
+    generatedAt,
+    cells,
+    overall: overallStatus(cells),
+    velocityHealthPct: velocityHealthPct(cells)
+  };
+}
+function buildFleetScorecard(opts) {
+  var _a;
+  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  return {
+    generatedAt,
+    orgs: opts.orgs.map(
+      (row) => buildOrgScorecard({
+        orgId: row.orgId,
+        goals: row.goals,
+        actuals: row.actuals,
+        now: opts.now
+      })
+    )
+  };
+}
+var OUTBOUND_SCORECARD_ORG_IDS = ["businessrocket", "pavilion", "auraflux", "rcg"];
+function orgRunsOutbound(orgId) {
+  return OUTBOUND_SCORECARD_ORG_IDS.includes(String(orgId));
+}
+function outboundEmailTarget(orgId) {
+  return focusVelocityDefaults(String(orgId)).emailsPerDay;
+}
+var NOT_MEASURED_KPIS = ["seo.money_urls_indexed_pct", "seo.backlink_wins", "outbound.replies"];
+var NOT_MEASURED_NOTE = "Not measured: no data source yet, so not scored.";
+function kpiMeasured(orgId, kpiId) {
+  if (kpiId === "outbound.replies" && orgId === "rcg") return true;
+  return !NOT_MEASURED_KPIS.includes(kpiId);
+}
+var TRAILING_TARGET_LIFT = 1.2;
+var TRAILING_TARGET_NOTE = "Target is the trailing actual +20% (no saved target).";
+function trailingTarget(goal, actual) {
+  if (goal.targetFrom !== "trailing_plus_20") return goal.target;
+  if (actual == null || !Number.isFinite(actual) || actual <= 0) return goal.target;
+  return Math.max(1, Math.ceil(actual * TRAILING_TARGET_LIFT));
+}
+var TARGETS_UNSET_DAYS = 14;
+var TARGETS_UNSET_RATIO = 0.1;
+function targetsUnsetCheck(opts) {
+  if (opts.savedGoalCount > 0) return { flagged: false, kpis: [] };
+  const recent = opts.days.slice(-TARGETS_UNSET_DAYS);
+  if (recent.length < TARGETS_UNSET_DAYS) return { flagged: false, kpis: [] };
+  const kpis = [];
+  for (const g of opts.goals) {
+    if (g.direction !== "at_least" || g.target <= 0) continue;
+    const key = `${g.kpiId}:${g.period}`;
+    const low = recent.every((d) => {
+      const v = d[key];
+      return typeof v === "number" && Number.isFinite(v) && v < g.target * TARGETS_UNSET_RATIO;
+    });
+    if (low) kpis.push(key);
+  }
+  return { flagged: kpis.length > 0, kpis };
+}
+function clientProfile(orgId, clients) {
+  return resolveClientOrgs(clients).find((p) => p.id === orgId) || null;
+}
+function orgRunsSocial(orgId, clients) {
+  var _a;
+  return ((_a = clientProfile(orgId, clients)) == null ? void 0 : _a.social) !== false;
+}
+function orgRunsAds(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  var _a;
+  const ads = (_a = clientProfile(orgId, clients)) == null ? void 0 : _a.ads;
+  if (ads === true) return true;
+  if (ads && typeof ads === "object") return now.toISOString().slice(0, 10) < ads.endOn;
+  return false;
+}
+var BRAND_TARGETS = {
+  "seo.organic_clicks:weekly": { pavilion: 400, businessrocket: 200, auraflux: 150 },
+  "seo.organic_impressions:weekly": { pavilion: 8e3, businessrocket: 4e3, auraflux: 3e3 },
+  "seo.organic_sessions:weekly": { pavilion: 350, businessrocket: 180, auraflux: 120 },
+  "seo.referring_domains:monthly": { businessrocket: 80 }
+};
+function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  const client = clientProfile(orgId, clients);
+  const t = (key, fallback) => {
+    var _a, _b, _c, _d;
+    return (_d = (_c = (_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? _c : (_b = BRAND_TARGETS[key]) == null ? void 0 : _b[orgId]) != null ? _d : fallback;
+  };
+  const trailing = (key) => {
+    var _a;
+    return ((_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? {} : { targetFrom: "trailing_plus_20" };
+  };
+  const seoDaily = [
+    {
+      kpiId: "seo.health_open",
+      period: "daily",
+      target: 0,
+      direction: "at_most",
+      label: "Open Google health issues",
+      channel: "seo"
+    }
+  ];
+  const seoWeekly = [
+    __spreadValues({
+      kpiId: "seo.organic_clicks",
+      period: "weekly",
+      target: t("seo.organic_clicks:weekly", 120),
+      direction: "at_least",
+      label: "Organic clicks per week",
+      channel: "seo"
+    }, trailing("seo.organic_clicks:weekly")),
+    __spreadValues({
+      kpiId: "seo.organic_impressions",
+      period: "weekly",
+      target: t("seo.organic_impressions:weekly", 2500),
+      direction: "at_least",
+      label: "Organic impressions per week",
+      channel: "seo"
+    }, trailing("seo.organic_impressions:weekly")),
+    __spreadValues({
+      kpiId: "seo.organic_sessions",
+      period: "weekly",
+      target: t("seo.organic_sessions:weekly", 100),
+      direction: "at_least",
+      label: "Organic sessions per week (GA4)",
+      channel: "seo"
+    }, trailing("seo.organic_sessions:weekly")),
+    {
+      kpiId: "seo.money_urls_indexed_pct",
+      period: "weekly",
+      target: 100,
+      direction: "at_least",
+      label: "Money URLs indexed %",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.posts_published",
+      period: "weekly",
+      target: 1,
+      direction: "at_least",
+      label: "Posts published this week",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.top10_keywords",
+      period: "weekly",
+      target: t("seo.top10_keywords:weekly", 25),
+      direction: "at_least",
+      label: "Keywords in top 10",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.keyword_briefs",
+      period: "weekly",
+      target: 2,
+      direction: "at_least",
+      label: "Keyword briefs staged for editor",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.fixes_applied",
+      period: "weekly",
+      target: 3,
+      direction: "at_least",
+      label: "Audit fixes marked applied",
+      channel: "seo"
+    }
+  ];
+  const seoMonthly = [
+    {
+      kpiId: "seo.referring_domains",
+      period: "monthly",
+      target: t("seo.referring_domains:monthly", 50),
+      direction: "at_least",
+      label: "Referring domains",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.backlink_wins",
+      period: "monthly",
+      target: t("seo.backlink_wins:monthly", 4),
+      direction: "at_least",
+      label: "Backlink wins logged (white-hat)",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.posts_published",
+      period: "monthly",
+      target: 4,
+      direction: "at_least",
+      label: "Posts published this month",
+      channel: "seo"
+    }
+  ];
+  const social = orgRunsSocial(orgId, clients) ? [
+    {
+      kpiId: "social.posts_published",
+      period: "weekly",
+      target: t("social.posts_published:weekly", 5),
+      direction: "at_least",
+      label: "Social posts published this week",
+      channel: "social"
+    },
+    {
+      kpiId: "social.posts_published",
+      period: "monthly",
+      target: t("social.posts_published:monthly", 20),
+      direction: "at_least",
+      label: "Social posts published this month",
+      channel: "social"
+    }
+  ] : [];
+  const ads = orgRunsAds(orgId, now, clients) ? [
+    {
+      kpiId: "ads.leads",
+      period: "weekly",
+      target: t("ads.leads:weekly", 3),
+      direction: "at_least",
+      label: "Paid leads",
+      channel: "ads"
+    }
+  ] : [];
+  const outbound = orgRunsOutbound(orgId) ? [
+    {
+      kpiId: "outbound.replies",
+      period: "weekly",
+      target: 3,
+      direction: "at_least",
+      label: "Outbound replies",
+      channel: "outbound"
+    },
+    {
+      kpiId: "outbound.emails_sent",
+      period: "daily",
+      target: outboundEmailTarget(orgId),
+      direction: "at_least",
+      label: "Outbound emails sent",
+      channel: "outbound"
+    }
+  ] : [];
+  return [...seoDaily, ...seoWeekly, ...seoMonthly, ...social, ...ads, ...outbound];
+}
+function mergeGoals(defaults, overrides) {
+  const map = new Map(defaults.map((g) => [`${g.kpiId}:${g.period}`, g]));
+  const allowed = new Set(map.keys());
+  for (const g of overrides) {
+    const key = `${g.kpiId}:${g.period}`;
+    if (!allowed.has(key)) continue;
+    const base = map.get(key);
+    if (base.targetFrom && g.target === base.target) continue;
+    const _a = g, { targetFrom: _drop } = _a, saved = __objRest(_a, ["targetFrom"]);
+    map.set(key, saved);
+  }
+  return [...map.values()];
+}
+
+// src/marketing-write-gate.ts
+var FULL_MARKETING_SURFACES = /* @__PURE__ */ new Set([
+  "social",
+  "outbound",
+  "ads",
+  "seo-blog"
+]);
+function assertMarketingWriteAllowed(input) {
+  if (!input.isCustomerOrg) return { ok: true };
+  const product = input.product;
+  const entitlement = CUSTOMER_MARKETING_ENTITLEMENTS[product];
+  if (entitlement.brandLite === "none") {
+    return {
+      ok: false,
+      error: "AuraFlux customers do not get Brand Lite or site marketing writers. Use the video product modules only."
+    };
+  }
+  if (!customerBrandLiteIncluded(product, Boolean(input.fullMarketingAddOn))) {
+    return { ok: false, error: "Brand Lite is not entitled for this customer." };
+  }
+  if (input.surface === "brand-kit" || input.surface === "blog" || input.surface === "drip") {
+    if (input.brandLiteApprovedKit === false) {
+      return {
+        ok: false,
+        error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+      };
+    }
+    return { ok: true };
+  }
+  if (FULL_MARKETING_SURFACES.has(input.surface) && !input.fullMarketingAddOn) {
+    return {
+      ok: false,
+      error: "Full marketing add-on is required for this customer desk."
+    };
+  }
+  if (input.brandLiteApprovedKit === false) {
+    return {
+      ok: false,
+      error: "Approve a Brand Lite kit for this customer before generating marketing copy."
+    };
+  }
+  return { ok: true };
+}
+
+// src/meta-ads-token.ts
+var META_ADS_TOKEN_CONTRACT_VERSION = "meta-ads-token.v1";
+function debugData(json) {
+  if (!json || typeof json !== "object") return null;
+  const data = json.data;
+  if (!data || typeof data !== "object") return null;
+  return data;
+}
+function assessMetaAdsToken(json, expectedAppId) {
+  var _a;
+  const base = {
+    ok: false,
+    kind: "other",
+    kindLabel: "Unknown token",
+    problems: [],
+    neverExpires: false,
+    expiresAt: null
+  };
+  const data = debugData(json);
+  if (!data) {
+    return __spreadProps(__spreadValues({}, base), { problems: ["Meta did not recognize that token. Paste the full token the client generated, with no spaces."] });
+  }
+  if ((_a = data.error) == null ? void 0 : _a.message) {
+    return __spreadProps(__spreadValues({}, base), { problems: [`Meta rejected that token: ${data.error.message}`] });
+  }
+  if (!data.is_valid) {
+    return __spreadProps(__spreadValues({}, base), { problems: ["That token is not valid. It may have been revoked or pasted incompletely. Generate a fresh one and paste it again."] });
+  }
+  const appId = String(data.app_id || "");
+  if (expectedAppId && appId && appId !== expectedAppId) {
+    return __spreadProps(__spreadValues({}, base), {
+      problems: [
+        `That token was generated for a different app (${data.application || appId}), not the brand Meta app (${expectedAppId}). When generating the token, the client must pick the brand Meta app (${expectedAppId}).`
+      ]
+    });
+  }
+  const type = String(data.type || "").toUpperCase();
+  const kind = type === "SYSTEM_USER" ? "system_user" : type === "USER" ? "user" : "other";
+  const kindLabel = kind === "system_user" ? "Client system user token" : kind === "user" ? "Facebook user token" : `${type || "Unknown"} token`;
+  const problems = [];
+  if (kind === "other") {
+    problems.push(
+      `That is a ${type || "unknown"}-type token. Ads reads need a system user token (best) or a user token generated for the brand Meta app with ads access.`
+    );
+  }
+  const scopes = Array.isArray(data.scopes) ? data.scopes.map((s) => String(s)) : [];
+  if (scopes.length && !scopes.includes("ads_read") && !scopes.includes("ads_management")) {
+    problems.push(
+      "That token does not include ads_read. Regenerate it and select ads_read (add ads_management only if the client wants Staff to change campaigns)."
+    );
+  }
+  const expiresRaw = typeof data.expires_at === "number" ? data.expires_at : null;
+  const neverExpires = expiresRaw === 0;
+  const expiresAt = expiresRaw && expiresRaw > 0 ? new Date(expiresRaw * 1e3).toISOString() : null;
+  return {
+    ok: problems.length === 0,
+    kind,
+    kindLabel,
+    problems,
+    neverExpires,
+    expiresAt
+  };
+}
+
+// src/naming.ts
+var MODULE_NAMING_VERSION = "naming.v1";
+var MODULE_VERTICALS = ["school", "service", "video", "referral"];
+var PRODUCT_VERTICAL = {
+  pavilion: "school",
+  businessrocket: "service",
+  auraflux: "video",
+  rcg: "referral"
+};
+var VERTICAL_LABEL = {
+  school: "School brand",
+  service: "Service brand",
+  video: "Video brand",
+  referral: "Referral brand"
+};
+var VERTICAL_AUDIENCE = {
+  neutral: { member: "member", members: "members", org: "organization", team: "team", portal: "Member portal" },
+  school: { member: "family", members: "families", org: "school", team: "board and volunteers", portal: "Family portal" },
+  service: { member: "customer", members: "customers", org: "business", team: "team", portal: "Customer portal" },
+  video: { member: "creator", members: "creators", org: "channel", team: "team", portal: "Creator portal" },
+  referral: { member: "contact", members: "contacts", org: "brand", team: "owners", portal: "Contact portal" }
+};
+var VERTICAL_MODULE_NAMING = {
+  "site.home": {
+    school: { label: "School home", summary: "Home page families and the community land on" },
+    service: { label: "Business home", summary: "Home page customers land on, with booking calls to action" }
+  },
+  "site.marketing_pages": {
+    school: { label: "PTO info pages", summary: "About, board, contact, volunteer, legal" },
+    service: { label: "Company pages", summary: "About, team, service area, contact, legal" }
+  },
+  "site.events": {
+    school: { label: "School events", summary: "Family nights, fundraisers, and meetings" },
+    service: { label: "Workshops and events", summary: "Open houses, workshops, and seasonal promos" }
+  },
+  "site.retail": {
+    school: { label: "School store", summary: "Spirit wear catalog, cart, and checkout" }
+  },
+  "site.membership_public": {
+    school: { label: "PTO membership", summary: "Join the PTO and add extras at checkout" },
+    service: { label: "Service plans", summary: "Maintenance plans and add-ons customers buy online" }
+  },
+  "site.signups": {
+    school: { label: "Volunteer sign-ups", summary: "Volunteer and event sign-up pages" },
+    service: { label: "Booking sign-ups", summary: "Appointment and time-slot sign-up pages" }
+  },
+  "site.surveys": {
+    school: { label: "Family surveys", summary: "Survey families and see results" },
+    service: { label: "Customer surveys", summary: "Feedback forms and results" }
+  },
+  "site.blog": {
+    school: { label: "PTO blog", summary: "News and stories for families" },
+    service: { label: "Company blog", summary: "Tips, news, and local service posts" }
+  },
+  "portal.family": {
+    school: { label: "Family portal", summary: "Signed-in home for parents and their students" },
+    service: { label: "Customer portal", summary: "Signed-in home for customers: jobs, estimates, invoices" }
+  },
+  "portal.membership": {
+    school: { label: "Membership and add-ons", summary: "Families join, renew, and add extras" },
+    service: { label: "Plans and add-ons", summary: "Customers manage service plans and renewals" }
+  },
+  "portal.messages": {
+    school: { label: "Family inbox", summary: "Messages from the PTO to parents" },
+    service: { label: "Customer inbox", summary: "Messages between your office and customers" }
+  },
+  "portal.community": {
+    school: { label: "Community feed", summary: "Grade, class, and committee posts" },
+    service: { label: "Customer updates", summary: "Announcements and updates for customers" }
+  },
+  "staff.membership": {
+    school: { label: "Membership admin", summary: "Manage PTO membership, add-ons, and invites" },
+    service: { label: "Plans admin", summary: "Manage service plans, add-ons, and invites" }
+  },
+  "staff.members": {
+    school: { label: "Family lookup", summary: "Find a family, see students, act as them for support" },
+    service: { label: "Customer lookup", summary: "Find a customer, see their history, act as them for support" }
+  },
+  "staff.messages": {
+    school: { label: "Message families", summary: "Send notes to family inboxes" },
+    service: { label: "Message customers", summary: "Send notes to customer inboxes" }
+  },
+  "staff.community": {
+    school: { label: "Community moderation", summary: "Pin and hide family posts" },
+    service: { label: "Updates moderation", summary: "Pin and hide customer posts" }
+  },
+  "staff.events": {
+    school: { label: "School events admin", summary: "Create and manage family events" },
+    service: { label: "Events admin", summary: "Create and manage workshops and promos" }
+  },
+  "staff.signups": {
+    school: { label: "Volunteer sheets", summary: "Volunteer and shift sheets" },
+    service: { label: "Shift and appointment sheets", summary: "Crew shifts and appointment slots" }
+  },
+  "staff.comms": {
+    school: { label: "Comms calendar", summary: "School-year communications plan" },
+    service: { label: "Marketing calendar", summary: "Campaigns and customer communications plan" }
+  },
+  "staff.newsletter": {
+    school: { label: "Broadcasts", summary: "One-off family newsletter sends to a list" },
+    service: { label: "Nurture sequences", summary: "Opt-in welcome and follow-ups for customers" }
+  },
+  "staff.pos": {
+    school: { label: "Event-day POS", summary: "Card sales at events and pickups" },
+    service: { label: "Field payments", summary: "Take card payments on site" }
+  },
+  "staff.budget": {
+    school: { label: "PTO budget", summary: "Budget lines vs actuals with bank sync for the treasurer" },
+    service: { label: "Budget", summary: "Budget lines vs actuals with bank sync" }
+  },
+  "staff.expenses": {
+    school: { label: "Reimbursements", summary: "Volunteer reimbursement requests and approvals" },
+    service: { label: "Expenses", summary: "Team expense and reimbursement queue" }
+  },
+  "staff.timesheets": {
+    school: { label: "Instructor timesheets", summary: "Enrichment instructor and contractor hours" },
+    service: { label: "Crew timesheets", summary: "Technician and contractor hours" }
+  },
+  "staff.tax": {
+    school: { label: "W-9 / 990 helpers", summary: "Contractor W-9s and the PTO 990 worksheet" },
+    service: { label: "W-9 helpers", summary: "Contractor W-9 worksheets" }
+  },
+  "staff.check_in": {
+    school: { label: "Event check-in", summary: "Tablet check-in at the door" },
+    service: { label: "Appointment check-in", summary: "Tablet check-in for walk-ins and appointments" }
+  },
+  "staff.directory_print": {
+    school: { label: "Family directory", summary: "Printable family and student directory" },
+    service: { label: "Customer directory", summary: "Printable customer contact list" }
+  },
+  "staff.sms": {
+    school: { label: "Text families", summary: "Mass text messages to families" },
+    service: { label: "Text customers", summary: "Appointment reminders and mass texts" }
+  }
+};
+var VERTICAL_PRESET_NAMING = {
+  "pavilion-customer": { label: "Pavilion school", summary: "New Pavilion school. Everything in the demo except legacy CMS and the owner fleet console." },
+  "br-starter": { label: "Business Rocket starter", summary: "Starter features for a Business Rocket client. Not a trial." },
+  "flippa-lead-site": {
+    label: "Marketplace: Local Lead Site",
+    summary: "Visitor site App for Flippa. No member portal or trades."
+  },
+  "flippa-trades-os": {
+    label: "Marketplace: Field Service OS",
+    summary: "Site + client portal + Staff trades. First Flippa App listing."
+  },
+  "flippa-membership": {
+    label: "Marketplace: Membership Portal",
+    summary: "Membership site + family portal + Staff members."
+  },
+  "flippa-programs": {
+    label: "Marketplace: Programs & Enrichment",
+    summary: "Programs catalog + portal enroll + Staff programs."
+  },
+  "flippa-events-volunteer": {
+    label: "Marketplace: Events & Volunteer",
+    summary: "Events, sign-up sheets, and Staff ops."
+  },
+  "flippa-retail": {
+    label: "Marketplace: Retail / Store",
+    summary: "Store, POS, discounts, and portal store card."
+  },
+  "flippa-fundraising": {
+    label: "Marketplace: Fundraising",
+    summary: "Fundraising, donate, P2P, and portal raise."
+  },
+  "cedar-grove": {
+    label: "Cedar Grove (community portal)",
+    summary: "Clone of the Cedar Grove baseline with your organization name. Full Pavilion customer surfaces."
+  },
+  fieldlane: {
+    label: "Fieldlane (field service)",
+    summary: "Clone of the Fieldlane baseline with your business name. Site, client portal, and Staff trades."
+  },
+  "flippa-school-full": {
+    label: "Marketplace: School / PTO Full Stack",
+    summary: "Full Pavilion customer surfaces for Flippa. No legacy CMS."
+  }
+};
+function verticalForScope(scope) {
+  return scope === "hskrg" ? null : PRODUCT_VERTICAL[scope];
+}
+function moduleNaming(module2, scope) {
+  var _a;
+  const vertical = verticalForScope(scope);
+  const named = vertical ? (_a = VERTICAL_MODULE_NAMING[module2.id]) == null ? void 0 : _a[vertical] : void 0;
+  return named != null ? named : { label: module2.label, summary: module2.summary };
+}
+function nameModulesFor(modules, scope) {
+  return modules.map((module2) => __spreadValues(__spreadValues({}, module2), moduleNaming(module2, scope)));
+}
+function namedModulesForProduct(product) {
+  return nameModulesFor(modulesForProduct(product), product);
+}
+function namePresetsFor(presets, scope) {
+  if (scope === "hskrg") return [...presets];
+  return presets.map((preset) => {
+    const named = VERTICAL_PRESET_NAMING[preset.id];
+    return named && preset.product === scope ? __spreadProps(__spreadValues({}, preset), { label: named.label, notes: named.summary }) : preset;
+  });
+}
+function namedPresetsForProduct(product) {
+  return namePresetsFor(
+    MODULE_PRESETS.filter((preset) => preset.product === product),
+    product
+  );
+}
+var VERTICAL_FORBIDDEN_WORDS = {
+  neutral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|customers?|clients?)\b/i,
+  school: /\b(customers?|clients?|crew|technicians?|jobs?|invoices?)\b/i,
+  service: /\b(famil(y|ies)|parents?|students?|PTO|school|grade|volunteers?|board|990)\b/i,
+  video: /\b(famil(y|ies)|parents?|students?|PTO|school)\b/i,
+  referral: /\b(famil(y|ies)|parents?|students?|PTO|school|grade)\b/i
+};
+
+// src/orders.ts
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var ORDER_STAGES = [
+  "building",
+  "built",
+  "needs_review",
+  "signed_off",
+  "domain",
+  "welcomed",
+  "live",
+  "removed"
+];
+var ORDER_ACTIONS = [
+  "retry",
+  "preview-link",
+  "sign-off",
+  "set-domain",
+  "check-domain",
+  "hand-off",
+  "resend-login",
+  "remove-test"
+];
+var CUSTOMIZING = ["built", "welcomed"];
+var PRE_HANDOFF = ["built", "welcomed", "signed_off", "domain"];
+function orderActionBlocked(action, order) {
+  if (order.stage === "removed") return "This order was removed.";
+  switch (action) {
+    case "retry":
+      return order.stage === "needs_review" || order.stage === "building" ? null : "Only a failed or stuck build can be retried.";
+    case "remove-test":
+      if (!order.testMode) return "Only test-mode orders can be removed here. Live orders are removed 30 days after a cancel.";
+      return order.stage === "building" ? "Wait for the build to finish, then remove it." : null;
+    case "preview-link":
+      return PRE_HANDOFF.includes(order.stage) ? null : "Preview links are for sites that are not handed off yet.";
+    case "sign-off":
+      return CUSTOMIZING.includes(order.stage) ? null : "Sign-off comes after the build and before the domain.";
+    case "set-domain":
+      return order.stage === "signed_off" || order.stage === "domain" ? null : "Mark the customer sign-off on the temp site first.";
+    case "check-domain":
+      return order.stage === "domain" && order.primaryDomain ? null : "Set the primary domain first.";
+    case "hand-off":
+      if (order.billing === "cancelled") {
+        return "This customer cancelled. Reactivate the subscription before handing off.";
+      }
+      if (order.stage === "domain" && order.primaryDomain) return null;
+      if (order.stage === "signed_off" && order.testMode) return null;
+      return order.stage === "signed_off" ? "Set the primary domain and wait for it to resolve before handing off." : "Hand-off needs customer sign-off and a resolving primary domain.";
+    case "resend-login":
+      return order.stage === "live" ? null : "The customer gets a login only at hand-off.";
+  }
+}
+var BRAND_DOMAIN_ROOTS = ["onpavilion.com", "businessrocket.ai", "auraflux.co", "vercel.app"];
+var BRAND_EXACT_HOSTS = /* @__PURE__ */ new Set(["hskrg.com", "www.hskrg.com", "platform.hskrg.com", "builds.hskrg.com"]);
+var MULTI_PART_SUFFIXES = /* @__PURE__ */ new Set([
+  "co.uk",
+  "org.uk",
+  "ac.uk",
+  "gov.uk",
+  "me.uk",
+  "com.au",
+  "org.au",
+  "net.au",
+  "edu.au",
+  "co.nz",
+  "org.nz",
+  "co.za",
+  "com.br",
+  "com.mx",
+  "co.jp",
+  "co.in",
+  "k12.ca.us"
+]);
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+function normalizeCustomerDomain(input, opts = {}) {
+  var _a;
+  let host = input.trim().toLowerCase();
+  host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  host = host.split(/[/?#]/)[0] || "";
+  host = host.replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!host) return { ok: false, error: "Enter the customer domain, like example.org." };
+  if (/\s|@/.test(host)) return { ok: false, error: "A domain has no spaces or @." };
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
+    return { ok: false, error: "Enter a domain name, not an IP address." };
+  }
+  const labels = host.split(".");
+  if (labels.length < 2 || host.length > 253 || !labels.every((label) => labelPattern.test(label))) {
+    return { ok: false, error: "That is not a valid domain name." };
+  }
+  const tld = labels[labels.length - 1];
+  if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(tld)) {
+    return { ok: false, error: "That is not a valid domain name." };
+  }
+  if (MULTI_PART_SUFFIXES.has(host)) return { ok: false, error: "That is a public suffix, not a domain." };
+  const roots = [...BRAND_DOMAIN_ROOTS, ...(_a = opts.reservedDomainRoots) != null ? _a : configuredReservedDomainRoots()];
+  if (BRAND_EXACT_HOSTS.has(host) || roots.some((root) => host === root || host.endsWith(`.${root}`))) {
+    return { ok: false, error: "That is one of our own domains. Enter the customer domain." };
+  }
+  return { ok: true, domain: host };
+}
+function registrableDomain(domain) {
+  const labels = domain.split(".");
+  const lastTwo = labels.slice(-2).join(".");
+  const lastThree = labels.slice(-3).join(".");
+  if (MULTI_PART_SUFFIXES.has(lastThree) && labels.length >= 4) return labels.slice(-4).join(".");
+  if (MULTI_PART_SUFFIXES.has(lastTwo) && labels.length >= 3) return lastThree;
+  return lastTwo;
+}
+function companionDomain(domain) {
+  const zone = registrableDomain(domain);
+  if (domain === zone) return `www.${zone}`;
+  if (domain === `www.${zone}`) return zone;
+  return null;
+}
+function customerDomainRecords(domain) {
+  const zone = registrableDomain(domain);
+  const record = (host) => host === zone ? { zone, type: "A", name: "@", value: "76.76.21.21", proxied: false } : { zone, type: "CNAME", name: host.slice(0, -(zone.length + 1)), value: "cname.vercel-dns.com", proxied: false };
+  const twin = companionDomain(domain);
+  return twin ? [record(domain), record(twin)] : [record(domain)];
+}
+var ORDER_BILLING_STATES = ["paid", "past_due", "cancelled"];
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var ORDER_REMOVAL_DAYS = 30;
+function checkoutPaymentBuilds(paymentStatus) {
+  return paymentStatus === "paid" || paymentStatus === "no_payment_required";
+}
+function orderRemovalDate(cancelledAt) {
+  return new Date(cancelledAt.getTime() + ORDER_REMOVAL_DAYS * 24 * 60 * 60 * 1e3);
+}
+function applyOrderBillingEvent(state, event, occurredAt) {
+  if (state.stage === "removed") return state;
+  switch (event) {
+    case "payment_failed":
+      return state.billing === "cancelled" ? state : __spreadProps(__spreadValues({}, state), { billing: "past_due" });
+    case "payment_recovered":
+      return state.billing === "past_due" ? __spreadProps(__spreadValues({}, state), { billing: "paid" }) : state;
+    case "cancelled":
+      if (state.billing === "cancelled") return state;
+      return __spreadProps(__spreadValues({}, state), {
+        billing: "cancelled",
+        removeAfter: orderRemovalDate(occurredAt).toISOString()
+      });
+    case "reactivated":
+      return __spreadProps(__spreadValues({}, state), { billing: "paid", removeAfter: null });
+  }
+}
+function orderBillingEventFromStripe(input) {
+  const firstInvoice = input.billingReason === "subscription_create";
+  switch (input.type) {
+    case "customer.subscription.deleted":
+      return "cancelled";
+    case "invoice.payment_failed":
+      return firstInvoice ? null : "payment_failed";
+    case "invoice.paid":
+      return firstInvoice ? null : "payment_recovered";
+    case "customer.subscription.updated":
+      if (input.subscriptionStatus === "past_due" || input.subscriptionStatus === "unpaid") return "payment_failed";
+      if (input.subscriptionStatus === "active") return "payment_recovered";
+      return null;
+    default:
+      return null;
+  }
+}
+function orderFromTestCheckout(stripeCheckoutSessionId) {
+  return typeof stripeCheckoutSessionId === "string" && stripeCheckoutSessionId.startsWith("cs_test_");
+}
+function orderDueForRemoval(state, now) {
+  if (state.stage === "removed" || state.billing !== "cancelled" || !state.removeAfter) return false;
+  return new Date(state.removeAfter).getTime() <= now.getTime();
+}
+function orderPitch(intake) {
+  const kind = intake.product === "businessrocket" ? "service business" : "school parent organization";
+  const site = intake.websiteUrl ? ` Current website: ${intake.websiteUrl}.` : "";
+  return `${intake.customerName} is a ${kind} that bought online at checkout.${site}`;
+}
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
+var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function text2(record, key, issues, required = false) {
+  const value = record[key];
+  if (value == null || value === "") {
+    if (required) issues.push({ path: key, message: "is required" });
+    return void 0;
+  }
+  if (typeof value !== "string") {
+    issues.push({ path: key, message: "must be a string" });
+    return void 0;
+  }
+  const trimmed = value.trim();
+  if (required && !trimmed) issues.push({ path: key, message: "is required" });
+  return trimmed || void 0;
+}
+function orderProduct(value, issues) {
+  if (typeof value !== "string" || !productSet2.has(value)) {
+    issues.push({ path: "product", message: `must be one of ${ORDER_PRODUCTS.join(", ")}` });
+    return void 0;
+  }
+  return value;
+}
+function optional(key, value) {
+  return value ? { [key]: value } : {};
+}
+function parsePaidOrderIntake(value) {
+  var _a;
+  if (!isRecord(value)) {
+    throw new ContractValidationError("PaidOrderIntake", [{ path: "$", message: "must be an object" }]);
+  }
+  const issues = [];
+  const product = orderProduct(value.product, issues);
+  const stripeCheckoutSessionId = text2(value, "stripeCheckoutSessionId", issues, true);
+  const customerName = text2(value, "customerName", issues, true);
+  const adminEmail = text2(value, "adminEmail", issues, true);
+  if (adminEmail && !emailPattern.test(adminEmail)) {
+    issues.push({ path: "adminEmail", message: "must be a valid email address" });
+  }
+  let amountCents;
+  if (value.amountCents != null) {
+    if (typeof value.amountCents !== "number" || !Number.isInteger(value.amountCents) || value.amountCents < 0) {
+      issues.push({ path: "amountCents", message: "must be a whole number of cents" });
+    } else {
+      amountCents = value.amountCents;
+    }
+  }
+  const fields = {
+    stripeCustomerId: text2(value, "stripeCustomerId", issues),
+    stripeSubscriptionId: text2(value, "stripeSubscriptionId", issues),
+    offerId: text2(value, "offerId", issues),
+    firstName: text2(value, "firstName", issues),
+    lastName: text2(value, "lastName", issues),
+    websiteUrl: text2(value, "websiteUrl", issues),
+    modulePresetId: text2(value, "modulePresetId", issues),
+    currency: text2(value, "currency", issues)
+  };
+  let managedHostingAddOn;
+  if (value.managedHostingAddOn != null) {
+    if (typeof value.managedHostingAddOn !== "boolean") {
+      issues.push({ path: "managedHostingAddOn", message: "must be a boolean" });
+    } else {
+      managedHostingAddOn = value.managedHostingAddOn;
+    }
+  }
+  if (issues.length || !product || !stripeCheckoutSessionId || !customerName || !adminEmail) {
+    throw new ContractValidationError("PaidOrderIntake", issues);
+  }
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    product,
+    stripeCheckoutSessionId,
+    customerName,
+    adminEmail: adminEmail.toLowerCase()
+  }, optional("stripeCustomerId", fields.stripeCustomerId)), optional("stripeSubscriptionId", fields.stripeSubscriptionId)), optional("offerId", fields.offerId)), optional("firstName", fields.firstName)), optional("lastName", fields.lastName)), optional("websiteUrl", fields.websiteUrl)), optional("modulePresetId", fields.modulePresetId)), optional("currency", (_a = fields.currency) == null ? void 0 : _a.toUpperCase())), managedHostingAddOn != null ? { managedHostingAddOn } : {}), amountCents != null ? { amountCents } : {});
+}
+function safeParsePaidOrderIntake(value) {
+  return safeParse(parsePaidOrderIntake, value);
+}
+function parsePaidOrderBillingUpdate(value) {
+  if (!isRecord(value)) {
+    throw new ContractValidationError("PaidOrderBillingUpdate", [{ path: "$", message: "must be an object" }]);
+  }
+  const issues = [];
+  const product = orderProduct(value.product, issues);
+  const event = typeof value.event === "string" && eventSet.has(value.event) ? value.event : void 0;
+  if (!event) issues.push({ path: "event", message: `must be one of ${ORDER_BILLING_EVENTS.join(", ")}` });
+  const occurredAt = text2(value, "occurredAt", issues, true);
+  if (occurredAt && Number.isNaN(Date.parse(occurredAt))) {
+    issues.push({ path: "occurredAt", message: "must be an ISO date" });
+  }
+  const stripeCheckoutSessionId = text2(value, "stripeCheckoutSessionId", issues);
+  const stripeCustomerId = text2(value, "stripeCustomerId", issues);
+  const stripeSubscriptionId = text2(value, "stripeSubscriptionId", issues);
+  if (!stripeCheckoutSessionId && !stripeCustomerId && !stripeSubscriptionId) {
+    issues.push({ path: "$", message: "needs a Stripe checkout session, customer, or subscription id" });
+  }
+  if (issues.length || !product || !event || !occurredAt) {
+    throw new ContractValidationError("PaidOrderBillingUpdate", issues);
+  }
+  return __spreadValues(__spreadValues(__spreadValues({
+    product,
+    event,
+    occurredAt: new Date(occurredAt).toISOString()
+  }, optional("stripeCheckoutSessionId", stripeCheckoutSessionId)), optional("stripeCustomerId", stripeCustomerId)), optional("stripeSubscriptionId", stripeSubscriptionId));
+}
+function safeParsePaidOrderBillingUpdate(value) {
+  return safeParse(parsePaidOrderBillingUpdate, value);
+}
+
+// src/package-stamp.ts
+var HSKRG_PACKAGE_STAMP = "2026-11-18-sync-proof";
 
 // src/partnerships.ts
 var PARTNERSHIPS_CONTRACT_VERSION = "partnerships.v1";
@@ -7422,7 +7678,9 @@ function tiktokSurface(workspaceId, buffer, clients) {
   BLOG_SEO_DESCRIPTION_MAX,
   BLOG_SEO_DESCRIPTION_MIN,
   BLOG_TARGET_QUERY_MAX,
+  BLOG_TARGET_QUERY_MAX_WORDS,
   BLOG_TITLE_BENEFIT_PATTERN,
+  BLOG_TITLE_BENEFIT_VERBS,
   BLOG_TITLE_MAX,
   BLOG_WORDS_MAX,
   BLOG_WORDS_MIN,
@@ -7452,6 +7710,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   CUSTOMER_LIFECYCLE_STAGES,
   CUSTOMER_MARKETING_ENTITLEMENTS,
   ContractValidationError,
+  DAY_COUNT_FIELDS,
   DEEP_CRAWL_PATH_HINT,
   DEFAULT_CADENCE_SLOT_HOUR,
   DEFAULT_CADENCE_SLOT_MINUTE,
@@ -7535,6 +7794,8 @@ function tiktokSurface(workspaceId, buffer, clients) {
   NATIVE_AUTO_LABEL,
   NAV_ZONES,
   NOT_MANAGED_LABEL,
+  NOT_MEASURED_KPIS,
+  NOT_MEASURED_NOTE,
   NOVA_PROSPECT_CITY_HINT,
   NOVA_PROSPECT_COUNTIES,
   ORDER_ACTIONS,
@@ -7568,6 +7829,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   OUTBOUND_RAMP,
   OUTBOUND_REPLY_CLASSES,
   OUTBOUND_REQUIRED_DNS,
+  OUTBOUND_SCORECARD_ORG_IDS,
   OUTBOUND_STAGGER_WINDOWS,
   OUTBOUND_UNDO_BUFFER_MS,
   PAGE_TEMPLATES,
@@ -7633,8 +7895,12 @@ function tiktokSurface(workspaceId, buffer, clients) {
   STAFF_CUSTOMER_CRM_SCHEMA_SQL,
   STAFF_ROLES_CONTRACT,
   STAFF_SURFACE_BRANDS,
+  TARGETS_UNSET_DAYS,
+  TARGETS_UNSET_RATIO,
   TIKTOK_AUTO_LABEL,
   TIKTOK_ON_HOLD_LABEL,
+  TRAILING_TARGET_LIFT,
+  TRAILING_TARGET_NOTE,
   US_PROSPECT_STATES,
   VERTICAL_AUDIENCE,
   VERTICAL_FORBIDDEN_WORDS,
@@ -7666,7 +7932,11 @@ function tiktokSurface(workspaceId, buffer, clients) {
   blogPillarsForProduct,
   blogPostClusterRef,
   blogReadingMinutes,
+  blogTargetPhraseBriefProblem,
+  blogTitleBenefitVerb,
   blogTitlePromisesBenefit,
+  blogTitleReadsProblems,
+  blogTitleRepeatsVerbPattern,
   brandCheatSheet,
   brandContextForPrompt,
   brandIntentFieldKeys,
@@ -7710,6 +7980,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   customerBrandLiteIncluded,
   customerDomainRecords,
   customerProvisionModules,
+  dayCountContractProblems,
   daysBetween,
   defaultGoalsForOrg,
   deobfuscateEmails,
@@ -7734,6 +8005,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   findClientOrg,
   fitBlogTargetQuery,
   flattenDigest,
+  flattenFieldMap,
   fleetSliceSeriesQuery,
   fleetSliceSeriesWindow,
   focusQueueSortKey,
@@ -7794,6 +8066,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   isTwitchLongForm,
   isValidEmail,
   isYoutubeLongForm,
+  kpiMeasured,
   landingAfterSignIn,
   lifecycleFromProvisioningStatus,
   localParts,
@@ -7834,6 +8107,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   orgRunsOutbound,
   orgRunsSocial,
   outboundBounceAction,
+  outboundEmailTarget,
   outboundListName,
   outboundSourceDeskCopy,
   parseBuildApiResponse,
@@ -7915,6 +8189,8 @@ function tiktokSurface(workspaceId, buffer, clients) {
   suggestedListName,
   supportsCustomerWebsiteBuild,
   suppressesAddress,
+  targetsUnsetCheck,
+  tidyBlogTitle,
   tiktokSurface,
   toOutboundCsv,
   unresolvedTags,

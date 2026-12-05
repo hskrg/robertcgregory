@@ -5,6 +5,8 @@ import {
   buildDeskEvent,
   deskDailyCounts,
   deskLogSchemaSql,
+  imageEvidenceOf,
+  imageVisionReviewFlag,
   nextOpenDailySlots,
   openDeskDiscrepancies,
   planFalsePublishedRollback,
@@ -12,7 +14,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-WOAE3VOK.js";
+} from "./chunk-O3PRUR3Q.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -22,7 +24,7 @@ import {
 import {
   socialFixGaps,
   socialPostChecklist
-} from "./chunk-KNAC4JFC.js";
+} from "./chunk-GUHCBXUB.js";
 import {
   announcePreflightOverride,
   flagUnverifiedPublish,
@@ -33,7 +35,7 @@ import {
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf
-} from "./chunk-5SENEDZ4.js";
+} from "./chunk-FIO34H5K.js";
 import {
   imageOverlayFromMeta,
   isTextImagePost
@@ -48,7 +50,7 @@ import {
   countScriptWords,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-7GK44F42.js";
+} from "./chunk-32HDVJF4.js";
 import "./chunk-WPTYTXJM.js";
 import {
   OVERLAY_PNG_KEY,
@@ -383,6 +385,11 @@ function preflightBoardClient(cfg) {
     }
   };
 }
+var DEFAULT_PREFLIGHT_PARENT_ISSUE = "PLAT-880";
+function preflightParentRef(config = {}) {
+  var _a, _b;
+  return String((_a = config.parentIssue) != null ? _a : "").trim() || String((_b = process.env.PREFLIGHT_PARENT_ISSUE) != null ? _b : "").trim() || DEFAULT_PREFLIGHT_PARENT_ISSUE;
+}
 var parentCache = /* @__PURE__ */ new Map();
 async function resolveParent(client, ref, cacheKey, log) {
   var _a, _b;
@@ -415,7 +422,7 @@ function eventLine(e, stamp, apiKey) {
   return e.event === "overridden" ? `Overridden by ${who} (${stamp}): ${item}. Reason: ${why || "(none given)"}` : `Passed preflight (${stamp}): ${item}${e.by ? `, by ${who}` : ""}${why ? `. ${why}` : "."}`;
 }
 async function filePreflightCard(e, opts = {}) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d;
   const config = opts.config || {};
   const apiKey = ((_b = (_a = config.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
   if (TEST_BRAND.test(e.brand)) return { status: "skipped", reason: "test-brand" };
@@ -461,17 +468,13 @@ ${marker}`;
       ].join("\n"),
       labels: preflightCardLabels({ brand: e.brand, desk })
     });
-    const parentRef = String((_f = (_e = config.parentIssue) != null ? _e : process.env.PREFLIGHT_PARENT_ISSUE) != null ? _f : "").trim();
-    if (!parentRef) {
-      log(`[preflight] PREFLIGHT_PARENT_ISSUE not set; filed the ${label} ${day} preflight card without a parent`);
-    } else {
-      const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
-      if (parentId) {
-        try {
-          await client.update(made.id, { parentIssueId: parentId });
-        } catch (e2) {
-          log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
-        }
+    const parentRef = preflightParentRef(config);
+    const parentId = await resolveParent(client, parentRef, `${baseUrl}|${org}|${parentRef}`, log);
+    if (parentId) {
+      try {
+        await client.update(made.id, { parentIssueId: parentId });
+      } catch (e2) {
+        log(`[preflight] could not set parent ${parentRef} on the ${label} ${day} preflight card`);
       }
     }
     await client.comment(made.id, failureLine(e, stamp, apiKey));
@@ -1049,11 +1052,22 @@ function createSocialStore(opts) {
     probeStillFit: opts.probeStillFit,
     probeImageVision: opts.probeImageVision
   });
+  async function preflightImageMeta(workspaceId, id, extraMeta) {
+    var _a2;
+    try {
+      const res = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const stored = ((_a2 = res.rows[0]) == null ? void 0 : _a2.ai_meta) || {};
+      const evidence = imageEvidenceOf(__spreadValues(__spreadValues({}, stored), extraMeta || {}));
+      return evidence ? { preflightImage: __spreadProps(__spreadValues({}, evidence), { at: (/* @__PURE__ */ new Date()).toISOString() }) } : {};
+    } catch (e) {
+      return {};
+    }
+  }
   async function savePreflight(workspaceId, id, record, extraMeta) {
     await q(
       `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now()
        where workspace_id = $1 and id = $2`,
-      [workspaceId, id, JSON.stringify(__spreadValues({ preflight: record }, extraMeta || {}))]
+      [workspaceId, id, JSON.stringify(__spreadValues(__spreadValues({ preflight: record }, extraMeta || {}), await preflightImageMeta(workspaceId, id, extraMeta)))]
     );
   }
   async function runPreflightFor(workspaceId, id, o = {}) {
@@ -1064,12 +1078,14 @@ function createSocialStore(opts) {
     const brand = brandRules(workspaceId);
     const post = preflightPostOf(p);
     const probes = factProbes();
+    const firstFacts = o.stage === "draft" ? {} : await gatherSocialPreflightFacts(post, brand, probes);
+    const visionMissed = o.stage !== "draft" && Boolean(opts.probeImageVision) && imageVisionReviewFlag(post, firstFacts.imageVision) !== "";
     const out = await preflightSocialPost({
       post,
       stage: o.stage || "approve",
       brand,
       siblings: await preflightSiblings(p),
-      facts: o.stage === "draft" ? {} : await gatherSocialPreflightFacts(post, brand, probes),
+      facts: firstFacts,
       gatherFacts: o.stage === "draft" ? void 0 : (next) => gatherSocialPreflightFacts(next, brand, probes),
       hooks: o.hooks,
       retry: o.retry,
@@ -1085,7 +1101,9 @@ function createSocialStore(opts) {
       );
     }
     const meta = out.post.aiMeta && out.post.aiMeta !== p.aiMeta ? out.post.aiMeta : null;
-    await savePreflight(workspaceId, id, out.record, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : void 0);
+    const reviewFlag = o.stage === "draft" || !opts.probeImageVision ? {} : { imageReviewFlag: visionMissed ? { at: (/* @__PURE__ */ new Date()).toISOString(), reason: imageVisionReviewFlag(post, null) } : null };
+    if (visionMissed) console.warn("[social.preflight] image not compared with the caption; flagged for review", workspaceId, id);
+    await savePreflight(workspaceId, id, out.record, __spreadValues(__spreadValues({}, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : {}), reviewFlag));
     return { record: out.record, changed: out.changed };
   }
   async function preflightForApprove(p) {

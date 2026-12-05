@@ -1,4 +1,4 @@
-// ../contracts/dist/chunk-N3ETBM74.js
+// ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -18,6 +18,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 
 // ../contracts/dist/index.js
 var PROGRAM_MODULE_CONTRACT_VERSION = "programs.v1";
@@ -492,6 +504,25 @@ var MODULE_PRESETS = [
 var productSet = new Set(MODULE_PRODUCTS);
 var moduleSet = new Set(PRODUCT_MODULE_IDS);
 var groupSet = new Set(MODULE_GROUPS);
+var BLOG_TITLE_BENEFIT_VERBS = ["Simplify", "Build", "Streamline", "Migrate"];
+var BRIEF_IMPERATIVES = [
+  "show",
+  "demo",
+  "demonstrate",
+  "showcase",
+  "teach",
+  "highlight",
+  "explain",
+  "illustrate",
+  "emphasize",
+  "emphasise",
+  "discuss",
+  "describe",
+  "educate"
+];
+var BRIEF_PAIN_LEADS = ["worrying", "struggling", "dealing", "inconvenient"];
+var BRIEF_LEAD_RE = new RegExp(`^(?:${[...BRIEF_IMPERATIVES, ...BRIEF_PAIN_LEADS].join("|")})\\b`, "i");
+var BENEFIT_VERB_RE = new RegExp(`^(?:${BLOG_TITLE_BENEFIT_VERBS.join("|")})\\b`);
 var STORE_KEY = /* @__PURE__ */ Symbol.for("@hskrg/contracts/client-orgs");
 function store() {
   const g = globalThis;
@@ -549,6 +580,12 @@ var KPI_METRICS = {
 var EXTRA_METRICS = {
   "funnel.opt_ins": def("Opt-ins", "count", "up", "funnel", "crm", null, "day"),
   "funnel.opt_ins_week7": def("Opt-ins (7d)", "count", "up", "funnel", "crm", null, "week7"),
+  // PLAT-823: the 7-day totals brands used to send in the day fields of the same names.
+  "seo.posts_published_week7": def("Blog posts published (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "social.posts_published_week7": def("Social posts published (7d)", "count", "up", "social", "internal", null, "week7"),
+  "seo.keyword_briefs_week7": def("Keyword briefs (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "seo.fixes_applied_week7": def("SEO fixes applied (7d)", "count", "up", "seo", "internal", null, "week7"),
+  "ads.leads_week7": def("Ads leads (7d)", "count", "up", "ads", "ads", ADS_STALE_DAYS, "week7"),
   "sales.orders": def("Paid orders", "count", "up", "sales", "crm", null, "day"),
   // PLAT-624: GA4 sessions by channel (AI assistants is its own channel) and AI assistant referrals.
   "seo.sessions": def("Site sessions (7d)", "count", "up", "seo", "ga4", GA4_STALE_DAYS, "week7"),
@@ -666,338 +703,27 @@ var BANNED_RE = new RegExp(
   `\\b(${BANNED_MARKETING_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "gi"
 );
-var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
-var SCORE_PERIODS = ["daily", "weekly", "monthly"];
-var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
-var MARKETING_BRAND_LABELS = {
-  pavilion: "Pavilion",
-  businessrocket: "Business Rocket",
-  auraflux: "AuraFlux",
-  rcg: "RCG"
+var OUTBOUND_FOCUS_EMAIL_TARGET = 20;
+var OUTBOUND_FOCUS_VELOCITY_DEFAULTS = {
+  emailsPerDay: OUTBOUND_FOCUS_EMAIL_TARGET,
+  callsPerDay: 40
 };
-function scorecardClients(clients) {
-  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
-}
-function marketingOrgIds(clients) {
-  const ids = [...MARKETING_BRAND_ORG_IDS];
-  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
-  return ids;
-}
-function marketingOrgLabel(orgId, clients) {
-  var _a;
-  const brand = MARKETING_BRAND_LABELS[orgId];
-  if (brand) return brand;
-  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
-}
-var MARKETING_ORG_IDS = marketingOrgIds();
-var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
-function syncMarketingOrgs() {
-  const ids = MARKETING_ORG_IDS;
-  ids.splice(0, ids.length, ...marketingOrgIds());
-  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
-  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
-}
-syncMarketingOrgs();
-onClientOrgsChange(syncMarketingOrgs);
-var SOCIAL_VELOCITY_PLATFORMS = ["linkedin", "facebook", "instagram", "youtube"];
-var YELLOW_RATIO = 0.8;
-function scoreKpi(goal, actual) {
-  if (actual == null || !Number.isFinite(actual)) return "gray";
-  const target = goal.target;
-  if (goal.direction === "at_most") {
-    if (actual <= target) return "green";
-    if (actual <= target + Math.max(1, Math.ceil(target * 0.5)) || actual <= target + 2) return "yellow";
-    return "red";
-  }
-  if (target <= 0) return actual >= 0 ? "green" : "red";
-  if (actual >= target) return "green";
-  if (actual >= target * YELLOW_RATIO) return "yellow";
-  return "red";
-}
-function overallStatus(cells) {
-  const live = cells.filter((c) => c.status !== "gray");
-  if (!live.length) return "gray";
-  if (live.some((c) => c.status === "red")) return "red";
-  if (live.some((c) => c.status === "yellow")) return "yellow";
-  return "green";
-}
-function velocityHealthPct(cells) {
-  const live = cells.filter((c) => c.status !== "gray");
-  if (!live.length) return null;
-  const green = live.filter((c) => c.status === "green").length;
-  return Math.round(100 * green / live.length);
-}
-function weeklySocialDeficit(opts) {
-  var _a, _b, _c;
-  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
-  const weekday = (_b = opts.weekday) != null ? _b : now.getDay();
-  const hour = (_c = opts.hour) != null ? _c : now.getHours();
-  const pastWedNoon = weekday > 3 || weekday === 3 && hour >= 12;
-  if (!pastWedNoon) return false;
-  if (opts.actual == null || !Number.isFinite(opts.actual) || opts.target <= 0) return false;
-  return opts.actual / opts.target < 0.4;
-}
-function socialPlatformPace(opts) {
-  const share = opts.weeklyTarget > 0 ? opts.weeklyTarget / SOCIAL_VELOCITY_PLATFORMS.length : 0;
-  return SOCIAL_VELOCITY_PLATFORMS.map((platform) => {
-    var _a;
-    const actual = (_a = opts.byPlatform[platform]) != null ? _a : 0;
-    const target = Math.max(1, Math.round(share)) || 1;
-    const deltaPct = share <= 0 ? 0 : Math.round((actual - share) / share * 100);
-    return { platform, actual, target, deltaPct };
-  });
-}
-function buildOrgScorecard(opts) {
-  var _a;
-  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
-  const byKey = new Map(opts.actuals.map((a) => [`${a.kpiId}:${a.period}`, a]));
-  const cells = opts.goals.map((goal) => {
-    var _a2, _b;
-    const hit = byKey.get(`${goal.kpiId}:${goal.period}`);
-    const actual = (_a2 = hit == null ? void 0 : hit.value) != null ? _a2 : null;
-    return __spreadValues({
-      kpiId: goal.kpiId,
-      period: goal.period,
-      channel: goal.channel,
-      label: goal.label,
-      target: goal.target,
-      direction: goal.direction,
-      actual,
-      status: scoreKpi(goal, actual),
-      asOf: (_b = hit == null ? void 0 : hit.asOf) != null ? _b : null
-    }, (hit == null ? void 0 : hit.note) ? { note: hit.note } : {});
-  });
-  return {
-    orgId: opts.orgId,
-    label: marketingOrgLabel(opts.orgId),
-    generatedAt,
-    cells,
-    overall: overallStatus(cells),
-    velocityHealthPct: velocityHealthPct(cells)
-  };
-}
-function buildFleetScorecard(opts) {
-  var _a;
-  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
-  return {
-    generatedAt,
-    orgs: opts.orgs.map(
-      (row) => buildOrgScorecard({
-        orgId: row.orgId,
-        goals: row.goals,
-        actuals: row.actuals,
-        now: opts.now
-      })
-    )
-  };
-}
-function orgRunsOutbound(orgId) {
-  return orgId === "businessrocket" || orgId === "pavilion";
-}
-function clientProfile(orgId, clients) {
-  return resolveClientOrgs(clients).find((p) => p.id === orgId) || null;
-}
-function orgRunsSocial(orgId, clients) {
-  var _a;
-  return ((_a = clientProfile(orgId, clients)) == null ? void 0 : _a.social) !== false;
-}
-function orgRunsAds(orgId, now = /* @__PURE__ */ new Date(), clients) {
-  var _a;
-  const ads = (_a = clientProfile(orgId, clients)) == null ? void 0 : _a.ads;
-  if (ads === true) return true;
-  if (ads && typeof ads === "object") return now.toISOString().slice(0, 10) < ads.endOn;
-  return false;
-}
-var BRAND_TARGETS = {
-  "seo.organic_clicks:weekly": { pavilion: 400, businessrocket: 200, auraflux: 150 },
-  "seo.organic_impressions:weekly": { pavilion: 8e3, businessrocket: 4e3, auraflux: 3e3 },
-  "seo.organic_sessions:weekly": { pavilion: 350, businessrocket: 180, auraflux: 120 },
-  "seo.referring_domains:monthly": { businessrocket: 80 }
+var OUTBOUND_FOCUS_VELOCITY_BY_BRAND = {
+  auraflux: { emailsPerDay: OUTBOUND_FOCUS_EMAIL_TARGET, callsPerDay: 40 },
+  pavilion: { emailsPerDay: OUTBOUND_FOCUS_EMAIL_TARGET, callsPerDay: 40 },
+  businessrocket: { emailsPerDay: OUTBOUND_FOCUS_EMAIL_TARGET, callsPerDay: 40 }
 };
-function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date(), clients) {
-  const client = clientProfile(orgId, clients);
-  const t = (key, fallback) => {
-    var _a, _b, _c, _d;
-    return (_d = (_c = (_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? _c : (_b = BRAND_TARGETS[key]) == null ? void 0 : _b[orgId]) != null ? _d : fallback;
-  };
-  const seoDaily = [
-    {
-      kpiId: "seo.health_open",
-      period: "daily",
-      target: 0,
-      direction: "at_most",
-      label: "Open Google health issues",
-      channel: "seo"
-    }
-  ];
-  const seoWeekly = [
-    {
-      kpiId: "seo.organic_clicks",
-      period: "weekly",
-      target: t("seo.organic_clicks:weekly", 120),
-      direction: "at_least",
-      label: "Organic clicks (28d pull)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.organic_impressions",
-      period: "weekly",
-      target: t("seo.organic_impressions:weekly", 2500),
-      direction: "at_least",
-      label: "Organic impressions (28d pull)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.organic_sessions",
-      period: "weekly",
-      target: t("seo.organic_sessions:weekly", 100),
-      direction: "at_least",
-      label: "Organic sessions (GA4)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.money_urls_indexed_pct",
-      period: "weekly",
-      target: 100,
-      direction: "at_least",
-      label: "Money URLs indexed %",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.posts_published",
-      period: "weekly",
-      target: 1,
-      direction: "at_least",
-      label: "Posts published this week",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.top10_keywords",
-      period: "weekly",
-      target: t("seo.top10_keywords:weekly", 25),
-      direction: "at_least",
-      label: "Keywords in top 10",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.keyword_briefs",
-      period: "weekly",
-      target: 2,
-      direction: "at_least",
-      label: "Keyword briefs staged for editor",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.fixes_applied",
-      period: "weekly",
-      target: 3,
-      direction: "at_least",
-      label: "Audit fixes marked applied",
-      channel: "seo"
-    }
-  ];
-  const seoMonthly = [
-    {
-      kpiId: "seo.referring_domains",
-      period: "monthly",
-      target: t("seo.referring_domains:monthly", 50),
-      direction: "at_least",
-      label: "Referring domains",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.backlink_wins",
-      period: "monthly",
-      target: t("seo.backlink_wins:monthly", 4),
-      direction: "at_least",
-      label: "Backlink wins logged (white-hat)",
-      channel: "seo"
-    },
-    {
-      kpiId: "seo.posts_published",
-      period: "monthly",
-      target: 4,
-      direction: "at_least",
-      label: "Posts published this month",
-      channel: "seo"
-    }
-  ];
-  const social = orgRunsSocial(orgId, clients) ? [
-    {
-      kpiId: "social.posts_published",
-      period: "weekly",
-      target: t("social.posts_published:weekly", 5),
-      direction: "at_least",
-      label: "Social posts published this week",
-      channel: "social"
-    },
-    {
-      kpiId: "social.posts_published",
-      period: "monthly",
-      target: t("social.posts_published:monthly", 20),
-      direction: "at_least",
-      label: "Social posts published this month",
-      channel: "social"
-    }
-  ] : [];
-  const ads = orgRunsAds(orgId, now, clients) ? [
-    {
-      kpiId: "ads.leads",
-      period: "weekly",
-      target: t("ads.leads:weekly", 3),
-      direction: "at_least",
-      label: "Paid leads",
-      channel: "ads"
-    }
-  ] : [];
-  const outbound = orgRunsOutbound(orgId) ? [
-    {
-      kpiId: "outbound.replies",
-      period: "weekly",
-      target: 3,
-      direction: "at_least",
-      label: "Outbound replies",
-      channel: "outbound"
-    },
-    {
-      kpiId: "outbound.emails_sent",
-      period: "daily",
-      target: 25,
-      direction: "at_least",
-      label: "Focus emails sent",
-      channel: "outbound"
-    },
-    {
-      kpiId: "outbound.calls_made",
-      period: "daily",
-      target: 40,
-      direction: "at_least",
-      label: "Focus calls logged",
-      channel: "outbound"
-    }
-  ] : [];
-  return [...seoDaily, ...seoWeekly, ...seoMonthly, ...social, ...ads, ...outbound];
-}
-function mergeGoals(defaults, overrides) {
-  const map = new Map(defaults.map((g) => [`${g.kpiId}:${g.period}`, g]));
-  const allowed = new Set(map.keys());
-  for (const g of overrides) {
-    const key = `${g.kpiId}:${g.period}`;
-    if (!allowed.has(key)) continue;
-    map.set(key, g);
+function focusVelocityDefaults(brand) {
+  const key = String(brand || "").trim().toLowerCase();
+  if (key === "auraflux" || key === "af") return OUTBOUND_FOCUS_VELOCITY_BY_BRAND.auraflux;
+  if (key === "pavilion" || key === "op" || key === "onpavilion") {
+    return OUTBOUND_FOCUS_VELOCITY_BY_BRAND.pavilion;
   }
-  return [...map.values()];
+  if (key === "businessrocket" || key === "br") {
+    return OUTBOUND_FOCUS_VELOCITY_BY_BRAND.businessrocket;
+  }
+  return OUTBOUND_FOCUS_VELOCITY_DEFAULTS;
 }
-var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
-var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
-var ORDER_BILLING_EVENTS = [
-  "payment_failed",
-  "payment_recovered",
-  "cancelled",
-  "reactivated"
-];
-var productSet2 = new Set(ORDER_PRODUCTS);
-var eventSet = new Set(ORDER_BILLING_EVENTS);
 var BR_DEMO_URL = "https://homeservicesportal.com";
 var PAV_DEMO_URL = "https://communityboardhq.com";
 var BR_DEMO_LINE = `Here's an example of what your new website could look like: ${BR_DEMO_URL}`;
@@ -1413,6 +1139,370 @@ var OUTBOUND_BRAND_SEQUENCES = {
     ]
   }
 };
+var MARKETING_CHANNELS = ["seo", "social", "ads", "outbound"];
+var SCORE_PERIODS = ["daily", "weekly", "monthly"];
+var MARKETING_BRAND_ORG_IDS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+var MARKETING_BRAND_LABELS = {
+  pavilion: "Pavilion",
+  businessrocket: "Business Rocket",
+  auraflux: "AuraFlux",
+  rcg: "RCG"
+};
+function scorecardClients(clients) {
+  return resolveClientOrgs(clients).filter((p) => p.scorecard !== false);
+}
+function marketingOrgIds(clients) {
+  const ids = [...MARKETING_BRAND_ORG_IDS];
+  for (const p of scorecardClients(clients)) if (!ids.includes(p.id)) ids.push(p.id);
+  return ids;
+}
+function marketingOrgLabel(orgId, clients) {
+  var _a;
+  const brand = MARKETING_BRAND_LABELS[orgId];
+  if (brand) return brand;
+  return ((_a = resolveClientOrgs(clients).find((p) => p.id === orgId)) == null ? void 0 : _a.label) || orgId;
+}
+var MARKETING_ORG_IDS = marketingOrgIds();
+var MARKETING_ORG_LABELS = __spreadValues({}, MARKETING_BRAND_LABELS);
+function syncMarketingOrgs() {
+  const ids = MARKETING_ORG_IDS;
+  ids.splice(0, ids.length, ...marketingOrgIds());
+  for (const key of Object.keys(MARKETING_ORG_LABELS)) delete MARKETING_ORG_LABELS[key];
+  for (const id of ids) MARKETING_ORG_LABELS[id] = marketingOrgLabel(id);
+}
+syncMarketingOrgs();
+onClientOrgsChange(syncMarketingOrgs);
+var SOCIAL_VELOCITY_PLATFORMS = ["linkedin", "facebook", "instagram", "youtube"];
+var YELLOW_RATIO = 0.8;
+function scoreKpi(goal, actual) {
+  if (actual == null || !Number.isFinite(actual)) return "gray";
+  const target = goal.target;
+  if (goal.direction === "at_most") {
+    if (actual <= target) return "green";
+    if (actual <= target + Math.max(1, Math.ceil(target * 0.5)) || actual <= target + 2) return "yellow";
+    return "red";
+  }
+  if (target <= 0) return actual >= 0 ? "green" : "red";
+  if (actual >= target) return "green";
+  if (actual >= target * YELLOW_RATIO) return "yellow";
+  return "red";
+}
+function overallStatus(cells) {
+  const live = cells.filter((c) => c.status !== "gray");
+  if (!live.length) return "gray";
+  if (live.some((c) => c.status === "red")) return "red";
+  if (live.some((c) => c.status === "yellow")) return "yellow";
+  return "green";
+}
+function velocityHealthPct(cells) {
+  const live = cells.filter((c) => c.status !== "gray");
+  if (!live.length) return null;
+  const green = live.filter((c) => c.status === "green").length;
+  return Math.round(100 * green / live.length);
+}
+function weeklySocialDeficit(opts) {
+  var _a, _b, _c;
+  const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const weekday = (_b = opts.weekday) != null ? _b : now.getDay();
+  const hour = (_c = opts.hour) != null ? _c : now.getHours();
+  const pastWedNoon = weekday > 3 || weekday === 3 && hour >= 12;
+  if (!pastWedNoon) return false;
+  if (opts.actual == null || !Number.isFinite(opts.actual) || opts.target <= 0) return false;
+  return opts.actual / opts.target < 0.4;
+}
+function socialPlatformPace(opts) {
+  const share = opts.weeklyTarget > 0 ? opts.weeklyTarget / SOCIAL_VELOCITY_PLATFORMS.length : 0;
+  return SOCIAL_VELOCITY_PLATFORMS.map((platform) => {
+    var _a;
+    const actual = (_a = opts.byPlatform[platform]) != null ? _a : 0;
+    const target = Math.max(1, Math.round(share)) || 1;
+    const deltaPct = share <= 0 ? 0 : Math.round((actual - share) / share * 100);
+    return { platform, actual, target, deltaPct };
+  });
+}
+function buildOrgScorecard(opts) {
+  var _a;
+  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  const byKey = new Map(opts.actuals.map((a) => [`${a.kpiId}:${a.period}`, a]));
+  const cells = opts.goals.map((goal) => {
+    var _a2, _b, _c;
+    const hit = byKey.get(`${goal.kpiId}:${goal.period}`);
+    const actual = (_a2 = hit == null ? void 0 : hit.value) != null ? _a2 : null;
+    if (!kpiMeasured(opts.orgId, goal.kpiId)) {
+      return {
+        kpiId: goal.kpiId,
+        period: goal.period,
+        channel: goal.channel,
+        label: goal.label,
+        target: goal.target,
+        direction: goal.direction,
+        actual,
+        status: "gray",
+        asOf: (_b = hit == null ? void 0 : hit.asOf) != null ? _b : null,
+        note: NOT_MEASURED_NOTE
+      };
+    }
+    const target = trailingTarget(goal, actual);
+    const notes = [hit == null ? void 0 : hit.note, target !== goal.target ? TRAILING_TARGET_NOTE : ""].filter(Boolean);
+    return __spreadValues({
+      kpiId: goal.kpiId,
+      period: goal.period,
+      channel: goal.channel,
+      label: goal.label,
+      target,
+      direction: goal.direction,
+      actual,
+      status: scoreKpi({ target, direction: goal.direction }, actual),
+      asOf: (_c = hit == null ? void 0 : hit.asOf) != null ? _c : null
+    }, notes.length ? { note: notes.join(" \xB7 ") } : {});
+  });
+  return {
+    orgId: opts.orgId,
+    label: marketingOrgLabel(opts.orgId),
+    generatedAt,
+    cells,
+    overall: overallStatus(cells),
+    velocityHealthPct: velocityHealthPct(cells)
+  };
+}
+function buildFleetScorecard(opts) {
+  var _a;
+  const generatedAt = ((_a = opts.now) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  return {
+    generatedAt,
+    orgs: opts.orgs.map(
+      (row) => buildOrgScorecard({
+        orgId: row.orgId,
+        goals: row.goals,
+        actuals: row.actuals,
+        now: opts.now
+      })
+    )
+  };
+}
+var OUTBOUND_SCORECARD_ORG_IDS = ["businessrocket", "pavilion", "auraflux", "rcg"];
+function orgRunsOutbound(orgId) {
+  return OUTBOUND_SCORECARD_ORG_IDS.includes(String(orgId));
+}
+function outboundEmailTarget(orgId) {
+  return focusVelocityDefaults(String(orgId)).emailsPerDay;
+}
+var NOT_MEASURED_KPIS = ["seo.money_urls_indexed_pct", "seo.backlink_wins", "outbound.replies"];
+var NOT_MEASURED_NOTE = "Not measured: no data source yet, so not scored.";
+function kpiMeasured(orgId, kpiId) {
+  if (kpiId === "outbound.replies" && orgId === "rcg") return true;
+  return !NOT_MEASURED_KPIS.includes(kpiId);
+}
+var TRAILING_TARGET_LIFT = 1.2;
+var TRAILING_TARGET_NOTE = "Target is the trailing actual +20% (no saved target).";
+function trailingTarget(goal, actual) {
+  if (goal.targetFrom !== "trailing_plus_20") return goal.target;
+  if (actual == null || !Number.isFinite(actual) || actual <= 0) return goal.target;
+  return Math.max(1, Math.ceil(actual * TRAILING_TARGET_LIFT));
+}
+function clientProfile(orgId, clients) {
+  return resolveClientOrgs(clients).find((p) => p.id === orgId) || null;
+}
+function orgRunsSocial(orgId, clients) {
+  var _a;
+  return ((_a = clientProfile(orgId, clients)) == null ? void 0 : _a.social) !== false;
+}
+function orgRunsAds(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  var _a;
+  const ads = (_a = clientProfile(orgId, clients)) == null ? void 0 : _a.ads;
+  if (ads === true) return true;
+  if (ads && typeof ads === "object") return now.toISOString().slice(0, 10) < ads.endOn;
+  return false;
+}
+var BRAND_TARGETS = {
+  "seo.organic_clicks:weekly": { pavilion: 400, businessrocket: 200, auraflux: 150 },
+  "seo.organic_impressions:weekly": { pavilion: 8e3, businessrocket: 4e3, auraflux: 3e3 },
+  "seo.organic_sessions:weekly": { pavilion: 350, businessrocket: 180, auraflux: 120 },
+  "seo.referring_domains:monthly": { businessrocket: 80 }
+};
+function defaultGoalsForOrg(orgId, now = /* @__PURE__ */ new Date(), clients) {
+  const client = clientProfile(orgId, clients);
+  const t = (key, fallback) => {
+    var _a, _b, _c, _d;
+    return (_d = (_c = (_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? _c : (_b = BRAND_TARGETS[key]) == null ? void 0 : _b[orgId]) != null ? _d : fallback;
+  };
+  const trailing = (key) => {
+    var _a;
+    return ((_a = client == null ? void 0 : client.goalTargets) == null ? void 0 : _a[key]) != null ? {} : { targetFrom: "trailing_plus_20" };
+  };
+  const seoDaily = [
+    {
+      kpiId: "seo.health_open",
+      period: "daily",
+      target: 0,
+      direction: "at_most",
+      label: "Open Google health issues",
+      channel: "seo"
+    }
+  ];
+  const seoWeekly = [
+    __spreadValues({
+      kpiId: "seo.organic_clicks",
+      period: "weekly",
+      target: t("seo.organic_clicks:weekly", 120),
+      direction: "at_least",
+      label: "Organic clicks per week",
+      channel: "seo"
+    }, trailing("seo.organic_clicks:weekly")),
+    __spreadValues({
+      kpiId: "seo.organic_impressions",
+      period: "weekly",
+      target: t("seo.organic_impressions:weekly", 2500),
+      direction: "at_least",
+      label: "Organic impressions per week",
+      channel: "seo"
+    }, trailing("seo.organic_impressions:weekly")),
+    __spreadValues({
+      kpiId: "seo.organic_sessions",
+      period: "weekly",
+      target: t("seo.organic_sessions:weekly", 100),
+      direction: "at_least",
+      label: "Organic sessions per week (GA4)",
+      channel: "seo"
+    }, trailing("seo.organic_sessions:weekly")),
+    {
+      kpiId: "seo.money_urls_indexed_pct",
+      period: "weekly",
+      target: 100,
+      direction: "at_least",
+      label: "Money URLs indexed %",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.posts_published",
+      period: "weekly",
+      target: 1,
+      direction: "at_least",
+      label: "Posts published this week",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.top10_keywords",
+      period: "weekly",
+      target: t("seo.top10_keywords:weekly", 25),
+      direction: "at_least",
+      label: "Keywords in top 10",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.keyword_briefs",
+      period: "weekly",
+      target: 2,
+      direction: "at_least",
+      label: "Keyword briefs staged for editor",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.fixes_applied",
+      period: "weekly",
+      target: 3,
+      direction: "at_least",
+      label: "Audit fixes marked applied",
+      channel: "seo"
+    }
+  ];
+  const seoMonthly = [
+    {
+      kpiId: "seo.referring_domains",
+      period: "monthly",
+      target: t("seo.referring_domains:monthly", 50),
+      direction: "at_least",
+      label: "Referring domains",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.backlink_wins",
+      period: "monthly",
+      target: t("seo.backlink_wins:monthly", 4),
+      direction: "at_least",
+      label: "Backlink wins logged (white-hat)",
+      channel: "seo"
+    },
+    {
+      kpiId: "seo.posts_published",
+      period: "monthly",
+      target: 4,
+      direction: "at_least",
+      label: "Posts published this month",
+      channel: "seo"
+    }
+  ];
+  const social = orgRunsSocial(orgId, clients) ? [
+    {
+      kpiId: "social.posts_published",
+      period: "weekly",
+      target: t("social.posts_published:weekly", 5),
+      direction: "at_least",
+      label: "Social posts published this week",
+      channel: "social"
+    },
+    {
+      kpiId: "social.posts_published",
+      period: "monthly",
+      target: t("social.posts_published:monthly", 20),
+      direction: "at_least",
+      label: "Social posts published this month",
+      channel: "social"
+    }
+  ] : [];
+  const ads = orgRunsAds(orgId, now, clients) ? [
+    {
+      kpiId: "ads.leads",
+      period: "weekly",
+      target: t("ads.leads:weekly", 3),
+      direction: "at_least",
+      label: "Paid leads",
+      channel: "ads"
+    }
+  ] : [];
+  const outbound = orgRunsOutbound(orgId) ? [
+    {
+      kpiId: "outbound.replies",
+      period: "weekly",
+      target: 3,
+      direction: "at_least",
+      label: "Outbound replies",
+      channel: "outbound"
+    },
+    {
+      kpiId: "outbound.emails_sent",
+      period: "daily",
+      target: outboundEmailTarget(orgId),
+      direction: "at_least",
+      label: "Outbound emails sent",
+      channel: "outbound"
+    }
+  ] : [];
+  return [...seoDaily, ...seoWeekly, ...seoMonthly, ...social, ...ads, ...outbound];
+}
+function mergeGoals(defaults, overrides) {
+  const map = new Map(defaults.map((g) => [`${g.kpiId}:${g.period}`, g]));
+  const allowed = new Set(map.keys());
+  for (const g of overrides) {
+    const key = `${g.kpiId}:${g.period}`;
+    if (!allowed.has(key)) continue;
+    const base = map.get(key);
+    if (base.targetFrom && g.target === base.target) continue;
+    const _a = g, { targetFrom: _drop } = _a, saved = __objRest(_a, ["targetFrom"]);
+    map.set(key, saved);
+  }
+  return [...map.values()];
+}
+var ORDER_PRODUCTS = ["pavilion", "businessrocket"];
+var labelPattern = new RegExp("^(?!-)[a-z0-9-]{1,63}(?<!-)$");
+var ORDER_BILLING_EVENTS = [
+  "payment_failed",
+  "payment_recovered",
+  "cancelled",
+  "reactivated"
+];
+var productSet2 = new Set(ORDER_PRODUCTS);
+var eventSet = new Set(ORDER_BILLING_EVENTS);
 var AF_LONG_FORM_MIN_SECONDS = 20 * 60;
 var AF_TWITCH_AVG_STREAM_MIN_SECONDS = 60 * 60;
 var NOVA_PROSPECT_COUNTIES = ["Loudoun", "Fairfax", "Prince William"];

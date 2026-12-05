@@ -544,4 +544,144 @@ declare function createOutboundStore(opts: OutboundStoreOptions): {
 };
 type OutboundStore = ReturnType<typeof createOutboundStore>;
 
-export { type CampaignSettings, type DueEnrollment, type InboxMessage, type MailReviewItem, OUTBOUND_TABLE_KEYS, type OutboundCampaign, type OutboundCampaignStats, type OutboundDeskEvent, type OutboundDripTables, type OutboundMailbox, type OutboundMailboxSecret, type OutboundQuery, type OutboundSettings, type OutboundStore, type OutboundStoreOptions, type OutboundTables, assertOutboundDesk, columnsInCreateTable, createOutboundStore, ident, outboundDeskObjectId, outboundPauseNote };
+/**
+ * Campaign-tile replied and interested must come from inbound messages, not enrollment
+ * status. suppress() flips a replied enrollment to 'unsubscribed', which zeroed the tile
+ * (AuraFlux Creators Peaks, 12/1: 3 replies shown as 0). Unsubscribed stays on enrollments.
+ */
+/** Read-only per-campaign sent / replied / interested from the messages table. $1 = workspace_id. */
+declare function inboundMessageStatsSql(messagesTable: string): string;
+type InboundMessageStatRow = {
+    campaign_id: string;
+    sent?: string | number;
+    replied?: string | number;
+    interested?: string | number;
+};
+declare function applyInboundReplyStats<T extends {
+    id: string;
+    stats: {
+        replied: number;
+        interested: number;
+        sent?: number;
+    };
+}>(campaigns: T[] | undefined, rows: InboundMessageStatRow[] | undefined): T[];
+
+/** Returns the CREATE TABLE IF NOT EXISTS DDL for a lease table. */
+declare function LEASE_DDL_FOR(table: string): string;
+/** Outbound tick route maxDuration is 300 s; the lease outlives any run that can still be alive. */
+declare const OUTBOUND_TICK_LEASE_MS = 330000;
+/**
+ * Returns a `(name, ttlMs, fn) => Promise<T | null>` function backed by a row-based lease.
+ *
+ * - Returns `null` only when the lock was not acquired (contended row not yet expired).
+ * - Errors from `fn()` propagate — they are never swallowed as `null`.
+ * - On error or success the lease row is deleted (best-effort); if the process dies the row
+ *   simply expires after `ttlMs` milliseconds.
+ *
+ * The DDL for the lease table is run once per process via a module-level promise per table name.
+ * Callers that want to run DDL themselves can use `LEASE_DDL_FOR(table)`.
+ *
+ * Usage (brand store):
+ * ```ts
+ * withAdvisoryLock: (key, fn) => {
+ *   const lock = createLeaseLock({ query, table: 'br_outbound_mailboxes' })
+ *   return lock(String(key), OUTBOUND_TICK_LEASE_MS, fn)
+ * }
+ * ```
+ */
+declare function createLeaseLock({ query, table, }: {
+    query: OutboundQuery;
+    table: string;
+}): <T>(name: string, ttlMs: number, fn: () => Promise<T>) => Promise<T | null>;
+
+/**
+ * PLAT-842: framework-agnostic, resumable IMAP sync planning utilities.
+ *
+ * Lifted from the Pavilion reference implementation at
+ * pavilion/frontend/lib/staff/outbound/mailbox-sync.ts (onpavilion PR#104).
+ *
+ * What was broken: `${cursor+1}:*` fetches every message after the cursor in one
+ * round trip. A large backlog never fit the tick budget; the timeout threw, the cursor
+ * never advanced, and the next tick restarted the same oversized fetch indefinitely.
+ *
+ * The pattern here:
+ *   1. `UID SEARCH ${cursor+1}:*` → list of UIDs (cheap, server-side)
+ *   2. Split into batches with `chunks()`
+ *   3. Fetch each batch with full source
+ *   4. Save cursor after each batch (`saveInboxCursor` — brand-side SQL)
+ *   5. Stop at a deadline (`stoppedAtDeadline` in `InboxSyncStats`)
+ *
+ * Only the pure, SQL-free functions live here. Brand implementations keep their own
+ * SQL calls: `readSyncState`, `saveInboxCursor`, `saveSyncStats`, `markInboxSynced`,
+ * `markSentSynced`, `noteMailboxSyncError`.
+ */
+/** Messages fetched with full source per round trip. Small so one slow message cannot sink a run. */
+declare const IMAP_FETCH_CHUNK = 20;
+/** Most messages one mailbox folder takes per tick; the rest resume next tick. */
+declare const IMAP_MAX_PER_TICK = 200;
+type SyncPlan = {
+    kind: 'none';
+} | {
+    kind: 'reset';
+    reason: string;
+} | {
+    kind: 'uids';
+    uids: number[];
+    pending: number;
+};
+/**
+ * Pure: given the stored cursor and what the server reports, which UIDs to fetch this tick.
+ * `pendingUids` is the UID SEARCH result for `${cursor + 1}:*` (servers include the highest UID
+ * even when it is not above the cursor, so it is filtered here).
+ */
+declare function planUidSync(input: {
+    cursor: number;
+    uidNext: number;
+    storedValidity: string | null;
+    validity: string | null;
+    pendingUids: number[];
+    max?: number;
+    /** Folder the stored cursor belongs to (null: written before folders were tracked). */
+    storedFolder?: string | null;
+    folder?: string;
+}): SyncPlan;
+declare function chunks<T>(list: T[], size?: number): T[][];
+type InboxSyncStats = {
+    at: string;
+    folder: string;
+    validityStored: string | null;
+    validityServer: string | null;
+    uidNext: number;
+    cursorBefore: number;
+    cursorAfter: number;
+    /** Messages above the cursor on the server when the sync started. */
+    aboveCursor: number;
+    reset: string | null;
+    fetched: number;
+    /** Sources skipped after the envelope showed our own address (sent copies in All Mail). */
+    ownByEnvelope: number;
+    stored: number;
+    skipped: Record<string, number>;
+    /** Mailbox rows updated by this sync (1: one owner per account). */
+    rows: number;
+    stoppedAtDeadline: boolean;
+};
+/** Stable key identifying one IMAP account (host + username, lowercased). */
+declare function accountKey(m: {
+    imapHost: string | null;
+    username: string;
+}): string;
+/**
+ * Group mailbox rows by IMAP account so each login is synced once per tick.
+ * The canonical row is the first non-sandbox row; sandbox workspaces never become canonical.
+ */
+declare function groupByAccount<M extends {
+    imapHost: string | null;
+    username: string;
+    workspaceId: string;
+}>(rows: M[], isSandbox: (workspaceId: string) => boolean): {
+    canonical: M;
+    others: M[];
+}[];
+
+export { type CampaignSettings, type DueEnrollment, IMAP_FETCH_CHUNK, IMAP_MAX_PER_TICK, type InboundMessageStatRow, type InboxMessage, type InboxSyncStats, LEASE_DDL_FOR, type MailReviewItem, OUTBOUND_TABLE_KEYS, OUTBOUND_TICK_LEASE_MS, type OutboundCampaign, type OutboundCampaignStats, type OutboundDeskEvent, type OutboundDripTables, type OutboundMailbox, type OutboundMailboxSecret, type OutboundQuery, type OutboundSettings, type OutboundStore, type OutboundStoreOptions, type OutboundTables, type SyncPlan, accountKey, applyInboundReplyStats, assertOutboundDesk, chunks, columnsInCreateTable, createLeaseLock, createOutboundStore, groupByAccount, ident, inboundMessageStatsSql, outboundDeskObjectId, outboundPauseNote, planUidSync };
