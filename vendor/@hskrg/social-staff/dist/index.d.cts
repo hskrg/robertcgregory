@@ -1,6 +1,6 @@
 import * as react_jsx_runtime from 'react/jsx-runtime';
 import { ReactNode } from 'react';
-import { socialPostChecklist } from '@hskrg/social/checklist';
+import { RequiredCadenceSlot, AssetOriginCounts, socialPostChecklist } from '@hskrg/social/checklist';
 
 /** Read-only summary of scripts/gallery-capture manifest.json files (PLAT-407). No writes. */
 type GalleryManifestItem = {
@@ -1372,12 +1372,138 @@ declare function SocialWrite({ state, post, onDone, directionSlot, }: {
 }): react_jsx_runtime.JSX.Element;
 
 /**
- * Month / week calendar of draft, scheduled, and published posts.
- * Chip click opens the shared post inspect drawer.
+ * PLAT-859: what the Social Calendar draws, as pure functions (the component only renders them).
+ *
+ * Open slots come from the SAME functions the month Fill uses (@hskrg/social/checklist re-exports
+ * them): channelCadencePlan + planFillFromOpenSlots for the open cells, cadenceDayPlan for the
+ * month's posting days and targets, monthPlanRows + summarizeMonthFill + planAssetOriginCounts for
+ * Fill's plan numbers, assetOriginCounts for unique vs recycled assets already on the calendar.
+ * No second source of truth.
  */
-declare function SocialCalendar({ state, onEditAll, }: {
+
+/** Lane type badge: image+text, Short, long video, or a reuse of the day's Short. */
+type CalendarLane = 'img' | 'short' | 'long' | 'reuse';
+type CalendarRender = 'queued' | 'rendering' | 'failed';
+type CalendarPostChip = {
+    type: 'post';
+    dayKey: string;
+    channel: string;
+    lane: CalendarLane;
+    post: StaffPost;
+    /** Video chips only: the render state the post carries. */
+    render: CalendarRender | null;
+    held: boolean;
+};
+type CalendarOpenChip = {
+    type: 'open';
+    dayKey: string;
+    channel: string;
+    lane: CalendarLane;
+    scheduledAt: string;
+};
+type CalendarChip = CalendarPostChip | CalendarOpenChip;
+type CalendarHeaderRow = {
+    channel: string;
+    label: string;
+    connected: boolean;
+    /** Planned this month (cadenceDayPlan): image+text versus video (Shorts, reuses and long). */
+    target: {
+        image: number;
+        video: number;
+    };
+    /** Published, publishing or scheduled this month. */
+    actual: {
+        image: number;
+        video: number;
+    };
+    held: number;
+    gap: number;
+    /** Fill's numbers for what is still open (monthPlanRows -> summarizeMonthFill). */
+    open: number;
+    newAssets: number;
+    reused: number;
+};
+type CalendarMonthPlan = {
+    month: string;
+    rows: CalendarHeaderRow[];
+    /** Open chips by day key (cadence time zone). */
+    open: CalendarOpenChip[];
+    /** The Fill slots the open chips came from. */
+    openSlots: RequiredCadenceSlot[];
+    /** Assets / posts / reuse on the calendar this month. */
+    ratio: {
+        assets: number;
+        posts: number;
+        reuse: number;
+    };
+    assetsOnCalendar: AssetOriginCounts;
+    assetsPlanned: AssetOriginCounts;
+    /** Over-production: a day with more than one asset, or an asset on a day with no plan. */
+    warnings: string[];
+    /** No blog source is in the calendar's inputs, so the blog is not measured (never shown as 0). */
+    blog: 'not measured';
+};
+type CalendarPlanInput = {
+    posts: readonly StaffPost[];
+    channels: readonly StaffChannel[];
+    cadence?: StaffCadenceSnapshot | null;
+    workspaceId?: string | null;
+    /** YYYY-MM */
+    month: string;
+    now?: Date;
+};
+/**
+ * A channel counts as connected only with a connected account the desk can use: connected,
+ * available, applicable, and not flagged notConnected on the cadence rows (no healthy account).
+ */
+declare function calendarChannelConnected(channel: StaffChannel, cadence?: StaffCadenceSnapshot | null): boolean;
+/** The lane badge for a post. */
+declare function postLane(post: StaffPost): CalendarLane;
+/** Render state from fields the post already carries (video chips only). */
+declare function postRenderState(post: StaffPost, now?: number): CalendarRender | null;
+/** Held for a fix: the pre-publish hold, a month-fill hold, or preflight waiting on review. */
+declare function postHeld(post: StaffPost): boolean;
+/** Fill's open slots for the month on the connected channels, exactly as the month Fill asks for them. */
+declare function calendarOpenSlots(input: CalendarPlanInput): RequiredCadenceSlot[];
+/** Every chip in the month: placed posts plus one dashed open chip per open channel slot. */
+declare function calendarChips(input: CalendarPlanInput, slots?: RequiredCadenceSlot[]): CalendarChip[];
+type CalendarFilter = {
+    channel?: string;
+    lane?: CalendarLane | '';
+    status?: string;
+};
+/** Channel, type and status filters. Status 'open' keeps only open chips; 'held' only held posts. */
+declare function filterCalendarChips(chips: readonly CalendarChip[], f: CalendarFilter): CalendarChip[];
+/** Month header numbers per channel, plus the brand's asset ratio and over-production warnings. */
+declare function calendarMonthPlan(input: CalendarPlanInput, slots?: RequiredCadenceSlot[]): CalendarMonthPlan;
+
+/** PLAT-859: one chip, a placed post or a dashed open slot, with its type badge and render state. */
+declare function CalendarChipView({ chip, onOpen }: {
+    chip: CalendarChip;
+    onOpen?: (id: string) => void;
+}): react_jsx_runtime.JSX.Element;
+/** PLAT-859: the month header strip, one row per channel. */
+declare function CalendarMonthHeader({ plan }: {
+    plan: CalendarMonthPlan;
+}): react_jsx_runtime.JSX.Element;
+/** PLAT-859: channel, type and status filters. */
+declare function CalendarFilters({ channels, value, onChange, }: {
+    channels: ReadonlyArray<{
+        id: string;
+        label: string;
+    }>;
+    value: CalendarFilter;
+    onChange: (f: CalendarFilter) => void;
+}): react_jsx_runtime.JSX.Element;
+/**
+ * Month / week calendar of draft, scheduled, and published posts, with Fill's open slots as dashed
+ * chips (PLAT-859). Chip click opens the shared post inspect drawer. No drag to reschedule.
+ */
+declare function SocialCalendar({ state, onEditAll, now, }: {
     state: SocialState;
     onEditAll?: (post: StaffPost) => void;
+    /** Tests pin the clock. */
+    now?: Date;
 }): react_jsx_runtime.JSX.Element;
 
 /**
@@ -2011,4 +2137,4 @@ declare function VoiceCapBar({ cap, approve, onDone, }: {
     onDone?: () => Promise<void> | void;
 }): react_jsx_runtime.JSX.Element | null;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, ImageReviewBadge, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, SocialDraftChecklist, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialPostChecklistPanel, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, SocialWriteRequirementsPanel, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffFixGapsPost, type StaffFixGapsResult, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffImageReviewFlag, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPreflightBrand, type StaffPreflightCatalogEntry, type StaffPublishLogEntry, type StaffUnsplashResult, type StaffVoiceCap, VIDEO_LENGTH_HINT, VoiceCapBar, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, fixGapsMessage, fixSocialGaps, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, imageReviewFlagFor, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, toPreflightPost, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type CalendarChip, CalendarChipView, type CalendarFilter, CalendarFilters, type CalendarHeaderRow, type CalendarLane, CalendarMonthHeader, type CalendarMonthPlan, type CalendarOpenChip, type CalendarPostChip, type CalendarRender, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, ImageReviewBadge, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, SocialDraftChecklist, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialPostChecklistPanel, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, SocialWriteRequirementsPanel, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffFixGapsPost, type StaffFixGapsResult, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffImageReviewFlag, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPreflightBrand, type StaffPreflightCatalogEntry, type StaffPublishLogEntry, type StaffUnsplashResult, type StaffVoiceCap, VIDEO_LENGTH_HINT, VoiceCapBar, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, calendarChannelConnected, calendarChips, calendarMonthPlan, calendarOpenSlots, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, filterCalendarChips, fixGapsMessage, fixSocialGaps, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, imageReviewFlagFor, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postHeld, postLane, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postRenderState, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, toPreflightPost, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

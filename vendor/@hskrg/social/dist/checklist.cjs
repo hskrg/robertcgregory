@@ -22,6 +22,18 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -47,16 +59,28 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/checklist.ts
 var checklist_exports = {};
 __export(checklist_exports, {
+  LANE_REUSE_RULES: () => LANE_REUSE_RULES,
   SOCIAL_BRAND_RULE_CHECKS: () => SOCIAL_BRAND_RULE_CHECKS,
+  SOCIAL_CADENCE_TIME_ZONE: () => SOCIAL_CADENCE_TIME_ZONE,
+  assetOriginCounts: () => assetOriginCounts,
+  cadenceDayPlan: () => cadenceDayPlan,
+  channelCadencePlan: () => channelCadencePlan,
   channelSpecRequirements: () => channelSpecRequirements,
+  dayKeyInTimeZone: () => dayKeyInTimeZone,
+  monthPlanRows: () => monthPlanRows,
+  planAssetOriginCounts: () => planAssetOriginCounts,
+  planFillFromOpenSlots: () => planFillFromOpenSlots,
   resolveChannelSpec: () => resolveChannelSpec,
+  socialAssetKey: () => socialAssetKey,
   socialAssetOrigin: () => socialAssetOrigin,
   socialChecksFor: () => socialChecksFor,
   socialFixGaps: () => socialFixGaps,
   socialPostChecklist: () => socialPostChecklist,
   socialPreflightCatalog: () => socialPreflightCatalog,
   socialWriteRequirements: () => socialWriteRequirements,
-  withAbsoluteMedia: () => withAbsoluteMedia
+  summarizeMonthFill: () => summarizeMonthFill,
+  withAbsoluteMedia: () => withAbsoluteMedia,
+  zonedWallTime: () => zonedWallTime
 });
 module.exports = __toCommonJS(checklist_exports);
 
@@ -481,6 +505,97 @@ async function evaluatePreflightChecks(registry2, input, target) {
     }
   }
   return out;
+}
+var AF_EXPECTED_VERTICAL = { width: 1080, height: 1920 };
+var AF_PLATFORM_UI_BOTTOM_SHARE = 0.25;
+var AF_NAME_BAR_BOTTOM_SHARE = 0.05520833333333333;
+var AF_NAME_BAR_MAX_SHARE = 0.07;
+var AF_MAX_UPSCALE_RATIO = 1.75;
+var AF_UPSCALE_SLACK = 1e-3;
+var AF_AV_SYNC_TOLERANCE_SEC = 0.25;
+var afResult = (id, ok, severity, message, details = {}) => ({
+  id,
+  ok,
+  severity,
+  message,
+  details
+});
+function checkOutputResolution(size, { vertical } = {}) {
+  const id = "af.output.resolution";
+  if (!size || !(size.width > 0) || !(size.height > 0)) return afResult(id, false, "blocker", "Output size could not be read.");
+  const isVertical = vertical != null ? !!vertical : size.height > size.width;
+  if (!isVertical) return afResult(id, true, "blocker", `Landscape output ${size.width}x${size.height}.`, { size });
+  const ok = size.width === AF_EXPECTED_VERTICAL.width && size.height === AF_EXPECTED_VERTICAL.height;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Vertical output is 1080x1920." : `Vertical output is ${size.width}x${size.height}; it must be 1080x1920.`,
+    { size, expected: AF_EXPECTED_VERTICAL }
+  );
+}
+function checkFeaturesDelivered(summary) {
+  const id = "af.output.features";
+  const s = summary || {};
+  const ordered = s.featuresOrdered || [];
+  if (!ordered.length) return afResult(id, true, "blocker", "No add-on features ordered.");
+  if (s.manifestPresent === false) return afResult(id, false, "blocker", "Features were ordered but assembly recorded nothing.", { ordered });
+  const missing = s.featuresNotApplied || [];
+  return afResult(
+    id,
+    missing.length === 0,
+    "blocker",
+    missing.length ? `Ordered but not applied: ${missing.join(", ")}.` : `All ${ordered.length} ordered features applied.`,
+    { ordered, applied: s.featuresApplied || [], missing }
+  );
+}
+function checkCaptionsSafeZone({ captionsOrdered, captionsApplied, placement, nameBarShare = AF_NAME_BAR_BOTTOM_SHARE } = {}) {
+  const id = "af.output.captions_safe";
+  if (!captionsOrdered) return afResult(id, true, "blocker", "Captions not ordered.");
+  if (!captionsApplied) return afResult(id, false, "blocker", "Captions were ordered and are not burned in.");
+  if (!placement) return afResult(id, false, "blocker", "Captions are burned in but their placement was not recorded.");
+  if (!placement.vertical) return afResult(id, true, "blocker", "Landscape captions (no platform-UI zone).", { placement });
+  const problems = [];
+  if (placement.bottomShare < AF_PLATFORM_UI_BOTTOM_SHARE)
+    problems.push(`caption bottom at ${(placement.bottomShare * 100).toFixed(0)}% is inside the bottom ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% platform-UI zone`);
+  if (placement.bottomShare <= nameBarShare) problems.push("captions overlap the name bar");
+  if (nameBarShare > AF_NAME_BAR_MAX_SHARE) problems.push(`name bar is ${(nameBarShare * 100).toFixed(1)}% of the frame (max ${AF_NAME_BAR_MAX_SHARE * 100}%)`);
+  return afResult(id, problems.length === 0, "blocker", problems.length ? problems.join("; ") : "Captions sit in the safe zone above the name bar.", {
+    placement,
+    nameBarShare
+  });
+}
+function checkCropUpscale(panels) {
+  const id = "af.output.crop_upscale";
+  const list = panels || [];
+  if (!list.length) return afResult(id, true, "blocker", "No crop recorded.");
+  const over = [];
+  list.forEach((p, i) => {
+    const sw = Math.max(2, Number(p.srcW) || 2);
+    const sh = Math.max(2, Number(p.srcH) || 2);
+    const fill = Math.max(p.slotW / sw, p.slotH / sh);
+    if (fill > AF_MAX_UPSCALE_RATIO + AF_UPSCALE_SLACK) over.push({ label: p.label || `panel ${i + 1}`, fill: Math.round(fill * 100) / 100 });
+  });
+  return afResult(
+    id,
+    over.length === 0,
+    "blocker",
+    over.length ? `${over.map((o) => `${o.label} is scaled ${o.fill}x`).join("; ")}; the most a crop may be scaled is ${AF_MAX_UPSCALE_RATIO}x.` : `Every crop is scaled ${AF_MAX_UPSCALE_RATIO}x or less.`,
+    { over, max: AF_MAX_UPSCALE_RATIO }
+  );
+}
+function checkAvSync(d2, toleranceSec = AF_AV_SYNC_TOLERANCE_SEC) {
+  const id = "af.output.av_sync";
+  if (!d2 || d2.v == null || d2.a == null) return afResult(id, true, "blocker", "Stream durations not measured.");
+  const gap = Math.abs(d2.v - d2.a);
+  const ok = gap <= toleranceSec;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Audio and video end together." : `Audio and video lengths differ by ${gap.toFixed(2)}s (max ${toleranceSec}s).`,
+    { video: d2.v, audio: d2.a, gap, tolerance: toleranceSec }
+  );
 }
 
 // src/creative-specs.ts
@@ -2321,6 +2436,57 @@ var SEO_FIX_CODE_CHANGE_ISSUE_IDS = [
   "crawl_blocked"
 ];
 var CODE_CHANGE_SET = new Set(SEO_FIX_CODE_CHANGE_ISSUE_IDS);
+var SOCIAL_CADENCE_CONTRACT_VERSION = "social-cadence.v1";
+var SOCIAL_CADENCE_SHORT_PACK = "pack:shorts";
+function isShortPackRef(channels) {
+  return channels === SOCIAL_CADENCE_SHORT_PACK;
+}
+var VIDEO_ONLY_CHANNELS = ["youtube", "tiktok"];
+function imagePostAllowedOnChannel(channel2) {
+  return !VIDEO_ONLY_CHANNELS.includes(String(channel2).trim().toLowerCase());
+}
+var DEFAULT_CADENCE_SLOT_HOUR = 9;
+var DEFAULT_CADENCE_SLOT_MINUTE = 30;
+var DEFAULT_LONG_FORM_HOUR = 11;
+var DEFAULT_LONG_FORM_MINUTE = 0;
+var DEFAULT_CADENCE_WINDOW_WEEKS = 4;
+var LONG_VIDEOS_PER_MONTH = 3;
+var SHORT_DAYS = [1, 3, 5];
+var IMAGE_DAYS = [2, 4, 6];
+var LONG_VIDEO_DAYS = [4];
+var GBP_SHORT_DAYS = [1];
+var GBP_IMAGE_DAYS = [4];
+var CHANNEL_CADENCE_V2 = {
+  youtube: [
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS },
+    { kind: "video", perWeek: 1, weekdays: LONG_VIDEO_DAYS, perMonth: LONG_VIDEOS_PER_MONTH }
+  ],
+  tiktok: [{ kind: "short", perWeek: 3, weekdays: SHORT_DAYS }],
+  facebook: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  instagram: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  linkedin: [
+    { kind: "feed", perWeek: 3, weekdays: IMAGE_DAYS },
+    { kind: "short", perWeek: 3, weekdays: SHORT_DAYS }
+  ],
+  google_business: [
+    { kind: "short", perWeek: 1, weekdays: GBP_SHORT_DAYS },
+    { kind: "feed", perWeek: 1, weekdays: GBP_IMAGE_DAYS }
+  ]
+};
+var CLIENT_IMAGE_DAYS = [2, 4, 6];
+var CLIENT_GBP_DAYS = [2, 4];
+var CHANNEL_CADENCE_CLIENT = {
+  facebook: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  instagram: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  linkedin: [{ kind: "feed", perWeek: 3, weekdays: CLIENT_IMAGE_DAYS }],
+  google_business: [{ kind: "feed", perWeek: 2, weekdays: CLIENT_GBP_DAYS }]
+};
 var SOCIAL_DAY_SLOT_TIME_ZONE = "America/New_York";
 var SOCIAL_DAY_SLOT_STATUSES = ["scheduled", "publishing", "published"];
 function socialSlotDayKey(at, timeZone = SOCIAL_DAY_SLOT_TIME_ZONE) {
@@ -2410,6 +2576,93 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
     stores: ["RCG_STAFF_OWNERS (code list)"]
   }
 });
+
+// src/ai/cadence-tz.ts
+var SOCIAL_CADENCE_TIME_ZONE = "America/New_York";
+var WEEKDAY_SUN0 = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6
+};
+function zonedParts(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  var _a2;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const get = (type) => {
+    var _a3, _b;
+    return (_b = (_a3 = parts.find((p) => p.type === type)) == null ? void 0 : _a3.value) != null ? _b : "";
+  };
+  return {
+    year: Number(get("year")),
+    month: Number(get("month")),
+    day: Number(get("day")),
+    hour: Number(get("hour")) % 24,
+    minute: Number(get("minute")) % 60,
+    weekdaySun0: (_a2 = WEEKDAY_SUN0[get("weekday")]) != null ? _a2 : 0
+  };
+}
+function dayKeyInTimeZone(date, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  const p = zonedParts(date, timeZone);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+function zonedWallTime(year, month, day, hour, minute, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  let utcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+  for (let i = 0; i < 4; i++) {
+    const got = zonedParts(new Date(utcMs), timeZone);
+    const gotAsUtc = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute, 0);
+    const wantAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
+    const delta = wantAsUtc - gotAsUtc;
+    if (delta === 0) break;
+    utcMs += delta;
+  }
+  return new Date(utcMs);
+}
+function addCalendarDays(year, month, day, deltaDays) {
+  const utc = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  return { year: utc.getUTCFullYear(), month: utc.getUTCMonth() + 1, day: utc.getUTCDate() };
+}
+function startOfIsoWeekYmd(now, timeZone = SOCIAL_CADENCE_TIME_ZONE) {
+  const p = zonedParts(now, timeZone);
+  const iso = p.weekdaySun0 === 0 ? 7 : p.weekdaySun0;
+  return addCalendarDays(p.year, p.month, p.day, -(iso - 1));
+}
+function cadenceChannelsEquivalent(a, b) {
+  const left = String(a || "").trim().toLowerCase();
+  const right = String(b || "").trim().toLowerCase();
+  if (!left || !right) return false;
+  if (left === right) return true;
+  const facebookish = (x) => x === "facebook" || x === "meta";
+  return facebookish(left) && facebookish(right);
+}
+function planChannelForNetwork(network) {
+  const n = String(network || "").trim().toLowerCase();
+  if (n === "meta") return "facebook";
+  return n;
+}
+
+// src/ai/fill-backoff.ts
+var FILL_SKIP_BACKOFF_MS = 24 * 60 * 60 * 1e3;
+function fillSlotKey(slot) {
+  let day = slot.dayKey || "";
+  if (!day && slot.scheduledAt) {
+    const d2 = slot.scheduledAt instanceof Date ? slot.scheduledAt : new Date(slot.scheduledAt);
+    if (!Number.isNaN(d2.getTime())) day = dayKeyInTimeZone(d2, SOCIAL_CADENCE_TIME_ZONE);
+  }
+  return `${day}|${[...slot.channels].map(String).join("+")}|${slot.kind || "feed"}`;
+}
 
 // src/geo-hashtags.ts
 function isGbpChannel(channel) {
@@ -2779,6 +3032,8 @@ var CONTENT_PREFLIGHT_CHECKS = [
 ];
 
 // src/feed-reuse.ts
+var FEED_REUSE_CHANNELS = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
+var MASTER_ORDER = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
 var LINK_MODE = { instagram: "bio", google_business: "button" };
 var MAX_TAGS = { instagram: SOCIAL_HASHTAGS_MAX, facebook: 3, linkedin: 3, google_business: 0, x: 2, twitter: 2 };
 var X_MAX_CHARS = 280;
@@ -2802,6 +3057,54 @@ function feedReuseRule(channel, opts = {}) {
     link: LINK_MODE[ch2] || "inline",
     size
   };
+}
+function dayOf(slot) {
+  if (slot.dayKey) return slot.dayKey;
+  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, kind: "feed" }).split("|")[0];
+}
+function dayNumber(day) {
+  const t = Date.parse(`${day}T12:00:00Z`);
+  return Number.isFinite(t) ? Math.round(t / 864e5) : NaN;
+}
+function feedSlotKey(slot) {
+  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, dayKey: slot.dayKey, kind: "feed" });
+}
+function planFeedPacks(slots, opts = {}) {
+  var _a2, _b;
+  const maxDays = Math.max(0, (_a2 = opts.maxDaysApart) != null ? _a2 : 0);
+  const allowed = new Set(((_b = opts.channels) != null ? _b : FEED_REUSE_CHANNELS).map(channelKey));
+  const feed = slots.filter((s) => (s.kind || "feed") === "feed" && s.channels.length === 1).slice().sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || String(a.channels[0]).localeCompare(String(b.channels[0])));
+  const groups = [];
+  for (const s of feed) {
+    const ch2 = channelKey(s.channels[0]);
+    const day = dayNumber(dayOf(s));
+    const shareable = allowed.has(ch2);
+    let best = null;
+    let bestGap = Infinity;
+    if (shareable) {
+      for (const g of groups) {
+        if (!g.shareable || g.channels.has(ch2)) continue;
+        if (s.week && g.week && s.week !== g.week) continue;
+        const gap = Math.abs(day - g.day);
+        if (!(gap <= maxDays) || gap >= bestGap) continue;
+        best = g;
+        bestGap = gap;
+      }
+    }
+    if (best) {
+      best.members.push(s);
+      best.channels.add(ch2);
+    } else groups.push({ day, week: s.week, members: [s], channels: /* @__PURE__ */ new Set([ch2]), shareable });
+  }
+  return groups.map((g) => {
+    const rank = (m) => {
+      const i = MASTER_ORDER.indexOf(channelKey(m.channels[0]));
+      return i < 0 ? MASTER_ORDER.length : i;
+    };
+    const master = g.members.slice().sort((a, b) => rank(a) - rank(b) || dayOf(a).localeCompare(dayOf(b)))[0];
+    const siblings = g.members.filter((m) => m !== master);
+    return { id: `feed:${feedSlotKey(master)}`, master, siblings };
+  });
 }
 
 // src/image-overlay.ts
@@ -3692,11 +3995,139 @@ var sceneReadableCheck = {
 };
 var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
 
+// src/preflight/af-video-checks.ts
+var pass4 = (reason = "OK") => ({ pass: true, reason });
+var skip4 = (reason) => ({ pass: true, skipped: true, reason });
+var ALREADY_SCHEDULED = ["scheduled", "queued", "published"];
+function afVideoStandardScope(input) {
+  if (input.stage !== "approve") return "Checked at Approve only; publish checks the official hard caps.";
+  if (!String(input.post.videoUrl || "").trim()) return "No video.";
+  if (ALREADY_SCHEDULED.includes(String(input.post.status || "").toLowerCase())) return "Already scheduled; the AF video standard applies to new drafts.";
+  if (!socialPostIsShort(input.post)) return "Not a Short.";
+  return null;
+}
+var metaOf = (input) => input.post.aiMeta || {};
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+function verdict(r, measured, limit) {
+  if (r.ok) return pass4(r.message);
+  return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
+}
+function scoped(input, run) {
+  const out = afVideoStandardScope(input);
+  if (out) return out === "No video." ? pass4(out) : skip4(out);
+  return run(metaOf(input));
+}
+var afResolutionCheck = {
+  id: "video.af-resolution",
+  version: 1,
+  title: `Short is ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    var _a2;
+    const w = num(meta.videoWidth);
+    const h = num(meta.videoHeight);
+    if (w == null || h == null) return skip4("Rendered size not stamped.");
+    const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
+    if (!r.ok && ((_a2 = input.env) == null ? void 0 : _a2.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return skip4(`${r.message} (not held: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
+    return verdict(r, `${w}x${h}`, `${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}`);
+  }),
+  howToPass: `The Short is rendered at exactly ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}, the same as AuraFlux customer videos.`,
+  manualFix: `Make video again at ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (9:16). Do not upload a smaller file.`,
+  ladder: [
+    { label: "Make the video again at 1080x1920", directives: [{ kind: "video", set: { rerender: "current", width: 1080, height: 1920 } }], blocker: "missing-generator-option" },
+    { label: "Conform the rendered file to 1080x1920", directives: [{ kind: "video", set: { conform: "1080x1920" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to render it at 1080x1920", directives: [{ kind: "post", set: { hold: "af-resolution" } }], blocker: "source-material" }
+  ]
+};
+var afCaptionsSafeCheck = {
+  id: "video.af-captions-safe",
+  version: 1,
+  title: "Burned captions clear the platform UI and name bar (AF standard)",
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    if (typeof meta.videoCaptionsBurned !== "boolean") return skip4("Burned captions not stamped.");
+    const p = meta.videoCaptionPlacement;
+    const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
+    const bar = num(meta.videoNameBarShare);
+    const r = checkCaptionsSafeZone(__spreadValues({
+      captionsOrdered: meta.videoCaptionsBurned,
+      captionsApplied: meta.videoCaptionsBurned,
+      placement
+    }, bar != null ? { nameBarShare: bar } : {}));
+    return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
+  }),
+  howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
+  manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
+  ladder: [
+    { label: "Make the video again without burned-in captions", directives: [{ kind: "video", set: { rerender: "current", burnedCaptions: false } }], blocker: "source-material" },
+    { label: "Make the video again with captions in the safe zone", directives: [{ kind: "video", set: { rerender: "current", captionPlacement: "safe-zone" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the captions", directives: [{ kind: "post", set: { hold: "af-captions" } }], blocker: "source-material" }
+  ]
+};
+var afFeaturesCheck = {
+  id: "video.af-features",
+  version: 1,
+  title: "Every ordered video feature was applied (AF standard)",
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    const s = meta.videoFeatureSummary;
+    if (!s || typeof s !== "object") return skip4("Feature summary not stamped.");
+    const r = checkFeaturesDelivered(s);
+    return verdict(r, (s.featuresNotApplied || []).length, 0);
+  }),
+  howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
+  manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
+  ladder: [
+    { label: "Make the video again with the missing features", directives: [{ kind: "video", set: { rerender: "current", features: "missing" } }], blocker: "source-material" },
+    { label: "Make the video again from scratch with the same request", directives: [{ kind: "video", set: { rerender: "fresh" } }], blocker: "source-material" },
+    { label: "Hold the post for a person to check the features", directives: [{ kind: "post", set: { hold: "af-features" } }], blocker: "source-material" }
+  ]
+};
+var afCropUpscaleCheck = {
+  id: "video.af-crop-upscale",
+  version: 1,
+  title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    if (!Array.isArray(meta.videoCrops)) return skip4("Crops not stamped.");
+    const r = checkCropUpscale(meta.videoCrops);
+    const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
+    return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
+  }),
+  howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
+  manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
+  ladder: [
+    { label: "Make the video again with a wider crop", directives: [{ kind: "video", set: { rerender: "current", crop: "wider" } }], blocker: "source-material" },
+    { label: "Make the video again with padded panels instead of stretching", directives: [{ kind: "video", set: { rerender: "current", crop: "pad" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to pick a sharper source", directives: [{ kind: "post", set: { hold: "af-crop" } }], blocker: "source-material" }
+  ]
+};
+var afAvSyncCheck = {
+  id: "video.af-av-sync",
+  version: 1,
+  title: `Audio and video end within ${AF_AV_SYNC_TOLERANCE_SEC} s (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    const d2 = meta.videoStreamDurations;
+    if (!d2 || typeof d2 !== "object") return skip4("Stream durations not stamped.");
+    const r = checkAvSync({ v: num(d2.v), a: num(d2.a) });
+    return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
+  }),
+  howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
+  manualFix: "Make video again; if the voice is longer than the scenes, shorten the script.",
+  ladder: [
+    { label: "Make the video again on the same voice", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "source-material" },
+    { label: "Make the video again and trim audio to the video length", directives: [{ kind: "video", set: { rerender: "current", audio: "trim-to-video" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the sync", directives: [{ kind: "post", set: { hold: "af-av-sync" } }], blocker: "source-material" }
+  ]
+};
+var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
+
 // src/preflight/checks.ts
 var ALL3 = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var pass4 = (reason = "OK") => ({ pass: true, reason });
-var skip4 = (reason) => ({ pass: true, skipped: true, reason });
+var pass5 = (reason = "OK") => ({ pass: true, reason });
+var skip5 = (reason) => ({ pass: true, skipped: true, reason });
 function channelOf2(post) {
   return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
 }
@@ -3768,7 +4199,7 @@ var channelPolicyCheck = {
     const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
       (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
     );
-    if (!flags.length) return pass4();
+    if (!flags.length) return pass5();
     return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
@@ -3787,7 +4218,7 @@ var youtubeTitleCheck = {
   run(input) {
     const title = youtubeTitleOf(input);
     if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
-    if (title.length <= YOUTUBE_TITLE_MAX) return pass4();
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass5();
     return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
   },
   howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
@@ -3806,7 +4237,7 @@ var linkUtmCheck = {
   run(input) {
     var _a2;
     const link = String(input.post.linkUrl || "").trim();
-    if (!link) return pass4("No link.");
+    if (!link) return pass5("No link.");
     let u;
     try {
       u = new URL(link);
@@ -3819,7 +4250,7 @@ var linkUtmCheck = {
     if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
       return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
     }
-    return pass4();
+    return pass5();
   },
   howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
   manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
@@ -3836,12 +4267,12 @@ var marketingBanCheck = {
   appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
-    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass4("No ban list for this brand.");
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass5("No ban list for this brand.");
     const p = input.post;
     const meta = p.aiMeta || {};
     const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
     const hits = findBannedPavilionMarketingTerms(String(hay));
-    if (!hits.length) return pass4();
+    if (!hits.length) return pass5();
     return {
       pass: false,
       measured: hits.map((h) => h.term).join(", "),
@@ -3866,10 +4297,10 @@ var channelAllowedCheck = {
   run(input) {
     var _a2;
     const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
-    if (!(allowed == null ? void 0 : allowed.length)) return pass4("Every channel allowed.");
+    if (!(allowed == null ? void 0 : allowed.length)) return pass5("Every channel allowed.");
     const ch2 = channelOf2(input.post);
     const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch2);
-    if (ok) return pass4();
+    if (ok) return pass5();
     return { pass: false, measured: ch2, limit: allowed.join(", "), reason: `This brand does not post to ${ch2}.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post goes to a channel this brand posts to.",
@@ -3888,7 +4319,7 @@ var onePerDayCheck = {
   run(input) {
     var _a2;
     const at = input.post.scheduledAt;
-    if (!at) return pass4("Not scheduled yet.");
+    if (!at) return pass5("Not scheduled yet.");
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
     const ch2 = channelOf2(input.post);
@@ -3896,7 +4327,7 @@ var onePerDayCheck = {
     const clash = (input.siblings || []).filter(
       (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
     );
-    if (!clash.length) return pass4();
+    if (!clash.length) return pass5();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
@@ -3919,7 +4350,7 @@ var publicPathCheck = {
   run(input) {
     var _a2, _b;
     const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass4("No media.");
+    if (!urls.length) return pass5("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
       const unapproved = isUnapprovedVideoUrl(url);
@@ -3932,7 +4363,7 @@ var publicPathCheck = {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
-    return pass4();
+    return pass5();
   },
   howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
@@ -3958,9 +4389,9 @@ var publicFetchCheck = {
     var _a2, _b;
     const video = String(input.post.videoUrl || "").trim();
     const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass4("No media.");
+    if (!urls.length) return pass5("No media.");
     const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
-    if (!status) return skip4("Media not fetched.");
+    if (!status) return skip5("Media not fetched.");
     const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
     let measured = 0;
     for (const url of urls) {
@@ -3978,7 +4409,7 @@ var publicFetchCheck = {
         return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
       }
     }
-    return measured ? pass4() : skip4("Media could not be reached (network); re-checked before send.");
+    return measured ? pass5() : skip5("Media could not be reached (network); re-checked before send.");
   },
   howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
   manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
@@ -3995,9 +4426,9 @@ var imageRequiredForFeedCheck = {
   appliesTo: { kinds: ALL3 },
   run(input) {
     var _a2;
-    if (input.stage === "draft") return skip4("Media is added after the draft.");
-    if (hasMedia(input.post)) return pass4();
-    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass4("Text-only is allowed here.");
+    if (input.stage === "draft") return skip5("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass5();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass5("Text-only is allowed here.");
     const ch2 = channelOf2(input.post);
     const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
     return {
@@ -4022,11 +4453,11 @@ var targetMatchesPostCheck = {
   title: "Preflight kind matches the post",
   appliesTo: { kinds: ALL3 },
   run(input) {
-    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    if (input.stage === "draft") return skip5("Media is added after the draft.");
     const declared = socialDeclaredMediaKind(input.post, input.brand);
     const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
-    if (declared === "post-text" || declared === carried) return pass4();
-    if (declared === "image" && carried === "video") return pass4();
+    if (declared === "post-text" || declared === carried) return pass5();
+    if (declared === "image" && carried === "video") return pass5();
     return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
   },
   howToPass: "A video post carries its video; an image post carries its image.",
@@ -4044,12 +4475,12 @@ var sharedVideoCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     const url = String(input.post.videoUrl || "").trim();
-    if (!url) return pass4("No video.");
+    if (!url) return pass5("No video.");
     const ch2 = channelOf2(input.post);
     const twins = (input.siblings || []).filter(
       (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch2 && String(s.videoUrl || "").trim() === url
     );
-    if (!twins.length) return pass4();
+    if (!twins.length) return pass5();
     return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch2} posts use the same video file (${twins.map((t) => t.id).join(", ")} and this one).`, blocker: "source-material" };
   },
   howToPass: "Each post on a channel has its own video file.",
@@ -4067,10 +4498,10 @@ var shakeCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     var _a2;
-    if (!input.post.videoUrl) return pass4("No video.");
+    if (!input.post.videoUrl) return pass5("No video.");
     const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
-    if (!s || !Number.isFinite(s.score)) return skip4("Shake not measured (no ffmpeg or the file could not be read).");
-    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass4();
+    if (!s || !Number.isFinite(s.score)) return skip5("Shake not measured (no ffmpeg or the file could not be read).");
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass5();
     return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
   },
   howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
@@ -4087,7 +4518,7 @@ var renderVersionCheck = {
   title: "Render version current",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass4();
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass5();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
     const want = currentSocialRenderVersion(input.env);
     return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
@@ -4150,8 +4581,8 @@ var channelAspectCheck = {
   run(input) {
     var _a2;
     const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
-    if (!errs) return skip4("Media size not measured.");
-    if (!errs.length) return pass4();
+    if (!errs) return skip5("Media size not measured.");
+    if (!errs.length) return pass5();
     return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
   },
   howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
@@ -4167,8 +4598,8 @@ var thumbnailSizeCheck = {
   run(input) {
     var _a2;
     const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
-    if (bytes === null || bytes === void 0) return skip4("No thumbnail, or its size could not be read.");
-    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass4();
+    if (bytes === null || bytes === void 0) return skip5("No thumbnail, or its size could not be read.");
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass5();
     const mb2 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb2(bytes), limit: "2 MB", reason: `The thumbnail is ${mb2(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
@@ -4204,9 +4635,9 @@ var brandFitCheck = {
   run(input) {
     const b = input.brand;
     const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
-    if (!key || !FLEET_BRAND_FIT[key]) return pass4("No brand-fit rules for this desk.");
+    if (!key || !FLEET_BRAND_FIT[key]) return pass5("No brand-fit rules for this desk.");
     const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
-    if (!hits.length) return pass4();
+    if (!hits.length) return pass5();
     const label = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
@@ -4231,10 +4662,10 @@ var instagramFramingCheck = {
   appliesTo: { kinds: ["image"], channels: ["instagram"] },
   run(input) {
     var _a2;
-    if (!isTextImagePost(input.post)) return pass4("Not an image post.");
+    if (!isTextImagePost(input.post)) return pass5("Not an image post.");
     const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
-    if (p === null || p === void 0) return skip4("Framing not measured.");
-    if (!p) return pass4();
+    if (p === null || p === void 0) return skip5("Framing not measured.");
+    if (!p) return pass5();
     return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
   },
   howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
@@ -4253,8 +4684,8 @@ var publishPlatformIdCheck = {
   run(input) {
     var _a2;
     const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
-    if (!proof) return skip4("Not published yet.");
-    if (proof.ok) return pass4();
+    if (!proof) return skip5("Not published yet.");
+    if (proof.ok) return pass5();
     return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
   },
   howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
@@ -4273,8 +4704,8 @@ var publishNoDuplicateCheck = {
   run(input) {
     var _a2;
     const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
-    if (!guard) return skip4("Not a republish.");
-    if (guard.ok) return pass4();
+    if (!guard) return skip5("Not a republish.");
+    if (guard.ok) return pass5();
     return {
       pass: false,
       measured: "live copy or upload in doubt",
@@ -4299,11 +4730,11 @@ var codeFixKeepsBodyCheck = {
   run(input) {
     var _a2, _b;
     const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
-    if (typeof before !== "string") return skip4("No stored body given.");
+    if (typeof before !== "string") return skip5("No stored body given.");
     const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
       allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
     });
-    if (!problem) return pass4();
+    if (!problem) return pass5();
     return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
@@ -4341,7 +4772,9 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   // PLAT-771: hashtags, banned words, emoji, product-fact claims, current UI, image vs caption.
   ...CONTENT_PREFLIGHT_CHECKS,
   // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
-  ...PACE_PREFLIGHT_CHECKS
+  ...PACE_PREFLIGHT_CHECKS,
+  // PLAT-866: the AuraFlux customer-production video standard, at Approve for new drafts.
+  ...AF_VIDEO_PREFLIGHT_CHECKS
 ];
 var registry = null;
 function socialPreflightRegistry() {
@@ -4364,6 +4797,14 @@ var IMAGE_PROVENANCE_META = [
   // PLAT-836 source mix: own | unsplash | ai | recycled travels with the image.
   "imageMixSource"
 ];
+
+// src/lane-reuse.ts
+var LANE_REUSE_RULES = {
+  facebook: { kinds: ["short"], mode: "video" },
+  linkedin: { kinds: ["short"], mode: "video" },
+  google_business: { kinds: ["short"], mode: "cover" },
+  tiktok: { kinds: ["video"], mode: "video", long: true }
+};
 
 // src/fill-month.ts
 var LIVE = /* @__PURE__ */ new Set(["scheduled", "publishing", "published", "partial"]);
@@ -4440,7 +4881,7 @@ function runAtMs(p) {
   if (!at) return NaN;
   return at instanceof Date ? at.getTime() : Date.parse(String(at));
 }
-function dayOf(ms) {
+function dayOf2(ms) {
   return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "unknown date";
 }
 function monthRepeatOnPlatform(candidate, existing, opts = {}) {
@@ -4462,7 +4903,7 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
     const sameCopy = Boolean(content) && socialContentHash(p.caption) === content;
     const sameIdea = Boolean(idea) && socialIdeaKey(p) === idea;
     if (video && (isVideoPost2(p) || sameAsset)) {
-      const when = `on ${dayOf(atMs)}`;
+      const when = `on ${dayOf2(atMs)}`;
       if (sameAsset) return { repeat: true, kind: "asset", otherId: p.id, reason: `the same ${asset.split(":")[0]} already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
       if (sameCopy) return { repeat: true, kind: "content", otherId: p.id, reason: `the same copy already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
       if (sameIdea) return { repeat: true, kind: "idea", otherId: p.id, reason: `the same idea ${sameMonth ? "is already" : "already ran"} on ${p.channel} ${sameMonth ? "this month" : when} (${p.id}); a video never runs twice on one platform` };
@@ -4478,7 +4919,7 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
       const days = Math.abs(candMs - atMs) / DAY_MS;
       if (days < minDays) {
         const what = sameAsset ? `the same ${asset.split(":")[0]}` : "the same copy";
-        return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf(atMs)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
+        return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf2(atMs)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
       }
     }
   }
@@ -4490,7 +4931,100 @@ function assetOriginOf(p) {
   if (m.assetOrigin === "recycled" || from) return __spreadValues({ assetOrigin: "recycled" }, from ? { recycledFrom: from } : {});
   return { assetOrigin: "unique" };
 }
+function assetOriginCounts(posts, month, timeZone = "America/New_York") {
+  const out = { short: { unique: 0, recycled: 0 }, image: { unique: 0, recycled: 0 }, long: { unique: 0, recycled: 0 } };
+  const seen = /* @__PURE__ */ new Set();
+  for (const p of posts) {
+    if (["cancelled", "canceled", "deleted", "archived", "rejected"].includes(String(p.status || ""))) continue;
+    const t = Date.parse(String(isoOf(p.scheduledAt) || isoOf(p.publishedAt) || ""));
+    if (!Number.isFinite(t) || monthOf(new Date(t), timeZone) !== month) continue;
+    const m = p.aiMeta || {};
+    const lane = m.laneReuse;
+    const pack = m.feedPack;
+    const type = /^video$/i.test(String(p.format || "")) ? "long" : isVideoPost2(p) || lane ? "short" : "image";
+    const key = typeof m.videoGroupId === "string" && m.videoGroupId ? `g:${m.videoGroupId}` : (lane == null ? void 0 : lane.masterId) ? `m:${lane.masterId}` : (pack == null ? void 0 : pack.id) ? `f:${pack.id}` : `p:${p.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out[type][assetOriginOf(p).assetOrigin] += 1;
+  }
+  return out;
+}
+function planAssetOriginCounts(rows) {
+  const out = { short: { unique: 0, recycled: 0 }, image: { unique: 0, recycled: 0 }, long: { unique: 0, recycled: 0 } };
+  for (const r of rows) {
+    if (!r.slot || !r.assetType) continue;
+    if (r.recycled) out[r.assetType].recycled += 1;
+    else if (r.newAsset) out[r.assetType].unique += 1;
+  }
+  return out;
+}
+function summarizeMonthFill(rows) {
+  var _a2, _b;
+  const out = {};
+  for (const r of rows) {
+    const b = out[_a2 = r.brand] || (out[_a2] = {});
+    const c = b[_b = r.channel] || (b[_b] = { slots: 0, generated: 0, newAssets: 0, reused: 0, recycled: 0, passed: 0, held: 0, errors: 0, reasons: [], _r: {} });
+    if (r.slot) c.slots += 1;
+    if (r.generated) c.generated += 1;
+    if (r.newAsset) c.newAssets += 1;
+    if (r.reused) c.reused += 1;
+    if (r.recycled) c.recycled += 1;
+    if (r.outcome === "scheduled") c.passed += 1;
+    if (r.outcome === "held") c.held += 1;
+    if (r.outcome === "error") c.errors += 1;
+    if (r.outcome === "queued") c.queued = (c.queued || 0) + 1;
+    if (r.imageSource) (c.imageSources || (c.imageSources = {}))[r.imageSource] = ((c.imageSources || {})[r.imageSource] || 0) + 1;
+    for (const id of r.failedChecks || []) c._r[id] = (c._r[id] || 0) + 1;
+  }
+  const clean = {};
+  for (const [brand, chans] of Object.entries(out)) {
+    clean[brand] = {};
+    for (const [ch2, c] of Object.entries(chans)) {
+      const _c = c, { _r } = _c, rest = __objRest(_c, ["_r"]);
+      clean[brand][ch2] = __spreadProps(__spreadValues({}, rest), { reasons: Object.entries(_r).sort((a, b) => b[1] - a[1]).map(([checkId, n]) => ({ checkId, n })) });
+    }
+  }
+  return clean;
+}
+function monthPlanRows(brand, slots, opts = {}) {
+  const rows = [];
+  const feedRole = /* @__PURE__ */ new Map();
+  const recycled = opts.recycledSlotKeys || /* @__PURE__ */ new Set();
+  const isRecycled = (s) => recycled.size > 0 && (s.kind || "feed") === "feed" && Boolean(s.scheduledAt) && s.channels.length === 1 && recycled.has(feedSlotKey(s));
+  if (opts.feedReuse) {
+    const feed = slots.filter((s) => (s.kind || "feed") === "feed" && s.scheduledAt && s.channels.length === 1 && !isRecycled(s));
+    for (const p of planFeedPacks(feed, { maxDaysApart: opts.maxDaysApart })) {
+      feedRole.set(feedSlotKey(p.master), "master");
+      for (const sib of p.siblings) feedRole.set(feedSlotKey(sib), "reuse");
+    }
+  }
+  const shortDays = /* @__PURE__ */ new Set();
+  for (const s of slots) {
+    s.channels.forEach((channel, i) => {
+      let reused = Boolean(s.pack) && i > 0;
+      if (!s.pack && (s.kind === "short" || s.kind === "video") && s.dayKey) {
+        const key = `${s.dayKey}|${s.kind}`;
+        reused = shortDays.has(key);
+        shortDays.add(key);
+      }
+      if (opts.feedReuse && (s.kind || "feed") === "feed" && s.scheduledAt && s.channels.length === 1) {
+        reused = feedRole.get(feedSlotKey(s)) === "reuse";
+      }
+      const assetType = s.kind === "short" ? "short" : s.kind === "video" ? "long" : "image";
+      if (isRecycled(s)) {
+        rows.push({ brand, channel, slot: true, newAsset: false, reused: false, recycled: true, outcome: "planned", assetType });
+        return;
+      }
+      rows.push({ brand, channel, slot: true, newAsset: !reused, reused, outcome: "planned", assetType });
+    });
+  }
+  return rows;
+}
 var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_META, "imageOverlay", "mediaUse", "proofAsset", "contract", "staffFormat", "post", "model", "creatorPeak"];
+function isoOf(v) {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString() : String(v);
+}
 
 // src/channel-spec.ts
 var CHANNEL_SPEC_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
@@ -4559,7 +5093,8 @@ function resolveChannelSpec(brand, input) {
       currentUiOnly: Boolean(brand.currentUi),
       matchCaption: true,
       ownVideoFile: true,
-      maxShakePx: VIDEO_SHAKE_MAX_PX
+      maxShakePx: VIDEO_SHAKE_MAX_PX,
+      afVideoStandard: true
     },
     text: {
       maxChars: channel === "youtube" ? (_j = rule == null ? void 0 : rule.captionMax) != null ? _j : 5e3 : feed.maxChars,
@@ -4631,6 +5166,359 @@ function socialPreflightFingerprint(post, stage) {
       String(post.scheduledAt || "").slice(0, 10)
     ])
   );
+}
+
+// src/client-networks.ts
+var CFJC_IDS = /* @__PURE__ */ new Set([
+  "cashforjunkcarscalgary",
+  "cash-for-junk-cars-calgary",
+  "cfjc"
+]);
+var FCW_IDS = /* @__PURE__ */ new Set([
+  "flooringclearancewarehouse",
+  "flooring-clearance-warehouse",
+  "fcw"
+]);
+function isCfjcWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (CFJC_IDS.has(key)) return true;
+  return key.includes("cashforjunk") || key.includes("cash-for-junk");
+}
+function isFcwWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (FCW_IDS.has(key)) return true;
+  return key.includes("flooringclearance") || key.includes("flooring-clearance");
+}
+
+// src/ai/topics.ts
+function isoWeekKey(now = /* @__PURE__ */ new Date()) {
+  const d2 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = d2.getUTCDay() || 7;
+  d2.setUTCDate(d2.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d2.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d2.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
+  return `${d2.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+// src/ai/calendar.ts
+var MAX_CALENDAR_POSTS = 24;
+var SHORT_VIDEO_REPURPOSE_NETWORKS = ["youtube", "tiktok", "instagram"];
+
+// src/ai/cadence-plan.ts
+var OCCUPIES = /* @__PURE__ */ new Set(["draft", "scheduled", "publishing", "failed"]);
+function normalizeFormat(format) {
+  const f = (format || "feed").toLowerCase().trim();
+  if (f === "short" || f === "reel") return f === "reel" ? "reel" : "short";
+  if (f === "video") return "video";
+  return "feed";
+}
+function kindMatchesPost(kind, format) {
+  const f = normalizeFormat(format);
+  if (kind === "short") return f === "short" || f === "reel";
+  if (kind === "video") return f === "video";
+  return f === "feed" || f === "carousel" || f === "story";
+}
+var planChannels = /* @__PURE__ */ new WeakMap();
+function channelsOf(channels) {
+  return [...channels];
+}
+function shortPackChannelsForBrand(channels) {
+  return SHORT_VIDEO_REPURPOSE_NETWORKS.filter((c) => channels.includes(c));
+}
+function isNoVideoClientWorkspace(workspaceId) {
+  const ws = String(workspaceId || "").trim();
+  return Boolean(ws) && (isFcwWorkspace(ws) || isCfjcWorkspace(ws));
+}
+function channelCadenceTable(opts) {
+  if (opts == null ? void 0 : opts.table) return opts.table;
+  return isNoVideoClientWorkspace(opts == null ? void 0 : opts.workspaceId) ? CHANNEL_CADENCE_CLIENT : CHANNEL_CADENCE_V2;
+}
+function channelCadencePlan(channels, opts) {
+  const list = channelsOf(channels);
+  const table = channelCadenceTable(opts);
+  const lanes = [];
+  for (const channel of list) {
+    const rows = table[planChannelForNetwork(channel)] || [];
+    for (const row of rows) {
+      if (row.kind === "feed" && !imagePostAllowedOnChannel(channel)) continue;
+      const long = row.kind === "video";
+      lanes.push(__spreadValues(__spreadValues({
+        kind: row.kind,
+        channels: [channel],
+        weekdays: row.weekdays,
+        hour: long ? DEFAULT_LONG_FORM_HOUR : DEFAULT_CADENCE_SLOT_HOUR,
+        minute: long ? DEFAULT_LONG_FORM_MINUTE : DEFAULT_CADENCE_SLOT_MINUTE,
+        perWeek: row.perWeek
+      }, row.everyWeeks && row.everyWeeks > 1 ? { everyWeeks: row.everyWeeks } : {}), row.perMonth ? { perMonth: row.perMonth } : {}));
+    }
+  }
+  const plan = { version: SOCIAL_CADENCE_CONTRACT_VERSION, product: "configured", lanes };
+  planChannels.set(plan, list);
+  return plan;
+}
+function cadenceDayPlan(channels, month, opts) {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) return [];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const start = zonedWallTime(y, mo, 1, 0, 0, SOCIAL_CADENCE_TIME_ZONE);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const through = `${month}-${String(last).padStart(2, "0")}`;
+  const slots = listRequiredSlots(channelCadencePlan(channels, opts), { weeks: 6, now: new Date(start.getTime() - 1), through });
+  const kindOf = { short: "short", feed: "image", video: "long" };
+  const days = /* @__PURE__ */ new Map();
+  for (const s of slots) {
+    if (s.dayKey.slice(0, 7) !== month) continue;
+    const d2 = days.get(s.dayKey) || { kinds: /* @__PURE__ */ new Set(), channels: /* @__PURE__ */ new Set(), long: /* @__PURE__ */ new Set() };
+    if (s.kind === "video") for (const c of s.channels) d2.long.add(c);
+    else {
+      d2.kinds.add(kindOf[s.kind]);
+      for (const c of s.channels) d2.channels.add(c);
+    }
+    days.set(s.dayKey, d2);
+  }
+  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([dayKey, d2]) => __spreadValues({
+    dayKey,
+    kind: d2.kinds.size === 0 ? "long" : d2.kinds.size === 1 ? [...d2.kinds][0] : "mixed",
+    channels: d2.kinds.size ? [...d2.channels].sort() : [...d2.long].sort()
+  }, d2.long.size && d2.kinds.size ? { long: [...d2.long].sort() } : {}));
+}
+var EVERY_N_EPOCH_MONDAY_UTC = Date.UTC(2025, 11, 29);
+function weeksSinceEpoch(year, month, day) {
+  return Math.round((Date.UTC(year, month - 1, day) - EVERY_N_EPOCH_MONDAY_UTC) / (7 * 864e5));
+}
+function cadenceWindowEnd(opts) {
+  var _a2, _b;
+  const now = (_a2 = opts == null ? void 0 : opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS));
+  let end = now.getTime() + weeks * 7 * 864e5;
+  const through = typeof (opts == null ? void 0 : opts.through) === "string" ? opts.through.trim() : "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(through);
+  if (m) {
+    const next = addCalendarDays(Number(m[1]), Number(m[2]), Number(m[3]), 1);
+    const lastMs = zonedWallTime(next.year, next.month, next.day, 0, 0, SOCIAL_CADENCE_TIME_ZONE).getTime() - 1;
+    if (Number.isFinite(lastMs)) end = Math.min(end, lastMs);
+  }
+  return new Date(end);
+}
+function resolveLaneChannels(plan, lane) {
+  if (isShortPackRef(lane.channels)) return shortPackChannelsForBrand(planChannels.get(plan) || []);
+  return [...lane.channels];
+}
+function listRequiredSlots(plan, opts) {
+  var _a2, _b, _c;
+  const now = (_a2 = opts == null ? void 0 : opts.now) != null ? _a2 : /* @__PURE__ */ new Date();
+  const weeks = Math.max(1, Math.min(12, (_b = opts == null ? void 0 : opts.weeks) != null ? _b : DEFAULT_CADENCE_WINDOW_WEEKS));
+  const end = cadenceWindowEnd({ weeks, now, through: opts == null ? void 0 : opts.through }).getTime();
+  const monday0 = startOfIsoWeekYmd(now, SOCIAL_CADENCE_TIME_ZONE);
+  const allow = (opts == null ? void 0 : opts.channels) && opts.channels.length ? new Set(opts.channels.map((c) => planChannelForNetwork(c))) : null;
+  const out = [];
+  for (const lane of plan.lanes) {
+    let channels = resolveLaneChannels(plan, lane);
+    if (allow) {
+      channels = channels.filter((c) => [...allow].some((a) => cadenceChannelsEquivalent(a, c)));
+    }
+    if (!channels.length) continue;
+    const weekdays = lane.weekdays.map((d2) => Math.max(1, Math.min(7, Math.floor(d2)))).slice(0, lane.perWeek);
+    const pack = isShortPackRef(lane.channels);
+    const every = Math.max(1, Math.floor((_c = lane.everyWeeks) != null ? _c : 1));
+    for (let w = 0; w <= weeks; w++) {
+      const monday = addCalendarDays(monday0.year, monday0.month, monday0.day, w * 7);
+      if (every > 1 && (weeksSinceEpoch(monday.year, monday.month, monday.day) % every + every) % every !== 0) continue;
+      for (const weekday of weekdays) {
+        const ymd = addCalendarDays(monday.year, monday.month, monday.day, weekday - 1);
+        if (lane.perMonth && Math.ceil(ymd.day / 7) > lane.perMonth) continue;
+        const when = zonedWallTime(
+          ymd.year,
+          ymd.month,
+          ymd.day,
+          lane.hour,
+          lane.minute,
+          SOCIAL_CADENCE_TIME_ZONE
+        );
+        if (when.getTime() <= now.getTime() || when.getTime() > end) continue;
+        const dayKey = dayKeyInTimeZone(when, SOCIAL_CADENCE_TIME_ZONE);
+        const week = isoWeekKey(when);
+        if (pack) {
+          out.push({
+            kind: lane.kind,
+            dayKey,
+            week,
+            scheduledAt: when,
+            channels,
+            pack: true
+          });
+        } else {
+          for (const channel of channels) {
+            out.push({
+              kind: lane.kind,
+              dayKey,
+              week,
+              scheduledAt: new Date(when.getTime()),
+              channels: [channel],
+              pack: false
+            });
+          }
+        }
+      }
+    }
+  }
+  out.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+  return out;
+}
+function postDayKey(p) {
+  if (!p.scheduledAt) return null;
+  const d2 = typeof p.scheduledAt === "string" ? new Date(p.scheduledAt) : p.scheduledAt;
+  if (Number.isNaN(d2.getTime())) return null;
+  return dayKeyInTimeZone(d2, SOCIAL_CADENCE_TIME_ZONE);
+}
+function postCoversChannel(p, channel) {
+  if (cadenceChannelsEquivalent(p.channel, channel)) return true;
+  if (Array.isArray(p.networks)) {
+    return p.networks.some((n) => cadenceChannelsEquivalent(String(n), channel));
+  }
+  return false;
+}
+function slotIsFilled(slot, posts) {
+  if (slot.pack) {
+    const covering = posts.filter((p) => {
+      if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+      if (!kindMatchesPost("short", p.format)) return false;
+      const day = postDayKey(p);
+      return day === slot.dayKey;
+    });
+    return slot.channels.every((ch3) => {
+      if (ch3 === "instagram") {
+        return posts.some((p) => {
+          if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+          if (!postCoversChannel(p, "instagram")) return false;
+          return postDayKey(p) === slot.dayKey;
+        });
+      }
+      return covering.some((p) => postCoversChannel(p, ch3));
+    });
+  }
+  const ch2 = slot.channels[0];
+  if (!ch2) return false;
+  return posts.some((p) => {
+    if (!OCCUPIES.has(String(p.status || "draft"))) return false;
+    if (!kindMatchesPost(slot.kind, p.format)) return false;
+    if (!postCoversChannel(p, ch2)) return false;
+    return postDayKey(p) === slot.dayKey;
+  });
+}
+function weeklyTargetMet(required, posts) {
+  var _a2, _b;
+  const need = /* @__PURE__ */ new Map();
+  for (const s of required) {
+    if (s.pack) continue;
+    const key = `${s.channels[0]}|${s.kind}|${s.week}`;
+    need.set(key, ((_a2 = need.get(key)) != null ? _a2 : 0) + 1);
+  }
+  const have = /* @__PURE__ */ new Map();
+  for (const p of posts) {
+    if (!OCCUPIES.has(String(p.status || "draft"))) continue;
+    const day = postDayKey(p);
+    if (!day) continue;
+    const week = isoWeekKey(/* @__PURE__ */ new Date(`${day}T12:00:00Z`));
+    for (const key of need.keys()) {
+      const [channel, kind, w] = key.split("|");
+      if (w !== week || !kindMatchesPost(kind, p.format) || !postCoversChannel(p, channel)) continue;
+      have.set(key, ((_b = have.get(key)) != null ? _b : 0) + 1);
+    }
+  }
+  return (slot) => {
+    var _a3, _b2;
+    if (slot.pack) return false;
+    const key = `${slot.channels[0]}|${slot.kind}|${slot.week}`;
+    return ((_a3 = have.get(key)) != null ? _a3 : 0) >= ((_b2 = need.get(key)) != null ? _b2 : Infinity);
+  };
+}
+function channelDayTaken(posts) {
+  const rows = posts.map((p, i) => {
+    var _a2;
+    return {
+      id: p.id || `#${i}`,
+      channel: (Array.isArray(p.networks) && p.networks.length ? p.networks.map(String) : [p.channel]).join("+"),
+      status: String(p.status || "draft"),
+      scheduledAt: (_a2 = p.scheduledAt) != null ? _a2 : null
+    };
+  });
+  const cache = /* @__PURE__ */ new Map();
+  return (channel, dayKey) => {
+    if (!channel) return false;
+    let days = cache.get(channel);
+    if (!days) {
+      days = socialChannelDaysTaken(rows, { channel }, { alsoStatuses: SLOT_ALSO_HOLDS, timeZone: SOCIAL_CADENCE_TIME_ZONE });
+      cache.set(channel, days);
+    }
+    return days.has(dayKey);
+  };
+}
+var SLOT_ALSO_HOLDS = ["draft", "failed"];
+function slotOccupancy(posts, plan, opts) {
+  var _a2, _b, _c;
+  const weeks = Math.max(1, Math.min(12, (_a2 = opts == null ? void 0 : opts.weeks) != null ? _a2 : DEFAULT_CADENCE_WINDOW_WEEKS));
+  const required = listRequiredSlots(plan, { weeks, now: opts == null ? void 0 : opts.now, channels: opts == null ? void 0 : opts.channels, through: opts == null ? void 0 : opts.through });
+  const weekFull = weeklyTargetMet(required, posts);
+  const isFilled = (s) => slotIsFilled(s, posts) || weekFull(s);
+  const dayTaken = channelDayTaken(posts);
+  const blockedSlot = (s) => !s.pack && dayTaken(s.channels[0], s.dayKey);
+  const open = required.filter((s) => !isFilled(s) && !blockedSlot(s));
+  const rowMap = /* @__PURE__ */ new Map();
+  const bump = (channel, kind, field) => {
+    const key = `${channel}|${kind}`;
+    let row = rowMap.get(key);
+    if (!row) {
+      row = { channel, kind, required: 0, filled: 0, open: 0 };
+      rowMap.set(key, row);
+    }
+    row[field] += 1;
+  };
+  for (const slot of required) {
+    const filled = isFilled(slot);
+    const blocked = !filled && blockedSlot(slot);
+    for (const ch2 of slot.channels) {
+      bump(ch2, slot.kind, "required");
+      if (filled) bump(ch2, slot.kind, "filled");
+      if (blocked) {
+        const row = rowMap.get(`${ch2}|${slot.kind}`);
+        row.blocked = ((_b = row.blocked) != null ? _b : 0) + 1;
+      }
+    }
+  }
+  for (const row of rowMap.values()) {
+    row.open = Math.max(0, row.required - row.filled - ((_c = row.blocked) != null ? _c : 0));
+  }
+  return {
+    windowWeeks: weeks,
+    required,
+    open,
+    rows: [...rowMap.values()].sort(
+      (a, b) => a.kind === b.kind ? a.channel.localeCompare(b.channel) : a.kind.localeCompare(b.kind)
+    )
+  };
+}
+var MONTH_FILL_SLOT_CEILING = 400;
+function planFillFromOpenSlots(posts, plan, opts) {
+  var _a2;
+  const occ = slotOccupancy(posts, plan, {
+    weeks: opts == null ? void 0 : opts.weeks,
+    now: opts == null ? void 0 : opts.now,
+    channels: opts == null ? void 0 : opts.channels,
+    through: opts == null ? void 0 : opts.through
+  });
+  const media = opts == null ? void 0 : opts.mediaKind;
+  const channel = (_a2 = opts == null ? void 0 : opts.channel) == null ? void 0 : _a2.trim();
+  const max = Math.max(1, (opts == null ? void 0 : opts.max) != null ? Math.min(MONTH_FILL_SLOT_CEILING, opts.max) : MAX_CALENDAR_POSTS);
+  const filtered = occ.open.filter((s) => {
+    if (media === "image" && s.kind !== "feed") return false;
+    if (media === "video" && s.kind === "feed") return false;
+    if (!channel) return true;
+    if (s.pack) return s.channels.some((c) => cadenceChannelsEquivalent(c, channel));
+    return s.channels.some((c) => cadenceChannelsEquivalent(c, channel));
+  });
+  return filtered.slice(0, max);
 }
 
 // src/checklist.ts
@@ -4829,14 +5717,26 @@ async function socialFixGaps(input) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  LANE_REUSE_RULES,
   SOCIAL_BRAND_RULE_CHECKS,
+  SOCIAL_CADENCE_TIME_ZONE,
+  assetOriginCounts,
+  cadenceDayPlan,
+  channelCadencePlan,
   channelSpecRequirements,
+  dayKeyInTimeZone,
+  monthPlanRows,
+  planAssetOriginCounts,
+  planFillFromOpenSlots,
   resolveChannelSpec,
+  socialAssetKey,
   socialAssetOrigin,
   socialChecksFor,
   socialFixGaps,
   socialPostChecklist,
   socialPreflightCatalog,
   socialWriteRequirements,
-  withAbsoluteMedia
+  summarizeMonthFill,
+  withAbsoluteMedia,
+  zonedWallTime
 });

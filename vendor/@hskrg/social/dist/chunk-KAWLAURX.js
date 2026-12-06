@@ -2,9 +2,6 @@ import {
   ensureVoiceoverEndsWithCta
 } from "./chunk-KKGRVQ5E.js";
 import {
-  capabilityTopic
-} from "./chunk-JNG5MFEG.js";
-import {
   HOUSE_STYLE_SYSTEM_LINES,
   SHORT_SCRIPT_WORDS,
   SHORT_TARGET_SECONDS,
@@ -14,11 +11,12 @@ import {
   SOCIAL_VIDEO_SHORTS_SCENE_MIN,
   applyGeoHashtagPolicy,
   assertMarketingWriteAllowed,
+  capabilityTopic,
   composeSocialPostText,
   geoHashtagPolicyForBrand,
   stripGbpHashtags,
   validateSocialPostDraft
-} from "./chunk-32HDVJF4.js";
+} from "./chunk-7QX4NS5Q.js";
 import {
   OPENAI,
   aiFetch,

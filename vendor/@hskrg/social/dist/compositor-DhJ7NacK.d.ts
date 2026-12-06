@@ -1,4 +1,4 @@
-import { t as SocialVideoTransition, u as SocialVideoCameraMotion } from './index.d-BKM4hZq4.cjs';
+import { P as SocialVideoTransition, Q as SocialVideoCameraMotion } from './types-CRNs4QyS.js';
 
 /**
  * Punctuation micro-pauses for Shorts VO.

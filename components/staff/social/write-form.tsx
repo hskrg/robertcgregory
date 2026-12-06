@@ -11,13 +11,14 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { ROB_MEDIA_PART_BYTES, ROB_REFERRAL_ASSETS, ROB_REFERRAL_CHANNELS, robFormatsFor } from "@hskrg/rcg";
+import { SocialDraftChecklist, fixGapsMessage, fixSocialGaps, type StaffFixGapsPost } from "@hskrg/social-staff";
 import { Button } from "../pool/button";
 import { RcgGalleryPicker } from "./gallery-picker";
 
 const TITLE_MAX = 70;
 const LINK_LABEL: Record<string, string> = { site: "robertcgregory.com", none: "None" };
 
-type Draft = {
+export type Draft = {
   postId: string;
   network: string;
   format: string;
@@ -49,6 +50,33 @@ const EMPTY: Draft = {
   coverUrl: "",
   galleryPostId: "",
 };
+
+/** PLAT-862: the form as the shared social checks read it (the same registry preflight runs). */
+export function rcgDraftForChecks(d: Draft): StaffFixGapsPost {
+  const image = d.format === "image";
+  return {
+    id: d.postId || "draft",
+    channel: d.network,
+    format: d.format,
+    caption: d.caption,
+    ...(d.network === "youtube" ? { title: d.title } : {}),
+    imageUrls: image && d.mediaUrl ? [d.mediaUrl] : [],
+    ...(!image && d.mediaUrl ? { videoUrl: d.mediaUrl } : {}),
+    status: "draft",
+  };
+}
+
+/**
+ * Fix the gaps on the form: the shared code repairs only (no server route), and only the text
+ * (caption, YouTube title) goes back into the form. Never saves, schedules or sends.
+ */
+export async function rcgFixDraftText(d: Draft, only: string[]): Promise<{ next: Draft; message: string }> {
+  const r = await fixSocialGaps({}, rcgDraftForChecks(d), only);
+  const next = { ...d };
+  if (typeof r.changes.caption === "string") next.caption = r.changes.caption;
+  if (d.network === "youtube" && typeof r.changes.title === "string") next.title = r.changes.title;
+  return { next, message: fixGapsMessage(r) };
+}
 
 type Pending = { uploadId: string; parts: number; role: "media" | "cover"; message: string };
 
@@ -267,6 +295,20 @@ export function RcgSocialWrite({ postId }: { postId?: string }) {
         }}
       />
       {mediaNote ? <p className="text-xs text-[#5A6070]">{mediaNote}</p> : null}
+      <SocialDraftChecklist
+        draft={rcgDraftForChecks(d)}
+        busy={busy === "fix"}
+        onFixGaps={async (only) => {
+          setBusy("fix");
+          try {
+            const { next, message } = await rcgFixDraftText(d, only);
+            setD(next);
+            setNotice(`${message} Not saved: check the text, then save.`);
+          } finally {
+            setBusy("");
+          }
+        }}
+      />
       <div className="flex gap-2">
         <Button disabled={busy === "save" || (youtube && titleCount > TITLE_MAX)} onClick={() => void save()}>
           {d.postId ? "Save changes (back to draft)" : "Save draft"}
