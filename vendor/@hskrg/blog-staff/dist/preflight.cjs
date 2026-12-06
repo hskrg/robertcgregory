@@ -150,28 +150,45 @@ var PREFLIGHT_MAX_RETRIES = 3;
 function safePreflightText(text, max = 500) {
   return String(text || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").slice(0, max);
 }
-async function runPreflight(registry, input, target) {
+async function runPreflight(registry, input, target, opts = {}) {
   const checks = registry.forTarget(target.kind, target.channel);
   const failures = [];
+  const requiredPassed = [];
   for (const check of checks) {
-    const f = await runOne(check, input);
+    const f = await runOne(check, input, opts, requiredPassed);
     if (f) failures.push(f);
   }
-  return { pass: failures.length === 0, checks: checks.map((c) => `${c.id}@${c.version}`), failures };
+  return { pass: failures.length === 0, checks: checks.map((c) => `${c.id}@${c.version}`), failures, requiredPassed };
 }
-async function runOne(check, input) {
-  var _a, _b, _c;
+async function runOne(check, input, opts = {}, requiredPassed = []) {
+  var _a, _b, _c, _d;
   try {
     const r = await check.run(input);
+    if (r.notApplicable) {
+      if (check.required) requiredPassed.push(check.id);
+      return null;
+    }
+    if (r.skipped && (r.missingFact && check.requireFacts && opts.requireFacts || check.required)) {
+      return {
+        checkId: check.id,
+        version: check.version,
+        title: check.title,
+        measured: "not measured",
+        limit: "measured",
+        reason: `Not measured, so not passed: ${r.reason || "the fact this check needs is missing."} This check must be measured before approve or publish.`,
+        blocker: check.required ? (_a = r.blocker) != null ? _a : check.ladder[0].blocker : "unknown"
+      };
+    }
+    if (r.pass && !r.skipped && check.required) requiredPassed.push(check.id);
     if (r.pass || r.skipped) return null;
     return {
       checkId: check.id,
       version: check.version,
       title: check.title,
-      measured: (_a = r.measured) != null ? _a : null,
-      limit: (_b = r.limit) != null ? _b : null,
+      measured: (_b = r.measured) != null ? _b : null,
+      limit: (_c = r.limit) != null ? _c : null,
       reason: r.reason || `${check.title} failed.`,
-      blocker: (_c = r.blocker) != null ? _c : check.ladder[0].blocker
+      blocker: (_d = r.blocker) != null ? _d : check.ladder[0].blocker
     };
   } catch (err) {
     return {
@@ -272,7 +289,7 @@ function buildPreflightRecord(opts) {
   var _a, _b;
   const last = opts.attempts[opts.attempts.length - 1];
   const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
-  return __spreadValues({
+  return __spreadValues(__spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -282,16 +299,124 @@ function buildPreflightRecord(opts) {
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
     at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {});
+  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {}), opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {});
 }
 var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
-function preflightHash(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
+var K = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+function sha256Hex(input) {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  const len = bytes.length;
+  const padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
+  padded.set(bytes);
+  padded[len] = 128;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(len * 8 / 4294967296));
+  view.setUint32(padded.length - 4, len * 8 >>> 0);
+  const h = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => x >>> n | x << 32 - n;
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ w[i - 15] >>> 3;
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ w[i - 2] >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1 >>> 0;
+    }
+    let [a, b, c, d2, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = e & f ^ ~e & g;
+      const t1 = hh + S1 + ch + K[i] + w[i] >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = a & b ^ a & c ^ b & c;
+      const t2 = S0 + maj >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = d2 + t1 >>> 0;
+      d2 = c;
+      c = b;
+      b = a;
+      a = t1 + t2 >>> 0;
+    }
+    h[0] = h[0] + a >>> 0;
+    h[1] = h[1] + b >>> 0;
+    h[2] = h[2] + c >>> 0;
+    h[3] = h[3] + d2 >>> 0;
+    h[4] = h[4] + e >>> 0;
+    h[5] = h[5] + f >>> 0;
+    h[6] = h[6] + g >>> 0;
+    h[7] = h[7] + hh >>> 0;
   }
-  return h.toString(16).padStart(8, "0");
+  return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
+}
+function preflightHash(text) {
+  return sha256Hex(text);
 }
 function readPreflightRecord(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -299,7 +424,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -309,7 +434,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function preflightGate(record, fingerprint) {
   if (!record) return { ok: false, reason: "No preflight record. Run preflight before approving or publishing.", stale: true };

@@ -20,7 +20,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-WAEQPZGC.js";
+} from "./chunk-33JMDITQ.js";
 import {
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
@@ -33,11 +33,11 @@ import {
   generateDripCopy,
   parseDripCopyJson,
   shortDripCopyPlan
-} from "./chunk-3MP2PKYW.js";
+} from "./chunk-GSN5A3B5.js";
 import {
   __spreadProps,
   __spreadValues
-} from "./chunk-VV3LOW5L.js";
+} from "./chunk-VVXT6JYI.js";
 
 // src/merge.ts
 var TAG_RE = /\{\{\s*(first_name|firstname|download|audit|unsubscribe_link|unsubscribe)\s*\}\}/gi;
@@ -127,6 +127,72 @@ function publicFormMaySubscribe(status) {
   return !BLOCKED.has(String(status || "").trim().toLowerCase());
 }
 
+// ../board-notify/dist/index.js
+var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
+function assertNoRealBoardInTests(fetchImpl) {
+  const env = typeof process !== "undefined" ? process.env : {};
+  if ((env.NODE_TEST_CONTEXT || env.NODE_ENV === "test") && fetchImpl === globalThis.fetch) {
+    throw new Error("board-notify: a test reached the real board API. Pass a mocked filer / client / fetchImpl.");
+  }
+}
+async function postBoardActivityCard(input) {
+  var _a, _b;
+  const key = ((_b = (_a = input.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
+  if (!key) {
+    console.error(input.logTag, input.org, input.title);
+    return "skipped";
+  }
+  return activityBoardClient({ key, org: input.org, baseUrl: input.baseUrl, fetchImpl: input.fetchImpl || fetch }).post(input);
+}
+function activityBoardClient(cfg) {
+  const base = (cfg.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
+  const headers = { Authorization: `Bearer ${cfg.key}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  return {
+    post: async (input) => {
+      assertNoRealBoardInTests(cfg.fetchImpl);
+      const mark = `<!-- board-activity:${input.fingerprint} -->`;
+      try {
+        const q = encodeURIComponent(`board-activity:${input.fingerprint}`);
+        const res = await cfg.fetchImpl(`${base}/api/issues?includeDone=false&q=${q}`, { headers });
+        if (!res.ok) {
+          console.error(input.logTag, "board lookup failed", res.status);
+          return "skipped";
+        }
+        const json = await res.json().catch(() => null);
+        const issues = json == null ? void 0 : json.issues;
+        if (!Array.isArray(issues)) {
+          console.error(input.logTag, "board lookup unreadable");
+          return "skipped";
+        }
+        const hit = issues.find((i) => i.status !== "done" && (i.description || "").includes(mark));
+        if (hit) {
+          const c = await cfg.fetchImpl(`${base}/api/issues/${hit.id}/comments`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ body: `### Repeat (${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16)}Z)
+
+${input.description}` })
+          });
+          if (!c.ok) console.error(input.logTag, "board comment failed", c.status);
+          return "commented";
+        }
+        const created = await cfg.fetchImpl(`${base}/api/issues`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ title: input.title.slice(0, 180), description: `${input.description}
+
+${mark}`, status: "open", labels: [...new Set(input.labels)] })
+        });
+        if (!created.ok) console.error(input.logTag, "board create failed", created.status);
+        return "created";
+      } catch (err) {
+        console.error(input.logTag, "board post failed", err instanceof Error ? err.message : "failed");
+        return "skipped";
+      }
+    }
+  };
+}
+
 // src/board-alert.ts
 var TEST_WORKSPACE = /^(org_8485de84b0094b65|post_qa_revoke_|hskrg-test|demo)/i;
 function normalizeAlertSlug(value) {
@@ -182,57 +248,16 @@ async function fileBoardAlert(input, fetchImpl = fetch) {
     console.error(input.logTag, input.org, input.workspaceId, input.title);
     return "skipped";
   }
-  const base = (process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, "");
-  const headers = {
-    Authorization: `Bearer ${key}`,
-    "x-org-id": input.org,
-    "Content-Type": "application/json"
-  };
-  const fingerprint = stableAlertFingerprint(input.fingerprint, input.workspaceId);
-  const mark = `<!-- board-activity:${fingerprint} -->`;
-  try {
-    const q = encodeURIComponent(`board-activity:${fingerprint}`);
-    const res = await fetchImpl(`${base}/api/issues?includeDone=false&q=${q}`, { headers });
-    if (!res.ok) {
-      console.error(input.logTag, "board lookup failed", res.status);
-      return "skipped";
-    }
-    const json = await res.json().catch(() => null);
-    const issues = json == null ? void 0 : json.issues;
-    if (!Array.isArray(issues)) {
-      console.error(input.logTag, "board lookup unreadable");
-      return "skipped";
-    }
-    const hit = issues.find((i) => i.status !== "done" && (i.description || "").includes(mark));
-    if (hit) {
-      const c = await fetchImpl(`${base}/api/issues/${hit.id}/comments`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ body: `### Repeat (${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16)}Z)
-
-${input.description}` })
-      });
-      if (!c.ok) console.error(input.logTag, "board comment failed", c.status);
-      return "commented";
-    }
-    const created = await fetchImpl(`${base}/api/issues`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        title: input.title.slice(0, 180),
-        description: `${input.description}
-
-${mark}`,
-        status: "open",
-        labels: Array.from(/* @__PURE__ */ new Set([...input.labels, BOARD_ALERT_SOURCE_LABEL]))
-      })
-    });
-    if (!created.ok) console.error(input.logTag, "board create failed", created.status);
-    return "created";
-  } catch (err) {
-    console.error(input.logTag, "board post failed", err instanceof Error ? err.message : "failed");
-    return "skipped";
-  }
+  return postBoardActivityCard({
+    org: input.org,
+    fingerprint: stableAlertFingerprint(input.fingerprint, input.workspaceId),
+    title: input.title,
+    description: input.description,
+    labels: [...input.labels, BOARD_ALERT_SOURCE_LABEL],
+    logTag: input.logTag,
+    apiKey: key,
+    fetchImpl
+  });
 }
 
 // src/caps.ts
@@ -785,7 +810,7 @@ function dripWriterRewrite(opts) {
     var _a, _b, _c, _d;
     const key = opts.openaiKey.trim();
     if (!key) return null;
-    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-XTKSDZDZ.js");
+    const { parseDripCopyJson: parseDripCopyJson2 } = await import("./drip-copy-GHGDCB4Y.js");
     const { system, user } = buildDripRewriteMessages({ brandName: opts.brandName, voiceDonts: opts.voiceDonts, seed: { subject: req.draft.subject, body: req.draft.body }, fixLines: writingRewriteLines(req) });
     const res = await (opts.fetch || fetch)("https://api.openai.com/v1/chat/completions", {
       method: "POST",

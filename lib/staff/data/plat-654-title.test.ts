@@ -9,6 +9,7 @@ import { applySocialDirectives, youtubeTitleFromCaption } from '@hskrg/social'
 import { CARD_CAPTION, describePlan, planRestore, updateSql } from '../../../scripts/plat-654-restore-caption.mjs'
 import { rcgYoutubeEditFields } from '../social-api'
 import { rcgFixOf, rcgPreflight, rcgPreflightPost, type RcgPreflightFix } from './preflight'
+import { measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
 import type { Query } from './query'
 import { resetRcgTitleColumnCache } from './social'
 import { rcgYoutubeTitleProblem, runPostPreflight } from './social-actions'
@@ -42,7 +43,7 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
 
 async function repair(p: RobSocialPostRow) {
   const saved: RcgPreflightFix[] = []
-  const record = await rcgPreflight(p, [p], { now, saveFix: async (fix) => (saved.push(fix), true) })
+  const record = await rcgPreflight(p, [p], { ...measuredRcgOpts(p), now, saveFix: async (fix) => (saved.push(fix), true) })
   return { record, fix: saved[0] }
 }
 
@@ -105,7 +106,8 @@ test('Run preflight with the title field: saves only the title, logs the before 
   resetRcgTitleColumnCache()
   const p = row()
   const { q, sql } = fakeDb(p, { titleColumn: true })
-  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id)
+  const restore = useMeasuredRcgContext(p)
+  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id).finally(restore)
   assert.equal(out.status, 'passed')
   assert.match(out.changes.join('; '), /YouTube title set to "Interviews can make your stomach drop" \(37 characters; caption unchanged\)/)
   const update = sql.find((s) => /^\s*update rcg\.social_posts set caption = \$2/.test(s.text))!
@@ -122,11 +124,12 @@ test('Run preflight before the title column exists: nothing is saved, the captio
   resetRcgTitleColumnCache()
   const p = row()
   const { q, sql } = fakeDb(p, { titleColumn: false })
-  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id)
+  const restore = useMeasuredRcgContext(p)
+  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id).finally(restore)
   assert.equal(out.status, 'needs_review')
   assert.deepEqual(out.changes, [])
   assert.ok(!sql.some((s) => /^\s*update rcg\.social_posts/.test(s.text)), 'no row write')
-  const record = await rcgPreflight(p, [p], { now, saveFix: async () => false })
+  const record = await rcgPreflight(p, [p], { ...measuredRcgOpts(p), now, saveFix: async () => false })
   const item = record.review.find((r) => r.checkId === 'text.youtube-title-length')!
   assert.match(item.whatItTakes.criteria, /Set the YouTube title to "Interviews can make your stomach drop"/)
   assert.doesNotMatch(item.whatItTakes.criteria, /\b(we|our|us)\b/i)

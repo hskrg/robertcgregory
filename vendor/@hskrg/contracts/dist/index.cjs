@@ -300,6 +300,7 @@ __export(index_exports, {
   SOCIAL_DAY_SLOT_TIME_ZONE: () => SOCIAL_DAY_SLOT_TIME_ZONE,
   SOCIAL_HASHTAGS_MAX: () => SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAGS_MIN: () => SOCIAL_HASHTAGS_MIN,
+  SOCIAL_HASHTAG_LIMITS: () => SOCIAL_HASHTAG_LIMITS,
   SOCIAL_HOOK_MAX: () => SOCIAL_HOOK_MAX,
   SOCIAL_POST_CONTRACT_VERSION: () => SOCIAL_POST_CONTRACT_VERSION,
   SOCIAL_VELOCITY_PLATFORMS: () => SOCIAL_VELOCITY_PLATFORMS,
@@ -595,6 +596,7 @@ __export(index_exports, {
   slugError: () => slugError,
   socialChannelDayClash: () => socialChannelDayClash,
   socialChannelDaysTaken: () => socialChannelDaysTaken,
+  socialHashtagLimits: () => socialHashtagLimits,
   socialPlatformPace: () => socialPlatformPace,
   socialSlotChannelsOverlap: () => socialSlotChannelsOverlap,
   socialSlotDayKey: () => socialSlotDayKey,
@@ -1933,6 +1935,21 @@ var SOCIAL_VIDEO_PORTAL_CLIP_MAX_SECONDS = 12;
 var SOCIAL_HOOK_MAX = 120;
 var SOCIAL_HASHTAGS_MIN = 3;
 var SOCIAL_HASHTAGS_MAX = 5;
+var SOCIAL_HASHTAG_LIMITS = {
+  instagram: { min: 3, max: 5 },
+  facebook: { min: 1, max: 3 },
+  linkedin: { min: 3, max: 5 },
+  tiktok: { min: 3, max: 5 },
+  youtube: { min: 3, max: 5 },
+  google_business: { min: 0, max: 0 }
+};
+function socialHashtagLimits(channel2) {
+  const n = String(channel2 || "").trim().toLowerCase();
+  if (SOCIAL_HASHTAG_LIMITS[n]) return SOCIAL_HASHTAG_LIMITS[n];
+  if (n.includes("google")) return SOCIAL_HASHTAG_LIMITS.google_business;
+  for (const key of ["instagram", "facebook", "linkedin", "tiktok", "youtube"]) if (n.includes(key)) return SOCIAL_HASHTAG_LIMITS[key];
+  return { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX };
+}
 var WEAK_CTA_PATTERNS = [
   /what do you think/i,
   /hope this helps/i,
@@ -1945,7 +1962,7 @@ var WEAK_CTA_PATTERNS = [
   /\bfind out more\b/i
 ];
 var DASH = /[\u2013\u2014]/;
-function validateSocialPostDraft(draft) {
+function validateSocialPostDraft(draft, opts = {}) {
   const problems = [];
   const need = (field, value) => {
     if (typeof value !== "string" || !value.trim()) problems.push({ field, message: "required" });
@@ -1984,8 +2001,9 @@ function validateSocialPostDraft(draft) {
     }
   }
   const tags = Array.isArray(draft.hashtags) ? draft.hashtags : [];
-  if (tags.length < SOCIAL_HASHTAGS_MIN || tags.length > SOCIAL_HASHTAGS_MAX) {
-    problems.push({ field: "hashtags", message: `need ${SOCIAL_HASHTAGS_MIN} to ${SOCIAL_HASHTAGS_MAX}` });
+  const range = opts.channel ? socialHashtagLimits(opts.channel) : { min: SOCIAL_HASHTAGS_MIN, max: SOCIAL_HASHTAGS_MAX };
+  if (tags.length < range.min || tags.length > range.max) {
+    problems.push({ field: "hashtags", message: `need ${range.min} to ${range.max}` });
   }
   if (tags.some((t) => !/^#[\p{L}\p{N}_]+$/u.test(t))) {
     problems.push({ field: "hashtags", message: "each must be # plus letters or numbers, no spaces" });
@@ -7880,6 +7898,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   SOCIAL_DAY_SLOT_TIME_ZONE,
   SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAGS_MIN,
+  SOCIAL_HASHTAG_LIMITS,
   SOCIAL_HOOK_MAX,
   SOCIAL_POST_CONTRACT_VERSION,
   SOCIAL_VELOCITY_PLATFORMS,
@@ -8175,6 +8194,7 @@ function tiktokSurface(workspaceId, buffer, clients) {
   slugError,
   socialChannelDayClash,
   socialChannelDaysTaken,
+  socialHashtagLimits,
   socialPlatformPace,
   socialSlotChannelsOverlap,
   socialSlotDayKey,

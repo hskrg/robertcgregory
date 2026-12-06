@@ -2058,6 +2058,12 @@ type PreflightRecord = {
     override?: PreflightOverride;
     /** PLAT-650: ladder steps skipped for a missing generator option. */
     skipped?: PreflightSkippedStep[];
+    /**
+     * PLAT-927 D1: ids of the required checks that ran AND measured a pass. A gate compares it with
+     * the registry's required checks for the target: any missing id = not passed. Absent on records
+     * made before PLAT-927 (those never pass the social publish gate).
+     */
+    requiredPassed?: string[];
 };
 
 /** PLAT-618: the post's stored preflight record (ai.preflight), or null. */

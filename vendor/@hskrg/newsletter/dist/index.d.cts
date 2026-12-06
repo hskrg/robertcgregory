@@ -1,5 +1,5 @@
-import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-Be0SIpF0.cjs';
-export { N as NEWSLETTER_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-Be0SIpF0.cjs';
+import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-DsvYM5g2.cjs';
+export { N as NEWSLETTER_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-DsvYM5g2.cjs';
 
 type SubscriberStatus = 'subscribed' | 'unsubscribed' | 'bounced' | 'complained';
 type CampaignStatus = 'active' | 'draft';
@@ -549,11 +549,6 @@ declare function generateDripCopy(input: {
     marketingGate?: MarketingWriteGateInput;
 }): Promise<GenerateDripCopyResult>;
 
-/**
- * Shared board alert filer for cron and staff reporters (PLAT-319, PLAT-321).
- * One open card per fingerprint: comment when it exists, create only when none does.
- * Mirrored in @hskrg/newsletter (no cross-package import). Keep the two in step.
- */
 type BoardAlertInput = {
     org: string;
     workspaceId: string;
@@ -572,7 +567,7 @@ declare function stableAlertFingerprint(fingerprint: string, workspaceId: string
 declare const BOARD_ALERT_SOURCE_LABEL = "source:cron";
 /**
  * PLAT-525: one alert as @hskrg/board-notify's createBoardAlertSink takes it (its BoardAlert shape,
- * declared here so this package does not import board-notify).
+ * declared here so this package does not import board-notify's types).
  */
 type BoardAlertSinkInput = {
     brand: string;

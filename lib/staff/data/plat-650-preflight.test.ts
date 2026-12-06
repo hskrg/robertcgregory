@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ROB_MEDIA_PATH, robConformTarget, robMediaName, type RobSocialPostRow } from '@hskrg/rcg'
 import { rcgPreflight, type RcgPreflightFix } from './preflight'
+import { measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
 import { describeRcgFix, runPostPreflight } from './social-actions'
 import type { Query } from './query'
 
@@ -37,14 +38,14 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
 
 async function repair(p: RobSocialPostRow, all: RobSocialPostRow[] = [p]) {
   const saved: RcgPreflightFix[] = []
-  const record = await rcgPreflight(p, all, { now, saveFix: async (fix) => (saved.push(fix), true) })
+  const record = await rcgPreflight(p, all, { ...measuredRcgOpts(p), now, saveFix: async (fix) => (saved.push(fix), true) })
   return { record, fix: saved[0] }
 }
 
 test('no generator + a 237-character YouTube title line: the title field is set to 70 or fewer at a word boundary, the caption is unchanged, passes', async () => {
   assert.equal(TITLE_237.length, 237)
   const p = row({ network: 'youtube', format: 'short', caption: `${TITLE_237}\nMy notes on the programs I use.`, mediaUrls: ['https://platform.hskrg.com/api/rob-media/v.mp4'] })
-  const checkOnly = await rcgPreflight(p, [p], { now })
+  const checkOnly = await rcgPreflight(p, [p], { ...measuredRcgOpts(p), now })
   assert.equal(checkOnly.status, 'needs_review')
   assert.match(checkOnly.review.find((r) => r.checkId === 'text.youtube-title-length')!.whyNotAutomatic.summary, /Run preflight again applies the code fix/)
 
@@ -108,7 +109,8 @@ test('Run preflight saves the fix only on the same held draft and logs it', asyn
     if (/^\s*update rcg\.social_posts set caption = \$2, format = \$3/.test(text)) return { rows: [{ id: p.id }] }
     return { rows: [] }
   }) as unknown as Query
-  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id)
+  const restore = useMeasuredRcgContext(p)
+  const out = await runPostPreflight(q, 'rob@robertcgregory.com', p.id).finally(restore)
   assert.equal(out.status, 'passed')
   assert.deepEqual(out.changes, ['format short to image'])
   const update = sql.find((s) => /set caption = \$2, format = \$3/.test(s.text))!

@@ -14,12 +14,7 @@ import {
   spokenClauseForBeat,
   verbatimClause,
   voiceoverFromBeats
-} from "./chunk-QLZFXT64.js";
-import {
-  ensureFfmpegPath,
-  ffmpegAvailable,
-  resolveFfmpegPath
-} from "./chunk-YKQB2PL4.js";
+} from "./chunk-LOOY4L3A.js";
 import {
   frameShift,
   measureVideoShake,
@@ -31,13 +26,20 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-KAWLAURX.js";
+} from "./chunk-FLAEXBCM.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
   videoCtaPillText,
   wrapCtaOverlayLines
 } from "./chunk-KKGRVQ5E.js";
+import {
+  ensureFfmpegPath,
+  ffmpegAvailable,
+  resolveFfmpegPath
+} from "./chunk-YKQB2PL4.js";
+import "./chunk-MQDJ62UY.js";
+import "./chunk-SFSXJ3OB.js";
 import {
   APPROVED_VIDEO_PREFIX,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -72,15 +74,15 @@ import {
   shortScriptFits,
   shortScriptGate,
   voiceoverScriptOf
-} from "./chunk-7QX4NS5Q.js";
+} from "./chunk-OHIRWCWI.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
 } from "./chunk-WPTYTXJM.js";
 import {
+  brandDisplayName,
   ffmpegConformArgs
-} from "./chunk-CFAXQZHH.js";
-import "./chunk-SFSXJ3OB.js";
+} from "./chunk-BGXPXL3N.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,
@@ -1947,18 +1949,39 @@ async function framedSceneStill(ffmpegPath, scene, opts) {
   }
 }
 
+// src/video/voice-lock.ts
+import { createHash as createHash2 } from "crypto";
+function voiceScriptHash(script) {
+  return createHash2("sha256").update(String(script || "").trim()).digest("hex").slice(0, 16);
+}
+function readVoiceRecording(aiMeta) {
+  const v = (aiMeta || {}).voiceRecording;
+  if (!v || typeof v !== "object") return null;
+  const sourceHash = typeof v.sourceHash === "string" ? v.sourceHash : "";
+  const script = typeof v.script === "string" ? v.script.trim() : "";
+  const voiceId = typeof v.voiceId === "string" ? v.voiceId.trim() : "";
+  if (!sourceHash || !script || !voiceId) return null;
+  return __spreadValues({ sourceHash, script, voiceId }, typeof v.at === "string" ? { at: v.at } : {});
+}
+function reusableVoiceScript(recorded, storedScript, voiceId) {
+  if (!recorded) return null;
+  if (recorded.voiceId !== String(voiceId || "").trim()) return null;
+  if (recorded.sourceHash !== voiceScriptHash(storedScript)) return null;
+  return recorded.script;
+}
+
 // src/video/tts.ts
 import { access, mkdir as mkdir5, readFile as readFile4, unlink as unlink4, writeFile as writeFile4 } from "fs/promises";
 import { constants as fsConstants } from "fs";
 import { spawnSync as spawnSync4 } from "child_process";
-import { createHash as createHash3, randomUUID as randomUUID4 } from "crypto";
+import { createHash as createHash4, randomUUID as randomUUID4 } from "crypto";
 import { dirname as dirname3, join as join5 } from "path";
 import { homedir, tmpdir as tmpdir4 } from "os";
 import { createRequire as createRequire2 } from "module";
 import { fileURLToPath } from "url";
 
 // src/video/edge-ssml.ts
-import { createHash as createHash2, randomBytes } from "crypto";
+import { createHash as createHash3, randomBytes } from "crypto";
 import { createWriteStream } from "fs";
 import { mkdir as mkdir3, unlink as unlink2 } from "fs/promises";
 import { dirname, join as join3 } from "path";
@@ -2448,7 +2471,7 @@ async function resolveArchiveVoiceoverPath(explicit) {
   return firstReadable(resolveArchiveVoiceoverCandidates(explicit));
 }
 function uniqueVoiceoverOutPath(text) {
-  const hash = createHash3("sha1").update(text || "").update(randomUUID4()).digest("hex").slice(0, 12);
+  const hash = createHash4("sha1").update(text || "").update(randomUUID4()).digest("hex").slice(0, 12);
   return join5(tmpdir4(), `hskrg-social-vo-${hash}.mp3`);
 }
 async function loadArchiveVoiceover(outPath, explicit) {
@@ -2891,7 +2914,7 @@ async function widenVoicePauses(input) {
 import { mkdir as mkdir7, writeFile as writeFile7 } from "fs/promises";
 import { tmpdir as tmpdir7 } from "os";
 import { join as join8 } from "path";
-import { createHash as createHash5, randomUUID as randomUUID6 } from "crypto";
+import { createHash as createHash6, randomUUID as randomUUID6 } from "crypto";
 
 // src/video/cover-frame.ts
 import { spawnSync as spawnSync6 } from "child_process";
@@ -3097,7 +3120,7 @@ function escapeXml(text) {
   return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 function titleCardSvg(layout, opts) {
-  const bg = (opts == null ? void 0 : opts.background) || "#0b1f33";
+  const bg = (opts == null ? void 0 : opts.background) || "#111111";
   const color = (opts == null ? void 0 : opts.color) || "#ffffff";
   const { width, height, fontSize, lines, safe, blockHeight } = layout;
   const id = String((opts == null ? void 0 : opts.postId) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12);
@@ -3113,7 +3136,7 @@ var interFontPath = null;
 async function interFontFile() {
   if (!interFontPath) {
     interFontPath = (async () => {
-      const { loadInter } = await import("./caption-still-QQPIPW42.js");
+      const { loadInter } = await import("./caption-still-PLO5MAQU.js");
       const buf = await loadInter();
       if (!buf) return null;
       const { writeFile: writeFile8 } = await import("fs/promises");
@@ -3127,7 +3150,7 @@ async function interFontFile() {
   return interFontPath;
 }
 async function renderTitleCardPng(layout, opts) {
-  const { renderTextCardPng } = await import("./caption-still-QQPIPW42.js");
+  const { renderTextCardPng } = await import("./caption-still-PLO5MAQU.js");
   const viaSatori = await renderTextCardPng({
     width: layout.width,
     height: layout.height,
@@ -3135,7 +3158,7 @@ async function renderTitleCardPng(layout, opts) {
     fontSize: layout.fontSize,
     lineHeight: LINE_HEIGHT,
     safe: layout.safe,
-    background: (opts == null ? void 0 : opts.background) || "#0b1f33",
+    background: (opts == null ? void 0 : opts.background) || "#111111",
     color: (opts == null ? void 0 : opts.color) || "#ffffff"
   }).catch(() => null);
   if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
@@ -3215,7 +3238,7 @@ function validateShortsPreRender(input) {
             issues.push({
               code: "banned_term",
               term: "Riverside",
-              message: "Demo-tenant or Riverside captures cannot be used in Pavilion marketing posts."
+              message: `Demo-tenant or Riverside captures cannot be used in ${brandDisplayName("pavilion")} marketing posts.`
             });
           }
         }
@@ -3230,7 +3253,7 @@ function validateShortsPreRender(input) {
         issues.push({
           code: "banned_term",
           term: m[0],
-          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in Business Rocket marketing renders.`
+          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in ${brandDisplayName("businessrocket")} marketing renders.`
         });
       }
     }
@@ -3242,7 +3265,7 @@ function validateShortsPreRender(input) {
         issues.push({
           code: "banned_term",
           term: "Staff UI",
-          message: `Staff screens cannot be used in Pavilion marketing renders (${m}).`
+          message: `Staff screens cannot be used in ${brandDisplayName("pavilion")} marketing renders (${m}).`
         });
       }
     }
@@ -3259,9 +3282,9 @@ function assertShortsPreRender(input) {
 }
 
 // src/video/poster-frame.ts
-import { createHash as createHash4 } from "crypto";
+import { createHash as createHash5 } from "crypto";
 function posterFrameHash(postId, bytes, source) {
-  return createHash4("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
+  return createHash5("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
 }
 function uniquePosterFrame(input) {
   var _a, _b;
@@ -3287,11 +3310,11 @@ function postersAreUnique(a, b) {
 
 // src/video/render.ts
 function stampRender(renderHash, input) {
-  const _a = input, { timing } = _a, body = __objRest(_a, ["timing"]);
+  const _a = input, { timing, voiceRecording } = _a, body = __objRest(_a, ["timing", "voiceRecording"]);
   if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
   const vo = timing == null ? void 0 : timing.voiceoverSeconds;
   return __spreadProps(__spreadValues({}, body), {
-    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
       renderHash,
       videoEndCard: body.endCard,
       videoCaptionsBurned: body.captions.length > 0,
@@ -3299,7 +3322,7 @@ function stampRender(renderHash, input) {
       videoHeight: body.height,
       // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
       videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
-    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {})
+    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {}), voiceRecording ? { voiceRecording } : {})
   });
 }
 function houseVoiceProblem(input) {
@@ -3327,7 +3350,7 @@ function socialVideoRenderHash(input) {
     brand: input.brandName || "",
     beats: (input.beatScenes || []).map((s) => s.filePath)
   });
-  return createHash5("sha256").update(payload).digest("hex").slice(0, 16);
+  return createHash6("sha256").update(payload).digest("hex").slice(0, 16);
 }
 async function renderSocialVideoOnce(input, log = console.log) {
   const renderHash = socialVideoRenderHash(input);
@@ -3365,7 +3388,7 @@ async function paceShortVoice(audio, script, layoutId, postId, retime) {
   return __spreadProps(__spreadValues({}, audio), { bytes: paced.bytes });
 }
 async function renderSocialVideoCore(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const draft = input.draft;
   if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
   if (draft.visual.type !== "video") {
@@ -3433,11 +3456,13 @@ async function renderSocialVideoCore(input) {
       ];
     }
   }
-  let voiceover = ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
+  const voiceIdForLock = (input.skipPlatform ? input.elevenLabsVoiceId : ((_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim()) || ROB_HSKRG_VOICE_ID) || "";
+  const reused = reusableVoiceScript(input.recordedVoice, voiceoverRaw, voiceIdForLock);
+  let voiceover = reused != null ? reused : ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
   let words = voiceover.split(/\s+/).filter(Boolean).length;
-  const keepVo = Boolean(input.preserveVoiceover);
+  const keepVo = Boolean(input.preserveVoiceover) || reused !== null;
   if (!keepVo && layout.id === "16:9" && words < 120) {
-    if (!((_a = input.openaiKey) == null ? void 0 : _a.trim())) {
+    if (!((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
       throw new Error(
         `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
       );
@@ -3469,7 +3494,7 @@ async function renderSocialVideoCore(input) {
   }
   if (layout.id === "9:16") {
     let gate = shortScriptGate(voiceover);
-    if (!gate.ok && gate.needs === "lengthen" && ((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
+    if (!gate.ok && gate.needs === "lengthen" && ((_c = input.openaiKey) == null ? void 0 : _c.trim()) && reused === null) {
       for (const step of SHORT_SCRIPT_RETRY_STEPS) {
         const longer = await lengthenShortVoiceover(
           { openaiKey: input.openaiKey.trim() },
@@ -3494,7 +3519,7 @@ async function renderSocialVideoCore(input) {
   }
   const captions = "";
   await ensureFfmpegPath();
-  if ((_c = input.signal) == null ? void 0 : _c.aborted) {
+  if ((_d = input.signal) == null ? void 0 : _d.aborted) {
     throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
   }
   const voice = input.voice || DEFAULT_SOCIAL_VOICE;
@@ -3506,7 +3531,7 @@ async function renderSocialVideoCore(input) {
     product: input.product,
     workspace: input.workspace,
     postId: input.postId,
-    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_d = input.elevenLabsVoiceId) == null ? void 0 : _d.trim()) || ROB_HSKRG_VOICE_ID,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_e = input.elevenLabsVoiceId) == null ? void 0 : _e.trim()) || ROB_HSKRG_VOICE_ID,
     skipPlatform: input.skipPlatform,
     allowedVoiceIds: input.allowedVoiceIds,
     skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
@@ -3523,7 +3548,7 @@ async function renderSocialVideoCore(input) {
       ctaOverlayText: ctaEndCard,
       accentColor: input.accentColor,
       aspectRatio,
-      ctaStill: ((_e = input.stills) == null ? void 0 : _e.bodyStill) || ((_f = input.stills) == null ? void 0 : _f.hookStill) || null,
+      ctaStill: ((_f = input.stills) == null ? void 0 : _f.bodyStill) || ((_g = input.stills) == null ? void 0 : _g.hookStill) || null,
       padShortVoiceover: useArchivePad2,
       workDir: input.workDir,
       keepWorkDir: input.keepWorkDir,
@@ -3548,10 +3573,11 @@ async function renderSocialVideoCore(input) {
       posterBytes: poster == null ? void 0 : poster.bytes,
       posterHash: poster == null ? void 0 : poster.hash,
       headline: pre.headline,
+      voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
       timing: {
         voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
         voiceoverWords: countScriptWords(voiceover),
-        minSceneSec: ((_g = assembled2.sceneSeconds) == null ? void 0 : _g.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
+        minSceneSec: ((_h = assembled2.sceneSeconds) == null ? void 0 : _h.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
         script: voiceover
       }
     });
@@ -3560,7 +3586,7 @@ async function renderSocialVideoCore(input) {
   const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
   const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
   const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
-  if (!((_h = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _h.length) || !((_i = stills.bodyStill) == null ? void 0 : _i.length)) {
+  if (!((_i = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _i.length) || !((_j = stills.bodyStill) == null ? void 0 : _j.length)) {
     throw new Error("hookStill and bodyStill buffers are required");
   }
   const assembled = await assembleVerticalVideo({
@@ -3594,6 +3620,7 @@ async function renderSocialVideoCore(input) {
     posterBytes: poster == null ? void 0 : poster.bytes,
     posterHash: poster == null ? void 0 : poster.hash,
     headline: pre.headline,
+    voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
     timing: {
       voiceoverSeconds: assembled.timeline.voiceoverSeconds,
       voiceoverWords: countScriptWords(voiceover),
@@ -3837,6 +3864,7 @@ export {
   probeMediaDurationSeconds,
   probeSceneSize,
   readGrayFrame,
+  readVoiceRecording,
   recordOvernightGenerateFailure,
   renderCaptionOverlayPng,
   renderSocialVideo,
@@ -3849,6 +3877,7 @@ export {
   resolveFfmpegPath,
   resolveSocialVideoLayout,
   resolveSocialVideoTimeline,
+  reusableVoiceScript,
   rewriteVideoUrl,
   scaleCropFilter,
   shakeFromGrayFrames,
@@ -3886,6 +3915,7 @@ export {
   videoCtaPillText,
   videoObjectKey,
   videoShakeMessage,
+  voiceScriptHash,
   voiceoverFromBeats,
   voiceoverScriptOf,
   wordGapPx,

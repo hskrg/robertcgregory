@@ -1,7 +1,8 @@
 /**
  * PLAT-618: RCG preflight. RCG posts live in the platform's staff_social_posts table (rcg view),
  * which has no ai_meta column, so the record is computed from the row whenever the desk loads or
- * approves (pure checks, no network, no paid call) instead of being stored. Approve refuses a
+ * approves instead of being stored. Rob 12/6: the desk load reads no network and makes no paid call;
+ * Run preflight and Approve measure the media and fill a missing primary keyword (preflight-context.ts). Approve refuses a
  * failing post; RCG Staff is owners only, so an owner can pass it with a written reason, which is
  * logged as a post event (who, when, why) next to the approval.
  * PLAT-609: the YouTube thumbnail size is read from the RCG media name (it records the bytes), so the
@@ -29,20 +30,29 @@ import {
   preflightSocialPost,
   renderPreflightMarkdown,
   type PreflightCheck,
+  type PostKeywords,
   type PreflightRecord,
   type SocialGeneratorHooks,
+  type SocialPreflightBrand,
+  type SocialPreflightFacts,
   type SocialPreflightPost,
   type SocialPreflightSibling,
   socialCodeFixBodyProblem,
   socialDirectiveSupport,
   socialPreflightRegistry,
+  withStoredPostKeywords,
 } from '@hskrg/social'
 
 const VIDEO = /\.(mp4|mov|webm)(\?|$)/i
 
-/** The row as a @hskrg/social preflight post: exactly what the native publisher would send. */
-export function rcgPreflightPost(p: RobSocialPostRow): SocialPreflightPost {
+/**
+ * The row as a @hskrg/social preflight post: exactly what the native publisher would send.
+ * Rob 12/6: `keywords` is the post's researched primary keyword (the platform's shared keyword
+ * research, stored as a 'keyword' post event because RCG rows have no ai_meta column).
+ */
+export function rcgPreflightPost(p: RobSocialPostRow, keywords?: PostKeywords | null): SocialPreflightPost {
   const n = robNativePost(p)
+  const meta: Record<string, unknown> = n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {}
   return {
     id: p.id,
     channel: n.channel,
@@ -54,7 +64,20 @@ export function rcgPreflightPost(p: RobSocialPostRow): SocialPreflightPost {
     videoUrl: n.videoUrl || '',
     scheduledAt: p.scheduledAt || null,
     status: p.status === 'held' ? 'draft' : p.status,
-    aiMeta: n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {},
+    aiMeta: keywords?.primaryKeyword ? withStoredPostKeywords(meta, keywords) : meta,
+  }
+}
+
+/** The researched keywords on a checked post (ai_meta.post.*), or null. */
+export function rcgPostKeywordsOf(post: SocialPreflightPost): PostKeywords | null {
+  const k = (post.aiMeta?.post || {}) as Partial<PostKeywords>
+  const primary = String(k.primaryKeyword || '').trim()
+  if (!primary) return null
+  return {
+    primaryKeyword: primary,
+    secondaryKeywords: Array.isArray(k.secondaryKeywords) ? k.secondaryKeywords.map(String) : [],
+    keywordSource: (k.keywordSource || 'writer') as PostKeywords['keywordSource'],
+    keywordRationale: String(k.keywordRationale || ''),
   }
 }
 
@@ -216,6 +239,25 @@ export async function rcgPreflight(
     /** PLAT-650: save the code-step fix on the held row (false when the row changed). */
     saveFix?: (fix: RcgPreflightFix, before: RobSocialPostRow) => Promise<boolean>
     now?: () => Date
+    /**
+     * Rob 12/6: the approved kit's brand names, palette and topics (socialPreflightBrandFromKit),
+     * merged over RCG's base brand, so text.brand-named and image.brand-palette are measured.
+     */
+    brand?: Partial<SocialPreflightBrand>
+    /**
+     * Rob 12/6: measure the media (the shared gatherSocialPreflightFacts: fetch, type, channel size,
+     * palette, video file). Called for the stored post and again after a retry changed it.
+     */
+    gatherFacts?: (post: SocialPreflightPost) => Promise<SocialPreflightFacts>
+    /** Rob 12/6: the post's stored researched keyword (the 'keyword' post event), or null. */
+    keywords?: PostKeywords | null
+    /**
+     * Rob 12/6: the primary-keyword gap-fill (keywordGapFillHooks: the platform's shared keyword
+     * research, then an opening rewrite). One more automatic fix on the Run preflight / Approve retry.
+     */
+    keywordHooks?: Pick<SocialGeneratorHooks, 'researchKeyword' | 'rewriteOpening'>
+    /** Rob 12/6: store a keyword the gap-fill researched (so the next check reads it). */
+    saveKeywords?: (keywords: PostKeywords) => Promise<void>
   } = {},
 ): Promise<PreflightRecord> {
   const siblings: SocialPreflightSibling[] = all
@@ -227,23 +269,31 @@ export async function rcgPreflight(
       scheduledAt: r.scheduledAt || null,
       videoUrl: r.mediaUrls.find((u) => VIDEO.test(u)) || '',
     }))
-  const post = rcgPreflightPost(p)
+  const post = rcgPreflightPost(p, opts.keywords)
   const thumbnailBytes = post.channel === 'youtube' ? rcgThumbnailBytes(String(post.aiMeta?.thumbnailUrl || '')) : undefined
+  // PLAT-654: post.code-fix-keeps-body compares every code fix with the stored body. PLAT-609: the
+  // thumbnail bytes from the RCG media name win over a measured read.
+  const own = { storedBody: post.caption, ...(thumbnailBytes !== undefined ? { thumbnailBytes } : {}) }
+  const measure = opts.gatherFacts
+  const gatherFacts = measure ? async (q: SocialPreflightPost) => ({ ...(await measure(q).catch(() => ({}))), ...own }) : undefined
   const base = {
     post,
     stage: 'approve' as const,
-    brand: { timeZone: 'America/New_York', homeUrl: 'https://robertcgregory.com' },
+    brand: { timeZone: 'America/New_York', homeUrl: 'https://robertcgregory.com', ...(opts.brand || {}) },
     siblings,
     now: opts.now,
-    // PLAT-654: post.code-fix-keeps-body compares every code fix with the stored body.
-    facts: { storedBody: post.caption, ...(thumbnailBytes !== undefined ? { thumbnailBytes } : {}) },
+    facts: gatherFacts ? await gatherFacts(post) : own,
+    ...(gatherFacts ? { gatherFacts } : {}),
   }
   const out = await preflightSocialPost({ ...base, retry: false })
   let record = out.record
   let checked = post
   if (opts.saveFix && record.status !== 'passed') {
     // The thumbnail ladder needs Approve's store hook; every other step here is code only.
-    const repaired = await preflightSocialPost({ ...base, retry: true, hooks: { ...(opts.hooks || {}), conformFormat: rcgConformFormat(p) } })
+    const repaired = await preflightSocialPost({ ...base, retry: true, hooks: { ...(opts.hooks || {}), ...(opts.keywordHooks || {}), conformFormat: rcgConformFormat(p) } })
+    // Rob 12/6: a keyword the gap-fill researched is stored even when the caption fix is not saved.
+    const researched = rcgPostKeywordsOf(repaired.post)
+    if (researched && opts.saveKeywords && researched.primaryKeyword !== (opts.keywords?.primaryKeyword || '')) await opts.saveKeywords(researched).catch(() => undefined)
     const fix = rcgFixOf(p, post, repaired.post)
     const a = repaired.post
     const rowFieldsSame = a.caption === post.caption && (a.title || '') === (post.title || '') && a.format === post.format && a.scheduledAt === post.scheduledAt

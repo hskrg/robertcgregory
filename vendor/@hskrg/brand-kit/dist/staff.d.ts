@@ -190,6 +190,13 @@ type BrandGenerationProfile = {
     proof?: string[];
     /** Words or names that must never appear in output. */
     bannedTerms?: string[];
+    /**
+     * PLAT-932 (social preflight text.brand-named): the brand name and approved aliases. The copy
+     * names one of them once or twice. Empty = the check is off.
+     */
+    brandNames?: string[];
+    /** PLAT-932 (text.internal-jargon): internal product phrases a caption never uses ("job wizard"). */
+    bannedPhrases?: string[];
     /** Visual style line for image and video scenes. Falls back to archetype.visual. */
     visualStyle?: string;
     logoUrl?: string;

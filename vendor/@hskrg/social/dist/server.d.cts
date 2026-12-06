@@ -1,13 +1,16 @@
-import { c6 as StillFitMark, b as SocialPreflightPost, c1 as SocialPreflightBrand, a as SocialImageVision, c2 as SocialPreflightFacts, c5 as SocialVideoTiming, c4 as SocialPreflightStage, bx as PreflightRecord, bk as PreflightGate } from './image-pool-C_IpEX7H.cjs';
-import { K as BufferSyncRow, aD as SocialPrePublishHold, aF as SocialPreflightNotify, ah as PreflightCardSink, ak as PublishLogEntry, a0 as DeskLogEvent, D as DeskLogInput, a1 as DeskLogFilter, Z as DeskDiscrepancy, X as DeskDailyCount, aQ as VerifiablePost, aT as VerifyLookupCreds, aU as VerifyMedia, aR as VerifierStore, N as ConnectionDirectoryRow, P as ConnectionSourceStatus, M as ConnectionDirectory } from './verify-run-CJbrrb9S.cjs';
+import { ew as SocialFactProbes, bb as StillFitMark, l as SocialPreflightPost, b6 as SocialPreflightFacts, b5 as SocialPreflightBrand, b8 as SocialPreflightStage, k as PreflightRecord, au as PreflightGate } from './checks-CiwgcZFW.cjs';
+export { ex as SocialVideoFile, ey as VoicePaceMeasure, ez as WHISPER_MODEL, eA as gatherInstagramFraming, eB as gatherSocialPreflightFacts, eC as gatherVideoTiming, eD as instagramFramingProblem, eE as measureMinSceneSec, eF as measureVideoFile, eG as measureVoicePace, eH as minSceneFromCuts, eI as runMediaTool, eJ as socialMediaPublishCheck, eK as socialMediaPublishHoldReason, eL as voicePaceFromWords } from './checks-CiwgcZFW.cjs';
+import { M as BufferSyncRow, aI as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dw as FinalQaBrand, g as FinalQaResult, aL as SocialPreflightNotify, al as PreflightCardSink, aQ as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, aY as VerifiablePost, a$ as VerifyLookupCreds, b0 as VerifyMedia, aZ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-rfi2ROO0.cjs';
+export { dx as FINAL_QA_CHECKS, dy as FINAL_QA_MAX_TRIES, dz as FINAL_QA_MODEL, dA as FINAL_QA_TIMEOUT_MS, dB as FinalQaCheck, dC as FinalQaDeps, dD as FinalQaFailure, dE as SOCIAL_BANNED_BRANDING, dF as bannedBrandingHits, dG as finalQaDetail, dH as finalQaFixDirectives, dI as finalQaPrompt, dJ as makeVideoProxy, dK as openingLine, dL as openingRubricFailures, dM as parseFinalQaAnswer, dN as quoteIsVerbatim, dO as runSocialFinalQa } from './verify-run-rfi2ROO0.cjs';
 import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
-import { S as SocialGeneratorHooks } from './apply-rKNBazXH.cjs';
+import { S as SocialGeneratorHooks } from './image-pool-DqThLs0i.cjs';
+import { S as SocialAiConfig } from './cadence-plan-DQVsoNUG.cjs';
+import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-CncLgQSv.cjs';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.cjs';
+export { f as ffmpegAvailable } from './ffmpeg-path-DQi02svm.cjs';
 import './account-usable-CgN3KZiX.cjs';
-import './types-CRNs4QyS.cjs';
-import './compositor-DAUvi7xl.cjs';
-import './cadence-plan-DJKntKmD.cjs';
+import './compositor-yWKb0xGc.cjs';
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -62,77 +65,178 @@ declare function deskSnapshotSql(tables: DeskTables, columns?: DeskColumns): str
  */
 declare function businessRocketQueueSql(): string;
 
-type SocialFactProbes = {
-    fetchImpl?: typeof fetch;
-    /** false skips the network and ffmpeg probes (tests). Default true. */
-    network?: boolean;
-    /** Replace the ffmpeg shake measure. null = could not measure. */
-    measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
-    probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
-    probeStillFit?: (imageUrl: string) => Promise<StillFitMark | null>;
-    /** PLAT-476 strict exact size (default true). */
-    strictMedia?: boolean;
-    /**
-     * PLAT-771: look at the first image (a vision model): is it an outdated app screenshot, and does
-     * it show what the caption claims? null = could not look (the image checks then skip, or fail when
-     * the brand sets requireImageVision).
-     */
-    probeImageVision?: (post: SocialPreflightPost, brand: SocialPreflightBrand) => Promise<SocialImageVision | null>;
-    /** PLAT-860: replace the ffmpeg read of the video's length (seconds; null = could not read). */
-    probeVideoDuration?: (videoUrl: string) => Promise<number | null>;
+type PreflightCardEvent = {
+    /** Brand slug (e.g. auraflux). */
+    brand: string;
+    brandLabel?: string;
+    /** Desk name, e.g. Social. */
+    desk: string;
+    itemId: string;
+    itemTitle: string;
+    /** Staff link to the item (desk URL plus post id). */
+    itemUrl: string;
+    /** Channel (instagram, youtube...). Read from the body's "Target: ... on <channel>." line when not given. */
+    channel?: string;
+    /** Failing check ids. */
+    checkIds: string[];
+    /** Markdown: why it failed / why it can't pass automatically / what it takes to pass, per check. */
+    body: string;
+    event: 'failed' | 'passed' | 'overridden';
+    /** Who passed or overrode it. */
+    by?: string;
+    /** The override reason, or what changed for a pass. */
+    reason?: string;
 };
-/**
- * PLAT-860: the attached video's timing for video.min-duration / video.voice-pace /
- * video.scene-readable. The render stamp first (measured on the file when it was made), else an
- * ffmpeg read of the file's length. Spoken words: the stamp, else the stored voiceover script.
- * null = could not measure (the checks skip).
- */
-declare function gatherVideoTiming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<SocialVideoTiming | null>;
-/**
- * PLAT-638: is this Instagram still clipped? Every Instagram image post is measured (not only on
- * desks with the framed-still switch on): the PLAT-556 fit marker in the PNG, or the stored framed
- * refit record, says whether a screenshot was cover-cropped. undefined = not an Instagram image post.
- */
-declare function gatherInstagramFraming(post: SocialPreflightPost, probes?: SocialFactProbes): Promise<string | null | undefined>;
-/**
- * The Instagram framing rule (pure). A framed refit of this exact image passes; a fit marker says
- * whether a screenshot was cover-cropped; with no marker, a Staff screenshot (screenshot: true or
- * imageSource 'site') is unverified and fails, while a gallery photo passes (PLAT-556 keeps the
- * stricter gallery rule behind its own switch).
- */
-declare function instagramFramingProblem(meta: Record<string, unknown>, image: string, mark: StillFitMark | null): string;
-/** Measure every fact the checks for this post need. */
-declare function gatherSocialPreflightFacts(post: SocialPreflightPost, brand?: SocialPreflightBrand, probes?: SocialFactProbes): Promise<SocialPreflightFacts>;
-/**
- * PLAT-643: the media.public-path check at the publish stage, with a fresh status read of every
- * media URL: the last step before the platform fetches the file. Fails on a render still under
- * staff-video/unapproved/ and on any URL that does not answer 2xx (401, 403, 404, 5xx).
- * PLAT-831: media.public-fetch too: the anonymous read must be 200/206 with an image/* or video/*
- * Content-Type (a JSON error body fails). Run it right before a Buffer handoff and before a send. A URL the
- * probe could not reach at all (network error) is not counted, so a blip never holds a post; the
- * platform's own download then decides.
- */
-declare function socialMediaPublishCheck(post: {
-    videoUrl?: string | null;
-    imageUrls?: readonly string[] | null;
-}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<{
-    ok: true;
+type PreflightCardResult = {
+    status: 'created';
+    cardId: string;
 } | {
-    ok: false;
+    status: 'commented';
+    cardId: string;
+} | {
+    status: 'duplicate';
+    cardId: string;
+} | {
+    status: 'skipped';
+    reason: 'no-key' | 'test-brand' | 'no-card';
+} | {
+    status: 'failed';
+    error: string;
+};
+type PreflightOverrideCardEvent = {
+    brand: string;
+    brandLabel?: string;
+    desk: string;
+    channel: string;
+    itemId: string;
+    itemTitle: string;
+    itemUrl: string;
+    checkIds: string[];
+    by: string;
     reason: string;
-    url: string;
-    status: number | null;
-    checkId?: string;
+};
+type BoardNotifyConfig = {
+    /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
+    apiKey?: string;
+    /** Board base URL. Defaults to HSKRG_WORK_URL or https://hskrg-work.vercel.app. */
+    baseUrl?: string;
+    /** Board org (x-org-id). Default 'hskrg'. */
+    org?: string;
+    fetchImpl?: typeof fetch;
+    /**
+     * PLAT-840: parent card for the daily preflight rolling cards, a key (PLAT-772) or an issue id.
+     * Defaults to process.env.PREFLIGHT_PARENT_ISSUE. Unset: cards are filed without a parent.
+     */
+    parentIssue?: string;
+    /** Minimum time between syncs of one brand in this process. Default 5 minutes. */
+    minIntervalMs?: number;
+    /** A still-open alert is re-noted at most this often. Default 24 hours. */
+    repeatNoteEveryMs?: number;
+    /** Most changes listed in one comment; the rest are counted. Default 40. */
+    maxNoteLines?: number;
+};
+
+/**
+ * PLAT-927 QA D5 (Rob's flow rule 5), shared by every brand: scheduled rows approved BEFORE the
+ * publish gate have no version-bound approval, so the gate would hold every one. Before anything is
+ * claimed, the host's send cron runs each pre-gate row through its own real preflight (the same up to
+ * 3 automatic fixes as a new post, media fetched and hashed, the Gemini final QA). A 100% pass is
+ * stamped with its original approver and goes out as scheduled; the rest go back to Drafts (held)
+ * and Staff gets ONE alert listing each post with its failing check. Bounded by the cron deadline:
+ * unstarted or unfinished rows are deferred to the next run, never held on a half-finished check.
+ *
+ * Moved from the hskrg app (lib/social-schedule/publish-gate-backfill.ts) so brand hosts reuse it.
+ */
+
+/** Rows per cron run (the next run picks up the rest). */
+declare const PUBLISH_GATE_BACKFILL_LIMIT = 25;
+/**
+ * The publish cron's maxDuration is 300 s (app/api/cron/publish-social-posts/route.ts) and it does more
+ * after the backfill. Each row can take a fetch, a vision look and (with #222) a Gemini read, so rows
+ * run 4 at a time and the backfill stops starting rows after 120 s; unstarted rows wait for the next run.
+ */
+declare const PUBLISH_GATE_BACKFILL_CONCURRENCY = 4;
+declare const PUBLISH_GATE_BACKFILL_BUDGET_MS = 120000;
+/** Rob 12/6: held drafts re-checked per run (each is a full preflight + QA). */
+declare const HELD_RECHECK_LIMIT = 6;
+type HeldRow = {
+    id: string;
+    ownerScope: string;
+    network: string;
+    reason: string;
+};
+/** A scheduled row approved before the publish gate (brand rows: ownerScope = workspace, network = channel). */
+type PreGateRow = {
+    id: string;
+    approvedBy?: string | null;
+    ownerScope?: string | null;
+    network?: string | null;
+};
+/** The brand's own preflight outcome for one row (a 100% pass, or why not). */
+type PreGateOutcome = {
+    passed: boolean;
+    reason?: string | null;
+    deferred?: boolean;
+    record?: unknown;
+};
+type BackfillDeps<R extends PreGateRow = PreGateRow, O extends PreGateOutcome = PreGateOutcome> = {
+    listPreGateRows(limit: number): Promise<R[]>;
+    /** ctx.deadlineAt: epoch ms the row's work must stop by (file measurements are killed at it). */
+    runPreflight(row: R, ctx?: {
+        deadlineAt: number;
+    }): Promise<O>;
+    stamp(row: R, approver: string, pre: O): Promise<boolean>;
+    hold(row: R, reason: string, pre: O): Promise<boolean>;
+    alert(held: HeldRow[]): Promise<void>;
+    /**
+     * Rob 12/6 (optional): drafts the gate already held get ONE re-check through the desk's existing
+     * auto-repair (after the scheduled rows, with what is left of the run's time).
+     */
+    recheckHeld?(ctx: {
+        limit: number;
+        deadlineAt: number;
+    }): Promise<{
+        rechecked: string[];
+        approved: string[];
+    }>;
+};
+declare function backfillPreGateRows<R extends PreGateRow, O extends PreGateOutcome>(deps: BackfillDeps<R, O>, opts?: {
+    limit?: number;
+    concurrency?: number;
+    budgetMs?: number;
+    now?: () => number;
+    deadlineAt?: number;
+    recheckLimit?: number;
+}): Promise<{
+    checked: number;
+    passed: string[];
+    held: HeldRow[];
+    deferred: string[];
+    rechecked: string[];
+    reapproved: string[];
 }>;
 /**
- * PLAT-643: socialMediaPublishCheck as a scheduler hold (SocialRunOptions.mediaCheck). Holds on a
- * render still under staff-video/unapproved/ and on 401, 403 or 404; a 5xx or a network error does
- * not hold (the send runs and the retry policy handles a passing outage).
+ * One board card listing each held post (brand, channel, post, failing check), through the existing
+ * @hskrg/board-notify preflight card filer. Throws when the card cannot be filed (the caller keeps the
+ * rows as they are; the send gate still blocks them).
  */
-declare function socialMediaPublishHoldReason(post: {
-    videoUrl?: string | null;
-    imageUrls?: readonly string[] | null;
-}, probes?: Pick<SocialFactProbes, 'fetchImpl'>): Promise<string | null>;
+declare function fileHeldRowsCard(held: HeldRow[], where: {
+    brand: string;
+    brandLabel: string;
+    itemUrl: string;
+    desk?: string;
+}, file?: (e: PreflightCardEvent) => Promise<{
+    status: string;
+}>): Promise<void>;
+
+/** A desk row for the pre-gate backfill. */
+type PreGateDeskRow = {
+    id: string;
+    workspaceId: string;
+    ownerScope: string;
+    network: string;
+    approvedBy: string | null;
+};
 
 /**
  * PLAT-501: advisory key for one desk's scheduled claim. Per table, so brands that share one
@@ -250,6 +354,42 @@ type SocialStoreOptions = {
         hold: SocialPrePublishHold;
     }) => void | Promise<void>;
     /**
+     * PLAT-928: mirror every publish-history entry (approval, preflight / QA result, change, block) to
+     * the desk's Admin activity log (the brand's recordDeskEvent / createDeskLogStore().record).
+     * Errors are swallowed. Omit and the history still lives on the post (ai_meta.publishHistory).
+     */
+    deskLog?: (input: DeskLogInput) => void | Promise<void>;
+    /**
+     * PLAT-924: the Gemini final QA, run after preflight is all green on the finished asset. Default
+     * runSocialFinalQa with GEMINI_API_KEY (no key = 'error' = blocked). `false` only in tests of other
+     * parts: the 'gemini-qa' result is then missing and the publish gate blocks every send.
+     */
+    finalQa?: false | ((asset: FinalQaAsset, brand: FinalQaBrand) => Promise<FinalQaResult>);
+    /**
+     * PLAT-927 D3: fetch for media content hashing at preflight / approve (default global fetch).
+     * Unfetchable media is never a pass.
+     */
+    mediaFetch?: SocialMediaFetch;
+    /** PLAT-927 D1: extra measured facts that fill what the shared probes left unmeasured (a brand's own probes; tests). */
+    preflightFacts?: (post: SocialPreflightPost) => Promise<Partial<SocialPreflightFacts>> | Partial<SocialPreflightFacts>;
+    /**
+     * PLAT-927 D7 (Rob's flow): the desk's generator hooks for automatic repairs when a scheduled post
+     * is held (the fix ladder, within the post's budget of 3 automatic fixes).
+     */
+    fixHooks?: (workspaceId: string) => SocialGeneratorHooks | undefined;
+    /**
+     * Rob 12/6 (PLAT-927 P1): the writer access for the automatic primary-keyword gap-fill
+     * (keywordGapFillHooks: the shared keyword research, then an opening rewrite). Added to the fix
+     * hooks of every automatic repair, so a post missing its keyword gets one researched before it is
+     * held. null / no key = the step stays a missing generator option.
+     */
+    keywordAi?: (workspaceId: string) => SocialAiConfig | null | undefined | Promise<SocialAiConfig | null | undefined>;
+    /**
+     * PLAT-927 D2: files the board card every owner override needs (default @hskrg/board-notify
+     * createPreflightOverrideCardFiler). null = overrides are refused.
+     */
+    overrideCardSink?: ((e: PreflightOverrideCardEvent) => Promise<PreflightCardResult>) | null;
+    /**
      * PLAT-618 preflight gate. Approve refuses a post without a passing preflight record for its
      * current content (ai_meta.preflight) unless an owner override exists; a missing or stale record
      * is checked at Approve (no retries) and stored. Default on. `false` only in tests of other parts.
@@ -265,6 +405,19 @@ type SocialStoreOptions = {
 };
 declare function assertSocialDesk(schemaSql: string, tables: DeskTables, columns: DeskColumns): void;
 declare function createSocialStore(opts: SocialStoreOptions): {
+    /**
+     * PLAT-927 D6: the shared send entry point for this desk (gateBeforeSocialSend wired to this
+     * store). Every send path (Buffer hand-off, tick, catch-up, Publish now, held-post repair) calls it
+     * and sends only on ok, with the pass. `repair` is the brand's own repair (AF re-render).
+     */
+    gateBeforeSend(workspaceId: string, id: string, o?: {
+        send?: (post: SocialPreflightPost) => SocialGateSend;
+        allowOverride?: {
+            by: string;
+        };
+        repair?: (post: SocialPreflightPost, attempt: number) => Promise<boolean>;
+        requiredResults?: readonly string[];
+    }): Promise<SocialSendGateResult>;
     toPost: (r: Record<string, unknown>) => {
         id: string;
         workspaceId: string;
@@ -356,6 +509,7 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         imageUrls: string[];
         videoUrl: string | undefined;
         visibility: string;
+        aiMeta: Record<string, unknown> | null;
     } | {
         videoShake?: undefined;
         tags?: string[];
@@ -371,15 +525,18 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         imageUrls: string[];
         videoUrl: string | undefined;
         visibility: string;
+        aiMeta: Record<string, unknown> | null;
     };
     /** PLAT-618: run preflight (with retries unless retry: false) and store ai_meta.preflight. */
     runSocialPreflight: (workspaceId: string, id: string, o?: {
         stage?: SocialPreflightStage;
         hooks?: SocialGeneratorHooks;
         retry?: boolean;
+        skipFinalQa?: boolean;
     }) => Promise<{
         record: PreflightRecord;
         changed: boolean;
+        mediaOk?: boolean;
     } | null>;
     /** PLAT-618: the post's stored record and whether it may be approved / published now. */
     socialPreflightStatus(workspaceId: string, id: string): Promise<{
@@ -677,7 +834,26 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         createdAt: string;
         generatedAt: string | null;
     }[]>;
-    approveSocialPost(workspaceId: string, id: string, email: string): Promise<boolean>;
+    /**
+     * Approve. `o.restamp` (PLAT-927 D5, the pre-gate backfill only): the same Approve checks, preflight
+     * (with its automatic fixes) and Gemini QA on an already-scheduled row approved before the gate; a
+     * pass stamps the version-bound approval and the row stays scheduled at its time (approved_by and
+     * approved_at kept). Throws like Approve when a check fails.
+     */
+    approveSocialPost(workspaceId: string, id: string, email: string, o?: {
+        restamp?: boolean;
+    }): Promise<boolean>;
+    /**
+     * PLAT-927 D5: deps for the shared pre-gate backfill (backfillPreGateRows) on this desk's posts.
+     * Each scheduled row with no version-bound approval is re-run through this desk's own Approve
+     * (restamp): same checks, the same up to 3 automatic fixes, the Gemini QA. A pass is stamped and
+     * stays scheduled; anything else goes to holdForFix: back to Drafts, the fix ladder within the post's
+     * 3 automatic fixes (a 100% pass is approved again and keeps its time), else the Staff alert for that
+     * post. `alert` (optional) files one extra card listing every held row first.
+     */
+    preGateBackfillDeps(o?: {
+        alert?: (held: HeldRow[]) => Promise<void>;
+    }): BackfillDeps<PreGateDeskRow, PreGateOutcome>;
     cancelSocialPost(workspaceId: string, id: string): Promise<boolean>;
     deleteSocialPostRow(workspaceId: string, id: string): Promise<boolean>;
     /**
@@ -858,6 +1034,8 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         hold?: SocialPrePublishHold;
         /** PLAT-638: sent but no platform post id or link: failed as Not verified, flagged for review. */
         unverified?: boolean;
+        /** PLAT-927: the publish gate's block (failing check, version hash) for the history. */
+        gateBlock?: SocialPublishBlock;
     }): Promise<void>;
     /**
      * PLAT-502 verifier: published rows whose scheduled (or published) time is in the window and
@@ -1031,27 +1209,6 @@ declare function adminDeskAction(opts: {
     }>;
 }): Promise<AdminDeskActionResult>;
 
-type BoardNotifyConfig = {
-    /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
-    apiKey?: string;
-    /** Board base URL. Defaults to HSKRG_WORK_URL or https://hskrg-work.vercel.app. */
-    baseUrl?: string;
-    /** Board org (x-org-id). Default 'hskrg'. */
-    org?: string;
-    fetchImpl?: typeof fetch;
-    /**
-     * PLAT-840: parent card for the daily preflight rolling cards, a key (PLAT-772) or an issue id.
-     * Defaults to process.env.PREFLIGHT_PARENT_ISSUE. Unset: cards are filed without a parent.
-     */
-    parentIssue?: string;
-    /** Minimum time between syncs of one brand in this process. Default 5 minutes. */
-    minIntervalMs?: number;
-    /** A still-open alert is re-noted at most this often. Default 24 hours. */
-    repeatNoteEveryMs?: number;
-    /** Most changes listed in one comment; the rest are counted. Default 40. */
-    maxNoteLines?: number;
-};
-
 /**
  * PLAT-618: the notify block for preflightSocialPost on a server desk: the item's board card goes
  * through @hskrg/board-notify (HSKRG_AGENT_API_KEY, the PLAT-525 path): one rolling card per brand per
@@ -1104,4 +1261,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, type SocialBufferChange, type SocialBufferRow, type SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, gatherInstagramFraming, gatherSocialPreflightFacts, gatherVideoTiming, instagramFramingProblem, sameNameDeskColumns, socialClaimLockKey, socialMediaPublishCheck, socialMediaPublishHoldReason, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };

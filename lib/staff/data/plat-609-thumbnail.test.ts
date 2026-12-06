@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import { ROB_MEDIA_PATH, robMediaName, type RobSocialPostRow } from '@hskrg/rcg'
 import { rcgOnlyThumbnailFails, rcgPreflight, rcgThumbnailBytes } from './preflight'
 import { rcgPreflightHooks } from './preflight-hooks'
+import { measuredRcgOpts } from './preflight-testing'
 
 const BIG = Math.round(2.3 * 1024 * 1024)
 const bigName = robMediaName('a'.repeat(32), { kind: 'image', mime: 'image/png', width: 1110, height: 690, durationMs: 0, bytes: BIG })
@@ -32,7 +33,7 @@ test('the thumbnail size comes from the RCG media name, with no network call', (
 })
 
 test('a 2.3 MB thumbnail fails check-only, and Approve (hooks) brings it under 2 MB and saves the cover', async () => {
-  const checked = await rcgPreflight(row(), [])
+  const checked = await rcgPreflight(row(), [], measuredRcgOpts(row()))
   assert.equal(checked.status, 'needs_review')
   assert.equal(rcgOnlyThumbnailFails(checked), true, JSON.stringify(checked.review.map((r) => r.checkId)))
 
@@ -54,7 +55,7 @@ test('a 2.3 MB thumbnail fails check-only, and Approve (hooks) brings it under 2
     }),
     loadThumbnail: async () => new Uint8Array(png),
   }
-  const fixed = await rcgPreflight(row(), [], { hooks })
+  const fixed = await rcgPreflight(row(), [], { ...measuredRcgOpts(row()), hooks })
   assert.equal(fixed.status, 'passed', JSON.stringify(fixed.review))
   assert.ok(storedBytes > 0 && storedBytes <= 2 * 1024 * 1024, `stored ${storedBytes}`)
   assert.match(storedName, /\.jpg$/)

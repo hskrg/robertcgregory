@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/contracts",
-  "version": "1.3.9",
+  "version": "1.3.10",
   "description": "Framework-neutral HSKRG product, module, entitlement, build, and provisioning contracts.",
   "license": "UNLICENSED",
   "type": "module",
