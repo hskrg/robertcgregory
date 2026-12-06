@@ -327,7 +327,10 @@ export async function approvePost(
     // PLAT-609: Approve may fix an oversize YouTube thumbnail (the hook saves the new cover).
     const { rcgPreflightHooks, setRobCaption } = await import('./preflight-hooks')
     // PLAT-618 P3b: the voice ladder rewrites we/our/us as I/my/me in code and saves the caption.
-    const record = await rcgPreflight(p, await listRobPosts(q), { hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
+    // Rob 12/6: the kit brand, measured media and the stored keyword (preflight-context.ts).
+    const { rcgPreflightContext, rcgPreflightOptsFor } = await import('./preflight-context')
+    const ctx = rcgPreflightOptsFor(await rcgPreflightContext(q, [p.id], { measure: 'full' }), p.id)
+    const record = await rcgPreflight(p, await listRobPosts(q), { ...ctx, hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
     if (record.status !== 'passed') {
       if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
       await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)
@@ -373,7 +376,11 @@ export async function repairRobDraft(
   const { setRobPreflightFix } = await import('./preflight-hooks')
   const withTitle = p.network === 'youtube' && (await rcgHasTitleColumn(q))
   let saved: RcgPreflightFix | null = null
+  // Rob 12/6: measured media, the kit brand and the primary-keyword gap-fill (one more automatic fix).
+  const { rcgPreflightContext, rcgPreflightOptsFor } = await import('./preflight-context')
+  const ctx = rcgPreflightOptsFor(await rcgPreflightContext(q, [p.id], { measure: 'full' }), p.id)
   const record = await rcgPreflight(p, await listRobPosts(q), {
+    ...ctx,
     saveFix: async (fix, before) => {
       const ok = await setRobPreflightFix(q, before.id, fix, { ...before, title: String(before.title || '') }, { withTitle })
       if (ok) saved = fix

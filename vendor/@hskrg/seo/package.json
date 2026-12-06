@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/seo",
-  "version": "1.6.7",
+  "version": "1.6.16",
   "description": "The one HSKRG Search Console connection: Google Search Console calls, property pick, query snapshot, and the Staff Rankings screen for every brand.",
   "license": "UNLICENSED",
   "type": "module",

@@ -1905,11 +1905,17 @@ function robYoutubeTitle(row) {
 function isRobCheckedNetwork(network) {
   return isRobNativeNetwork(network) || network === "facebook" || network === "instagram";
 }
+var VIDEO_FORMATS = /* @__PURE__ */ new Set(["short", "long", "reel", "video"]);
+function robRowIsVideo(row) {
+  if (row.network === "tiktok") return true;
+  if (VIDEO_FORMATS.has(String(row.format || "").toLowerCase())) return true;
+  return /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(row.mediaUrls?.[0] || ""));
+}
 function robNativePost(row) {
   const network = row.network;
   const first = network === "youtube" ? robYoutubeTitle(row) : captionTitleLine(row.caption);
   if (network === "facebook" || network === "instagram") {
-    const video = row.format === "short";
+    const video = robRowIsVideo(row);
     return {
       channel: network,
       format: packageFormat(row.format, network),
@@ -1958,7 +1964,7 @@ async function publishApprovedRobPost(row, deps) {
   }
   if (!await deps.claim(row.id)) return { handled: true, published: false, reason: "Another run already has this post." };
   try {
-    const result = await deps.publish(robNativePost(row), creds);
+    const result = await deps.publish(robNativePost(row), creds, row);
     await deps.markPublished(row.id, result.externalId, result.url);
     await observe(deps, { ok: true, row, creds, externalId: result.externalId });
     return { handled: true, published: true, externalId: result.externalId };
@@ -2210,6 +2216,7 @@ export {
   robReferralsDeskInput,
   robReferralsWarmupDay,
   robRepublishWhy,
+  robRowIsVideo,
   robSafeReturn,
   robSendCapReason,
   robSourceCopyProblems,

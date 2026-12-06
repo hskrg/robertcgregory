@@ -47,6 +47,8 @@ export function mapRow(r: Row): RobSocialPostRow {
     publishedAt: iso(r.published_at),
     approvedBy: str(r.approved_by),
     approvedAt: iso(r.approved_at),
+    // Rob 12/6: the upload's creation time (the 12/6 spec cutoff reads it).
+    createdAt: iso(r.created_at) || undefined,
     reviewNote: str(r.review_note),
     coverUrl: str(r.cover_url),
     capHold: str(r.cap_hold),
@@ -327,6 +329,10 @@ export async function loadSocial(
   const { RCG_PREFLIGHT_BRAND } = await import('./fix-gaps')
   // PLAT-903: the stored Approve check record of each post (what was checked, and the image on record).
   const stored = await loadStoredPreflights(q, WS, posts.map((p) => p.id))
+  const { rcgPreflightContext, rcgPreflightOptsFor } = await import('./preflight-context')
+  const heldIds = posts.filter((p) => p.status === 'held' && isRobCheckedNetwork(p.network)).map((p) => p.id)
+  let deskCtxP: ReturnType<typeof rcgPreflightContext> | null = null
+  const deskCtx = () => (deskCtxP ||= rcgPreflightContext(q, heldIds, { measure: 'desk' }))
   return {
     workspaceId: WS,
     // PLAT-862: RCG's preflight rules, so the desk checklist runs them live (records here are always fresh).
@@ -346,7 +352,8 @@ export async function loadSocial(
         .map(async (p) => {
           const staff = withStoredPreflight(toStaffPost(p), stored.get(p.id))
           if (p.status !== 'held' || !isRobCheckedNetwork(p.network)) return staff
-          const record = await rcgPreflight(p, posts).catch(() => null)
+          // Rob 12/6: the kit brand, the stored keyword and the media headers (no ffmpeg, no paid call).
+          const record = await rcgPreflight(p, posts, rcgPreflightOptsFor(await deskCtx(), p.id)).catch(() => null)
           return record ? { ...staff, ai: { ...(staff.ai || {}), preflight: record } } : staff
         }),
     ),

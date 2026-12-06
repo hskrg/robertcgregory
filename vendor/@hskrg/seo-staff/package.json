@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/seo-staff",
-  "version": "1.6.5",
+  "version": "1.6.8",
   "description": "The one HSKRG SEO Staff desk (full 10-tab SeoDeskShell: Dashboard slot, Rankings, Traffic, Technical, On-page, Competitors, Backlinks, Content, Engine, Settings). React client components; each app supplies SeoDeskApi + SeoWorkspaceApi adapters.",
   "license": "UNLICENSED",
   "type": "module",

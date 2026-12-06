@@ -7,11 +7,11 @@ import {
   newsletterPreflightRegistry,
   preflightCatalog,
   writingFixGaps
-} from "./chunk-WAEQPZGC.js";
+} from "./chunk-33JMDITQ.js";
 import {
   __spreadProps,
   __spreadValues
-} from "./chunk-VV3LOW5L.js";
+} from "./chunk-VVXT6JYI.js";
 
 // src/checklist.ts
 var RECIPIENT_ONLY = ["writing.suppression"];

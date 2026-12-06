@@ -196,6 +196,13 @@ type BrandGenerationProfile = {
     proof?: string[];
     /** Words or names that must never appear in output. */
     bannedTerms?: string[];
+    /**
+     * PLAT-932 (social preflight text.brand-named): the brand name and approved aliases. The copy
+     * names one of them once or twice. Empty = the check is off.
+     */
+    brandNames?: string[];
+    /** PLAT-932 (text.internal-jargon): internal product phrases a caption never uses ("job wizard"). */
+    bannedPhrases?: string[];
     /** Visual style line for image and video scenes. Falls back to archetype.visual. */
     visualStyle?: string;
     logoUrl?: string;
@@ -388,8 +395,22 @@ type PreflightCheckResult = {
     reason: string;
     /** Why it cannot pass on its own, when the check knows better than the ladder step. */
     blocker?: PreflightBlocker;
-    /** True when the check could not measure (no ffmpeg, unreadable file). Counts as a pass. */
+    /**
+     * True when the check could not measure (no ffmpeg, unreadable file, missing fact). PLAT-927 D1: on a
+     * `required` check this is NOT a pass: the runner records it as a failure ("not measured"). On a
+     * check that is not required it still counts as a pass (the engine's original behavior).
+     */
     skipped?: boolean;
+    /**
+     * PLAT-927 D1: the check does not apply to this item (a video check on an image post, a publish
+     * proof before publish). Always a pass, required or not. Never set it for "could not measure".
+     */
+    notApplicable?: boolean;
+    /**
+     * PLAT-932: with `skipped`, the skip is a fact that was not measured (not "does not apply"). A
+     * check with requireFacts fails such a skip when the run requires facts (approve and publish).
+     */
+    missingFact?: boolean;
 };
 /** One rung of a check's remediation ladder. */
 type PreflightLadderStep = {
@@ -412,12 +433,24 @@ type PreflightCheck<I = unknown> = {
         channels?: readonly string[];
     };
     run(input: I): PreflightCheckResult | Promise<PreflightCheckResult>;
+    /**
+     * PLAT-927 D1: a required check must MEASURE and pass. Skipped / unmeasured / missing fact is a
+     * failure (it goes down the ladder like any fail). Only `notApplicable` passes without a measure.
+     * Default false (blog, outbound, newsletter keep the original skip-is-pass behavior).
+     */
+    required?: boolean;
     /** The exact pass criteria in plain language. */
     howToPass: string;
     /** A suggested manual fix for an operator. */
     manualFix: string;
     /** Exactly three distinct steps, tried in order on retries 1, 2 and 3. */
     ladder: readonly [PreflightLadderStep, PreflightLadderStep, PreflightLadderStep];
+    /**
+     * PLAT-932: a missing fact (a skip with missingFact) fails "not measured" instead of skipping when
+     * the run requires facts (runPreflight opts.requireFacts: the caller sets it at approve and
+     * publish, never at draft).
+     */
+    requireFacts?: boolean;
 };
 /** One failing check in one attempt. */
 type PreflightFailure = {
@@ -519,6 +552,12 @@ type PreflightRecord = {
     override?: PreflightOverride;
     /** PLAT-650: ladder steps skipped for a missing generator option. */
     skipped?: PreflightSkippedStep[];
+    /**
+     * PLAT-927 D1: ids of the required checks that ran AND measured a pass. A gate compares it with
+     * the registry's required checks for the target: any missing id = not passed. Absent on records
+     * made before PLAT-927 (those never pass the social publish gate).
+     */
+    requiredPassed?: string[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;
@@ -702,6 +741,47 @@ declare function tenantWorkspaceId(workspaceId: string): string | null;
 declare function tenantBrandIntake(workspaceId: string): BrandKitInputs | null;
 /** Known intake for any workspace: legacy customer, then tenant starter. Null means start blank. */
 declare function knownBrandIntake(workspaceId: string): BrandKitInputs | null;
+/** PLAT-932: the social SEO / GEO preflight fields a kit may carry. */
+/** Rob 12/5 9:48 PM: no static SEO keywords for any brand; the writer researches them per post. */
+type BrandPreflightSeed = Pick<BrandGenerationProfile, 'brandNames' | 'bannedPhrases'>;
+/** A fresh copy of a brand's seeded preflight fields ({} when none). */
+declare function brandPreflightSeed(product: BrandProduct): BrandPreflightSeed;
+/** Where a preflight brand field came from (reported on the PR and in alerts). */
+type KitFieldSource = 'live kit' | 'missing';
+/**
+ * PLAT-927 QA (Prompt E): the social preflight brand fields from a brand's LIVE approved Staff kit
+ * record (getActiveKit). Brand names (generation.brandNames + inputs.brandName), palette (tokens.colors,
+ * else the kit's siteColors), topics (growth.seo pillars, never intake pitch lines), viewer lines (icp)
+ * and banned phrases (generation.bannedPhrases). Nothing is invented: a field the live kit lacks is in
+ * kitMissing and the check that needs it stays not measured (fails), colors included: there is no
+ * draft-palette fallback (Rob I3).
+ */
+type CompanyPreflightBrand = {
+    brandNames: string[];
+    palette: string[];
+    topics: string[];
+    viewerLines: string[];
+    /** PLAT-934: the reader's problems in their words (kit icp.pains). Customer-language checks and fixes use only these. */
+    viewerProblems: string[];
+    /** PLAT-934: what the reader wants (kit icp.desires, else icp.jobs). */
+    viewerBenefits: string[];
+    bannedPhrases: string[];
+    kitMissing: string[];
+    sources: Record<'brandNames' | 'palette' | 'topics' | 'viewerLines' | 'viewerProblems' | 'viewerBenefits' | 'bannedPhrases', KitFieldSource>;
+    /** The kit's own words (positioning, narrative, or the intake pitch when there is no live kit): which other brands it names. */
+    kitText: string;
+    /** The brand's display name (live kit, else its intake): labels and the wrong-brand list only, never a check. */
+    displayName: string;
+};
+/** The ONE shared loader: a kit record -> the social preflight brand fields. */
+declare function socialPreflightBrandFromKit(
+/** Any app's kit record (fields read defensively; apps keep their own looser BrandKit types). */
+kitRecord: {
+    inputs?: unknown;
+    outputJson?: unknown;
+} | null | undefined, opts?: {
+    product?: BrandProduct;
+}): CompanyPreflightBrand;
 
 /** Curated color palettes when there is no website (rebrand, new brand, class). */
 
@@ -1070,4 +1150,4 @@ declare function preflightBrandKit(k: Pick<BrandKit, 'id' | 'title' | 'inputs' |
 /** An owner passes a kit from review with a written reason (throws without one). */
 declare function overrideBrandKitPreflight(record: PreflightRecord, by: string, reason: string, k: Pick<BrandKit, 'title' | 'inputs' | 'outputJson'>): PreflightRecord;
 
-export { BRAND_IMAGE_SOURCES, BRAND_KIT_PREFLIGHT_CHECKS, BRAND_KIT_PREFLIGHT_TARGET, BRAND_PALETTES, BRAND_PRODUCTS, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitPreflightInput, type BrandKitPreflightResult, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, type KitWorkspaceTarget, LOGO_IMAGE_MODELS, type LogoConceptInput, type PreflightRecord, RESERVED_KIT_WORKSPACES, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, type WorkspaceBrandKitApi, type WorkspaceBrandKitApiOptions, applyBrandKitDirectives, applySiteTokens, approveBrandKit, approvedKitVoiceIds, assertClientKitWorkspace, blogDirectionBlock, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck, brandKitPreflightFingerprint, brandKitPreflightRecord, brandKitPreflightRegistry, brandKitRequiredFieldsCheck, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, cleanFontName, clientKitTargets, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, findFirstPersonPlural, findWritingTermHits, firstPersonStrategy, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, isReservedKitWorkspace, isValidFontName, isValidHexColor, kitBelongsTo, kitCtaUrls, kitLockedColors, kitProblems, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeHexColor, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, overrideBrandKitPreflight, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, preflightBrandKit, presetsForDesk, probeBrandKitLogo, profilePromptLines, readGenerationAudit, renderMarkdown, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialLinksFromHtml, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, toFirstPersonSingular, topicWithDirection, upsertPreset, voiceDontTerms, withLogoConcepts, workspaceBrandKitApi };
+export { BRAND_IMAGE_SOURCES, BRAND_KIT_PREFLIGHT_CHECKS, BRAND_KIT_PREFLIGHT_TARGET, BRAND_PALETTES, BRAND_PRODUCTS, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitPreflightInput, type BrandKitPreflightResult, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandPreflightSeed, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type CompanyPreflightBrand, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, type KitFieldSource, type KitWorkspaceTarget, LOGO_IMAGE_MODELS, type LogoConceptInput, type PreflightRecord, RESERVED_KIT_WORKSPACES, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, type WorkspaceBrandKitApi, type WorkspaceBrandKitApiOptions, applyBrandKitDirectives, applySiteTokens, approveBrandKit, approvedKitVoiceIds, assertClientKitWorkspace, blogDirectionBlock, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck, brandKitPreflightFingerprint, brandKitPreflightRecord, brandKitPreflightRegistry, brandKitRequiredFieldsCheck, brandPreflightSeed, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, cleanFontName, clientKitTargets, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, findFirstPersonPlural, findWritingTermHits, firstPersonStrategy, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, isReservedKitWorkspace, isValidFontName, isValidHexColor, kitBelongsTo, kitCtaUrls, kitLockedColors, kitProblems, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeHexColor, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, overrideBrandKitPreflight, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, preflightBrandKit, presetsForDesk, probeBrandKitLogo, profilePromptLines, readGenerationAudit, renderMarkdown, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialLinksFromHtml, socialPreflightBrandFromKit, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, toFirstPersonSingular, topicWithDirection, upsertPreset, voiceDontTerms, withLogoConcepts, workspaceBrandKitApi };

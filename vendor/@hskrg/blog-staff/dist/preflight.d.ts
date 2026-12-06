@@ -42,8 +42,22 @@ type PreflightCheckResult = {
     reason: string;
     /** Why it cannot pass on its own, when the check knows better than the ladder step. */
     blocker?: PreflightBlocker;
-    /** True when the check could not measure (no ffmpeg, unreadable file). Counts as a pass. */
+    /**
+     * True when the check could not measure (no ffmpeg, unreadable file, missing fact). PLAT-927 D1: on a
+     * `required` check this is NOT a pass: the runner records it as a failure ("not measured"). On a
+     * check that is not required it still counts as a pass (the engine's original behavior).
+     */
     skipped?: boolean;
+    /**
+     * PLAT-927 D1: the check does not apply to this item (a video check on an image post, a publish
+     * proof before publish). Always a pass, required or not. Never set it for "could not measure".
+     */
+    notApplicable?: boolean;
+    /**
+     * PLAT-932: with `skipped`, the skip is a fact that was not measured (not "does not apply"). A
+     * check with requireFacts fails such a skip when the run requires facts (approve and publish).
+     */
+    missingFact?: boolean;
 };
 /** One rung of a check's remediation ladder. */
 type PreflightLadderStep = {
@@ -66,12 +80,24 @@ type PreflightCheck<I = unknown> = {
         channels?: readonly string[];
     };
     run(input: I): PreflightCheckResult | Promise<PreflightCheckResult>;
+    /**
+     * PLAT-927 D1: a required check must MEASURE and pass. Skipped / unmeasured / missing fact is a
+     * failure (it goes down the ladder like any fail). Only `notApplicable` passes without a measure.
+     * Default false (blog, outbound, newsletter keep the original skip-is-pass behavior).
+     */
+    required?: boolean;
     /** The exact pass criteria in plain language. */
     howToPass: string;
     /** A suggested manual fix for an operator. */
     manualFix: string;
     /** Exactly three distinct steps, tried in order on retries 1, 2 and 3. */
     ladder: readonly [PreflightLadderStep, PreflightLadderStep, PreflightLadderStep];
+    /**
+     * PLAT-932: a missing fact (a skip with missingFact) fails "not measured" instead of skipping when
+     * the run requires facts (runPreflight opts.requireFacts: the caller sets it at approve and
+     * publish, never at draft).
+     */
+    requireFacts?: boolean;
 };
 /** One failing check in one attempt. */
 type PreflightFailure = {
@@ -173,6 +199,12 @@ type PreflightRecord = {
     override?: PreflightOverride;
     /** PLAT-650: ladder steps skipped for a missing generator option. */
     skipped?: PreflightSkippedStep[];
+    /**
+     * PLAT-927 D1: ids of the required checks that ran AND measured a pass. A gate compares it with
+     * the registry's required checks for the target: any missing id = not passed. Absent on records
+     * made before PLAT-927 (those never pass the social publish gate).
+     */
+    requiredPassed?: string[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;

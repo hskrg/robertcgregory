@@ -51,7 +51,7 @@ import {
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-HV7X4FD3.js";
+} from "./chunk-TNO4LSBP.js";
 import {
   BR_DEMO_URL,
   HOUSE_STYLE_SYSTEM_LINES,
@@ -59,7 +59,7 @@ import {
   assertMarketingWriteAllowed,
   cleanMarketingCopy,
   mailboxCapLimit
-} from "./chunk-DO7HYWKV.js";
+} from "./chunk-T7OXK4ML.js";
 
 // src/brand-messages.ts
 function planBrandMessageSend(input) {

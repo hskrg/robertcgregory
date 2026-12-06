@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import { ROB_MEDIA_PATH, robMediaName, type RobSocialPostRow } from '@hskrg/rcg'
 import { rcgOnlyThumbnailFails, rcgPreflight, rcgThumbnailBytes } from './preflight'
 import { rcgPreflightHooks } from './preflight-hooks'
+import { LEGACY_UPLOAD_CREATED_AT, measuredRcgOpts } from './preflight-testing'
 
 const BIG = Math.round(2.3 * 1024 * 1024)
 const bigName = robMediaName('a'.repeat(32), { kind: 'image', mime: 'image/png', width: 1110, height: 690, durationMs: 0, bytes: BIG })
@@ -16,11 +17,12 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
     id: 'sp_9',
     network: 'youtube',
     format: 'short',
-    caption: 'How referrals work\nA short on referrals.',
+    caption: 'How referrals work\nA short on referrals. #Shorts #Referrals #AI',
     linkUrl: 'https://robertcgregory.com',
     mediaUrls: ['https://platform.hskrg.com/api/rob-media/v.mp4'],
     coverUrl: bigUrl,
     scheduledAt: '2026-12-09T15:00:00.000Z',
+    createdAt: LEGACY_UPLOAD_CREATED_AT,
     status: 'held',
     ...over,
   }) as RobSocialPostRow
@@ -32,7 +34,7 @@ test('the thumbnail size comes from the RCG media name, with no network call', (
 })
 
 test('a 2.3 MB thumbnail fails check-only, and Approve (hooks) brings it under 2 MB and saves the cover', async () => {
-  const checked = await rcgPreflight(row(), [])
+  const checked = await rcgPreflight(row(), [], measuredRcgOpts(row()))
   assert.equal(checked.status, 'needs_review')
   assert.equal(rcgOnlyThumbnailFails(checked), true, JSON.stringify(checked.review.map((r) => r.checkId)))
 
@@ -54,7 +56,7 @@ test('a 2.3 MB thumbnail fails check-only, and Approve (hooks) brings it under 2
     }),
     loadThumbnail: async () => new Uint8Array(png),
   }
-  const fixed = await rcgPreflight(row(), [], { hooks })
+  const fixed = await rcgPreflight(row(), [], { ...measuredRcgOpts(row()), hooks })
   assert.equal(fixed.status, 'passed', JSON.stringify(fixed.review))
   assert.ok(storedBytes > 0 && storedBytes <= 2 * 1024 * 1024, `stored ${storedBytes}`)
   assert.match(storedName, /\.jpg$/)

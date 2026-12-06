@@ -1,7 +1,7 @@
 import { MarketingWriteGateInput } from '@hskrg/contracts';
 export { S as StoredTrackingCheck, T as TrackingDnsRecord, g as gateOutboundLiveSend, i as isDedicatedTrackingHost, p as parseTrackingChecks, s as sendingDomainOf, a as setTrackingHost, t as trackingCheckFromLookup } from './tracking-gate-CkvqSgzA.cjs';
-import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-fdF_I6YN.cjs';
-export { O as OUTBOUND_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as appendOutboundSignature, n as memoryWritingJobsDb, o as outboundBrandRules, d as outboundPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-fdF_I6YN.cjs';
+import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-BR4fxG8Y.cjs';
+export { O as OUTBOUND_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as appendOutboundSignature, n as memoryWritingJobsDb, o as outboundBrandRules, d as outboundPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-BR4fxG8Y.cjs';
 
 type BrandMessageSendPlan = {
     ok: true;

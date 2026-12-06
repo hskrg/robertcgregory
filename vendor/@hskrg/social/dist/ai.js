@@ -26,7 +26,6 @@ import {
 } from "./chunk-GLUETDUS.js";
 import {
   BROLL_TOPICS,
-  PAVILION_FEED_HASHTAGS,
   applyResearchedHashtags,
   buildDefaultBeatSheet,
   buildSocialWriterSystemPrompt,
@@ -54,9 +53,10 @@ import {
   researchSocialHashtags,
   scoreAssetForTopics,
   selectBrollTopics,
+  seoKeywordLines,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-KAWLAURX.js";
+} from "./chunk-FLAEXBCM.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
@@ -79,6 +79,15 @@ import {
   socialAccountChannels,
   socialAccountUsable
 } from "./chunk-7CYA2744.js";
+import {
+  KEYWORD_RESEARCH_SYSTEM,
+  keywordGapFillHooks,
+  keywordResearchUserMessage,
+  parseKeywordResearch,
+  researchPostKeywords,
+  rewriteOpeningWithKeyword,
+  withPostKeywords
+} from "./chunk-MQDJ62UY.js";
 import {
   CALENDAR_DRAFT_SOURCE,
   CALENDAR_LONG_FORM_HOUR,
@@ -137,7 +146,15 @@ import {
   topicsForSocialCalendar,
   videoCalendarSeenKey,
   videoFormForCadenceKind
-} from "./chunk-47EZFVNK.js";
+} from "./chunk-RMFMHX5F.js";
+import "./chunk-FIRCQWPM.js";
+import {
+  AI_IMAGE_TIMEOUT_MS,
+  OPENAI,
+  aiFetch,
+  chatJson,
+  visionModel
+} from "./chunk-SFSXJ3OB.js";
 import {
   FILL_SKIP_BACKOFF_MS,
   FILL_SKIP_CODES,
@@ -162,7 +179,7 @@ import {
   postOverlayText,
   storeNetworkForPlanChannel,
   withFillSkipRows
-} from "./chunk-JOP3VZEC.js";
+} from "./chunk-JZASZQ4Y.js";
 import {
   BLOG_EXTERNAL_LINKS_MAX,
   BLOG_INTERNAL_LINKS_MIN,
@@ -180,6 +197,7 @@ import {
   applyGeoHashtagPolicy,
   applyGeoHashtagsToCaption,
   assertMarketingWriteAllowed,
+  bestViewerLine,
   blogFaqJsonLd,
   blogInternalLinksMax,
   blogPillarsForProduct,
@@ -189,6 +207,7 @@ import {
   blogTitleReadsProblems,
   brandNameForGeoPolicy,
   capabilitiesForBrand,
+  capabilitiesForBrandKey,
   capabilityBrandForWorkspace,
   capabilityTopic,
   composeBlogHtml,
@@ -209,7 +228,7 @@ import {
   tidyBlogTitle,
   validateBlogPostDraft,
   validateSocialPostDraft
-} from "./chunk-7QX4NS5Q.js";
+} from "./chunk-OHIRWCWI.js";
 import {
   isBannedPavilionMarketingSource
 } from "./chunk-WPTYTXJM.js";
@@ -226,14 +245,7 @@ import {
   readPngText,
   strictSizeProblem,
   withPngText
-} from "./chunk-CFAXQZHH.js";
-import {
-  AI_IMAGE_TIMEOUT_MS,
-  OPENAI,
-  aiFetch,
-  chatJson,
-  visionModel
-} from "./chunk-SFSXJ3OB.js";
+} from "./chunk-BGXPXL3N.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,
@@ -247,7 +259,7 @@ var SHAPE = `{"title":"","seoDescription":"","excerpt":"","category":"","pillar"
 function pillarLinesForProduct(product) {
   const pillars = blogPillarsForProduct(product || "");
   if (!pillars.length) {
-    return "pillar: leave blank. This product does not use Pavilion content pillars.";
+    return "pillar: leave blank. This product does not use content pillars.";
   }
   const lines = pillars.map(
     (pillar) => `${pillar.id} = ${pillar.name}. Audience: ${pillar.audience}. Focus: ${pillar.focus} Example phrases: ${pillar.keywords.join("; ")}.`
@@ -632,7 +644,7 @@ function contentProblemsForDraft(draft, markdown, secondaryKeywords, input) {
 }
 var REPAIR_SHAPE = `{"title":"","seoDescription":"","excerpt":"","category":"","pillar":"","targetQuery":"","secondaryKeywords":"","answer":"","sections":[{"heading":"","body":""}],"faq":[{"question":"","answer":""}],"cta":{"text":"","url":""}}`;
 function buildRepairSystem(product) {
-  const pillarRule = productRequiresBlogPillar(product || "") ? "Follow the pillars. When a PILLAR is given below, the repair stays inside it. When none is given, choose the single pillar that fits this post and return its id in pillar. One pillar per post, never a blend, never blank where pillars are in play." : "pillar: leave blank. This product does not use Pavilion content pillars.";
+  const pillarRule = productRequiresBlogPillar(product || "") ? "Follow the pillars. When a PILLAR is given below, the repair stays inside it. When none is given, choose the single pillar that fits this post and return its id in pillar. One pillar per post, never a blend, never blank where pillars are in play." : "pillar: leave blank. This product does not use content pillars.";
   return [
     `You are an SEO specialist repairing one existing blog post draft so it passes the publish checklist. Return only JSON shaped like ${REPAIR_SHAPE}.`,
     "Fill in the blanks like a specialist doing the job end to end. When the search phrase, search snippet, excerpt, secondary keywords, category, or pillar is missing or failing, derive it from the post, the brand, and the search intent, and return it filled. Never hand a failing field back unchanged.",
@@ -1270,7 +1282,7 @@ function satori(...args) {
 var HEX = /^#[0-9a-f]{6}$/i;
 function readableOn(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111827" : "#ffffff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111111" : "#ffffff";
 }
 function luminance(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -1286,7 +1298,7 @@ function contrastRatio(a, b) {
 }
 function bandTextColor(band, text) {
   if (contrastRatio(band, text) >= 4.5) return text;
-  return contrastRatio(band, "#ffffff") >= contrastRatio(band, "#111827") ? "#ffffff" : "#111827";
+  return contrastRatio(band, "#ffffff") >= contrastRatio(band, "#111111") ? "#ffffff" : "#111111";
 }
 function resolveBrandStyle(kit, fallback) {
   var _a, _b, _c, _d, _e, _f;
@@ -1752,9 +1764,9 @@ async function generatePostImage(cfg, input) {
     const ownText = siteScene.hasOwnText || (cfg.openaiKey ? await sceneHasText(cfg, siteScene.bytes, siteScene.mime, true) : true);
     if (ownText) {
       const frameStyle = style || {
-        primary: "#0f172a",
-        secondary: "#1e293b",
-        accent: "#38bdf8",
+        primary: "#111111",
+        secondary: "#222222",
+        accent: "#ffffff",
         text: "#ffffff",
         font: "Inter",
         visual: "",
@@ -2478,12 +2490,14 @@ function applyAspect(draft, aspect) {
   return __spreadProps(__spreadValues({}, draft), { visual });
 }
 async function draftAiPost(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const style = resolveBrandStyle(input.kit, input.styleFallback);
-  const capability = (_a = input.capability) != null ? _a : findCapabilityByTopic(input.capabilities, input.topic);
+  const ownBrand = input.brand ? capabilityBrandForWorkspace(input.brand) : null;
+  const inBrand = (c) => c && (!ownBrand || c.brand === ownBrand) ? c : null;
+  const capability = (_b = inBrand(input.capability)) != null ? _b : inBrand(findCapabilityByTopic((_a = input.capabilities) == null ? void 0 : _a.filter((c) => inBrand(c)), input.topic));
   const topic = capability && isPageOrRouteLabel(input.topic, capability.surface) ? capabilityTopic(capability) : input.topic;
   const loadedOffers = await loadOfferUrls(input.domain, { fetch: cfg.fetch });
-  const preferredOffers = ((_c = (_b = input.generation) == null ? void 0 : _b.offerUrls) != null ? _c : []).filter((u) => /^https?:\/\//i.test(u));
+  const preferredOffers = ((_d = (_c = input.generation) == null ? void 0 : _c.offerUrls) != null ? _d : []).filter((u) => /^https?:\/\//i.test(u));
   const offerUrls = [
     .../* @__PURE__ */ new Set([...preferredOffers, ...preferCapabilityOfferUrls(loadedOffers, input.domain, capability)])
   ];
@@ -2492,7 +2506,7 @@ async function draftAiPost(cfg, input) {
   const siteTopic = capability ? `${capabilityTopic(capability)} ${capability.offerPath} ${topic}` : topic;
   const sitePages = capability ? preferCapabilityOfferUrls(offerUrls, input.domain, capability) : offerUrls;
   const preferredLink = sitePages[0] || offerUrls[0] || `https://${input.domain.replace(/^www\./i, "")}/`;
-  const plannedHint = ((_d = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _d.trim()) || `Photoreal scene for ${topic}, brand colors only, no text letters numbers logos or readable UI`;
+  const plannedHint = ((_e = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _e.trim()) || `Photoreal scene for ${topic}, brand colors only, no text letters numbers logos or readable UI`;
   const provisionalDraft = {
     hook: topic.slice(0, 120),
     body: topic,
@@ -2504,16 +2518,16 @@ async function draftAiPost(cfg, input) {
       overlayText: "",
       imagePrompt: `${plannedHint} --ar ${aspect}`
     },
-    hashtags: ["#a", "#b", "#c"]
+    hashtags: []
   };
-  const siteScene = input.siteImages === false || (((_e = input.imageSources) == null ? void 0 : _e.length) ? !input.imageSources.some((src) => src === "screenshots" || src === "gallery") : false) ? null : await pickSiteImage(cfg, {
+  const siteScene = input.siteImages === false || (((_f = input.imageSources) == null ? void 0 : _f.length) ? !input.imageSources.some((src) => src === "screenshots" || src === "gallery") : false) ? null : await pickSiteImage(cfg, {
     domain: input.domain,
     link: preferredLink,
     pages: sitePages,
     topic: siteTopic,
     draft: provisionalDraft,
     excludeUrls: input.excludeSiteUrls,
-    blockedKeys: (_f = input.blockedSiteKeys) != null ? _f : input.brand && input.ledger ? unavailableKeys(input.ledger, input.brand, input.network || "") : void 0,
+    blockedKeys: (_g = input.blockedSiteKeys) != null ? _g : input.brand && input.ledger ? unavailableKeys(input.ledger, input.brand, input.network || "") : void 0,
     // Never prefer a demo-workspace capture (Riverside banner) for a real brand post.
     preferUrls: (capability == null ? void 0 : capability.proofImageUrl) && !isBannedPavilionMarketingSource(capability.proofImageUrl) ? [capability.proofImageUrl] : void 0
   });
@@ -2543,7 +2557,7 @@ async function draftAiPost(cfg, input) {
   let draft = applyAspect(written.draft, aspect);
   if (!siteScene && (capability == null ? void 0 : capability.visualHint) && draft.visual.type !== "video") {
     const hint = capability.visualHint.trim();
-    if (hint && !((_g = draft.visual.imagePrompt) == null ? void 0 : _g.includes(hint.slice(0, 40)))) {
+    if (hint && !((_h = draft.visual.imagePrompt) == null ? void 0 : _h.includes(hint.slice(0, 40)))) {
       draft = __spreadProps(__spreadValues({}, draft), {
         visual: __spreadProps(__spreadValues({}, draft.visual), {
           concept: draft.visual.concept || hint,
@@ -2554,7 +2568,7 @@ async function draftAiPost(cfg, input) {
   }
   if (input.mediaKind === "video" && draft.visual.type !== "video") {
     const ar = longForm ? "16:9" : "9:16";
-    const hint = (_h = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _h.trim();
+    const hint = (_i = capability == null ? void 0 : capability.visualHint) == null ? void 0 : _i.trim();
     draft = __spreadProps(__spreadValues({}, draft), {
       visual: __spreadProps(__spreadValues({}, draft.visual), {
         type: "video",
@@ -2608,7 +2622,7 @@ async function draftAiPost(cfg, input) {
       post: draft,
       // Fill may suggest a site/AI image; Rob must confirm or pick in Queue before Approve.
       galleryConfirmed: false
-    }), ((_i = input.generation) == null ? void 0 : _i.audit) ? { generation: input.generation.audit } : {})
+    }), ((_j = input.generation) == null ? void 0 : _j.audit) ? { generation: input.generation.audit } : {})
   };
 }
 async function redrawPostImage(cfg, input) {
@@ -2680,9 +2694,9 @@ async function redrawPostImage(cfg, input) {
 
 // src/ai/add-caption.ts
 var CAPTION_DEFAULT_STYLE = {
-  primary: "#0f172a",
-  secondary: "#1e293b",
-  accent: "#38bdf8",
+  primary: "#111111",
+  secondary: "#222222",
+  accent: "#ffffff",
   text: "#ffffff",
   font: "Inter",
   visual: "",
@@ -2939,7 +2953,7 @@ async function conformReusedFeedImage(cfg, input) {
   }
   const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
   const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
-  const { conformImageBytes } = await import("./media-conform-RJ4ORQA7.js");
+  const { conformImageBytes } = await import("./media-conform-BQJL5KUS.js");
   let bytes;
   try {
     bytes = await conformImageBytes(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);
@@ -3191,6 +3205,7 @@ export {
   FILL_SKIP_CODES,
   FILL_SKIP_LEDGER_MAX,
   IMAGE_WINDOW_DAYS,
+  KEYWORD_RESEARCH_SYSTEM,
   LINKEDIN_WEIGHTS,
   LONG_VOICE_CHARS,
   MAX_CALENDAR_POSTS,
@@ -3202,7 +3217,6 @@ export {
   MONTHLY_SPRINT_SOURCE,
   MONTHLY_SPRINT_WAITING_DRAFT_LIMIT,
   MONTH_FILL_SLOT_CEILING,
-  PAVILION_FEED_HASHTAGS,
   PAVILION_PRODUCT_GALLERY,
   POST_CANVAS,
   SAFE_ENVIRONMENT_SCENE,
@@ -3227,6 +3241,7 @@ export {
   assembleBlogCluster,
   assetAllowed,
   bandTextColor,
+  bestViewerLine,
   blockedKeysForBrand,
   blogFaqJsonLd,
   blogImageExcludeKey,
@@ -3244,6 +3259,7 @@ export {
   cadenceSnapshotForBrand,
   cadenceWindowEnd,
   capabilitiesForBrand,
+  capabilitiesForBrandKey,
   capabilityBrandForWorkspace,
   capabilityTopic,
   captionAllowsStaffDeskPortal,
@@ -3322,6 +3338,8 @@ export {
   isNoVideoClientWorkspace,
   isPageOrRouteLabel,
   isoWeekKey,
+  keywordGapFillHooks,
+  keywordResearchUserMessage,
   ledgerEntriesFromUse,
   lengthenShortVoiceover,
   limitDraftLinks,
@@ -3349,6 +3367,7 @@ export {
   parseAiMeta,
   parseFillSkipLedger,
   parseFillSlotKey,
+  parseKeywordResearch,
   partitionFillSlots,
   pavilionGalleryPreferUrls,
   pickAssetsForTopics,
@@ -3383,10 +3402,12 @@ export {
   refitSocialPostImage,
   repairBlogPost,
   replaceSocialPostImage,
+  researchPostKeywords,
   researchSocialHashtags,
   resolveBrandStyle,
   resolveLaneChannels,
   resolveSecondaryKeywords,
+  rewriteOpeningWithKeyword,
   runMonthlySocialSprintPlan,
   sceneForCompose,
   sceneHasBlankFacingScreen,
@@ -3397,6 +3418,7 @@ export {
   scoreAssetForTopics,
   scrubFacingBlankScreens,
   selectBrollTopics,
+  seoKeywordLines,
   shortPackChannelsForBrand,
   shortVideoGroupId,
   shortVideoSeenKey,
@@ -3426,6 +3448,7 @@ export {
   withFillSkipRows,
   withGalleryConfirmed,
   withImageFailure,
+  withPostKeywords,
   withRedrawnImage,
   writeBlogPost,
   writeSocialPost

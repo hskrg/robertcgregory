@@ -467,7 +467,7 @@ function endCardTextColor(accent) {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   const lum = 0.2126 * lin(m[1]) + 0.7152 * lin(m[2]) + 0.0722 * lin(m[3]);
-  return lum > 0.4 ? "#10233f" : "#ffffff";
+  return lum > 0.4 ? "#111111" : "#ffffff";
 }
 async function burnCtaBannerOnStill(still, opts) {
   var _a, _b;
@@ -477,7 +477,7 @@ async function burnCtaBannerOnStill(still, opts) {
   if (!text) return still;
   const font = await loadInter();
   if (!font) return still;
-  const accent = /^#[0-9a-fA-F]{6}$/.test(opts.accentColor || "") ? opts.accentColor : "#ff6600";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(opts.accentColor || "") ? opts.accentColor : "#ffffff";
   const ink = endCardTextColor(accent);
   void opts.offerUrl;
   const mime = still[0] === 255 && still[1] === 216 ? "image/jpeg" : "image/png";
@@ -1021,6 +1021,7 @@ __export(video_exports, {
   probeMediaDurationSeconds: () => probeMediaDurationSeconds,
   probeSceneSize: () => probeSceneSize,
   readGrayFrame: () => readGrayFrame,
+  readVoiceRecording: () => readVoiceRecording,
   recordOvernightGenerateFailure: () => recordOvernightGenerateFailure,
   renderCaptionOverlayPng: () => renderCaptionOverlayPng,
   renderSocialVideo: () => renderSocialVideo,
@@ -1033,6 +1034,7 @@ __export(video_exports, {
   resolveFfmpegPath: () => resolveFfmpegPath,
   resolveSocialVideoLayout: () => resolveSocialVideoLayout,
   resolveSocialVideoTimeline: () => resolveSocialVideoTimeline,
+  reusableVoiceScript: () => reusableVoiceScript,
   rewriteVideoUrl: () => rewriteVideoUrl,
   scaleCropFilter: () => scaleCropFilter,
   shakeFromGrayFrames: () => shakeFromGrayFrames,
@@ -1070,6 +1072,7 @@ __export(video_exports, {
   videoCtaPillText: () => videoCtaPillText,
   videoObjectKey: () => videoObjectKey,
   videoShakeMessage: () => videoShakeMessage,
+  voiceScriptHash: () => voiceScriptHash,
   voiceoverFromBeats: () => voiceoverFromBeats,
   voiceoverScriptOf: () => voiceoverScriptOf,
   wordGapPx: () => wordGapPx,
@@ -3247,18 +3250,39 @@ async function moveVideoToApprovedPrefix(store2, url) {
   return { url: rewriteVideoUrl(url, fromKey, toKey), fromKey, toKey };
 }
 
+// src/video/voice-lock.ts
+var import_node_crypto3 = require("crypto");
+function voiceScriptHash(script) {
+  return (0, import_node_crypto3.createHash)("sha256").update(String(script || "").trim()).digest("hex").slice(0, 16);
+}
+function readVoiceRecording(aiMeta) {
+  const v = (aiMeta || {}).voiceRecording;
+  if (!v || typeof v !== "object") return null;
+  const sourceHash = typeof v.sourceHash === "string" ? v.sourceHash : "";
+  const script = typeof v.script === "string" ? v.script.trim() : "";
+  const voiceId = typeof v.voiceId === "string" ? v.voiceId.trim() : "";
+  if (!sourceHash || !script || !voiceId) return null;
+  return __spreadValues({ sourceHash, script, voiceId }, typeof v.at === "string" ? { at: v.at } : {});
+}
+function reusableVoiceScript(recorded, storedScript, voiceId) {
+  if (!recorded) return null;
+  if (recorded.voiceId !== String(voiceId || "").trim()) return null;
+  if (recorded.sourceHash !== voiceScriptHash(storedScript)) return null;
+  return recorded.script;
+}
+
 // src/video/tts.ts
 var import_promises6 = require("fs/promises");
 var import_node_fs3 = require("fs");
 var import_node_child_process4 = require("child_process");
-var import_node_crypto5 = require("crypto");
+var import_node_crypto6 = require("crypto");
 var import_node_path7 = require("path");
 var import_node_os5 = require("os");
 var import_node_module4 = require("module");
 var import_node_url = require("url");
 
 // src/video/edge-ssml.ts
-var import_node_crypto3 = require("crypto");
+var import_node_crypto4 = require("crypto");
 var import_node_fs2 = require("fs");
 var import_promises3 = require("fs/promises");
 var import_node_path4 = require("path");
@@ -3433,7 +3457,7 @@ Path:speech.config\r
           }
         })
       );
-      const requestId = (0, import_node_crypto3.randomBytes)(16).toString("hex");
+      const requestId = (0, import_node_crypto4.randomBytes)(16).toString("hex");
       ws.send(
         `X-RequestId:${requestId}\r
 Content-Type:application/ssml+xml\r
@@ -3570,7 +3594,7 @@ var import_node_child_process3 = require("child_process");
 var import_promises5 = require("fs/promises");
 var import_node_path5 = require("path");
 var import_node_os4 = require("os");
-var import_node_crypto4 = require("crypto");
+var import_node_crypto5 = require("crypto");
 var VOICEOVER_PLAYBACK_RATE = 1;
 var VOICEOVER_MAX_SILENCE_SECONDS = 0.25;
 var VOICEOVER_PRESENCE_HZ = 4e3;
@@ -3599,7 +3623,7 @@ async function unlinkQuiet(path2) {
 async function polishVoiceoverAudio(input) {
   var _a, _b, _c;
   const filter = buildVoiceoverPolishFilter(input.rate);
-  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-polish-${(0, import_node_crypto4.randomUUID)()}.mp3`);
+  const outPath = ((_a = input.outPath) == null ? void 0 : _a.trim()) || (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-polish-${(0, import_node_crypto5.randomUUID)()}.mp3`);
   if (!polishEnabled(input.enabled)) {
     if ((_b = input.outPath) == null ? void 0 : _b.trim()) {
       await (0, import_promises5.mkdir)((0, import_node_path5.dirname)(outPath), { recursive: true });
@@ -3619,7 +3643,7 @@ async function polishVoiceoverAudio(input) {
   }
   const ffmpegPath = await ensureFfmpegPath();
   const ext = inputExtForMime(input.mimeType);
-  const inPath = (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-raw-${(0, import_node_crypto4.randomUUID)()}${ext}`);
+  const inPath = (0, import_node_path5.join)((0, import_node_os4.tmpdir)(), `hskrg-social-vo-raw-${(0, import_node_crypto5.randomUUID)()}${ext}`);
   await (0, import_promises5.writeFile)(inPath, input.bytes);
   await (0, import_promises5.mkdir)((0, import_node_path5.dirname)(outPath), { recursive: true });
   await unlinkQuiet(outPath);
@@ -3748,7 +3772,7 @@ async function resolveArchiveVoiceoverPath(explicit) {
   return firstReadable(resolveArchiveVoiceoverCandidates(explicit));
 }
 function uniqueVoiceoverOutPath(text) {
-  const hash = (0, import_node_crypto5.createHash)("sha1").update(text || "").update((0, import_node_crypto5.randomUUID)()).digest("hex").slice(0, 12);
+  const hash = (0, import_node_crypto6.createHash)("sha1").update(text || "").update((0, import_node_crypto6.randomUUID)()).digest("hex").slice(0, 12);
   return (0, import_node_path7.join)((0, import_node_os5.tmpdir)(), `hskrg-social-vo-${hash}.mp3`);
 }
 async function loadArchiveVoiceover(outPath, explicit) {
@@ -3856,7 +3880,7 @@ async function concatPhrasesWithSilence(parts, outPath) {
   if (!parts.length) return null;
   if (parts.length === 1 && parts[0].pauseAfterMs <= 0) return parts[0].bytes;
   const ffmpegPath = await ensureFfmpegPath();
-  const work = (0, import_node_path7.join)((0, import_node_os5.tmpdir)(), `hskrg-vo-pause-${(0, import_node_crypto5.randomUUID)()}`);
+  const work = (0, import_node_path7.join)((0, import_node_os5.tmpdir)(), `hskrg-vo-pause-${(0, import_node_crypto6.randomUUID)()}`);
   await (0, import_promises6.mkdir)(work, { recursive: true });
   const listPath = (0, import_node_path7.join)(work, "list.txt");
   const lines = [];
@@ -5463,1150 +5487,6 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
   }
 });
 
-// src/ai/openai.ts
-var OPENAI = "https://api.openai.com/v1";
-var AI_TIMEOUT_MS = 45e3;
-function aiFetch(cfg) {
-  if (cfg.fetch) return cfg.fetch;
-  return (input, init) => {
-    var _a;
-    return fetch(input, __spreadProps(__spreadValues({}, init), { signal: (_a = init == null ? void 0 : init.signal) != null ? _a : AbortSignal.timeout(AI_TIMEOUT_MS) }));
-  };
-}
-
-// src/ai/writer.ts
-init_cta();
-var SHAPE_BASE = `{"hook":"","body":"","cta":"","link":"","visual":{"type":"image","aspectRatio":"1:1","concept":"","overlayText":"","imagePrompt":"","videoPrompt":"","storyboard":{"hookVisual":"","bodyVisual":"","captions":"","voiceover":"","beats":{"scenes":[{"duration":3.2,"source":"canva_asset","assetId":"","cameraMotion":"zoom-in","transitionIn":"fade"}]}}},"hashtags":["#a","#b","#c"]}`;
-var SHAPE_NO_TAGS = SHAPE_BASE.replace('["#a","#b","#c"]', "[]");
-var dashless = (s) => typeof s === "string" ? s.replace(/\s*[\u2013\u2014]\s*/g, ", ").trim() : "";
-async function expandLongFormVoiceover(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g;
-  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
-  const voiceover = (input.voiceover || "").trim();
-  if (!voiceover) return { ok: false, error: "voiceover is required" };
-  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
-  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
-  const spokenCta = ctaOverlay || "Start your trial today";
-  const system = [
-    "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
-    'Return only JSON: {"voiceover":"","captions":""}.',
-    "voiceover: 140 to 220 words, spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.",
-    `The FINAL sentence must be exactly this spoken CTA: "${spokenCta}!" Do not paraphrase it.`,
-    "Use contractions and plain talk. No corporate filler. No invented stats, prices, or guarantees.",
-    "Keep every real fact from CURRENT VOICEOVER. Add only natural elaboration, not new claims.",
-    "captions: 10 to 20 words for on-screen lower third, punchy, not the full voiceover.",
-    ...HOUSE_STYLE_SYSTEM_LINES
-  ].join(" ");
-  const user = [
-    `BRAND: ${input.brandName}`,
-    input.topic ? `TOPIC: ${input.topic}` : "",
-    input.offerHint ? `OFFER: ${input.offerHint}` : "",
-    `ON_SCREEN_CTA: ${spokenCta}`,
-    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
-    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; expand to 140 to 220):
-${voiceover}`,
-    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
-${input.captions.trim()}` : ""
-  ].filter(Boolean).join("\n");
-  let res;
-  try {
-    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
-    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
-    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.55,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user }
-        ]
-      })
-    });
-  } catch (e) {
-    return { ok: false, error: "Could not reach the model to expand the voiceover." };
-  }
-  if (!res.ok) {
-    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
-  }
-  const json = await res.json();
-  let raw = {};
-  try {
-    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
-  } catch (e) {
-    raw = {};
-  }
-  const nextVo = dashless(raw.voiceover);
-  const nextCap = dashless(raw.captions);
-  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
-  if (!nextVo || voWords < 130) {
-    return {
-      ok: false,
-      error: `Expanded voiceover was still too short (${voWords} words; need 140 to 220).`
-    };
-  }
-  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
-  return {
-    ok: true,
-    voiceover: syncedVo,
-    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 96)) || syncedVo.slice(0, 96),
-    model
-  };
-}
-async function polishShortVideoStoryboard(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
-  const voiceover = (input.voiceover || "").trim();
-  if (!voiceover) return { ok: false, error: "voiceover is required" };
-  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
-  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
-  const spokenCta = ctaOverlay || "Book your demo today";
-  const minWords = Math.max(SHORT_SCRIPT_WORDS.min, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_b = input.minWords) != null ? _b : SHORT_SCRIPT_WORDS.min)));
-  const maxWords = Math.max(minWords, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_c = input.maxWords) != null ? _c : SHORT_SCRIPT_WORDS.max)));
-  const modeLine = input.mode === "lengthen" ? "The current script is too short. Keep its idea and facts and lengthen it: add a concrete example, a how-it-works step, or the result for the customer. Do not pad with filler." : input.mode === "more-scenes" ? "Plan 10 to 12 scenes of about 3 to 4 seconds each and write one or two spoken sentences for each so the voiceover fills them at a natural pace." : input.mode === "fresh-angle" ? "Write the script again from a fresh angle on the same topic (a customer story, a common mistake, or a quick how-to), keeping every fact true." : input.mode === "pauses" ? "The voice ran too fast. Rewrite in short sentences, one idea each, so the voice pauses naturally between them. Keep every fact true." : "";
-  const system = [
-    `You rewrite short-form ad voiceover for a 9:16 social video (${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds spoken at a natural, unhurried pace).`,
-    'Return only JSON: {"voiceover":"","captions":""}.',
-    `voiceover: ${minWords} to ${maxWords} words (count them). It is read at natural speed (1.0), never sped up, so never write fewer than ${minWords} words. Structure: Hook \u2192 Problem \u2192 Solution \u2192 a concrete example \u2192 spoken CTA.`,
-    modeLine,
-    "Say the BRAND name exactly once in the solution sentence.",
-    `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
-    "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
-    "No invented stats, prices, or guarantees. Stay faithful to the brand and draft facts.",
-    "captions: 8 to 16 words for on-screen text, punchy, not the full voiceover.",
-    ...HOUSE_STYLE_SYSTEM_LINES
-  ].join(" ");
-  const user = [
-    `BRAND: ${input.brandName}`,
-    input.topic ? `TOPIC: ${input.topic}` : "",
-    input.offerHint ? `OFFER: ${input.offerHint}` : "",
-    `ON_SCREEN_CTA: ${spokenCta}`,
-    ((_d = input.voiceDos) == null ? void 0 : _d.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
-    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; write ${minWords} to ${maxWords}):
-${voiceover}`,
-    ((_e = input.captions) == null ? void 0 : _e.trim()) ? `CURRENT CAPTIONS:
-${input.captions.trim()}` : ""
-  ].filter(Boolean).join("\n");
-  let res;
-  try {
-    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
-    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
-    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.6,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user }
-        ]
-      })
-    });
-  } catch (e) {
-    return { ok: false, error: "Could not reach the model to polish the voiceover." };
-  }
-  if (!res.ok) {
-    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
-  }
-  const json = await res.json();
-  let raw = {};
-  try {
-    raw = JSON.parse(((_h = (_g = (_f = json.choices) == null ? void 0 : _f[0]) == null ? void 0 : _g.message) == null ? void 0 : _h.content) || "{}");
-  } catch (e) {
-    raw = {};
-  }
-  const nextVo = dashless(raw.voiceover);
-  const nextCap = dashless(raw.captions);
-  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
-  if (!nextVo || voWords < SHORT_SCRIPT_WORDS.min) {
-    return { ok: false, error: `Rewritten voiceover was too short (${voWords} words; a Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}).` };
-  }
-  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
-  const syncedWords = syncedVo.split(/\s+/).filter(Boolean).length;
-  if (syncedWords > SHORT_SCRIPT_WORDS.max) {
-    return { ok: false, error: `Rewritten voiceover was too long (${syncedWords} words; a Short carries at most ${SHORT_SCRIPT_WORDS.max}).` };
-  }
-  return {
-    ok: true,
-    voiceover: syncedVo,
-    captions: nextCap || ((_i = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _i.trim().slice(0, 80)) || syncedVo.slice(0, 80),
-    model
-  };
-}
-async function lengthenShortVoiceover(cfg, input, step) {
-  return polishShortVideoStoryboard(cfg, __spreadProps(__spreadValues({}, input), { mode: step.mode, minWords: step.minWords, maxWords: step.maxWords }));
-}
-
-// src/video/pace-pauses.ts
-var import_node_crypto6 = require("crypto");
-var import_node_child_process6 = require("child_process");
-var import_promises8 = require("fs/promises");
-var import_node_os7 = require("os");
-var import_node_path9 = require("path");
-var PACE_PAD_TARGET_WPS = 2.7;
-var PACE_PAD_MAX_PER_GAP = 0.6;
-var PACE_SLOW_MAX = 0.03;
-var PACE_TAIL_MAX_SECONDS = 1;
-var PACE_RETIME_SLOWER = { targetWps: 2.6, maxPerGap: 0.8, maxTail: 1.5 };
-var PACE_GAP_MIN_SECONDS = 0.12;
-function parseSilenceDetect(stderr) {
-  const gaps = [];
-  let start = null;
-  for (const line of String(stderr || "").split("\n")) {
-    const s = /silence_start:\s*(-?[\d.]+)/.exec(line);
-    if (s) {
-      start = Math.max(0, Number(s[1]));
-      continue;
-    }
-    const e = /silence_end:\s*([\d.]+)/.exec(line);
-    if (e && start != null) {
-      const end = Number(e[1]);
-      if (Number.isFinite(end) && end > start) gaps.push({ start, end });
-      start = null;
-    }
-  }
-  return gaps;
-}
-function planPauseInserts(gaps, audioSeconds, needSeconds, maxPerGap = PACE_PAD_MAX_PER_GAP) {
-  if (!(needSeconds > 0)) return { inserts: [], total: 0 };
-  const inner = gaps.filter((g) => g.end - g.start >= PACE_GAP_MIN_SECONDS && g.start > 0.05 && g.end < audioSeconds - 0.05);
-  if (!inner.length) return { inserts: [], total: 0 };
-  const ranked = [...inner].sort((a, b) => b.end - b.start - (a.end - a.start));
-  const per = Math.min(maxPerGap, needSeconds / ranked.length);
-  const count = per < maxPerGap ? ranked.length : Math.min(ranked.length, Math.ceil(needSeconds / maxPerGap));
-  const chosen = ranked.slice(0, count);
-  const each = Math.min(maxPerGap, needSeconds / chosen.length);
-  const inserts = chosen.map((g) => ({ at: Math.round((g.start + g.end) / 2 * 1e3) / 1e3, add: Math.round(each * 1e3) / 1e3 })).sort((a, b) => a.at - b.at);
-  return { inserts, total: Math.round(inserts.reduce((t, x) => t + x.add, 0) * 1e3) / 1e3 };
-}
-function pauseSpliceFilter(inserts, sampleRate = 44100) {
-  const fmt = `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono`;
-  const parts = [];
-  const labels = [];
-  let from = 0;
-  inserts.forEach((ins, i) => {
-    parts.push(`[0:a]atrim=start=${from}:end=${ins.at},asetpts=PTS-STARTPTS,${fmt}[a${i}]`);
-    parts.push(`anullsrc=r=${sampleRate}:cl=mono,atrim=duration=${ins.add},${fmt}[z${i}]`);
-    labels.push(`[a${i}]`, `[z${i}]`);
-    from = ins.at;
-  });
-  parts.push(`[0:a]atrim=start=${from},asetpts=PTS-STARTPTS,${fmt}[a${inserts.length}]`);
-  labels.push(`[a${inserts.length}]`);
-  parts.push(`${labels.join("")}concat=n=${labels.length}:v=0:a=1[out]`);
-  return parts.join(";");
-}
-function planPaceRetime(input) {
-  var _a, _b, _c, _d, _e;
-  const target = (_a = input.targetWps) != null ? _a : PACE_PAD_TARGET_WPS;
-  const before = input.audioSeconds;
-  const none = { inserts: [], gapSeconds: 0, slow: 0, tail: 0, afterSeconds: before, afterWps: before > 0 ? input.words / before : 0 };
-  if (!(input.words > 0) || !(before > 0) || !(target > 0) || input.words / before <= target) return none;
-  const want = input.words / target + 0.02;
-  const plan = planPauseInserts(input.gaps, before, want - before, (_b = input.maxPerGap) != null ? _b : PACE_PAD_MAX_PER_GAP);
-  let length = before + plan.total;
-  let slow = 0;
-  if (length < want - 5e-3) {
-    slow = Math.min((_c = input.maxSlow) != null ? _c : PACE_SLOW_MAX, want / length - 1);
-    slow = Math.max(0, Math.ceil(slow * 1e4) / 1e4);
-    slow = Math.min(slow, (_d = input.maxSlow) != null ? _d : PACE_SLOW_MAX);
-    length *= 1 + slow;
-  }
-  let tail = 0;
-  if (length < want - 5e-3) {
-    tail = Math.min((_e = input.maxTail) != null ? _e : PACE_TAIL_MAX_SECONDS, Math.round((want - length) * 1e3) / 1e3);
-    length += tail;
-  }
-  return { inserts: plan.inserts, gapSeconds: plan.total, slow, tail, afterSeconds: Math.round(length * 1e3) / 1e3, afterWps: input.words / length };
-}
-function paceRetimeFilter(plan, sampleRate = 44100) {
-  const post = [];
-  if (plan.slow > 0) post.push(`atempo=${(1 / (1 + plan.slow)).toFixed(5)}`);
-  if (plan.tail > 0) post.push(`apad=pad_dur=${plan.tail}`);
-  if (!post.length) return pauseSpliceFilter(plan.inserts, sampleRate);
-  if (!plan.inserts.length) return `[0:a]aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono,${post.join(",")}[out]`;
-  return `${pauseSpliceFilter(plan.inserts, sampleRate).replace(/\[out\]$/, "[spliced]")};[spliced]${post.join(",")}[out]`;
-}
-async function widenVoicePauses(input) {
-  var _a, _b;
-  const slower = input.retime === "slower";
-  const target = (_a = input.targetWps) != null ? _a : slower ? PACE_RETIME_SLOWER.targetWps : PACE_PAD_TARGET_WPS;
-  const work = (0, import_node_path9.join)((0, import_node_os7.tmpdir)(), `hskrg-pace-${(0, import_node_crypto6.randomUUID)().slice(0, 8)}`);
-  await (0, import_promises8.mkdir)(work, { recursive: true });
-  const src = (0, import_node_path9.join)(work, "in.mp3");
-  const out = (0, import_node_path9.join)(work, "out.mp3");
-  try {
-    await (0, import_promises8.writeFile)(src, input.bytes);
-    const before = probeMediaDurationSeconds(input.ffmpegPath, src);
-    const beforeWps = before > 0 ? input.words / before : 0;
-    const same = { bytes: input.bytes, added: 0, beforeSeconds: before, afterSeconds: before, beforeWps, afterWps: beforeWps };
-    if (!(before > 0) || beforeWps <= target || beforeWps <= 0) return same;
-    const det = (0, import_node_child_process6.spawnSync)(input.ffmpegPath, ["-hide_banner", "-nostats", "-i", src, "-af", `silencedetect=noise=-32dB:d=${PACE_GAP_MIN_SECONDS}`, "-f", "null", "-"], { encoding: "utf8" });
-    const plan = planPaceRetime(__spreadValues({
-      words: input.words,
-      audioSeconds: before,
-      gaps: parseSilenceDetect(`${det.stderr || ""}`),
-      targetWps: target
-    }, slower ? { maxPerGap: PACE_RETIME_SLOWER.maxPerGap, maxTail: PACE_RETIME_SLOWER.maxTail } : {}));
-    if (!plan.inserts.length && !(plan.slow > 0) && !(plan.tail > 0)) return same;
-    const run2 = (0, import_node_child_process6.spawnSync)(
-      input.ffmpegPath,
-      ["-y", "-hide_banner", "-i", src, "-filter_complex", paceRetimeFilter(plan), "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "192k", out],
-      { encoding: "utf8" }
-    );
-    if (run2.status !== 0) return same;
-    const after = probeMediaDurationSeconds(input.ffmpegPath, out);
-    if (!(after > before)) return same;
-    const afterWps = input.words / after;
-    if (afterWps > ((_b = input.maxWps) != null ? _b : SHORT_MAX_WORDS_PER_SECOND) && afterWps >= beforeWps) return same;
-    return { bytes: await (0, import_promises8.readFile)(out), added: Math.round((after - before) * 100) / 100, slowed: plan.slow, tail: plan.tail, beforeSeconds: before, afterSeconds: after, beforeWps, afterWps };
-  } catch (e) {
-    return { bytes: input.bytes, added: 0, beforeSeconds: 0, afterSeconds: 0, beforeWps: 0, afterWps: 0 };
-  } finally {
-    await (0, import_promises8.rm)(work, { recursive: true, force: true }).catch(() => void 0);
-  }
-}
-
-// src/video/render.ts
-var import_promises10 = require("fs/promises");
-var import_node_os9 = require("os");
-var import_node_path11 = require("path");
-var import_node_crypto8 = require("crypto");
-
-// src/video/cover-frame.ts
-var import_node_child_process7 = require("child_process");
-var import_promises9 = require("fs/promises");
-var import_node_os8 = require("os");
-var import_node_path10 = require("path");
-var COVER_SIZES = {
-  "youtube-long": { width: 1920, height: 1080 },
-  "youtube-short": { width: 1080, height: 1920 },
-  "instagram-reel": { width: 1080, height: 1920 }
-};
-function coverTargetFor(channel, format) {
-  if (channel === "youtube") return format === "short" ? "youtube-short" : "youtube-long";
-  if (channel === "instagram" && format === "reel") return "instagram-reel";
-  return null;
-}
-function coverFrameArgs(input, out, target, atSeconds) {
-  const { width, height } = COVER_SIZES[target];
-  return [
-    "-y",
-    "-ss",
-    String(Math.max(0, atSeconds)),
-    "-i",
-    input,
-    "-frames:v",
-    "1",
-    "-vf",
-    scaleCropFilter(width, height),
-    "-q:v",
-    "3",
-    out
-  ];
-}
-async function extractCoverFrame(video, target, atSeconds = 1) {
-  const ffmpeg = await ensureFfmpegPath();
-  const dir = await (0, import_promises9.mkdtemp)((0, import_node_path10.join)((0, import_node_os8.tmpdir)(), "cover-"));
-  try {
-    const src = (0, import_node_path10.join)(dir, "in.mp4");
-    const out = (0, import_node_path10.join)(dir, "cover.jpg");
-    await (0, import_promises9.writeFile)(src, video);
-    const run2 = (0, import_node_child_process7.spawnSync)(
-      /*turbopackIgnore: true*/
-      ffmpeg,
-      coverFrameArgs(src, out, target, atSeconds),
-      { encoding: "utf8" }
-    );
-    if (run2.status !== 0) throw new Error(`Cover frame extraction failed: ${(run2.stderr || "").slice(-200)}`);
-    return __spreadValues({ bytes: await (0, import_promises9.readFile)(out), mime: "image/jpeg" }, COVER_SIZES[target]);
-  } finally {
-    await (0, import_promises9.rm)(dir, { recursive: true, force: true });
-  }
-}
-
-// src/video/title-card.ts
-var TITLE_CARD_CANONICAL = { width: 1080, height: 1920 };
-var AVG_CHAR = 0.62;
-var LINE_HEIGHT = 1.2;
-var STOP_WORDS = /* @__PURE__ */ new Set([
-  "a",
-  "an",
-  "the",
-  "and",
-  "or",
-  "to",
-  "of",
-  "for",
-  "your",
-  "you",
-  "in",
-  "on",
-  "with",
-  "this",
-  "that",
-  "is",
-  "are",
-  "be"
-]);
-function titleCardSafeZone(width, height) {
-  const sx = width / TITLE_CARD_CANONICAL.width;
-  const sy = height / TITLE_CARD_CANONICAL.height;
-  const left = Math.round(90 * sx);
-  const right = Math.round(180 * sx);
-  const top = Math.round(220 * sy);
-  const bottom = Math.round(420 * sy);
-  return {
-    x: left,
-    y: top,
-    width: Math.max(1, width - left - right),
-    height: Math.max(1, height - top - bottom)
-  };
-}
-function measureTitleLine(text, fontSize) {
-  return Math.ceil(String(text || "").length * fontSize * AVG_CHAR);
-}
-function wrapWords(text, maxWidth, fontSize) {
-  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  if (!words.length) return [];
-  const lines = [];
-  let line = words[0];
-  for (let i = 1; i < words.length; i++) {
-    const trial = `${line} ${words[i]}`;
-    if (measureTitleLine(trial, fontSize) <= maxWidth) {
-      line = trial;
-    } else {
-      lines.push(line);
-      line = words[i];
-    }
-  }
-  lines.push(line);
-  return lines;
-}
-function significantWords(text) {
-  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
-}
-function normalize(text) {
-  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function headlineIsGroundedInPost(headline, corpus) {
-  const words = significantWords(headline);
-  if (!words.length) return false;
-  const hay = new Set(normalize(corpus).split(/[^a-z0-9]+/).filter(Boolean));
-  const hits = words.filter((w) => hay.has(w) || hay.has(`${w}s`) || hay.has(w.replace(/s$/, "")));
-  return hits.length >= Math.max(1, Math.ceil(words.length * 0.5));
-}
-function firstClause(text) {
-  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
-  if (!cleaned) return "";
-  const clause = cleaned.split(/[.?!\n]/)[0] || cleaned;
-  const words = clause.split(" ").filter(Boolean);
-  if (words.length <= 10) return words.join(" ");
-  const cut = words.slice(0, 8);
-  const filler = /* @__PURE__ */ new Set(["in", "on", "at", "to", "of", "for", "with", "and", "or", "the", "a", "an", "your", "our", "by", "from", "that", "not", "should", "can", "is", "are", "be"]);
-  while (cut.length > 3 && filler.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
-  return cut.join(" ").replace(/[,;:]+$/, "");
-}
-function toTitleCaseHeadline(text) {
-  const small = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "to", "of", "for", "in", "on", "with"]);
-  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  return words.map((word, i) => {
-    const lower = word.toLowerCase();
-    if (i > 0 && i < words.length - 1 && small.has(lower)) return lower;
-    return lower.charAt(0).toUpperCase() + lower.slice(1);
-  }).join(" ");
-}
-function headlineFromPost(input) {
-  const overlay = String(input.overlayText || "").replace(/\s+/g, " ").trim();
-  const hook = String(input.hook || "").replace(/\s+/g, " ").trim();
-  const caption = String(input.caption || "").replace(/\s+/g, " ").trim();
-  const title = String(input.title || "").replace(/\s+/g, " ").trim();
-  const body = String(input.body || "").replace(/\s+/g, " ").trim();
-  const corpus = (hook || title ? [hook, title] : [caption, body]).filter(Boolean).join(" ");
-  if (overlay && headlineIsGroundedInPost(overlay, corpus)) {
-    return toTitleCaseHeadline(overlay);
-  }
-  if (hook) return toTitleCaseHeadline(firstClause(hook));
-  if (title) return toTitleCaseHeadline(firstClause(title));
-  if (caption) return toTitleCaseHeadline(firstClause(caption));
-  if (body) return toTitleCaseHeadline(firstClause(body));
-  return "";
-}
-function layoutTitleCard(headline, width, height) {
-  const safe = titleCardSafeZone(width, height);
-  const text = String(headline || "").replace(/\s+/g, " ").trim();
-  const start = Math.round(96 * (width / TITLE_CARD_CANONICAL.width));
-  const minFont = Math.max(22, Math.round(36 * (width / TITLE_CARD_CANONICAL.width)));
-  let fontSize = Math.min(start, Math.max(minFont, Math.round(safe.height / 3.5)));
-  let lines = [];
-  let blockWidth = 0;
-  let blockHeight = 0;
-  let overflow = true;
-  if (!text) {
-    return {
-      headline: "",
-      width,
-      height,
-      fontSize: minFont,
-      lines: [],
-      blockWidth: 0,
-      blockHeight: 0,
-      safe,
-      overflow: true
-    };
-  }
-  while (fontSize >= minFont) {
-    lines = wrapWords(text, safe.width, fontSize);
-    blockWidth = Math.max(0, ...lines.map((line) => measureTitleLine(line, fontSize)));
-    blockHeight = Math.ceil(lines.length * fontSize * LINE_HEIGHT);
-    const tooManyLines = lines.length > 5;
-    if (!tooManyLines && blockWidth <= safe.width && blockHeight <= safe.height) {
-      overflow = false;
-      break;
-    }
-    if (fontSize === minFont) break;
-    fontSize = Math.max(minFont, fontSize - 2);
-  }
-  return { headline: text, width, height, fontSize, lines, blockWidth, blockHeight, safe, overflow };
-}
-function titleCardOverflows(layout) {
-  if (!layout.headline || !layout.lines.length) return true;
-  return layout.overflow;
-}
-function escapeXml(text) {
-  return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function titleCardSvg(layout, opts) {
-  const bg = (opts == null ? void 0 : opts.background) || "#0b1f33";
-  const color = (opts == null ? void 0 : opts.color) || "#ffffff";
-  const { width, height, fontSize, lines, safe, blockHeight } = layout;
-  const id = String((opts == null ? void 0 : opts.postId) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12);
-  const marker = id ? `<text x="8" y="${height - 8}" font-family="DejaVu Sans, sans-serif" font-size="8" fill="${color}" fill-opacity="0.04">${id}</text>` : "";
-  const startY = safe.y + Math.max(0, (safe.height - blockHeight) / 2) + fontSize;
-  const texts = lines.map((line, i) => {
-    const y = startY + i * fontSize * LINE_HEIGHT;
-    return `<text x="${safe.x + safe.width / 2}" y="${y}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="${fontSize}" fill="${color}">${escapeXml(line)}</text>`;
-  }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${bg}"/>${texts}${marker}</svg>`;
-}
-var interFontPath = null;
-async function interFontFile() {
-  if (!interFontPath) {
-    interFontPath = (async () => {
-      const { loadInter: loadInter2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
-      const buf = await loadInter2();
-      if (!buf) return null;
-      const { writeFile: writeFile9 } = await import("fs/promises");
-      const { join: join11 } = await import("path");
-      const { tmpdir: tmpdir10 } = await import("os");
-      const path2 = join11(tmpdir10(), "hskrg-inter-700.ttf");
-      await writeFile9(path2, Buffer.from(buf));
-      return path2;
-    })().catch(() => null);
-  }
-  return interFontPath;
-}
-async function renderTitleCardPng(layout, opts) {
-  const { renderTextCardPng: renderTextCardPng2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
-  const viaSatori = await renderTextCardPng2({
-    width: layout.width,
-    height: layout.height,
-    lines: layout.lines,
-    fontSize: layout.fontSize,
-    lineHeight: LINE_HEIGHT,
-    safe: layout.safe,
-    background: (opts == null ? void 0 : opts.background) || "#0b1f33",
-    color: (opts == null ? void 0 : opts.color) || "#ffffff"
-  }).catch(() => null);
-  if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
-  const { Resvg: Resvg2 } = await import("@resvg/resvg-js");
-  const svg = titleCardSvg(layout, opts);
-  const fontFile = await interFontFile();
-  const resvg = new Resvg2(svg, {
-    fitTo: { mode: "width", value: layout.width },
-    font: fontFile ? { fontFiles: [fontFile], defaultFontFamily: "Inter", sansSerifFamily: "Inter", loadSystemFonts: false } : void 0
-  });
-  return Buffer.from(resvg.render().asPng());
-}
-
-// src/pavilion-marketing-ban.ts
-var PAVILION_MARKETING_BANNED_TERMS = [
-  "Stone Hill",
-  "SHMS",
-  "shmspto.org",
-  "shmspto",
-  "Spring Hill",
-  "Panthers",
-  "The Cove",
-  "Bank of America",
-  "Riverside",
-  "The Perch",
-  "Fairhaven",
-  "Cove Digital Card"
-];
-var ESCAPE = /[.*+?^${}()|[\]\\]/g;
-function termPattern(term) {
-  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
-}
-var PAVILION_MARKETING_BANNED_RE = new RegExp(
-  PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
-  "i"
-);
-var PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
-var PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
-var PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
-function findBannedPavilionMarketingTerms(text) {
-  const raw = String(text || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
-  if (!raw.trim()) return [];
-  const hits = [];
-  const seen = /* @__PURE__ */ new Set();
-  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
-  if (demo) {
-    seen.add("riverside");
-    hits.push({ term: "Riverside", excerpt: demo[0] });
-  }
-  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
-  if (internal) {
-    seen.add("shms");
-    hits.push({ term: "SHMS", excerpt: internal[0] });
-  }
-  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
-    const re = new RegExp(termPattern(term), "ig");
-    const match = re.exec(raw);
-    if (!match) continue;
-    const key = term.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const start = Math.max(0, match.index - 24);
-    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
-    hits.push({ term, excerpt });
-  }
-  return hits;
-}
-function isPavilionDemoTenantHost(urlOrHost) {
-  const raw = String(urlOrHost || "").trim().toLowerCase();
-  if (!raw) return false;
-  try {
-    const host = raw.includes("://") ? new URL(raw).hostname : raw.split("/")[0];
-    return host === "demo.onpavilion.com";
-  } catch (e) {
-    return /(?:^|\.)demo\.onpavilion\.com(?:[:/]|$)/i.test(raw);
-  }
-}
-
-// src/video/pre-render-validate.ts
-var ALWAYS_BANNED_EVEN_ON_DEMO = /stone\s*hill|\bshms\b|shmspto|spring\s*hill|\bpanthers\b|bank of america|fairhaven|the\s+perch|cove digital card|\bthe cove\b/i;
-var BR_BANNED_SOURCE = /staff-br-|demo-br-staff|sanitized brand staff|transform your website today|fake customers only/i;
-var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff(\/|\b)|staff home/i;
-function sourceHaystack(source) {
-  return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
-}
-function pavilionStaffUiSource(source) {
-  const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
-  return m ? m[0] : null;
-}
-function isDemoOnlySource(source) {
-  const hay = sourceHaystack(source);
-  return isPavilionDemoTenantHost(source.url || "") || /demo\.onpavilion\.com/i.test(hay);
-}
-function validateShortsPreRender(input) {
-  const width = input.width || TITLE_CARD_CANONICAL.width;
-  const height = input.height || TITLE_CARD_CANONICAL.height;
-  const headline = headlineFromPost(input.headlineSource);
-  const layout = layoutTitleCard(headline, width, height);
-  const issues = [];
-  if (!headline) {
-    issues.push({
-      code: "empty_headline",
-      message: "This post is missing a headline for the title card."
-    });
-  } else if (titleCardOverflows(layout)) {
-    issues.push({
-      code: "title_overflow",
-      message: `The title card does not fit the ${width}x${height} safe zone: "${headline}".`
-    });
-  }
-  const blobs = [
-    ...input.textBlobs || [],
-    input.headlineSource.overlayText || "",
-    input.headlineSource.hook || "",
-    input.headlineSource.caption || "",
-    input.headlineSource.title || "",
-    input.headlineSource.body || "",
-    ...(input.sources || []).map(sourceHaystack)
-  ];
-  const brand = String(input.brand || "").toLowerCase();
-  const bannedHits = [];
-  if (brand === "pavilion" || brand === "onpavilion") {
-    for (const blob of blobs) {
-      for (const hit of findBannedPavilionMarketingTerms(blob)) {
-        const demoOk = Boolean(input.demoTenant) && /riverside/i.test(hit.term) && !ALWAYS_BANNED_EVEN_ON_DEMO.test(hit.term);
-        if (demoOk) continue;
-        if (bannedHits.some((existing) => existing.term === hit.term)) continue;
-        bannedHits.push(hit);
-        issues.push({
-          code: "banned_term",
-          term: hit.term,
-          excerpt: hit.excerpt,
-          message: `Banned name "${hit.term}" appears in a source capture or on-screen text.`
-        });
-      }
-    }
-    if (!input.demoTenant) {
-      for (const source of input.sources || []) {
-        if (isDemoOnlySource(source) || /\/gallery\/riverside-/i.test(sourceHaystack(source))) {
-          const already = issues.some((issue) => issue.code === "banned_term" && /riverside|demo/i.test(issue.term || issue.message));
-          if (!already) {
-            issues.push({
-              code: "banned_term",
-              term: "Riverside",
-              message: "Demo-tenant or Riverside captures cannot be used in Pavilion marketing posts."
-            });
-          }
-        }
-      }
-    }
-  }
-  if (brand === "businessrocket" || brand === "br") {
-    for (const blob of blobs) {
-      const m = BR_BANNED_SOURCE.exec(blob);
-      if (m && !bannedHits.some((h2) => h2.term === m[0].toLowerCase())) {
-        bannedHits.push({ term: m[0].toLowerCase(), excerpt: blob.slice(Math.max(0, m.index - 20), m.index + 60) });
-        issues.push({
-          code: "banned_term",
-          term: m[0],
-          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in Business Rocket marketing renders.`
-        });
-      }
-    }
-  }
-  if (brand === "pavilion" || brand === "onpavilion") {
-    for (const source of input.sources || []) {
-      const m = pavilionStaffUiSource(source);
-      if (m && !issues.some((i) => i.term === "Staff UI")) {
-        issues.push({
-          code: "banned_term",
-          term: "Staff UI",
-          message: `Staff screens cannot be used in Pavilion marketing renders (${m}).`
-        });
-      }
-    }
-  }
-  return { ok: issues.length === 0, headline, layout, issues, bannedHits };
-}
-function assertShortsPreRender(input) {
-  const result = validateShortsPreRender(input);
-  if (!result.ok) {
-    const details = result.issues.map((issue) => issue.message).join(" ");
-    throw new Error(`Pre-render validation failed. ${details}`);
-  }
-  return result;
-}
-
-// src/video/poster-frame.ts
-var import_node_crypto7 = require("crypto");
-function posterFrameHash(postId, bytes, source) {
-  return (0, import_node_crypto7.createHash)("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
-}
-function uniquePosterFrame(input) {
-  var _a, _b;
-  const postId = String(input.postId || "").trim();
-  if (!postId) throw new Error("A post id is required for a unique poster frame.");
-  if ((_a = input.titleCard) == null ? void 0 : _a.length) {
-    const bytes2 = Buffer.from(input.titleCard);
-    return { bytes: bytes2, hash: posterFrameHash(postId, bytes2, "title_card"), source: "title_card" };
-  }
-  if (!((_b = input.fallback) == null ? void 0 : _b.length)) {
-    throw new Error("A title card or fallback still is required for the poster frame.");
-  }
-  const bytes = Buffer.from(input.fallback);
-  return {
-    bytes,
-    hash: posterFrameHash(postId, bytes, "post_unique_fallback"),
-    source: "post_unique_fallback"
-  };
-}
-function postersAreUnique(a, b) {
-  return a.hash !== b.hash;
-}
-
-// src/video/render.ts
-function stampRender(renderHash, input) {
-  const _a = input, { timing } = _a, body = __objRest(_a, ["timing"]);
-  if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
-  const vo = timing == null ? void 0 : timing.voiceoverSeconds;
-  return __spreadProps(__spreadValues({}, body), {
-    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
-      renderHash,
-      videoEndCard: body.endCard,
-      videoCaptionsBurned: body.captions.length > 0,
-      videoWidth: body.width,
-      videoHeight: body.height,
-      // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
-      videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
-    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {})
-  });
-}
-function houseVoiceProblem(input) {
-  var _a, _b;
-  if (input.skipPlatform || input.skipLocalClone) return null;
-  const requested = (_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim();
-  const approved = ((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean);
-  if (requested && requested !== ROB_HSKRG_VOICE_ID && !approved.includes(requested)) {
-    return `Render blocked: wrong voice ${requested}. House voice is ${ROB_HSKRG_VOICE_ID}.`;
-  }
-  return null;
-}
-function socialVideoRenderHash(input) {
-  var _a, _b, _c;
-  const d = input.draft;
-  const payload = JSON.stringify({
-    id: input.postId || null,
-    aspect: ((_a = d == null ? void 0 : d.visual) == null ? void 0 : _a.aspectRatio) || "9:16",
-    hook: (d == null ? void 0 : d.hook) || "",
-    body: (d == null ? void 0 : d.body) || "",
-    overlay: ((_b = d == null ? void 0 : d.visual) == null ? void 0 : _b.overlayText) || "",
-    storyboard: ((_c = d == null ? void 0 : d.visual) == null ? void 0 : _c.storyboard) || null,
-    voice: input.voice || "",
-    voiceId: input.elevenLabsVoiceId || "",
-    brand: input.brandName || "",
-    beats: (input.beatScenes || []).map((s) => s.filePath)
-  });
-  return (0, import_node_crypto8.createHash)("sha256").update(payload).digest("hex").slice(0, 16);
-}
-async function renderSocialVideoOnce(input, log = console.log) {
-  const renderHash = socialVideoRenderHash(input);
-  if (input.existingRenderHash && input.existingRenderHash === renderHash) {
-    log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
-    return { skipped: true, reason: "skipped, already rendered", renderHash };
-  }
-  return { skipped: false, renderHash, result: await renderSocialVideo(input) };
-}
-async function renderSocialVideo(input) {
-  var _a;
-  const core = await renderSocialVideoCore(input);
-  let result = core;
-  if (input.shakeCheck !== false) {
-    try {
-      const shake = await measureVideoShakeBytes(core.bytes, { ffmpegPath: await ensureFfmpegPath(), signal: input.signal });
-      shake.at = (/* @__PURE__ */ new Date()).toISOString();
-      if (shake.shaky) console.warn(`social-video: ${input.postId || "draft"} shaky render, jitter ${shake.score} px`);
-      result = __spreadProps(__spreadValues({}, core), { aiMeta: __spreadProps(__spreadValues({}, core.aiMeta), { videoShake: shake }) });
-    } catch (e) {
-    }
-  }
-  const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
-  if (!target) return result;
-  return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
-}
-async function paceShortVoice(audio, script, layoutId, postId, retime) {
-  var _a;
-  if (layoutId !== "9:16" || !((_a = audio.bytes) == null ? void 0 : _a.length)) return audio;
-  const words = countScriptWords(script);
-  if (!words) return audio;
-  const paced = await widenVoicePauses({ bytes: audio.bytes, words, ffmpegPath: await ensureFfmpegPath(), retime });
-  if (!(paced.added > 0)) return audio;
-  console.info(`social-video: ${postId || "draft"} voice re-timed by ${paced.added}s (${paced.beforeWps.toFixed(3)} to ${paced.afterWps.toFixed(3)} words/s${paced.slowed ? `, ${(paced.slowed * 100).toFixed(1)}% slower` : ""}${paced.tail ? `, ${paced.tail}s tail pause` : ""}), no extra TTS`);
-  return __spreadProps(__spreadValues({}, audio), { bytes: paced.bytes });
-}
-async function renderSocialVideoCore(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-  const draft = input.draft;
-  if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
-  if (draft.visual.type !== "video") {
-    throw new Error(`draft.visual.type must be video (got ${draft.visual.type})`);
-  }
-  const sb = draft.visual.storyboard;
-  if (!sb) throw new Error("draft.visual.storyboard is required");
-  const voiceoverRaw = (sb.voiceover || "").trim();
-  if (!voiceoverRaw) throw new Error("storyboard.voiceover is required");
-  const aspectRatio = draft.visual.aspectRatio || "9:16";
-  const layout = resolveSocialVideoLayout(aspectRatio);
-  const ctaSpoken = videoCtaOverlayText(draft, input.brandName);
-  const ctaEndCard = videoCtaPillText(draft, input.brandName, input.offerUrl);
-  const renderHash = socialVideoRenderHash(input);
-  const voiceProblem = houseVoiceProblem(input);
-  if (voiceProblem) throw new Error(voiceProblem);
-  if (!ctaEndCard.trim() || !ctaSpoken.trim()) {
-    throw new Error("Render blocked: the post has no end card CTA text.");
-  }
-  const sourceRefs = [
-    ...input.sourceRefs || [],
-    ...(input.beatScenes || []).map((scene) => ({ filePath: scene.filePath, filename: scene.sourceLabel }))
-  ];
-  const pre = assertShortsPreRender({
-    headlineSource: {
-      overlayText: draft.visual.overlayText,
-      hook: draft.hook,
-      caption: [draft.body, sb.captions, sb.voiceover].filter(Boolean).join("\n"),
-      body: draft.body
-    },
-    width: layout.id === "9:16" ? 1080 : layout.width,
-    height: layout.id === "9:16" ? 1920 : layout.height,
-    brand: input.product,
-    demoTenant: input.demoTenant,
-    sources: sourceRefs
-  });
-  let titleCard = null;
-  let poster;
-  let beatScenes = input.beatScenes;
-  if (layout.id === "9:16") {
-    const cardLayout = layoutTitleCard(pre.headline, layout.width, layout.height);
-    if (cardLayout.overflow) {
-      throw new Error(`Pre-render validation failed. The title card does not fit the ${layout.width}x${layout.height} safe zone: "${pre.headline}".`);
-    }
-    titleCard = await renderTitleCardPng(cardLayout, { postId: input.postId || pre.headline });
-    poster = uniquePosterFrame({
-      postId: input.postId || pre.headline || "draft",
-      titleCard
-    });
-    if (beatScenes == null ? void 0 : beatScenes.length) {
-      const dir = input.workDir || (0, import_node_path11.join)((0, import_node_os9.tmpdir)(), `title-${(0, import_node_crypto8.randomUUID)().slice(0, 8)}`);
-      await (0, import_promises10.mkdir)(dir, { recursive: true });
-      const titlePath = (0, import_node_path11.join)(dir, "title-card.png");
-      await (0, import_promises10.writeFile)(titlePath, titleCard);
-      beatScenes = [
-        {
-          filePath: titlePath,
-          type: "image",
-          duration: Math.max(2, Math.min(3, layout.hookShare ? 2.5 : 2.5)),
-          transition: "fade",
-          cameraMotion: "zoom-in",
-          fit: "contain"
-        },
-        ...beatScenes
-      ];
-    }
-  }
-  let voiceover = ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
-  let words = voiceover.split(/\s+/).filter(Boolean).length;
-  const keepVo = Boolean(input.preserveVoiceover);
-  if (!keepVo && layout.id === "16:9" && words < 120) {
-    if (!((_a = input.openaiKey) == null ? void 0 : _a.trim())) {
-      throw new Error(
-        `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
-      );
-    }
-    const expanded = await expandLongFormVoiceover(
-      { openaiKey: input.openaiKey.trim() },
-      {
-        voiceover,
-        captions: sb.captions,
-        brandName: input.brandName || "Brand",
-        topic: input.topic,
-        offerHint: input.offerUrl || void 0,
-        ctaOverlay: ctaSpoken
-      }
-    );
-    if (!expanded.ok) {
-      throw new Error(
-        `${expanded.error} Re-run Fill for this long slot, then Generate video again.`
-      );
-    }
-    voiceover = expanded.voiceover;
-    words = voiceover.split(/\s+/).filter(Boolean).length;
-    if (draft.visual.storyboard) {
-      draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), {
-        voiceover,
-        captions: expanded.captions || draft.visual.storyboard.captions
-      });
-    }
-  }
-  if (layout.id === "9:16") {
-    let gate = shortScriptGate(voiceover);
-    if (!gate.ok && gate.needs === "lengthen" && ((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
-      for (const step of SHORT_SCRIPT_RETRY_STEPS) {
-        const longer = await lengthenShortVoiceover(
-          { openaiKey: input.openaiKey.trim() },
-          { voiceover, captions: sb.captions, brandName: input.brandName || "Brand", topic: input.topic, offerHint: input.offerUrl || void 0, ctaOverlay: ctaSpoken },
-          step
-        ).catch(() => null);
-        if (!(longer == null ? void 0 : longer.ok)) continue;
-        const next = shortScriptGate(longer.voiceover);
-        if (!next.ok) continue;
-        voiceover = longer.voiceover;
-        gate = next;
-        if (draft.visual.storyboard) {
-          draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), { voiceover, captions: longer.captions || draft.visual.storyboard.captions });
-        }
-        break;
-      }
-    }
-    if (!gate.ok) {
-      throw new Error(`Pre-TTS gate: ${gate.problems.join(" ")} How to pass: ${gate.howToPass} No voice credits were spent.`);
-    }
-    words = gate.words;
-  }
-  const captions = "";
-  await ensureFfmpegPath();
-  if ((_c = input.signal) == null ? void 0 : _c.aborted) {
-    throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
-  }
-  const voice = input.voice || DEFAULT_SOCIAL_VOICE;
-  const useBeats = Boolean(beatScenes == null ? void 0 : beatScenes.length);
-  const ttsInput = {
-    text: voiceover,
-    voice,
-    voiceoverFile: input.voiceoverFile,
-    product: input.product,
-    workspace: input.workspace,
-    postId: input.postId,
-    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_d = input.elevenLabsVoiceId) == null ? void 0 : _d.trim()) || ROB_HSKRG_VOICE_ID,
-    skipPlatform: input.skipPlatform,
-    allowedVoiceIds: input.allowedVoiceIds,
-    skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
-    forceEdge: Boolean(input.skipPlatform || input.skipLocalClone),
-    outPath: uniqueVoiceoverOutPath(voiceover)
-  };
-  if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
-    const audio2 = await paceShortVoice(await synthesizeVoiceover(ttsInput), voiceover, layout.id, input.postId, input.voiceRetime);
-    const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
-    const assembled2 = await assembleBeatSheetVideo({
-      scenes: beatScenes,
-      voiceoverMp3: audio2.bytes,
-      captions: "",
-      ctaOverlayText: ctaEndCard,
-      accentColor: input.accentColor,
-      aspectRatio,
-      ctaStill: ((_e = input.stills) == null ? void 0 : _e.bodyStill) || ((_f = input.stills) == null ? void 0 : _f.hookStill) || null,
-      padShortVoiceover: useArchivePad2,
-      workDir: input.workDir,
-      keepWorkDir: input.keepWorkDir,
-      preferXfade: input.preferXfade,
-      preferZoompan: input.preferZoompan,
-      coalesceIdenticalStills: input.coalesceIdenticalStills,
-      motion: input.motion,
-      signal: input.signal
-    });
-    assertRenderedDurationBand(layout.id, assembled2.durationMs);
-    return stampRender(renderHash, {
-      bytes: assembled2.bytes,
-      mimeType: assembled2.mimeType,
-      width: assembled2.width || layout.width || SOCIAL_VIDEO_WIDTH,
-      height: assembled2.height || layout.height || SOCIAL_VIDEO_HEIGHT,
-      durationMs: assembled2.durationMs,
-      voice: audio2.voice,
-      captions,
-      aspectRatio: layout.id,
-      timeline: assembled2.timeline,
-      endCard: assembled2.timeline.ctaEndSeconds > 0,
-      posterBytes: poster == null ? void 0 : poster.bytes,
-      posterHash: poster == null ? void 0 : poster.hash,
-      headline: pre.headline,
-      timing: {
-        voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
-        voiceoverWords: countScriptWords(voiceover),
-        minSceneSec: ((_g = assembled2.sceneSeconds) == null ? void 0 : _g.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
-        script: voiceover
-      }
-    });
-  }
-  const audioPromise = synthesizeVoiceover(ttsInput).then((a) => paceShortVoice(a, voiceover, layout.id, input.postId, input.voiceRetime));
-  const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
-  const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
-  const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
-  if (!((_h = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _h.length) || !((_i = stills.bodyStill) == null ? void 0 : _i.length)) {
-    throw new Error("hookStill and bodyStill buffers are required");
-  }
-  const assembled = await assembleVerticalVideo({
-    hookStill: titleCard || stills.hookStill,
-    bodyStill: stills.bodyStill,
-    voiceoverMp3: audio.bytes,
-    captions: "",
-    ctaOverlayText: ctaEndCard,
-    accentColor: input.accentColor,
-    offerUrl: input.offerUrl,
-    aspectRatio,
-    padShortVoiceover: useArchivePad,
-    hookSeconds: input.hookSeconds,
-    bodySeconds: input.bodySeconds,
-    workDir: input.workDir,
-    keepWorkDir: input.keepWorkDir,
-    signal: input.signal
-  });
-  assertRenderedDurationBand(layout.id, assembled.durationMs);
-  return stampRender(renderHash, {
-    bytes: assembled.bytes,
-    mimeType: assembled.mimeType,
-    width: assembled.width || layout.width || SOCIAL_VIDEO_WIDTH,
-    height: assembled.height || layout.height || SOCIAL_VIDEO_HEIGHT,
-    durationMs: assembled.durationMs,
-    voice: audio.voice,
-    captions,
-    aspectRatio: layout.id,
-    timeline: assembled.timeline,
-    endCard: assembled.timeline.ctaEndSeconds > 0,
-    posterBytes: poster == null ? void 0 : poster.bytes,
-    posterHash: poster == null ? void 0 : poster.hash,
-    headline: pre.headline,
-    timing: {
-      voiceoverSeconds: assembled.timeline.voiceoverSeconds,
-      voiceoverWords: countScriptWords(voiceover),
-      minSceneSec: Math.min(...[assembled.timeline.hookSeconds, assembled.timeline.bodySeconds].filter((n) => n > 0)),
-      script: voiceover
-    }
-  });
-}
-
-// src/video/index.ts
-init_video_beats();
-
-// src/video/video-scene-registry.ts
-var AURAFLUX_VIDEO_SCENE_REGISTRY = [
-  {
-    id: "job_wizard",
-    label: "Job Wizard",
-    keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="job-wizard"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
-    uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
-    ]
-  },
-  {
-    id: "plan_tiers",
-    label: "Plan tiers",
-    keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="plan-tiers"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
-    uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="plan-tiers"]' },
-      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
-    ]
-  },
-  {
-    id: "defined_portals",
-    label: "Defined portals",
-    keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="portal-select"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
-    uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="portal-select"]' },
-      { action: "highlight", selector: '[data-video-target="portal-select"]' }
-    ]
-  },
-  {
-    id: "live_streams",
-    label: "Live streams and moments",
-    keywords: /live\s*streams?|\bmoments\b|vods?|stream\s*clips?/i,
-    route: "/library",
-    targetSelector: '[data-video-target="stream-clips"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
-    uiActions: [
-      { action: "highlight", selector: '[data-video-target="stream-clips"]' }
-    ]
-  }
-];
-
 // src/creative-specs.ts
 var MB = 1024 * 1024;
 var GB = 1024 * MB;
@@ -6903,6 +5783,117 @@ var CREATIVE_PRESETS = [
   }
 ];
 
+// ../brand-kit/src/known.ts
+var HOUSE_TONE = "Plain words. No em or en dashes. Answer first. No invented stats or offers.";
+var COMPANY_BRAND_INTAKES = {
+  pavilion: {
+    brandName: "Pavilion",
+    websiteUrl: "https://onpavilion.com",
+    pitch: [
+      "Operating system for PTOs, Booster Clubs, and School Organizations.",
+      "One build gives a school group its public site, a family login for parents, and Staff for volunteers.",
+      "$2,000 to build. $75/mo care."
+    ].join("\n"),
+    competitors: [
+      { name: "MemberHub", url: "https://www.memberhub.com" },
+      { name: "Membership Toolkit", url: "https://www.membershiptoolkit.com" },
+      { name: "Givebacks", url: "https://www.givebacks.com" }
+    ],
+    vibePreset: "Warm & Community-led",
+    vibeNotes: HOUSE_TONE
+  },
+  businessrocket: {
+    brandName: "Business Rocket",
+    websiteUrl: "https://businessrocket.ai",
+    pitch: [
+      "Custom 3-surface web systems: public site, client portal, and staff dispatch, built for Northern Virginia trade contractors.",
+      "Serving Loudoun, Fairfax, and Prince William.",
+      "We win on one product with website, member portal, and staff portal, not on price."
+    ].join("\n"),
+    competitors: [{ name: "Bytes WebWorks" }, { name: "Worthey Websites" }, { name: "Occoquan Digital" }],
+    vibePreset: "Professional & Trustworthy",
+    vibeNotes: HOUSE_TONE
+  },
+  auraflux: {
+    brandName: "AuraFlux",
+    websiteUrl: "https://auraflux.co",
+    pitch: [
+      "We record your live viewers while you stream and turn the peaks into Shorts.",
+      "For streamers on YouTube, Twitch, and Kick, and the agencies that run their channels.",
+      "Clips publish to YouTube Shorts, TikTok, and Reels."
+    ].join("\n"),
+    competitors: [
+      { name: "Opus Clip", url: "https://www.opus.pro" },
+      { name: "Klap", url: "https://klap.app" },
+      { name: "Vidyo.ai", url: "https://vidyo.ai" }
+    ],
+    vibePreset: "Bold & Disruptive",
+    vibeNotes: HOUSE_TONE
+  },
+  // PLAT-871: Rob Gregory's personal brand. Only what robertcgregory.com states about him.
+  rcg: {
+    brandName: "Rob Gregory",
+    websiteUrl: "https://robertcgregory.com",
+    pitch: [
+      "I am Rob Gregory, founder of HSKRG and Business Rocket.",
+      "On robertcgregory.com I document AI data-training and creator platforms, how their screening works, and which projects are open.",
+      "I am an independent referral partner for some of those platforms and say so wherever I link to one."
+    ].join("\n"),
+    competitors: [],
+    vibePreset: "Professional & Trustworthy",
+    vibeNotes: `${HOUSE_TONE} First person singular: I, my, me. Never we, our or us.`
+  }
+};
+var LEGACY_CUSTOMER_INTAKES = {
+  flooringclearancewarehouse: {
+    brandName: "Flooring Clearance Warehouse",
+    websiteUrl: "https://flooringclearancewarehouse.com",
+    pitch: [
+      "Calgary flooring showroom for laminate, hardwood, LVP, and clearance stock.",
+      "Shop samples under real light, then buy what is on the rack.",
+      "Showroom: #106, 1135-64th Ave SE. Call (403) 724-2516."
+    ].join("\n"),
+    competitors: [
+      { name: "Flooring Superstores" },
+      { name: "The Home Depot (flooring)" },
+      { name: "Carpet One Floor & Home" }
+    ],
+    vibePreset: "Warm & Community-led",
+    vibeNotes: HOUSE_TONE
+  },
+  cashforjunkcarscalgary: {
+    brandName: "Cash for Junk Cars Calgary",
+    websiteUrl: "https://cashforjunkcarscalgary.ca",
+    pitch: [
+      "Cash for junk and scrap cars in Calgary with free tow.",
+      "High-intent local lead gen: call or form for a quote, then we pick up.",
+      "Same-day removal when the car is ready."
+    ].join("\n"),
+    competitors: [
+      { name: "CashForCars" },
+      { name: "Pick-n-Pull" },
+      { name: "Local scrap and tow cash buyers" }
+    ],
+    vibePreset: "Professional & Trustworthy",
+    vibeNotes: HOUSE_TONE
+  }
+};
+function cloneIntake(known) {
+  return __spreadProps(__spreadValues({}, known), { competitors: known.competitors.map((c) => __spreadValues({}, c)) });
+}
+function companyBrandIntake(product) {
+  return cloneIntake(COMPANY_BRAND_INTAKES[product]);
+}
+
+// ../brand-kit/src/types.ts
+var BRAND_PRODUCTS = ["pavilion", "businessrocket", "auraflux", "rcg"];
+
+// src/brand-identity.ts
+function brandDisplayName(product) {
+  const key = String(product || "").trim().toLowerCase();
+  return BRAND_PRODUCTS.includes(key) ? companyBrandIntake(key).brandName : "";
+}
+
 // src/media-conform.ts
 function ffmpegConformFilter(action, t) {
   const { width: w, height: h2 } = t;
@@ -6940,6 +5931,1154 @@ function ffmpegConformArgs(input, output, action, t) {
   ];
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
+
+// src/ai/openai.ts
+var OPENAI = "https://api.openai.com/v1";
+var AI_TIMEOUT_MS = 45e3;
+function aiFetch(cfg) {
+  if (cfg.fetch) return cfg.fetch;
+  return (input, init) => {
+    var _a;
+    return fetch(input, __spreadProps(__spreadValues({}, init), { signal: (_a = init == null ? void 0 : init.signal) != null ? _a : AbortSignal.timeout(AI_TIMEOUT_MS) }));
+  };
+}
+
+// src/ai/writer.ts
+init_cta();
+var SHAPE_BASE = `{"hook":"","body":"","cta":"","link":"","visual":{"type":"image","aspectRatio":"1:1","concept":"","overlayText":"","imagePrompt":"","videoPrompt":"","storyboard":{"hookVisual":"","bodyVisual":"","captions":"","voiceover":"","beats":{"scenes":[{"duration":3.2,"source":"canva_asset","assetId":"","cameraMotion":"zoom-in","transitionIn":"fade"}]}}},"hashtags":["#a","#b","#c"]}`;
+var SHAPE_NO_TAGS = SHAPE_BASE.replace('["#a","#b","#c"]', "[]");
+var dashless = (s) => typeof s === "string" ? s.replace(/\s*[\u2013\u2014]\s*/g, ", ").trim() : "";
+async function expandLongFormVoiceover(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Start your trial today";
+  const system = [
+    "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    "voiceover: 140 to 220 words, spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.",
+    `The FINAL sentence must be exactly this spoken CTA: "${spokenCta}!" Do not paraphrase it.`,
+    "Use contractions and plain talk. No corporate filler. No invented stats, prices, or guarantees.",
+    "Keep every real fact from CURRENT VOICEOVER. Add only natural elaboration, not new claims.",
+    "captions: 10 to 20 words for on-screen lower third, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; expand to 140 to 220):
+${voiceover}`,
+    ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.55,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to expand the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_f = (_e = (_d = json.choices) == null ? void 0 : _d[0]) == null ? void 0 : _e.message) == null ? void 0 : _f.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < 130) {
+    return {
+      ok: false,
+      error: `Expanded voiceover was still too short (${voWords} words; need 140 to 220).`
+    };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_g = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _g.trim().slice(0, 96)) || syncedVo.slice(0, 96),
+    model
+  };
+}
+async function polishShortVideoStoryboard(cfg, input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  if (!cfg.openaiKey) return { ok: false, error: "Post writing is not set up (OPENAI_API_KEY)." };
+  const voiceover = (input.voiceover || "").trim();
+  if (!voiceover) return { ok: false, error: "voiceover is required" };
+  const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
+  const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const spokenCta = ctaOverlay || "Book your demo today";
+  const minWords = Math.max(SHORT_SCRIPT_WORDS.min, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_b = input.minWords) != null ? _b : SHORT_SCRIPT_WORDS.min)));
+  const maxWords = Math.max(minWords, Math.min(SHORT_SCRIPT_WORDS.max, Math.floor((_c = input.maxWords) != null ? _c : SHORT_SCRIPT_WORDS.max)));
+  const modeLine = input.mode === "lengthen" ? "The current script is too short. Keep its idea and facts and lengthen it: add a concrete example, a how-it-works step, or the result for the customer. Do not pad with filler." : input.mode === "more-scenes" ? "Plan 10 to 12 scenes of about 3 to 4 seconds each and write one or two spoken sentences for each so the voiceover fills them at a natural pace." : input.mode === "fresh-angle" ? "Write the script again from a fresh angle on the same topic (a customer story, a common mistake, or a quick how-to), keeping every fact true." : input.mode === "pauses" ? "The voice ran too fast. Rewrite in short sentences, one idea each, so the voice pauses naturally between them. Keep every fact true." : "";
+  const system = [
+    `You rewrite short-form ad voiceover for a 9:16 social video (${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds spoken at a natural, unhurried pace).`,
+    'Return only JSON: {"voiceover":"","captions":""}.',
+    `voiceover: ${minWords} to ${maxWords} words (count them). It is read at natural speed (1.0), never sped up, so never write fewer than ${minWords} words. Structure: Hook \u2192 Problem \u2192 Solution \u2192 a concrete example \u2192 spoken CTA.`,
+    modeLine,
+    "Say the BRAND name exactly once in the solution sentence.",
+    `The FINAL sentence must be exactly this spoken CTA (same words as the on-screen banner): "${spokenCta}!" Do not paraphrase it. Never end on a rhetorical question with no ask.`,
+    "Use contractions and plain talk. No corporate filler (hinder, leverage, empower, seamless).",
+    "No invented stats, prices, or guarantees. Stay faithful to the brand and draft facts.",
+    "captions: 8 to 16 words for on-screen text, punchy, not the full voiceover.",
+    ...HOUSE_STYLE_SYSTEM_LINES
+  ].join(" ");
+  const user = [
+    `BRAND: ${input.brandName}`,
+    input.topic ? `TOPIC: ${input.topic}` : "",
+    input.offerHint ? `OFFER: ${input.offerHint}` : "",
+    `ON_SCREEN_CTA: ${spokenCta}`,
+    ((_d = input.voiceDos) == null ? void 0 : _d.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
+    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; write ${minWords} to ${maxWords}):
+${voiceover}`,
+    ((_e = input.captions) == null ? void 0 : _e.trim()) ? `CURRENT CAPTIONS:
+${input.captions.trim()}` : ""
+  ].filter(Boolean).join("\n");
+  let res;
+  try {
+    const { assertProviderSpend: assertProviderSpend2, openAiTextEstimateUsd: openAiTextEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
+    await assertProviderSpend2("openai-text", openAiTextEstimateUsd2());
+    res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.6,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ]
+      })
+    });
+  } catch (e) {
+    return { ok: false, error: "Could not reach the model to polish the voiceover." };
+  }
+  if (!res.ok) {
+    return { ok: false, error: `OpenAI error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}` };
+  }
+  const json = await res.json();
+  let raw = {};
+  try {
+    raw = JSON.parse(((_h = (_g = (_f = json.choices) == null ? void 0 : _f[0]) == null ? void 0 : _g.message) == null ? void 0 : _h.content) || "{}");
+  } catch (e) {
+    raw = {};
+  }
+  const nextVo = dashless(raw.voiceover);
+  const nextCap = dashless(raw.captions);
+  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!nextVo || voWords < SHORT_SCRIPT_WORDS.min) {
+    return { ok: false, error: `Rewritten voiceover was too short (${voWords} words; a Short needs ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}).` };
+  }
+  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
+  const syncedWords = syncedVo.split(/\s+/).filter(Boolean).length;
+  if (syncedWords > SHORT_SCRIPT_WORDS.max) {
+    return { ok: false, error: `Rewritten voiceover was too long (${syncedWords} words; a Short carries at most ${SHORT_SCRIPT_WORDS.max}).` };
+  }
+  return {
+    ok: true,
+    voiceover: syncedVo,
+    captions: nextCap || ((_i = syncedVo.split(/[.!?]/)[0]) == null ? void 0 : _i.trim().slice(0, 80)) || syncedVo.slice(0, 80),
+    model
+  };
+}
+async function lengthenShortVoiceover(cfg, input, step) {
+  return polishShortVideoStoryboard(cfg, __spreadProps(__spreadValues({}, input), { mode: step.mode, minWords: step.minWords, maxWords: step.maxWords }));
+}
+
+// src/video/pace-pauses.ts
+var import_node_crypto7 = require("crypto");
+var import_node_child_process6 = require("child_process");
+var import_promises8 = require("fs/promises");
+var import_node_os7 = require("os");
+var import_node_path9 = require("path");
+var PACE_PAD_TARGET_WPS = 2.7;
+var PACE_PAD_MAX_PER_GAP = 0.6;
+var PACE_SLOW_MAX = 0.03;
+var PACE_TAIL_MAX_SECONDS = 1;
+var PACE_RETIME_SLOWER = { targetWps: 2.6, maxPerGap: 0.8, maxTail: 1.5 };
+var PACE_GAP_MIN_SECONDS = 0.12;
+function parseSilenceDetect(stderr) {
+  const gaps = [];
+  let start = null;
+  for (const line of String(stderr || "").split("\n")) {
+    const s = /silence_start:\s*(-?[\d.]+)/.exec(line);
+    if (s) {
+      start = Math.max(0, Number(s[1]));
+      continue;
+    }
+    const e = /silence_end:\s*([\d.]+)/.exec(line);
+    if (e && start != null) {
+      const end = Number(e[1]);
+      if (Number.isFinite(end) && end > start) gaps.push({ start, end });
+      start = null;
+    }
+  }
+  return gaps;
+}
+function planPauseInserts(gaps, audioSeconds, needSeconds, maxPerGap = PACE_PAD_MAX_PER_GAP) {
+  if (!(needSeconds > 0)) return { inserts: [], total: 0 };
+  const inner = gaps.filter((g) => g.end - g.start >= PACE_GAP_MIN_SECONDS && g.start > 0.05 && g.end < audioSeconds - 0.05);
+  if (!inner.length) return { inserts: [], total: 0 };
+  const ranked = [...inner].sort((a, b) => b.end - b.start - (a.end - a.start));
+  const per = Math.min(maxPerGap, needSeconds / ranked.length);
+  const count = per < maxPerGap ? ranked.length : Math.min(ranked.length, Math.ceil(needSeconds / maxPerGap));
+  const chosen = ranked.slice(0, count);
+  const each = Math.min(maxPerGap, needSeconds / chosen.length);
+  const inserts = chosen.map((g) => ({ at: Math.round((g.start + g.end) / 2 * 1e3) / 1e3, add: Math.round(each * 1e3) / 1e3 })).sort((a, b) => a.at - b.at);
+  return { inserts, total: Math.round(inserts.reduce((t, x) => t + x.add, 0) * 1e3) / 1e3 };
+}
+function pauseSpliceFilter(inserts, sampleRate = 44100) {
+  const fmt = `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono`;
+  const parts = [];
+  const labels = [];
+  let from = 0;
+  inserts.forEach((ins, i) => {
+    parts.push(`[0:a]atrim=start=${from}:end=${ins.at},asetpts=PTS-STARTPTS,${fmt}[a${i}]`);
+    parts.push(`anullsrc=r=${sampleRate}:cl=mono,atrim=duration=${ins.add},${fmt}[z${i}]`);
+    labels.push(`[a${i}]`, `[z${i}]`);
+    from = ins.at;
+  });
+  parts.push(`[0:a]atrim=start=${from},asetpts=PTS-STARTPTS,${fmt}[a${inserts.length}]`);
+  labels.push(`[a${inserts.length}]`);
+  parts.push(`${labels.join("")}concat=n=${labels.length}:v=0:a=1[out]`);
+  return parts.join(";");
+}
+function planPaceRetime(input) {
+  var _a, _b, _c, _d, _e;
+  const target = (_a = input.targetWps) != null ? _a : PACE_PAD_TARGET_WPS;
+  const before = input.audioSeconds;
+  const none = { inserts: [], gapSeconds: 0, slow: 0, tail: 0, afterSeconds: before, afterWps: before > 0 ? input.words / before : 0 };
+  if (!(input.words > 0) || !(before > 0) || !(target > 0) || input.words / before <= target) return none;
+  const want = input.words / target + 0.02;
+  const plan = planPauseInserts(input.gaps, before, want - before, (_b = input.maxPerGap) != null ? _b : PACE_PAD_MAX_PER_GAP);
+  let length = before + plan.total;
+  let slow = 0;
+  if (length < want - 5e-3) {
+    slow = Math.min((_c = input.maxSlow) != null ? _c : PACE_SLOW_MAX, want / length - 1);
+    slow = Math.max(0, Math.ceil(slow * 1e4) / 1e4);
+    slow = Math.min(slow, (_d = input.maxSlow) != null ? _d : PACE_SLOW_MAX);
+    length *= 1 + slow;
+  }
+  let tail = 0;
+  if (length < want - 5e-3) {
+    tail = Math.min((_e = input.maxTail) != null ? _e : PACE_TAIL_MAX_SECONDS, Math.round((want - length) * 1e3) / 1e3);
+    length += tail;
+  }
+  return { inserts: plan.inserts, gapSeconds: plan.total, slow, tail, afterSeconds: Math.round(length * 1e3) / 1e3, afterWps: input.words / length };
+}
+function paceRetimeFilter(plan, sampleRate = 44100) {
+  const post = [];
+  if (plan.slow > 0) post.push(`atempo=${(1 / (1 + plan.slow)).toFixed(5)}`);
+  if (plan.tail > 0) post.push(`apad=pad_dur=${plan.tail}`);
+  if (!post.length) return pauseSpliceFilter(plan.inserts, sampleRate);
+  if (!plan.inserts.length) return `[0:a]aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=mono,${post.join(",")}[out]`;
+  return `${pauseSpliceFilter(plan.inserts, sampleRate).replace(/\[out\]$/, "[spliced]")};[spliced]${post.join(",")}[out]`;
+}
+async function widenVoicePauses(input) {
+  var _a, _b;
+  const slower = input.retime === "slower";
+  const target = (_a = input.targetWps) != null ? _a : slower ? PACE_RETIME_SLOWER.targetWps : PACE_PAD_TARGET_WPS;
+  const work = (0, import_node_path9.join)((0, import_node_os7.tmpdir)(), `hskrg-pace-${(0, import_node_crypto7.randomUUID)().slice(0, 8)}`);
+  await (0, import_promises8.mkdir)(work, { recursive: true });
+  const src = (0, import_node_path9.join)(work, "in.mp3");
+  const out = (0, import_node_path9.join)(work, "out.mp3");
+  try {
+    await (0, import_promises8.writeFile)(src, input.bytes);
+    const before = probeMediaDurationSeconds(input.ffmpegPath, src);
+    const beforeWps = before > 0 ? input.words / before : 0;
+    const same = { bytes: input.bytes, added: 0, beforeSeconds: before, afterSeconds: before, beforeWps, afterWps: beforeWps };
+    if (!(before > 0) || beforeWps <= target || beforeWps <= 0) return same;
+    const det = (0, import_node_child_process6.spawnSync)(input.ffmpegPath, ["-hide_banner", "-nostats", "-i", src, "-af", `silencedetect=noise=-32dB:d=${PACE_GAP_MIN_SECONDS}`, "-f", "null", "-"], { encoding: "utf8" });
+    const plan = planPaceRetime(__spreadValues({
+      words: input.words,
+      audioSeconds: before,
+      gaps: parseSilenceDetect(`${det.stderr || ""}`),
+      targetWps: target
+    }, slower ? { maxPerGap: PACE_RETIME_SLOWER.maxPerGap, maxTail: PACE_RETIME_SLOWER.maxTail } : {}));
+    if (!plan.inserts.length && !(plan.slow > 0) && !(plan.tail > 0)) return same;
+    const run2 = (0, import_node_child_process6.spawnSync)(
+      input.ffmpegPath,
+      ["-y", "-hide_banner", "-i", src, "-filter_complex", paceRetimeFilter(plan), "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "192k", out],
+      { encoding: "utf8" }
+    );
+    if (run2.status !== 0) return same;
+    const after = probeMediaDurationSeconds(input.ffmpegPath, out);
+    if (!(after > before)) return same;
+    const afterWps = input.words / after;
+    if (afterWps > ((_b = input.maxWps) != null ? _b : SHORT_MAX_WORDS_PER_SECOND) && afterWps >= beforeWps) return same;
+    return { bytes: await (0, import_promises8.readFile)(out), added: Math.round((after - before) * 100) / 100, slowed: plan.slow, tail: plan.tail, beforeSeconds: before, afterSeconds: after, beforeWps, afterWps };
+  } catch (e) {
+    return { bytes: input.bytes, added: 0, beforeSeconds: 0, afterSeconds: 0, beforeWps: 0, afterWps: 0 };
+  } finally {
+    await (0, import_promises8.rm)(work, { recursive: true, force: true }).catch(() => void 0);
+  }
+}
+
+// src/video/render.ts
+var import_promises10 = require("fs/promises");
+var import_node_os9 = require("os");
+var import_node_path11 = require("path");
+var import_node_crypto9 = require("crypto");
+
+// src/video/cover-frame.ts
+var import_node_child_process7 = require("child_process");
+var import_promises9 = require("fs/promises");
+var import_node_os8 = require("os");
+var import_node_path10 = require("path");
+var COVER_SIZES = {
+  "youtube-long": { width: 1920, height: 1080 },
+  "youtube-short": { width: 1080, height: 1920 },
+  "instagram-reel": { width: 1080, height: 1920 }
+};
+function coverTargetFor(channel, format) {
+  if (channel === "youtube") return format === "short" ? "youtube-short" : "youtube-long";
+  if (channel === "instagram" && format === "reel") return "instagram-reel";
+  return null;
+}
+function coverFrameArgs(input, out, target, atSeconds) {
+  const { width, height } = COVER_SIZES[target];
+  return [
+    "-y",
+    "-ss",
+    String(Math.max(0, atSeconds)),
+    "-i",
+    input,
+    "-frames:v",
+    "1",
+    "-vf",
+    scaleCropFilter(width, height),
+    "-q:v",
+    "3",
+    out
+  ];
+}
+async function extractCoverFrame(video, target, atSeconds = 1) {
+  const ffmpeg = await ensureFfmpegPath();
+  const dir = await (0, import_promises9.mkdtemp)((0, import_node_path10.join)((0, import_node_os8.tmpdir)(), "cover-"));
+  try {
+    const src = (0, import_node_path10.join)(dir, "in.mp4");
+    const out = (0, import_node_path10.join)(dir, "cover.jpg");
+    await (0, import_promises9.writeFile)(src, video);
+    const run2 = (0, import_node_child_process7.spawnSync)(
+      /*turbopackIgnore: true*/
+      ffmpeg,
+      coverFrameArgs(src, out, target, atSeconds),
+      { encoding: "utf8" }
+    );
+    if (run2.status !== 0) throw new Error(`Cover frame extraction failed: ${(run2.stderr || "").slice(-200)}`);
+    return __spreadValues({ bytes: await (0, import_promises9.readFile)(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+  } finally {
+    await (0, import_promises9.rm)(dir, { recursive: true, force: true });
+  }
+}
+
+// src/video/title-card.ts
+var TITLE_CARD_CANONICAL = { width: 1080, height: 1920 };
+var AVG_CHAR = 0.62;
+var LINE_HEIGHT = 1.2;
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "to",
+  "of",
+  "for",
+  "your",
+  "you",
+  "in",
+  "on",
+  "with",
+  "this",
+  "that",
+  "is",
+  "are",
+  "be"
+]);
+function titleCardSafeZone(width, height) {
+  const sx = width / TITLE_CARD_CANONICAL.width;
+  const sy = height / TITLE_CARD_CANONICAL.height;
+  const left = Math.round(90 * sx);
+  const right = Math.round(180 * sx);
+  const top = Math.round(220 * sy);
+  const bottom = Math.round(420 * sy);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(1, width - left - right),
+    height: Math.max(1, height - top - bottom)
+  };
+}
+function measureTitleLine(text, fontSize) {
+  return Math.ceil(String(text || "").length * fontSize * AVG_CHAR);
+}
+function wrapWords(text, maxWidth, fontSize) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const trial = `${line} ${words[i]}`;
+    if (measureTitleLine(trial, fontSize) <= maxWidth) {
+      line = trial;
+    } else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+function significantWords(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+function normalize(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function headlineIsGroundedInPost(headline, corpus) {
+  const words = significantWords(headline);
+  if (!words.length) return false;
+  const hay = new Set(normalize(corpus).split(/[^a-z0-9]+/).filter(Boolean));
+  const hits = words.filter((w) => hay.has(w) || hay.has(`${w}s`) || hay.has(w.replace(/s$/, "")));
+  return hits.length >= Math.max(1, Math.ceil(words.length * 0.5));
+}
+function firstClause(text) {
+  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  const clause = cleaned.split(/[.?!\n]/)[0] || cleaned;
+  const words = clause.split(" ").filter(Boolean);
+  if (words.length <= 10) return words.join(" ");
+  const cut = words.slice(0, 8);
+  const filler = /* @__PURE__ */ new Set(["in", "on", "at", "to", "of", "for", "with", "and", "or", "the", "a", "an", "your", "our", "by", "from", "that", "not", "should", "can", "is", "are", "be"]);
+  while (cut.length > 3 && filler.has(cut[cut.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) cut.pop();
+  return cut.join(" ").replace(/[,;:]+$/, "");
+}
+function toTitleCaseHeadline(text) {
+  const small = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "to", "of", "for", "in", "on", "with"]);
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  return words.map((word, i) => {
+    const lower = word.toLowerCase();
+    if (i > 0 && i < words.length - 1 && small.has(lower)) return lower;
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join(" ");
+}
+function headlineFromPost(input) {
+  const overlay = String(input.overlayText || "").replace(/\s+/g, " ").trim();
+  const hook = String(input.hook || "").replace(/\s+/g, " ").trim();
+  const caption = String(input.caption || "").replace(/\s+/g, " ").trim();
+  const title = String(input.title || "").replace(/\s+/g, " ").trim();
+  const body = String(input.body || "").replace(/\s+/g, " ").trim();
+  const corpus = (hook || title ? [hook, title] : [caption, body]).filter(Boolean).join(" ");
+  if (overlay && headlineIsGroundedInPost(overlay, corpus)) {
+    return toTitleCaseHeadline(overlay);
+  }
+  if (hook) return toTitleCaseHeadline(firstClause(hook));
+  if (title) return toTitleCaseHeadline(firstClause(title));
+  if (caption) return toTitleCaseHeadline(firstClause(caption));
+  if (body) return toTitleCaseHeadline(firstClause(body));
+  return "";
+}
+function layoutTitleCard(headline, width, height) {
+  const safe = titleCardSafeZone(width, height);
+  const text = String(headline || "").replace(/\s+/g, " ").trim();
+  const start = Math.round(96 * (width / TITLE_CARD_CANONICAL.width));
+  const minFont = Math.max(22, Math.round(36 * (width / TITLE_CARD_CANONICAL.width)));
+  let fontSize = Math.min(start, Math.max(minFont, Math.round(safe.height / 3.5)));
+  let lines = [];
+  let blockWidth = 0;
+  let blockHeight = 0;
+  let overflow = true;
+  if (!text) {
+    return {
+      headline: "",
+      width,
+      height,
+      fontSize: minFont,
+      lines: [],
+      blockWidth: 0,
+      blockHeight: 0,
+      safe,
+      overflow: true
+    };
+  }
+  while (fontSize >= minFont) {
+    lines = wrapWords(text, safe.width, fontSize);
+    blockWidth = Math.max(0, ...lines.map((line) => measureTitleLine(line, fontSize)));
+    blockHeight = Math.ceil(lines.length * fontSize * LINE_HEIGHT);
+    const tooManyLines = lines.length > 5;
+    if (!tooManyLines && blockWidth <= safe.width && blockHeight <= safe.height) {
+      overflow = false;
+      break;
+    }
+    if (fontSize === minFont) break;
+    fontSize = Math.max(minFont, fontSize - 2);
+  }
+  return { headline: text, width, height, fontSize, lines, blockWidth, blockHeight, safe, overflow };
+}
+function titleCardOverflows(layout) {
+  if (!layout.headline || !layout.lines.length) return true;
+  return layout.overflow;
+}
+function escapeXml(text) {
+  return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function titleCardSvg(layout, opts) {
+  const bg = (opts == null ? void 0 : opts.background) || "#111111";
+  const color = (opts == null ? void 0 : opts.color) || "#ffffff";
+  const { width, height, fontSize, lines, safe, blockHeight } = layout;
+  const id = String((opts == null ? void 0 : opts.postId) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12);
+  const marker = id ? `<text x="8" y="${height - 8}" font-family="DejaVu Sans, sans-serif" font-size="8" fill="${color}" fill-opacity="0.04">${id}</text>` : "";
+  const startY = safe.y + Math.max(0, (safe.height - blockHeight) / 2) + fontSize;
+  const texts = lines.map((line, i) => {
+    const y = startY + i * fontSize * LINE_HEIGHT;
+    return `<text x="${safe.x + safe.width / 2}" y="${y}" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-weight="700" font-size="${fontSize}" fill="${color}">${escapeXml(line)}</text>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${bg}"/>${texts}${marker}</svg>`;
+}
+var interFontPath = null;
+async function interFontFile() {
+  if (!interFontPath) {
+    interFontPath = (async () => {
+      const { loadInter: loadInter2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
+      const buf = await loadInter2();
+      if (!buf) return null;
+      const { writeFile: writeFile9 } = await import("fs/promises");
+      const { join: join11 } = await import("path");
+      const { tmpdir: tmpdir10 } = await import("os");
+      const path2 = join11(tmpdir10(), "hskrg-inter-700.ttf");
+      await writeFile9(path2, Buffer.from(buf));
+      return path2;
+    })().catch(() => null);
+  }
+  return interFontPath;
+}
+async function renderTitleCardPng(layout, opts) {
+  const { renderTextCardPng: renderTextCardPng2 } = await Promise.resolve().then(() => (init_caption_still(), caption_still_exports));
+  const viaSatori = await renderTextCardPng2({
+    width: layout.width,
+    height: layout.height,
+    lines: layout.lines,
+    fontSize: layout.fontSize,
+    lineHeight: LINE_HEIGHT,
+    safe: layout.safe,
+    background: (opts == null ? void 0 : opts.background) || "#111111",
+    color: (opts == null ? void 0 : opts.color) || "#ffffff"
+  }).catch(() => null);
+  if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
+  const { Resvg: Resvg2 } = await import("@resvg/resvg-js");
+  const svg = titleCardSvg(layout, opts);
+  const fontFile = await interFontFile();
+  const resvg = new Resvg2(svg, {
+    fitTo: { mode: "width", value: layout.width },
+    font: fontFile ? { fontFiles: [fontFile], defaultFontFamily: "Inter", sansSerifFamily: "Inter", loadSystemFonts: false } : void 0
+  });
+  return Buffer.from(resvg.render().asPng());
+}
+
+// src/pavilion-marketing-ban.ts
+var PAVILION_MARKETING_BANNED_TERMS = [
+  "Stone Hill",
+  "SHMS",
+  "shmspto.org",
+  "shmspto",
+  "Spring Hill",
+  "Panthers",
+  "The Cove",
+  "Bank of America",
+  "Riverside",
+  "The Perch",
+  "Fairhaven",
+  "Cove Digital Card"
+];
+var ESCAPE = /[.*+?^${}()|[\]\\]/g;
+function termPattern(term) {
+  return term.replace(ESCAPE, "\\$&").replace(/\s+/g, "\\s+");
+}
+var PAVILION_MARKETING_BANNED_RE = new RegExp(
+  PAVILION_MARKETING_BANNED_TERMS.map(termPattern).join("|"),
+  "i"
+);
+var PAVILION_DEMO_CAPTURE_RE = /\/gallery\/features\/(?:client-staff-[a-z-]+|member-hub)\.png/i;
+var PAVILION_INTERNAL_CAPTURE_RE = /\/gallery\/features\/staff-pavilion-(?:home|social|customers|seo)\.png/i;
+var PAVILION_APPROVED_SHMS_CAPTURE_RE = /\/gallery\/features\/shms-staff-(?:events|faq|fundraising)\.png/gi;
+function findBannedPavilionMarketingTerms(text) {
+  const raw = String(text || "").replace(PAVILION_APPROVED_SHMS_CAPTURE_RE, " ");
+  if (!raw.trim()) return [];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const demo = PAVILION_DEMO_CAPTURE_RE.exec(raw);
+  if (demo) {
+    seen.add("riverside");
+    hits.push({ term: "Riverside", excerpt: demo[0] });
+  }
+  const internal = PAVILION_INTERNAL_CAPTURE_RE.exec(raw);
+  if (internal) {
+    seen.add("shms");
+    hits.push({ term: "SHMS", excerpt: internal[0] });
+  }
+  for (const term of PAVILION_MARKETING_BANNED_TERMS) {
+    const re = new RegExp(termPattern(term), "ig");
+    const match = re.exec(raw);
+    if (!match) continue;
+    const key = term.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = Math.max(0, match.index - 24);
+    const excerpt = raw.slice(start, match.index + match[0].length + 24).replace(/\s+/g, " ").trim();
+    hits.push({ term, excerpt });
+  }
+  return hits;
+}
+function isPavilionDemoTenantHost(urlOrHost) {
+  const raw = String(urlOrHost || "").trim().toLowerCase();
+  if (!raw) return false;
+  try {
+    const host = raw.includes("://") ? new URL(raw).hostname : raw.split("/")[0];
+    return host === "demo.onpavilion.com";
+  } catch (e) {
+    return /(?:^|\.)demo\.onpavilion\.com(?:[:/]|$)/i.test(raw);
+  }
+}
+
+// src/video/pre-render-validate.ts
+var ALWAYS_BANNED_EVEN_ON_DEMO = /stone\s*hill|\bshms\b|shmspto|spring\s*hill|\bpanthers\b|bank of america|fairhaven|the\s+perch|cove digital card|\bthe cove\b/i;
+var BR_BANNED_SOURCE = /staff-br-|demo-br-staff|sanitized brand staff|transform your website today|fake customers only/i;
+var PAVILION_STAFF_UI_SOURCE = /staff-pavilion-|client-staff-|member-hub|\/staff(\/|\b)|staff home/i;
+function sourceHaystack(source) {
+  return [source.url, source.filePath, source.filename, source.alt, source.caption, source.ocrText].map((value) => String(value || "")).filter(Boolean).join("\n");
+}
+function pavilionStaffUiSource(source) {
+  const m = PAVILION_STAFF_UI_SOURCE.exec(sourceHaystack(source));
+  return m ? m[0] : null;
+}
+function isDemoOnlySource(source) {
+  const hay = sourceHaystack(source);
+  return isPavilionDemoTenantHost(source.url || "") || /demo\.onpavilion\.com/i.test(hay);
+}
+function validateShortsPreRender(input) {
+  const width = input.width || TITLE_CARD_CANONICAL.width;
+  const height = input.height || TITLE_CARD_CANONICAL.height;
+  const headline = headlineFromPost(input.headlineSource);
+  const layout = layoutTitleCard(headline, width, height);
+  const issues = [];
+  if (!headline) {
+    issues.push({
+      code: "empty_headline",
+      message: "This post is missing a headline for the title card."
+    });
+  } else if (titleCardOverflows(layout)) {
+    issues.push({
+      code: "title_overflow",
+      message: `The title card does not fit the ${width}x${height} safe zone: "${headline}".`
+    });
+  }
+  const blobs = [
+    ...input.textBlobs || [],
+    input.headlineSource.overlayText || "",
+    input.headlineSource.hook || "",
+    input.headlineSource.caption || "",
+    input.headlineSource.title || "",
+    input.headlineSource.body || "",
+    ...(input.sources || []).map(sourceHaystack)
+  ];
+  const brand = String(input.brand || "").toLowerCase();
+  const bannedHits = [];
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const blob of blobs) {
+      for (const hit of findBannedPavilionMarketingTerms(blob)) {
+        const demoOk = Boolean(input.demoTenant) && /riverside/i.test(hit.term) && !ALWAYS_BANNED_EVEN_ON_DEMO.test(hit.term);
+        if (demoOk) continue;
+        if (bannedHits.some((existing) => existing.term === hit.term)) continue;
+        bannedHits.push(hit);
+        issues.push({
+          code: "banned_term",
+          term: hit.term,
+          excerpt: hit.excerpt,
+          message: `Banned name "${hit.term}" appears in a source capture or on-screen text.`
+        });
+      }
+    }
+    if (!input.demoTenant) {
+      for (const source of input.sources || []) {
+        if (isDemoOnlySource(source) || /\/gallery\/riverside-/i.test(sourceHaystack(source))) {
+          const already = issues.some((issue) => issue.code === "banned_term" && /riverside|demo/i.test(issue.term || issue.message));
+          if (!already) {
+            issues.push({
+              code: "banned_term",
+              term: "Riverside",
+              message: `Demo-tenant or Riverside captures cannot be used in ${brandDisplayName("pavilion")} marketing posts.`
+            });
+          }
+        }
+      }
+    }
+  }
+  if (brand === "businessrocket" || brand === "br") {
+    for (const blob of blobs) {
+      const m = BR_BANNED_SOURCE.exec(blob);
+      if (m && !bannedHits.some((h2) => h2.term === m[0].toLowerCase())) {
+        bannedHits.push({ term: m[0].toLowerCase(), excerpt: blob.slice(Math.max(0, m.index - 20), m.index + 60) });
+        issues.push({
+          code: "banned_term",
+          term: m[0],
+          message: `"${m[0]}" (internal Staff capture or old cover text) cannot be used in ${brandDisplayName("businessrocket")} marketing renders.`
+        });
+      }
+    }
+  }
+  if (brand === "pavilion" || brand === "onpavilion") {
+    for (const source of input.sources || []) {
+      const m = pavilionStaffUiSource(source);
+      if (m && !issues.some((i) => i.term === "Staff UI")) {
+        issues.push({
+          code: "banned_term",
+          term: "Staff UI",
+          message: `Staff screens cannot be used in ${brandDisplayName("pavilion")} marketing renders (${m}).`
+        });
+      }
+    }
+  }
+  return { ok: issues.length === 0, headline, layout, issues, bannedHits };
+}
+function assertShortsPreRender(input) {
+  const result = validateShortsPreRender(input);
+  if (!result.ok) {
+    const details = result.issues.map((issue) => issue.message).join(" ");
+    throw new Error(`Pre-render validation failed. ${details}`);
+  }
+  return result;
+}
+
+// src/video/poster-frame.ts
+var import_node_crypto8 = require("crypto");
+function posterFrameHash(postId, bytes, source) {
+  return (0, import_node_crypto8.createHash)("sha256").update(String(postId || "")).update("\0").update(source).update("\0").update(bytes).digest("hex");
+}
+function uniquePosterFrame(input) {
+  var _a, _b;
+  const postId = String(input.postId || "").trim();
+  if (!postId) throw new Error("A post id is required for a unique poster frame.");
+  if ((_a = input.titleCard) == null ? void 0 : _a.length) {
+    const bytes2 = Buffer.from(input.titleCard);
+    return { bytes: bytes2, hash: posterFrameHash(postId, bytes2, "title_card"), source: "title_card" };
+  }
+  if (!((_b = input.fallback) == null ? void 0 : _b.length)) {
+    throw new Error("A title card or fallback still is required for the poster frame.");
+  }
+  const bytes = Buffer.from(input.fallback);
+  return {
+    bytes,
+    hash: posterFrameHash(postId, bytes, "post_unique_fallback"),
+    source: "post_unique_fallback"
+  };
+}
+function postersAreUnique(a, b) {
+  return a.hash !== b.hash;
+}
+
+// src/video/render.ts
+function stampRender(renderHash, input) {
+  const _a = input, { timing, voiceRecording } = _a, body = __objRest(_a, ["timing", "voiceRecording"]);
+  if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
+  const vo = timing == null ? void 0 : timing.voiceoverSeconds;
+  return __spreadProps(__spreadValues({}, body), {
+    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+      renderHash,
+      videoEndCard: body.endCard,
+      videoCaptionsBurned: body.captions.length > 0,
+      videoWidth: body.width,
+      videoHeight: body.height,
+      // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
+      videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
+    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {}), voiceRecording ? { voiceRecording } : {})
+  });
+}
+function houseVoiceProblem(input) {
+  var _a, _b;
+  if (input.skipPlatform || input.skipLocalClone) return null;
+  const requested = (_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim();
+  const approved = ((_b = input.allowedVoiceIds) != null ? _b : []).map((v) => v.trim()).filter(Boolean);
+  if (requested && requested !== ROB_HSKRG_VOICE_ID && !approved.includes(requested)) {
+    return `Render blocked: wrong voice ${requested}. House voice is ${ROB_HSKRG_VOICE_ID}.`;
+  }
+  return null;
+}
+function socialVideoRenderHash(input) {
+  var _a, _b, _c;
+  const d = input.draft;
+  const payload = JSON.stringify({
+    id: input.postId || null,
+    aspect: ((_a = d == null ? void 0 : d.visual) == null ? void 0 : _a.aspectRatio) || "9:16",
+    hook: (d == null ? void 0 : d.hook) || "",
+    body: (d == null ? void 0 : d.body) || "",
+    overlay: ((_b = d == null ? void 0 : d.visual) == null ? void 0 : _b.overlayText) || "",
+    storyboard: ((_c = d == null ? void 0 : d.visual) == null ? void 0 : _c.storyboard) || null,
+    voice: input.voice || "",
+    voiceId: input.elevenLabsVoiceId || "",
+    brand: input.brandName || "",
+    beats: (input.beatScenes || []).map((s) => s.filePath)
+  });
+  return (0, import_node_crypto9.createHash)("sha256").update(payload).digest("hex").slice(0, 16);
+}
+async function renderSocialVideoOnce(input, log = console.log) {
+  const renderHash = socialVideoRenderHash(input);
+  if (input.existingRenderHash && input.existingRenderHash === renderHash) {
+    log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
+    return { skipped: true, reason: "skipped, already rendered", renderHash };
+  }
+  return { skipped: false, renderHash, result: await renderSocialVideo(input) };
+}
+async function renderSocialVideo(input) {
+  var _a;
+  const core = await renderSocialVideoCore(input);
+  let result = core;
+  if (input.shakeCheck !== false) {
+    try {
+      const shake = await measureVideoShakeBytes(core.bytes, { ffmpegPath: await ensureFfmpegPath(), signal: input.signal });
+      shake.at = (/* @__PURE__ */ new Date()).toISOString();
+      if (shake.shaky) console.warn(`social-video: ${input.postId || "draft"} shaky render, jitter ${shake.score} px`);
+      result = __spreadProps(__spreadValues({}, core), { aiMeta: __spreadProps(__spreadValues({}, core.aiMeta), { videoShake: shake }) });
+    } catch (e) {
+    }
+  }
+  const target = (_a = input.coverTarget) != null ? _a : input.channel ? coverTargetFor(input.channel, input.format || "") : null;
+  if (!target) return result;
+  return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
+}
+async function paceShortVoice(audio, script, layoutId, postId, retime) {
+  var _a;
+  if (layoutId !== "9:16" || !((_a = audio.bytes) == null ? void 0 : _a.length)) return audio;
+  const words = countScriptWords(script);
+  if (!words) return audio;
+  const paced = await widenVoicePauses({ bytes: audio.bytes, words, ffmpegPath: await ensureFfmpegPath(), retime });
+  if (!(paced.added > 0)) return audio;
+  console.info(`social-video: ${postId || "draft"} voice re-timed by ${paced.added}s (${paced.beforeWps.toFixed(3)} to ${paced.afterWps.toFixed(3)} words/s${paced.slowed ? `, ${(paced.slowed * 100).toFixed(1)}% slower` : ""}${paced.tail ? `, ${paced.tail}s tail pause` : ""}), no extra TTS`);
+  return __spreadProps(__spreadValues({}, audio), { bytes: paced.bytes });
+}
+async function renderSocialVideoCore(input) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  const draft = input.draft;
+  if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
+  if (draft.visual.type !== "video") {
+    throw new Error(`draft.visual.type must be video (got ${draft.visual.type})`);
+  }
+  const sb = draft.visual.storyboard;
+  if (!sb) throw new Error("draft.visual.storyboard is required");
+  const voiceoverRaw = (sb.voiceover || "").trim();
+  if (!voiceoverRaw) throw new Error("storyboard.voiceover is required");
+  const aspectRatio = draft.visual.aspectRatio || "9:16";
+  const layout = resolveSocialVideoLayout(aspectRatio);
+  const ctaSpoken = videoCtaOverlayText(draft, input.brandName);
+  const ctaEndCard = videoCtaPillText(draft, input.brandName, input.offerUrl);
+  const renderHash = socialVideoRenderHash(input);
+  const voiceProblem = houseVoiceProblem(input);
+  if (voiceProblem) throw new Error(voiceProblem);
+  if (!ctaEndCard.trim() || !ctaSpoken.trim()) {
+    throw new Error("Render blocked: the post has no end card CTA text.");
+  }
+  const sourceRefs = [
+    ...input.sourceRefs || [],
+    ...(input.beatScenes || []).map((scene) => ({ filePath: scene.filePath, filename: scene.sourceLabel }))
+  ];
+  const pre = assertShortsPreRender({
+    headlineSource: {
+      overlayText: draft.visual.overlayText,
+      hook: draft.hook,
+      caption: [draft.body, sb.captions, sb.voiceover].filter(Boolean).join("\n"),
+      body: draft.body
+    },
+    width: layout.id === "9:16" ? 1080 : layout.width,
+    height: layout.id === "9:16" ? 1920 : layout.height,
+    brand: input.product,
+    demoTenant: input.demoTenant,
+    sources: sourceRefs
+  });
+  let titleCard = null;
+  let poster;
+  let beatScenes = input.beatScenes;
+  if (layout.id === "9:16") {
+    const cardLayout = layoutTitleCard(pre.headline, layout.width, layout.height);
+    if (cardLayout.overflow) {
+      throw new Error(`Pre-render validation failed. The title card does not fit the ${layout.width}x${layout.height} safe zone: "${pre.headline}".`);
+    }
+    titleCard = await renderTitleCardPng(cardLayout, { postId: input.postId || pre.headline });
+    poster = uniquePosterFrame({
+      postId: input.postId || pre.headline || "draft",
+      titleCard
+    });
+    if (beatScenes == null ? void 0 : beatScenes.length) {
+      const dir = input.workDir || (0, import_node_path11.join)((0, import_node_os9.tmpdir)(), `title-${(0, import_node_crypto9.randomUUID)().slice(0, 8)}`);
+      await (0, import_promises10.mkdir)(dir, { recursive: true });
+      const titlePath = (0, import_node_path11.join)(dir, "title-card.png");
+      await (0, import_promises10.writeFile)(titlePath, titleCard);
+      beatScenes = [
+        {
+          filePath: titlePath,
+          type: "image",
+          duration: Math.max(2, Math.min(3, layout.hookShare ? 2.5 : 2.5)),
+          transition: "fade",
+          cameraMotion: "zoom-in",
+          fit: "contain"
+        },
+        ...beatScenes
+      ];
+    }
+  }
+  const voiceIdForLock = (input.skipPlatform ? input.elevenLabsVoiceId : ((_a = input.elevenLabsVoiceId) == null ? void 0 : _a.trim()) || ROB_HSKRG_VOICE_ID) || "";
+  const reused = reusableVoiceScript(input.recordedVoice, voiceoverRaw, voiceIdForLock);
+  let voiceover = reused != null ? reused : ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
+  let words = voiceover.split(/\s+/).filter(Boolean).length;
+  const keepVo = Boolean(input.preserveVoiceover) || reused !== null;
+  if (!keepVo && layout.id === "16:9" && words < 120) {
+    if (!((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
+      throw new Error(
+        `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    const expanded = await expandLongFormVoiceover(
+      { openaiKey: input.openaiKey.trim() },
+      {
+        voiceover,
+        captions: sb.captions,
+        brandName: input.brandName || "Brand",
+        topic: input.topic,
+        offerHint: input.offerUrl || void 0,
+        ctaOverlay: ctaSpoken
+      }
+    );
+    if (!expanded.ok) {
+      throw new Error(
+        `${expanded.error} Re-run Fill for this long slot, then Generate video again.`
+      );
+    }
+    voiceover = expanded.voiceover;
+    words = voiceover.split(/\s+/).filter(Boolean).length;
+    if (draft.visual.storyboard) {
+      draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), {
+        voiceover,
+        captions: expanded.captions || draft.visual.storyboard.captions
+      });
+    }
+  }
+  if (layout.id === "9:16") {
+    let gate = shortScriptGate(voiceover);
+    if (!gate.ok && gate.needs === "lengthen" && ((_c = input.openaiKey) == null ? void 0 : _c.trim()) && reused === null) {
+      for (const step of SHORT_SCRIPT_RETRY_STEPS) {
+        const longer = await lengthenShortVoiceover(
+          { openaiKey: input.openaiKey.trim() },
+          { voiceover, captions: sb.captions, brandName: input.brandName || "Brand", topic: input.topic, offerHint: input.offerUrl || void 0, ctaOverlay: ctaSpoken },
+          step
+        ).catch(() => null);
+        if (!(longer == null ? void 0 : longer.ok)) continue;
+        const next = shortScriptGate(longer.voiceover);
+        if (!next.ok) continue;
+        voiceover = longer.voiceover;
+        gate = next;
+        if (draft.visual.storyboard) {
+          draft.visual.storyboard = __spreadProps(__spreadValues({}, draft.visual.storyboard), { voiceover, captions: longer.captions || draft.visual.storyboard.captions });
+        }
+        break;
+      }
+    }
+    if (!gate.ok) {
+      throw new Error(`Pre-TTS gate: ${gate.problems.join(" ")} How to pass: ${gate.howToPass} No voice credits were spent.`);
+    }
+    words = gate.words;
+  }
+  const captions = "";
+  await ensureFfmpegPath();
+  if ((_d = input.signal) == null ? void 0 : _d.aborted) {
+    throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
+  }
+  const voice = input.voice || DEFAULT_SOCIAL_VOICE;
+  const useBeats = Boolean(beatScenes == null ? void 0 : beatScenes.length);
+  const ttsInput = {
+    text: voiceover,
+    voice,
+    voiceoverFile: input.voiceoverFile,
+    product: input.product,
+    workspace: input.workspace,
+    postId: input.postId,
+    elevenLabsVoiceId: input.skipPlatform ? input.elevenLabsVoiceId : ((_e = input.elevenLabsVoiceId) == null ? void 0 : _e.trim()) || ROB_HSKRG_VOICE_ID,
+    skipPlatform: input.skipPlatform,
+    allowedVoiceIds: input.allowedVoiceIds,
+    skipLocalClone: Boolean(input.skipLocalClone || input.skipPlatform),
+    forceEdge: Boolean(input.skipPlatform || input.skipLocalClone),
+    outPath: uniqueVoiceoverOutPath(voiceover)
+  };
+  if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
+    const audio2 = await paceShortVoice(await synthesizeVoiceover(ttsInput), voiceover, layout.id, input.postId, input.voiceRetime);
+    const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
+    const assembled2 = await assembleBeatSheetVideo({
+      scenes: beatScenes,
+      voiceoverMp3: audio2.bytes,
+      captions: "",
+      ctaOverlayText: ctaEndCard,
+      accentColor: input.accentColor,
+      aspectRatio,
+      ctaStill: ((_f = input.stills) == null ? void 0 : _f.bodyStill) || ((_g = input.stills) == null ? void 0 : _g.hookStill) || null,
+      padShortVoiceover: useArchivePad2,
+      workDir: input.workDir,
+      keepWorkDir: input.keepWorkDir,
+      preferXfade: input.preferXfade,
+      preferZoompan: input.preferZoompan,
+      coalesceIdenticalStills: input.coalesceIdenticalStills,
+      motion: input.motion,
+      signal: input.signal
+    });
+    assertRenderedDurationBand(layout.id, assembled2.durationMs);
+    return stampRender(renderHash, {
+      bytes: assembled2.bytes,
+      mimeType: assembled2.mimeType,
+      width: assembled2.width || layout.width || SOCIAL_VIDEO_WIDTH,
+      height: assembled2.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+      durationMs: assembled2.durationMs,
+      voice: audio2.voice,
+      captions,
+      aspectRatio: layout.id,
+      timeline: assembled2.timeline,
+      endCard: assembled2.timeline.ctaEndSeconds > 0,
+      posterBytes: poster == null ? void 0 : poster.bytes,
+      posterHash: poster == null ? void 0 : poster.hash,
+      headline: pre.headline,
+      voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
+      timing: {
+        voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
+        voiceoverWords: countScriptWords(voiceover),
+        minSceneSec: ((_h = assembled2.sceneSeconds) == null ? void 0 : _h.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
+        script: voiceover
+      }
+    });
+  }
+  const audioPromise = synthesizeVoiceover(ttsInput).then((a) => paceShortVoice(a, voiceover, layout.id, input.postId, input.voiceRetime));
+  const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
+  const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
+  const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
+  if (!((_i = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _i.length) || !((_j = stills.bodyStill) == null ? void 0 : _j.length)) {
+    throw new Error("hookStill and bodyStill buffers are required");
+  }
+  const assembled = await assembleVerticalVideo({
+    hookStill: titleCard || stills.hookStill,
+    bodyStill: stills.bodyStill,
+    voiceoverMp3: audio.bytes,
+    captions: "",
+    ctaOverlayText: ctaEndCard,
+    accentColor: input.accentColor,
+    offerUrl: input.offerUrl,
+    aspectRatio,
+    padShortVoiceover: useArchivePad,
+    hookSeconds: input.hookSeconds,
+    bodySeconds: input.bodySeconds,
+    workDir: input.workDir,
+    keepWorkDir: input.keepWorkDir,
+    signal: input.signal
+  });
+  assertRenderedDurationBand(layout.id, assembled.durationMs);
+  return stampRender(renderHash, {
+    bytes: assembled.bytes,
+    mimeType: assembled.mimeType,
+    width: assembled.width || layout.width || SOCIAL_VIDEO_WIDTH,
+    height: assembled.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+    durationMs: assembled.durationMs,
+    voice: audio.voice,
+    captions,
+    aspectRatio: layout.id,
+    timeline: assembled.timeline,
+    endCard: assembled.timeline.ctaEndSeconds > 0,
+    posterBytes: poster == null ? void 0 : poster.bytes,
+    posterHash: poster == null ? void 0 : poster.hash,
+    headline: pre.headline,
+    voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
+    timing: {
+      voiceoverSeconds: assembled.timeline.voiceoverSeconds,
+      voiceoverWords: countScriptWords(voiceover),
+      minSceneSec: Math.min(...[assembled.timeline.hookSeconds, assembled.timeline.bodySeconds].filter((n) => n > 0)),
+      script: voiceover
+    }
+  });
+}
+
+// src/video/index.ts
+init_video_beats();
+
+// src/video/video-scene-registry.ts
+var AURAFLUX_VIDEO_SCENE_REGISTRY = [
+  {
+    id: "job_wizard",
+    label: "Job Wizard",
+    keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="job-wizard"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
+    ]
+  },
+  {
+    id: "plan_tiers",
+    label: "Plan tiers",
+    keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="plan-tiers"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="plan-tiers"]' },
+      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
+    ]
+  },
+  {
+    id: "defined_portals",
+    label: "Defined portals",
+    keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
+    route: "/myjobs/new",
+    targetSelector: '[data-video-target="portal-select"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
+      { action: "click", selector: '[data-video-target="portal-select"]' },
+      { action: "highlight", selector: '[data-video-target="portal-select"]' }
+    ]
+  },
+  {
+    id: "live_streams",
+    label: "Live streams and moments",
+    keywords: /live\s*streams?|\bmoments\b|vods?|stream\s*clips?/i,
+    route: "/library",
+    targetSelector: '[data-video-target="stream-clips"]',
+    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    uiActions: [
+      { action: "highlight", selector: '[data-video-target="stream-clips"]' }
+    ]
+  }
+];
 
 // src/video/conform-video.ts
 async function conformVideo(bytes, action, t, ffmpegPath) {
@@ -7123,6 +7262,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   probeMediaDurationSeconds,
   probeSceneSize,
   readGrayFrame,
+  readVoiceRecording,
   recordOvernightGenerateFailure,
   renderCaptionOverlayPng,
   renderSocialVideo,
@@ -7135,6 +7275,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   resolveFfmpegPath,
   resolveSocialVideoLayout,
   resolveSocialVideoTimeline,
+  reusableVoiceScript,
   rewriteVideoUrl,
   scaleCropFilter,
   shakeFromGrayFrames,
@@ -7172,6 +7313,7 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
   videoCtaPillText,
   videoObjectKey,
   videoShakeMessage,
+  voiceScriptHash,
   voiceoverFromBeats,
   voiceoverScriptOf,
   wordGapPx,
