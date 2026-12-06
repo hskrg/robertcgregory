@@ -3114,6 +3114,97 @@ var WRITING_DIRECTIVE2 = {
   signOff: d2("text", { repair: "sign-off" }),
   subjectLength: d2("text", { repair: "subject-length" })
 };
+var AF_EXPECTED_VERTICAL = { width: 1080, height: 1920 };
+var AF_PLATFORM_UI_BOTTOM_SHARE = 0.25;
+var AF_NAME_BAR_BOTTOM_SHARE = 0.05520833333333333;
+var AF_NAME_BAR_MAX_SHARE = 0.07;
+var AF_MAX_UPSCALE_RATIO = 1.75;
+var AF_UPSCALE_SLACK = 1e-3;
+var AF_AV_SYNC_TOLERANCE_SEC = 0.25;
+var afResult = (id, ok, severity, message, details = {}) => ({
+  id,
+  ok,
+  severity,
+  message,
+  details
+});
+function checkOutputResolution(size, { vertical } = {}) {
+  const id = "af.output.resolution";
+  if (!size || !(size.width > 0) || !(size.height > 0)) return afResult(id, false, "blocker", "Output size could not be read.");
+  const isVertical = vertical != null ? !!vertical : size.height > size.width;
+  if (!isVertical) return afResult(id, true, "blocker", `Landscape output ${size.width}x${size.height}.`, { size });
+  const ok = size.width === AF_EXPECTED_VERTICAL.width && size.height === AF_EXPECTED_VERTICAL.height;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Vertical output is 1080x1920." : `Vertical output is ${size.width}x${size.height}; it must be 1080x1920.`,
+    { size, expected: AF_EXPECTED_VERTICAL }
+  );
+}
+function checkFeaturesDelivered(summary) {
+  const id = "af.output.features";
+  const s = summary || {};
+  const ordered = s.featuresOrdered || [];
+  if (!ordered.length) return afResult(id, true, "blocker", "No add-on features ordered.");
+  if (s.manifestPresent === false) return afResult(id, false, "blocker", "Features were ordered but assembly recorded nothing.", { ordered });
+  const missing = s.featuresNotApplied || [];
+  return afResult(
+    id,
+    missing.length === 0,
+    "blocker",
+    missing.length ? `Ordered but not applied: ${missing.join(", ")}.` : `All ${ordered.length} ordered features applied.`,
+    { ordered, applied: s.featuresApplied || [], missing }
+  );
+}
+function checkCaptionsSafeZone({ captionsOrdered, captionsApplied, placement, nameBarShare = AF_NAME_BAR_BOTTOM_SHARE } = {}) {
+  const id = "af.output.captions_safe";
+  if (!captionsOrdered) return afResult(id, true, "blocker", "Captions not ordered.");
+  if (!captionsApplied) return afResult(id, false, "blocker", "Captions were ordered and are not burned in.");
+  if (!placement) return afResult(id, false, "blocker", "Captions are burned in but their placement was not recorded.");
+  if (!placement.vertical) return afResult(id, true, "blocker", "Landscape captions (no platform-UI zone).", { placement });
+  const problems = [];
+  if (placement.bottomShare < AF_PLATFORM_UI_BOTTOM_SHARE)
+    problems.push(`caption bottom at ${(placement.bottomShare * 100).toFixed(0)}% is inside the bottom ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% platform-UI zone`);
+  if (placement.bottomShare <= nameBarShare) problems.push("captions overlap the name bar");
+  if (nameBarShare > AF_NAME_BAR_MAX_SHARE) problems.push(`name bar is ${(nameBarShare * 100).toFixed(1)}% of the frame (max ${AF_NAME_BAR_MAX_SHARE * 100}%)`);
+  return afResult(id, problems.length === 0, "blocker", problems.length ? problems.join("; ") : "Captions sit in the safe zone above the name bar.", {
+    placement,
+    nameBarShare
+  });
+}
+function checkCropUpscale(panels) {
+  const id = "af.output.crop_upscale";
+  const list2 = panels || [];
+  if (!list2.length) return afResult(id, true, "blocker", "No crop recorded.");
+  const over = [];
+  list2.forEach((p, i) => {
+    const sw = Math.max(2, Number(p.srcW) || 2);
+    const sh = Math.max(2, Number(p.srcH) || 2);
+    const fill = Math.max(p.slotW / sw, p.slotH / sh);
+    if (fill > AF_MAX_UPSCALE_RATIO + AF_UPSCALE_SLACK) over.push({ label: p.label || `panel ${i + 1}`, fill: Math.round(fill * 100) / 100 });
+  });
+  return afResult(
+    id,
+    over.length === 0,
+    "blocker",
+    over.length ? `${over.map((o) => `${o.label} is scaled ${o.fill}x`).join("; ")}; the most a crop may be scaled is ${AF_MAX_UPSCALE_RATIO}x.` : `Every crop is scaled ${AF_MAX_UPSCALE_RATIO}x or less.`,
+    { over, max: AF_MAX_UPSCALE_RATIO }
+  );
+}
+function checkAvSync(d22, toleranceSec = AF_AV_SYNC_TOLERANCE_SEC) {
+  const id = "af.output.av_sync";
+  if (!d22 || d22.v == null || d22.a == null) return afResult(id, true, "blocker", "Stream durations not measured.");
+  const gap = Math.abs(d22.v - d22.a);
+  const ok = gap <= toleranceSec;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Audio and video end together." : `Audio and video lengths differ by ${gap.toFixed(2)}s (max ${toleranceSec}s).`,
+    { video: d22.v, audio: d22.a, gap, tolerance: toleranceSec }
+  );
+}
 var MB = 1024 * 1024;
 var GB = 1024 * MB;
 var SHORT_FORM_SAFE_ZONE = {
@@ -4160,10 +4251,136 @@ var sceneReadableCheck = {
   ]
 };
 var PACE_PREFLIGHT_CHECKS = [minDurationCheck, voicePaceCheck, sceneReadableCheck];
-var ALL22 = ["post-text", "image", "video"];
-var MEDIA = ["image", "video"];
 var pass3 = (reason = "OK") => ({ pass: true, reason });
 var skip3 = (reason) => ({ pass: true, skipped: true, reason });
+var ALREADY_SCHEDULED = ["scheduled", "queued", "published"];
+function afVideoStandardScope(input) {
+  if (input.stage !== "approve") return "Checked at Approve only; publish checks the official hard caps.";
+  if (!String(input.post.videoUrl || "").trim()) return "No video.";
+  if (ALREADY_SCHEDULED.includes(String(input.post.status || "").toLowerCase())) return "Already scheduled; the AF video standard applies to new drafts.";
+  if (!socialPostIsShort(input.post)) return "Not a Short.";
+  return null;
+}
+var metaOf = (input) => input.post.aiMeta || {};
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+function verdict(r, measured, limit) {
+  if (r.ok) return pass3(r.message);
+  return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
+}
+function scoped(input, run) {
+  const out = afVideoStandardScope(input);
+  if (out) return out === "No video." ? pass3(out) : skip3(out);
+  return run(metaOf(input));
+}
+var afResolutionCheck = {
+  id: "video.af-resolution",
+  version: 1,
+  title: `Short is ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    var _a2;
+    const w = num(meta.videoWidth);
+    const h = num(meta.videoHeight);
+    if (w == null || h == null) return skip3("Rendered size not stamped.");
+    const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
+    if (!r.ok && ((_a2 = input.env) == null ? void 0 : _a2.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return skip3(`${r.message} (not held: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
+    return verdict(r, `${w}x${h}`, `${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}`);
+  }),
+  howToPass: `The Short is rendered at exactly ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}, the same as AuraFlux customer videos.`,
+  manualFix: `Make video again at ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (9:16). Do not upload a smaller file.`,
+  ladder: [
+    { label: "Make the video again at 1080x1920", directives: [{ kind: "video", set: { rerender: "current", width: 1080, height: 1920 } }], blocker: "missing-generator-option" },
+    { label: "Conform the rendered file to 1080x1920", directives: [{ kind: "video", set: { conform: "1080x1920" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to render it at 1080x1920", directives: [{ kind: "post", set: { hold: "af-resolution" } }], blocker: "source-material" }
+  ]
+};
+var afCaptionsSafeCheck = {
+  id: "video.af-captions-safe",
+  version: 1,
+  title: "Burned captions clear the platform UI and name bar (AF standard)",
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    if (typeof meta.videoCaptionsBurned !== "boolean") return skip3("Burned captions not stamped.");
+    const p = meta.videoCaptionPlacement;
+    const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
+    const bar = num(meta.videoNameBarShare);
+    const r = checkCaptionsSafeZone(__spreadValues3({
+      captionsOrdered: meta.videoCaptionsBurned,
+      captionsApplied: meta.videoCaptionsBurned,
+      placement
+    }, bar != null ? { nameBarShare: bar } : {}));
+    return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
+  }),
+  howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
+  manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
+  ladder: [
+    { label: "Make the video again without burned-in captions", directives: [{ kind: "video", set: { rerender: "current", burnedCaptions: false } }], blocker: "source-material" },
+    { label: "Make the video again with captions in the safe zone", directives: [{ kind: "video", set: { rerender: "current", captionPlacement: "safe-zone" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the captions", directives: [{ kind: "post", set: { hold: "af-captions" } }], blocker: "source-material" }
+  ]
+};
+var afFeaturesCheck = {
+  id: "video.af-features",
+  version: 1,
+  title: "Every ordered video feature was applied (AF standard)",
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    const s = meta.videoFeatureSummary;
+    if (!s || typeof s !== "object") return skip3("Feature summary not stamped.");
+    const r = checkFeaturesDelivered(s);
+    return verdict(r, (s.featuresNotApplied || []).length, 0);
+  }),
+  howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
+  manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
+  ladder: [
+    { label: "Make the video again with the missing features", directives: [{ kind: "video", set: { rerender: "current", features: "missing" } }], blocker: "source-material" },
+    { label: "Make the video again from scratch with the same request", directives: [{ kind: "video", set: { rerender: "fresh" } }], blocker: "source-material" },
+    { label: "Hold the post for a person to check the features", directives: [{ kind: "post", set: { hold: "af-features" } }], blocker: "source-material" }
+  ]
+};
+var afCropUpscaleCheck = {
+  id: "video.af-crop-upscale",
+  version: 1,
+  title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    if (!Array.isArray(meta.videoCrops)) return skip3("Crops not stamped.");
+    const r = checkCropUpscale(meta.videoCrops);
+    const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
+    return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
+  }),
+  howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
+  manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
+  ladder: [
+    { label: "Make the video again with a wider crop", directives: [{ kind: "video", set: { rerender: "current", crop: "wider" } }], blocker: "source-material" },
+    { label: "Make the video again with padded panels instead of stretching", directives: [{ kind: "video", set: { rerender: "current", crop: "pad" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to pick a sharper source", directives: [{ kind: "post", set: { hold: "af-crop" } }], blocker: "source-material" }
+  ]
+};
+var afAvSyncCheck = {
+  id: "video.af-av-sync",
+  version: 1,
+  title: `Audio and video end within ${AF_AV_SYNC_TOLERANCE_SEC} s (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    const d32 = meta.videoStreamDurations;
+    if (!d32 || typeof d32 !== "object") return skip3("Stream durations not stamped.");
+    const r = checkAvSync({ v: num(d32.v), a: num(d32.a) });
+    return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
+  }),
+  howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
+  manualFix: "Make video again; if the voice is longer than the scenes, shorten the script.",
+  ladder: [
+    { label: "Make the video again on the same voice", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "source-material" },
+    { label: "Make the video again and trim audio to the video length", directives: [{ kind: "video", set: { rerender: "current", audio: "trim-to-video" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the sync", directives: [{ kind: "post", set: { hold: "af-av-sync" } }], blocker: "source-material" }
+  ]
+};
+var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
+var ALL22 = ["post-text", "image", "video"];
+var MEDIA = ["image", "video"];
+var pass4 = (reason = "OK") => ({ pass: true, reason });
+var skip4 = (reason) => ({ pass: true, skipped: true, reason });
 function channelOf2(post) {
   return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
 }
@@ -4223,7 +4440,7 @@ var channelPolicyCheck = {
     const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
       (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
     );
-    if (!flags.length) return pass3();
+    if (!flags.length) return pass4();
     return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
@@ -4242,7 +4459,7 @@ var youtubeTitleCheck = {
   run(input) {
     const title = youtubeTitleOf(input);
     if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
-    if (title.length <= YOUTUBE_TITLE_MAX) return pass3();
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass4();
     return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
   },
   howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
@@ -4261,7 +4478,7 @@ var linkUtmCheck = {
   run(input) {
     var _a2;
     const link = String(input.post.linkUrl || "").trim();
-    if (!link) return pass3("No link.");
+    if (!link) return pass4("No link.");
     let u;
     try {
       u = new URL(link);
@@ -4274,7 +4491,7 @@ var linkUtmCheck = {
     if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
       return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
     }
-    return pass3();
+    return pass4();
   },
   howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
   manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
@@ -4291,12 +4508,12 @@ var marketingBanCheck = {
   appliesTo: { kinds: ALL22 },
   run(input) {
     var _a2;
-    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass3("No ban list for this brand.");
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass4("No ban list for this brand.");
     const p = input.post;
     const meta = p.aiMeta || {};
     const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
     const hits = findBannedPavilionMarketingTerms(String(hay));
-    if (!hits.length) return pass3();
+    if (!hits.length) return pass4();
     return {
       pass: false,
       measured: hits.map((h) => h.term).join(", "),
@@ -4321,10 +4538,10 @@ var channelAllowedCheck = {
   run(input) {
     var _a2;
     const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
-    if (!(allowed == null ? void 0 : allowed.length)) return pass3("Every channel allowed.");
+    if (!(allowed == null ? void 0 : allowed.length)) return pass4("Every channel allowed.");
     const ch2 = channelOf2(input.post);
     const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch2);
-    if (ok) return pass3();
+    if (ok) return pass4();
     return { pass: false, measured: ch2, limit: allowed.join(", "), reason: `This brand does not post to ${ch2}.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post goes to a channel this brand posts to.",
@@ -4343,7 +4560,7 @@ var onePerDayCheck = {
   run(input) {
     var _a2;
     const at = input.post.scheduledAt;
-    if (!at) return pass3("Not scheduled yet.");
+    if (!at) return pass4("Not scheduled yet.");
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
     const ch2 = channelOf2(input.post);
@@ -4351,7 +4568,7 @@ var onePerDayCheck = {
     const clash = (input.siblings || []).filter(
       (s) => Boolean(socialChannelDayClash2([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
     );
-    if (!clash.length) return pass3();
+    if (!clash.length) return pass4();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt2 ? ` ${fmt2}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
@@ -4374,7 +4591,7 @@ var publicPathCheck = {
   run(input) {
     var _a2, _b;
     const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass3("No media.");
+    if (!urls.length) return pass4("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
       const unapproved = isUnapprovedVideoUrl(url);
@@ -4387,7 +4604,7 @@ var publicPathCheck = {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
-    return pass3();
+    return pass4();
   },
   howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
@@ -4413,9 +4630,9 @@ var publicFetchCheck = {
     var _a2, _b;
     const video = String(input.post.videoUrl || "").trim();
     const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass3("No media.");
+    if (!urls.length) return pass4("No media.");
     const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
-    if (!status) return skip3("Media not fetched.");
+    if (!status) return skip4("Media not fetched.");
     const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
     let measured = 0;
     for (const url of urls) {
@@ -4433,7 +4650,7 @@ var publicFetchCheck = {
         return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
       }
     }
-    return measured ? pass3() : skip3("Media could not be reached (network); re-checked before send.");
+    return measured ? pass4() : skip4("Media could not be reached (network); re-checked before send.");
   },
   howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
   manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
@@ -4450,9 +4667,9 @@ var imageRequiredForFeedCheck = {
   appliesTo: { kinds: ALL22 },
   run(input) {
     var _a2;
-    if (input.stage === "draft") return skip3("Media is added after the draft.");
-    if (hasMedia(input.post)) return pass3();
-    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass3("Text-only is allowed here.");
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass4();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass4("Text-only is allowed here.");
     const ch2 = channelOf2(input.post);
     const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
     return {
@@ -4477,11 +4694,11 @@ var targetMatchesPostCheck = {
   title: "Preflight kind matches the post",
   appliesTo: { kinds: ALL22 },
   run(input) {
-    if (input.stage === "draft") return skip3("Media is added after the draft.");
+    if (input.stage === "draft") return skip4("Media is added after the draft.");
     const declared = socialDeclaredMediaKind(input.post, input.brand);
     const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
-    if (declared === "post-text" || declared === carried) return pass3();
-    if (declared === "image" && carried === "video") return pass3();
+    if (declared === "post-text" || declared === carried) return pass4();
+    if (declared === "image" && carried === "video") return pass4();
     return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
   },
   howToPass: "A video post carries its video; an image post carries its image.",
@@ -4499,12 +4716,12 @@ var sharedVideoCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     const url = String(input.post.videoUrl || "").trim();
-    if (!url) return pass3("No video.");
+    if (!url) return pass4("No video.");
     const ch2 = channelOf2(input.post);
     const twins = (input.siblings || []).filter(
       (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch2 && String(s.videoUrl || "").trim() === url
     );
-    if (!twins.length) return pass3();
+    if (!twins.length) return pass4();
     return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch2} posts use the same video file (${twins.map((t2) => t2.id).join(", ")} and this one).`, blocker: "source-material" };
   },
   howToPass: "Each post on a channel has its own video file.",
@@ -4522,10 +4739,10 @@ var shakeCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     var _a2;
-    if (!input.post.videoUrl) return pass3("No video.");
+    if (!input.post.videoUrl) return pass4("No video.");
     const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
-    if (!s || !Number.isFinite(s.score)) return skip3("Shake not measured (no ffmpeg or the file could not be read).");
-    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass3();
+    if (!s || !Number.isFinite(s.score)) return skip4("Shake not measured (no ffmpeg or the file could not be read).");
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass4();
     return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
   },
   howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
@@ -4542,7 +4759,7 @@ var renderVersionCheck = {
   title: "Render version current",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass3();
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass4();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
     const want = currentSocialRenderVersion(input.env);
     return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
@@ -4605,8 +4822,8 @@ var channelAspectCheck = {
   run(input) {
     var _a2;
     const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
-    if (!errs) return skip3("Media size not measured.");
-    if (!errs.length) return pass3();
+    if (!errs) return skip4("Media size not measured.");
+    if (!errs.length) return pass4();
     return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
   },
   howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
@@ -4622,8 +4839,8 @@ var thumbnailSizeCheck = {
   run(input) {
     var _a2;
     const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
-    if (bytes === null || bytes === void 0) return skip3("No thumbnail, or its size could not be read.");
-    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass3();
+    if (bytes === null || bytes === void 0) return skip4("No thumbnail, or its size could not be read.");
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass4();
     const mb2 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb2(bytes), limit: "2 MB", reason: `The thumbnail is ${mb2(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
@@ -4659,9 +4876,9 @@ var brandFitCheck = {
   run(input) {
     const b = input.brand;
     const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
-    if (!key || !FLEET_BRAND_FIT[key]) return pass3("No brand-fit rules for this desk.");
+    if (!key || !FLEET_BRAND_FIT[key]) return pass4("No brand-fit rules for this desk.");
     const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
-    if (!hits.length) return pass3();
+    if (!hits.length) return pass4();
     const label = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
@@ -4686,10 +4903,10 @@ var instagramFramingCheck = {
   appliesTo: { kinds: ["image"], channels: ["instagram"] },
   run(input) {
     var _a2;
-    if (!isTextImagePost(input.post)) return pass3("Not an image post.");
+    if (!isTextImagePost(input.post)) return pass4("Not an image post.");
     const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
-    if (p === null || p === void 0) return skip3("Framing not measured.");
-    if (!p) return pass3();
+    if (p === null || p === void 0) return skip4("Framing not measured.");
+    if (!p) return pass4();
     return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
   },
   howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
@@ -4708,8 +4925,8 @@ var publishPlatformIdCheck = {
   run(input) {
     var _a2;
     const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
-    if (!proof) return skip3("Not published yet.");
-    if (proof.ok) return pass3();
+    if (!proof) return skip4("Not published yet.");
+    if (proof.ok) return pass4();
     return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
   },
   howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
@@ -4728,8 +4945,8 @@ var publishNoDuplicateCheck = {
   run(input) {
     var _a2;
     const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
-    if (!guard) return skip3("Not a republish.");
-    if (guard.ok) return pass3();
+    if (!guard) return skip4("Not a republish.");
+    if (guard.ok) return pass4();
     return {
       pass: false,
       measured: "live copy or upload in doubt",
@@ -4754,11 +4971,11 @@ var codeFixKeepsBodyCheck = {
   run(input) {
     var _a2, _b;
     const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
-    if (typeof before !== "string") return skip3("No stored body given.");
+    if (typeof before !== "string") return skip4("No stored body given.");
     const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
       allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
     });
-    if (!problem) return pass3();
+    if (!problem) return pass4();
     return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
@@ -4796,7 +5013,9 @@ var SOCIAL_PREFLIGHT_CHECKS = [
   // PLAT-771: hashtags, banned words, emoji, product-fact claims, current UI, image vs caption.
   ...CONTENT_PREFLIGHT_CHECKS,
   // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
-  ...PACE_PREFLIGHT_CHECKS
+  ...PACE_PREFLIGHT_CHECKS,
+  // PLAT-866: the AuraFlux customer-production video standard, at Approve for new drafts.
+  ...AF_VIDEO_PREFLIGHT_CHECKS
 ];
 var IMAGE_PROVENANCE_META = [
   "imageSource",
@@ -5864,7 +6083,7 @@ async function preflightFixGaps(opts) {
 
 // src/preflight.ts
 var BRAND_KIT_PREFLIGHT_TARGET = { kind: "brand-kit", channel: "brand-kit" };
-var pass4 = (reason = "Passed.") => ({ pass: true, reason });
+var pass5 = (reason = "Passed.") => ({ pass: true, reason });
 var kit = (set) => ({ kind: "kit", set });
 function isValidHexColor(v) {
   return typeof v === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
@@ -5915,7 +6134,7 @@ var brandKitRequiredFieldsCheck = {
   appliesTo: { kinds: ["brand-kit"] },
   run(i) {
     const missing = requiredMissing(i.kit);
-    if (!missing.length) return pass4();
+    if (!missing.length) return pass5();
     return { pass: false, measured: `missing ${missing.join(", ")}`, limit: "all present", reason: `The kit is missing: ${missing.join(", ")}.`, blocker: "source-material" };
   },
   howToPass: "The kit has a brand name, a positioning statement, a UVP, an ICP summary, at least one voice do and one voice don't, and at least one tone keyword.",
@@ -5937,7 +6156,7 @@ var brandKitColorsCheck = {
     var _a2, _b;
     const colors = ((_b = (_a2 = i.kit.outputJson) == null ? void 0 : _a2.tokens) == null ? void 0 : _b.colors) || {};
     const bad = COLOR_KEYS.filter((k) => colors[k] !== void 0 && colors[k] !== null && colors[k] !== "" && !isValidHexColor(colors[k]));
-    if (!bad.length) return pass4();
+    if (!bad.length) return pass5();
     return { pass: false, measured: bad.map((k) => `${k} ${JSON.stringify(colors[k])}`).join(", "), limit: "#RRGGBB", reason: `Not a valid hex color: ${bad.map((k) => `${k} ${JSON.stringify(colors[k])}`).join(", ")}.`, blocker: "source-material" };
   },
   howToPass: "Every kit color that is set (primary, secondary, accent) is a hex color like #1a2b3c.",
@@ -5959,7 +6178,7 @@ var brandKitFontsCheck = {
     var _a2, _b;
     const fonts = ((_b = (_a2 = i.kit.outputJson) == null ? void 0 : _a2.tokens) == null ? void 0 : _b.fonts) || {};
     const bad = FONT_KEYS.filter((k) => fonts[k] !== void 0 && fonts[k] !== null && fonts[k] !== "" && !isValidFontName(fonts[k]));
-    if (!bad.length) return pass4();
+    if (!bad.length) return pass5();
     return { pass: false, measured: bad.map((k) => `${k} ${JSON.stringify(fonts[k])}`).join(", "), limit: "a family name", reason: `Not a usable font family: ${bad.map((k) => `${k} ${JSON.stringify(fonts[k])}`).join(", ")}.`, blocker: "source-material" };
   },
   howToPass: 'Each kit font that is set (display, body) is one family name like "Inter", not a CSS stack, a variable or a generic like sans-serif.',
@@ -5980,12 +6199,12 @@ var brandKitLogoCheck = {
   run(i) {
     var _a2, _b, _c;
     const url = String(((_b = (_a2 = i.kit.outputJson) == null ? void 0 : _a2.generation) == null ? void 0 : _b.logoUrl) || "").trim();
-    if (!url) return pass4("No logo URL set.");
+    if (!url) return pass5("No logo URL set.");
     if (!/^https:\/\//i.test(url)) return { pass: false, measured: url.slice(0, 80), limit: "an https URL", reason: `The logo URL is not an https link (${url.slice(0, 80)}).`, blocker: "missing-asset" };
     const probe = (_c = i.facts) == null ? void 0 : _c.logo;
     if (!probe || probe.url !== url) return { pass: true, skipped: true, reason: "The logo was not probed." };
     if (isGoneLink(probe.status)) return { pass: false, measured: probe.status, limit: "200", reason: `The logo URL answers ${probe.status} (gone): ${url.slice(0, 80)}.`, blocker: "missing-asset" };
-    return pass4(typeof probe.status === "number" && probe.status < 400 ? "The logo answered." : `The logo did not answer this time (${probe.status}); warning only.`);
+    return pass5(typeof probe.status === "number" && probe.status < 400 ? "The logo answered." : `The logo did not answer this time (${probe.status}); warning only.`);
   },
   howToPass: "The logo URL is https and does not answer 404 or 410. A timeout or a 5xx is a warning, not a fail.",
   manualFix: "Upload the logo again (Brand desk, Logo) and paste its new link, or clear the field.",

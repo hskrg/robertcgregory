@@ -2453,6 +2453,112 @@ async function writingFixGaps(opts) {
   for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
   return __spreadProps(__spreadValues({}, out), { changes });
 }
+var AF_VIDEO_OUTPUT_SOURCE = {
+  repo: "hskrg/auraflux",
+  commit: "00538b30bd4befaf6b408424b4ebc2877cb14b2e"
+};
+var AF_EXPECTED_VERTICAL = { width: 1080, height: 1920 };
+var AF_PLATFORM_UI_BOTTOM_SHARE = 0.25;
+var AF_NAME_BAR_BOTTOM_SHARE = 0.05520833333333333;
+var AF_NAME_BAR_MAX_SHARE = 0.07;
+var AF_MAX_UPSCALE_RATIO = 1.75;
+var AF_UPSCALE_SLACK = 1e-3;
+var AF_AV_SYNC_TOLERANCE_SEC = 0.25;
+var AF_LOUDNORM = { I: -14, TP: -1, LRA: 11 };
+var AF_END_CARD_SEC = 1.5;
+var AF_OUTPUT_CHECK_IDS = ["af.output.resolution", "af.output.features", "af.output.captions_safe"];
+var AF_PIPELINE_CHECK_IDS = ["af.output.crop_upscale", "af.output.av_sync"];
+var afResult = (id, ok, severity, message, details = {}) => ({
+  id,
+  ok,
+  severity,
+  message,
+  details
+});
+function checkOutputResolution(size, { vertical } = {}) {
+  const id = "af.output.resolution";
+  if (!size || !(size.width > 0) || !(size.height > 0)) return afResult(id, false, "blocker", "Output size could not be read.");
+  const isVertical = vertical != null ? !!vertical : size.height > size.width;
+  if (!isVertical) return afResult(id, true, "blocker", `Landscape output ${size.width}x${size.height}.`, { size });
+  const ok = size.width === AF_EXPECTED_VERTICAL.width && size.height === AF_EXPECTED_VERTICAL.height;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Vertical output is 1080x1920." : `Vertical output is ${size.width}x${size.height}; it must be 1080x1920.`,
+    { size, expected: AF_EXPECTED_VERTICAL }
+  );
+}
+function checkFeaturesDelivered(summary) {
+  const id = "af.output.features";
+  const s = summary || {};
+  const ordered = s.featuresOrdered || [];
+  if (!ordered.length) return afResult(id, true, "blocker", "No add-on features ordered.");
+  if (s.manifestPresent === false) return afResult(id, false, "blocker", "Features were ordered but assembly recorded nothing.", { ordered });
+  const missing = s.featuresNotApplied || [];
+  return afResult(
+    id,
+    missing.length === 0,
+    "blocker",
+    missing.length ? `Ordered but not applied: ${missing.join(", ")}.` : `All ${ordered.length} ordered features applied.`,
+    { ordered, applied: s.featuresApplied || [], missing }
+  );
+}
+function checkCaptionsSafeZone({ captionsOrdered, captionsApplied, placement, nameBarShare = AF_NAME_BAR_BOTTOM_SHARE } = {}) {
+  const id = "af.output.captions_safe";
+  if (!captionsOrdered) return afResult(id, true, "blocker", "Captions not ordered.");
+  if (!captionsApplied) return afResult(id, false, "blocker", "Captions were ordered and are not burned in.");
+  if (!placement) return afResult(id, false, "blocker", "Captions are burned in but their placement was not recorded.");
+  if (!placement.vertical) return afResult(id, true, "blocker", "Landscape captions (no platform-UI zone).", { placement });
+  const problems = [];
+  if (placement.bottomShare < AF_PLATFORM_UI_BOTTOM_SHARE)
+    problems.push(`caption bottom at ${(placement.bottomShare * 100).toFixed(0)}% is inside the bottom ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% platform-UI zone`);
+  if (placement.bottomShare <= nameBarShare) problems.push("captions overlap the name bar");
+  if (nameBarShare > AF_NAME_BAR_MAX_SHARE) problems.push(`name bar is ${(nameBarShare * 100).toFixed(1)}% of the frame (max ${AF_NAME_BAR_MAX_SHARE * 100}%)`);
+  return afResult(id, problems.length === 0, "blocker", problems.length ? problems.join("; ") : "Captions sit in the safe zone above the name bar.", {
+    placement,
+    nameBarShare
+  });
+}
+function checkCropUpscale(panels) {
+  const id = "af.output.crop_upscale";
+  const list = panels || [];
+  if (!list.length) return afResult(id, true, "blocker", "No crop recorded.");
+  const over = [];
+  list.forEach((p, i) => {
+    const sw = Math.max(2, Number(p.srcW) || 2);
+    const sh = Math.max(2, Number(p.srcH) || 2);
+    const fill = Math.max(p.slotW / sw, p.slotH / sh);
+    if (fill > AF_MAX_UPSCALE_RATIO + AF_UPSCALE_SLACK) over.push({ label: p.label || `panel ${i + 1}`, fill: Math.round(fill * 100) / 100 });
+  });
+  return afResult(
+    id,
+    over.length === 0,
+    "blocker",
+    over.length ? `${over.map((o) => `${o.label} is scaled ${o.fill}x`).join("; ")}; the most a crop may be scaled is ${AF_MAX_UPSCALE_RATIO}x.` : `Every crop is scaled ${AF_MAX_UPSCALE_RATIO}x or less.`,
+    { over, max: AF_MAX_UPSCALE_RATIO }
+  );
+}
+function checkAvSync(d2, toleranceSec = AF_AV_SYNC_TOLERANCE_SEC) {
+  const id = "af.output.av_sync";
+  if (!d2 || d2.v == null || d2.a == null) return afResult(id, true, "blocker", "Stream durations not measured.");
+  const gap = Math.abs(d2.v - d2.a);
+  const ok = gap <= toleranceSec;
+  return afResult(
+    id,
+    ok,
+    "blocker",
+    ok ? "Audio and video end together." : `Audio and video lengths differ by ${gap.toFixed(2)}s (max ${toleranceSec}s).`,
+    { video: d2.v, audio: d2.a, gap, tolerance: toleranceSec }
+  );
+}
+var AF_VIDEO_OUTPUT_CHECKS = {
+  "af.output.resolution": checkOutputResolution,
+  "af.output.features": checkFeaturesDelivered,
+  "af.output.captions_safe": checkCaptionsSafeZone,
+  "af.output.crop_upscale": checkCropUpscale,
+  "af.output.av_sync": checkAvSync
+};
 
 // src/creative-specs.ts
 var CREATIVE_OUTPUT_SAR = "1:1";
@@ -4048,6 +4154,24 @@ export {
   preflightFixGaps,
   writingDirectiveSupported,
   writingFixGaps,
+  AF_VIDEO_OUTPUT_SOURCE,
+  AF_EXPECTED_VERTICAL,
+  AF_PLATFORM_UI_BOTTOM_SHARE,
+  AF_NAME_BAR_BOTTOM_SHARE,
+  AF_NAME_BAR_MAX_SHARE,
+  AF_MAX_UPSCALE_RATIO,
+  AF_UPSCALE_SLACK,
+  AF_AV_SYNC_TOLERANCE_SEC,
+  AF_LOUDNORM,
+  AF_END_CARD_SEC,
+  AF_OUTPUT_CHECK_IDS,
+  AF_PIPELINE_CHECK_IDS,
+  checkOutputResolution,
+  checkFeaturesDelivered,
+  checkCaptionsSafeZone,
+  checkCropUpscale,
+  checkAvSync,
+  AF_VIDEO_OUTPUT_CHECKS,
   CREATIVE_OUTPUT_SAR,
   SHORT_FORM_SAFE_ZONE,
   FEED_SAFE_ZONE,
