@@ -1,10 +1,12 @@
 import {
   socialPreflightRecordOf
-} from "./chunk-YQQJJR7H.js";
+} from "./chunk-VD6H4ABT.js";
 import {
+  SOCIAL_SPEC_CHECK_IDS,
+  recordPredatesSpecCutoff,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   sha256Hex
 } from "./chunk-BGXPXL3N.js";
@@ -129,6 +131,7 @@ function socialRequiredChecksProblem(record, post, brand = {}) {
   for (const kind of /* @__PURE__ */ new Set([socialPreflightKind(post, "approve", brand), record.target.kind])) {
     for (const c of reg.forTarget(kind, channel)) if (c.required) expected.add(c.id);
   }
+  if (recordPredatesSpecCutoff(record.at)) for (const id of SOCIAL_SPEC_CHECK_IDS) expected.delete(id);
   const passed = new Set(record.requiredPassed);
   const missing = [...expected].filter((id) => !passed.has(id));
   return missing.length ? `Required checks did not measure a pass: ${missing.join(", ")}. Skipped or unmeasured is not a pass.` : "";

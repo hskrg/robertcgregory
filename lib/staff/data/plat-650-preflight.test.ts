@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ROB_MEDIA_PATH, robConformTarget, robMediaName, type RobSocialPostRow } from '@hskrg/rcg'
 import { rcgPreflight, type RcgPreflightFix } from './preflight'
-import { measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
+import { LEGACY_UPLOAD_CREATED_AT, measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
 import { describeRcgFix, runPostPreflight } from './social-actions'
 import type { Query } from './query'
 
@@ -27,29 +27,31 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
     id: 'sp_1',
     network: 'linkedin',
     format: 'image',
-    caption: 'I share the AI training programs I use. #AI',
+    caption: 'I share the AI training programs I use. #AI #Training #Learning',
     linkUrl: 'https://robertcgregory.com',
     mediaUrls: [image],
     coverUrl: '',
     scheduledAt: '2026-12-03T14:00:00.000Z',
+    createdAt: LEGACY_UPLOAD_CREATED_AT,
     status: 'held',
     ...over,
   }) as RobSocialPostRow
 
-async function repair(p: RobSocialPostRow, all: RobSocialPostRow[] = [p]) {
+async function repair(p: RobSocialPostRow, all: RobSocialPostRow[] = [p], brand?: { brandNames: string[]; palette: string[] }) {
   const saved: RcgPreflightFix[] = []
-  const record = await rcgPreflight(p, all, { ...measuredRcgOpts(p), now, saveFix: async (fix) => (saved.push(fix), true) })
+  const record = await rcgPreflight(p, all, { ...measuredRcgOpts(p), ...(brand ? { brand } : {}), now, saveFix: async (fix) => (saved.push(fix), true) })
   return { record, fix: saved[0] }
 }
 
 test('no generator + a 237-character YouTube title line: the title field is set to 70 or fewer at a word boundary, the caption is unchanged, passes', async () => {
   assert.equal(TITLE_237.length, 237)
-  const p = row({ network: 'youtube', format: 'short', caption: `${TITLE_237}\nMy notes on the programs I use.`, mediaUrls: ['https://platform.hskrg.com/api/rob-media/v.mp4'] })
+  const p = row({ network: 'youtube', format: 'short', caption: `${TITLE_237}\nMy notes on the programs I use. #AI #Training #Shorts`, mediaUrls: ['https://platform.hskrg.com/api/rob-media/v.mp4'] })
   const checkOnly = await rcgPreflight(p, [p], { ...measuredRcgOpts(p), now })
   assert.equal(checkOnly.status, 'needs_review')
   assert.match(checkOnly.review.find((r) => r.checkId === 'text.youtube-title-length')!.whyNotAutomatic.summary, /Run preflight again applies the code fix/)
 
-  const { record, fix } = await repair(p)
+  // The title step copies the caption's first words into the title field, so the brand word is one the title does not repeat.
+  const { record, fix } = await repair(p, [p], { brandNames: ['programs'], palette: ['#1f6f50'] })
   assert.equal(record.status, 'passed', JSON.stringify(record.review))
   assert.ok(fix.title.length <= 70 && fix.title.length > 0, fix.title)
   assert.ok(TITLE_237.startsWith(fix.title))
@@ -89,7 +91,7 @@ test('a same-day LinkedIn clash moves to the next open day (shared slot rule) an
 })
 
 test('a YouTube post with no video stays in review with "Add a video in my voice"', async () => {
-  const p = row({ network: 'youtube', format: 'short', caption: 'My notes\nThe programs I use.', mediaUrls: [] })
+  const p = row({ network: 'youtube', format: 'short', caption: 'My notes\nThe programs I use. #AI #Training #Shorts', mediaUrls: [] })
   const { record, fix } = await repair(p)
   assert.equal(record.status, 'needs_review')
   assert.equal(fix, undefined)
@@ -142,5 +144,6 @@ function dbRow(p: RobSocialPostRow) {
     approved_at: null,
     review_note: '',
     cover_url: '',
+    created_at: p.createdAt,
   }
 }

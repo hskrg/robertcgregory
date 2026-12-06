@@ -636,6 +636,8 @@ type RobSocialPostRow = {
     publishedAt: string | null;
     approvedBy: string;
     approvedAt: string | null;
+    /** Rob 12/6: when the row (the upload) was created; the 12/6 spec cutoff reads it. Missing = treated as new. */
+    createdAt?: string;
     reviewNote: string;
     coverUrl?: string;
     capHold?: string;

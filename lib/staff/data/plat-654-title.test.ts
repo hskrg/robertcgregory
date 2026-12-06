@@ -9,7 +9,7 @@ import { applySocialDirectives, youtubeTitleFromCaption } from '@hskrg/social'
 import { CARD_CAPTION, describePlan, planRestore, updateSql } from '../../../scripts/plat-654-restore-caption.mjs'
 import { rcgYoutubeEditFields } from '../social-api'
 import { rcgFixOf, rcgPreflight, rcgPreflightPost, type RcgPreflightFix } from './preflight'
-import { measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
+import { LEGACY_UPLOAD_CREATED_AT, measuredRcgOpts, useMeasuredRcgContext } from './preflight-testing'
 import type { Query } from './query'
 import { resetRcgTitleColumnCache } from './social'
 import { rcgYoutubeTitleProblem, runPostPreflight } from './social-actions'
@@ -21,6 +21,9 @@ const PARAGRAPH =
   'Interviews can make your stomach drop. Some projects start with an AI interview. Find a quiet place, follow the prompts, and answer in your own words. That is you, using your judgment. I cannot influence hiring. Notes: robertcgregory.com'
 const TAGS = '#AITraining #RemoteWork #InterviewTips #Freelance #CareerTips'
 const CAPTION = `${PARAGRAPH}\n\n${TAGS}\n\nI'm an independent micro1/Mercor referral partner and may earn a referral bonus.`
+// A YouTube Short carries #Shorts, which counts toward its 3 to 5 hashtags (youtube.shorts-hashtags).
+const SHORT_TAGS = TAGS.replace('#CareerTips', '#Shorts')
+const SHORT_CAPTION = CAPTION.replace(TAGS, SHORT_TAGS)
 const VIDEO = 'https://platform.hskrg.com/api/rob-media/v.mp4'
 
 const target = robConformTarget('linkedin', 'image', 'media')!
@@ -31,12 +34,13 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
     id: 'sp_yt',
     network: 'youtube',
     format: 'short',
-    caption: CAPTION,
+    caption: SHORT_CAPTION,
     title: '',
     linkUrl: 'https://robertcgregory.com',
     mediaUrls: [VIDEO],
     coverUrl: '',
     scheduledAt: '2026-12-03T14:00:00.000Z',
+    createdAt: LEGACY_UPLOAD_CREATED_AT,
     status: 'held',
     ...over,
   }) as RobSocialPostRow
@@ -52,7 +56,7 @@ test('a one-paragraph 237-character caption keeps its full body and gets a title
   assert.equal(rcgPreflightPost(row()).title, '', 'a line of sentences is body, not a title')
   const { record, fix } = await repair(row())
   assert.equal(record.status, 'passed', JSON.stringify(record.review))
-  assert.equal(fix.caption, CAPTION, 'caption byte for byte')
+  assert.equal(fix.caption, SHORT_CAPTION, 'caption byte for byte')
   assert.equal(fix.title, 'Interviews can make your stomach drop')
   assert.ok(fix.title.length <= 70)
   assert.equal(rcgYoutubeTitleProblem({ ...row(), title: fix.title }), null)
@@ -60,7 +64,7 @@ test('a one-paragraph 237-character caption keeps its full body and gets a title
 
 test('hashtags are kept on YouTube and LinkedIn', async () => {
   const yt = await repair(row())
-  assert.ok(yt.fix.caption.includes(TAGS))
+  assert.ok(yt.fix.caption.includes(SHORT_TAGS))
   const li = row({ id: 'sp_li', network: 'linkedin', format: 'short', mediaUrls: [image], caption: `I share the AI training programs I use. ${TAGS}` })
   const out = await repair(li)
   assert.equal(out.record.status, 'passed', JSON.stringify(out.record.review))
@@ -74,16 +78,16 @@ test('the GBP strip still works (shared step), and only there', async () => {
   const gbp = await applySocialDirectives(input('google_business'), strip)
   assert.doesNotMatch(gbp.post.caption, /#AITraining/)
   assert.match(gbp.post.caption, /^Interviews can make your stomach drop\./)
-  for (const ch of ['youtube', 'linkedin']) assert.equal((await applySocialDirectives(input(ch), strip)).post.caption, CAPTION, ch)
+  for (const ch of ['youtube', 'linkedin']) assert.equal((await applySocialDirectives(input(ch), strip)).post.caption, SHORT_CAPTION, ch)
 })
 
 test('a fix that cut the body or dropped hashtags is never saved (post.code-fix-keeps-body)', () => {
   const p = row()
   const before = rcgPreflightPost(p)
   assert.equal(rcgFixOf(p, before, { ...before, caption: PARAGRAPH.slice(0, 70), title: 'Interviews can make your stomach drop' }), null)
-  assert.equal(rcgFixOf(p, before, { ...before, caption: CAPTION.replace(TAGS, '') }), null)
+  assert.equal(rcgFixOf(p, before, { ...before, caption: SHORT_CAPTION.replace(SHORT_TAGS, '') }), null)
   assert.deepEqual(rcgFixOf(p, before, { ...before, title: 'Interviews can make your stomach drop' }), {
-    caption: CAPTION,
+    caption: SHORT_CAPTION,
     title: 'Interviews can make your stomach drop',
     format: 'short',
     scheduledAt: '2026-12-03T14:00:00.000Z',
@@ -112,12 +116,12 @@ test('Run preflight with the title field: saves only the title, logs the before 
   assert.match(out.changes.join('; '), /YouTube title set to "Interviews can make your stomach drop" \(37 characters; caption unchanged\)/)
   const update = sql.find((s) => /^\s*update rcg\.social_posts set caption = \$2/.test(s.text))!
   assert.match(update.text, /title = \$8/)
-  assert.equal(update.params[1], CAPTION, 'the caption written back is the stored one')
-  assert.equal(update.params[4], CAPTION, 'and only while the stored caption is unchanged')
+  assert.equal(update.params[1], SHORT_CAPTION, 'the caption written back is the stored one')
+  assert.equal(update.params[4], SHORT_CAPTION, 'and only while the stored caption is unchanged')
   assert.equal(update.params[7], 'Interviews can make your stomach drop')
   const event = sql.find((s) => /social_post_events/.test(s.text) && s.params.includes('preflight_fix'))!
   assert.match(event.text, /meta_json/)
-  assert.equal(JSON.parse(String(event.params[6])).before.caption, CAPTION)
+  assert.equal(JSON.parse(String(event.params[6])).before.caption, SHORT_CAPTION)
 })
 
 test('Run preflight before the title column exists: nothing is saved, the caption stays, the title is suggested', async () => {
@@ -196,5 +200,6 @@ function dbRow(p: RobSocialPostRow) {
     approved_at: null,
     review_note: '',
     cover_url: '',
+    created_at: p.createdAt,
   }
 }

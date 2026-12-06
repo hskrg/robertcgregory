@@ -4,7 +4,7 @@ import {
   socialDirectiveSupport,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   stampedVideoTiming
 } from "./chunk-OHIRWCWI.js";

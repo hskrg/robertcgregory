@@ -11,11 +11,22 @@ import { rcgPreflightDeps } from './preflight-context'
 
 const original = { ...rcgPreflightDeps }
 
+/**
+ * The uploaded file as the platform measures it (ffprobe on the file): 1080x1920 with audio and video
+ * the same length. RCG renders nothing, so the AF resolution and sync checks read the file.
+ */
+function measuredVideoFile(post: Pick<SocialPreflightPost, 'videoUrl'>): Record<string, unknown> {
+  return post.videoUrl ? { videoFile: { width: 1080, height: 1920, durationSec: 40, codec: 'h264', sizeBytes: 9_000_000, videoStreamSec: 40, audioStreamSec: 40.1, hasAudio: true, tool: 'ffprobe' } } : {}
+}
+
+/** A created-at before SOCIAL_SPEC_CUTOFF: the fixture row is a legacy upload (Rob 12/6: leave those as they are). */
+export const LEGACY_UPLOAD_CREATED_AT = '2026-12-01T15:00:00.000Z'
+
 /** rcgPreflight options for one fixture row: measured facts, a brand its caption names, its keyword. */
 export function measuredRcgOpts(p: Pick<RobSocialPostRow, 'caption' | 'title'>) {
   return {
     brand: seoBrandFor(p.caption, String(p.title || '')),
-    gatherFacts: async (post: SocialPreflightPost) => measuredFacts(post),
+    gatherFacts: async (post: SocialPreflightPost) => ({ ...measuredFacts(post), ...measuredVideoFile(post) }),
     keywords: testKeywordFor(p.caption) as unknown as PostKeywords,
   }
 }
@@ -24,7 +35,7 @@ export function measuredRcgOpts(p: Pick<RobSocialPostRow, 'caption' | 'title'>) 
 export function useMeasuredRcgContext(p: Pick<RobSocialPostRow, 'id' | 'caption' | 'title'>): () => void {
   const { brandNames, palette } = seoBrandFor(p.caption, String(p.title || ''))
   rcgPreflightDeps.loadKit = async () => ({ inputs: { brandName: brandNames[0] }, outputJson: { tokens: { colors: { primary: palette[0] } } } })
-  rcgPreflightDeps.gather = async (post) => measuredFacts(post) as never
+  rcgPreflightDeps.gather = async (post) => ({ ...measuredFacts(post), ...measuredVideoFile(post) }) as never
   rcgPreflightDeps.openaiKey = () => ''
   rcgPreflightDeps.loadKeywords = async () => new Map([[p.id, testKeywordFor(p.caption) as unknown as PostKeywords]])
   return () => Object.assign(rcgPreflightDeps, original)

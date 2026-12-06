@@ -9,7 +9,7 @@ import {
   runMediaTool,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason
-} from "./chunk-TAS4NNIT.js";
+} from "./chunk-BJWGJA6K.js";
 import {
   SOCIAL_AUTO_FIX_MAX,
   SOCIAL_UNVERIFIED_CODE,
@@ -31,7 +31,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-56DNWAF3.js";
+} from "./chunk-FU5IXIEQ.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -55,14 +55,14 @@ import {
   recordPublishResult,
   socialRequiredChecksProblem,
   socialVersionHash
-} from "./chunk-WCNJC3XW.js";
+} from "./chunk-XNX3UZ77.js";
 import {
   socialFixGaps,
   socialPostChecklist
-} from "./chunk-M2IGLI2V.js";
-import "./chunk-4Q7ULIOO.js";
-import "./chunk-GWPE7TV4.js";
-import "./chunk-TVO64ONP.js";
+} from "./chunk-WMCZCGLU.js";
+import "./chunk-RH4LJ4I2.js";
+import "./chunk-RMFMHX5F.js";
+import "./chunk-FIRCQWPM.js";
 import "./chunk-SFSXJ3OB.js";
 import {
   announcePreflightOverride,
@@ -71,15 +71,15 @@ import {
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf
-} from "./chunk-YQQJJR7H.js";
+} from "./chunk-VD6H4ABT.js";
 import {
   applySocialDirectives,
   prePublishCheck
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   imageOverlayFromMeta,
   isTextImagePost
-} from "./chunk-XK4DWVGY.js";
+} from "./chunk-JZASZQ4Y.js";
 import "./chunk-X3AH7HJ6.js";
 import {
   videoShakeFor
@@ -476,7 +476,7 @@ function parseFinalQaAnswer(text, asset) {
 async function makeVideoProxy(video, deadlineAt) {
   try {
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const { runMediaTool: runMediaTool2 } = await import("./facts-LFB6HMG5.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-2XNQZE3M.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");
     const { tmpdir } = await import("os");
@@ -1072,6 +1072,7 @@ function createSocialStore(opts) {
       videoUrl: p.videoUrl,
       scheduledAt: p.scheduledAt || null,
       status: p.status,
+      createdAt: p.createdAt || null,
       aiMeta: p.aiMeta
     };
   }
@@ -2934,7 +2935,7 @@ var CACHE_MAX = 200;
 var left = (deadlineAt, cap = 18e4) => Math.min(cap, deadlineAt ? deadlineAt - Date.now() : cap);
 async function extractAudioMp3(video, deadlineAt) {
   try {
-    const { runMediaTool: runMediaTool2 } = await import("./facts-LFB6HMG5.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-2XNQZE3M.js");
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");

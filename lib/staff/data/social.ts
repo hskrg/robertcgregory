@@ -47,6 +47,8 @@ export function mapRow(r: Row): RobSocialPostRow {
     publishedAt: iso(r.published_at),
     approvedBy: str(r.approved_by),
     approvedAt: iso(r.approved_at),
+    // Rob 12/6: the upload's creation time (the 12/6 spec cutoff reads it).
+    createdAt: iso(r.created_at) || undefined,
     reviewNote: str(r.review_note),
     coverUrl: str(r.cover_url),
     capHold: str(r.cap_hold),

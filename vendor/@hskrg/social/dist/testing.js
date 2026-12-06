@@ -1,6 +1,6 @@
 import {
   withSocialNetworkVersion
-} from "./chunk-WV4R64O6.js";
+} from "./chunk-F2FINVQF.js";
 import {
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   normalizeGateMediaUrl,
@@ -8,12 +8,12 @@ import {
   recordPublishResult,
   socialPublishGate,
   socialVersionHash
-} from "./chunk-WCNJC3XW.js";
-import "./chunk-YQQJJR7H.js";
+} from "./chunk-XNX3UZ77.js";
+import "./chunk-VD6H4ABT.js";
 import {
   socialPreflightRegistry
-} from "./chunk-7EASVVGR.js";
-import "./chunk-XK4DWVGY.js";
+} from "./chunk-WRTSGYNP.js";
+import "./chunk-JZASZQ4Y.js";
 import "./chunk-X3AH7HJ6.js";
 import "./chunk-4YJTYG4G.js";
 import "./chunk-OHIRWCWI.js";
@@ -68,6 +68,13 @@ function passForPayload(channel, input) {
   return g;
 }
 var passingFinalQa = async () => ({ status: "passed", failures: [], model: "test", at: "2026-12-05T00:00:00.000Z" });
+function passingImageSize(channel, linkUrl) {
+  const c = String(channel || "").toLowerCase();
+  if (c === "linkedin") return linkUrl ? { width: 1200, height: 627 } : { width: 1080, height: 1080 };
+  if (c === "instagram") return { width: 1080, height: 1350 };
+  if (c === "google_business" || c === "gbp") return { width: 1200, height: 900 };
+  return { width: 1080, height: 1080 };
+}
 function measuredFacts(post) {
   const video = String(post.videoUrl || "").trim();
   const images = (post.imageUrls || []).map((u) => String(u || "").trim()).filter(Boolean);
@@ -81,12 +88,12 @@ function measuredFacts(post) {
     mediaStatus[u] = 200;
     mediaContentType[u] = "image/png";
   }
-  return __spreadProps(__spreadValues({
+  return __spreadProps(__spreadValues(__spreadValues({
     mediaStatus,
     mediaContentType,
     creativeErrors: [],
     imageVision: images[0] ? { url: images[0], screenshot: false, outdatedUi: false, outdatedReason: "", matchesCaption: true, mismatchReason: "", uiVersion: "", model: "test" } : null
-  }, video ? { videoShake: { score: 0.1 }, videoTiming: { durationSec: 40, voiceoverSec: 38, words: 90, minSceneSec: 3 } } : {}), {
+  }, video ? { videoShake: { score: 0.1 }, videoTiming: { durationSec: 40, voiceoverSec: 38, words: 90, minSceneSec: 3 } } : {}), images[0] ? { imageSizes: { [images[0]]: passingImageSize(post.channel, post.linkUrl) } } : {}), {
     instagramFraming: "",
     thumbnailBytes: 1e5,
     // PLAT-931: measured colors (neutral, so any brand palette passes).
@@ -138,6 +145,7 @@ export {
   measuredFacts,
   passForPayload,
   passingFinalQa,
+  passingImageSize,
   seoBrandFor,
   testKeywordFor,
   testMediaBytes,

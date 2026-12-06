@@ -1,5 +1,5 @@
-import { a as SocialGateSubject, S as SocialPublishPass, c as SocialMediaFetch } from './publish-gate-MhAD8QtG.js';
-import './checks-C0gaXLNQ.js';
+import { a as SocialGateSubject, S as SocialPublishPass, c as SocialMediaFetch } from './publish-gate-BeK03HOR.js';
+import './checks-CBEuZqMM.js';
 import './video-shake-policy-BOwY-KgN.js';
 
 /** The bytes a test media URL "contains" (staff-video/unapproved and approved are the same file). */
@@ -35,6 +35,11 @@ declare const passingFinalQa: () => Promise<{
     model: string;
     at: string;
 }>;
+/** The pixel size a post's channel takes (what measuredFacts reports for its first image). */
+declare function passingImageSize(channel?: string | null, linkUrl?: string | null): {
+    width: number;
+    height: number;
+};
 /**
  * Every fact the required checks read, measured as a pass (tests of other parts: the store's
  * preflightFacts option). Media answer 200 with the right type, sizes are to spec, the image matches,
@@ -43,6 +48,8 @@ declare const passingFinalQa: () => Promise<{
 declare function measuredFacts(post: {
     imageUrls?: readonly string[] | null;
     videoUrl?: string | null;
+    channel?: string | null;
+    linkUrl?: string | null;
 }): Record<string, unknown>;
 /** ai_meta stamps a compliant AF-standard Short render carries (PLAT-866 checks). */
 declare const AF_SHORT_STAMPS: Record<string, unknown>;
@@ -54,6 +61,8 @@ declare function withMeasuredFacts<O extends {
     post: {
         imageUrls?: readonly string[] | null;
         videoUrl?: string | null;
+        channel?: string | null;
+        linkUrl?: string | null;
     };
     facts?: object;
     gatherFacts?: (p: never) => Promise<object>;
@@ -71,4 +80,4 @@ declare function testKeywordFor(caption: string | null | undefined): Record<stri
 /** The post with a writer keyword (its caption's first word) unless it already has one. */
 declare function withTestKeyword<P>(post: P): P;
 
-export { AF_SHORT_STAMPS, allRequiredCheckIds, gateApproved, gateApprovedNetworks, gatePassedMeta, measuredFacts, passForPayload, passingFinalQa, seoBrandFor, testKeywordFor, testMediaBytes, testMediaFetch, withMeasuredFacts, withTestKeyword };
+export { AF_SHORT_STAMPS, allRequiredCheckIds, gateApproved, gateApprovedNetworks, gatePassedMeta, measuredFacts, passForPayload, passingFinalQa, passingImageSize, seoBrandFor, testKeywordFor, testMediaBytes, testMediaFetch, withMeasuredFacts, withTestKeyword };

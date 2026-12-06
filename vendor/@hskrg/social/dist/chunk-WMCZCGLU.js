@@ -1,16 +1,16 @@
 import {
   assetOriginOf,
   resolveChannelSpec
-} from "./chunk-4Q7ULIOO.js";
+} from "./chunk-RH4LJ4I2.js";
 import {
   socialPreflightFingerprint
-} from "./chunk-YQQJJR7H.js";
+} from "./chunk-VD6H4ABT.js";
 import {
   applySocialDirectives,
   socialDirectiveSupport,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   brandDisplayName,
   buildPreflightChecklist,

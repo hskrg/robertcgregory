@@ -1,5 +1,5 @@
-import { k as SocialFetch, M as MarketingWriteGateInput, S as SocialPostDraft, N as CadenceDayKind, h as SocialCadenceKind, O as ChannelCadenceRow, i as SocialCadencePlan } from './compositor-yWKb0xGc.cjs';
-import { P as ProductCapability } from './checks-CiwgcZFW.cjs';
+import { k as SocialFetch, M as MarketingWriteGateInput, S as SocialPostDraft, N as CadenceDayKind, h as SocialCadenceKind, O as ChannelCadenceRow, i as SocialCadencePlan } from './compositor-yWKb0xGc.js';
+import { P as ProductCapability } from './checks-CBEuZqMM.js';
 
 /** OpenAI access for the writer, image, and vision calls. The package never reads env. */
 type SocialAiConfig = {

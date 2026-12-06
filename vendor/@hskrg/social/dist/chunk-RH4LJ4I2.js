@@ -1,12 +1,14 @@
 import {
-  fillSlotKey
-} from "./chunk-TVO64ONP.js";
-import {
   FEED_IMAGE_REQUIRED_CHANNELS,
   SCREENSHOT_MIN_FEED_TEXT_PX,
+  adaptFeedCopy,
+  expectedFeedPreflight,
+  feedReuseRule,
+  feedSlotKey,
+  planFeedPacks,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   SOCIAL_VIDEO_RENDER_VERSION,
   socialVideoRenderOutdated
@@ -16,25 +18,18 @@ import {
 } from "./chunk-4YJTYG4G.js";
 import {
   BANNED_HASHTAGS,
-  DEFAULT_NO_EMOJI_CHANNELS,
   PRIMARY_KEYWORD_CHANNELS,
   SHORT_MAX_WORDS_PER_SECOND,
   SHORT_MIN_SCENE_SECONDS,
   SHORT_MIN_SECONDS,
   SHORT_SCRIPT_WORDS,
   SHORT_TARGET_SECONDS,
-  SOCIAL_HASHTAGS_MAX,
   SOCIAL_HASHTAG_LIMITS,
   YOUTUBE_DESCRIPTION_MIN_WORDS,
   YOUTUBE_LONG_MIN_TAGS,
-  dedupeHashtags,
   dropSentencesWith,
-  findEmoji,
-  hashtagsIn,
   shortScriptGate,
   socialPostIsShort,
-  stripEmoji,
-  stripGbpHashtags,
   voiceoverScriptOf
 } from "./chunk-OHIRWCWI.js";
 import {
@@ -42,7 +37,6 @@ import {
   conformTargetFor,
   preflightHash,
   runPreflight,
-  socialChannelOf,
   strictSizeProblem
 } from "./chunk-BGXPXL3N.js";
 import {
@@ -244,171 +238,6 @@ function withImageProvenance(target, source, imageUrl) {
   next.needsImage = false;
   next.imageError = null;
   return next;
-}
-
-// src/feed-reuse.ts
-var FEED_REUSE_CHANNELS = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
-var MASTER_ORDER = ["instagram", "facebook", "linkedin", "google_business", "x", "twitter"];
-var LINK_MODE = { instagram: "bio", google_business: "button" };
-var MAX_TAGS = { instagram: SOCIAL_HASHTAGS_MAX, facebook: 3, linkedin: 3, google_business: 0, x: 2, twitter: 2 };
-var X_MAX_CHARS = 280;
-function channelKey(channel) {
-  const c = String(channel || "").trim().toLowerCase();
-  return socialChannelOf(c) || c;
-}
-function feedReuseRule(channel, opts = {}) {
-  var _a, _b, _c, _d;
-  const ch2 = channelKey(channel);
-  const noEmoji = ((_a = opts.noEmojiChannels) != null ? _a : DEFAULT_NO_EMOJI_CHANNELS).map(channelKey);
-  const known = SOCIAL_CHANNEL_RULES[ch2];
-  const target = known ? conformTargetFor({ channel: ch2, format: "feed", kind: "image", linkUrl: (_b = opts.linkUrl) != null ? _b : null, env: opts.env }) : null;
-  const size = target && target.ok && target.target ? { width: target.target.width, height: target.target.height, label: target.target.label } : null;
-  return {
-    channel: ch2,
-    label: (known == null ? void 0 : known.label) || (ch2 === "x" || ch2 === "twitter" ? "X" : ch2),
-    emoji: !noEmoji.includes(ch2),
-    maxHashtags: (_c = MAX_TAGS[ch2]) != null ? _c : SOCIAL_HASHTAGS_MAX,
-    maxChars: ch2 === "x" || ch2 === "twitter" ? X_MAX_CHARS : (_d = known == null ? void 0 : known.captionMax) != null ? _d : 2200,
-    link: LINK_MODE[ch2] || "inline",
-    size
-  };
-}
-var URL_RE = /https?:\/\/\S+/g;
-function isTagLine(line) {
-  const t = line.trim();
-  return Boolean(t) && /^([#＃][\p{L}\p{N}_]+[\s,]*)+$/u.test(t);
-}
-function cutProse(text, max) {
-  if (text.length <= max) return text;
-  const head = text.slice(0, Math.max(0, max - 1));
-  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "), head.lastIndexOf("\n"));
-  if (sentence > max * 0.5) return head.slice(0, sentence + 1).trim();
-  const word = head.lastIndexOf(" ");
-  return `${head.slice(0, word > 0 ? word : head.length).trim()}\u2026`;
-}
-function adaptFeedCopy(text, channel, opts = {}) {
-  const rule = feedReuseRule(channel, opts);
-  const changes = [];
-  let out = String(text || "").replace(/\r\n/g, "\n").trim();
-  if (!rule.emoji && findEmoji(out).length) {
-    out = stripEmoji(out);
-    changes.push("emoji removed");
-  }
-  const urls = out.match(URL_RE) || [];
-  if (rule.link === "bio") {
-    if (urls.length) {
-      out = out.replace(URL_RE, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ");
-      changes.push("link moved to bio");
-    }
-    if ((urls.length || opts.linkUrl) && !/link in (our |the )?bio/i.test(out)) {
-      const lines = out.split("\n");
-      const tagAt = lines.length && isTagLine(lines[lines.length - 1]) ? lines.length - 1 : lines.length;
-      lines.splice(tagAt, 0, "Link in bio.");
-      out = lines.join("\n");
-    }
-  } else if (rule.link === "button" && urls.length && opts.linkUrl) {
-    out = out.replace(URL_RE, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ");
-    changes.push("link moved to the button");
-  }
-  if (rule.maxHashtags === 0) {
-    const before = hashtagsIn(out).length;
-    out = stripGbpHashtags(out, "google_business").replace(/(^|\n)[ \t]*[#＃][\p{L}\p{N}_]+[ \t]*(?=\n|$)/gu, "$1");
-    if (before) changes.push("hashtags removed");
-  } else {
-    const deduped = dedupeHashtags(out);
-    if (deduped !== out) changes.push("hashtags deduped");
-    out = deduped;
-    const lines = out.split("\n");
-    const last = lines.length - 1;
-    if (last >= 0 && isTagLine(lines[last])) {
-      const inline = hashtagsIn(lines.slice(0, last).join("\n")).length;
-      const block = hashtagsIn(lines[last]);
-      const keep = Math.max(0, rule.maxHashtags - inline);
-      if (block.length > keep) {
-        changes.push(`hashtags ${inline + block.length} to ${inline + keep}`);
-        lines[last] = block.slice(0, keep).join(" ");
-      }
-      out = lines.join("\n");
-    }
-  }
-  out = out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (out.length > rule.maxChars) {
-    const lines = out.split("\n");
-    const block = lines.length > 1 && isTagLine(lines[lines.length - 1]) ? lines.pop() : "";
-    const room = rule.maxChars - (block ? block.length + 2 : 0);
-    out = [cutProse(lines.join("\n").trim(), Math.max(20, room)), block].filter(Boolean).join("\n\n");
-    if (out.length > rule.maxChars) out = cutProse(out, rule.maxChars);
-    changes.push(`cut to ${rule.maxChars} characters`);
-  }
-  return { text: out, changes, rule };
-}
-function dayOf(slot) {
-  if (slot.dayKey) return slot.dayKey;
-  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, kind: "feed" }).split("|")[0];
-}
-function dayNumber(day) {
-  const t = Date.parse(`${day}T12:00:00Z`);
-  return Number.isFinite(t) ? Math.round(t / 864e5) : NaN;
-}
-function feedSlotKey(slot) {
-  return fillSlotKey({ channels: slot.channels, scheduledAt: slot.scheduledAt, dayKey: slot.dayKey, kind: "feed" });
-}
-function planFeedPacks(slots, opts = {}) {
-  var _a, _b;
-  const maxDays = Math.max(0, (_a = opts.maxDaysApart) != null ? _a : 0);
-  const allowed = new Set(((_b = opts.channels) != null ? _b : FEED_REUSE_CHANNELS).map(channelKey));
-  const feed = slots.filter((s) => (s.kind || "feed") === "feed" && s.channels.length === 1).slice().sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || String(a.channels[0]).localeCompare(String(b.channels[0])));
-  const groups = [];
-  for (const s of feed) {
-    const ch2 = channelKey(s.channels[0]);
-    const day = dayNumber(dayOf(s));
-    const shareable = allowed.has(ch2);
-    let best = null;
-    let bestGap = Infinity;
-    if (shareable) {
-      for (const g of groups) {
-        if (!g.shareable || g.channels.has(ch2)) continue;
-        if (s.week && g.week && s.week !== g.week) continue;
-        const gap = Math.abs(day - g.day);
-        if (!(gap <= maxDays) || gap >= bestGap) continue;
-        best = g;
-        bestGap = gap;
-      }
-    }
-    if (best) {
-      best.members.push(s);
-      best.channels.add(ch2);
-    } else groups.push({ day, week: s.week, members: [s], channels: /* @__PURE__ */ new Set([ch2]), shareable });
-  }
-  return groups.map((g) => {
-    const rank = (m) => {
-      const i = MASTER_ORDER.indexOf(channelKey(m.channels[0]));
-      return i < 0 ? MASTER_ORDER.length : i;
-    };
-    const master = g.members.slice().sort((a, b) => rank(a) - rank(b) || dayOf(a).localeCompare(dayOf(b)))[0];
-    const siblings = g.members.filter((m) => m !== master);
-    return { id: `feed:${feedSlotKey(master)}`, master, siblings };
-  });
-}
-function expectedFeedPreflight(channel, opts = {}) {
-  const rule = feedReuseRule(channel, opts);
-  const out = [
-    { checkId: "post.channel-policy", expect: "pass", how: `caption cut to ${rule.maxChars} characters${rule.maxHashtags === 0 ? ", no hashtags" : ""}` },
-    { checkId: "text.hashtag-duplicates", expect: "pass", how: rule.maxHashtags ? `one block, each tag once, at most ${rule.maxHashtags}` : "no hashtags" },
-    { checkId: "text.emoji-policy", expect: "pass", how: rule.emoji ? "emoji allowed" : "emoji removed" },
-    {
-      checkId: "media.channel-aspect",
-      expect: "pass",
-      how: rule.size ? `${rule.size.width}x${rule.size.height}: kept when the master already is, else refit or padded from it` : "no registry size; master kept"
-    },
-    { checkId: "month.repeat", expect: "pass", how: "checked before the draft is made: same image or idea already on this channel this month is not reused" }
-  ];
-  if (opts.bannedWords && opts.bannedWords.length) out.push({ checkId: "text.banned-words", expect: "decided at --apply", how: `the copy is checked for ${opts.bannedWords.join(", ")}` });
-  if (opts.vision !== false) {
-    out.push({ checkId: "image.current-ui", expect: "decided at --apply", how: "Gemini vision on the reused image (once per image; a fail holds every placement of it)" });
-    out.push({ checkId: "image.matches-caption", expect: "decided at --apply", how: "Gemini vision on each placement copy" });
-  }
-  return out;
 }
 
 // src/idea-pool.ts
@@ -1765,7 +1594,7 @@ function runAtMs(p) {
   if (!at) return NaN;
   return at instanceof Date ? at.getTime() : Date.parse(String(at));
 }
-function dayOf2(ms2) {
+function dayOf(ms2) {
   return Number.isFinite(ms2) ? new Date(ms2).toISOString().slice(0, 10) : "unknown date";
 }
 function monthRepeatOnPlatform(candidate, existing, opts = {}) {
@@ -1787,7 +1616,7 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
     const sameCopy = Boolean(content) && socialContentHash(p.caption) === content;
     const sameIdea = Boolean(idea) && socialIdeaKey(p) === idea;
     if (video && (isVideoPost(p) || sameAsset)) {
-      const when = `on ${dayOf2(atMs2)}`;
+      const when = `on ${dayOf(atMs2)}`;
       if (sameAsset) return { repeat: true, kind: "asset", otherId: p.id, reason: `the same ${asset.split(":")[0]} already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
       if (sameCopy) return { repeat: true, kind: "content", otherId: p.id, reason: `the same copy already ran on ${p.channel} ${when} (${p.id}); a video never runs twice on one platform` };
       if (sameIdea) return { repeat: true, kind: "idea", otherId: p.id, reason: `the same idea ${sameMonth ? "is already" : "already ran"} on ${p.channel} ${sameMonth ? "this month" : when} (${p.id}); a video never runs twice on one platform` };
@@ -1803,7 +1632,7 @@ function monthRepeatOnPlatform(candidate, existing, opts = {}) {
       const days = Math.abs(candMs - atMs2) / DAY_MS2;
       if (days < minDays) {
         const what = sameAsset ? `the same ${asset.split(":")[0]}` : "the same copy";
-        return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf2(atMs2)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
+        return { repeat: true, kind: sameAsset ? "asset" : "content", otherId: p.id, reason: `${what} ran on ${p.channel} ${Math.floor(days)} days away (${dayOf(atMs2)}, ${p.id}); image+text comes back on a platform only after ${minDays} days` };
       }
     }
   }
@@ -3176,7 +3005,15 @@ var PREFLIGHT_SPEC_FIELDS = {
   "video.af-captions-safe": "media.afVideoStandard",
   "video.af-features": "media.afVideoStandard",
   "video.af-crop-upscale": "media.afVideoStandard",
-  "video.af-av-sync": "media.afVideoStandard"
+  "video.af-av-sync": "media.afVideoStandard",
+  // Rob 12/6: the per-platform spec values (spec-checks.ts).
+  "text.linkedin-length": "text.maxChars",
+  "media.linkedin-size": "media.size",
+  "text.instagram-link-in-bio": "text.link",
+  "media.instagram-feed-width": "media.maxWidth",
+  "media.gbp-aspect-4x3": "media.aspect",
+  "link.gbp-button": "text.link",
+  "youtube.thumbnail-required": "media.thumbnailRequired"
 };
 var MONTH_FILL_SPEC_FIELDS = {
   "month.repeat-idea": "repetition.avoidIdeas",
@@ -3223,12 +3060,6 @@ export {
   IMAGE_PROVENANCE_META,
   imageProvenanceOf,
   withImageProvenance,
-  FEED_REUSE_CHANNELS,
-  feedReuseRule,
-  adaptFeedCopy,
-  feedSlotKey,
-  planFeedPacks,
-  expectedFeedPreflight,
   CHANNEL_SPEC_VOICE_ID,
   CHANNEL_SPEC_SHORT_PACE,
   resolveChannelSpec,

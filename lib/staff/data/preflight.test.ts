@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { RobSocialPostRow } from '@hskrg/rcg'
 import { rcgPreflight, rcgPreflightRefusal } from './preflight'
-import { measuredRcgOpts } from './preflight-testing'
+import { LEGACY_UPLOAD_CREATED_AT, measuredRcgOpts } from './preflight-testing'
 
 const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
   ({
@@ -15,6 +15,7 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
     mediaUrls: [],
     coverUrl: '',
     scheduledAt: '2026-12-02T15:00:00.000Z',
+    createdAt: LEGACY_UPLOAD_CREATED_AT,
     status: 'held',
     ...over,
   }) as RobSocialPostRow

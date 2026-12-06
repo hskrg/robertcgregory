@@ -52,7 +52,9 @@ const VIDEO = /\.(mp4|mov|webm)(\?|$)/i
  */
 export function rcgPreflightPost(p: RobSocialPostRow, keywords?: PostKeywords | null): SocialPreflightPost {
   const n = robNativePost(p)
-  const meta: Record<string, unknown> = n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {}
+  // Rob 12/6: every RCG video is one Rob uploaded (there is no render here), so it is an upload for the
+  // AF render-stamp checks: one made before SOCIAL_SPEC_CUTOFF is "Not applicable: legacy upload".
+  const meta: Record<string, unknown> = { ...(n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {}), ...(n.videoUrl ? { videoOrigin: 'upload' } : {}) }
   return {
     id: p.id,
     channel: n.channel,
@@ -64,6 +66,7 @@ export function rcgPreflightPost(p: RobSocialPostRow, keywords?: PostKeywords | 
     videoUrl: n.videoUrl || '',
     scheduledAt: p.scheduledAt || null,
     status: p.status === 'held' ? 'draft' : p.status,
+    createdAt: p.createdAt || null,
     aiMeta: keywords?.primaryKeyword ? withStoredPostKeywords(meta, keywords) : meta,
   }
 }

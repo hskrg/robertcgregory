@@ -4,11 +4,11 @@ import {
   isScreenshotImage,
   publicFetchCheck,
   publicPathCheck
-} from "./chunk-7EASVVGR.js";
+} from "./chunk-WRTSGYNP.js";
 import {
   imageOverlayFromMeta,
   isTextImagePost
-} from "./chunk-XK4DWVGY.js";
+} from "./chunk-JZASZQ4Y.js";
 import {
   videoShakeFor
 } from "./chunk-4YJTYG4G.js";
@@ -21,6 +21,7 @@ import {
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   approveCreativeProblems,
+  probeRemoteMedia,
   readPngText,
   readStillFit,
   socialChannelOf,
@@ -257,6 +258,10 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
     }
     facts.mediaStatus = status;
     facts.mediaContentType = types;
+  }
+  if (network && image && !video && ["linkedin", "instagram", "google_business"].includes(socialChannelOf(post.channel) || String(post.channel || "").toLowerCase()) && /^https:\/\//i.test(image)) {
+    const probed = probes.probeImageSize ? await probes.probeImageSize(image).catch(() => null) : await probeRemoteMedia(image, "image", fetchImpl);
+    facts.imageSizes = { [image]: probed && probed.width && probed.height ? { width: probed.width, height: probed.height } : null };
   }
   if (video) facts.videoTiming = await gatherVideoTiming(post, probes);
   const wantPalette = Boolean((_c = brand.palette) == null ? void 0 : _c.length);

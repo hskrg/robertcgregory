@@ -1,4 +1,4 @@
-import { b3 as SocialCheck, l as SocialPreflightPost, n as SocialPreflightInput, ak as PreflightBlocker, aZ as PreflightUnsupported, b6 as SocialPreflightFacts, ar as PreflightDirective, b7 as SocialPreflightSibling, b5 as SocialPreflightBrand } from './checks-C0gaXLNQ.js';
+import { o as SocialCheck, l as SocialPreflightPost, n as SocialPreflightInput, al as PreflightBlocker, a_ as PreflightUnsupported, b6 as SocialPreflightFacts, as as PreflightDirective, b7 as SocialPreflightSibling, b5 as SocialPreflightBrand } from './checks-CBEuZqMM.js';
 import { P as SocialVideoMotion } from './compositor-yWKb0xGc.js';
 
 /** Remove the hashtags `drop` says to drop (outside URLs), and tidy the spaces and empty lines left. */

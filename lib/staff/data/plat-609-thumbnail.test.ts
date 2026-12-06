@@ -6,7 +6,7 @@ import sharp from 'sharp'
 import { ROB_MEDIA_PATH, robMediaName, type RobSocialPostRow } from '@hskrg/rcg'
 import { rcgOnlyThumbnailFails, rcgPreflight, rcgThumbnailBytes } from './preflight'
 import { rcgPreflightHooks } from './preflight-hooks'
-import { measuredRcgOpts } from './preflight-testing'
+import { LEGACY_UPLOAD_CREATED_AT, measuredRcgOpts } from './preflight-testing'
 
 const BIG = Math.round(2.3 * 1024 * 1024)
 const bigName = robMediaName('a'.repeat(32), { kind: 'image', mime: 'image/png', width: 1110, height: 690, durationMs: 0, bytes: BIG })
@@ -17,11 +17,12 @@ const row = (over: Partial<RobSocialPostRow> = {}): RobSocialPostRow =>
     id: 'sp_9',
     network: 'youtube',
     format: 'short',
-    caption: 'How referrals work\nA short on referrals.',
+    caption: 'How referrals work\nA short on referrals. #Shorts #Referrals #AI',
     linkUrl: 'https://robertcgregory.com',
     mediaUrls: ['https://platform.hskrg.com/api/rob-media/v.mp4'],
     coverUrl: bigUrl,
     scheduledAt: '2026-12-09T15:00:00.000Z',
+    createdAt: LEGACY_UPLOAD_CREATED_AT,
     status: 'held',
     ...over,
   }) as RobSocialPostRow
