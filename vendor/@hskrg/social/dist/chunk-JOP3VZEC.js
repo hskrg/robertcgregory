@@ -41,6 +41,52 @@ function imageOverlayFromMeta(aiMeta, imageUrl) {
 var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
 var IMAGE_OVERLAY_WARNING = "No on-screen caption: add one when Add caption is available.";
 
+// src/client-networks.ts
+var CFJC_IDS = /* @__PURE__ */ new Set([
+  "cashforjunkcarscalgary",
+  "cash-for-junk-cars-calgary",
+  "cfjc"
+]);
+var FCW_IDS = /* @__PURE__ */ new Set([
+  "flooringclearancewarehouse",
+  "flooring-clearance-warehouse",
+  "fcw"
+]);
+var DEFAULT_TENANT_CHANNELS = [
+  "facebook",
+  "instagram",
+  "linkedin",
+  "google_business"
+];
+function isCfjcWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (CFJC_IDS.has(key)) return true;
+  return key.includes("cashforjunk") || key.includes("cash-for-junk");
+}
+function isFcwWorkspace(workspaceId) {
+  const key = workspaceId.replace(/^www\./i, "").toLowerCase();
+  if (FCW_IDS.has(key)) return true;
+  return key.includes("flooringclearance") || key.includes("flooring-clearance");
+}
+function draftNetworksForWorkspace(workspaceId) {
+  if (isCfjcWorkspace(workspaceId)) return ["google_business"];
+  if (isFcwWorkspace(workspaceId)) return ["facebook", "instagram"];
+  return null;
+}
+function workspaceSocialChannels(workspaceId, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return forced;
+  if (channels && channels.length) return channels;
+  return DEFAULT_TENANT_CHANNELS;
+}
+function coerceNetworksForWorkspace(workspaceId, networks, channels) {
+  const forced = draftNetworksForWorkspace(workspaceId);
+  if (forced) return [...forced];
+  const allowed = new Set(workspaceSocialChannels(workspaceId, channels));
+  const list = (networks || []).map((n) => n === "meta" ? "facebook" : n).filter((n) => allowed.has(n));
+  return list.length ? list : [...allowed].slice(0, 1);
+}
+
 // src/ai/cadence-tz.ts
 var SOCIAL_CADENCE_TIME_ZONE = "America/New_York";
 var WEEKDAY_SUN0 = {
@@ -304,6 +350,11 @@ export {
   imageOverlayFromMeta,
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
+  isCfjcWorkspace,
+  isFcwWorkspace,
+  draftNetworksForWorkspace,
+  workspaceSocialChannels,
+  coerceNetworksForWorkspace,
   SOCIAL_CADENCE_TIME_ZONE,
   dayKeyInTimeZone,
   zonedWallTime,

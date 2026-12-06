@@ -2,7 +2,7 @@ import {
   IMAGE_OVERLAY_MESSAGE,
   fillSlotKey,
   isTextImagePost
-} from "./chunk-JZASZQ4Y.js";
+} from "./chunk-JOP3VZEC.js";
 import {
   SOCIAL_VIDEO_RENDER_VERSION,
   UNAPPROVED_VIDEO_PREFIX,
@@ -34,7 +34,7 @@ import {
   socialSlotDayKey,
   stripGbpHashtags,
   voiceoverScriptOf
-} from "./chunk-32HDVJF4.js";
+} from "./chunk-7QX4NS5Q.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";

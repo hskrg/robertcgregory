@@ -223,6 +223,128 @@ type Props = {
  */
 declare function RichEditor({ initialHtml, placeholder, minHeight, onChange, handleRef, ariaLabel }: Props): react_jsx_runtime.JSX.Element;
 
+type WritingBannedHit = {
+    term: string;
+    excerpt: string;
+};
+type WritingBrandRules = {
+    /** Words or names that must never appear (brand kit generation.bannedTerms, house phrases). */
+    bannedTerms?: readonly string[];
+    /** 'i' = first person singular only (RCG). */
+    voice?: 'i' | 'we';
+    /** The brand's marketing ban finder (Pavilion: findBannedPavilionMarketingTerms). */
+    marketingBan?: ((text: string) => WritingBannedHit[]) | null;
+    /**
+     * The brand's own rewording for a marketingBan hit that keeps the sentence's meaning (in code, no
+     * writer). Returns the text unchanged where it has no rewording. When set, the marketing-ban repair
+     * rewords first and drops only the sentences that still have a hit.
+     */
+    marketingBanRewrite?: ((text: string) => string) | null;
+    /**
+     * The fewest words a body may keep after a drop-sentences repair. Set to stop a repair from
+     * passing an email that lost the sentence carrying its message: a drop that would leave fewer is
+     * not applied and the item is held for a person. Off when not set (only an empty body is refused).
+     */
+    minWordsAfterDrop?: number;
+    /**
+     * PLAT-814: this brand never greets "Hi there,": a filled message with no first name opens with a
+     * plain "Hello," instead. Off by default ("Hi there," is a normal greeting; a bare "there," never is).
+     */
+    requireFirstName?: boolean;
+    /** Off for desks that do not follow the house dash rule. Default on. */
+    dashes?: boolean;
+    /**
+     * P3b: hosts whose pictures count as confirmed (the brand gallery, its storage, its site). Set to
+     * turn on image.gallery-confirmed for pictures in the copy; picture libraries are always allowed.
+     */
+    imageHosts?: readonly string[];
+};
+
+/**
+ * PLAT-862 (Rob 12/3, a requirement): the preflight checklist every producing desk shows on every
+ * item, like the blog editor's "Before this can publish" card. Framework-neutral: this file turns a
+ * check registry (the SAME registry the generators self-check against and preflight runs) plus the
+ * item's stored record and/or a live run into rows; ./ui renders them.
+ *
+ * No rule text lives here: every row's words come from the registered check (title, howToPass,
+ * manualFix, ladder labels) and every state from a real run (live or the stored record).
+ */
+
+/** The groups a checklist is laid out in, in this order. */
+declare const PREFLIGHT_GROUPS: readonly ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
+type PreflightGroup = (typeof PREFLIGHT_GROUPS)[number];
+/**
+ * pass / fail, pending = applies but not measured yet (no record, changed since, or a fact that is
+ * only measured later), not_applicable = skipped because it does not apply to this item.
+ */
+type PreflightRowState = 'pass' | 'fail' | 'pending' | 'not_applicable';
+type PreflightRetryLine = {
+    n: number;
+    /** What the retry changed (the ladder step label). */
+    changed: string;
+    /** fixed = the check passed after this retry; failed = it still failed; skipped = no generator option. */
+    outcome: 'fixed' | 'failed' | 'skipped';
+    reason?: string;
+};
+type PreflightChecklistRow = {
+    id: string;
+    version: number;
+    title: string;
+    group: PreflightGroup;
+    state: PreflightRowState;
+    /** Where the state came from: this browser's live run, the stored preflight, or neither. */
+    source: 'live' | 'record' | 'stale-record' | 'none';
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    /** Plain words, measured against the limit (fail), or why it is not checked yet. */
+    reason: string;
+    howToPass: string;
+    manualFix: string;
+    retries: PreflightRetryLine[];
+};
+
+type MailDraftCopy = {
+    subject: string;
+    html: string;
+};
+type MailDraftFix = {
+    subject?: string;
+    html?: string;
+    message: string;
+};
+/** The house writing rules (the outbound defaults) unless the host passes a brand's. */
+declare function mailRules(rules?: WritingBrandRules | null): WritingBrandRules;
+/** The checklist for the draft as the recipient will read it (the signature is added at send). */
+declare function mailComposeChecklist(d: MailDraftCopy, opts?: {
+    signature?: string;
+    fromName?: string;
+    rules?: WritingBrandRules | null;
+}): Promise<PreflightChecklistRow[]>;
+/**
+ * Fix the gaps: only the failing checks, on the draft text alone. Returns new subject and body HTML
+ * for the editor and a plain message. Pure text work: no network, no send, no schedule, no save.
+ */
+declare function mailFixGaps(d: MailDraftCopy, only: readonly string[], opts?: {
+    fromName?: string;
+    rules?: WritingBrandRules | null;
+}): Promise<MailDraftFix>;
+/** Put a fix into the compose state: the subject only (the body goes to the editor). Everything else is kept as is. */
+declare function applyMailFix<C extends {
+    subject: string;
+    dirty?: boolean;
+}>(compose: C, fix: Pick<MailDraftFix, 'subject' | 'html'>): C;
+/** The live checklist under the editor. `onFix` gets new draft text only. */
+declare function MailComposeChecklist(props: {
+    subject: string;
+    html: string;
+    signature?: string;
+    fromName?: string;
+    rules?: WritingBrandRules | null;
+    onFix?: (fix: MailDraftFix) => void;
+    /** Rows to show before the first live check (tests, server render). */
+    initialRows?: PreflightChecklistRow[];
+}): react_jsx_runtime.JSX.Element | null;
+
 type ChipView = {
     key: string;
     label: string;
@@ -307,4 +429,4 @@ type Assemblable = Pick<MailMessage, 'id' | 'messageId' | 'inReplyTo' | 'referen
 declare function assembleThreads<T extends Assemblable>(messages: T[], mailbox: string, aliases?: string[]): T[][];
 declare function summarizeThread(thread: MailThread): MailThreadSummary;
 
-export { type ChipView, type ListThreadsQuery, type ListThreadsResult, type MailAddress, type MailAttachmentMeta, MailBody, type MailDirection, type MailFetcher, type MailFolder, type MailFolderKind, type MailMessage, type MailProvider, type MailThread, type MailThreadSummary, type OutboundChip, type OutgoingAttachment, type OutgoingMail, REPLY_CLASS_LABELS, RichEditor, type RichEditorHandle, type SendResult, ThreadView, type ThreadViewProps, WorkspaceMailbox, type WorkspaceMailboxProps, applySignatureHtml, assembleThreads, classificationLabel, displayAddress, fileSize, forwardBlock, forwardSubject, fullTime, htmlToText, listTime, ui as mailUi, normalizeMessageId, normalizeSubject, outboundChips, parseAddress, parseAddressList, quoteForReply, replyRecipients, replySubject, sanitizeComposeHtml, sanitizeEmailHtml, signatureHtml, summarizeThread, textToHtml };
+export { type ChipView, type ListThreadsQuery, type ListThreadsResult, type MailAddress, type MailAttachmentMeta, MailBody, MailComposeChecklist, type MailDirection, type MailDraftCopy, type MailDraftFix, type MailFetcher, type MailFolder, type MailFolderKind, type MailMessage, type MailProvider, type MailThread, type MailThreadSummary, type OutboundChip, type OutgoingAttachment, type OutgoingMail, REPLY_CLASS_LABELS, RichEditor, type RichEditorHandle, type SendResult, ThreadView, type ThreadViewProps, WorkspaceMailbox, type WorkspaceMailboxProps, applyMailFix, applySignatureHtml, assembleThreads, classificationLabel, displayAddress, fileSize, forwardBlock, forwardSubject, fullTime, htmlToText, listTime, mailComposeChecklist, mailFixGaps, mailRules, ui as mailUi, normalizeMessageId, normalizeSubject, outboundChips, parseAddress, parseAddressList, quoteForReply, replyRecipients, replySubject, sanitizeComposeHtml, sanitizeEmailHtml, signatureHtml, summarizeThread, textToHtml };

@@ -1468,9 +1468,9 @@ var __spreadValues3 = (a, b) => {
 };
 var __spreadProps3 = (a, b) => __defProps22(a, __getOwnPropDescs22(b));
 function isTextImagePost(post) {
-  const fmt = String(post.format || "");
+  const fmt2 = String(post.format || "");
   if (String(post.videoUrl || "").trim()) return false;
-  if (["video", "short", "reel", "long"].includes(fmt)) return false;
+  if (["video", "short", "reel", "long"].includes(fmt2)) return false;
   return (post.imageUrls || []).some((u) => String(u || "").trim());
 }
 var IMAGE_OVERLAY_MESSAGE = "Image has no on-screen caption text. Use New image (site or gallery) so the headline band is added, or pick an image that already shows the caption.";
@@ -4347,12 +4347,12 @@ var onePerDayCheck = {
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
     const ch2 = channelOf2(input.post);
-    const fmt = String(input.post.format || "");
+    const fmt2 = String(input.post.format || "");
     const clash = (input.siblings || []).filter(
       (s) => Boolean(socialChannelDayClash2([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
     );
     if (!clash.length) return pass3();
-    return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
+    return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt2 ? ` ${fmt2}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
   manualFix: "Move this post to an open day on the calendar.",
@@ -4833,6 +4833,12 @@ var CHANNEL_SPEC_SHORT_PACE = {
   speed: 1
 };
 var YOUTUBE_THUMBNAIL_MAX_BYTES2 = 2 * 1024 * 1024;
+var STOPWORDS = new Set(
+  "a an and are as at be best by can do does for from get how i if in is it my of on or our the to vs we what when where which who why with you your without into about".split(
+    " "
+  )
+);
+var EVERY_N_EPOCH_MONDAY_UTC = Date.UTC(2025, 11, 29);
 
 // src/strategy.ts
 function text(v) {

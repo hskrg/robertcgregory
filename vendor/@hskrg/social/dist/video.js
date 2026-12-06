@@ -31,14 +31,13 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-TYW6GXWG.js";
+} from "./chunk-KAWLAURX.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
   videoCtaPillText,
   wrapCtaOverlayLines
 } from "./chunk-KKGRVQ5E.js";
-import "./chunk-JNG5MFEG.js";
 import {
   APPROVED_VIDEO_PREFIX,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -73,7 +72,7 @@ import {
   shortScriptFits,
   shortScriptGate,
   voiceoverScriptOf
-} from "./chunk-32HDVJF4.js";
+} from "./chunk-7QX4NS5Q.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
