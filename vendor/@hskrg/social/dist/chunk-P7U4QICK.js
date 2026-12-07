@@ -1,4 +1,7 @@
 import {
+  assertSocialProductionEnabled
+} from "./chunk-NSZIHZGR.js";
+import {
   assertProviderSpend,
   openAiTextEstimateUsd
 } from "./chunk-OFA4A62T.js";
@@ -24,6 +27,7 @@ function visionModel(cfg) {
 }
 async function chatJson(cfg, body) {
   var _a, _b, _c;
+  assertSocialProductionEnabled("chatJson");
   await assertProviderSpend("openai-text", openAiTextEstimateUsd());
   const res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
     method: "POST",

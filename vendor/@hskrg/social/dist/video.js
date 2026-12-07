@@ -26,7 +26,7 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-GFIQL2QB.js";
+} from "./chunk-WVC4IQXW.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -38,8 +38,11 @@ import {
   ffmpegAvailable,
   resolveFfmpegPath
 } from "./chunk-YKQB2PL4.js";
-import "./chunk-B7WTZJLF.js";
-import "./chunk-SFSXJ3OB.js";
+import "./chunk-NVNZTKO4.js";
+import "./chunk-P7U4QICK.js";
+import {
+  assertSocialProductionEnabled
+} from "./chunk-NSZIHZGR.js";
 import {
   APPROVED_VIDEO_PREFIX,
   SOCIAL_VIDEO_RENDER_VERSION,
@@ -2713,6 +2716,7 @@ async function synthesizeLocalClone(text, outPath) {
 }
 async function synthesizeVoiceover(input) {
   var _a, _b;
+  assertSocialProductionEnabled("synthesizeVoiceover");
   const text = (input.text || "").trim();
   const rate = naturalVoiceRate(input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE);
   const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
@@ -3353,6 +3357,7 @@ function socialVideoRenderHash(input) {
   return createHash6("sha256").update(payload).digest("hex").slice(0, 16);
 }
 async function renderSocialVideoOnce(input, log = console.log) {
+  assertSocialProductionEnabled("renderSocialVideoOnce");
   const renderHash = socialVideoRenderHash(input);
   if (input.existingRenderHash && input.existingRenderHash === renderHash) {
     log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
@@ -3362,6 +3367,7 @@ async function renderSocialVideoOnce(input, log = console.log) {
 }
 async function renderSocialVideo(input) {
   var _a;
+  assertSocialProductionEnabled("renderSocialVideo");
   const core = await renderSocialVideoCore(input);
   let result = core;
   if (input.shakeCheck !== false) {

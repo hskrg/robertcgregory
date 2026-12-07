@@ -258,7 +258,12 @@ __export(src_exports, {
   SOCIAL_LOG_BODY_MAX: () => SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS: () => SOCIAL_MAX_ATTEMPTS,
   SOCIAL_NETWORK_VERSION_KEYS: () => SOCIAL_NETWORK_VERSION_KEYS,
+  SOCIAL_PAUSED_BANNER: () => SOCIAL_PAUSED_BANNER,
+  SOCIAL_PAUSED_CODE: () => SOCIAL_PAUSED_CODE,
+  SOCIAL_PAUSED_HTTP_STATUS: () => SOCIAL_PAUSED_HTTP_STATUS,
+  SOCIAL_PAUSED_LOG: () => SOCIAL_PAUSED_LOG,
   SOCIAL_PREFLIGHT_CHECKS: () => SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_PRODUCTION_ENV: () => SOCIAL_PRODUCTION_ENV,
   SOCIAL_PUBLISH_HISTORY_MAX: () => SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS: () => SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS: () => SOCIAL_RUN_BUDGET_MS,
@@ -274,6 +279,7 @@ __export(src_exports, {
   STILL_CROPPED_MESSAGE: () => STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE: () => STILL_UNVERIFIED_MESSAGE,
   SWEEP_DUE_SOON_DAYS: () => SWEEP_DUE_SOON_DAYS,
+  SocialProductionPausedError: () => SocialProductionPausedError,
   SocialPublishError: () => SocialPublishError,
   TIKTOK_CHUNK_BYTES: () => TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES: () => TIKTOK_SCOPES,
@@ -350,6 +356,7 @@ __export(src_exports, {
   approveCreativeProblems: () => approveCreativeProblems,
   assertBufferAccountsFitFree: () => assertBufferAccountsFitFree,
   assertPreflightCheck: () => assertPreflightCheck,
+  assertSocialProductionEnabled: () => assertSocialProductionEnabled,
   assertSweepMayCommit: () => assertSweepMayCommit,
   assessPublishedPost: () => assessPublishedPost,
   assetOriginCounts: () => assetOriginCounts,
@@ -697,6 +704,8 @@ __export(src_exports, {
   isScreenshotStill: () => isScreenshotStill,
   isShortVideo: () => isShortVideo,
   isSocialLogFailure: () => isSocialLogFailure,
+  isSocialProductionEnabled: () => isSocialProductionEnabled,
+  isSocialProductionPausedError: () => isSocialProductionPausedError,
   isTestAlertWorkspace: () => isTestAlertWorkspace,
   isTextImagePost: () => isTextImagePost,
   isUnapprovedVideoUrl: () => isUnapprovedVideoUrl,
@@ -738,6 +747,7 @@ __export(src_exports, {
   loadBufferSecretEnc: () => loadBufferSecretEnc,
   loadBufferSurfaceStates: () => loadBufferSurfaceStates,
   logSocialEvent: () => logSocialEvent,
+  logSocialPaused: () => logSocialPaused,
   loggedSchedulerStore: () => loggedSchedulerStore,
   logoBox: () => logoBox,
   lookupBufferPost: () => lookupBufferPost,
@@ -1059,6 +1069,8 @@ __export(src_exports, {
   socialPreflightRegistry: () => socialPreflightRegistry,
   socialPreflightResults: () => socialPreflightResults,
   socialPreflightSource: () => socialPreflightSource,
+  socialProductionGate: () => socialProductionGate,
+  socialProductionStatus: () => socialProductionStatus,
   socialPublishGate: () => socialPublishGate,
   socialPublishGateVerified: () => socialPublishGateVerified,
   socialRenderVersionOf: () => socialRenderVersionOf,
@@ -1207,6 +1219,58 @@ module.exports = __toCommonJS(src_exports);
 var SOCIAL_CONTRACT_VERSION = "social.v1";
 var SOCIAL_CHANNELS = ["facebook", "instagram", "youtube", "tiktok", "google_business", "linkedin"];
 var SOCIAL_FORMATS = ["feed", "carousel", "story", "reel", "video", "short"];
+
+// src/production-switch.ts
+var SOCIAL_PRODUCTION_ENV = "SOCIAL_PRODUCTION_ENABLED";
+var SOCIAL_PAUSED_LOG = "social paused: SOCIAL_PRODUCTION_ENABLED not true";
+var SOCIAL_PAUSED_BANNER = "Social production paused";
+var SOCIAL_PAUSED_HTTP_STATUS = 423;
+var SOCIAL_PAUSED_CODE = "social_paused";
+function processEnv() {
+  try {
+    return typeof process !== "undefined" && process && process.env ? process.env : void 0;
+  } catch (e) {
+    return void 0;
+  }
+}
+function isSocialProductionEnabled(env) {
+  var _a2;
+  try {
+    const source = env != null ? env : processEnv();
+    return String((_a2 = source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) != null ? _a2 : "").trim().toLowerCase() === "true";
+  } catch (e) {
+    return false;
+  }
+}
+var SocialProductionPausedError = class extends Error {
+  constructor(where) {
+    super(`${SOCIAL_PAUSED_LOG} (${where})`);
+    this.code = SOCIAL_PAUSED_CODE;
+    this.paused = true;
+    this.name = "SocialProductionPausedError";
+  }
+};
+function isSocialProductionPausedError(err) {
+  return Boolean(err && typeof err === "object" && err.code === SOCIAL_PAUSED_CODE);
+}
+function logSocialPaused(where, log = console.info) {
+  try {
+    log(`${SOCIAL_PAUSED_LOG} (${where})`);
+  } catch (e) {
+  }
+}
+function socialProductionGate(where, opts = {}) {
+  if (isSocialProductionEnabled(opts.env)) return true;
+  logSocialPaused(where, opts.log);
+  return false;
+}
+function assertSocialProductionEnabled(where, env) {
+  if (!isSocialProductionEnabled(env)) throw new SocialProductionPausedError(where);
+}
+function socialProductionStatus(env) {
+  const enabled = isSocialProductionEnabled(env);
+  return { enabled, banner: enabled ? null : SOCIAL_PAUSED_BANNER, env: SOCIAL_PRODUCTION_ENV };
+}
 
 // ../board-notify/dist/index.js
 var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
@@ -13754,6 +13818,7 @@ async function createLocalPost(accessToken, location, body, ctx) {
   return { externalId: data.name, url: data.searchUrl || void 0 };
 }
 async function broadcastGoogleBusinessPost(opts, context) {
+  assertSocialProductionEnabled("broadcastGoogleBusinessPost");
   if (!publishPassCovers(opts.pass, { text: opts.caption, mediaUrl: opts.imageUrl || "" }) || opts.pass.channel !== "google_business") {
     const error = "Blocked before send (gate.pass): this Google Business post has no publish-gate pass for its exact caption and image.";
     return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
@@ -14715,6 +14780,7 @@ function withPublishUtm(post) {
 }
 async function publishSocialPost(post, creds, opts = {}) {
   var _a2, _b;
+  assertSocialProductionEnabled("publishSocialPost");
   const reuse = opts.verifiedPass && opts.verifiedPass.contentVerified && opts.verifiedPass.versionHash === socialVersionHash(post);
   const gate = reuse ? opts.verifiedPass : await socialPublishGateVerified({ post, required: opts.requiredResults, mediaFetch: opts.mediaFetch, allowOverride: opts.allowOverride });
   if (!gate.ok) throw new SocialPublishError("validation", publishBlockText(gate));
@@ -14763,6 +14829,7 @@ async function runDueSocialPosts(store2, opts = {}) {
   const now = (_a2 = opts.now) != null ? _a2 : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
+  if (!socialProductionGate("publish run")) return { claimed: 0, published: [], failed: [], paused: true };
   const due = await store2.claimDue((_c = opts.limit) != null ? _c : 10);
   const summary = { claimed: due.length, published: [], failed: [] };
   const alerted = /* @__PURE__ */ new Set();
@@ -16985,6 +17052,7 @@ async function bufferReadPostLink(args) {
 }
 async function bufferCreatePost(args) {
   var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  assertSocialProductionEnabled("bufferCreatePost");
   const mediaUrl = ((_b = (_a2 = args.input.asset) == null ? void 0 : _a2.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
   if (!publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
     return { ok: false, error: "Blocked before send (gate.pass): this Buffer payload has no publish-gate pass for its exact text and media.", retryable: false };
@@ -17491,6 +17559,7 @@ async function pullBufferLogin(args) {
 // src/buffer/handoff.ts
 async function handoffApprovedBufferPost(args) {
   var _a2, _b, _c, _d, _e, _f;
+  if (!socialProductionGate("buffer handoff")) return { sent: false, reason: SOCIAL_PAUSED_LOG, deferred: true, paused: true };
   const post = args.post;
   const kind = isBufferChannelKind(post.channel) ? post.channel : null;
   const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
@@ -17688,6 +17757,7 @@ async function bufferDeletePost(args) {
 }
 async function bufferEditPost(args) {
   var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  assertSocialProductionEnabled("bufferEditPost");
   if (typeof args.input.text === "string" || args.input.asset) {
     const mediaUrl = ((_b = (_a2 = args.input.asset) == null ? void 0 : _a2.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
     if (typeof args.input.text !== "string" || !publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
@@ -20627,6 +20697,7 @@ async function runMonthFill(deps) {
   var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const { store: store2, workspaceId, brand } = deps;
   const log = deps.log || (() => void 0);
+  if (!socialProductionGate(deps.finishOnly ? "month fill (finish)" : "month fill")) return [];
   const before = new Set((await store2.listSocialPosts(workspaceId, 2e3)).map((p) => p.id));
   const finishing = deps.finishOnly ? new Set(deps.finishOnly) : null;
   let poolCache;
@@ -21570,6 +21641,7 @@ async function workRenderQueue(deps) {
   const leaseMs = (_c = deps.leaseMs) != null ? _c : RENDER_LEASE_MS;
   const log = deps.log || (() => void 0);
   const out = { claimed: 0, done: 0, retried: 0, failed: 0, gated: 0, rows: [] };
+  if (!socialProductionGate("render queue", { log })) return __spreadProps(__spreadValues({}, out), { paused: true });
   while (out.claimed < maxJobs && clock().getTime() - started < budget) {
     const token = (0, import_node_crypto2.randomUUID)();
     const job = await deps.store.claim({ brand: deps.brand, workspaceId: deps.workspaceId, token, now: clock(), leaseMs });
@@ -23260,7 +23332,12 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_NETWORK_VERSION_KEYS,
+  SOCIAL_PAUSED_BANNER,
+  SOCIAL_PAUSED_CODE,
+  SOCIAL_PAUSED_HTTP_STATUS,
+  SOCIAL_PAUSED_LOG,
   SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_PRODUCTION_ENV,
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS,
@@ -23276,6 +23353,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   SWEEP_DUE_SOON_DAYS,
+  SocialProductionPausedError,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -23352,6 +23430,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
+  assertSocialProductionEnabled,
   assertSweepMayCommit,
   assessPublishedPost,
   assetOriginCounts,
@@ -23699,6 +23778,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   isScreenshotStill,
   isShortVideo,
   isSocialLogFailure,
+  isSocialProductionEnabled,
+  isSocialProductionPausedError,
   isTestAlertWorkspace,
   isTextImagePost,
   isUnapprovedVideoUrl,
@@ -23740,6 +23821,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   loadBufferSecretEnc,
   loadBufferSurfaceStates,
   logSocialEvent,
+  logSocialPaused,
   loggedSchedulerStore,
   logoBox,
   lookupBufferPost,
@@ -24061,6 +24143,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   socialPreflightRegistry,
   socialPreflightResults,
   socialPreflightSource,
+  socialProductionGate,
+  socialProductionStatus,
   socialPublishGate,
   socialPublishGateVerified,
   socialRenderVersionOf,

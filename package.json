@@ -9,7 +9,7 @@
     "stage:ffmpeg": "node scripts/stage-ffmpeg-bin.mjs",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test 'lib/**/*.test.ts' 'app/**/*.test.ts' 'app/**/*.test.tsx'",
+    "test": "SOCIAL_PRODUCTION_ENABLED=true node --import tsx --test 'lib/**/*.test.ts' 'app/**/*.test.ts' 'app/**/*.test.tsx'",
     "check:vendor": "node scripts/check-hskrg-vendor.mjs"
   },
   "dependencies": {

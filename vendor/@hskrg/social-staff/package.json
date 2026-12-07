@@ -20,7 +20,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
-    "test": "node --import tsx --test src/*.test.ts",
+    "test": "SOCIAL_PRODUCTION_ENABLED=true node --import tsx --test src/*.test.ts",
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {

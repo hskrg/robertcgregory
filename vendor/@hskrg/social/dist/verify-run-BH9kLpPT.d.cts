@@ -435,6 +435,8 @@ interface SocialSchedulerStore {
     heldAlerts?: boolean;
 }
 type SocialRunSummary = {
+    /** PLAT-960: SOCIAL_PRODUCTION_ENABLED is not true; nothing was claimed or sent. */
+    paused?: boolean;
     claimed: number;
     published: string[];
     failed: Array<{
@@ -1232,25 +1234,6 @@ declare function republishDuplicateGuard(input: {
     liveLinks?: Record<string, unknown> | null;
     inflight?: Record<string, unknown> | null;
 }): RepublishDuplicateGuard;
-
-/**
- * PLAT-832: keep Buffer in step with our post rows.
- *
- * Before this, the Buffer client could only create posts. Cancelling, deleting, re-drafting or
- * rescheduling a row that was already handed to Buffer left the Buffer post queued, and it still went
- * out (BR TikToks cancelled 11/24 were still queued in Buffer for 12/14-12/18). This module:
- *
- * - adds the Buffer mutations we were missing (deletePost, editPost) and a paged posts list;
- * - decides, from a row before and after a change, whether Buffer must withdraw or update the post
- *   (planBufferSync, pure);
- * - runs that decision against Buffer (executeBufferSync), reading the post first so a post Buffer
- *   already SENT is never "withdrawn": it comes back as already_sent with its live link, so the
- *   caller records it as published instead of cancelled (the Pavilion 11/30 and 12/2 TikToks);
- * - gives the ai_meta patch to store (bufferSyncMetaPatch). A failed withdraw keeps bufferPostId and
- *   sets bufferStatus = withdraw_failed so Staff, the board and the daily reconcile see it.
- *
- * Nothing here logs or returns the API key.
- */
 
 type BufferMutationResult = {
     ok: true;

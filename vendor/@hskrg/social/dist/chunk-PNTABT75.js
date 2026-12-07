@@ -1,4 +1,7 @@
 import {
+  socialProductionGate
+} from "./chunk-NSZIHZGR.js";
+import {
   FEED_IMAGE_REQUIRED_CHANNELS,
   SCREENSHOT_MIN_FEED_TEXT_PX,
   adaptFeedCopy,
@@ -2211,6 +2214,7 @@ async function runMonthFill(deps) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const { store, workspaceId, brand } = deps;
   const log = deps.log || (() => void 0);
+  if (!socialProductionGate(deps.finishOnly ? "month fill (finish)" : "month fill")) return [];
   const before = new Set((await store.listSocialPosts(workspaceId, 2e3)).map((p) => p.id));
   const finishing = deps.finishOnly ? new Set(deps.finishOnly) : null;
   let poolCache;

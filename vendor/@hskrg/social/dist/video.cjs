@@ -3250,6 +3250,38 @@ async function moveVideoToApprovedPrefix(store2, url) {
   return { url: rewriteVideoUrl(url, fromKey, toKey), fromKey, toKey };
 }
 
+// src/production-switch.ts
+var SOCIAL_PRODUCTION_ENV = "SOCIAL_PRODUCTION_ENABLED";
+var SOCIAL_PAUSED_LOG = "social paused: SOCIAL_PRODUCTION_ENABLED not true";
+var SOCIAL_PAUSED_CODE = "social_paused";
+function processEnv() {
+  try {
+    return typeof process !== "undefined" && process && process.env ? process.env : void 0;
+  } catch (e) {
+    return void 0;
+  }
+}
+function isSocialProductionEnabled(env) {
+  var _a;
+  try {
+    const source = env != null ? env : processEnv();
+    return String((_a = source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) != null ? _a : "").trim().toLowerCase() === "true";
+  } catch (e) {
+    return false;
+  }
+}
+var SocialProductionPausedError = class extends Error {
+  constructor(where) {
+    super(`${SOCIAL_PAUSED_LOG} (${where})`);
+    this.code = SOCIAL_PAUSED_CODE;
+    this.paused = true;
+    this.name = "SocialProductionPausedError";
+  }
+};
+function assertSocialProductionEnabled(where, env) {
+  if (!isSocialProductionEnabled(env)) throw new SocialProductionPausedError(where);
+}
+
 // src/video/voice-lock.ts
 var import_node_crypto3 = require("crypto");
 function voiceScriptHash(script) {
@@ -4014,6 +4046,7 @@ async function synthesizeLocalClone(text, outPath) {
 }
 async function synthesizeVoiceover(input) {
   var _a, _b;
+  assertSocialProductionEnabled("synthesizeVoiceover");
   const text = (input.text || "").trim();
   const rate = naturalVoiceRate(input.rate || process.env.SOCIAL_TTS_RATE || DEFAULT_SOCIAL_VOICE_RATE);
   const pitch = (input.pitch || process.env.SOCIAL_TTS_PITCH || DEFAULT_SOCIAL_VOICE_PITCH).trim() || DEFAULT_SOCIAL_VOICE_PITCH;
@@ -6747,6 +6780,7 @@ function socialVideoRenderHash(input) {
   return (0, import_node_crypto9.createHash)("sha256").update(payload).digest("hex").slice(0, 16);
 }
 async function renderSocialVideoOnce(input, log = console.log) {
+  assertSocialProductionEnabled("renderSocialVideoOnce");
   const renderHash = socialVideoRenderHash(input);
   if (input.existingRenderHash && input.existingRenderHash === renderHash) {
     log(`social-video: ${input.postId || "draft"} skipped, already rendered (${renderHash})`);
@@ -6756,6 +6790,7 @@ async function renderSocialVideoOnce(input, log = console.log) {
 }
 async function renderSocialVideo(input) {
   var _a;
+  assertSocialProductionEnabled("renderSocialVideo");
   const core = await renderSocialVideoCore(input);
   let result = core;
   if (input.shakeCheck !== false) {

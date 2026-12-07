@@ -16,6 +16,7 @@ import { newsletterMailSettings } from '@/lib/staff/newsletter/mail'
 import { newsletterReadiness } from '@/lib/staff/newsletter/store'
 import { goalsReadiness } from '@/lib/staff/marketing/scorecard'
 import { competitorsReadiness } from '@/lib/staff/social-extras/competitors'
+import { isSocialProductionEnabled } from '@hskrg/social'
 
 type Env = Record<string, string | undefined>
 export type Probe = 'ok' | 'skipped' | 'error'
@@ -120,6 +121,8 @@ export function rcgSettingsChecks(env: Env, now: Date = new Date()): HealthCheck
     check('analytics', 'Analytics key', (env.HSKRG_RCG_KEY?.trim() || '').length >= 16, 'HSKRG_RCG_KEY is set: Analytics can read my numbers from HSKRG.', 'HSKRG_RCG_KEY is not set (16 or more characters, the same value as on the hskrg.com project): Analytics says it is not set up.', true),
     // PLAT-871 line 10b. Optional: without it the Brand kit is built by hand.
     check('brand-writer', 'Brand kit writer', brandWriterStatus(env).ready, 'OPENAI_API_KEY is set and the shared package knows RCG: Generate writes my kit in the first person.', `The writer is off; I build the kit by hand. ${brandWriterStatus(env).missing.join(' ')}`, true),
+    // PLAT-960: the global social kill switch (fail closed). Off pauses publishing, Buffer handoff and generation everywhere.
+    check('social-production', 'Social production', isSocialProductionEnabled(env), 'SOCIAL_PRODUCTION_ENABLED=true: social publishing, Buffer handoff and generation run.', 'Social production paused: SOCIAL_PRODUCTION_ENABLED is not true. Nothing publishes, hands off to Buffer or generates; scheduled posts stay scheduled. Set it to true (here and on hskrg.com) to resume.', true),
     check('indexnow', 'IndexNow key', /^[a-f0-9]{32}$/i.test(env.INDEXNOW_KEY?.trim() || ''), 'INDEXNOW_KEY is set: new posts ping Bing and others.', 'INDEXNOW_KEY is not set: new posts wait for a normal crawl.', true),
     // PLAT-871 line 8: what nurture mail needs before a sequence can start. Names only.
     (() => {

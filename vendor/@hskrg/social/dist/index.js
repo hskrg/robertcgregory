@@ -379,7 +379,7 @@ import {
   withImageProvenance,
   withPhotoCredit,
   wordUsed
-} from "./chunk-CRO6SRO7.js";
+} from "./chunk-PNTABT75.js";
 import {
   coerceNetworksForWorkspace,
   draftNetworksForWorkspace,
@@ -387,6 +387,20 @@ import {
   isFcwWorkspace,
   workspaceSocialChannels
 } from "./chunk-FIRCQWPM.js";
+import {
+  SOCIAL_PAUSED_BANNER,
+  SOCIAL_PAUSED_CODE,
+  SOCIAL_PAUSED_HTTP_STATUS,
+  SOCIAL_PAUSED_LOG,
+  SOCIAL_PRODUCTION_ENV,
+  SocialProductionPausedError,
+  assertSocialProductionEnabled,
+  isSocialProductionEnabled,
+  isSocialProductionPausedError,
+  logSocialPaused,
+  socialProductionGate,
+  socialProductionStatus
+} from "./chunk-NSZIHZGR.js";
 import {
   announceNeedsReview,
   announcePreflightOverride,
@@ -2038,6 +2052,7 @@ async function createLocalPost(accessToken, location, body, ctx) {
   return { externalId: data.name, url: data.searchUrl || void 0 };
 }
 async function broadcastGoogleBusinessPost(opts, context) {
+  assertSocialProductionEnabled("broadcastGoogleBusinessPost");
   if (!publishPassCovers(opts.pass, { text: opts.caption, mediaUrl: opts.imageUrl || "" }) || opts.pass.channel !== "google_business") {
     const error = "Blocked before send (gate.pass): this Google Business post has no publish-gate pass for its exact caption and image.";
     return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
@@ -2837,6 +2852,7 @@ function withPublishUtm(post) {
 }
 async function publishSocialPost(post, creds, opts = {}) {
   var _a, _b;
+  assertSocialProductionEnabled("publishSocialPost");
   const reuse = opts.verifiedPass && opts.verifiedPass.contentVerified && opts.verifiedPass.versionHash === socialVersionHash(post);
   const gate = reuse ? opts.verifiedPass : await socialPublishGateVerified({ post, required: opts.requiredResults, mediaFetch: opts.mediaFetch, allowOverride: opts.allowOverride });
   if (!gate.ok) throw new SocialPublishError("validation", publishBlockText(gate));
@@ -2885,6 +2901,7 @@ async function runDueSocialPosts(store, opts = {}) {
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
+  if (!socialProductionGate("publish run")) return { claimed: 0, published: [], failed: [], paused: true };
   const due = await store.claimDue((_c = opts.limit) != null ? _c : 10);
   const summary = { claimed: due.length, published: [], failed: [] };
   const alerted = /* @__PURE__ */ new Set();
@@ -4669,6 +4686,7 @@ async function bufferReadPostLink(args) {
 }
 async function bufferCreatePost(args) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  assertSocialProductionEnabled("bufferCreatePost");
   const mediaUrl = ((_b = (_a = args.input.asset) == null ? void 0 : _a.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
   if (!publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
     return { ok: false, error: "Blocked before send (gate.pass): this Buffer payload has no publish-gate pass for its exact text and media.", retryable: false };
@@ -4829,6 +4847,7 @@ async function pullBufferLogin(args) {
 // src/buffer/handoff.ts
 async function handoffApprovedBufferPost(args) {
   var _a, _b, _c, _d, _e, _f;
+  if (!socialProductionGate("buffer handoff")) return { sent: false, reason: SOCIAL_PAUSED_LOG, deferred: true, paused: true };
   const post = args.post;
   const kind = isBufferChannelKind(post.channel) ? post.channel : null;
   const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
@@ -5026,6 +5045,7 @@ async function bufferDeletePost(args) {
 }
 async function bufferEditPost(args) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  assertSocialProductionEnabled("bufferEditPost");
   if (typeof args.input.text === "string" || args.input.asset) {
     const mediaUrl = ((_b = (_a = args.input.asset) == null ? void 0 : _a.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
     if (typeof args.input.text !== "string" || !publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
@@ -5741,6 +5761,7 @@ async function workRenderQueue(deps) {
   const leaseMs = (_c = deps.leaseMs) != null ? _c : RENDER_LEASE_MS;
   const log = deps.log || (() => void 0);
   const out = { claimed: 0, done: 0, retried: 0, failed: 0, gated: 0, rows: [] };
+  if (!socialProductionGate("render queue", { log })) return __spreadProps(__spreadValues({}, out), { paused: true });
   while (out.claimed < maxJobs && clock().getTime() - started < budget) {
     const token = randomUUID();
     const job = await deps.store.claim({ brand: deps.brand, workspaceId: deps.workspaceId, token, now: clock(), leaseMs });
@@ -6514,7 +6535,12 @@ export {
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_NETWORK_VERSION_KEYS,
+  SOCIAL_PAUSED_BANNER,
+  SOCIAL_PAUSED_CODE,
+  SOCIAL_PAUSED_HTTP_STATUS,
+  SOCIAL_PAUSED_LOG,
   SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_PRODUCTION_ENV,
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS,
@@ -6530,6 +6556,7 @@ export {
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   SWEEP_DUE_SOON_DAYS,
+  SocialProductionPausedError,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
@@ -6606,6 +6633,7 @@ export {
   approveCreativeProblems,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
+  assertSocialProductionEnabled,
   assertSweepMayCommit,
   assessPublishedPost,
   assetOriginCounts,
@@ -6953,6 +6981,8 @@ export {
   isScreenshotStill,
   isShortVideo,
   isSocialLogFailure,
+  isSocialProductionEnabled,
+  isSocialProductionPausedError,
   isTestAlertWorkspace,
   isTextImagePost,
   isUnapprovedVideoUrl,
@@ -6994,6 +7024,7 @@ export {
   loadBufferSecretEnc,
   loadBufferSurfaceStates,
   logSocialEvent,
+  logSocialPaused,
   loggedSchedulerStore,
   logoBox,
   lookupBufferPost,
@@ -7315,6 +7346,8 @@ export {
   socialPreflightRegistry,
   socialPreflightResults,
   socialPreflightSource,
+  socialProductionGate,
+  socialProductionStatus,
   socialPublishGate,
   socialPublishGateVerified,
   socialRenderVersionOf,
