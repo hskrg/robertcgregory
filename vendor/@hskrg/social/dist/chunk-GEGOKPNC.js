@@ -56,16 +56,30 @@ async function measureVideoFile(url, deadlineAt) {
       };
     }
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const run = await runMediaTool(resolveFfmpegPath(), ["-hide_banner", "-i", url], { timeoutMs: 45e3, deadlineAt });
+    const ffmpegPath = resolveFfmpegPath();
+    const run = await runMediaTool(ffmpegPath, ["-hide_banner", "-i", url], { timeoutMs: 45e3, deadlineAt });
     const text = `${run.stderr || ""}${run.stdout || ""}`;
     const d = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
     const vs = text.match(/Stream #[^\n]*Video: (\w+)[^\n]*?, (\d{2,5})x(\d{2,5})/);
     if (!vs) return null;
     const dur = d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
-    return { width: Number(vs[2]), height: Number(vs[3]), durationSec: dur, codec: vs[1], sizeBytes: null, videoStreamSec: null, audioStreamSec: null, hasAudio: /Stream #[^\n]*Audio:/.test(text), tool: "ffmpeg" };
+    const hasAudio = /Stream #[^\n]*Audio:/.test(text);
+    const [videoStreamSec, audioStreamSec] = await Promise.all([
+      ffmpegStreamSec(ffmpegPath, url, "v", deadlineAt),
+      hasAudio ? ffmpegStreamSec(ffmpegPath, url, "a", deadlineAt) : Promise.resolve(null)
+    ]);
+    return { width: Number(vs[2]), height: Number(vs[3]), durationSec: dur, codec: vs[1], sizeBytes: null, videoStreamSec, audioStreamSec, hasAudio, tool: "ffmpeg" };
   } catch (e) {
     return null;
   }
+}
+async function ffmpegStreamSec(ffmpegPath, url, kind, deadlineAt) {
+  const run = await runMediaTool(ffmpegPath, ["-hide_banner", "-i", url, "-map", `0:${kind}:0`, "-c", "copy", "-f", "null", "-"], { timeoutMs: 45e3, deadlineAt });
+  if (run.code !== 0) return null;
+  const all = [...`${run.stderr || ""}`.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+  const last = all[all.length - 1];
+  if (!last) return null;
+  return num(Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]));
 }
 var num = (v) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
@@ -358,6 +372,7 @@ async function decodeImagePixels(url, fetchImpl = fetch, maxWidth = 1600) {
 
 export {
   measureVideoFile,
+  ffmpegStreamSec,
   runMediaTool,
   SCENE_CUT_THRESHOLD,
   minSceneFromCuts,
