@@ -286,7 +286,7 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
 }
 
 const RCG_VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)/i
-/** PLAT-946: an owner override is only offered after the production line's 3 retries. */
+/** PLAT-946: an owner override is only offered after the production line's 3 retries, for every post type. */
 export const RCG_OVERRIDE_AFTER_RETRIES = 3
 
 /** Approve a held draft. Same checks as hskrg.com; the platform cron publishes when it is due. */
@@ -347,17 +347,17 @@ export async function approvePost(
     const record = await rcgPreflight(p, await listRobPosts(q), { ...ctx, hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
     if (record.status !== 'passed') {
       if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
-      // PLAT-946 (Rob 12/6, 8:26 PM): an override only after the production line's 3 retries; it files
-      // a Staff card (platform cron) and is never a pass, so the post stays a draft (not approved or scheduled).
-      const ownerUpload = p.mediaUrls.some((u) => RCG_VIDEO.test(u))
-      if (ownerUpload) {
-        const used = await robAutoFixCount(q, p.id)
-        if (used < RCG_OVERRIDE_AFTER_RETRIES) {
-          fail(`Preflight: ${rcgPreflightRefusal(record, p)} An override is only available after the ${RCG_OVERRIDE_AFTER_RETRIES} automatic retries (${used} used so far).`, 409)
-        }
+      // PLAT-946 (Rob 12/6): EVERY post (video, image, text) gets the production line's 3 automatic
+      // retries first (the platform cron, shared retry path). An override is only offered after them,
+      // never counts as a pass, and is not an approve or a Publish now: it only records the owner's
+      // reason. The platform run then files the board card FIRST and puts the post into the next
+      // open slot (Gemini final QA still has to pass).
+      const used = await robAutoFixCount(q, p.id)
+      if (used < RCG_OVERRIDE_AFTER_RETRIES) {
+        fail(`Preflight: ${rcgPreflightRefusal(record, p)} The automatic retries come first, and an override is only available after all ${RCG_OVERRIDE_AFTER_RETRIES} (${used} used so far). Nothing to do now; the production line keeps retrying.`, 409)
       }
       await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)
-      if (ownerUpload) fail('Override recorded; the platform files a Staff card for it. An override never counts as a pass, so this post stays a draft: it is not approved or scheduled.', 409)
+      fail('Override recorded. The platform files the override card first, then schedules this post into the next open slot (Gemini final QA still has to pass). An override never counts as a pass.', 409)
     }
   }
   if (!(await approveRobPost(q, p.id, actor, note.trim()))) fail('That draft changed while you were approving it. Reload and try again.', 409)
