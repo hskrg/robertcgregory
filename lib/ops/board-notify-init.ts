@@ -26,7 +26,7 @@ export const RCG_BOARD_LABEL = 'RCG'
 let initialized = false
 const lastAlertPathCheck = new Map<string, number>()
 
-type Sink = Parameters<typeof setSocialSink>[0]
+type BoardSink = ReturnType<typeof createBoardAlertSink>
 type Env = Record<string, string | undefined>
 
 function inTest(): boolean {
@@ -46,23 +46,25 @@ export function rcgBoardAlert(alert: { brand: string; brandLabel?: string; [k: s
   return { ...alert, brand: alert.brand, brandLabel: alert.brandLabel || alert.brand }
 }
 
-function defaultSink(): Sink {
-  const inner = createBoardAlertSink({ staffOrigin: SITE_ORIGIN })
-  return ((alert, now) => inner(rcgBoardAlert(alert) as Parameters<typeof inner>[0], now)) as Sink
+function wrapSink(inner: BoardSink): BoardSink {
+  return (alert, now) => inner(rcgBoardAlert(alert) as Parameters<BoardSink>[0], now)
+}
+
+function defaultSink(): BoardSink {
+  return wrapSink(createBoardAlertSink({ staffOrigin: SITE_ORIGIN }))
 }
 
 /**
  * Install the shared sink for social and newsletter fileBoardAlert. No-op after the first call.
  * In a test, a call without `make` does nothing (the real board is never reached). `make` is for tests.
  */
-export function initBoardNotifySink(make?: () => Sink): void {
+export function initBoardNotifySink(make?: () => BoardSink): void {
   if (initialized) return
   if (!make && inTest()) return
   initialized = true
   try {
-    const inner = (make || defaultSink)()
-    const sink: Sink = (alert, now) => inner(rcgBoardAlert(alert as { brand: string; brandLabel?: string }) as Parameters<Sink>[0], now)
-    setSocialSink(sink)
+    const sink = wrapSink((make || defaultSink)())
+    setSocialSink(sink as Parameters<typeof setSocialSink>[0])
     setNewsletterSink(sink as Parameters<typeof setNewsletterSink>[0])
   } catch (err) {
     initialized = false
@@ -106,7 +108,7 @@ export async function syncRcgBoardAlerts(
   opts: {
     now?: Date
     state?: typeof rcgAlertState
-    sink?: Sink
+    sink?: BoardSink
     runPath?: typeof runAlertPathChecks
   } = {},
 ): Promise<BoardSyncResult> {
@@ -130,7 +132,7 @@ export async function syncRcgBoardAlerts(
           severity: n.severity,
           title: n.title,
           href: n.href,
-        }) as Parameters<Sink>[0],
+        }) as Parameters<BoardSink>[0],
         opts.now,
       )
       filed += 1
