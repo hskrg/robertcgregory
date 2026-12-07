@@ -135,6 +135,7 @@ function assertNoRealBoardInTests(fetchImpl) {
     throw new Error("board-notify: a test reached the real board API. Pass a mocked filer / client / fetchImpl.");
   }
 }
+var SELFTEST_DUE_MS = 6.5 * 24 * 36e5;
 async function postBoardActivityCard(input) {
   var _a, _b;
   const key = ((_b = (_a = input.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();

@@ -16,6 +16,7 @@ import {
   applyRollback,
   buildConnectionDirectory,
   buildDeskEvent,
+  checkBrandCardPresent,
   createBoardAlertSink,
   createPreflightCardFiler,
   createPreflightOverrideCardFiler,
@@ -28,11 +29,13 @@ import {
   openDeskDiscrepancies,
   planFalsePublishedRollback,
   platformPostProof,
+  runAlertPathChecks,
+  runAlertPathSelfTest,
   socialAutoFixCount,
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-MVKVJIZW.js";
+} from "./chunk-CPCFMCRM.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -3094,6 +3097,7 @@ export {
   businessRocketLibrarySql,
   businessRocketPostsSql,
   businessRocketQueueSql,
+  checkBrandCardPresent,
   columnIsReal,
   columnsInCreateTable,
   createBoardAlertSink,
@@ -3122,6 +3126,8 @@ export {
   openingRubricFailures,
   parseFinalQaAnswer,
   quoteIsVerbatim,
+  runAlertPathChecks,
+  runAlertPathSelfTest,
   runMediaTool,
   runSocialFinalQa,
   sameNameDeskColumns,
