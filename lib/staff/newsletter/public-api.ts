@@ -15,6 +15,7 @@ import type { Query } from '../data/query'
 import type { NewsletterExtraAction } from '../newsletter-api'
 import { RCG_DRIP_CRON_JOB, rcgDripHealthFindings, stampNurtureCronRun } from './health'
 import { NURTURE_STAFF_URL, safeErrorText, sendDueNurtureEmails, sendNewsletterTest, sendTestToOwner, unsubscribeNewsletterEmail, type SendDeps } from './send'
+import { initBoardNotifySink, syncRcgBoardAlerts } from '@/lib/ops/board-notify-init'
 import { TEST_EVENTS_MIGRATION_FILE, findSubscriberByEmail, newsletterReadiness, recordEvent, setSubscriberStatus } from './store'
 import { readUnsubscribeToken, trackSecret, verifyTrack } from './track'
 
@@ -136,8 +137,12 @@ export async function nurtureDripCron(req: NextRequest, env: Env, q: Query | nul
 export async function nurtureHealthCron(req: NextRequest, env: Env, q: Query | null, file: typeof reportNewsletterStaffAlert = reportNewsletterStaffAlert): Promise<NextResponse> {
   const gate = cronGate(req, env)
   if (gate) return gate
+  // PLAT-819: route reportNewsletterStaffAlert through the shared sink (no key = it files nothing).
+  initBoardNotifySink()
   const findings = await rcgDripHealthFindings(q)
-  if (req.nextUrl.searchParams.get('alert') !== '0') for (const f of findings) file({ org: 'hskrg', workspaceId: 'rcg', staffUrl: NURTURE_STAFF_URL, title: f.title, body: f.detail, fingerprint: f.fingerprint })
+  if (req.nextUrl.searchParams.get('alert') !== '0') for (const f of findings) file({ org: 'RCG', workspaceId: 'rob-referrals', staffUrl: NURTURE_STAFF_URL, title: f.title, body: f.detail, fingerprint: f.fingerprint })
+  // Open Staff notifications (every desk) go to the same "Notifications: RCG" card; preview/dev without a key skip.
+  await syncRcgBoardAlerts(q, env)
   return json({ ok: findings.length === 0, findings })
 }
 

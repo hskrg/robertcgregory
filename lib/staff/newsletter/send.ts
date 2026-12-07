@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto'
 import { applyMergeTags, gateNewsletterSend, listUnsubscribeHeaders, reportNewsletterStaffAlert } from '@hskrg/newsletter'
 import { SITE_ORIGIN } from '@/lib/site/pages'
+import { initBoardNotifySink } from '@/lib/ops/board-notify-init'
 import { RCG_WORKSPACE, str, type Query } from '../data/query'
 import { newsletterFrom, newsletterMailReadiness, newsletterPostalAddress } from './mail'
 import { rcgNewsletterRules } from './rules'
@@ -31,7 +32,7 @@ export const MAX_DRIP_FAILURES = 3
 /** The job runs once a day; rows due within this window count as due now (PLAT-813). */
 export const DUE_GRACE_MINUTES = 60
 
-const defaultAlert = (a: NurtureAlert) => reportNewsletterStaffAlert({ org: 'hskrg', workspaceId: 'rcg', staffUrl: NURTURE_STAFF_URL, ...a })
+const defaultAlert = (a: NurtureAlert) => { initBoardNotifySink(); reportNewsletterStaffAlert({ org: 'RCG', workspaceId: 'rob-referrals', staffUrl: NURTURE_STAFF_URL, ...a }) }
 
 /** Error text that is safe to store and show: no addresses, no secrets, short. */
 export function safeErrorText(error: unknown): string {
