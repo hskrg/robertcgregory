@@ -1,6 +1,7 @@
 import {
   SCENE_CUT_THRESHOLD,
   decodeImagePixels,
+  ffmpegStreamSec,
   gatherInstagramFraming,
   gatherSocialPreflightFacts,
   gatherVideoTiming,
@@ -11,7 +12,7 @@ import {
   runMediaTool,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason
-} from "./chunk-BJWGJA6K.js";
+} from "./chunk-GEGOKPNC.js";
 import "./chunk-WRTSGYNP.js";
 import "./chunk-JZASZQ4Y.js";
 import "./chunk-X3AH7HJ6.js";
@@ -23,6 +24,7 @@ import "./chunk-ORMEWXMH.js";
 export {
   SCENE_CUT_THRESHOLD,
   decodeImagePixels,
+  ffmpegStreamSec,
   gatherInstagramFraming,
   gatherSocialPreflightFacts,
   gatherVideoTiming,

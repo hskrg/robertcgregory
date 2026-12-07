@@ -9,7 +9,7 @@ import {
   runMediaTool,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason
-} from "./chunk-BJWGJA6K.js";
+} from "./chunk-GEGOKPNC.js";
 import {
   SOCIAL_AUTO_FIX_MAX,
   SOCIAL_UNVERIFIED_CODE,
@@ -476,7 +476,7 @@ function parseFinalQaAnswer(text, asset) {
 async function makeVideoProxy(video, deadlineAt) {
   try {
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const { runMediaTool: runMediaTool2 } = await import("./facts-2XNQZE3M.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-WTENVCMZ.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");
     const { tmpdir } = await import("os");
@@ -2935,7 +2935,7 @@ var CACHE_MAX = 200;
 var left = (deadlineAt, cap = 18e4) => Math.min(cap, deadlineAt ? deadlineAt - Date.now() : cap);
 async function extractAudioMp3(video, deadlineAt) {
   try {
-    const { runMediaTool: runMediaTool2 } = await import("./facts-2XNQZE3M.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-WTENVCMZ.js");
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");

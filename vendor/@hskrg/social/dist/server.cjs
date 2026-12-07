@@ -7641,6 +7641,7 @@ var facts_exports = {};
 __export(facts_exports, {
   SCENE_CUT_THRESHOLD: () => SCENE_CUT_THRESHOLD,
   decodeImagePixels: () => decodeImagePixels,
+  ffmpegStreamSec: () => ffmpegStreamSec,
   gatherInstagramFraming: () => gatherInstagramFraming,
   gatherSocialPreflightFacts: () => gatherSocialPreflightFacts,
   gatherVideoTiming: () => gatherVideoTiming,
@@ -7675,16 +7676,30 @@ async function measureVideoFile(url, deadlineAt) {
       };
     }
     const { resolveFfmpegPath: resolveFfmpegPath2 } = await Promise.resolve().then(() => (init_ffmpeg_path(), ffmpeg_path_exports));
-    const run2 = await runMediaTool(resolveFfmpegPath2(), ["-hide_banner", "-i", url], { timeoutMs: 45e3, deadlineAt });
+    const ffmpegPath = resolveFfmpegPath2();
+    const run2 = await runMediaTool(ffmpegPath, ["-hide_banner", "-i", url], { timeoutMs: 45e3, deadlineAt });
     const text3 = `${run2.stderr || ""}${run2.stdout || ""}`;
     const d2 = text3.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
     const vs = text3.match(/Stream #[^\n]*Video: (\w+)[^\n]*?, (\d{2,5})x(\d{2,5})/);
     if (!vs) return null;
     const dur = d2 ? Number(d2[1]) * 3600 + Number(d2[2]) * 60 + Number(d2[3]) : null;
-    return { width: Number(vs[2]), height: Number(vs[3]), durationSec: dur, codec: vs[1], sizeBytes: null, videoStreamSec: null, audioStreamSec: null, hasAudio: /Stream #[^\n]*Audio:/.test(text3), tool: "ffmpeg" };
+    const hasAudio = /Stream #[^\n]*Audio:/.test(text3);
+    const [videoStreamSec, audioStreamSec] = await Promise.all([
+      ffmpegStreamSec(ffmpegPath, url, "v", deadlineAt),
+      hasAudio ? ffmpegStreamSec(ffmpegPath, url, "a", deadlineAt) : Promise.resolve(null)
+    ]);
+    return { width: Number(vs[2]), height: Number(vs[3]), durationSec: dur, codec: vs[1], sizeBytes: null, videoStreamSec, audioStreamSec, hasAudio, tool: "ffmpeg" };
   } catch (e) {
     return null;
   }
+}
+async function ffmpegStreamSec(ffmpegPath, url, kind, deadlineAt) {
+  const run2 = await runMediaTool(ffmpegPath, ["-hide_banner", "-i", url, "-map", `0:${kind}:0`, "-c", "copy", "-f", "null", "-"], { timeoutMs: 45e3, deadlineAt });
+  if (run2.code !== 0) return null;
+  const all = [...`${run2.stderr || ""}`.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+  const last = all[all.length - 1];
+  if (!last) return null;
+  return num2(Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]));
 }
 async function runMediaTool(cmd, args, opts) {
   const left2 = opts.deadlineAt ? opts.deadlineAt - Date.now() : Infinity;
