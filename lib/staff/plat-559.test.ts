@@ -102,7 +102,8 @@ test('an unlinked Facebook channel shows connect in Buffer and is never planned 
 
 test('Approve: unlinked shows the connect prompt; missing media is refused; linked with media is scheduled for the Buffer handoff', async () => {
   const db = fakeDb({ linked: ['facebook'] })
-  await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 1, channel: 'facebook' })
+  // Two weeks: Fill starts at this week's Monday, so on a Sunday evening week 1 has no open slot left.
+  await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 2, channel: 'facebook' })
   const draft = db.posts.find((p) => p.network === 'facebook' && p.format === 'image')!
   await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok'), /Add my image before approving/)
   draft.media_urls = [IMG]
@@ -119,14 +120,14 @@ test('Approve: unlinked shows the connect prompt; missing media is refused; link
 
 test('Fill backs off a flagged slot (PLAT-652): a second Fill does not re-skip or re-log it', async () => {
   const db = fakeDb({ native: ['youtube'], linked: [] })
-  const first = await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 1 })
+  const first = await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 2 })
   assert.ok(first.flagged.length > 0)
   const ledgerNotes = () => db.events.filter((e) => e.request === RCG_FILL_LEDGER_REQUEST).length
   const skipEvents = () => db.events.filter((e) => e.outcome === 'skipped').length
   assert.equal(ledgerNotes(), 1)
   const before = skipEvents()
   assert.ok(before >= first.flagged.length)
-  const second = await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 1 })
+  const second = await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 2 })
   // Same slots are reported (named, not silent) but not tried or logged again, and no new ledger note.
   assert.equal(second.flagged.length, first.flagged.length)
   assert.ok(second.flagged.every((f) => /flagged on an earlier Fill/.test(f)))

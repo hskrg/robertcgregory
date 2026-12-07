@@ -26,7 +26,7 @@ import {
 import {
   expandLongFormVoiceover,
   lengthenShortVoiceover
-} from "./chunk-FLAEXBCM.js";
+} from "./chunk-GFIQL2QB.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -38,7 +38,7 @@ import {
   ffmpegAvailable,
   resolveFfmpegPath
 } from "./chunk-YKQB2PL4.js";
-import "./chunk-MQDJ62UY.js";
+import "./chunk-B7WTZJLF.js";
 import "./chunk-SFSXJ3OB.js";
 import {
   APPROVED_VIDEO_PREFIX,
@@ -74,7 +74,7 @@ import {
   shortScriptFits,
   shortScriptGate,
   voiceoverScriptOf
-} from "./chunk-OHIRWCWI.js";
+} from "./chunk-GSJLT2ZV.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
@@ -82,7 +82,7 @@ import {
 import {
   brandDisplayName,
   ffmpegConformArgs
-} from "./chunk-BGXPXL3N.js";
+} from "./chunk-4HXT5SG5.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,

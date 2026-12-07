@@ -237,19 +237,30 @@ export async function insertRobDraft(q: Query, createdBy: string, d: DraftInput)
 export async function updateRobDraft(
   q: Query,
   id: string,
-  patch: { format?: string; caption: string; linkUrl: string; mediaUrls: string[]; coverUrl: string; scheduledAt: string; imageCredit?: string; contentSource?: string },
+  patch: { format?: string; caption: string; linkUrl: string; mediaUrls: string[]; coverUrl: string; scheduledAt: string; imageCredit?: string; contentSource?: string; newMedia?: boolean },
 ): Promise<boolean> {
+  // PLAT-946: a new upload is a new subject. Its 3 retries, the Gemini stamp and the measured file
+  // start over (verify keeps everything else).
   const r = await q(
     `update rcg.social_posts set caption = $2, link_url = $3, media_urls = $4::jsonb, cover_url = $5,
        scheduled_at = $6, image_credit = coalesce($7, image_credit), content_source = coalesce($8, content_source),
        format = coalesce($9, format),
+       verify = case when $10::boolean then coalesce(verify, '{}'::jsonb) - 'autoFix' - 'publishGate' - 'videoMeasured' else verify end,
        status = 'held', approved_by = '', approved_at = null, review_note = '',
        external_id = '', last_error = '', attempts = 0, updated_at = now()
      where id = $1 and (status in ('held', 'scheduled') or (status = 'failed' and published_at is null))
      returning id`,
-    [id, patch.caption, patch.linkUrl, JSON.stringify(patch.mediaUrls), patch.coverUrl, patch.scheduledAt, patch.imageCredit ?? null, patch.contentSource ?? null, patch.format ?? null],
+    [id, patch.caption, patch.linkUrl, JSON.stringify(patch.mediaUrls), patch.coverUrl, patch.scheduledAt, patch.imageCredit ?? null, patch.contentSource ?? null, patch.format ?? null, Boolean(patch.newMedia)],
   )
   return r.rows.length > 0
+}
+
+/** PLAT-946: the retries the production line has spent on this draft (verify.autoFix.count; 0 if none). */
+export async function robAutoFixCount(q: Query, id: string): Promise<number> {
+  const r = await q(`select verify from rcg.social_posts where id = $1`, [id]).catch(() => ({ rows: [] as Array<Record<string, unknown>> }))
+  const v = (r.rows?.[0]?.verify ?? {}) as { autoFix?: { count?: unknown } }
+  const n = Number(v.autoFix?.count ?? 0)
+  return Number.isFinite(n) && n > 0 ? n : 0
 }
 
 export async function approveRobPost(q: Query, id: string, approver: string, note: string): Promise<boolean> {

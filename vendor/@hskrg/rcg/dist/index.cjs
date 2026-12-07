@@ -28,23 +28,37 @@ __export(src_exports, {
   COMPANY_STATUSES: () => COMPANY_STATUSES,
   CONTACT_CSV_HEADER: () => CONTACT_CSV_HEADER,
   CONTACT_UA: () => CONTACT_UA,
+  COUNTRY_NAMES: () => COUNTRY_NAMES,
+  COURTLISTENER_WINDOW_DAYS: () => COURTLISTENER_WINDOW_DAYS,
   CREATOR_COUNTRIES: () => CREATOR_COUNTRIES,
   CREATOR_PROGRAMS: () => CREATOR_PROGRAMS,
-  EDGAR_QUERIES: () => EDGAR_QUERIES,
+  EDGAR_DEREG_QUERIES: () => EDGAR_DEREG_QUERIES,
+  EDGAR_WINDOW_DAYS: () => EDGAR_WINDOW_DAYS,
   EMAIL_STATUSES: () => EMAIL_STATUSES,
   EMAIL_VERIFICATION: () => EMAIL_VERIFICATION,
+  EUROPEPMC_LAG_DAYS: () => EUROPEPMC_LAG_DAYS,
+  EUROPEPMC_QUERIES: () => EUROPEPMC_QUERIES,
+  EUROPEPMC_WINDOW_DAYS: () => EUROPEPMC_WINDOW_DAYS,
   EXPERT_PROGRAM: () => EXPERT_PROGRAM,
   EXPERT_PROGRAMS: () => EXPERT_PROGRAMS,
   HEADCOUNT_FLOOR: () => HEADCOUNT_FLOOR,
   MAX_CONTACT_ROWS: () => MAX_CONTACT_ROWS,
   MAX_JOB_TITLE: () => MAX_JOB_TITLE,
   MAX_VERIFY_ROWS: () => MAX_VERIFY_ROWS,
+  OPENALEX_MAX_PAGES: () => OPENALEX_MAX_PAGES,
+  OPENALEX_MIN_CITATIONS: () => OPENALEX_MIN_CITATIONS,
+  OPENALEX_PER_RUN: () => OPENALEX_PER_RUN,
   OPENALEX_QUERIES: () => OPENALEX_QUERIES,
+  OPENCORPORATES_MAX_PAGES: () => OPENCORPORATES_MAX_PAGES,
+  ORCID_MAX_PAGES: () => ORCID_MAX_PAGES,
+  ORCID_PER_RUN: () => ORCID_PER_RUN,
+  ORCID_PUBLIC_EMAIL: () => ORCID_PUBLIC_EMAIL,
   ORCID_QUERIES: () => ORCID_QUERIES,
   PAYOUT_TIERS: () => PAYOUT_TIERS,
   PAYOUT_TIER_LABEL: () => PAYOUT_TIER_LABEL,
   PHYSICAL_WORK_NAICS_PREFIXES: () => PHYSICAL_WORK_NAICS_PREFIXES,
   POOL_CSV_COLUMNS: () => POOL_CSV_COLUMNS,
+  POOL_SEND_COUNTRIES: () => POOL_SEND_COUNTRIES,
   POOL_TYPES: () => POOL_TYPES,
   POOL_WORKSPACE: () => POOL_WORKSPACE,
   PROSPECT_STATUSES: () => PROSPECT_STATUSES,
@@ -52,6 +66,7 @@ __export(src_exports, {
   RCG_RETURN_ORIGIN: () => RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS: () => RCG_RETURN_PATHS,
   RCG_VOICE_DIRECTION: () => RCG_VOICE_DIRECTION,
+  ROBOTS_AGENT: () => ROBOTS_AGENT,
   ROB_BUFFER_NETWORKS: () => ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED: () => ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER: () => ROB_BUFFER_OWNER,
@@ -103,7 +118,10 @@ __export(src_exports, {
   ROB_UGC_KIT_MARKDOWN: () => ROB_UGC_KIT_MARKDOWN,
   ROB_UGC_TOPICS: () => ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY: () => ROB_VERIFY_POLICY,
+  SAM_COMPANY_MAX_PAGES: () => SAM_COMPANY_MAX_PAGES,
+  SAM_FEDERAL_NAICS: () => SAM_FEDERAL_NAICS,
   SAM_KEY_ENVS: () => SAM_KEY_ENVS,
+  SAM_MAX_PAGES: () => SAM_MAX_PAGES,
   SAM_QUERIES: () => SAM_QUERIES,
   SPECIALIST_CLUSTERS: () => SPECIALIST_CLUSTERS,
   SPECIALIST_IMPORTERS: () => SPECIALIST_IMPORTERS,
@@ -129,19 +147,25 @@ __export(src_exports, {
   companyPostProblems: () => companyPostProblems,
   companyPostSchedule: () => companyPostSchedule,
   completeRobFillMedia: () => completeRobFillMedia,
+  contactBudget: () => contactBudget,
+  countingFetch: () => countingFetch,
+  countryFromAffiliation: () => countryFromAffiliation,
   countsAsPublished: () => countsAsPublished,
   courtListenerRecap: () => courtListenerRecap,
   csvCell: () => csvCell,
+  cursorDate: () => cursorDate,
   dedupeKey: () => dedupeKey,
   describeRobMedia: () => describeRobMedia,
   discoverAndVerify: () => discoverAndVerify,
-  edgarCounsel: () => edgarCounsel,
   edgarDeregistrations: () => edgarDeregistrations,
   emailFormatOk: () => emailFormatOk,
+  emailMatchesName: () => emailMatchesName,
   errorCode: () => errorCode,
   etParts: () => etParts,
   etToIso: () => etToIso,
   etWeekRange: () => etWeekRange,
+  europePmcWindow: () => europePmcWindow,
+  europepmc: () => europepmc,
   filterBySource: () => filterBySource,
   filterProspects: () => filterProspects,
   filterProspectsByProgram: () => filterProspectsByProgram,
@@ -169,6 +193,12 @@ __export(src_exports, {
   openCorporates: () => openCorporates,
   openalex: () => openalex,
   orcid: () => orcid,
+  orcidContact: () => orcidContact,
+  orcidIdOf: () => orcidIdOf,
+  orcidPerson: () => orcidPerson,
+  orcidRecordUrl: () => orcidRecordUrl,
+  organizationFromAffiliation: () => organizationFromAffiliation,
+  pageFor: () => pageFor,
   parseCompanyPosts: () => parseCompanyPosts,
   parseContactsCsv: () => parseContactsCsv,
   parseCsv: () => parseCsv,
@@ -182,6 +212,9 @@ __export(src_exports, {
   planSources: () => planSources,
   poolCounts: () => poolCounts,
   poolCsvFiles: () => poolCsvFiles,
+  poolNotReadyCounts: () => poolNotReadyCounts,
+  poolReadiness: () => poolReadiness,
+  profilePageEmail: () => profilePageEmail,
   programAssetUrl: () => programAssetUrl,
   programCopyProblems: () => programCopyProblems,
   programForProspect: () => programForProspect,
@@ -192,6 +225,7 @@ __export(src_exports, {
   prospectStatusFor: () => prospectStatusFor,
   publicDirectories: () => publicDirectories,
   publishApprovedRobPost: () => publishApprovedRobPost,
+  pubmedUrl: () => pubmedUrl,
   rankExperts: () => rankExperts,
   rcgFirstPersonFix: () => rcgFirstPersonFix,
   rcgReturnUrl: () => rcgReturnUrl,
@@ -261,12 +295,15 @@ __export(src_exports, {
   robStateSecret: () => robStateSecret,
   robYouTubeScopes: () => robYouTubeScopes,
   robYoutubeTitle: () => robYoutubeTitle,
+  rotate: () => rotate,
   runCompanyImporters: () => runCompanyImporters,
+  runCursor: () => runCursor,
   runExpertImporters: () => runExpertImporters,
   samApiKey: () => samApiKey,
   samFederal: () => samFederal,
   samGov: () => samGov,
   signRobConnectState: () => signRobConnectState,
+  sourceHasBand: () => sourceHasBand,
   sourcingResultLine: () => sourcingResultLine,
   statusCounts: () => statusCounts,
   str: () => str,
@@ -287,6 +324,7 @@ __export(src_exports, {
   weeklyCapBlock: () => weeklyCapBlock,
   withPhotoCredit: () => withPhotoCredit,
   withReferralDisclosure: () => withReferralDisclosure,
+  wrappedPage: () => wrappedPage,
   writeContact: () => writeContact
 });
 module.exports = __toCommonJS(src_exports);
@@ -1195,15 +1233,49 @@ function isSuppressed(p, suppressed) {
   const e = normalizeEmail(p.email);
   return Boolean(e && suppressed.has(e));
 }
+var POOL_SEND_COUNTRIES = ["US", "IE", "IN", "CA", "AU", "GB", "FR", "SG"];
+function poolReadiness(p, suppressed) {
+  if (isSuppressed(p, suppressed)) return [{ key: "suppressed", label: "Suppressed (opt-out, reply or bounce)" }];
+  if (p.status === "skipped") return [{ key: "skipped", label: "Skipped by Staff" }];
+  const out = [];
+  if (!p.contactName.trim()) out.push({ key: "no_contact_name", label: "No named contact" });
+  if (!normalizeEmail(p.email)) out.push({ key: "no_email", label: "No email address yet" });
+  else if (p.emailVerificationStatus === "deduced") out.push({ key: "guessed", label: "Guessed address (never sent)" });
+  else if (p.emailVerificationStatus === "invalid") out.push({ key: "invalid", label: "Address failed the mail server check" });
+  else if (p.emailVerificationStatus !== "verified") {
+    out.push(
+      p.emailSourceUrl.trim() ? { key: "not_verified", label: "Address not verified yet (run Verify)" } : { key: "no_email_source", label: "No public page recorded for the address" }
+    );
+  }
+  const country = p.country.trim().toUpperCase();
+  if (!country) out.push({ key: "no_country", label: "No country on the row" });
+  else if (country === "DE" || country === "NL") out.push({ key: "country_blocked", label: `${country} is never emailed cold` });
+  else if (p.poolType === "creator" && !CREATOR_COUNTRIES.includes(country)) {
+    out.push({ key: "creator_country", label: `Creator invites are for ${CREATOR_COUNTRIES.join(", ")} only` });
+  } else if (!POOL_SEND_COUNTRIES.includes(country)) {
+    out.push({ key: "country_outside_list", label: `${country} is outside the send list` });
+  }
+  if (country === "GB" && p.soleTrader) out.push({ key: "uk_sole_trader", label: "UK sole trader (companies only)" });
+  if ((country === "CA" || country === "AU") && !p.conspicuousPublicationSource.trim()) {
+    out.push({ key: "no_publication_source", label: `${country} needs a logged publication source` });
+  }
+  if (!p.source.trim() && !p.sourceTag.trim()) out.push({ key: "no_source", label: "No source recorded" });
+  return out;
+}
+function poolNotReadyCounts(rows, suppressed) {
+  const by = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    for (const why of poolReadiness(r, suppressed)) {
+      const hit = by.get(why.key);
+      if (hit) hit.n++;
+      else by.set(why.key, { key: why.key, label: why.label, n: 1 });
+    }
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n);
+}
 function isReady(p, suppressed) {
-  if (isSuppressed(p, suppressed) || p.status === "skipped") return false;
-  if (!normalizeEmail(p.email)) return false;
-  const country = p.country.toUpperCase();
-  if (country === "GB" && p.soleTrader) return false;
-  if (country === "DE" || country === "NL") return false;
-  if ((country === "CA" || country === "AU") && !p.conspicuousPublicationSource.trim()) return false;
-  if (p.poolType === "creator" && !CREATOR_COUNTRIES.includes(country)) return false;
-  return p.emailVerificationStatus === "verified";
+  const senderKeys = ["no_contact_name", "no_source"];
+  return poolReadiness(p, suppressed).every((r) => senderKeys.includes(r.key));
 }
 function filterProspects(rows, f) {
   const eq = (v, actual) => !v || v === actual;
@@ -1861,6 +1933,7 @@ function admitExperts(rows, opts = {}) {
     else if (bucket === "volume" && !opts.volumeOptIn) dropped.push({ row, reason: "volume bucket is off by default" });
     else if (clusterTier(row.skillCluster) !== row.payoutTier) dropped.push({ row, reason: "tier does not match cluster" });
     else if (row.outreachAngle && !angleIsSafe(row.outreachAngle)) dropped.push({ row, reason: "outreach angle mentions payout" });
+    else if (opts.requirePerson && !String(row.contactName || "").trim()) dropped.push({ row, reason: "no named person" });
     else kept.push(row);
   }
   return { kept: rankExperts(kept), dropped };
@@ -1876,11 +1949,12 @@ function missingEnvReason(env, names) {
   if (readEnvAny(env, names)) return null;
   return `${typeof names === "string" ? names : names.join(" or ")} not set`;
 }
+var sourceHasBand = (s, band) => band === "all" || (typeof s.band === "string" ? s.band === band : s.band.includes(band));
 function planSources(sources, band, env) {
   const run = [];
   const reports = [];
   for (const s of sources) {
-    if (band !== "all" && s.band !== band) continue;
+    if (!sourceHasBand(s, band)) continue;
     if (s.blocked) reports.push({ id: s.id, status: "skipped", reason: s.blocked });
     else if (s.requiresEnv && missingEnvReason(env, s.requiresEnv)) {
       reports.push({ id: s.id, status: "skipped", reason: missingEnvReason(env, s.requiresEnv) });
@@ -2404,45 +2478,253 @@ function robDeskUrl(origin, returnPath, params) {
 
 // src/importers/types.ts
 var CONTACT_UA = "hskrg-rob-referrals/1.0 (+https://hskrg.com; ops@hskrg.com)";
+var ROBOTS_AGENT = "hskrg-rob-referrals";
 function angleFor(cluster) {
   return `Your public work in ${cluster.replace(/_/g, " ")} looks like a fit for expert review work.`;
 }
 var str = (v) => typeof v === "string" ? v.trim() : "";
+var runCursor = (now = Date.now()) => Math.floor(now / 864e5);
+var cursorDate = (cursor) => new Date(cursor * 864e5).toISOString().slice(0, 10);
+function rotate(list, cursor, take, maxLaps = 20) {
+  if (!list.length) return { items: [], lap: 0 };
+  const n = Math.min(Math.max(1, take), list.length);
+  const start = Math.max(0, Math.floor(cursor)) * n;
+  const items = [];
+  for (let i = 0; i < n; i++) items.push(list[(start + i) % list.length]);
+  return { items, lap: Math.floor(start / list.length) % Math.max(1, maxLaps) };
+}
+function wrappedPage(lap, perPage, total) {
+  if (!(total > 0) || perPage <= 0) return null;
+  const page = lap % Math.ceil(total / perPage);
+  return page === lap ? null : page;
+}
+var pageFor = (cursor, maxPages) => Math.max(0, Math.floor(cursor)) % Math.max(1, maxPages);
 var SAM_KEY_ENVS = ["SAM_GOV_API_KEY", "SAM_API_KEY"];
 var samApiKey = (env) => readEnvAny(env, SAM_KEY_ENVS);
+function countingFetch(fetchJson) {
+  const stats = { requests: 0, failed: 0 };
+  return {
+    stats,
+    fetchJson: async (url, init) => {
+      stats.requests++;
+      const out = await fetchJson(url, init).catch(() => null);
+      if (out == null) stats.failed++;
+      return out;
+    }
+  };
+}
 
-// src/importers/edgar-counsel.ts
-var API = "https://efts.sec.gov/LATEST/search-index";
-var EDGAR_QUERIES = [
-  { cluster: "isda_derivatives", q: '"ISDA Master Agreement" "general counsel"' },
-  { cluster: "investment_funds", q: '"investment adviser" "chief legal officer"' },
-  { cluster: "general_counsel", q: '"General Counsel" "corporate secretary"' },
-  { cluster: "saas_contracts", q: '"software as a service" "general counsel"' }
+// src/importers/europepmc.ts
+var import_contracts2 = require("@hskrg/contracts");
+
+// src/importers/contact.ts
+var import_contracts = require("@hskrg/contracts");
+var obj = (v) => v && typeof v === "object" ? v : {};
+var arr = (v) => Array.isArray(v) ? v : [];
+var COUNTRY_NAMES = {
+  "usa": "US",
+  "u.s.a": "US",
+  "us": "US",
+  "u.s": "US",
+  "united states": "US",
+  "united states of america": "US",
+  "uk": "GB",
+  "u.k": "GB",
+  "united kingdom": "GB",
+  "england": "GB",
+  "scotland": "GB",
+  "wales": "GB",
+  "northern ireland": "GB",
+  "ireland": "IE",
+  "republic of ireland": "IE",
+  "india": "IN",
+  "canada": "CA",
+  "australia": "AU",
+  "new zealand": "NZ",
+  "france": "FR",
+  "singapore": "SG",
+  "germany": "DE",
+  "deutschland": "DE",
+  "netherlands": "NL",
+  "the netherlands": "NL",
+  "spain": "ES",
+  "italy": "IT",
+  "portugal": "PT",
+  "belgium": "BE",
+  "austria": "AT",
+  "switzerland": "CH",
+  "sweden": "SE",
+  "norway": "NO",
+  "denmark": "DK",
+  "finland": "FI",
+  "poland": "PL",
+  "greece": "GR",
+  "turkey": "TR",
+  "israel": "IL",
+  "china": "CN",
+  "pr china": "CN",
+  "people's republic of china": "CN",
+  "japan": "JP",
+  "south korea": "KR",
+  "republic of korea": "KR",
+  "korea": "KR",
+  "taiwan": "TW",
+  "hong kong": "HK",
+  "brazil": "BR",
+  "mexico": "MX",
+  "south africa": "ZA",
+  "saudi arabia": "SA",
+  "iran": "IR",
+  "egypt": "EG",
+  "nigeria": "NG",
+  "pakistan": "PK",
+  "malaysia": "MY",
+  "indonesia": "ID",
+  "thailand": "TH"
+};
+var EMAIL_TAIL = /\s*(electronic address|e-?mail)s?\s*:?.*$/i;
+var EMAIL_ANYWHERE = /[^\s,;]+@[^\s,;]+/g;
+function affiliationParts(affiliation) {
+  return String(affiliation || "").replace(EMAIL_TAIL, "").replace(EMAIL_ANYWHERE, "").split(/[,;]/).map((p) => p.trim().replace(/\.+$/, "").trim()).filter(Boolean);
+}
+function countryFromAffiliation(affiliation) {
+  const parts = affiliationParts(affiliation);
+  for (const p of parts.slice(-2).reverse()) {
+    const key = p.toLowerCase().replace(/\.$/, "").replace(/^\d[\d\s-]*\s+/, "").trim();
+    if (COUNTRY_NAMES[key]) return COUNTRY_NAMES[key];
+  }
+  return "";
+}
+var ORG_STRONG = /\b(universit|institut|college|polytechnic|hochschule|academy|akadem)/i;
+var ORG_WEAK = /\b(hospital|clinic|laborator|center|centre|school|foundation|agency|ministry|company|corporation|inc|ltd|llc|gmbh)\b/i;
+function organizationFromAffiliation(affiliation) {
+  const parts = affiliationParts(affiliation);
+  return parts.find((p) => ORG_STRONG.test(p)) || parts.find((p) => ORG_WEAK.test(p)) || "";
+}
+var fold = (s) => s.normalize("NFKD").replace(/[^a-zA-Z]/g, "").toLowerCase();
+function emailMatchesName(email, name) {
+  const local = fold(String(email || "").split("@")[0] || "");
+  const words = String(name || "").trim().split(/\s+/).map(fold).filter(Boolean);
+  if (!local || words.length < 2) return false;
+  const family = words[words.length - 1];
+  const given = words[0];
+  if (family.length >= 3 && local.includes(family)) return true;
+  return given.length >= 3 && local.includes(given) && local.includes(family.slice(0, 1));
+}
+function contactBudget(ctx, now = Date.now) {
+  let left = ctx.maxContacts ?? 20;
+  return () => {
+    if (left <= 0) return false;
+    if (ctx.deadline != null && now() >= ctx.deadline) return false;
+    left--;
+    return true;
+  };
+}
+var orcidRecordUrl = (orcidId) => `https://orcid.org/${orcidId}`;
+function orcidIdOf(v) {
+  const m = str(v).match(/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/i);
+  return m ? m[0].toUpperCase() : "";
+}
+async function orcidPerson(orcidId, ctx) {
+  const data = await ctx.fetchJson(`https://pub.orcid.org/v3.0/${orcidId}/person`, {
+    headers: { accept: "application/json", "user-agent": CONTACT_UA }
+  });
+  if (!data) return null;
+  const d = obj(data);
+  const emails = arr(obj(d.emails).email).map((e) => str(obj(e).email).toLowerCase()).filter((e) => (0, import_contracts.extractEmails)(e).length === 1);
+  const country = str(obj(obj(arr(obj(d.addresses).address)[0]).country).value).toUpperCase().slice(0, 2);
+  const urls = arr(obj(d["researcher-urls"])["researcher-url"]).map((u) => str(obj(obj(u).url).value)).filter((u) => /^https?:\/\//i.test(u));
+  return { emails, country, urls };
+}
+var SKIP_HOSTS = /(^|\.)(orcid\.org|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|researchgate\.net|academia\.edu|google\.com|youtube\.com|github\.com|scopus\.com|webofscience\.com|publons\.com|clarivate\.com)$/i;
+async function profilePageEmail(url, personName, ctx) {
+  if (!ctx.fetchText) return null;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".") || SKIP_HOSTS.test(u.hostname)) return null;
+  const robots = await ctx.fetchText(`${u.origin}/robots.txt`);
+  if (!robots) return null;
+  if (robots.ok) {
+    if (!(0, import_contracts.robotsAllows)(robots.text, u.pathname || "/", ROBOTS_AGENT)) return null;
+  } else if (robots.status !== 404) return null;
+  const page = await ctx.fetchText(u.toString());
+  if (!page?.ok) return null;
+  const email = (0, import_contracts.extractEmails)(page.text.slice(0, 6e5)).find((e) => emailMatchesName(e, personName));
+  return email ? { email, emailSourceUrl: u.toString() } : null;
+}
+async function orcidContact(orcidId, personName, ctx, opts = {}) {
+  const person = await orcidPerson(orcidId, ctx);
+  if (!person) return null;
+  if (person.emails[0]) return { email: person.emails[0], emailSourceUrl: orcidRecordUrl(orcidId), country: person.country };
+  for (const url of person.urls.slice(0, opts.pages ?? 2)) {
+    const hit = await profilePageEmail(url, personName, ctx);
+    if (hit) return { ...hit, country: person.country };
+  }
+  return { country: person.country };
+}
+
+// src/importers/europepmc.ts
+var API = "https://www.ebi.ac.uk/europepmc/webservices/rest/search";
+var EUROPEPMC_QUERIES = [
+  { cluster: "education_assessment", q: '"educational assessment" OR "educational measurement" OR psychometrics OR "formative assessment"' },
+  { cluster: "aerospace_cnc", q: '"CNC machining" OR "computer numerical control" OR "aerospace manufacturing"' },
+  { cluster: "autodesk_fusion_cam", q: '"computer-aided manufacturing" OR "toolpath"' }
 ];
-var edgarCounsel = {
-  source: { id: "edgar-counsel", band: "legal" },
-  async run({ fetchJson, perQuery }) {
+var EUROPEPMC_LAG_DAYS = 14;
+var EUROPEPMC_WINDOW_DAYS = 3;
+var pubmedUrl = (pmid) => `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
+var obj2 = (v) => v && typeof v === "object" ? v : {};
+var arr2 = (v) => Array.isArray(v) ? v : [];
+function europePmcWindow(cursor) {
+  const to = cursor - EUROPEPMC_LAG_DAYS;
+  return { from: cursorDate(to - (EUROPEPMC_WINDOW_DAYS - 1)), to: cursorDate(to) };
+}
+var europepmc = {
+  source: { id: "europepmc", band: "research" },
+  async run({ fetchJson, perQuery, cursor }) {
+    const { from, to } = europePmcWindow(cursor);
     const out = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const { cluster, q } of EDGAR_QUERIES) {
-      const data = await fetchJson(`${API}?q=${encodeURIComponent(q)}&forms=10-K,N-1A,ADV`, {
-        headers: { "user-agent": CONTACT_UA }
-      });
-      for (const h of (data?.hits?.hits ?? []).slice(0, perQuery)) {
-        const names = h._source?.display_names ?? [];
-        const ciks = h._source?.ciks ?? [];
-        const name = str(names[0]);
-        if (!name || !ciks[0] || seen.has(`${cluster}:${ciks[0]}`)) continue;
-        seen.add(`${cluster}:${ciks[0]}`);
-        out.push({
-          skillCluster: cluster,
-          payoutTier: clusterTier(cluster),
-          companyName: name,
-          role: "Legal team",
-          sourceUrl: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ciks[0]}`,
-          sourceTag: "edgar-counsel",
-          outreachAngle: angleFor(cluster)
-        });
+    for (const { cluster, q } of EUROPEPMC_QUERIES) {
+      const query = `(${q}) AND FIRST_PDATE:[${from} TO ${to}] AND SRC:MED`;
+      const url = `${API}?query=${encodeURIComponent(query)}&resultType=core&format=json&pageSize=${Math.min(Math.max(perQuery, 25), 100)}`;
+      const data = await fetchJson(url, { headers: { accept: "application/json", "user-agent": CONTACT_UA } });
+      let taken = 0;
+      for (const r of arr2(obj2(obj2(data).resultList).result)) {
+        const paper = obj2(r);
+        const pmid = str(paper.pmid);
+        if (!/^\d+$/.test(pmid)) continue;
+        for (const a of arr2(obj2(paper.authorList).author)) {
+          if (taken >= perQuery) break;
+          const author = obj2(a);
+          const name = `${str(author.firstName)} ${str(author.lastName)}`.trim();
+          if (!str(author.firstName) || !str(author.lastName)) continue;
+          const affiliation = arr2(obj2(author.authorAffiliationDetailsList).authorAffiliation).map((x) => str(obj2(x).affiliation)).find((x) => x.includes("@"));
+          if (!affiliation) continue;
+          const email = (0, import_contracts2.extractEmails)(affiliation)[0];
+          if (!email || seen.has(email)) continue;
+          seen.add(email);
+          const orcid2 = str(obj2(author.authorId).type).toUpperCase() === "ORCID" ? orcidIdOf(obj2(author.authorId).value) : "";
+          out.push({
+            skillCluster: cluster,
+            payoutTier: clusterTier(cluster),
+            companyName: organizationFromAffiliation(affiliation),
+            contactName: name,
+            role: "Researcher",
+            country: countryFromAffiliation(affiliation),
+            email,
+            emailSourceUrl: pubmedUrl(pmid),
+            // One row per person: their ORCID record when the paper gives it, else the paper plus their name.
+            sourceUrl: orcid2 ? orcidRecordUrl(orcid2) : `${pubmedUrl(pmid)}#${encodeURIComponent(name)}`,
+            sourceTag: "europepmc",
+            outreachAngle: angleFor(cluster)
+          });
+          taken++;
+        }
       }
     }
     return out;
@@ -2452,33 +2734,65 @@ var edgarCounsel = {
 // src/importers/openalex.ts
 var API2 = "https://api.openalex.org";
 var OPENALEX_QUERIES = [
-  { cluster: "senior_researcher", q: "distinguished professor" },
   { cluster: "education_assessment", q: "educational assessment learning measurement" },
-  { cluster: "aerospace_cnc", q: "aerospace CNC machining" }
+  { cluster: "aerospace_cnc", q: "aerospace CNC machining" },
+  { cluster: "senior_researcher", q: "systematic review" },
+  { cluster: "education_assessment", q: "psychometrics educational testing" },
+  { cluster: "autodesk_fusion_cam", q: "computer aided manufacturing toolpath" },
+  { cluster: "senior_researcher", q: "randomized controlled trial" }
 ];
+var OPENALEX_PER_RUN = 3;
+var OPENALEX_MAX_PAGES = 40;
+var OPENALEX_MIN_CITATIONS = 50;
+var obj3 = (v) => v && typeof v === "object" ? v : {};
+var arr3 = (v) => Array.isArray(v) ? v : [];
 var openalex = {
   source: { id: "openalex", band: "research" },
-  async run({ fetchJson, env, perQuery }) {
+  async run(ctx) {
+    const { fetchJson, env, perQuery, cursor } = ctx;
     const mailto = encodeURIComponent(env.OPENALEX_MAILTO || "ops@hskrg.com");
+    const key = str(env.OPENALEX_API_KEY) ? `&api_key=${encodeURIComponent(str(env.OPENALEX_API_KEY))}` : "";
+    const { items, lap } = rotate(OPENALEX_QUERIES, cursor, OPENALEX_PER_RUN, OPENALEX_MAX_PAGES);
+    const mayLookUp = contactBudget(ctx);
     const out = [];
-    for (const { cluster, q } of OPENALEX_QUERIES) {
-      const url = `${API2}/authors?search=${encodeURIComponent(q)}&filter=cited_by_count:%3E1000&sort=cited_by_count:desc&per-page=${perQuery}&mailto=${mailto}`;
-      const data = await fetchJson(url, { headers: { "user-agent": CONTACT_UA } });
-      for (const a of data?.results ?? []) {
-        const name = str(a.display_name);
-        const id = str(a.id);
-        if (!name || !id) continue;
-        const inst = a.last_known_institutions?.[0];
-        out.push({
-          skillCluster: cluster,
-          payoutTier: clusterTier(cluster),
-          companyName: name,
-          role: "Researcher",
-          organization: str(inst?.display_name),
-          sourceUrl: id,
-          sourceTag: "openalex",
-          outreachAngle: angleFor(cluster)
-        });
+    const seen = /* @__PURE__ */ new Set();
+    for (const { cluster, q } of items) {
+      const pageUrl = (page) => `${API2}/works?search=${encodeURIComponent(q)}&filter=cited_by_count:%3E${OPENALEX_MIN_CITATIONS},type:article&sort=cited_by_count:desc&select=id,authorships&per-page=${perQuery}&page=${page + 1}&mailto=${mailto}${key}`;
+      let data = await fetchJson(pageUrl(lap), { headers: { "user-agent": CONTACT_UA } });
+      const wrap = data && !data.results?.length ? wrappedPage(lap, perQuery, Number(data.meta?.count) || 0) : null;
+      if (wrap != null) data = await fetchJson(pageUrl(wrap), { headers: { "user-agent": CONTACT_UA } });
+      for (const work of data?.results ?? []) {
+        const authorships = arr3(work.authorships).map(obj3);
+        const picks = [authorships[authorships.length - 1], ...authorships.filter((a) => a.is_corresponding === true)].filter(Boolean);
+        for (const a of picks) {
+          const author = obj3(a.author);
+          const name = str(author.display_name);
+          const id = str(author.id);
+          if (!name || !id || seen.has(id)) continue;
+          seen.add(id);
+          const inst = obj3(arr3(a.institutions)[0]);
+          const row = {
+            skillCluster: cluster,
+            payoutTier: clusterTier(cluster),
+            companyName: str(inst.display_name),
+            contactName: name,
+            role: "Researcher",
+            country: str(inst.country_code).toUpperCase().slice(0, 2),
+            sourceUrl: id,
+            sourceTag: "openalex",
+            outreachAngle: angleFor(cluster)
+          };
+          const orcid2 = orcidIdOf(author.orcid);
+          if (orcid2 && mayLookUp()) {
+            const c = await orcidContact(orcid2, name, ctx, { pages: 1 });
+            if (c?.email) {
+              row.email = c.email;
+              row.emailSourceUrl = c.emailSourceUrl;
+            }
+            if (!row.country && c?.country) row.country = c.country;
+          }
+          out.push(row);
+        }
       }
     }
     return out;
@@ -2489,27 +2803,55 @@ var openalex = {
 var API3 = "https://pub.orcid.org/v3.0/expanded-search/";
 var ORCID_QUERIES = [
   { cluster: "education_assessment", q: 'keyword:"educational assessment"' },
-  { cluster: "senior_researcher", q: 'keyword:"principal investigator"' }
+  { cluster: "senior_researcher", q: 'keyword:"principal investigator"' },
+  { cluster: "education_assessment", q: "keyword:psychometrics" },
+  { cluster: "aerospace_cnc", q: "keyword:machining" },
+  { cluster: "saas_contracts", q: 'keyword:"contract law"' },
+  { cluster: "federal_procurement", q: 'keyword:"public procurement"' },
+  { cluster: "education_assessment", q: 'keyword:"educational measurement"' },
+  { cluster: "aerospace_cnc", q: 'keyword:"aerospace engineering"' },
+  { cluster: "investment_funds", q: 'keyword:"securities law"' },
+  { cluster: "humanitarian_aid", q: 'keyword:"humanitarian aid"' },
+  { cluster: "education_assessment", q: 'keyword:"formative assessment"' },
+  { cluster: "autodesk_fusion_cam", q: 'keyword:"computer-aided manufacturing"' },
+  { cluster: "transactional", q: 'keyword:"commercial law"' },
+  { cluster: "intelligence_analyst", q: 'keyword:"intelligence analysis"' },
+  { cluster: "senior_researcher", q: 'keyword:"professor emeritus"' },
+  { cluster: "in_house_counsel", q: 'keyword:"corporate law"' }
 ];
+var ORCID_PUBLIC_EMAIL = "email:*@*";
+var ORCID_PER_RUN = 4;
+var ORCID_MAX_PAGES = 20;
 var orcid = {
-  source: { id: "orcid", band: "research" },
-  async run({ fetchJson, perQuery }) {
+  source: { id: "orcid", band: ["research", "legal", "federal"] },
+  async run(ctx) {
+    const { fetchJson, perQuery, cursor, band } = ctx;
+    const queries = ORCID_QUERIES.filter((q) => !band || band === "all" || SPECIALIST_CLUSTERS[q.cluster].band === band);
+    const { items, lap } = rotate(queries, cursor, ORCID_PER_RUN, ORCID_MAX_PAGES);
+    const mayLookUp = contactBudget(ctx);
     const out = [];
-    for (const { cluster, q } of ORCID_QUERIES) {
-      const url = `${API3}?q=${encodeURIComponent(q)}&rows=${perQuery}`;
-      const data = await fetchJson(url, { headers: { accept: "application/json", "user-agent": CONTACT_UA } });
+    for (const { cluster, q } of items) {
+      const pageUrl = (page) => `${API3}?q=${encodeURIComponent(`${ORCID_PUBLIC_EMAIL} AND ${q}`)}&rows=${perQuery}&start=${page * perQuery}`;
+      const headers = { accept: "application/json", "user-agent": CONTACT_UA };
+      let data = await fetchJson(pageUrl(lap), { headers });
+      const wrap = data && !data["expanded-result"]?.length ? wrappedPage(lap, perQuery, Number(data["num-found"]) || 0) : null;
+      if (wrap != null) data = await fetchJson(pageUrl(wrap), { headers });
       for (const r of data?.["expanded-result"] ?? []) {
-        const id = str(r["orcid-id"]);
+        const id = orcidIdOf(r["orcid-id"]);
         const name = `${str(r["given-names"])} ${str(r["family-names"])}`.trim();
         if (!id || !name) continue;
         const inst = r["institution-name"]?.[0];
+        const email = (r.email ?? []).map((e) => str(e).toLowerCase()).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e));
+        const person = mayLookUp() ? await orcidPerson(id, ctx) : null;
         out.push({
           skillCluster: cluster,
           payoutTier: clusterTier(cluster),
-          companyName: name,
-          role: "Researcher",
-          organization: str(inst),
-          sourceUrl: `https://orcid.org/${id}`,
+          companyName: str(inst),
+          contactName: name,
+          role: SPECIALIST_CLUSTERS[cluster].band === "research" ? "Researcher" : "Specialist",
+          country: person?.country || "",
+          ...email ? { email, emailSourceUrl: orcidRecordUrl(id) } : {},
+          sourceUrl: orcidRecordUrl(id),
           sourceTag: "orcid",
           outreachAngle: angleFor(cluster)
         });
@@ -2521,8 +2863,9 @@ var orcid = {
 
 // src/importers/public-directories.ts
 var BLOCKED_DIRECTORIES = [
+  { id: "edgar-counsel", band: "legal", blocked: "removed (PLAT-875): SEC full-text search returns the filing company, not a named person, so its rows were never experts" },
   { id: "state-bar-directories", band: "legal", blocked: "no documented bulk API; terms forbid harvesting or login required. Confirm per state before enabling" },
-  { id: "law-firm-team-pages", band: "legal", blocked: "only crawlable when robots/terms allow; needs a per-site check" },
+  { id: "law-firm-team-pages", band: "legal", blocked: "waiting on Rob: crawl only where the site robots file allows" },
   { id: "veteran-federal-association-portals", band: "federal", blocked: "membership portals and logins" },
   { id: "think-tank-rosters", band: "federal", blocked: "no public dump or API confirmed" },
   { id: "aerospace-cad-trade-rosters", band: "research", blocked: "no freely downloadable or API-backed roster confirmed" }
@@ -2531,23 +2874,31 @@ var publicDirectories = BLOCKED_DIRECTORIES.map((source) => ({ source, run: asyn
 
 // src/importers/sam-federal.ts
 var API4 = "https://api.sam.gov/entity-information/v3/entities";
+var SAM_FEDERAL_NAICS = ["541611", "541990", "541618", "541690"];
+var SAM_MAX_PAGES = 50;
+var obj4 = (v) => v && typeof v === "object" ? v : {};
 var samFederal = {
   source: { id: "sam-federal", band: "federal", requiresEnv: SAM_KEY_ENVS },
-  async run({ fetchJson, env, perQuery }) {
+  async run({ fetchJson, env, perQuery, cursor }) {
     const key = encodeURIComponent(samApiKey(env));
-    const url = `${API4}?api_key=${key}&registrationStatus=A&primaryNaicsCode=541611&samRegistered=Yes&page=0&size=${Math.min(perQuery, 10)}`;
+    const { items, lap } = rotate(SAM_FEDERAL_NAICS, cursor, 1, SAM_MAX_PAGES);
+    const url = `${API4}?api_key=${key}&registrationStatus=A&primaryNaicsCode=${items[0]}&samRegistered=Yes&includeSections=entityRegistration,coreData,pointsOfContact&page=${pageFor(lap, SAM_MAX_PAGES)}&size=${Math.min(perQuery, 10)}`;
     const data = await fetchJson(url, { headers: { "user-agent": CONTACT_UA } });
     const out = [];
     for (const e of data?.entityData ?? []) {
-      const reg = e.entityRegistration ?? {};
-      const name = str(reg.legalBusinessName);
+      const reg = obj4(e.entityRegistration);
+      const pocs = obj4(e.pointsOfContact);
+      const poc = [obj4(pocs.governmentBusinessPOC), obj4(pocs.electronicBusinessPOC)].find((p) => str(p.firstName) && str(p.lastName));
+      const company = str(reg.legalBusinessName);
       const uei = str(reg.ueiSAM);
-      if (!name || !uei) continue;
+      if (!company || !uei || !poc) continue;
       out.push({
         skillCluster: "federal_procurement",
         payoutTier: clusterTier("federal_procurement"),
-        companyName: name,
-        role: "Federal contractor",
+        companyName: company,
+        contactName: `${str(poc.firstName)} ${str(poc.lastName)}`,
+        role: str(poc.title) || "Federal contractor",
+        country: str(obj4(obj4(e.coreData).physicalAddress).countryCode).toUpperCase().slice(0, 2),
         sourceUrl: `https://sam.gov/entity/${uei}`,
         sourceTag: "sam-federal",
         outreachAngle: angleFor("federal_procurement")
@@ -2558,7 +2909,7 @@ var samFederal = {
 };
 
 // src/importers/index.ts
-var SPECIALIST_IMPORTERS = [edgarCounsel, samFederal, openalex, orcid, ...publicDirectories];
+var SPECIALIST_IMPORTERS = [europepmc, orcid, openalex, samFederal, ...publicDirectories];
 async function runExpertImporters(opts) {
   const bucket = opts.bucket ?? "specialists";
   if (bucket === "volume") {
@@ -2573,17 +2924,32 @@ async function runExpertImporters(opts) {
   const byId = new Map(SPECIALIST_IMPORTERS.map((i) => [i.source.id, i]));
   const collected = [];
   for (const s of run) {
+    const r = reports.find((x) => x.id === s.id);
+    const counted = countingFetch(opts.fetchJson);
     try {
-      collected.push(
-        ...await byId.get(s.id).run({ fetchJson: opts.fetchJson, env: opts.env, perQuery: opts.perQuery ?? 25 })
-      );
+      const rows = await byId.get(s.id).run({
+        fetchJson: counted.fetchJson,
+        env: opts.env,
+        perQuery: opts.perQuery ?? 25,
+        cursor: opts.cursor ?? runCursor(),
+        band: opts.band ?? "all",
+        fetchText: opts.fetchText,
+        deadline: opts.deadline,
+        maxContacts: opts.maxContacts
+      });
+      collected.push(...rows);
+      r.rows = rows.length;
     } catch (e) {
-      const r = reports.find((x) => x.id === s.id);
       r.status = "skipped";
       r.reason = `error: ${e instanceof Error ? e.message : "unknown"}`;
     }
+    r.requests = counted.stats.requests;
+    r.failed = counted.stats.failed;
+    if (r.status === "run" && counted.stats.failed) {
+      r.reason = `${counted.stats.failed} of ${counted.stats.requests} requests got no answer (HTTP error, rate limit or timeout)`;
+    }
   }
-  const { kept, dropped } = admitExperts(collected, { bucket: "specialists" });
+  const { kept, dropped } = admitExperts(collected, { bucket: "specialists", requirePerson: true });
   return { rows: opts.limit ? kept.slice(0, opts.limit) : kept, reports, dropped: dropped.length };
 }
 
@@ -2657,14 +3023,15 @@ function toPoolInput(c) {
 }
 
 // src/importers/company-sources.ts
-var obj = (v) => v && typeof v === "object" ? v : {};
-var arr = (v) => Array.isArray(v) ? v : [];
+var obj5 = (v) => v && typeof v === "object" ? v : {};
+var arr4 = (v) => Array.isArray(v) ? v : [];
 var hdr = { headers: { "user-agent": CONTACT_UA } };
+var OPENCORPORATES_MAX_PAGES = 30;
 var OC = "https://api.opencorporates.com/v0.4/companies/search";
 function ocRows(data, program, status, cap) {
   const out = [];
-  for (const item of arr(obj(obj(data).results).companies).slice(0, cap)) {
-    const c = obj(obj(item).company);
+  for (const item of arr4(obj5(obj5(data).results).companies).slice(0, cap)) {
+    const c = obj5(obj5(item).company);
     const name = str(c.name);
     const url = str(c.opencorporates_url);
     const jur = str(c.jurisdiction_code).toLowerCase();
@@ -2685,26 +3052,38 @@ function ocRows(data, program, status, cap) {
 var openCorporates = {
   id: "opencorporates",
   programs: ["defunct_data", "video_data"],
-  async run({ fetchJson, env, perQuery }) {
-    const tok = env.OPENCORPORATES_API_KEY ? `&api_token=${encodeURIComponent(env.OPENCORPORATES_API_KEY)}` : "";
+  requiresEnv: "OPENCORPORATES_API_KEY",
+  async run({ fetchJson, env, perQuery, cursor = 0 }) {
+    const tok = `&api_token=${encodeURIComponent(env.OPENCORPORATES_API_KEY || "")}`;
     const n = Math.min(perQuery, 30);
-    const dissolved = await fetchJson(`${OC}?q=&inactive=true&current_status=Dissolved&country_code=us&per_page=${n}${tok}`, hdr);
-    const active = await fetchJson(`${OC}?q=contractor&inactive=false&country_code=us&per_page=${n}${tok}`, hdr);
+    const page = pageFor(cursor, OPENCORPORATES_MAX_PAGES) + 1;
+    const dissolved = await fetchJson(`${OC}?q=&inactive=true&current_status=Dissolved&country_code=us&per_page=${n}&page=${page}${tok}`, hdr);
+    const active = await fetchJson(`${OC}?q=contractor&inactive=false&country_code=us&per_page=${n}&page=${page}${tok}`, hdr);
     return [...ocRows(dissolved, "defunct_data", "defunct", n), ...ocRows(active, "video_data", "active", n)];
   }
 };
 var EFTS = "https://efts.sec.gov/LATEST/search-index";
+var EDGAR_DEREG_QUERIES = [
+  { q: '"plan of liquidation" dissolution', forms: "15-12G,15-12B,15-15D" },
+  { q: '"plan of dissolution"', forms: "8-K" },
+  { q: '"plan of liquidation and dissolution"', forms: "8-K,DEF 14A" },
+  { q: '"certificate of dissolution"', forms: "8-K" }
+];
+var EDGAR_WINDOW_DAYS = 45;
 var edgarDeregistrations = {
   id: "edgar-deregistrations",
   programs: ["defunct_data"],
-  async run({ fetchJson, perQuery }) {
-    const data = await fetchJson(`${EFTS}?q=${encodeURIComponent('"plan of liquidation" dissolution')}&forms=15-12G,15-12B,15-15D`, hdr);
+  async run({ fetchJson, perQuery, cursor = 0 }) {
+    const { items, lap } = rotate(EDGAR_DEREG_QUERIES, cursor, 1, 12);
+    const end = cursor - lap * EDGAR_WINDOW_DAYS;
+    const range = cursor > 0 ? `&dateRange=custom&startdt=${cursorDate(end - EDGAR_WINDOW_DAYS)}&enddt=${cursorDate(end)}` : "";
+    const data = await fetchJson(`${EFTS}?q=${encodeURIComponent(items[0].q)}&forms=${encodeURIComponent(items[0].forms)}${range}`, hdr);
     const out = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const h of arr(obj(obj(data).hits).hits).slice(0, perQuery)) {
-      const src = obj(obj(h)._source);
-      const name = str(arr(src.display_names)[0]).replace(/\s*\(CIK[^)]*\)\s*$/i, "");
-      const cik = str(arr(src.ciks)[0]);
+    for (const h of arr4(obj5(obj5(data).hits).hits).slice(0, perQuery)) {
+      const src = obj5(obj5(h)._source);
+      const name = str(arr4(src.display_names)[0]).replace(/\s*\(CIK[^)]*\)\s*$/i, "");
+      const cik = str(arr4(src.ciks)[0]);
       if (!name || !cik || seen.has(cik)) continue;
       seen.add(cik);
       out.push({
@@ -2723,26 +3102,28 @@ var edgarDeregistrations = {
 var SAM = "https://api.sam.gov/entity-information/v3/entities";
 var SAM_QUERIES = [
   { program: "enterprise_data", naics: "493110" },
-  { program: "enterprise_data", naics: "561110" },
   { program: "video_data", naics: "238220" },
+  { program: "enterprise_data", naics: "561110" },
   { program: "video_data", naics: "561720" }
 ];
+var SAM_COMPANY_MAX_PAGES = 50;
 var samGov = {
   id: "sam-gov",
   programs: ["enterprise_data", "video_data"],
   requiresEnv: SAM_KEY_ENVS,
-  async run({ fetchJson, env, perQuery }) {
+  async run({ fetchJson, env, perQuery, cursor = 0 }) {
     const key = encodeURIComponent(samApiKey(env));
     const out = [];
-    for (const q of SAM_QUERIES) {
+    const { items, lap } = rotate(SAM_QUERIES, cursor, 2, SAM_COMPANY_MAX_PAGES);
+    for (const q of items) {
       const data = await fetchJson(
-        `${SAM}?api_key=${key}&registrationStatus=A&samRegistered=Yes&primaryNaicsCode=${q.naics}&includeSections=entityRegistration,coreData,pointsOfContact&page=0&size=${Math.min(perQuery, 10)}`,
+        `${SAM}?api_key=${key}&registrationStatus=A&samRegistered=Yes&primaryNaicsCode=${q.naics}&includeSections=entityRegistration,coreData,pointsOfContact&page=${lap}&size=${Math.min(perQuery, 10)}`,
         hdr
       );
-      for (const e of arr(obj(data).entityData)) {
-        const reg = obj(obj(e).entityRegistration);
-        const addr = obj(obj(obj(e).coreData).physicalAddress);
-        const poc = obj(obj(obj(e).pointsOfContact).governmentBusinessPOC);
+      for (const e of arr4(obj5(data).entityData)) {
+        const reg = obj5(obj5(e).entityRegistration);
+        const addr = obj5(obj5(obj5(e).coreData).physicalAddress);
+        const poc = obj5(obj5(obj5(e).pointsOfContact).governmentBusinessPOC);
         const name = str(reg.legalBusinessName);
         const uei = str(reg.ueiSAM);
         if (!name || !uei) continue;
@@ -2763,19 +3144,21 @@ var samGov = {
     return out;
   }
 };
+var COURTLISTENER_WINDOW_DAYS = 7;
 var courtListenerRecap = {
   id: "courtlistener-recap",
   programs: ["defunct_data"],
-  async run({ fetchJson, env, perQuery }) {
-    const headers = { "user-agent": CONTACT_UA };
-    if (env.COURTLISTENER_TOKEN) headers.authorization = `Token ${env.COURTLISTENER_TOKEN}`;
+  requiresEnv: "COURTLISTENER_TOKEN",
+  async run({ fetchJson, env, perQuery, cursor = 0 }) {
+    const headers = { "user-agent": CONTACT_UA, authorization: `Token ${env.COURTLISTENER_TOKEN}` };
+    const window = cursor > 0 ? `&filed_after=${cursorDate(cursor - COURTLISTENER_WINDOW_DAYS)}&filed_before=${cursorDate(cursor)}` : "";
     const data = await fetchJson(
-      `https://www.courtlistener.com/api/rest/v4/search/?type=r&q=${encodeURIComponent('"Chapter 7" liquidation')}&order_by=dateFiled+desc`,
+      `https://www.courtlistener.com/api/rest/v4/search/?type=r&q=${encodeURIComponent('"Chapter 7" liquidation')}&order_by=dateFiled+desc${window}`,
       { headers }
     );
     const out = [];
-    for (const r of arr(obj(data).results).slice(0, perQuery)) {
-      const row = obj(r);
+    for (const r of arr4(obj5(data).results).slice(0, perQuery)) {
+      const row = obj5(r);
       const name = str(row.caseName).replace(/,?\s+(Debtor|Debtors)\b.*$/i, "");
       const path = str(row.docket_absolute_url);
       if (!name || !path) continue;
@@ -2812,8 +3195,9 @@ async function runCompanyImporters(opts) {
       reports.push({ id: s.id, status: "skipped", reason: missing });
       continue;
     }
+    const counted = countingFetch(opts.fetchJson);
     try {
-      const rows = await s.run(opts);
+      const rows = await s.run({ ...opts, fetchJson: counted.fetchJson, cursor: opts.cursor ?? runCursor() });
       let n = 0;
       for (const r of rows) {
         if (want !== "all" && r.program !== want) continue;
@@ -2823,7 +3207,16 @@ async function runCompanyImporters(opts) {
           n++;
         } else dropped.push({ name: r.companyName, reason: v.reason });
       }
-      reports.push({ id: s.id, status: "ran", rows: n });
+      const { requests, failed } = counted.stats;
+      reports.push({
+        id: s.id,
+        status: "ran",
+        rows: n,
+        requests,
+        failed,
+        // A source that ran and got nothing back says so, instead of looking like "0 new companies".
+        ...failed ? { reason: `${failed} of ${requests} requests got no answer (HTTP error, rate limit or timeout)` } : {}
+      });
     } catch (e) {
       reports.push({ id: s.id, status: "skipped", reason: `error: ${e instanceof Error ? e.message : "unknown"}` });
     }
@@ -2835,7 +3228,20 @@ async function runCompanyImporters(opts) {
 // src/importers/result-log.ts
 function sourcingResultLine(cron, r) {
   const skipped = (r.reports ?? []).filter((x) => x.status === "skipped").map((x) => ({ id: x.id, reason: x.reason ?? "" }));
-  return `[rr-sourcing] ${JSON.stringify({ cron, ok: r.ok, upserted: r.upserted ?? 0, dropped: r.dropped ?? 0, skipped, ...r.error ? { error: r.error } : {} })}`;
+  const failing = (r.reports ?? []).filter((x) => x.status !== "skipped" && x.failed).map((x) => ({ id: x.id, failed: x.failed, requests: x.requests ?? 0 }));
+  const bySource = (r.reports ?? []).filter((x) => x.status !== "skipped" && x.rows != null).map((x) => ({ id: x.id, rows: x.rows }));
+  return `[rr-sourcing] ${JSON.stringify({
+    cron,
+    ok: r.ok,
+    upserted: r.upserted ?? 0,
+    dropped: r.dropped ?? 0,
+    skipped,
+    ...r.added != null ? { added: r.added } : {},
+    ...r.duplicateAddress ? { duplicateAddress: r.duplicateAddress } : {},
+    ...bySource.length ? { bySource } : {},
+    ...failing.length ? { failing } : {},
+    ...r.error ? { error: r.error } : {}
+  })}`;
 }
 function errorCode(err) {
   const code = err?.code;
@@ -3869,23 +4275,37 @@ async function publishApprovedRobPost(row, deps) {
   COMPANY_STATUSES,
   CONTACT_CSV_HEADER,
   CONTACT_UA,
+  COUNTRY_NAMES,
+  COURTLISTENER_WINDOW_DAYS,
   CREATOR_COUNTRIES,
   CREATOR_PROGRAMS,
-  EDGAR_QUERIES,
+  EDGAR_DEREG_QUERIES,
+  EDGAR_WINDOW_DAYS,
   EMAIL_STATUSES,
   EMAIL_VERIFICATION,
+  EUROPEPMC_LAG_DAYS,
+  EUROPEPMC_QUERIES,
+  EUROPEPMC_WINDOW_DAYS,
   EXPERT_PROGRAM,
   EXPERT_PROGRAMS,
   HEADCOUNT_FLOOR,
   MAX_CONTACT_ROWS,
   MAX_JOB_TITLE,
   MAX_VERIFY_ROWS,
+  OPENALEX_MAX_PAGES,
+  OPENALEX_MIN_CITATIONS,
+  OPENALEX_PER_RUN,
   OPENALEX_QUERIES,
+  OPENCORPORATES_MAX_PAGES,
+  ORCID_MAX_PAGES,
+  ORCID_PER_RUN,
+  ORCID_PUBLIC_EMAIL,
   ORCID_QUERIES,
   PAYOUT_TIERS,
   PAYOUT_TIER_LABEL,
   PHYSICAL_WORK_NAICS_PREFIXES,
   POOL_CSV_COLUMNS,
+  POOL_SEND_COUNTRIES,
   POOL_TYPES,
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
@@ -3893,6 +4313,7 @@ async function publishApprovedRobPost(row, deps) {
   RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS,
   RCG_VOICE_DIRECTION,
+  ROBOTS_AGENT,
   ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER,
@@ -3944,7 +4365,10 @@ async function publishApprovedRobPost(row, deps) {
   ROB_UGC_KIT_MARKDOWN,
   ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY,
+  SAM_COMPANY_MAX_PAGES,
+  SAM_FEDERAL_NAICS,
   SAM_KEY_ENVS,
+  SAM_MAX_PAGES,
   SAM_QUERIES,
   SPECIALIST_CLUSTERS,
   SPECIALIST_IMPORTERS,
@@ -3970,19 +4394,25 @@ async function publishApprovedRobPost(row, deps) {
   companyPostProblems,
   companyPostSchedule,
   completeRobFillMedia,
+  contactBudget,
+  countingFetch,
+  countryFromAffiliation,
   countsAsPublished,
   courtListenerRecap,
   csvCell,
+  cursorDate,
   dedupeKey,
   describeRobMedia,
   discoverAndVerify,
-  edgarCounsel,
   edgarDeregistrations,
   emailFormatOk,
+  emailMatchesName,
   errorCode,
   etParts,
   etToIso,
   etWeekRange,
+  europePmcWindow,
+  europepmc,
   filterBySource,
   filterProspects,
   filterProspectsByProgram,
@@ -4010,6 +4440,12 @@ async function publishApprovedRobPost(row, deps) {
   openCorporates,
   openalex,
   orcid,
+  orcidContact,
+  orcidIdOf,
+  orcidPerson,
+  orcidRecordUrl,
+  organizationFromAffiliation,
+  pageFor,
   parseCompanyPosts,
   parseContactsCsv,
   parseCsv,
@@ -4023,6 +4459,9 @@ async function publishApprovedRobPost(row, deps) {
   planSources,
   poolCounts,
   poolCsvFiles,
+  poolNotReadyCounts,
+  poolReadiness,
+  profilePageEmail,
   programAssetUrl,
   programCopyProblems,
   programForProspect,
@@ -4033,6 +4472,7 @@ async function publishApprovedRobPost(row, deps) {
   prospectStatusFor,
   publicDirectories,
   publishApprovedRobPost,
+  pubmedUrl,
   rankExperts,
   rcgFirstPersonFix,
   rcgReturnUrl,
@@ -4102,12 +4542,15 @@ async function publishApprovedRobPost(row, deps) {
   robStateSecret,
   robYouTubeScopes,
   robYoutubeTitle,
+  rotate,
   runCompanyImporters,
+  runCursor,
   runExpertImporters,
   samApiKey,
   samFederal,
   samGov,
   signRobConnectState,
+  sourceHasBand,
   sourcingResultLine,
   statusCounts,
   str,
@@ -4128,5 +4571,6 @@ async function publishApprovedRobPost(row, deps) {
   weeklyCapBlock,
   withPhotoCredit,
   withReferralDisclosure,
+  wrappedPage,
   writeContact
 });

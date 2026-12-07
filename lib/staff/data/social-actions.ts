@@ -59,7 +59,7 @@ import {
   type RobSocialPostRow,
 } from '@hskrg/rcg'
 import { FILL_SKIP_LEDGER_MAX, fillSkipLedgerChanged, fillSkipState, fillSlotKey, nextFillSkipLedger, parseFillSkipLedger, partitionFillSlots, type FillSkipEntry } from '@hskrg/social/ai'
-import { prePublishCheck, youtubeCaptionTitleProblem, youtubeTitleBlocked } from '@hskrg/social'
+import { SOCIAL_SOURCE_EVENT, ownerUploadSourceStamp, prePublishCheck, youtubeCaptionTitleProblem, youtubeTitleBlocked } from '@hskrg/social'
 import { rcgBufferLinkedNetworks } from './buffer'
 import { recordRcgDeskEvent } from './desk-log'
 import { rcgPreflight, rcgPreflightRefusal, type RcgPreflightFix } from './preflight'
@@ -73,6 +73,7 @@ import {
   listRobPosts,
   rcgHasTitleColumn,
   recordPostEvent,
+  robAutoFixCount,
   setRobTitle,
   updateRobDraft,
 } from './social'
@@ -226,6 +227,12 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
     if (problem) fail(problem)
   }
   const mediaUrls = mediaUrl ? [mediaUrl] : []
+  // PLAT-946 (Rob 12/6, 8:26 PM): a video attached here is the owner's finished upload. Its source
+  // type is stamped as a post event (no column), so the shared registry scopes the render-mark checks
+  // and the production line (platform cron: preflight, Gemini, auto-approve) picks it up.
+  const newUpload = Boolean(mediaUrl) && RCG_VIDEO.test(mediaUrl) && mediaUrl !== existing?.mediaUrls[0]
+  const stampUpload = (postId: string) =>
+    recordPostEvent(q, postId, SOCIAL_SOURCE_EVENT, actor, 'Owner upload: a finished video (nothing rendered).', { ...ownerUploadSourceStamp({ videoUrl: mediaUrl }) })
 
   if (existing) {
     const saved = await updateRobDraft(q, existing.id, {
@@ -237,8 +244,10 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
       scheduledAt,
       contentSource: source,
       ...(galleryCredit ? { imageCredit: galleryCredit } : credit ? { imageCredit: JSON.stringify(credit) } : input.credit === null ? { imageCredit: '' } : {}),
+      ...(mediaUrl !== existing.mediaUrls[0] ? { newMedia: true } : {}),
     })
     if (!saved) fail('That post changed while you were editing it. Reload and check it.', 409)
+    if (newUpload) await stampUpload(existing.id)
     if (titleField) await setRobTitle(q, existing.id, youtubeTitle)
     await recordRcgDeskEvent(
       q,
@@ -271,9 +280,14 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
     }),
   )
   if (!row) fail('The draft was not written. Reload and try again.', 409)
+  if (newUpload) await stampUpload(row!.id)
   if (titleField) await setRobTitle(q, row!.id, youtubeTitle)
   return { id: row!.id, ...(capWarning ? { warning: capWarning } : {}) }
 }
+
+const RCG_VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)/i
+/** PLAT-946: an owner override is only offered after the production line's 3 retries. */
+export const RCG_OVERRIDE_AFTER_RETRIES = 3
 
 /** Approve a held draft. Same checks as hskrg.com; the platform cron publishes when it is due. */
 export async function approvePost(
@@ -333,7 +347,17 @@ export async function approvePost(
     const record = await rcgPreflight(p, await listRobPosts(q), { ...ctx, hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
     if (record.status !== 'passed') {
       if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
+      // PLAT-946 (Rob 12/6, 8:26 PM): an override only after the production line's 3 retries; it files
+      // a Staff card (platform cron) and is never a pass, so the post stays a draft (not approved or scheduled).
+      const ownerUpload = p.mediaUrls.some((u) => RCG_VIDEO.test(u))
+      if (ownerUpload) {
+        const used = await robAutoFixCount(q, p.id)
+        if (used < RCG_OVERRIDE_AFTER_RETRIES) {
+          fail(`Preflight: ${rcgPreflightRefusal(record, p)} An override is only available after the ${RCG_OVERRIDE_AFTER_RETRIES} automatic retries (${used} used so far).`, 409)
+        }
+      }
       await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)
+      if (ownerUpload) fail('Override recorded; the platform files a Staff card for it. An override never counts as a pass, so this post stays a draft: it is not approved or scheduled.', 409)
     }
   }
   if (!(await approveRobPost(q, p.id, actor, note.trim()))) fail('That draft changed while you were approving it. Reload and try again.', 409)

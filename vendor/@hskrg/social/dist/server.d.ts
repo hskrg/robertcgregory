@@ -1,12 +1,12 @@
-import { ew as SocialFactProbes, bb as StillFitMark, l as SocialPreflightPost, b6 as SocialPreflightFacts, b5 as SocialPreflightBrand, b8 as SocialPreflightStage, k as PreflightRecord, av as PreflightGate } from './checks-CBEuZqMM.js';
-export { ex as SocialVideoFile, ey as VoicePaceMeasure, ez as WHISPER_MODEL, eA as gatherInstagramFraming, eB as gatherSocialPreflightFacts, eC as gatherVideoTiming, eD as instagramFramingProblem, eE as measureMinSceneSec, eF as measureVideoFile, eG as measureVoicePace, eH as minSceneFromCuts, eI as runMediaTool, eJ as socialMediaPublishCheck, eK as socialMediaPublishHoldReason, eL as voicePaceFromWords } from './checks-CBEuZqMM.js';
-import { M as BufferSyncRow, aI as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dw as FinalQaBrand, g as FinalQaResult, aL as SocialPreflightNotify, al as PreflightCardSink, aQ as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, aY as VerifiablePost, a$ as VerifyLookupCreds, b0 as VerifyMedia, aZ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-Bm0-aFfL.js';
-export { dx as FINAL_QA_CHECKS, dy as FINAL_QA_MAX_TRIES, dz as FINAL_QA_MODEL, dA as FINAL_QA_TIMEOUT_MS, dB as FinalQaCheck, dC as FinalQaDeps, dD as FinalQaFailure, dE as SOCIAL_BANNED_BRANDING, dF as bannedBrandingHits, dG as finalQaDetail, dH as finalQaFixDirectives, dI as finalQaPrompt, dJ as makeVideoProxy, dK as openingLine, dL as openingRubricFailures, dM as parseFinalQaAnswer, dN as quoteIsVerbatim, dO as runSocialFinalQa } from './verify-run-Bm0-aFfL.js';
+import { ez as SocialFactProbes, bc as StillFitMark, l as SocialPreflightPost, b7 as SocialPreflightFacts, b6 as SocialPreflightBrand, b9 as SocialPreflightStage, k as PreflightRecord, av as PreflightGate } from './checks-Cy0Tka--.js';
+export { eA as SocialVideoFile, eB as VoicePaceMeasure, eC as WHISPER_MODEL, eD as gatherInstagramFraming, eE as gatherSocialPreflightFacts, eF as gatherVideoTiming, eG as instagramFramingProblem, eH as measureMinSceneSec, eI as measureVideoFile, eJ as measureVoicePace, eK as minSceneFromCuts, eL as runMediaTool, eM as socialMediaPublishCheck, eN as socialMediaPublishHoldReason, eO as voicePaceFromWords } from './checks-Cy0Tka--.js';
+import { M as BufferSyncRow, aI as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dw as FinalQaBrand, g as FinalQaResult, aL as SocialPreflightNotify, al as PreflightCardSink, aQ as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, aY as VerifiablePost, a$ as VerifyLookupCreds, b0 as VerifyMedia, aZ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-B1DiK0NB.js';
+export { dx as FINAL_QA_CHECKS, dy as FINAL_QA_MAX_TRIES, dz as FINAL_QA_MODEL, dA as FINAL_QA_TIMEOUT_MS, dB as FinalQaCheck, dC as FinalQaDeps, dD as FinalQaFailure, dE as SOCIAL_BANNED_BRANDING, dF as bannedBrandingHits, dG as finalQaDetail, dH as finalQaFixDirectives, dI as finalQaPrompt, dJ as makeVideoProxy, dK as openingLine, dL as openingRubricFailures, dM as parseFinalQaAnswer, dN as quoteIsVerbatim, dO as runSocialFinalQa } from './verify-run-B1DiK0NB.js';
 import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import { S as SocialGeneratorHooks } from './image-pool-BwA1IiYy.js';
-import { S as SocialAiConfig } from './cadence-plan-ly_lVD9P.js';
-import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-BeK03HOR.js';
+import { S as SocialGeneratorHooks } from './image-pool-Cpw5hA9q.js';
+import { S as SocialAiConfig } from './cadence-plan-AlI9ca0_.js';
+import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-CNg6ZAPP.js';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.js';
 export { f as ffmpegAvailable } from './ffmpeg-path-DQi02svm.js';
 import './account-usable-CgN3KZiX.js';
@@ -115,6 +115,19 @@ type PreflightOverrideCardEvent = {
     by: string;
     reason: string;
 };
+
+type BoardNotifySeverity = 'warning' | 'error' | 'info';
+/** The fields of @hskrg/staff-app StaffNotification this package reads (no import needed). */
+type BoardNotification = {
+    id: string;
+    source: string;
+    severity: BoardNotifySeverity | string;
+    title: string;
+    href: string;
+    firstSeen?: string | null;
+    /** Optional desk name for the line (defaults to `source`). */
+    desk?: string;
+};
 type BoardNotifyConfig = {
     /** Board API key. Defaults to process.env.HSKRG_AGENT_API_KEY. */
     apiKey?: string;
@@ -135,6 +148,33 @@ type BoardNotifyConfig = {
     /** Most changes listed in one comment; the rest are counted. Default 40. */
     maxNoteLines?: number;
 };
+type SyncResult = {
+    status: 'skipped';
+    reason: 'no-key' | 'rate-limited' | 'test-brand' | 'no-change';
+} | {
+    status: 'synced';
+    cardId: string;
+    created: boolean;
+    added: number;
+    reopened: number;
+    resolved: number;
+    muted: number;
+    noted: number;
+} | {
+    status: 'failed';
+    error: string;
+};
+type BoardAlert = BoardNotification & {
+    brand: string;
+    brandLabel?: string;
+};
+/**
+ * Push-mode sink for alert reporters: `sink(alert)` appends or refreshes one line on the brand
+ * card. Rate-limited per (brand, alert key). Never throws.
+ */
+declare function createBoardAlertSink(config?: BoardNotifyConfig & {
+    staffOrigin?: string;
+}): (alert: BoardAlert, now?: Date) => Promise<SyncResult>;
 
 /**
  * PLAT-927 QA D5 (Rob's flow rule 5), shared by every brand: scheduled rows approved BEFORE the
@@ -1261,4 +1301,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };

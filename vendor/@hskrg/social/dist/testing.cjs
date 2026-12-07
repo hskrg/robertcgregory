@@ -79,13 +79,39 @@ function assertPreflightCheck(check) {
   });
   if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
 }
-function createPreflightRegistry(checks = []) {
+function preflightSourceApplies(check, source) {
+  const list = check.appliesTo.sources;
+  if (!(list == null ? void 0 : list.length)) return true;
+  return Boolean(source) && list.includes(String(source));
+}
+function preflightSourceNotApplicableReason(source, label) {
+  const words = label ? label(source) : String(source || "unknown source").replace(/-/g, " ");
+  return `Not applicable: ${words}.`;
+}
+function createPreflightRegistry(checks = [], opts = {}) {
   const byId = /* @__PURE__ */ new Map();
+  const scope = (check) => {
+    var _a2;
+    if (!((_a2 = check.appliesTo.sources) == null ? void 0 : _a2.length)) return check;
+    if (!opts.sourceOf) throw new Error(`Preflight check ${check.id}: appliesTo.sources needs a registry with sourceOf.`);
+    const sourceOf = opts.sourceOf;
+    const run = check.run.bind(check);
+    return __spreadProps(__spreadValues({}, check), {
+      run: (input) => {
+        const source = sourceOf(input);
+        if (preflightSourceApplies(check, source)) return run(input);
+        return { pass: true, notApplicable: true, reason: preflightSourceNotApplicableReason(source, opts.sourceLabel) };
+      }
+    });
+  };
   const registry2 = {
     register(check) {
       assertPreflightCheck(check);
+      if (check.appliesTo.sources && (!check.appliesTo.sources.length || check.appliesTo.sources.some((x) => !/^[a-z0-9][a-z0-9-]*$/.test(String(x))))) {
+        throw new Error(`Preflight check ${check.id}: appliesTo.sources must be non-empty lowercase ids.`);
+      }
       if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
-      byId.set(check.id, check);
+      byId.set(check.id, scope(check));
       return registry2;
     },
     get: (id) => byId.get(id),
@@ -4183,40 +4209,21 @@ function videoObjectKey(url) {
   return key;
 }
 
-// src/preflight/spec-scope.ts
-var SOCIAL_SPEC_CUTOFF = "2026-12-07T01:00:00.000Z";
-var SOCIAL_SPEC_CUTOFF_LABEL = "Dec 6, 2026 8:00 PM ET";
-var PAST_APPROVE = ["scheduled", "queued", "publishing", "published"];
-var SOCIAL_SPEC_CHECK_IDS = [
-  "text.linkedin-length",
-  "media.linkedin-size",
-  "text.instagram-link-in-bio",
-  "media.instagram-feed-width",
-  "media.gbp-aspect-4x3",
-  "link.gbp-button",
-  "youtube.thumbnail-required"
-];
-function createdBeforeSpecCutoff(createdAt) {
-  const t = Date.parse(String(createdAt || ""));
-  return Number.isFinite(t) && t < Date.parse(SOCIAL_SPEC_CUTOFF);
+// src/preflight/source-types.ts
+var RENDER_SOURCES = ["render"];
+var LABEL = {
+  render: "brand render",
+  "owner-upload": "owner upload (a finished video the owner uploaded; nothing was rendered, so there is no render mark to read)"
+};
+function socialPostSource(post) {
+  const m = post.aiMeta || {};
+  if (!String(post.videoUrl || "").trim()) return "render";
+  if (m.sourceType === "owner-upload" || String(m.videoOrigin || "") === "upload") return "owner-upload";
+  return "render";
 }
-function isUploadedVideo(post) {
-  var _a2;
-  return Boolean(String(post.videoUrl || "").trim()) && String(((_a2 = post.aiMeta) == null ? void 0 : _a2.videoOrigin) || "") === "upload";
-}
-function newPostRuleScope(post) {
-  if (PAST_APPROVE.includes(String(post.status || "").toLowerCase())) return "Not applicable: already scheduled or published (this rule applies to new posts only).";
-  if (createdBeforeSpecCutoff(post.createdAt)) return `Not applicable: legacy post (created before ${SOCIAL_SPEC_CUTOFF_LABEL}); this rule applies to posts created from then on.`;
-  return null;
-}
-function legacyUploadScope(post) {
-  if (isUploadedVideo(post) && createdBeforeSpecCutoff(post.createdAt)) {
-    return `Not applicable: legacy upload (uploaded before ${SOCIAL_SPEC_CUTOFF_LABEL}); the AF render-stamp standard applies to uploads from then on.`;
-  }
-  return null;
-}
-function recordPredatesSpecCutoff(recordAt) {
-  return createdBeforeSpecCutoff(recordAt);
+var socialPreflightSource = (input) => socialPostSource(input.post);
+function socialSourceLabel(source) {
+  return LABEL[source] || String(source || "unknown source").replace(/-/g, " ");
 }
 
 // src/preflight/af-video-checks.ts
@@ -4237,13 +4244,9 @@ function verdict(r, measured, limit) {
   if (r.ok) return pass6(r.message);
   return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
 }
-function scoped(input, run, opts = {}) {
+function scoped(input, run) {
   const out = afVideoStandardScope(input);
   if (out) return na3(out);
-  if (opts.legacyUploads) {
-    const legacy = legacyUploadScope(input.post);
-    if (legacy) return na3(legacy);
-  }
   return run(metaOf(input));
 }
 var afResolutionCheck = {
@@ -4274,7 +4277,7 @@ var afCaptionsSafeCheck = {
   id: "video.af-captions-safe",
   version: 1,
   title: "Burned captions clear the platform UI and name bar (AF standard)",
-  appliesTo: { kinds: ["video"] },
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     if (typeof meta.videoCaptionsBurned !== "boolean") return skip5("Burned captions not stamped.");
     const p = meta.videoCaptionPlacement;
@@ -4286,7 +4289,7 @@ var afCaptionsSafeCheck = {
       placement
     }, bar != null ? { nameBarShare: bar } : {}));
     return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
-  }, { legacyUploads: true }),
+  }),
   howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
   manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
   ladder: [
@@ -4299,13 +4302,13 @@ var afFeaturesCheck = {
   id: "video.af-features",
   version: 1,
   title: "Every ordered video feature was applied (AF standard)",
-  appliesTo: { kinds: ["video"] },
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     const s = meta.videoFeatureSummary;
     if (!s || typeof s !== "object") return skip5("Feature summary not stamped.");
     const r = checkFeaturesDelivered(s);
     return verdict(r, (s.featuresNotApplied || []).length, 0);
-  }, { legacyUploads: true }),
+  }),
   howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
   manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
   ladder: [
@@ -4318,13 +4321,13 @@ var afCropUpscaleCheck = {
   id: "video.af-crop-upscale",
   version: 1,
   title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
-  appliesTo: { kinds: ["video"] },
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     if (!Array.isArray(meta.videoCrops)) return skip5("Crops not stamped.");
     const r = checkCropUpscale(meta.videoCrops);
     const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
     return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
-  }, { legacyUploads: true }),
+  }),
   howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
   manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
   ladder: [
@@ -4357,6 +4360,32 @@ var afAvSyncCheck = {
   ]
 };
 var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
+
+// src/preflight/spec-scope.ts
+var SOCIAL_SPEC_CUTOFF = "2026-12-07T01:00:00.000Z";
+var SOCIAL_SPEC_CUTOFF_LABEL = "Dec 6, 2026 8:00 PM ET";
+var PAST_APPROVE = ["scheduled", "queued", "publishing", "published"];
+var SOCIAL_SPEC_CHECK_IDS = [
+  "text.linkedin-length",
+  "media.linkedin-size",
+  "text.instagram-link-in-bio",
+  "media.instagram-feed-width",
+  "media.gbp-aspect-4x3",
+  "link.gbp-button",
+  "youtube.thumbnail-required"
+];
+function createdBeforeSpecCutoff(createdAt) {
+  const t = Date.parse(String(createdAt || ""));
+  return Number.isFinite(t) && t < Date.parse(SOCIAL_SPEC_CUTOFF);
+}
+function newPostRuleScope(post) {
+  if (PAST_APPROVE.includes(String(post.status || "").toLowerCase())) return "Not applicable: already scheduled or published (this rule applies to new posts only).";
+  if (createdBeforeSpecCutoff(post.createdAt)) return `Not applicable: legacy post (created before ${SOCIAL_SPEC_CUTOFF_LABEL}); this rule applies to posts created from then on.`;
+  return null;
+}
+function recordPredatesSpecCutoff(recordAt) {
+  return createdBeforeSpecCutoff(recordAt);
+}
 
 // src/preflight/spec-checks.ts
 var ALL4 = ["post-text", "image", "video"];
@@ -4953,7 +4982,8 @@ var renderVersionCheck = {
   id: "video.render-version",
   version: 1,
   title: "Render version current",
-  appliesTo: { kinds: ["video"] },
+  // PLAT-946: a render mark. An owner upload was never rendered: "Not applicable: owner upload".
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run(input) {
     if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass8();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
@@ -5223,7 +5253,7 @@ var SOCIAL_PREFLIGHT_CHECKS_BASE = [
 var SOCIAL_PREFLIGHT_CHECKS = SOCIAL_PREFLIGHT_CHECKS_BASE.map((c) => c.required === void 0 ? __spreadProps(__spreadValues({}, c), { required: true }) : c);
 var registry = null;
 function socialPreflightRegistry() {
-  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
+  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS, { sourceOf: socialPreflightSource, sourceLabel: socialSourceLabel });
   return registry;
 }
 

@@ -1845,7 +1845,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-TNO4LSBP.js
+// ../outbound/dist/chunk-L7CCLRJ6.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -1869,13 +1869,39 @@ function assertPreflightCheck(check) {
   });
   if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
 }
-function createPreflightRegistry(checks = []) {
+function preflightSourceApplies(check, source) {
+  const list = check.appliesTo.sources;
+  if (!(list == null ? void 0 : list.length)) return true;
+  return Boolean(source) && list.includes(String(source));
+}
+function preflightSourceNotApplicableReason(source, label) {
+  const words = label ? label(source) : String(source || "unknown source").replace(/-/g, " ");
+  return `Not applicable: ${words}.`;
+}
+function createPreflightRegistry(checks = [], opts = {}) {
   const byId = /* @__PURE__ */ new Map();
+  const scope = (check) => {
+    var _a;
+    if (!((_a = check.appliesTo.sources) == null ? void 0 : _a.length)) return check;
+    if (!opts.sourceOf) throw new Error(`Preflight check ${check.id}: appliesTo.sources needs a registry with sourceOf.`);
+    const sourceOf = opts.sourceOf;
+    const run = check.run.bind(check);
+    return __spreadProps(__spreadValues({}, check), {
+      run: (input) => {
+        const source = sourceOf(input);
+        if (preflightSourceApplies(check, source)) return run(input);
+        return { pass: true, notApplicable: true, reason: preflightSourceNotApplicableReason(source, opts.sourceLabel) };
+      }
+    });
+  };
   const registry = {
     register(check) {
       assertPreflightCheck(check);
+      if (check.appliesTo.sources && (!check.appliesTo.sources.length || check.appliesTo.sources.some((x) => !/^[a-z0-9][a-z0-9-]*$/.test(String(x))))) {
+        throw new Error(`Preflight check ${check.id}: appliesTo.sources must be non-empty lowercase ids.`);
+      }
       if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
-      byId.set(check.id, check);
+      byId.set(check.id, scope(check));
       return registry;
     },
     get: (id) => byId.get(id),
@@ -3058,8 +3084,8 @@ function preflightGroupOf(check) {
 function preflightCatalog(registry) {
   const checks = Array.isArray(registry) ? registry : registry.all();
   return checks.map((c) => {
-    var _a, _b;
-    return __spreadProps(__spreadValues({
+    var _a, _b, _c;
+    return __spreadProps(__spreadValues(__spreadValues({
       id: c.id,
       version: c.version,
       title: c.title,
@@ -3067,7 +3093,7 @@ function preflightCatalog(registry) {
       howToPass: c.howToPass,
       manualFix: c.manualFix,
       kinds: [...c.appliesTo.kinds]
-    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), ((_c = c.appliesTo.sources) == null ? void 0 : _c.length) ? { sources: [...c.appliesTo.sources] } : {}), {
       ladder: c.ladder.map((s) => s.label)
     });
   });

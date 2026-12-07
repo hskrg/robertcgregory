@@ -71,13 +71,39 @@ function assertPreflightCheck(check) {
   });
   if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
 }
-function createPreflightRegistry(checks = []) {
+function preflightSourceApplies(check, source) {
+  const list = check.appliesTo.sources;
+  if (!(list == null ? void 0 : list.length)) return true;
+  return Boolean(source) && list.includes(String(source));
+}
+function preflightSourceNotApplicableReason(source, label) {
+  const words = label ? label(source) : String(source || "unknown source").replace(/-/g, " ");
+  return `Not applicable: ${words}.`;
+}
+function createPreflightRegistry(checks = [], opts = {}) {
   const byId = /* @__PURE__ */ new Map();
+  const scope = (check) => {
+    var _a2;
+    if (!((_a2 = check.appliesTo.sources) == null ? void 0 : _a2.length)) return check;
+    if (!opts.sourceOf) throw new Error(`Preflight check ${check.id}: appliesTo.sources needs a registry with sourceOf.`);
+    const sourceOf = opts.sourceOf;
+    const run2 = check.run.bind(check);
+    return __spreadProps(__spreadValues({}, check), {
+      run: (input) => {
+        const source = sourceOf(input);
+        if (preflightSourceApplies(check, source)) return run2(input);
+        return { pass: true, notApplicable: true, reason: preflightSourceNotApplicableReason(source, opts.sourceLabel) };
+      }
+    });
+  };
   const registry2 = {
     register(check) {
       assertPreflightCheck(check);
+      if (check.appliesTo.sources && (!check.appliesTo.sources.length || check.appliesTo.sources.some((x) => !/^[a-z0-9][a-z0-9-]*$/.test(String(x))))) {
+        throw new Error(`Preflight check ${check.id}: appliesTo.sources must be non-empty lowercase ids.`);
+      }
       if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
-      byId.set(check.id, check);
+      byId.set(check.id, scope(check));
       return registry2;
     },
     get: (id) => byId.get(id),
@@ -590,8 +616,8 @@ function preflightGroupOf(check) {
 function preflightCatalog(registry2) {
   const checks = Array.isArray(registry2) ? registry2 : registry2.all();
   return checks.map((c) => {
-    var _a2, _b;
-    return __spreadProps(__spreadValues({
+    var _a2, _b, _c;
+    return __spreadProps(__spreadValues(__spreadValues({
       id: c.id,
       version: c.version,
       title: c.title,
@@ -599,7 +625,7 @@ function preflightCatalog(registry2) {
       howToPass: c.howToPass,
       manualFix: c.manualFix,
       kinds: [...c.appliesTo.kinds]
-    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), ((_c = c.appliesTo.sources) == null ? void 0 : _c.length) ? { sources: [...c.appliesTo.sources] } : {}), {
       ladder: c.ladder.map((s) => s.label)
     });
   });
@@ -5920,8 +5946,8 @@ ${post.title || ""}`;
           unsupported.push({ directive: d2, reason: found.length ? "The caption link is not https, so it cannot be the button link." : "No link in the caption to move to the button.", blocker: "source-material" });
           continue;
         }
-        const clean = post.caption.replace(/https?:\/\/[^\s<>"']+/g, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-        post.caption = clean;
+        const clean2 = post.caption.replace(/https?:\/\/[^\s<>"']+/g, "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        post.caption = clean2;
         if (https && !/^https:\/\//i.test(link)) post.linkUrl = https;
         applied.push("link moved to the post button");
         continue;
@@ -6263,45 +6289,26 @@ var init_retention = __esm({
   }
 });
 
-// src/preflight/spec-scope.ts
-function createdBeforeSpecCutoff(createdAt) {
-  const t = Date.parse(String(createdAt || ""));
-  return Number.isFinite(t) && t < Date.parse(SOCIAL_SPEC_CUTOFF);
+// src/preflight/source-types.ts
+function socialPostSource(post) {
+  const m = post.aiMeta || {};
+  if (!String(post.videoUrl || "").trim()) return "render";
+  if (m.sourceType === "owner-upload" || String(m.videoOrigin || "") === "upload") return "owner-upload";
+  return "render";
 }
-function isUploadedVideo(post) {
-  var _a2;
-  return Boolean(String(post.videoUrl || "").trim()) && String(((_a2 = post.aiMeta) == null ? void 0 : _a2.videoOrigin) || "") === "upload";
+function socialSourceLabel(source) {
+  return LABEL[source] || String(source || "unknown source").replace(/-/g, " ");
 }
-function newPostRuleScope(post) {
-  if (PAST_APPROVE.includes(String(post.status || "").toLowerCase())) return "Not applicable: already scheduled or published (this rule applies to new posts only).";
-  if (createdBeforeSpecCutoff(post.createdAt)) return `Not applicable: legacy post (created before ${SOCIAL_SPEC_CUTOFF_LABEL}); this rule applies to posts created from then on.`;
-  return null;
-}
-function legacyUploadScope(post) {
-  if (isUploadedVideo(post) && createdBeforeSpecCutoff(post.createdAt)) {
-    return `Not applicable: legacy upload (uploaded before ${SOCIAL_SPEC_CUTOFF_LABEL}); the AF render-stamp standard applies to uploads from then on.`;
-  }
-  return null;
-}
-function recordPredatesSpecCutoff(recordAt) {
-  return createdBeforeSpecCutoff(recordAt);
-}
-var SOCIAL_SPEC_CUTOFF, SOCIAL_SPEC_CUTOFF_LABEL, PAST_APPROVE, SOCIAL_SPEC_CHECK_IDS;
-var init_spec_scope = __esm({
-  "src/preflight/spec-scope.ts"() {
+var RENDER_SOURCES, LABEL, socialPreflightSource;
+var init_source_types = __esm({
+  "src/preflight/source-types.ts"() {
     "use strict";
-    SOCIAL_SPEC_CUTOFF = "2026-12-07T01:00:00.000Z";
-    SOCIAL_SPEC_CUTOFF_LABEL = "Dec 6, 2026 8:00 PM ET";
-    PAST_APPROVE = ["scheduled", "queued", "publishing", "published"];
-    SOCIAL_SPEC_CHECK_IDS = [
-      "text.linkedin-length",
-      "media.linkedin-size",
-      "text.instagram-link-in-bio",
-      "media.instagram-feed-width",
-      "media.gbp-aspect-4x3",
-      "link.gbp-button",
-      "youtube.thumbnail-required"
-    ];
+    RENDER_SOURCES = ["render"];
+    LABEL = {
+      render: "brand render",
+      "owner-upload": "owner upload (a finished video the owner uploaded; nothing was rendered, so there is no render mark to read)"
+    };
+    socialPreflightSource = (input) => socialPostSource(input.post);
   }
 });
 
@@ -6317,13 +6324,9 @@ function verdict(r, measured, limit) {
   if (r.ok) return pass6(r.message);
   return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
 }
-function scoped(input, run2, opts = {}) {
+function scoped(input, run2) {
   const out = afVideoStandardScope(input);
   if (out) return na3(out);
-  if (opts.legacyUploads) {
-    const legacy = legacyUploadScope(input.post);
-    if (legacy) return na3(legacy);
-  }
   return run2(metaOf(input));
 }
 var pass6, skip5, na3, ALREADY_SCHEDULED, metaOf, num, afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck, AF_VIDEO_PREFLIGHT_CHECKS;
@@ -6332,7 +6335,7 @@ var init_af_video_checks = __esm({
     "use strict";
     init_dist();
     init_pace_checks();
-    init_spec_scope();
+    init_source_types();
     pass6 = (reason = "OK") => ({ pass: true, reason });
     skip5 = (reason) => ({ pass: true, skipped: true, reason });
     na3 = (reason) => ({ pass: true, notApplicable: true, reason });
@@ -6367,7 +6370,7 @@ var init_af_video_checks = __esm({
       id: "video.af-captions-safe",
       version: 1,
       title: "Burned captions clear the platform UI and name bar (AF standard)",
-      appliesTo: { kinds: ["video"] },
+      appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
       run: (input) => scoped(input, (meta) => {
         if (typeof meta.videoCaptionsBurned !== "boolean") return skip5("Burned captions not stamped.");
         const p = meta.videoCaptionPlacement;
@@ -6379,7 +6382,7 @@ var init_af_video_checks = __esm({
           placement
         }, bar != null ? { nameBarShare: bar } : {}));
         return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
-      }, { legacyUploads: true }),
+      }),
       howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
       manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
       ladder: [
@@ -6392,13 +6395,13 @@ var init_af_video_checks = __esm({
       id: "video.af-features",
       version: 1,
       title: "Every ordered video feature was applied (AF standard)",
-      appliesTo: { kinds: ["video"] },
+      appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
       run: (input) => scoped(input, (meta) => {
         const s = meta.videoFeatureSummary;
         if (!s || typeof s !== "object") return skip5("Feature summary not stamped.");
         const r = checkFeaturesDelivered(s);
         return verdict(r, (s.featuresNotApplied || []).length, 0);
-      }, { legacyUploads: true }),
+      }),
       howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
       manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
       ladder: [
@@ -6411,13 +6414,13 @@ var init_af_video_checks = __esm({
       id: "video.af-crop-upscale",
       version: 1,
       title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
-      appliesTo: { kinds: ["video"] },
+      appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
       run: (input) => scoped(input, (meta) => {
         if (!Array.isArray(meta.videoCrops)) return skip5("Crops not stamped.");
         const r = checkCropUpscale(meta.videoCrops);
         const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
         return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
-      }, { legacyUploads: true }),
+      }),
       howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
       manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
       ladder: [
@@ -6450,6 +6453,38 @@ var init_af_video_checks = __esm({
       ]
     };
     AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
+  }
+});
+
+// src/preflight/spec-scope.ts
+function createdBeforeSpecCutoff(createdAt) {
+  const t = Date.parse(String(createdAt || ""));
+  return Number.isFinite(t) && t < Date.parse(SOCIAL_SPEC_CUTOFF);
+}
+function newPostRuleScope(post) {
+  if (PAST_APPROVE.includes(String(post.status || "").toLowerCase())) return "Not applicable: already scheduled or published (this rule applies to new posts only).";
+  if (createdBeforeSpecCutoff(post.createdAt)) return `Not applicable: legacy post (created before ${SOCIAL_SPEC_CUTOFF_LABEL}); this rule applies to posts created from then on.`;
+  return null;
+}
+function recordPredatesSpecCutoff(recordAt) {
+  return createdBeforeSpecCutoff(recordAt);
+}
+var SOCIAL_SPEC_CUTOFF, SOCIAL_SPEC_CUTOFF_LABEL, PAST_APPROVE, SOCIAL_SPEC_CHECK_IDS;
+var init_spec_scope = __esm({
+  "src/preflight/spec-scope.ts"() {
+    "use strict";
+    SOCIAL_SPEC_CUTOFF = "2026-12-07T01:00:00.000Z";
+    SOCIAL_SPEC_CUTOFF_LABEL = "Dec 6, 2026 8:00 PM ET";
+    PAST_APPROVE = ["scheduled", "queued", "publishing", "published"];
+    SOCIAL_SPEC_CHECK_IDS = [
+      "text.linkedin-length",
+      "media.linkedin-size",
+      "text.instagram-link-in-bio",
+      "media.instagram-feed-width",
+      "media.gbp-aspect-4x3",
+      "link.gbp-button",
+      "youtube.thumbnail-required"
+    ];
   }
 });
 
@@ -6751,7 +6786,7 @@ function readerText2(post) {
   return [post.caption, post.title, typeof meta.overlayText === "string" ? meta.overlayText : "", typeof meta.title === "string" ? meta.title : ""].filter(Boolean).join("\n");
 }
 function socialPreflightRegistry() {
-  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
+  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS, { sourceOf: socialPreflightSource, sourceLabel: socialSourceLabel });
   return registry;
 }
 var ALL5, MEDIA, pass8, skip6, na5, FEED_IMAGE_REQUIRED_CHANNELS, channelPolicyCheck, youtubeTitleCheck, linkUtmCheck, marketingBanCheck, channelAllowedCheck, onePerDayCheck, publicPathCheck, publicFetchCheck, imageRequiredForFeedCheck, targetMatchesPostCheck, sharedVideoCheck, shakeCheck, renderVersionCheck, captionRequiredCheck, framedStillCheck, galleryConfirmedCheck, channelAspectCheck, thumbnailSizeCheck, brandFitCheck, instagramFramingCheck, publishPlatformIdCheck, publishNoDuplicateCheck, codeFixKeepsBodyCheck, SOCIAL_PREFLIGHT_CHECKS_BASE, SOCIAL_PREFLIGHT_CHECKS, registry;
@@ -6777,6 +6812,7 @@ var init_checks = __esm({
     init_seo_checks();
     init_af_video_checks();
     init_spec_checks();
+    init_source_types();
     ALL5 = ["post-text", "image", "video"];
     MEDIA = ["image", "video"];
     pass8 = (reason = "OK") => ({ pass: true, reason });
@@ -7102,7 +7138,8 @@ var init_checks = __esm({
       id: "video.render-version",
       version: 1,
       title: "Render version current",
-      appliesTo: { kinds: ["video"] },
+      // PLAT-946: a render mark. An owner upload was never rendered: "Not applicable: owner upload".
+      appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
       run(input) {
         if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass8();
         const have = socialRenderVersionOf(input.post.aiMeta, input.env);
@@ -8032,6 +8069,7 @@ __export(server_exports, {
   businessRocketQueueSql: () => businessRocketQueueSql,
   columnIsReal: () => columnIsReal,
   columnsInCreateTable: () => columnsInCreateTable,
+  createBoardAlertSink: () => createBoardAlertSink,
   createDeskLogStore: () => createDeskLogStore,
   createDeskVerifierStore: () => createDeskVerifierStore,
   createSocialStore: () => createSocialStore,
@@ -8692,17 +8730,243 @@ function createPreflightOverrideCardFiler(config = {}) {
   return (e) => filePreflightOverrideCard(e, { config });
 }
 var DEFAULTS = { minIntervalMs: 5 * 6e4, repeatNoteEveryMs: 24 * 36e5, maxNoteLines: 40 };
+var TEST_BRAND2 = /^(hskrg-test|qa-|qa_|demo|test-|post_qa_revoke_)/i;
+var lastSync = /* @__PURE__ */ new Map();
 function alertKey(id) {
   const raw = String(id || "").trim().toLowerCase();
   const plain = raw.replace(/[^a-z0-9:._-]/g, "-").replace(/-{2,}/g, "-");
   if (plain && plain.length <= 80 && plain === raw) return plain;
   return `h:${(0, import_crypto.createHash)("sha256").update(raw).digest("hex").slice(0, 20)}`;
 }
+function brandCardMarker(brand) {
+  return `<!-- staff-notifications:${alertKey(brand)} -->`;
+}
+function brandCardTitle(brandLabel) {
+  return `Notifications: ${brandLabel}`;
+}
+var LINE_RE = /^- \[( |x)\] (.*) <!-- alert:([^ ]+) first=(\S+) last=(\S+) noted=(\S+) -->$/;
+function clean(text3, max = 200) {
+  return String(text3 || "").replace(/[\r\n|<>`]+/g, " ").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token)=([^&\s]+)/gi, "$1=[redacted]").replace(/\s{2,}/g, " ").trim().slice(0, max);
+}
+function formatLine(l) {
+  const day = (iso3) => iso3 ? iso3.slice(0, 16).replace("T", " ") : "-";
+  const parts = [
+    l.severity,
+    l.desk,
+    l.title,
+    `first seen ${day(l.firstSeen)}`,
+    `last seen ${day(l.lastSeen)}`,
+    l.href ? `[Staff](${l.href})` : "Staff: -"
+  ];
+  if (l.checked && l.closedNote) parts.push(l.closedNote);
+  return `- [${l.checked ? "x" : " "}] ${parts.join(" | ")} <!-- alert:${l.key} first=${l.firstSeen || "-"} last=${l.lastSeen || "-"} noted=${l.noted || "-"} -->`;
+}
+function parseCard(description) {
+  const out = [];
+  for (const raw of String(description || "").split("\n")) {
+    const m = raw.match(LINE_RE);
+    if (!m) continue;
+    const parts = m[2].split(" | ");
+    const v = (s) => s === "-" ? "" : s;
+    const hrefPart = parts[5] || "";
+    out.push({
+      key: m[3],
+      checked: m[1] === "x",
+      severity: parts[0] || "",
+      desk: parts[1] || "",
+      title: parts[2] || "",
+      href: hrefPart.startsWith("[Staff](") ? hrefPart.slice(8, -1) : "",
+      firstSeen: v(m[4]),
+      lastSeen: v(m[5]),
+      noted: v(m[6]),
+      closedNote: parts.slice(6).join(" | ")
+    });
+  }
+  return out;
+}
+function renderCard(brand, brandLabel, lines) {
+  const open = lines.filter((l) => !l.checked);
+  const closed = lines.filter((l) => l.checked).slice(-100);
+  return [
+    `Staff notifications for ${brandLabel}, filed automatically (PLAT-525). One line per alert, deduped by alert key. Checked means resolved or muted in Staff. This card stays in Backlog; new alerts are also noted in a comment.`,
+    "",
+    `Open: ${open.length}`,
+    "",
+    ...open.map(formatLine),
+    ...closed.length ? ["", "Closed (latest 100):", "", ...closed.map(formatLine)] : [],
+    "",
+    brandCardMarker(brand)
+  ].join("\n");
+}
+function absolute(href, staffOrigin) {
+  const h = String(href || "").trim();
+  if (/^https:\/\//i.test(h)) return clean(h, 300);
+  if (h.startsWith("/") && staffOrigin) return clean(`${staffOrigin.replace(/\/$/, "")}${h}`, 300);
+  return clean(h, 300);
+}
+function planSync(opts) {
+  var _a2;
+  const repeatMs = (_a2 = opts.repeatNoteEveryMs) != null ? _a2 : DEFAULTS.repeatNoteEveryMs;
+  const byKey = new Map(opts.existing.map((l) => [l.key, __spreadValues({}, l)]));
+  const notes = [];
+  const counts = { added: 0, reopened: 0, resolved: 0, muted: 0, noted: 0 };
+  const seen = /* @__PURE__ */ new Set();
+  const label = (n) => `${clean(String(n.severity), 12)} | ${clean(n.desk || n.source, 40)} | ${clean(n.title)}`;
+  for (const n of opts.open) {
+    const key = alertKey(n.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const href = absolute(n.href, opts.staffOrigin);
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, {
+        key,
+        checked: false,
+        severity: clean(String(n.severity), 12),
+        desk: clean(n.desk || n.source, 40),
+        title: clean(n.title),
+        href,
+        firstSeen: n.firstSeen || opts.now,
+        lastSeen: opts.now,
+        noted: opts.now,
+        closedNote: ""
+      });
+      notes.push(`- New: ${label(n)}${href ? ` | [Staff](${href})` : ""}`);
+      counts.added++;
+      continue;
+    }
+    const wasClosed = prev.checked;
+    Object.assign(prev, { checked: false, closedNote: "", lastSeen: opts.now, severity: clean(String(n.severity), 12), title: clean(n.title), href: href || prev.href });
+    if (wasClosed) {
+      prev.noted = opts.now;
+      notes.push(`- Back again: ${label(n)}${href ? ` | [Staff](${href})` : ""}`);
+      counts.reopened++;
+    } else if (!prev.noted || Date.parse(opts.now) - Date.parse(prev.noted) >= repeatMs) {
+      prev.noted = opts.now;
+      notes.push(`- Still open (first seen ${prev.firstSeen.slice(0, 10)}): ${label(n)}`);
+      counts.noted++;
+    }
+  }
+  if (opts.resolveMissing) {
+    const mutedKeys = new Set((opts.muted || []).map((m) => alertKey(m.id)));
+    for (const l of byKey.values()) {
+      if (l.checked || seen.has(l.key)) continue;
+      const muted = mutedKeys.has(l.key);
+      l.checked = true;
+      l.noted = opts.now;
+      l.closedNote = `${muted ? "muted" : "resolved"} ${opts.now.slice(0, 16).replace("T", " ")}`;
+      notes.push(`- ${muted ? "Muted in Staff" : "Resolved"}: ${l.severity} | ${l.desk} | ${l.title}`);
+      counts[muted ? "muted" : "resolved"]++;
+    }
+  }
+  return { lines: [...byKey.values()], notes, counts };
+}
 function assertNoRealBoardInTests(fetchImpl) {
   const env = typeof process !== "undefined" ? process.env : {};
   if ((env.NODE_TEST_CONTEXT || env.NODE_ENV === "test") && fetchImpl === globalThis.fetch) {
     throw new Error("board-notify: a test reached the real board API. Pass a mocked filer / client / fetchImpl.");
   }
+}
+function boardClient(cfg) {
+  const headers = { Authorization: `Bearer ${cfg.apiKey}`, "x-org-id": cfg.org, "Content-Type": "application/json" };
+  const call = async (method, path2, body) => {
+    assertNoRealBoardInTests(cfg.fetchImpl);
+    const res = await cfg.fetchImpl(`${cfg.baseUrl}${path2}`, { method, headers, body: body === void 0 ? void 0 : JSON.stringify(body) });
+    if (!res.ok) throw new Error(`board ${method} ${path2.split("?")[0]} -> ${res.status}`);
+    return res.json().catch(() => ({}));
+  };
+  return {
+    find: async (marker) => {
+      var _a2;
+      const q = encodeURIComponent(marker.replace(/<!-- | -->/g, ""));
+      const data = await call("GET", `/api/issues?includeDone=false&q=${q}`);
+      const issues = Array.isArray(data == null ? void 0 : data.issues) ? data.issues : [];
+      const hits = issues.filter((i) => i.status !== "done" && String(i.description || "").includes(marker));
+      if (!hits.length) return null;
+      const full = await call("GET", `/api/issues/${encodeURIComponent(hits[0].id)}`);
+      return ((_a2 = full == null ? void 0 : full.issue) == null ? void 0 : _a2.description) ? full.issue : hits[0];
+    },
+    create: async (title, description, labels) => (await call("POST", "/api/issues", { title, description, status: "new", labels })).issue,
+    update: async (id, description) => call("PATCH", `/api/issues/${encodeURIComponent(id)}`, { description }),
+    comment: async (id, body) => call("POST", `/api/issues/${encodeURIComponent(id)}/comments`, { body })
+  };
+}
+function resolveConfig(config) {
+  var _a2, _b, _c, _d, _e;
+  return {
+    apiKey: ((_b = (_a2 = config.apiKey) != null ? _a2 : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim(),
+    baseUrl: (config.baseUrl || process.env.HSKRG_WORK_URL || "https://hskrg-work.vercel.app").replace(/\/$/, ""),
+    org: config.org || "hskrg",
+    fetchImpl: config.fetchImpl || fetch,
+    minIntervalMs: (_c = config.minIntervalMs) != null ? _c : DEFAULTS.minIntervalMs,
+    repeatNoteEveryMs: (_d = config.repeatNoteEveryMs) != null ? _d : DEFAULTS.repeatNoteEveryMs,
+    maxNoteLines: (_e = config.maxNoteLines) != null ? _e : DEFAULTS.maxNoteLines
+  };
+}
+function safeError(err, apiKey) {
+  const msg = err instanceof Error ? err.message : "board sync failed";
+  return (apiKey ? msg.split(apiKey).join("[redacted]") : msg).slice(0, 200);
+}
+async function syncCore(opts) {
+  var _a2;
+  const cfg = resolveConfig(opts.config);
+  if (TEST_BRAND2.test(opts.brand)) return { status: "skipped", reason: "test-brand" };
+  if (!cfg.apiKey) return { status: "skipped", reason: "no-key" };
+  const nowMs = ((_a2 = opts.now) != null ? _a2 : /* @__PURE__ */ new Date()).getTime();
+  const prev = lastSync.get(opts.rateKey);
+  if (prev !== void 0 && nowMs - prev < cfg.minIntervalMs) return { status: "skipped", reason: "rate-limited" };
+  lastSync.set(opts.rateKey, nowMs);
+  const now = new Date(nowMs).toISOString();
+  try {
+    const board = boardClient(cfg);
+    const marker = brandCardMarker(opts.brand);
+    let card = await board.find(marker);
+    const plan = planSync({
+      existing: card ? parseCard(card.description || "") : [],
+      open: opts.open,
+      muted: opts.muted,
+      resolveMissing: opts.resolveMissing,
+      now,
+      staffOrigin: opts.staffOrigin,
+      repeatNoteEveryMs: cfg.repeatNoteEveryMs
+    });
+    if (!card && !plan.notes.length) return { status: "skipped", reason: "no-change" };
+    const description = renderCard(opts.brand, opts.brandLabel, plan.lines);
+    let created = false;
+    if (!card) {
+      const made = await board.create(brandCardTitle(opts.brandLabel), description, ["notifications", `brand:${alertKey(opts.brand)}`]);
+      if (!(made == null ? void 0 : made.id)) throw new Error("board create returned no id");
+      card = made;
+      created = true;
+    } else if (description !== card.description) {
+      await board.update(card.id, description);
+    }
+    if (plan.notes.length) {
+      const shown = plan.notes.slice(0, cfg.maxNoteLines);
+      const more = plan.notes.length - shown.length;
+      await board.comment(
+        card.id,
+        [`Staff notifications update (${now.slice(0, 16).replace("T", " ")} UTC):`, "", ...shown, ...more > 0 ? [`- ...and ${more} more (see the checklist above).`] : []].join("\n")
+      );
+    }
+    return __spreadValues({ status: "synced", cardId: card.id, created }, plan.counts);
+  } catch (err) {
+    if (prev === void 0) lastSync.delete(opts.rateKey);
+    else lastSync.set(opts.rateKey, prev);
+    return { status: "failed", error: safeError(err, cfg.apiKey) };
+  }
+}
+function createBoardAlertSink(config = {}) {
+  return (alert, now) => syncCore({
+    brand: alert.brand,
+    brandLabel: alert.brandLabel || alert.brand,
+    open: [alert],
+    resolveMissing: false,
+    staffOrigin: config.staffOrigin,
+    now,
+    config,
+    rateKey: `alert:${alert.brand}:${alertKey(alert.id)}`
+  });
 }
 
 // src/ai/keywords.ts
@@ -11900,8 +12164,8 @@ function createDeskLogStore(opts) {
     },
     /** Mark resolved with a note (required). Appends a resolve event; the problem stays in history. */
     async resolve(eventId, note, actor) {
-      const clean = String(note || "").trim();
-      if (clean.length < 3) throw new Error("Add a short note saying how this was resolved.");
+      const clean2 = String(note || "").trim();
+      if (clean2.length < 3) throw new Error("Add a short note saying how this was resolved.");
       const target = await store2.get(eventId);
       if (!target) return null;
       const e = buildDeskEvent({
@@ -11913,11 +12177,11 @@ function createDeskLogStore(opts) {
         outcome: "info",
         objectId: target.objectId,
         channel: target.channel,
-        request: `Resolved: ${clean.slice(0, 400)}`,
+        request: `Resolved: ${clean2.slice(0, 400)}`,
         platformPostId: target.platformPostId,
         platformUrl: target.platformUrl,
         refEventId: target.id,
-        meta: { note: clean.slice(0, 500) }
+        meta: { note: clean2.slice(0, 500) }
       });
       await store2.append(e);
       return e;
@@ -12264,7 +12528,7 @@ function socialAccountRef(row, network) {
   if (net === "linkedin") return pick2(meta.organizationUrn, row.accountRef, row.externalAccountId, row.externalId);
   return pick2(row.accountRef, row.externalAccountId, row.externalId);
 }
-var LABEL = {
+var LABEL2 = {
   connected: "Connected",
   checking: "Check failed, retrying",
   needs_reconnect: "Needs reconnect",
@@ -12273,7 +12537,7 @@ var LABEL = {
   disconnected: "Not connected"
 };
 function result2(state, reason = "") {
-  return { usable: state === "connected" || state === "checking", state, label: LABEL[state], reason };
+  return { usable: state === "connected" || state === "checking", state, label: LABEL2[state], reason };
 }
 function socialAccountUsability(row, opts = {}) {
   var _a2, _b, _c, _d, _e, _f;
@@ -12375,20 +12639,20 @@ function withoutBufferOwnedConnections(rows, opts = {}) {
 }
 function buildConnectionDirectory(rows, opts = {}) {
   var _a2, _b;
-  const clean = withoutBufferOwnedConnections(rows).map((r) => {
+  const clean2 = withoutBufferOwnedConnections(rows).map((r) => {
     const u = socialAccountUsability({ status: r.status, health: r.health, workspaceId: r.workspaceId, network: r.network, accountRef: r.accountRef });
     return __spreadProps(__spreadValues({}, r), { usable: u.usable, state: u.state, statusText: u.label });
   });
-  const events = connectionInvalidationEvents(clean, { windowMs: opts.windowMs });
+  const events = connectionInvalidationEvents(clean2, { windowMs: opts.windowMs });
   for (const e of events) {
     for (const er of e.rows) {
       const key = e.id.slice("conn:".length, e.id.lastIndexOf(`:${e.at}`));
-      const row = clean.find((r) => r.workspaceId === er.workspaceId && r.brand === er.brand && groupKey(r) === key && connectionInvalidated(r));
+      const row = clean2.find((r) => r.workspaceId === er.workspaceId && r.brand === er.brand && groupKey(r) === key && connectionInvalidated(r));
       if (row) row.eventId = e.id;
     }
   }
-  clean.sort((a, b) => a.brand.localeCompare(b.brand) || a.workspaceId.localeCompare(b.workspaceId) || a.network.localeCompare(b.network));
-  return { generatedAt: new Date((_a2 = opts.now) != null ? _a2 : Date.now()).toISOString(), rows: clean, events, sources: (_b = opts.sources) != null ? _b : [] };
+  clean2.sort((a, b) => a.brand.localeCompare(b.brand) || a.workspaceId.localeCompare(b.workspaceId) || a.network.localeCompare(b.network));
+  return { generatedAt: new Date((_a2 = opts.now) != null ? _a2 : Date.now()).toISOString(), rows: clean2, events, sources: (_b = opts.sources) != null ? _b : [] };
 }
 
 // src/server/admin-desk.ts
@@ -12859,6 +13123,7 @@ async function fileHeldRowsCard(held, where, file = createPreflightCardFiler()) 
   businessRocketQueueSql,
   columnIsReal,
   columnsInCreateTable,
+  createBoardAlertSink,
   createDeskLogStore,
   createDeskVerifierStore,
   createSocialStore,

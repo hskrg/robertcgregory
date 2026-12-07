@@ -53,8 +53,8 @@ const VIDEO = /\.(mp4|mov|webm)(\?|$)/i
 export function rcgPreflightPost(p: RobSocialPostRow, keywords?: PostKeywords | null): SocialPreflightPost {
   const n = robNativePost(p)
   // Rob 12/6: every RCG video is one Rob uploaded (there is no render here), so it is an upload for the
-  // AF render-stamp checks: one made before SOCIAL_SPEC_CUTOFF is "Not applicable: legacy upload".
-  const meta: Record<string, unknown> = { ...(n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {}), ...(n.videoUrl ? { videoOrigin: 'upload' } : {}) }
+  // PLAT-946: every RCG video is an owner upload (source type owner-upload): the render-mark checks are "Not applicable: owner upload".
+  const meta: Record<string, unknown> = { ...(n.thumbnailUrl ? { thumbnailUrl: n.thumbnailUrl } : {}), ...(n.videoUrl ? { videoOrigin: 'upload', sourceType: 'owner-upload' } : {}) }
   return {
     id: p.id,
     channel: n.channel,

@@ -9,13 +9,14 @@ import {
   runMediaTool,
   socialMediaPublishCheck,
   socialMediaPublishHoldReason
-} from "./chunk-GEGOKPNC.js";
+} from "./chunk-SMUFXWZI.js";
 import {
   SOCIAL_AUTO_FIX_MAX,
   SOCIAL_UNVERIFIED_CODE,
   applyRollback,
   buildConnectionDirectory,
   buildDeskEvent,
+  createBoardAlertSink,
   createPreflightCardFiler,
   createPreflightOverrideCardFiler,
   deskDailyCounts,
@@ -31,7 +32,7 @@ import {
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-FU5IXIEQ.js";
+} from "./chunk-MVKVJIZW.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -43,7 +44,7 @@ import {
 } from "./chunk-YKQB2PL4.js";
 import {
   keywordGapFillHooks
-} from "./chunk-MQDJ62UY.js";
+} from "./chunk-B7WTZJLF.js";
 import {
   appendPublishHistory,
   clearPublishApproval,
@@ -55,13 +56,13 @@ import {
   recordPublishResult,
   socialRequiredChecksProblem,
   socialVersionHash
-} from "./chunk-XNX3UZ77.js";
+} from "./chunk-M5UKQVJD.js";
 import {
   socialFixGaps,
   socialPostChecklist
-} from "./chunk-WMCZCGLU.js";
-import "./chunk-RH4LJ4I2.js";
-import "./chunk-RMFMHX5F.js";
+} from "./chunk-Y72TOIE5.js";
+import "./chunk-CRO6SRO7.js";
+import "./chunk-FGNEVA7I.js";
 import "./chunk-FIRCQWPM.js";
 import "./chunk-SFSXJ3OB.js";
 import {
@@ -71,11 +72,11 @@ import {
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf
-} from "./chunk-VD6H4ABT.js";
+} from "./chunk-S6UEPAYB.js";
 import {
   applySocialDirectives,
   prePublishCheck
-} from "./chunk-WRTSGYNP.js";
+} from "./chunk-4Q4QBOU5.js";
 import {
   imageOverlayFromMeta,
   isTextImagePost
@@ -88,7 +89,7 @@ import {
   applyGeoHashtagsToCaption,
   brandNameForGeoPolicy,
   stripGbpHashtags
-} from "./chunk-OHIRWCWI.js";
+} from "./chunk-GSJLT2ZV.js";
 import "./chunk-WPTYTXJM.js";
 import {
   OVERLAY_PNG_KEY,
@@ -100,7 +101,7 @@ import {
   readStillFit,
   stillFramingProblem,
   youtubeSeoFromAiMeta
-} from "./chunk-BGXPXL3N.js";
+} from "./chunk-4HXT5SG5.js";
 import "./chunk-OFA4A62T.js";
 import {
   __spreadProps,
@@ -476,7 +477,7 @@ function parseFinalQaAnswer(text, asset) {
 async function makeVideoProxy(video, deadlineAt) {
   try {
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const { runMediaTool: runMediaTool2 } = await import("./facts-WTENVCMZ.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-OIPV2DR3.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");
     const { tmpdir } = await import("os");
@@ -2935,7 +2936,7 @@ var CACHE_MAX = 200;
 var left = (deadlineAt, cap = 18e4) => Math.min(cap, deadlineAt ? deadlineAt - Date.now() : cap);
 async function extractAudioMp3(video, deadlineAt) {
   try {
-    const { runMediaTool: runMediaTool2 } = await import("./facts-WTENVCMZ.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-OIPV2DR3.js");
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");
@@ -3095,6 +3096,7 @@ export {
   businessRocketQueueSql,
   columnIsReal,
   columnsInCreateTable,
+  createBoardAlertSink,
   createDeskLogStore,
   createDeskVerifierStore,
   createSocialStore,

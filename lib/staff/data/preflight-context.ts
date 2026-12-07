@@ -15,7 +15,7 @@
 import { socialPreflightBrandFromKit } from '@hskrg/brand-kit'
 import type { PostKeywords, SocialGeneratorHooks, SocialPreflightBrand, SocialPreflightFacts, SocialPreflightPost } from '@hskrg/social'
 import { keywordGapFillHooks } from '@hskrg/social/ai'
-import { gatherSocialPreflightFacts } from '@hskrg/social/server'
+import { gatherSocialPreflightFacts, measureVoicePace } from '@hskrg/social/server'
 import { activeBrandKit } from './brand-kits'
 import type { Query } from './query'
 import { RCG_WORKSPACE } from './query'
@@ -28,14 +28,18 @@ const RCG_BRAND_FALLBACK = 'Robert C. Gregory'
 /** Swappable for tests (the shared helpers in @hskrg/social/testing stand in for the network). */
 export const rcgPreflightDeps = {
   loadKit: (q: Query) => activeBrandKit(q) as Promise<{ inputs?: unknown; outputJson?: unknown } | null>,
-  gather: (post: SocialPreflightPost, brand: SocialPreflightBrand, mode: RcgMeasure): Promise<SocialPreflightFacts> =>
-    gatherSocialPreflightFacts(
+  gather: (post: SocialPreflightPost, brand: SocialPreflightBrand, mode: RcgMeasure): Promise<SocialPreflightFacts> => {
+    const deadlineAt = Date.now() + 45_000
+    const openaiKey = mode === 'full' ? rcgPreflightDeps.openaiKey() : ''
+    return gatherSocialPreflightFacts(
       post,
       brand,
       mode === 'full'
-        ? { deadlineAt: Date.now() + 45_000 }
+        ? // PLAT-946: an owner upload's voice pace is read from the file (Whisper words), the same probe the platform uses.
+          { deadlineAt, ...(openaiKey ? { probeVoicePace: (url: string) => measureVoicePace(url, { openaiKey, deadlineAt }) } : {}) }
         : { deadlineAt: Date.now() + 8_000, measureVideoShake: async () => null, probeVideoFile: async () => null, probeMinScene: async () => null },
-    ),
+    )
+  },
   openaiKey: (): string => String(process.env.OPENAI_API_KEY || '').trim(),
   loadKeywords: (q: Query, postIds: readonly string[]) => loadRcgKeywords(q, postIds),
 }

@@ -11,6 +11,7 @@ import {
   ROB_UGC_KIT_MARKDOWN,
   assignableProgramValues,
   coldEmailDecision,
+  isPublicSourceUrl,
   normalizeEmail,
   parseRobKit,
   referralCopyProblems,
@@ -18,7 +19,7 @@ import {
   subjectIsAllowed,
   validateJobLink,
   withReferralDisclosure
-} from "./chunk-PYT7NEI7.js";
+} from "./chunk-MSQ5PGIR.js";
 
 // src/pool-upsert.ts
 import { randomUUID } from "crypto";
@@ -26,16 +27,27 @@ var POOL_UPSERT_SQL = `insert into staff_referral_prospects
        (id, workspace_id, pool_type, program, skill_cluster, payout_tier, company_name, company_status,
         estimated_headcount, location, country, sole_trader, contact_name, contact_title, email,
         email_verification_status, email_source_url, source, source_url, source_tag, source_tags, outreach_angle,
-        conspicuous_publication_source)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$20,$21,$22)
+        conspicuous_publication_source, status)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$20,$21,$22,$23)
      on conflict (workspace_id, pool_type, lower(company_name), lower(source_url)) do update set
+       contact_name = case when staff_referral_prospects.contact_name = '' then excluded.contact_name else staff_referral_prospects.contact_name end,
+       contact_title = case when staff_referral_prospects.contact_title = '' then excluded.contact_title else staff_referral_prospects.contact_title end,
+       country = case when staff_referral_prospects.country = '' then excluded.country else staff_referral_prospects.country end,
+       email_source_url = case when staff_referral_prospects.email is null and excluded.email is not null then excluded.email_source_url else staff_referral_prospects.email_source_url end,
+       email_verification_status = case when staff_referral_prospects.email is null and excluded.email is not null then excluded.email_verification_status else staff_referral_prospects.email_verification_status end,
+       status = case when staff_referral_prospects.email is null and excluded.email is not null and staff_referral_prospects.status in ('sourced', 'contact_mapped') then excluded.status
+                     when staff_referral_prospects.status = 'sourced' and excluded.status = 'contact_mapped' then excluded.status
+                     else staff_referral_prospects.status end,
+       email = coalesce(staff_referral_prospects.email, excluded.email),
        source_tag = case when staff_referral_prospects.source_tag = '' then excluded.source_tag else staff_referral_prospects.source_tag end,
        source_tags = case
          when position(',' || excluded.source_tag || ',' in ',' || staff_referral_prospects.source_tags || ',') > 0
            or excluded.source_tag = '' then staff_referral_prospects.source_tags
          when staff_referral_prospects.source_tags = '' then excluded.source_tag
          else staff_referral_prospects.source_tags || ',' || excluded.source_tag end,
-       updated_at = now()`;
+       updated_at = now()
+     returning (xmax = 0) as inserted`;
+var POOL_DUPLICATE_EMAIL_CODE = "23505";
 function poolUpsertParams(input, id = `rp_${randomUUID()}`) {
   const tag = (input.sourceTag || "").trim().toLowerCase();
   return [
@@ -60,18 +72,26 @@ function poolUpsertParams(input, id = `rp_${randomUUID()}`) {
     input.sourceUrl || "",
     tag,
     input.outreachAngle || "",
-    input.conspicuousPublicationSource || ""
+    input.conspicuousPublicationSource || "",
+    input.status || "sourced"
   ];
 }
 var text = (v) => typeof v === "string" ? v.trim() : "";
 function expertToPoolInput(r) {
+  const contactName = text(r.contactName);
+  const emailSourceUrl = text(r.emailSourceUrl);
+  const email = isPublicSourceUrl(emailSourceUrl) ? normalizeEmail(text(r.email)) : null;
   return {
     poolType: "expert",
     program: EXPERT_PROGRAM,
     skillCluster: r.skillCluster,
     payoutTier: r.payoutTier,
-    companyName: r.companyName.trim(),
-    contactTitle: [text(r.role), text(r.organization)].filter(Boolean).join(", "),
+    companyName: text(r.companyName),
+    contactName,
+    contactTitle: text(r.role),
+    country: text(r.country).toUpperCase().slice(0, 2),
+    ...email ? { email, emailSourceUrl, emailVerificationStatus: "public_source" } : {},
+    status: email ? "email_found" : contactName ? "contact_mapped" : "sourced",
     source: r.sourceTag,
     sourceUrl: r.sourceUrl,
     sourceTag: r.sourceTag,
@@ -487,6 +507,7 @@ export {
   EXPERT_PROGRAM,
   JOB_LINKS_MIGRATION_NOTE,
   MAX_ASSIGN_ROWS,
+  POOL_DUPLICATE_EMAIL_CODE,
   POOL_UPSERT_SQL,
   ROB_OUTBOUND_DEFAULT_DAILY_CAP,
   ROB_OUTBOUND_DEFAULT_ORIGIN,
