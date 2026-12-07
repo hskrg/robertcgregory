@@ -19,7 +19,7 @@ function measuredVideoFile(post: Pick<SocialPreflightPost, 'videoUrl'>): Record<
   return post.videoUrl ? { videoFile: { width: 1080, height: 1920, durationSec: 40, codec: 'h264', sizeBytes: 9_000_000, videoStreamSec: 40, audioStreamSec: 40.1, hasAudio: true, tool: 'ffprobe' } } : {}
 }
 
-/** A created-at before SOCIAL_SPEC_CUTOFF: the fixture row is a legacy upload (Rob 12/6: leave those as they are). */
+/** A created-at before SOCIAL_SPEC_CUTOFF: an owner upload from before the spec cutoff (PLAT-946 scopes every RCG video as an owner upload either way). */
 export const LEGACY_UPLOAD_CREATED_AT = '2026-12-01T15:00:00.000Z'
 
 /** rcgPreflight options for one fixture row: measured facts, a brand its caption names, its keyword. */

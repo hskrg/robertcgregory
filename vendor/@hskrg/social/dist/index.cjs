@@ -233,6 +233,7 @@ __export(src_exports, {
   RENDER_JOB_TABLE: () => RENDER_JOB_TABLE,
   RENDER_LEASE_MS: () => RENDER_LEASE_MS,
   RENDER_MAX_ATTEMPTS: () => RENDER_MAX_ATTEMPTS,
+  RENDER_SOURCES: () => RENDER_SOURCES,
   REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND: () => REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   ROB_REFERRALS_FACEBOOK_PAGE_ID: () => ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID: () => ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
@@ -261,6 +262,8 @@ __export(src_exports, {
   SOCIAL_PUBLISH_HISTORY_MAX: () => SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS: () => SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS: () => SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_SOURCE_EVENT: () => SOCIAL_SOURCE_EVENT,
+  SOCIAL_SOURCE_TYPES: () => SOCIAL_SOURCE_TYPES,
   SOCIAL_SPEC_CHECK_IDS: () => SOCIAL_SPEC_CHECK_IDS,
   SOCIAL_SPEC_CUTOFF: () => SOCIAL_SPEC_CUTOFF,
   SOCIAL_SPEC_CUTOFF_LABEL: () => SOCIAL_SPEC_CUTOFF_LABEL,
@@ -788,6 +791,7 @@ __export(src_exports, {
   outreachCopyChecks: () => outreachCopyChecks,
   outreachSignerName: () => outreachSignerName,
   overridePreflight: () => overridePreflight,
+  ownerUploadSourceStamp: () => ownerUploadSourceStamp,
   paceOverLimitText: () => paceOverLimitText,
   paletteProblem: () => paletteProblem,
   parkAwaitingApprovalStore: () => parkAwaitingApprovalStore,
@@ -797,6 +801,7 @@ __export(src_exports, {
   parseImageVisionAnswer: () => parseImageVisionAnswer,
   parseReconnectReminderKey: () => parseReconnectReminderKey,
   parseSocialConnections: () => parseSocialConnections,
+  parseSocialSourceStamp: () => parseSocialSourceStamp,
   parseYoutubeDescription: () => parseYoutubeDescription,
   pauseYoutubeStaff: () => pauseYoutubeStaff,
   pausedOverdueLines: () => pausedOverdueLines,
@@ -854,6 +859,8 @@ __export(src_exports, {
   preflightNow: () => preflightNow,
   preflightRetryHistory: () => preflightRetryHistory,
   preflightSocialPost: () => preflightSocialPost,
+  preflightSourceApplies: () => preflightSourceApplies,
+  preflightSourceNotApplicableReason: () => preflightSourceNotApplicableReason,
   preflightSummary: () => preflightSummary,
   preservedBufferCutover: () => preservedBufferCutover,
   primaryKeywordCheck: () => primaryKeywordCheck,
@@ -1042,6 +1049,7 @@ __export(src_exports, {
   socialNetworkLabel: () => socialNetworkLabel,
   socialNetworkVersionMeta: () => socialNetworkVersionMeta,
   socialPostIsShort: () => socialPostIsShort,
+  socialPostSource: () => socialPostSource,
   socialPrePublishHold: () => socialPrePublishHold,
   socialPreflightCheckSet: () => socialPreflightCheckSet,
   socialPreflightFingerprint: () => socialPreflightFingerprint,
@@ -1050,6 +1058,7 @@ __export(src_exports, {
   socialPreflightRecordOf: () => socialPreflightRecordOf,
   socialPreflightRegistry: () => socialPreflightRegistry,
   socialPreflightResults: () => socialPreflightResults,
+  socialPreflightSource: () => socialPreflightSource,
   socialPublishGate: () => socialPublishGate,
   socialPublishGateVerified: () => socialPublishGateVerified,
   socialRenderVersionOf: () => socialRenderVersionOf,
@@ -1057,6 +1066,7 @@ __export(src_exports, {
   socialRetryDelayMinutes: () => socialRetryDelayMinutes,
   socialRowPublishVerdict: () => socialRowPublishVerdict,
   socialSendHash: () => socialSendHash,
+  socialSourceLabel: () => socialSourceLabel,
   socialVersionHash: () => socialVersionHash,
   socialVideoQuietHours: () => socialVideoQuietHours,
   socialVideoRenderOutdated: () => socialVideoRenderOutdated,
@@ -1146,6 +1156,7 @@ __export(src_exports, {
   withPreflightRecord: () => withPreflightRecord,
   withPublishLog: () => withPublishLog,
   withSocialNetworkVersion: () => withSocialNetworkVersion,
+  withSocialSourceStamp: () => withSocialSourceStamp,
   withSocialUtm: () => withSocialUtm,
   withStoredPostKeywords: () => withStoredPostKeywords,
   withWriterHook: () => withWriterHook,
@@ -3034,13 +3045,39 @@ function assertPreflightCheck(check) {
   });
   if (new Set(keys).size !== 3) throw new Error(`${where}: the 3 ladder steps must be different.`);
 }
-function createPreflightRegistry(checks = []) {
+function preflightSourceApplies(check, source) {
+  const list = check.appliesTo.sources;
+  if (!(list == null ? void 0 : list.length)) return true;
+  return Boolean(source) && list.includes(String(source));
+}
+function preflightSourceNotApplicableReason(source, label2) {
+  const words3 = label2 ? label2(source) : String(source || "unknown source").replace(/-/g, " ");
+  return `Not applicable: ${words3}.`;
+}
+function createPreflightRegistry(checks = [], opts = {}) {
   const byId = /* @__PURE__ */ new Map();
+  const scope = (check) => {
+    var _a2;
+    if (!((_a2 = check.appliesTo.sources) == null ? void 0 : _a2.length)) return check;
+    if (!opts.sourceOf) throw new Error(`Preflight check ${check.id}: appliesTo.sources needs a registry with sourceOf.`);
+    const sourceOf = opts.sourceOf;
+    const run = check.run.bind(check);
+    return __spreadProps(__spreadValues({}, check), {
+      run: (input) => {
+        const source = sourceOf(input);
+        if (preflightSourceApplies(check, source)) return run(input);
+        return { pass: true, notApplicable: true, reason: preflightSourceNotApplicableReason(source, opts.sourceLabel) };
+      }
+    });
+  };
   const registry2 = {
     register(check) {
       assertPreflightCheck(check);
+      if (check.appliesTo.sources && (!check.appliesTo.sources.length || check.appliesTo.sources.some((x) => !/^[a-z0-9][a-z0-9-]*$/.test(String(x))))) {
+        throw new Error(`Preflight check ${check.id}: appliesTo.sources must be non-empty lowercase ids.`);
+      }
       if (byId.has(check.id)) throw new Error(`Preflight check ${check.id} is already registered.`);
-      byId.set(check.id, check);
+      byId.set(check.id, scope(check));
       return registry2;
     },
     get: (id) => byId.get(id),
@@ -5324,8 +5361,8 @@ function preflightGroupOf(check) {
 function preflightCatalog(registry2) {
   const checks = Array.isArray(registry2) ? registry2 : registry2.all();
   return checks.map((c) => {
-    var _a2, _b;
-    return __spreadProps(__spreadValues({
+    var _a2, _b, _c;
+    return __spreadProps(__spreadValues(__spreadValues({
       id: c.id,
       version: c.version,
       title: c.title,
@@ -5333,7 +5370,7 @@ function preflightCatalog(registry2) {
       howToPass: c.howToPass,
       manualFix: c.manualFix,
       kinds: [...c.appliesTo.kinds]
-    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), {
+    }, ((_b = c.appliesTo.channels) == null ? void 0 : _b.length) ? { channels: [...c.appliesTo.channels] } : {}), ((_c = c.appliesTo.sources) == null ? void 0 : _c.length) ? { sources: [...c.appliesTo.sources] } : {}), {
       ladder: c.ladder.map((s) => s.label)
     });
   });
@@ -12015,6 +12052,191 @@ function videoObjectKey(url) {
   return key;
 }
 
+// src/preflight/source-types.ts
+var SOCIAL_SOURCE_TYPES = ["render", "owner-upload"];
+var RENDER_SOURCES = ["render"];
+var SOCIAL_SOURCE_EVENT = "source_type";
+var LABEL = {
+  render: "brand render",
+  "owner-upload": "owner upload (a finished video the owner uploaded; nothing was rendered, so there is no render mark to read)"
+};
+function socialPostSource(post) {
+  const m = post.aiMeta || {};
+  if (!String(post.videoUrl || "").trim()) return "render";
+  if (m.sourceType === "owner-upload" || String(m.videoOrigin || "") === "upload") return "owner-upload";
+  return "render";
+}
+var socialPreflightSource = (input) => socialPostSource(input.post);
+function socialSourceLabel(source) {
+  return LABEL[source] || String(source || "unknown source").replace(/-/g, " ");
+}
+function ownerUploadSourceStamp(input) {
+  return __spreadProps(__spreadValues(__spreadValues({
+    sourceType: "owner-upload",
+    videoUrl: String(input.videoUrl || "")
+  }, input.videoSha256 ? { videoSha256: input.videoSha256 } : {}), input.measured ? { measured: input.measured } : {}), {
+    at: (input.at || /* @__PURE__ */ new Date()).toISOString()
+  });
+}
+function parseSocialSourceStamp(meta) {
+  let m = meta;
+  if (typeof m === "string") {
+    try {
+      m = JSON.parse(m);
+    } catch (e) {
+      return null;
+    }
+  }
+  const r = m && typeof m === "object" ? m : {};
+  if (!SOCIAL_SOURCE_TYPES.includes(String(r.sourceType))) return null;
+  return __spreadProps(__spreadValues(__spreadValues({
+    sourceType: r.sourceType,
+    videoUrl: String(r.videoUrl || "")
+  }, typeof r.videoSha256 === "string" && r.videoSha256 ? { videoSha256: r.videoSha256 } : {}), r.measured && typeof r.measured === "object" ? { measured: r.measured } : {}), {
+    at: String(r.at || "")
+  });
+}
+function withSocialSourceStamp(aiMeta, videoUrl, stamp2) {
+  const base = __spreadValues({}, aiMeta || {});
+  if (!stamp2 || !videoUrl || stamp2.videoUrl !== videoUrl) return base;
+  return stamp2.sourceType === "owner-upload" ? __spreadProps(__spreadValues({}, base), { sourceType: "owner-upload", videoOrigin: "upload" }) : __spreadProps(__spreadValues({}, base), { sourceType: stamp2.sourceType });
+}
+
+// src/preflight/af-video-checks.ts
+var pass7 = (reason = "OK") => ({ pass: true, reason });
+var skip5 = (reason) => ({ pass: true, skipped: true, reason });
+var na3 = (reason) => ({ pass: true, notApplicable: true, reason });
+var ALREADY_SCHEDULED = ["scheduled", "queued", "published"];
+function afVideoStandardScope(input) {
+  if (input.stage !== "approve") return "Checked at Approve only; publish checks the official hard caps.";
+  if (!String(input.post.videoUrl || "").trim()) return "No video.";
+  if (ALREADY_SCHEDULED.includes(String(input.post.status || "").toLowerCase())) return "Already scheduled; the AF video standard applies to new drafts.";
+  if (!socialPostIsShort(input.post)) return "Not a Short.";
+  return null;
+}
+var metaOf = (input) => input.post.aiMeta || {};
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+function verdict(r, measured, limit) {
+  if (r.ok) return pass7(r.message);
+  return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
+}
+function scoped(input, run) {
+  const out = afVideoStandardScope(input);
+  if (out) return na3(out);
+  return run(metaOf(input));
+}
+var afResolutionCheck = {
+  id: "video.af-resolution",
+  // v2 (PLAT-927 QA): falls back to the measured file when the render stamp is missing.
+  version: 2,
+  title: `Short is ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    var _a2, _b, _c, _d;
+    const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
+    const w = (_b = num(meta.videoWidth)) != null ? _b : num(file == null ? void 0 : file.width);
+    const h = (_c = num(meta.videoHeight)) != null ? _c : num(file == null ? void 0 : file.height);
+    if (w == null || h == null) return skip5("Rendered size not stamped and the file could not be measured.");
+    const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
+    if (!r.ok && ((_d = input.env) == null ? void 0 : _d.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return na3(`${r.message} (waived: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
+    return verdict(r, `${w}x${h}`, `${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}`);
+  }),
+  howToPass: `The Short is rendered at exactly ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}, the same as this brand's customer videos.`,
+  manualFix: `Make video again at ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (9:16). Do not upload a smaller file.`,
+  ladder: [
+    { label: "Make the video again at 1080x1920", directives: [{ kind: "video", set: { rerender: "current", width: 1080, height: 1920 } }], blocker: "missing-generator-option" },
+    { label: "Conform the rendered file to 1080x1920", directives: [{ kind: "video", set: { conform: "1080x1920" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to render it at 1080x1920", directives: [{ kind: "post", set: { hold: "af-resolution" } }], blocker: "source-material" }
+  ]
+};
+var afCaptionsSafeCheck = {
+  id: "video.af-captions-safe",
+  version: 1,
+  title: "Burned captions clear the platform UI and name bar (AF standard)",
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  run: (input) => scoped(input, (meta) => {
+    if (typeof meta.videoCaptionsBurned !== "boolean") return skip5("Burned captions not stamped.");
+    const p = meta.videoCaptionPlacement;
+    const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
+    const bar = num(meta.videoNameBarShare);
+    const r = checkCaptionsSafeZone(__spreadValues({
+      captionsOrdered: meta.videoCaptionsBurned,
+      captionsApplied: meta.videoCaptionsBurned,
+      placement
+    }, bar != null ? { nameBarShare: bar } : {}));
+    return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
+  }),
+  howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
+  manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
+  ladder: [
+    { label: "Make the video again without burned-in captions", directives: [{ kind: "video", set: { rerender: "current", burnedCaptions: false } }], blocker: "source-material" },
+    { label: "Make the video again with captions in the safe zone", directives: [{ kind: "video", set: { rerender: "current", captionPlacement: "safe-zone" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the captions", directives: [{ kind: "post", set: { hold: "af-captions" } }], blocker: "source-material" }
+  ]
+};
+var afFeaturesCheck = {
+  id: "video.af-features",
+  version: 1,
+  title: "Every ordered video feature was applied (AF standard)",
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  run: (input) => scoped(input, (meta) => {
+    const s = meta.videoFeatureSummary;
+    if (!s || typeof s !== "object") return skip5("Feature summary not stamped.");
+    const r = checkFeaturesDelivered(s);
+    return verdict(r, (s.featuresNotApplied || []).length, 0);
+  }),
+  howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
+  manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
+  ladder: [
+    { label: "Make the video again with the missing features", directives: [{ kind: "video", set: { rerender: "current", features: "missing" } }], blocker: "source-material" },
+    { label: "Make the video again from scratch with the same request", directives: [{ kind: "video", set: { rerender: "fresh" } }], blocker: "source-material" },
+    { label: "Hold the post for a person to check the features", directives: [{ kind: "post", set: { hold: "af-features" } }], blocker: "source-material" }
+  ]
+};
+var afCropUpscaleCheck = {
+  id: "video.af-crop-upscale",
+  version: 1,
+  title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  run: (input) => scoped(input, (meta) => {
+    if (!Array.isArray(meta.videoCrops)) return skip5("Crops not stamped.");
+    const r = checkCropUpscale(meta.videoCrops);
+    const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
+    return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
+  }),
+  howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
+  manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
+  ladder: [
+    { label: "Make the video again with a wider crop", directives: [{ kind: "video", set: { rerender: "current", crop: "wider" } }], blocker: "source-material" },
+    { label: "Make the video again with padded panels instead of stretching", directives: [{ kind: "video", set: { rerender: "current", crop: "pad" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to pick a sharper source", directives: [{ kind: "post", set: { hold: "af-crop" } }], blocker: "source-material" }
+  ]
+};
+var afAvSyncCheck = {
+  id: "video.af-av-sync",
+  // v2 (PLAT-927 QA): falls back to the measured file when the render stamp is missing.
+  version: 2,
+  title: `Audio and video end within ${AF_AV_SYNC_TOLERANCE_SEC} s (AF standard)`,
+  appliesTo: { kinds: ["video"] },
+  run: (input) => scoped(input, (meta) => {
+    var _a2, _b;
+    const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
+    if (!meta.videoStreamDurations && file && !file.hasAudio) return na3("The file has no audio stream (nothing to sync).");
+    const d2 = (_b = meta.videoStreamDurations) != null ? _b : file && file.videoStreamSec != null && file.audioStreamSec != null ? { v: file.videoStreamSec, a: file.audioStreamSec } : void 0;
+    if (!d2 || typeof d2 !== "object") return skip5("Stream durations not stamped and not measurable from the file.");
+    const r = checkAvSync({ v: num(d2.v), a: num(d2.a) });
+    return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
+  }),
+  howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
+  manualFix: "Make video again; if the voice is longer than the scenes, shorten the script.",
+  ladder: [
+    { label: "Make the video again on the same voice", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "source-material" },
+    { label: "Make the video again and trim audio to the video length", directives: [{ kind: "video", set: { rerender: "current", audio: "trim-to-video" } }], blocker: "missing-generator-option" },
+    { label: "Hold the post for a person to fix the sync", directives: [{ kind: "post", set: { hold: "af-av-sync" } }], blocker: "source-material" }
+  ]
+};
+var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
+
 // src/preflight/spec-scope.ts
 var SOCIAL_SPEC_CUTOFF = "2026-12-07T01:00:00.000Z";
 var SOCIAL_SPEC_CUTOFF_LABEL = "Dec 6, 2026 8:00 PM ET";
@@ -12050,145 +12272,6 @@ function legacyUploadScope(post) {
 function recordPredatesSpecCutoff(recordAt) {
   return createdBeforeSpecCutoff(recordAt);
 }
-
-// src/preflight/af-video-checks.ts
-var pass7 = (reason = "OK") => ({ pass: true, reason });
-var skip5 = (reason) => ({ pass: true, skipped: true, reason });
-var na3 = (reason) => ({ pass: true, notApplicable: true, reason });
-var ALREADY_SCHEDULED = ["scheduled", "queued", "published"];
-function afVideoStandardScope(input) {
-  if (input.stage !== "approve") return "Checked at Approve only; publish checks the official hard caps.";
-  if (!String(input.post.videoUrl || "").trim()) return "No video.";
-  if (ALREADY_SCHEDULED.includes(String(input.post.status || "").toLowerCase())) return "Already scheduled; the AF video standard applies to new drafts.";
-  if (!socialPostIsShort(input.post)) return "Not a Short.";
-  return null;
-}
-var metaOf = (input) => input.post.aiMeta || {};
-var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-function verdict(r, measured, limit) {
-  if (r.ok) return pass7(r.message);
-  return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
-}
-function scoped(input, run, opts = {}) {
-  const out = afVideoStandardScope(input);
-  if (out) return na3(out);
-  if (opts.legacyUploads) {
-    const legacy = legacyUploadScope(input.post);
-    if (legacy) return na3(legacy);
-  }
-  return run(metaOf(input));
-}
-var afResolutionCheck = {
-  id: "video.af-resolution",
-  // v2 (PLAT-927 QA): falls back to the measured file when the render stamp is missing.
-  version: 2,
-  title: `Short is ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (AF standard)`,
-  appliesTo: { kinds: ["video"] },
-  run: (input) => scoped(input, (meta) => {
-    var _a2, _b, _c, _d;
-    const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
-    const w = (_b = num(meta.videoWidth)) != null ? _b : num(file == null ? void 0 : file.width);
-    const h = (_c = num(meta.videoHeight)) != null ? _c : num(file == null ? void 0 : file.height);
-    if (w == null || h == null) return skip5("Rendered size not stamped and the file could not be measured.");
-    const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
-    if (!r.ok && ((_d = input.env) == null ? void 0 : _d.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return na3(`${r.message} (waived: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
-    return verdict(r, `${w}x${h}`, `${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}`);
-  }),
-  howToPass: `The Short is rendered at exactly ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}, the same as this brand's customer videos.`,
-  manualFix: `Make video again at ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (9:16). Do not upload a smaller file.`,
-  ladder: [
-    { label: "Make the video again at 1080x1920", directives: [{ kind: "video", set: { rerender: "current", width: 1080, height: 1920 } }], blocker: "missing-generator-option" },
-    { label: "Conform the rendered file to 1080x1920", directives: [{ kind: "video", set: { conform: "1080x1920" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to render it at 1080x1920", directives: [{ kind: "post", set: { hold: "af-resolution" } }], blocker: "source-material" }
-  ]
-};
-var afCaptionsSafeCheck = {
-  id: "video.af-captions-safe",
-  version: 1,
-  title: "Burned captions clear the platform UI and name bar (AF standard)",
-  appliesTo: { kinds: ["video"] },
-  run: (input) => scoped(input, (meta) => {
-    if (typeof meta.videoCaptionsBurned !== "boolean") return skip5("Burned captions not stamped.");
-    const p = meta.videoCaptionPlacement;
-    const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
-    const bar = num(meta.videoNameBarShare);
-    const r = checkCaptionsSafeZone(__spreadValues({
-      captionsOrdered: meta.videoCaptionsBurned,
-      captionsApplied: meta.videoCaptionsBurned,
-      placement
-    }, bar != null ? { nameBarShare: bar } : {}));
-    return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
-  }, { legacyUploads: true }),
-  howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
-  manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
-  ladder: [
-    { label: "Make the video again without burned-in captions", directives: [{ kind: "video", set: { rerender: "current", burnedCaptions: false } }], blocker: "source-material" },
-    { label: "Make the video again with captions in the safe zone", directives: [{ kind: "video", set: { rerender: "current", captionPlacement: "safe-zone" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to fix the captions", directives: [{ kind: "post", set: { hold: "af-captions" } }], blocker: "source-material" }
-  ]
-};
-var afFeaturesCheck = {
-  id: "video.af-features",
-  version: 1,
-  title: "Every ordered video feature was applied (AF standard)",
-  appliesTo: { kinds: ["video"] },
-  run: (input) => scoped(input, (meta) => {
-    const s = meta.videoFeatureSummary;
-    if (!s || typeof s !== "object") return skip5("Feature summary not stamped.");
-    const r = checkFeaturesDelivered(s);
-    return verdict(r, (s.featuresNotApplied || []).length, 0);
-  }, { legacyUploads: true }),
-  howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
-  manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
-  ladder: [
-    { label: "Make the video again with the missing features", directives: [{ kind: "video", set: { rerender: "current", features: "missing" } }], blocker: "source-material" },
-    { label: "Make the video again from scratch with the same request", directives: [{ kind: "video", set: { rerender: "fresh" } }], blocker: "source-material" },
-    { label: "Hold the post for a person to check the features", directives: [{ kind: "post", set: { hold: "af-features" } }], blocker: "source-material" }
-  ]
-};
-var afCropUpscaleCheck = {
-  id: "video.af-crop-upscale",
-  version: 1,
-  title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
-  appliesTo: { kinds: ["video"] },
-  run: (input) => scoped(input, (meta) => {
-    if (!Array.isArray(meta.videoCrops)) return skip5("Crops not stamped.");
-    const r = checkCropUpscale(meta.videoCrops);
-    const worst = r.details.over.reduce((m, o) => Math.max(m, o.fill), 0);
-    return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
-  }, { legacyUploads: true }),
-  howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
-  manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
-  ladder: [
-    { label: "Make the video again with a wider crop", directives: [{ kind: "video", set: { rerender: "current", crop: "wider" } }], blocker: "source-material" },
-    { label: "Make the video again with padded panels instead of stretching", directives: [{ kind: "video", set: { rerender: "current", crop: "pad" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to pick a sharper source", directives: [{ kind: "post", set: { hold: "af-crop" } }], blocker: "source-material" }
-  ]
-};
-var afAvSyncCheck = {
-  id: "video.af-av-sync",
-  // v2 (PLAT-927 QA): falls back to the measured file when the render stamp is missing.
-  version: 2,
-  title: `Audio and video end within ${AF_AV_SYNC_TOLERANCE_SEC} s (AF standard)`,
-  appliesTo: { kinds: ["video"] },
-  run: (input) => scoped(input, (meta) => {
-    var _a2, _b;
-    const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
-    if (!meta.videoStreamDurations && file && !file.hasAudio) return na3("The file has no audio stream (nothing to sync).");
-    const d2 = (_b = meta.videoStreamDurations) != null ? _b : file && file.videoStreamSec != null && file.audioStreamSec != null ? { v: file.videoStreamSec, a: file.audioStreamSec } : void 0;
-    if (!d2 || typeof d2 !== "object") return skip5("Stream durations not stamped and not measurable from the file.");
-    const r = checkAvSync({ v: num(d2.v), a: num(d2.a) });
-    return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
-  }),
-  howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
-  manualFix: "Make video again; if the voice is longer than the scenes, shorten the script.",
-  ladder: [
-    { label: "Make the video again on the same voice", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "source-material" },
-    { label: "Make the video again and trim audio to the video length", directives: [{ kind: "video", set: { rerender: "current", audio: "trim-to-video" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to fix the sync", directives: [{ kind: "post", set: { hold: "af-av-sync" } }], blocker: "source-material" }
-  ]
-};
-var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
 
 // src/preflight/spec-checks.ts
 var ALL4 = ["post-text", "image", "video"];
@@ -12785,7 +12868,8 @@ var renderVersionCheck = {
   id: "video.render-version",
   version: 1,
   title: "Render version current",
-  appliesTo: { kinds: ["video"] },
+  // PLAT-946: a render mark. An owner upload was never rendered: "Not applicable: owner upload".
+  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run(input) {
     if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass9();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
@@ -13064,7 +13148,7 @@ var SOCIAL_PREFLIGHT_CHECKS_BASE = [
 var SOCIAL_PREFLIGHT_CHECKS = SOCIAL_PREFLIGHT_CHECKS_BASE.map((c) => c.required === void 0 ? __spreadProps(__spreadValues({}, c), { required: true }) : c);
 var registry = null;
 function socialPreflightRegistry() {
-  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS);
+  if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS, { sourceOf: socialPreflightSource, sourceLabel: socialSourceLabel });
   return registry;
 }
 
@@ -16203,7 +16287,7 @@ function socialAccountRef(row2, network) {
   if (net === "linkedin") return pick3(meta.organizationUrn, row2.accountRef, row2.externalAccountId, row2.externalId);
   return pick3(row2.accountRef, row2.externalAccountId, row2.externalId);
 }
-var LABEL = {
+var LABEL2 = {
   connected: "Connected",
   checking: "Check failed, retrying",
   needs_reconnect: "Needs reconnect",
@@ -16212,7 +16296,7 @@ var LABEL = {
   disconnected: "Not connected"
 };
 function result2(state, reason = "") {
-  return { usable: state === "connected" || state === "checking", state, label: LABEL[state], reason };
+  return { usable: state === "connected" || state === "checking", state, label: LABEL2[state], reason };
 }
 function socialAccountUsability(row2, opts = {}) {
   var _a2, _b, _c, _d, _e, _f;
@@ -23150,6 +23234,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   RENDER_JOB_TABLE,
   RENDER_LEASE_MS,
   RENDER_MAX_ATTEMPTS,
+  RENDER_SOURCES,
   REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
@@ -23178,6 +23263,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_SOURCE_EVENT,
+  SOCIAL_SOURCE_TYPES,
   SOCIAL_SPEC_CHECK_IDS,
   SOCIAL_SPEC_CUTOFF,
   SOCIAL_SPEC_CUTOFF_LABEL,
@@ -23705,6 +23792,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   outreachCopyChecks,
   outreachSignerName,
   overridePreflight,
+  ownerUploadSourceStamp,
   paceOverLimitText,
   paletteProblem,
   parkAwaitingApprovalStore,
@@ -23714,6 +23802,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   parseImageVisionAnswer,
   parseReconnectReminderKey,
   parseSocialConnections,
+  parseSocialSourceStamp,
   parseYoutubeDescription,
   pauseYoutubeStaff,
   pausedOverdueLines,
@@ -23771,6 +23860,8 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   preflightNow,
   preflightRetryHistory,
   preflightSocialPost,
+  preflightSourceApplies,
+  preflightSourceNotApplicableReason,
   preflightSummary,
   preservedBufferCutover,
   primaryKeywordCheck,
@@ -23959,6 +24050,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   socialNetworkLabel,
   socialNetworkVersionMeta,
   socialPostIsShort,
+  socialPostSource,
   socialPrePublishHold,
   socialPreflightCheckSet,
   socialPreflightFingerprint,
@@ -23967,6 +24059,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   socialPreflightRecordOf,
   socialPreflightRegistry,
   socialPreflightResults,
+  socialPreflightSource,
   socialPublishGate,
   socialPublishGateVerified,
   socialRenderVersionOf,
@@ -23974,6 +24067,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   socialRetryDelayMinutes,
   socialRowPublishVerdict,
   socialSendHash,
+  socialSourceLabel,
   socialVersionHash,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
@@ -24063,6 +24157,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   withPreflightRecord,
   withPublishLog,
   withSocialNetworkVersion,
+  withSocialSourceStamp,
   withSocialUtm,
   withStoredPostKeywords,
   withWriterHook,

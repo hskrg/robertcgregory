@@ -431,6 +431,13 @@ type PreflightCheck<I = unknown> = {
         kinds: readonly PreflightKind[];
         /** Omit for every channel. */
         channels?: readonly string[];
+        /**
+         * PLAT-946: the source types this check applies to (how the item was made, e.g. a brand render vs
+         * a finished video the owner uploaded). Omit for every source. On an item of another source the
+         * check is "Not applicable: <source>" (a scoped result, never a skip). The registry needs a
+         * `sourceOf` to use it (createPreflightRegistry options).
+         */
+        sources?: readonly string[];
     };
     run(input: I): PreflightCheckResult | Promise<PreflightCheckResult>;
     /**

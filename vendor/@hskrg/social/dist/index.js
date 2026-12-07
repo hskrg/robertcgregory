@@ -146,7 +146,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-FU5IXIEQ.js";
+} from "./chunk-MVKVJIZW.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -229,7 +229,7 @@ import {
   socialNetworkVersionMeta,
   stampSocialNetworkVersion,
   withSocialNetworkVersion
-} from "./chunk-F2FINVQF.js";
+} from "./chunk-BFOTYNRY.js";
 import {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
@@ -251,7 +251,7 @@ import {
   socialSendHash,
   socialVersionHash,
   withMediaContentHashes
-} from "./chunk-XNX3UZ77.js";
+} from "./chunk-M5UKQVJD.js";
 import {
   CHANNEL_SPEC_SHORT_PACE,
   CHANNEL_SPEC_VOICE_ID,
@@ -379,7 +379,7 @@ import {
   withImageProvenance,
   withPhotoCredit,
   wordUsed
-} from "./chunk-RH4LJ4I2.js";
+} from "./chunk-CRO6SRO7.js";
 import {
   coerceNetworksForWorkspace,
   draftNetworksForWorkspace,
@@ -400,7 +400,7 @@ import {
   socialPreflightRecordOf,
   socialPreflightResults,
   withPreflightRecord
-} from "./chunk-VD6H4ABT.js";
+} from "./chunk-S6UEPAYB.js";
 import {
   AF_VIDEO_PREFLIGHT_CHECKS,
   FEED_DISPLAY_WIDTH_PX,
@@ -410,8 +410,11 @@ import {
   PALETTE_MAX_DELTA_E,
   PALETTE_MAX_OFF_SHARE,
   PALETTE_MIN_SHARE,
+  RENDER_SOURCES,
   SCREENSHOT_MIN_FEED_TEXT_PX,
   SOCIAL_PREFLIGHT_CHECKS,
+  SOCIAL_SOURCE_EVENT,
+  SOCIAL_SOURCE_TYPES,
   SOCIAL_SPEC_CHECK_IDS,
   SOCIAL_SPEC_CUTOFF,
   SOCIAL_SPEC_CUTOFF_LABEL,
@@ -473,7 +476,9 @@ import {
   newPostRuleScope,
   nextFreeDay,
   onePerDayCheck,
+  ownerUploadSourceStamp,
   paletteProblem,
+  parseSocialSourceStamp,
   planFeedPacks,
   postScriptWords,
   prePublishCheck,
@@ -496,22 +501,26 @@ import {
   socialDirectiveSupport,
   socialFixFieldFor,
   socialHoldReason,
+  socialPostSource,
   socialPrePublishHold,
   socialPreflightKind,
   socialPreflightRegistry,
+  socialPreflightSource,
+  socialSourceLabel,
   stripHashtags,
   targetMatchesPostCheck,
   thumbnailContentType,
   thumbnailSizeCheck,
   truncateAtWord,
   withCaptionTitleLine,
+  withSocialSourceStamp,
   youtubeCaptionTitleProblem,
   youtubeThumbnailForUpload,
   youtubeThumbnailRequiredCheck,
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-WRTSGYNP.js";
+} from "./chunk-4Q4QBOU5.js";
 import {
   IMAGE_OVERLAY_MESSAGE,
   IMAGE_OVERLAY_WARNING,
@@ -645,7 +654,7 @@ import {
   withWriterHook,
   writerHookOf,
   youtubeDescriptionCheck
-} from "./chunk-OHIRWCWI.js";
+} from "./chunk-GSJLT2ZV.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -787,6 +796,8 @@ import {
   preflightJobWaiting,
   preflightNow,
   preflightRetryHistory,
+  preflightSourceApplies,
+  preflightSourceNotApplicableReason,
   preflightSummary,
   probeImage,
   probeImages,
@@ -857,7 +868,7 @@ import {
   youtubeTags,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-BGXPXL3N.js";
+} from "./chunk-4HXT5SG5.js";
 import {
   __objRest,
   __spreadProps,
@@ -6478,6 +6489,7 @@ export {
   RENDER_JOB_TABLE,
   RENDER_LEASE_MS,
   RENDER_MAX_ATTEMPTS,
+  RENDER_SOURCES,
   REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND,
   ROB_REFERRALS_FACEBOOK_PAGE_ID,
   ROB_REFERRALS_YOUTUBE_CHANNEL_ID,
@@ -6506,6 +6518,8 @@ export {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS,
+  SOCIAL_SOURCE_EVENT,
+  SOCIAL_SOURCE_TYPES,
   SOCIAL_SPEC_CHECK_IDS,
   SOCIAL_SPEC_CUTOFF,
   SOCIAL_SPEC_CUTOFF_LABEL,
@@ -7033,6 +7047,7 @@ export {
   outreachCopyChecks,
   outreachSignerName,
   overridePreflight,
+  ownerUploadSourceStamp,
   paceOverLimitText,
   paletteProblem,
   parkAwaitingApprovalStore,
@@ -7042,6 +7057,7 @@ export {
   parseImageVisionAnswer,
   parseReconnectReminderKey,
   parseSocialConnections,
+  parseSocialSourceStamp,
   parseYoutubeDescription,
   pauseYoutubeStaff,
   pausedOverdueLines,
@@ -7099,6 +7115,8 @@ export {
   preflightNow,
   preflightRetryHistory,
   preflightSocialPost,
+  preflightSourceApplies,
+  preflightSourceNotApplicableReason,
   preflightSummary,
   preservedBufferCutover,
   primaryKeywordCheck,
@@ -7287,6 +7305,7 @@ export {
   socialNetworkLabel,
   socialNetworkVersionMeta,
   socialPostIsShort,
+  socialPostSource,
   socialPrePublishHold,
   socialPreflightCheckSet,
   socialPreflightFingerprint,
@@ -7295,6 +7314,7 @@ export {
   socialPreflightRecordOf,
   socialPreflightRegistry,
   socialPreflightResults,
+  socialPreflightSource,
   socialPublishGate,
   socialPublishGateVerified,
   socialRenderVersionOf,
@@ -7302,6 +7322,7 @@ export {
   socialRetryDelayMinutes,
   socialRowPublishVerdict,
   socialSendHash,
+  socialSourceLabel,
   socialVersionHash,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
@@ -7391,6 +7412,7 @@ export {
   withPreflightRecord,
   withPublishLog,
   withSocialNetworkVersion,
+  withSocialSourceStamp,
   withSocialUtm,
   withStoredPostKeywords,
   withWriterHook,

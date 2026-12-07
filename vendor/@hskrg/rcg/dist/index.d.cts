@@ -1,5 +1,5 @@
-import { R as RobReferralFormat, P as PoolProspect, D as DiscoveryRow, a as ReferralProgram, S as SpecialistCluster, E as ExpertSource, b as ExpertCandidate, c as ExpertBand, d as ExpertBucket, e as SourceReport, f as RobReferralAssetId, g as RobContentSource, h as RobKit } from './rob-kits-CgI7yIyF.cjs';
-export { C as COMPANY_PROGRAMS, i as COMPANY_STATUSES, j as CONTACT_CSV_HEADER, k as CREATOR_COUNTRIES, l as CREATOR_PROGRAMS, m as Candidate, n as ColdEmailInput, o as ContactEntry, p as ContactLineError, q as ContactWrite, r as DecisionMaker, s as DiscoveryDeps, t as DiscoveryResult, u as EMAIL_STATUSES, v as EMAIL_VERIFICATION, w as EXPERT_PROGRAM, x as EXPERT_PROGRAMS, y as EmailCheckInput, z as EmailStatus, A as EmailVerification, B as ExpertTier, M as MAX_CONTACT_ROWS, F as MAX_JOB_TITLE, G as PAYOUT_TIERS, H as PAYOUT_TIER_LABEL, I as POOL_CSV_COLUMNS, J as POOL_TYPES, K as POOL_WORKSPACE, L as PROSPECT_STATUSES, N as PayoutTier, O as PersistOutcome, Q as PoolFilters, T as PoolType, U as ProspectStatus, V as Query, W as ROB_BUFFER_NETWORKS, X as ROB_BUFFER_NOT_MAPPED, Y as ROB_BUFFER_OWNER, Z as ROB_CONTENT_SOURCES, _ as ROB_GO_ORIGIN, $ as ROB_KIT_FILE, a0 as ROB_META_ACCOUNT, a1 as ROB_PROGRAMS, a2 as ROB_PROGRAM_IDS, a3 as ROB_REFERRALS_APPROVER, a4 as ROB_REFERRALS_DISCLOSURE, a5 as ROB_REFERRALS_LABEL, a6 as ROB_REFERRALS_MAILBOX, a7 as ROB_REFERRALS_OWNER, a8 as ROB_REFERRALS_PROGRAM_DISCLOSURE, a9 as ROB_REFERRALS_UGC_DISCLOSURE, aa as ROB_REFERRALS_UGC_DISCLOSURE_SHORT, ab as ROB_REFERRALS_VOICE_ID, ac as ROB_REFERRALS_VOICE_NAME, ad as ROB_REFERRALS_WARMUP_DAILY_CAP, ae as ROB_REFERRALS_WARMUP_DAYS, af as ROB_REFERRALS_WORKSPACE, ag as ROB_REFERRALS_WRITER_RULES, ah as ROB_REFERRAL_ACCOUNT_ORDER, ai as ROB_REFERRAL_ASSETS, aj as ROB_REFERRAL_CHANNELS, ak as ROB_REFERRAL_CONNECT, al as ROB_REFERRAL_FORMATS, am as ROB_SOURCE_LABEL, an as ROB_SOURCING_RULES, ao as ROB_VERIFY_POLICY, ap as RenderedTouch, aq as RobBufferNetwork, ar as RobJobLink, as as RobOutboundEvent, at as RobProgram, au as RobProgramId, av as RobProgramLink, aw as RobProgramLinkMode, ax as RobProgramStats, ay as RobReferralAccountRow, az as RobReferralChannel, aA as RobReferralYouTubeChoice, aB as RobSequenceTouch, aC as RobSourceFilter, aD as SPECIALIST_CLUSTERS, aE as VOLUME_CLUSTERS, aF as VerifierResult, aG as VerifyPolicy, aH as VolumeCluster, aI as admitExperts, aJ as angleIsSafe, aK as assignableProgramValues, aL as classifyContact, aM as classifyEmail, aN as clusterBucket, aO as clusterTier, aP as clustersForBand, aQ as coldEmailDecision, aR as csvCell, aS as dedupeKey, aT as discoverAndVerify, aU as emailFormatOk, aV as filterBySource, aW as filterProspects, aX as filterProspectsByProgram, aY as formatRobReferralsSection, aZ as greetingFor, a_ as isPublicSourceUrl, a$ as isReady, b0 as isRobBufferNetwork, b1 as isRobProgramId, b2 as isRobReferralChannel, b3 as isRobUgcAsset, b4 as isRobUgcInviteUrl, b5 as isSuppressed, b6 as isTitleCase, b7 as kitSections, b8 as mapDecisionMaker, b9 as mergeSourceTags, ba as missingEnvReason, bb as normalizeEmail, bc as parseContactsCsv, bd as parseCsv, be as parseRobKit, bf as partnerDisclosed, bg as payoutLeaks, bh as persistVerifyResults, bi as planSources, bj as poolCounts, bk as poolCsvFiles, bl as programAssetUrl, bm as programCopyProblems, bn as programForProspect, bo as programGoUrl, bp as programLink, bq as programSequenceProblems, br as prospectCsvRow, bs as prospectStatusFor, bt as rankExperts, bu as readContentSource, bv as readEnvAny, bw as referralCopyProblems, bx as referralCopyRules, by as referralDisclosed, bz as referralDraftCaption, bA as referralLink, bB as referralVideoQuietHours, bC as renderProgramSequence, bD as resolveSourceTag, bE as robBufferChannelNames, bF as robBufferConnectPrompt, bG as robBufferHandle, bH as robFormatProblem, bI as robFormatsFor, bJ as robPostSource, bK as robProgram, bL as robProgramStats, bM as robReferralAccountRows, bN as robReferralSendsAuthorized, bO as robReferralsWarmupDay, bP as robSourceCopyProblems, bQ as statusCounts, bR as subjectIsAllowed, bS as toCsv, bT as ugcAssetForUrl, bU as ugcDisclosed, bV as validateContact, bW as validateJobLink, bX as weeklyCapBlock, bY as withReferralDisclosure, bZ as writeContact } from './rob-kits-CgI7yIyF.cjs';
+import { R as RobReferralFormat, P as PoolProspect, D as DiscoveryRow, a as ReferralProgram, S as SpecialistCluster, E as ExpertSource, b as ExpertBand, c as ExpertCandidate, d as ExpertBucket, e as SourceReport, f as RobReferralAssetId, g as RobContentSource, h as RobKit } from './rob-kits-B-BpJNeM.cjs';
+export { C as COMPANY_PROGRAMS, i as COMPANY_STATUSES, j as CONTACT_CSV_HEADER, k as CREATOR_COUNTRIES, l as CREATOR_PROGRAMS, m as Candidate, n as ColdEmailInput, o as ContactEntry, p as ContactLineError, q as ContactWrite, r as DecisionMaker, s as DiscoveryDeps, t as DiscoveryResult, u as EMAIL_STATUSES, v as EMAIL_VERIFICATION, w as EXPERT_PROGRAM, x as EXPERT_PROGRAMS, y as EmailCheckInput, z as EmailStatus, A as EmailVerification, B as ExpertTier, M as MAX_CONTACT_ROWS, F as MAX_JOB_TITLE, G as PAYOUT_TIERS, H as PAYOUT_TIER_LABEL, I as POOL_CSV_COLUMNS, J as POOL_SEND_COUNTRIES, K as POOL_TYPES, L as POOL_WORKSPACE, N as PROSPECT_STATUSES, O as PayoutTier, Q as PersistOutcome, T as PoolFilters, U as PoolNotReady, V as PoolNotReadyKey, W as PoolType, X as ProspectStatus, Y as Query, Z as ROB_BUFFER_NETWORKS, _ as ROB_BUFFER_NOT_MAPPED, $ as ROB_BUFFER_OWNER, a0 as ROB_CONTENT_SOURCES, a1 as ROB_GO_ORIGIN, a2 as ROB_KIT_FILE, a3 as ROB_META_ACCOUNT, a4 as ROB_PROGRAMS, a5 as ROB_PROGRAM_IDS, a6 as ROB_REFERRALS_APPROVER, a7 as ROB_REFERRALS_DISCLOSURE, a8 as ROB_REFERRALS_LABEL, a9 as ROB_REFERRALS_MAILBOX, aa as ROB_REFERRALS_OWNER, ab as ROB_REFERRALS_PROGRAM_DISCLOSURE, ac as ROB_REFERRALS_UGC_DISCLOSURE, ad as ROB_REFERRALS_UGC_DISCLOSURE_SHORT, ae as ROB_REFERRALS_VOICE_ID, af as ROB_REFERRALS_VOICE_NAME, ag as ROB_REFERRALS_WARMUP_DAILY_CAP, ah as ROB_REFERRALS_WARMUP_DAYS, ai as ROB_REFERRALS_WORKSPACE, aj as ROB_REFERRALS_WRITER_RULES, ak as ROB_REFERRAL_ACCOUNT_ORDER, al as ROB_REFERRAL_ASSETS, am as ROB_REFERRAL_CHANNELS, an as ROB_REFERRAL_CONNECT, ao as ROB_REFERRAL_FORMATS, ap as ROB_SOURCE_LABEL, aq as ROB_SOURCING_RULES, ar as ROB_VERIFY_POLICY, as as RenderedTouch, at as RobBufferNetwork, au as RobJobLink, av as RobOutboundEvent, aw as RobProgram, ax as RobProgramId, ay as RobProgramLink, az as RobProgramLinkMode, aA as RobProgramStats, aB as RobReferralAccountRow, aC as RobReferralChannel, aD as RobReferralYouTubeChoice, aE as RobSequenceTouch, aF as RobSourceFilter, aG as SPECIALIST_CLUSTERS, aH as VOLUME_CLUSTERS, aI as VerifierResult, aJ as VerifyPolicy, aK as VolumeCluster, aL as admitExperts, aM as angleIsSafe, aN as assignableProgramValues, aO as classifyContact, aP as classifyEmail, aQ as clusterBucket, aR as clusterTier, aS as clustersForBand, aT as coldEmailDecision, aU as csvCell, aV as dedupeKey, aW as discoverAndVerify, aX as emailFormatOk, aY as filterBySource, aZ as filterProspects, a_ as filterProspectsByProgram, a$ as formatRobReferralsSection, b0 as greetingFor, b1 as isPublicSourceUrl, b2 as isReady, b3 as isRobBufferNetwork, b4 as isRobProgramId, b5 as isRobReferralChannel, b6 as isRobUgcAsset, b7 as isRobUgcInviteUrl, b8 as isSuppressed, b9 as isTitleCase, ba as kitSections, bb as mapDecisionMaker, bc as mergeSourceTags, bd as missingEnvReason, be as normalizeEmail, bf as parseContactsCsv, bg as parseCsv, bh as parseRobKit, bi as partnerDisclosed, bj as payoutLeaks, bk as persistVerifyResults, bl as planSources, bm as poolCounts, bn as poolCsvFiles, bo as poolNotReadyCounts, bp as poolReadiness, bq as programAssetUrl, br as programCopyProblems, bs as programForProspect, bt as programGoUrl, bu as programLink, bv as programSequenceProblems, bw as prospectCsvRow, bx as prospectStatusFor, by as rankExperts, bz as readContentSource, bA as readEnvAny, bB as referralCopyProblems, bC as referralCopyRules, bD as referralDisclosed, bE as referralDraftCaption, bF as referralLink, bG as referralVideoQuietHours, bH as renderProgramSequence, bI as resolveSourceTag, bJ as robBufferChannelNames, bK as robBufferConnectPrompt, bL as robBufferHandle, bM as robFormatProblem, bN as robFormatsFor, bO as robPostSource, bP as robProgram, bQ as robProgramStats, bR as robReferralAccountRows, bS as robReferralSendsAuthorized, bT as robReferralsWarmupDay, bU as robSourceCopyProblems, bV as sourceHasBand, bW as statusCounts, bX as subjectIsAllowed, bY as toCsv, bZ as ugcAssetForUrl, b_ as ugcDisclosed, b$ as validateContact, c0 as validateJobLink, c1 as weeklyCapBlock, c2 as withReferralDisclosure, c3 as writeContact } from './rob-kits-B-BpJNeM.cjs';
 import * as _hskrg_social from '@hskrg/social';
 import { UnsplashOrientation, UnsplashResult as UnsplashResult$1, DeskLogInput, DeskStep, SocialCredentials, SocialPost } from '@hskrg/social';
 export { UNSPLASH_NOT_CONFIGURED, UnsplashOrientation, unsplashCropUrl, unsplashErrorMessage, unsplashPhotoUrl, unsplashSearchUrl } from '@hskrg/social';
@@ -419,17 +419,38 @@ declare function robDeskUrl(origin: string, returnPath: string, params: Record<s
 type FetchJson = (url: string, init?: {
     headers?: Record<string, string>;
 }) => Promise<unknown | null>;
+/** A page fetch for the contact step. Null means no answer at all (network error or timeout). */
+type FetchText = (url: string) => Promise<{
+    ok: boolean;
+    status: number;
+    text: string;
+} | null>;
 type ImporterCtx = {
     fetchJson: FetchJson;
     env: Record<string, string | undefined>;
     /** Max rows per query. */
     perQuery: number;
+    /**
+     * Run number (PLAT-875): days since 1970-01-01 UTC. Each importer derives its page, query set or
+     * date window from it, so every daily run asks for rows the last run did not. Nothing is stored.
+     */
+    cursor: number;
+    /** Band being sourced; importers that serve several bands keep only that band's queries. */
+    band?: ExpertBand | 'all';
+    /** Page fetch for the contact step (profile pages). Absent: no page is ever opened. */
+    fetchText?: FetchText;
+    /** Epoch ms after which the contact step stops (the cron has 60 seconds in all). */
+    deadline?: number;
+    /** Most contact lookups one importer may make in a run. */
+    maxContacts?: number;
 };
 type Importer = {
     source: ExpertSource;
     run: (ctx: ImporterCtx) => Promise<ExpertCandidate[]>;
 };
 declare const CONTACT_UA = "hskrg-rob-referrals/1.0 (+https://hskrg.com; ops@hskrg.com)";
+/** The name robots.txt rules are matched against. */
+declare const ROBOTS_AGENT = "hskrg-rob-referrals";
 type ClusterQuery = {
     cluster: SpecialistCluster;
     q: string;
@@ -437,13 +458,47 @@ type ClusterQuery = {
 /** Neutral, factual angle text. No payout, bonus, or income language. */
 declare function angleFor(cluster: string): string;
 declare const str: (v: unknown) => string;
+/** Today's run number: whole days since the epoch, UTC. */
+declare const runCursor: (now?: number) => number;
+/** YYYY-MM-DD (UTC) for a run number. */
+declare const cursorDate: (cursor: number) => string;
+/**
+ * The slice of a list this run works on, and how many times the list has been walked ("lap").
+ * Run n takes items n*take .. n*take+take-1 (wrapping); once every item has had a turn the lap goes
+ * up by one, which importers use as the page number. So no two runs within maxLaps * (list / take)
+ * days ask the same question.
+ */
+declare function rotate<T>(list: readonly T[], cursor: number, take: number, maxLaps?: number): {
+    items: T[];
+    lap: number;
+};
+/**
+ * The page (0-based) to ask for again when the wanted page came back empty because the source has
+ * fewer results than that: the lap wrapped onto the pages that exist. Null when there is nothing
+ * to wrap onto (no results at all, or the wanted page already was that page).
+ */
+declare function wrappedPage(lap: number, perPage: number, total: number): number | null;
+/** A page number (0-based) for sources with a single query: one page further each run, wrapping. */
+declare const pageFor: (cursor: number, maxPages: number) => number;
 /**
  * SAM.gov key names, read in this order. Vercel prod stores Rob's SAM.gov key as SAM_GOV_API_KEY
  * (PLAT-288); SAM_API_KEY is the older name and still works as a fallback (PLAT-536).
  */
 declare const SAM_KEY_ENVS: readonly ["SAM_GOV_API_KEY", "SAM_API_KEY"];
 declare const samApiKey: (env: Record<string, string | undefined>) => string;
+/** Counts requests and the ones that came back empty, so a run can say why a source gave 0 rows. */
+declare function countingFetch(fetchJson: FetchJson): {
+    fetchJson: FetchJson;
+    stats: {
+        requests: number;
+        failed: number;
+    };
+};
 
+/**
+ * PLAT-875: every source here yields a named person. Europe PMC and ORCID also yield an address
+ * the person published and the page that shows it. edgar-counsel is gone (it returned companies).
+ */
 declare const SPECIALIST_IMPORTERS: Importer[];
 type RunOpts = {
     band?: ExpertBand | 'all';
@@ -454,6 +509,12 @@ type RunOpts = {
     perQuery?: number;
     env: Record<string, string | undefined>;
     fetchJson: FetchJson;
+    /** Run number; defaults to today's (days since the epoch). See ImporterCtx.cursor. */
+    cursor?: number;
+    /** Page fetch for the contact step. Absent: profile pages are never opened. */
+    fetchText?: FetchText;
+    deadline?: number;
+    maxContacts?: number;
 };
 declare function runExpertImporters(opts: RunOpts): Promise<{
     rows: ExpertCandidate[];
@@ -518,12 +579,19 @@ declare function toPoolInput(c: CompanyCandidate): {
     outreachAngle: string;
 };
 
-/** Company pool importers: OpenCorporates, SEC EDGAR, SAM.gov, CourtListener RECAP. Network is injected. */
+/**
+ * Company pool importers: OpenCorporates, SEC EDGAR, SAM.gov, CourtListener RECAP. Network is injected.
+ * PLAT-875: each source pages or moves its date window with the run number, so a daily run asks for
+ * companies the last one did not. OpenCorporates and CourtListener now refuse calls without a token
+ * (401), so both are skipped with a note until their free key is set, instead of running to 0 rows.
+ */
 
 type CompanyCtx = {
     fetchJson: FetchJson;
     env: Record<string, string | undefined>;
     perQuery: number;
+    /** Run number (days since the epoch); defaults to today's in the runner. */
+    cursor?: number;
 };
 type CompanySource = {
     id: string;
@@ -532,13 +600,26 @@ type CompanySource = {
     requiresEnv?: string | readonly string[];
     run: (ctx: CompanyCtx) => Promise<CompanyCandidate[]>;
 };
+declare const OPENCORPORATES_MAX_PAGES = 30;
 declare const openCorporates: CompanySource;
+/**
+ * The first query (deregistration forms) matched two filings in all, which is why the pool had two
+ * company rows. The others read 8-K reports of a dissolution, one query a run, over a moving window.
+ */
+declare const EDGAR_DEREG_QUERIES: {
+    q: string;
+    forms: string;
+}[];
+/** Days of filings one run reads. */
+declare const EDGAR_WINDOW_DAYS = 45;
 declare const edgarDeregistrations: CompanySource;
 declare const SAM_QUERIES: {
     program: CompanyProgram;
     naics: string;
 }[];
+declare const SAM_COMPANY_MAX_PAGES = 50;
 declare const samGov: CompanySource;
+declare const COURTLISTENER_WINDOW_DAYS = 7;
 declare const courtListenerRecap: CompanySource;
 declare const COMPANY_SOURCES: CompanySource[];
 
@@ -547,6 +628,8 @@ type CompanyReport = {
     status: 'ran' | 'skipped';
     reason?: string;
     rows?: number;
+    requests?: number;
+    failed?: number;
 };
 /** Listed so the dry run says what is not covered. No bulk dump is configured for these. */
 declare const UNCOVERED_SOURCES: {
@@ -565,13 +648,103 @@ declare function runCompanyImporters(opts: CompanyCtx & {
     reports: CompanyReport[];
 }>;
 
-declare const EDGAR_QUERIES: ClusterQuery[];
-declare const edgarCounsel: Importer;
+/** Country names as they appear at the end of a published affiliation, to ISO 3166-1 alpha-2. */
+declare const COUNTRY_NAMES: Record<string, string>;
+/** ISO country from the last parts of an affiliation ("..., Chicago, IL, 60611, USA."), or ''. */
+declare function countryFromAffiliation(affiliation: string): string;
+/** The organization named in an affiliation (a university first, else a hospital, lab or company), or ''. */
+declare function organizationFromAffiliation(affiliation: string): string;
+/**
+ * True when an address on a page plausibly belongs to the named person: the part before the @
+ * holds their family name, or their first initial plus family name. A department inbox on the
+ * person's page (info@, admissions@) is refused.
+ */
+declare function emailMatchesName(email: string, name: string): boolean;
+/** How many contact lookups an importer may still make this run (count cap and time cap). */
+declare function contactBudget(ctx: Pick<ImporterCtx, 'maxContacts' | 'deadline'>, now?: () => number): () => boolean;
+type OrcidPerson = {
+    /** Addresses the person set to public on their ORCID record. */
+    emails: string[];
+    /** ISO country from the record, or ''. */
+    country: string;
+    /** Pages the person lists (university profile, lab page, personal site). */
+    urls: string[];
+};
+declare const orcidRecordUrl: (orcidId: string) => string;
+/** ORCID iD from a bare id or an https://orcid.org/... URL, or ''. */
+declare function orcidIdOf(v: unknown): string;
+/** The public part of one ORCID record (public API, no key). Null when the record cannot be read. */
+declare function orcidPerson(orcidId: string, ctx: Pick<ImporterCtx, 'fetchJson'>): Promise<OrcidPerson | null>;
+/**
+ * An address shown on a page the person lists as theirs. The site's robots.txt is read first and
+ * obeyed; a robots file that cannot be read (anything but 404) means the page is not opened.
+ * Returns the address and the page that shows it, or null.
+ */
+declare function profilePageEmail(url: string, personName: string, ctx: Pick<ImporterCtx, 'fetchText'>): Promise<{
+    email: string;
+    emailSourceUrl: string;
+} | null>;
+/**
+ * Contact details for a person with an ORCID iD: a public address on the record (the record page
+ * shows it), else an address on a page they list, plus the record's country.
+ */
+declare function orcidContact(orcidId: string, personName: string, ctx: Pick<ImporterCtx, 'fetchJson' | 'fetchText'>, opts?: {
+    pages?: number;
+}): Promise<{
+    email?: string;
+    emailSourceUrl?: string;
+    country: string;
+} | null>;
 
+/** Europe PMC search terms per cluster (PubMed-indexed papers only, so the PubMed page exists). */
+declare const EUROPEPMC_QUERIES: ClusterQuery[];
+/** Papers are read this many days after first publication, so the author details are complete. */
+declare const EUROPEPMC_LAG_DAYS = 14;
+/** Days of publications one run reads. Runs overlap by two days so a late-indexed paper is not missed. */
+declare const EUROPEPMC_WINDOW_DAYS = 3;
+declare const pubmedUrl: (pmid: string) => string;
+/** The publication dates one run covers. Tomorrow's run moves both dates on by one day. */
+declare function europePmcWindow(cursor: number): {
+    from: string;
+    to: string;
+};
+/**
+ * Europe PMC (PLAT-875): authors who printed their address in a paper. PubMed carries each
+ * author's affiliation, and a corresponding author's ends with their address; the paper's PubMed
+ * page is the public page that shows it. An author with no printed address is not taken, so every
+ * row has a name, an address and its source page.
+ */
+declare const europepmc: Importer;
+
+/**
+ * Searched against paper titles and abstracts. Before PLAT-875 these ran against /authors, whose
+ * search matches the author's NAME, so "aerospace CNC machining" could only find a person called
+ * that: the source returned almost nothing (2 rows in the pool).
+ */
 declare const OPENALEX_QUERIES: ClusterQuery[];
+/** Queries per run, and how deep the paging goes before it starts again. */
+declare const OPENALEX_PER_RUN = 3;
+declare const OPENALEX_MAX_PAGES = 40;
+/** Only well-cited papers, most cited first: their senior authors are the established people in the field. */
+declare const OPENALEX_MIN_CITATIONS = 50;
+/**
+ * OpenAlex (PLAT-875): the senior (last) author and the corresponding author of well-cited papers
+ * on a topic, with their institution and its country. OpenAlex holds no addresses, so when the
+ * author has an ORCID iD the contact step reads their public ORCID record and, failing that, a
+ * profile page they list there (robots obeyed). OPENALEX_API_KEY (free) gives the cron its own
+ * request budget; without it calls share a small keyless budget and can be refused (429).
+ */
 declare const openalex: Importer;
 
+/**
+ * Keywords people put on their own ORCID record. Each query is limited to records with a public
+ * address (PLAT-875): the search returns the person, their institution and the address they chose
+ * to show, and the record page is the public page that shows it.
+ */
 declare const ORCID_QUERIES: ClusterQuery[];
+declare const ORCID_PUBLIC_EMAIL = "email:*@*";
+declare const ORCID_PER_RUN = 4;
+declare const ORCID_MAX_PAGES = 20;
 declare const orcid: Importer;
 
 /**
@@ -581,7 +754,14 @@ declare const orcid: Importer;
 declare const BLOCKED_DIRECTORIES: ExpertSource[];
 declare const publicDirectories: Importer[];
 
-/** Needs a SAM.gov key (SAM_GOV_API_KEY, falling back to SAM_API_KEY). Skipped with a note when missing. */
+/** Consulting NAICS codes, one per run (a personal SAM.gov key allows very few calls a day). */
+declare const SAM_FEDERAL_NAICS: readonly ["541611", "541990", "541618", "541690"];
+declare const SAM_MAX_PAGES = 50;
+/**
+ * Needs a SAM.gov key (SAM_GOV_API_KEY, falling back to SAM_API_KEY). Skipped with a note when missing.
+ * PLAT-875: takes the registration's named point of contact as the person (the public record has
+ * the name and title, never an address) and skips registrations that name nobody.
+ */
 declare const samFederal: Importer;
 
 /**
@@ -592,10 +772,16 @@ type SourcingResult = {
     ok: boolean;
     upserted?: number;
     dropped?: number;
+    /** PLAT-875: rows that were new to the pool, and rows skipped because the address is already on another row. */
+    added?: number;
+    duplicateAddress?: number;
     reports?: {
         id: string;
         status: string;
         reason?: string;
+        rows?: number;
+        requests?: number;
+        failed?: number;
     }[];
     error?: string;
 };
@@ -971,4 +1157,4 @@ declare function robNativePost(row: RobSocialPostRow): SocialPost;
 /** Runs only for an approved (scheduled, approvedBy set) LinkedIn or YouTube row with clean copy. */
 declare function publishApprovedRobPost(row: RobSocialPostRow, deps: RobNativeDeps): Promise<RobNativePublishResult>;
 
-export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, type ClusterQuery, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_QUERIES, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_QUERIES, ORCID_QUERIES, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, RCG_ACCOUNTS_RETURN, RCG_RETURN_ORIGIN, RCG_RETURN_PATHS, RCG_VOICE_DIRECTION, ROB_CONNECT_ORIGIN, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_FILL_MEDIA_TRIES, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMedia, type RobFillMediaMaker, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, RobReferralAssetId, RobReferralFormat, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_KEY_ENVS, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, companyPostProblems, companyPostSchedule, completeRobFillMedia, countsAsPublished, courtListenerRecap, describeRobMedia, edgarCounsel, edgarDeregistrations, errorCode, etParts, etToIso, etWeekRange, inspectRobMedia, isRobCheckedNetwork, isRobNativeNetwork, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, parseCompanyPosts, parseRobMediaName, pickedPhoto, planRobFillSlots, publicDirectories, publishApprovedRobPost, rcgFirstPersonFix, rcgReturnUrl, rcgSocialVoiceProblems, rcgVoiceGate, readImageCredit, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robConnectStartUrl, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillMediaHowToPass, robFillMediaProblem, robFillObjectId, robFillWindowRows, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralsCancelInput, robReferralsDeskInput, robRepublishWhy, robRowIsVideo, robSafeReturn, robSendCapReason, robStateSecret, robYouTubeScopes, robYoutubeTitle, runCompanyImporters, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, toDiscoveryRows, toPoolInput, unsplashUtm, verifyProgramFor, withPhotoCredit };
+export { BLOCKED_COUNTRIES, BLOCKED_DIRECTORIES, COMPANY_POSTS_MARKDOWN, COMPANY_SOURCES, CONTACT_UA, COUNTRY_NAMES, COURTLISTENER_WINDOW_DAYS, type ClusterQuery, type CompanyCandidate, type CompanyCtx, type CompanyPost, type CompanyProgram, type CompanyReport, type CompanySource, DiscoveryRow, EDGAR_DEREG_QUERIES, EDGAR_WINDOW_DAYS, EUROPEPMC_LAG_DAYS, EUROPEPMC_QUERIES, EUROPEPMC_WINDOW_DAYS, ExpertBand, ExpertBucket, ExpertCandidate, ExpertSource, type FetchJson, type FetchText, HEADCOUNT_FLOOR, type Importer, type ImporterCtx, MAX_VERIFY_ROWS, OPENALEX_MAX_PAGES, OPENALEX_MIN_CITATIONS, OPENALEX_PER_RUN, OPENALEX_QUERIES, OPENCORPORATES_MAX_PAGES, ORCID_MAX_PAGES, ORCID_PER_RUN, ORCID_PUBLIC_EMAIL, ORCID_QUERIES, type OrcidPerson, PHYSICAL_WORK_NAICS_PREFIXES, PoolProspect, RCG_ACCOUNTS_RETURN, RCG_RETURN_ORIGIN, RCG_RETURN_PATHS, RCG_VOICE_DIRECTION, ROBOTS_AGENT, ROB_CONNECT_ORIGIN, ROB_DESK_RETURN, ROB_FILL_DEFAULT_UGC_PERCENT, ROB_FILL_DEFAULT_WEEKS, ROB_FILL_LANES, ROB_FILL_MAX_WEEKS, ROB_FILL_MEDIA_TRIES, ROB_MEDIA_MAX_COVER_BYTES, ROB_MEDIA_MAX_IMAGE_BYTES, ROB_MEDIA_MAX_VIDEO_BYTES, ROB_MEDIA_PART_BYTES, ROB_MEDIA_PATH, ROB_NATIVE_NETWORKS, ROB_OVERRIDE_NOTE_MIN, ROB_REFERRALS_KIT_MARKDOWN, ROB_REFERRAL_TOPICS, ROB_SHORT_MAX_SECONDS, ROB_STATE_SECRET_ENV_NAMES, ROB_UGC_KIT_MARKDOWN, ROB_UGC_TOPICS, ReferralProgram, type RobCapPost, type RobCapState, type RobConnectState, RobContentSource, type RobDeskPost, type RobEnvState, type RobFillDraft, type RobFillExistingPost, type RobFillMedia, type RobFillMediaMaker, type RobFillMode, type RobFillSlot, type RobImageCredit, type RobImageSpec, RobKit, type RobMediaInfo, type RobMediaLabel, type RobNativeChannel, type RobNativeDeps, type RobNativeNetwork, type RobNativeOutcome, type RobNativePublishResult, type RobPublishNowCheck, type RobQueueState, RobReferralAssetId, RobReferralFormat, type RobScheduleCheck, type RobSocialFormat, type RobSocialNetwork, type RobSocialPostRow, type RobSocialPostStatus, type RobStateCheck, type RunOpts, SAM_COMPANY_MAX_PAGES, SAM_FEDERAL_NAICS, SAM_KEY_ENVS, SAM_MAX_PAGES, SAM_QUERIES, SPECIALIST_IMPORTERS, SourceReport, type SourcingResult, SpecialistCluster, UNCOVERED_SOURCES, UNSPLASH_UTM_SOURCE, type UnsplashResult, type Verdict, WESTERN_COUNTRIES, admitCompany, angleFor, assignFillSources, checkRobConnectState, checkRobSchedule, companyPostProblems, companyPostSchedule, completeRobFillMedia, contactBudget, countingFetch, countryFromAffiliation, countsAsPublished, courtListenerRecap, cursorDate, describeRobMedia, edgarDeregistrations, emailMatchesName, errorCode, etParts, etToIso, etWeekRange, europePmcWindow, europepmc, inspectRobMedia, isRobCheckedNetwork, isRobNativeNetwork, mapUnsplashResults, mp4Info, openCorporates, openalex, orcid, orcidContact, orcidIdOf, orcidPerson, orcidRecordUrl, organizationFromAffiliation, pageFor, parseCompanyPosts, parseRobMediaName, pickedPhoto, planRobFillSlots, profilePageEmail, publicDirectories, publishApprovedRobPost, pubmedUrl, rcgFirstPersonFix, rcgReturnUrl, rcgSocialVoiceProblems, rcgVoiceGate, readImageCredit, robAppCredentials, robAttachedMediaProblem, robCallbackUri, robCapState, robCapWarning, robConformTarget, robConnectConfigProblem, robConnectEnvReport, robConnectHostAllowed, robConnectStartUrl, robCoverProblem, robDeskUrl, robEnvState, robFill, robFillBlockedInput, robFillCaption, robFillDeskInputs, robFillMediaHowToPass, robFillMediaProblem, robFillObjectId, robFillWindowRows, robImageSpec, robLateBy, robLinkedInScopes, robMediaLabel, robMediaName, robMediaNameFromUrl, robMediaProblem, robNativePost, robPoolContactsDeskInput, robPublishNowCheck, robQueueState, robReferralsCancelInput, robReferralsDeskInput, robRepublishWhy, robRowIsVideo, robSafeReturn, robSendCapReason, robStateSecret, robYouTubeScopes, robYoutubeTitle, rotate, runCompanyImporters, runCursor, runExpertImporters, samApiKey, samFederal, samGov, signRobConnectState, sourcingResultLine, str, toDiscoveryRows, toPoolInput, unsplashUtm, verifyProgramFor, withPhotoCredit, wrappedPage };

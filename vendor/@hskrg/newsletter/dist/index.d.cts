@@ -1,5 +1,5 @@
-import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-DsvYM5g2.cjs';
-export { N as NEWSLETTER_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-DsvYM5g2.cjs';
+import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-C6_RAVs_.cjs';
+export { N as NEWSLETTER_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-C6_RAVs_.cjs';
 
 type SubscriberStatus = 'subscribed' | 'unsubscribed' | 'bounced' | 'complained';
 type CampaignStatus = 'active' | 'draft';
