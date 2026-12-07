@@ -59,6 +59,44 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// src/production-switch.ts
+function processEnv() {
+  try {
+    return typeof process !== "undefined" && process && process.env ? process.env : void 0;
+  } catch (e) {
+    return void 0;
+  }
+}
+function isSocialProductionEnabled(env) {
+  var _a;
+  try {
+    const source = env != null ? env : processEnv();
+    return String((_a = source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) != null ? _a : "").trim().toLowerCase() === "true";
+  } catch (e) {
+    return false;
+  }
+}
+function assertSocialProductionEnabled(where, env) {
+  if (!isSocialProductionEnabled(env)) throw new SocialProductionPausedError(where);
+}
+var SOCIAL_PRODUCTION_ENV, SOCIAL_PAUSED_LOG, SOCIAL_PAUSED_CODE, SocialProductionPausedError;
+var init_production_switch = __esm({
+  "src/production-switch.ts"() {
+    "use strict";
+    SOCIAL_PRODUCTION_ENV = "SOCIAL_PRODUCTION_ENABLED";
+    SOCIAL_PAUSED_LOG = "social paused: SOCIAL_PRODUCTION_ENABLED not true";
+    SOCIAL_PAUSED_CODE = "social_paused";
+    SocialProductionPausedError = class extends Error {
+      constructor(where) {
+        super(`${SOCIAL_PAUSED_LOG} (${where})`);
+        this.code = SOCIAL_PAUSED_CODE;
+        this.paused = true;
+        this.name = "SocialProductionPausedError";
+      }
+    };
+  }
+});
+
 // ../preflight/dist/index.js
 function crc32(bytes) {
   if (!crcTable) {
@@ -1303,6 +1341,7 @@ function visionModel(cfg) {
 }
 async function chatJson(cfg, body) {
   var _a, _b, _c;
+  assertSocialProductionEnabled("chatJson");
   await assertProviderSpend("openai-text", openAiTextEstimateUsd());
   const res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
     method: "POST",
@@ -1321,6 +1360,7 @@ var OPENAI, AI_TIMEOUT_MS, AI_IMAGE_TIMEOUT_MS;
 var init_openai = __esm({
   "src/ai/openai.ts"() {
     "use strict";
+    init_production_switch();
     init_spend_cap();
     OPENAI = "https://api.openai.com/v1";
     AI_TIMEOUT_MS = 45e3;
@@ -4540,6 +4580,9 @@ function preferCapabilityOfferUrls(offerUrls, domain, capability) {
   return [.../* @__PURE__ */ new Set([...head, ...rest])];
 }
 
+// src/ai/writer.ts
+init_production_switch();
+
 // src/video/shorts-pace.ts
 var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
 var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
@@ -5856,6 +5899,7 @@ function normalizeWrittenPost(raw) {
 }
 async function writeSocialPost(cfg, input) {
   var _a, _b, _c, _d, _e;
+  assertSocialProductionEnabled("writeSocialPost");
   if (input.marketingGate) {
     const gate = assertMarketingWriteAllowed(input.marketingGate);
     if (!gate.ok) return { ok: false, error: gate.error };
@@ -7490,6 +7534,7 @@ async function fetchSiteScene(cfg, url, hasOwnText) {
 }
 
 // src/ai/image.ts
+init_production_switch();
 var import_resvg_js = require("@resvg/resvg-js");
 var import_satori = __toESM(require("satori"), 1);
 init_creative_specs();
@@ -7897,6 +7942,7 @@ function imageModelChain(preferred) {
 }
 async function requestScene(cfg, model, prompt, shape) {
   var _a;
+  assertSocialProductionEnabled("requestScene");
   const { assertProviderSpend: assertProviderSpend2, openAiImageEstimateUsd: openAiImageEstimateUsd2 } = await Promise.resolve().then(() => (init_spend_cap(), spend_cap_exports));
   await assertProviderSpend2("openai-image", openAiImageEstimateUsd2());
   const body = {

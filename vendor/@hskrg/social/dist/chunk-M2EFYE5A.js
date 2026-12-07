@@ -1,7 +1,7 @@
 import {
   assetOriginOf,
   resolveChannelSpec
-} from "./chunk-CRO6SRO7.js";
+} from "./chunk-PNTABT75.js";
 import {
   socialPreflightFingerprint
 } from "./chunk-S6UEPAYB.js";

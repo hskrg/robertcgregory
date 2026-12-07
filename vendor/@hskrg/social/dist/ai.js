@@ -56,7 +56,7 @@ import {
   seoKeywordLines,
   synthesizeBeatSheetForLegacyStoryboard,
   writeSocialPost
-} from "./chunk-GFIQL2QB.js";
+} from "./chunk-WVC4IQXW.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
@@ -87,7 +87,7 @@ import {
   researchPostKeywords,
   rewriteOpeningWithKeyword,
   withPostKeywords
-} from "./chunk-B7WTZJLF.js";
+} from "./chunk-NVNZTKO4.js";
 import {
   CALENDAR_DRAFT_SOURCE,
   CALENDAR_LONG_FORM_HOUR,
@@ -146,7 +146,7 @@ import {
   topicsForSocialCalendar,
   videoCalendarSeenKey,
   videoFormForCadenceKind
-} from "./chunk-FGNEVA7I.js";
+} from "./chunk-ZFZEMOEI.js";
 import "./chunk-FIRCQWPM.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
@@ -154,7 +154,10 @@ import {
   aiFetch,
   chatJson,
   visionModel
-} from "./chunk-SFSXJ3OB.js";
+} from "./chunk-P7U4QICK.js";
+import {
+  assertSocialProductionEnabled
+} from "./chunk-NSZIHZGR.js";
 import {
   FILL_SKIP_BACKOFF_MS,
   FILL_SKIP_CODES,
@@ -1654,6 +1657,7 @@ function imageModelChain(preferred) {
 }
 async function requestScene(cfg, model, prompt, shape) {
   var _a;
+  assertSocialProductionEnabled("requestScene");
   const { assertProviderSpend, openAiImageEstimateUsd } = await import("./spend-cap-F3R6R5ZW.js");
   await assertProviderSpend("openai-image", openAiImageEstimateUsd());
   const body = {
@@ -2644,7 +2648,7 @@ async function redrawPostImage(cfg, input) {
     })) {
       return { ok: false, error: "That image is not in the safe public gallery for this workspace." };
     }
-    const { aiFetch: aiFetch2 } = await import("./openai-OPIQYIT2.js");
+    const { aiFetch: aiFetch2 } = await import("./openai-6NIT34GI.js");
     try {
       const img = await aiFetch2(cfg)(url, { signal: AbortSignal.timeout(12e3) });
       if (!img.ok) return { ok: false, error: "Could not download the gallery image." };

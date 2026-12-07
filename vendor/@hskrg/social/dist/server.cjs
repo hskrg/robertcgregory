@@ -9026,6 +9026,38 @@ async function runAlertPathChecks(opts) {
 // src/ai/keywords.ts
 init_shorts_pace();
 
+// src/production-switch.ts
+var SOCIAL_PRODUCTION_ENV = "SOCIAL_PRODUCTION_ENABLED";
+var SOCIAL_PAUSED_LOG = "social paused: SOCIAL_PRODUCTION_ENABLED not true";
+var SOCIAL_PAUSED_CODE = "social_paused";
+function processEnv() {
+  try {
+    return typeof process !== "undefined" && process && process.env ? process.env : void 0;
+  } catch (e) {
+    return void 0;
+  }
+}
+function isSocialProductionEnabled(env) {
+  var _a2;
+  try {
+    const source = env != null ? env : processEnv();
+    return String((_a2 = source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) != null ? _a2 : "").trim().toLowerCase() === "true";
+  } catch (e) {
+    return false;
+  }
+}
+var SocialProductionPausedError = class extends Error {
+  constructor(where) {
+    super(`${SOCIAL_PAUSED_LOG} (${where})`);
+    this.code = SOCIAL_PAUSED_CODE;
+    this.paused = true;
+    this.name = "SocialProductionPausedError";
+  }
+};
+function assertSocialProductionEnabled(where, env) {
+  if (!isSocialProductionEnabled(env)) throw new SocialProductionPausedError(where);
+}
+
 // src/ai/spend-cap.ts
 var import_node_module = require("module");
 var import_node_path = __toESM(require("path"), 1);
@@ -9124,6 +9156,7 @@ function aiFetch(cfg) {
 }
 async function chatJson(cfg, body) {
   var _a2, _b, _c;
+  assertSocialProductionEnabled("chatJson");
   await assertProviderSpend("openai-text", openAiTextEstimateUsd());
   const res = await aiFetch(cfg)(`${OPENAI}/chat/completions`, {
     method: "POST",

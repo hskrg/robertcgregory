@@ -15,6 +15,7 @@ import type { Query } from './data/query'
 import { rcgBufferLinked, rcgBufferMap, rcgBufferNames, type RcgBufferMap } from './data/buffer'
 import { accountRows, getRobPost, loadSocial, rcgHasTitleColumn } from './data/social'
 import { SocialActionError, approvePost, cancelPost, fillDrafts, runPostPreflight, writeDraft, type WriteInput } from './data/social-actions'
+import { SOCIAL_PAUSED_BANNER, SOCIAL_PAUSED_CODE, SOCIAL_PAUSED_HTTP_STATUS, socialProductionGate, socialProductionStatus } from '@hskrg/social'
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -148,10 +149,17 @@ export async function socialGet(req: NextRequest, env: Env, q: Query | null) {
     // PLAT-861: voice used vs the soft cap on hskrg.com (never blocks the desk).
     const { readRcgVoiceCap } = await import('./data/voice-cap')
     const [desk, voiceCap] = await Promise.all([loadSocial(g.q), readRcgVoiceCap(env).catch(() => null)])
-    return NextResponse.json({ ...desk, voiceCap }, { headers: NO_STORE })
+    // PLAT-960: kill switch state for the "Social production paused" banner.
+    return NextResponse.json({ ...desk, voiceCap, socialProduction: socialProductionStatus(env) }, { headers: NO_STORE })
   } catch (err) {
     return errorOut(err)
   }
+}
+
+/** PLAT-960: the RCG Staff actions that spend (paid measures) or produce while production is paused. */
+export function rcgPausedAction(body: { action?: string; weeks?: number }): boolean {
+  if (body.action === 'fill-month') return body.weeks !== 0
+  return body.action === 'approve' || body.action === 'preflight' || body.action === 'fill'
 }
 
 type Body = WriteInput & { action?: string; id?: string; chars?: number; note?: string; mode?: string; ugcPercent?: number; weeks?: number; channel?: string; scheduledAt?: string; preflightOverride?: string }
@@ -161,6 +169,16 @@ export async function socialPost(req: NextRequest, env: Env, q: Query | null, me
   if ('response' in g) return g.response
   const body = (await req.json().catch(() => ({}))) as Body
   const exists = (name: string) => robMediaExists(name, media)
+  // PLAT-960: kill switch (fail closed, SOCIAL_PRODUCTION_ENABLED). Approve and Run preflight measure with
+  // paid calls (voice pace, keyword gap-fill); Fill writes drafts; Fill month renders and schedules on
+  // hskrg.com. While paused they answer 423 and change nothing. Write, edit, cancel, Fix gaps (code
+  // repairs, never saves) and the Fill month plan (weeks 0) still work.
+  if (rcgPausedAction(body) && !socialProductionGate(`rcg staff ${body.action}`, { env })) {
+    return NextResponse.json(
+      { error: `${SOCIAL_PAUSED_BANNER}. Nothing was changed.`, code: SOCIAL_PAUSED_CODE, paused: true },
+      { status: SOCIAL_PAUSED_HTTP_STATUS, headers: NO_STORE },
+    )
+  }
   try {
     switch (body.action) {
       case 'approveVoiceOverage': {

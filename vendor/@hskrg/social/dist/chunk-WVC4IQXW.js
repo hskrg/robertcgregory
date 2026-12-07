@@ -3,12 +3,15 @@ import {
 } from "./chunk-KKGRVQ5E.js";
 import {
   researchPostKeywords
-} from "./chunk-B7WTZJLF.js";
+} from "./chunk-NVNZTKO4.js";
 import {
   OPENAI,
   aiFetch,
   chatJson
-} from "./chunk-SFSXJ3OB.js";
+} from "./chunk-P7U4QICK.js";
+import {
+  assertSocialProductionEnabled
+} from "./chunk-NSZIHZGR.js";
 import {
   HOUSE_STYLE_SYSTEM_LINES,
   SHORT_SCRIPT_WORDS,
@@ -810,6 +813,7 @@ function normalizeWrittenPost(raw) {
 }
 async function writeSocialPost(cfg, input) {
   var _a, _b, _c, _d, _e;
+  assertSocialProductionEnabled("writeSocialPost");
   if (input.marketingGate) {
     const gate = assertMarketingWriteAllowed(input.marketingGate);
     if (!gate.ok) return { ok: false, error: gate.error };

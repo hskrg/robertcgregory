@@ -9842,7 +9842,7 @@ function socialPreflightRegistry() {
   return registry;
 }
 
-// ../social/dist/chunk-CRO6SRO7.js
+// ../social/dist/chunk-PNTABT75.js
 var IMAGE_PROVENANCE_META = [
   "imageSource",
   "imageSourceUrl",
@@ -10245,7 +10245,7 @@ function socialPreflightFingerprint(post, stage) {
   );
 }
 
-// ../social/dist/chunk-Y72TOIE5.js
+// ../social/dist/chunk-M2EFYE5A.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());
@@ -10466,7 +10466,7 @@ function isFcwWorkspace(workspaceId) {
   return key.includes("flooringclearance") || key.includes("flooring-clearance");
 }
 
-// ../social/dist/chunk-FGNEVA7I.js
+// ../social/dist/chunk-ZFZEMOEI.js
 var STOPWORDS2 = new Set(
   "a an and are as at be best by can do does for from get how i if in is it my of on or our the to vs we what when where which who why with you your without into about".split(
     " "
