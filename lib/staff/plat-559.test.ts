@@ -19,6 +19,8 @@ function fakeDb(opts: Opts = {}) {
   const posts: Row[] = []
   const events: Array<{ request: string; meta: unknown; action: string; outcome: string }> = []
   const sql: string[] = []
+  const fixes = new Map<string, number>()
+  const post_events: Array<{ id: string; action: string; note: string }> = []
   const q = (async (text: string, params: unknown[] = []) => {
     sql.push(text)
     if (/from rcg\.buffer_connection/.test(text)) {
@@ -48,6 +50,11 @@ function fakeDb(opts: Opts = {}) {
       })
       return { rows: [{ id }] }
     }
+    if (/insert into rcg\.social_post_events/.test(text)) {
+      post_events.push({ id: String(params[1]), action: String(params[3]), note: String(params[5]) })
+      return { rows: [] }
+    }
+    if (/select verify from rcg\.social_posts/.test(text)) return { rows: [{ verify: { autoFix: { count: fixes.get(String(params[0])) ?? 0 } } }] }
     if (/select \* from rcg\.social_posts where id = \$1/.test(text)) return { rows: posts.filter((p) => p.id === params[0]) }
     if (/select \* from rcg\.social_posts/.test(text)) return { rows: posts }
     if (/update rcg\.social_posts set status = 'scheduled'/.test(text)) {
@@ -58,7 +65,7 @@ function fakeDb(opts: Opts = {}) {
     }
     return { rows: [] }
   }) as unknown as Query
-  return { q, posts, events, sql }
+  return { q, posts, events, sql, fixes, post_events }
 }
 
 const IMG = 'https://platform.hskrg.com/api/rob-media/0123456789abcdef0123456789abcdef-1080x1080-0-200000.jpg'
@@ -100,7 +107,7 @@ test('an unlinked Facebook channel shows connect in Buffer and is never planned 
   assert.doesNotMatch(connectUrlFor('facebook'), /meta\/connect/)
 })
 
-test('Approve: unlinked shows the connect prompt; missing media is refused; linked with media is scheduled for the Buffer handoff', async () => {
+test('Approve: unlinked shows the connect prompt; missing media is refused; an image post override waits for the 3 retries and is never a schedule', async () => {
   const db = fakeDb({ linked: ['facebook'] })
   // Two weeks: Fill starts at this week's Monday, so on a Sunday evening week 1 has no open slot left.
   await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 2, channel: 'facebook' })
@@ -110,12 +117,23 @@ test('Approve: unlinked shows the connect prompt; missing media is refused; link
   const unlinked = fakeDb({ linked: [] })
   unlinked.posts.push({ ...draft })
   await assert.rejects(approvePost(unlinked.q, 'rob@robertcgregory.com', String(draft.id), 'ok'), /Connect it in Buffer/)
-  // Linked with media: Approve schedules it (the hskrg.com cron hands it to Buffer). An owner may
-  // pass review with a written reason; nothing here calls Buffer or Meta.
-  await approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: 'Checked the image and caption myself.' })
-  assert.equal(draft.status, 'scheduled')
-  // Approve never writes a Buffer id or a published state here: the hskrg.com cron does the handoff.
+  // PLAT-946 follow-up (Rob 12/6): an image or text post gets the same 3 automatic retries as a video.
+  // Before them an override is refused; after them it only records the reason (no approve, no Publish
+  // now): the platform run files the card first and then schedules it. Nothing here calls Buffer or Meta.
+  const reason = 'Checked the image and caption myself.'
+  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /automatic retries come first.*\(0 used so far\)/)
+  db.fixes.set(String(draft.id), 2)
+  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /\(2 used so far\)/)
+  assert.equal(draft.status, 'held')
+  assert.deepEqual(db.post_events.filter((e) => e.action === 'preflight_override'), [], 'nothing is recorded before the 3 retries')
+  db.fixes.set(String(draft.id), 3)
+  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /Override recorded.*card first.*never counts as a pass/)
+  assert.equal(draft.status, 'held', 'an override is never an approve or a schedule from here')
   assert.equal(draft.external_id, '')
+  const ov = db.post_events.filter((e) => e.action === 'preflight_override')
+  assert.equal(ov.length, 1)
+  assert.match(ov[0].note, /Checked the image and caption myself/)
+  assert.ok(!db.post_events.some((e) => e.action === 'approved'))
 })
 
 test('Fill backs off a flagged slot (PLAT-652): a second Fill does not re-skip or re-log it', async () => {

@@ -175,6 +175,67 @@ type BoardAlert = BoardNotification & {
 declare function createBoardAlertSink(config?: BoardNotifyConfig & {
     staffOrigin?: string;
 }): (alert: BoardAlert, now?: Date) => Promise<SyncResult>;
+type AlertPathSelfTest = {
+    status: 'ok';
+    detail: string;
+} | {
+    status: 'not-due';
+    detail: string;
+} | {
+    status: 'skipped';
+    detail: string;
+} | {
+    status: 'failed';
+    detail: string;
+};
+/**
+ * PLAT-819 permanent check, part 1: once a week per brand, fire a synthetic (test) alert through the SAME
+ * sink every host installs (createBoardAlertSink), read the brand's "Notifications: <Brand>" card back and
+ * confirm the line is there, then check the line off. A missing key, a failed board call or a line that
+ * did not land is `failed` (the caller reports it where its own alerts cannot: its cron result and logs).
+ * Stateless: "due" is read from the line's last-seen time on the card itself, so a serverless host with
+ * no memory still runs it about once a week. Never throws. A test brand is skipped.
+ */
+declare function runAlertPathSelfTest(opts: {
+    brand: string;
+    brandLabel: string;
+    now?: Date;
+    config?: BoardNotifyConfig & {
+        staffOrigin?: string;
+    };
+    /** Run even when the last self-test is under a week old. */
+    force?: boolean;
+}): Promise<AlertPathSelfTest>;
+type BrandCardCheck = {
+    ok: boolean;
+    status: 'no-open-alerts' | 'card-present' | 'card-missing' | 'unverified' | 'skipped';
+    detail: string;
+};
+/**
+ * PLAT-819 permanent check, part 2: FAILS when the brand has open Staff alerts (`openCount` above 0) and
+ * no "Notifications: <Brand>" card on the board. If the board cannot be read the answer is `unverified`
+ * and also not ok (a check that cannot look must not pass). Never throws.
+ */
+declare function checkBrandCardPresent(opts: {
+    brand: string;
+    openCount: number;
+    config?: BoardNotifyConfig;
+}): Promise<BrandCardCheck>;
+/** Both checks for one brand, the shape every host puts in its cron result. */
+declare function runAlertPathChecks(opts: {
+    brand: string;
+    brandLabel: string;
+    /** Open Staff alerts for this brand, when the host can count them (omit to skip the card-present check). */
+    openCount?: number;
+    now?: Date;
+    config?: BoardNotifyConfig & {
+        staffOrigin?: string;
+    };
+}): Promise<{
+    ok: boolean;
+    selfTest: AlertPathSelfTest;
+    card: BrandCardCheck | null;
+}>;
 
 /**
  * PLAT-927 QA D5 (Rob's flow rule 5), shared by every brand: scheduled rows approved BEFORE the
@@ -1301,4 +1362,4 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };
+export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, checkBrandCardPresent, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, runAlertPathChecks, runAlertPathSelfTest, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };

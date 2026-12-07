@@ -496,6 +496,57 @@ function createBoardAlertSink(config = {}) {
     rateKey: `alert:${alert.brand}:${alertKey(alert.id)}`
   });
 }
+var ALERT_PATH_TEST_ID = "alert-path-selftest";
+var SELFTEST_DUE_MS = 6.5 * 24 * 36e5;
+async function runAlertPathSelfTest(opts) {
+  var _a;
+  const config = opts.config || {};
+  const cfg = resolveConfig(config);
+  if (TEST_BRAND2.test(opts.brand)) return { status: "skipped", detail: "test brand" };
+  if (!cfg.apiKey) return { status: "failed", detail: "HSKRG_AGENT_API_KEY is not set here: this brand's Staff alerts cannot reach the board." };
+  const key = alertKey(ALERT_PATH_TEST_ID);
+  const nowDate = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
+  const now = nowDate.toISOString();
+  try {
+    const board = boardClient(cfg);
+    const marker = brandCardMarker(opts.brand);
+    const before = await board.find(marker);
+    const prev = before ? parseCard(before.description || "").find((l) => l.key === key) : void 0;
+    if (!opts.force && (prev == null ? void 0 : prev.lastSeen) && nowDate.getTime() - Date.parse(prev.lastSeen) < SELFTEST_DUE_MS) return { status: "not-due", detail: `last self-test ${prev.lastSeen.slice(0, 16)} UTC` };
+    const sink = createBoardAlertSink(__spreadProps(__spreadValues({}, config), { minIntervalMs: 0 }));
+    const sent = await sink(
+      { brand: opts.brand, brandLabel: opts.brandLabel, id: ALERT_PATH_TEST_ID, source: "self-test", severity: "info", title: "Alert path self-test (weekly; closes itself once the line is confirmed)", href: "" },
+      nowDate
+    );
+    if (sent.status === "failed") return { status: "failed", detail: `the sink failed: ${sent.error}` };
+    if (sent.status === "skipped") return { status: "failed", detail: `the sink skipped the test alert: ${sent.reason}` };
+    const after = await board.find(marker);
+    const line = after ? parseCard(after.description || "").find((l) => l.key === key) : void 0;
+    if (!after || !line || line.lastSeen !== now) return { status: "failed", detail: "the test alert was sent but its line is not on the brand card" };
+    const lines = parseCard(after.description || "").map((l) => l.key === key ? __spreadProps(__spreadValues({}, l), { checked: true, closedNote: `self-test confirmed ${now.slice(0, 16).replace("T", " ")}` }) : l);
+    await board.update(after.id, renderCard(opts.brand, opts.brandLabel, lines));
+    return { status: "ok", detail: `line confirmed on card ${after.id}` };
+  } catch (err) {
+    return { status: "failed", detail: safeError(err, cfg.apiKey) };
+  }
+}
+async function checkBrandCardPresent(opts) {
+  if (TEST_BRAND2.test(opts.brand)) return { ok: true, status: "skipped", detail: "test brand" };
+  if (!(opts.openCount > 0)) return { ok: true, status: "no-open-alerts", detail: "no open Staff alerts" };
+  const cfg = resolveConfig(opts.config || {});
+  if (!cfg.apiKey) return { ok: false, status: "card-missing", detail: `${opts.openCount} open Staff alert(s) and no board key here, so no card can exist` };
+  try {
+    const card = await boardClient(cfg).find(brandCardMarker(opts.brand));
+    return card ? { ok: true, status: "card-present", detail: `card ${card.id}` } : { ok: false, status: "card-missing", detail: `${opts.openCount} open Staff alert(s) and the board has no "${brandCardTitle(opts.brand)}" card` };
+  } catch (err) {
+    return { ok: false, status: "unverified", detail: safeError(err, cfg.apiKey) };
+  }
+}
+async function runAlertPathChecks(opts) {
+  const selfTest = await runAlertPathSelfTest(opts);
+  const card = opts.openCount === void 0 ? null : await checkBrandCardPresent({ brand: opts.brand, openCount: opts.openCount, config: opts.config });
+  return { ok: selfTest.status !== "failed" && (card ? card.ok : true), selfTest, card };
+}
 async function postBoardActivityCard(input) {
   var _a, _b;
   const key = ((_b = (_a = input.apiKey) != null ? _a : process.env.HSKRG_AGENT_API_KEY) != null ? _b : "").trim();
@@ -2813,6 +2864,9 @@ export {
   createPreflightCardFiler,
   createPreflightOverrideCardFiler,
   createBoardAlertSink,
+  runAlertPathSelfTest,
+  checkBrandCardPresent,
+  runAlertPathChecks,
   postBoardActivityCard,
   META_GRAPH_VERSION,
   META_PUBLISH_SCOPES,
