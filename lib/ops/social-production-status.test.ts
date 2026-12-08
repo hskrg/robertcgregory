@@ -77,9 +77,9 @@ test('admin key: the body is exactly { socialProduction: "on" | "off" }, fail cl
   const { handleSocialProductionStatus } = await loadStatus()
   const cases: Array<[Record<string, string | undefined>, 'on' | 'off']> = [
     [{ SOCIAL_PRODUCTION_ENABLED: 'true' }, 'on'],
-    [{ SOCIAL_PRODUCTION_ENABLED: ' TRUE ' }, 'on'],
     [{ SOCIAL_PRODUCTION_ENABLED: 'false' }, 'off'],
     [{ SOCIAL_PRODUCTION_ENABLED: '1' }, 'off'],
+    [{ SOCIAL_PRODUCTION_ENABLED: 'yes' }, 'off'],
     [{ SOCIAL_PRODUCTION_ENABLED: '' }, 'off'],
     [{}, 'off'],
   ]
@@ -90,6 +90,18 @@ test('admin key: the body is exactly { socialProduction: "on" | "off" }, fail cl
     const text = await res.text()
     assert.deepEqual(JSON.parse(text), { socialProduction: want })
     assert.equal(/SHOULDNOTLEAK|SOCIAL_PRODUCTION_ENABLED/.test(text), false)
+  }
+})
+
+test('admin key: the answer is the shared fail-closed gate (isSocialProductionEnabled from @hskrg/social), value for value', async () => {
+  const { handleSocialProductionStatus } = await loadStatus()
+  const { isSocialProductionEnabled } = (await import('@hskrg/social')) as { isSocialProductionEnabled: (env?: Record<string, string | undefined>) => boolean }
+  assert.equal(typeof isSocialProductionEnabled, 'function', '@hskrg/social does not export isSocialProductionEnabled')
+  for (const v of [undefined, '', 'true', 'TRUE', 'True', ' true', 'true ', ' TRUE ', 'false', 'on', '1', 'yes']) {
+    const env = v === undefined ? {} : { SOCIAL_PRODUCTION_ENABLED: v }
+    const res = await handleSocialProductionStatus(req(), { env, checkKey: ADMIN })
+    const gate = isSocialProductionEnabled(env) ? 'on' : 'off'
+    assert.deepEqual(await res.json(), { socialProduction: gate }, `SOCIAL_PRODUCTION_ENABLED=${JSON.stringify(v)}: the route must answer what the generation and publish gates decide`)
   }
 })
 
