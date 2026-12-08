@@ -40,6 +40,7 @@ __export(preflight_exports, {
   BLOG_HERO_ASPECT: () => BLOG_HERO_ASPECT,
   BLOG_IMAGE_CHECKS: () => BLOG_IMAGE_CHECKS,
   BLOG_OVERFLOW_WEEKS: () => BLOG_OVERFLOW_WEEKS,
+  BLOG_POST_GENERATOR: () => BLOG_POST_GENERATOR,
   BLOG_PREFLIGHT_CHECKS: () => BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS: () => BLOG_STRICT_LIMITS,
   addBlogSiblingLinks: () => addBlogSiblingLinks,
@@ -48,6 +49,8 @@ __export(preflight_exports, {
   applyBlogDirectives: () => applyBlogDirectives,
   blogBodyLinks: () => blogBodyLinks,
   blogBrokenLinksCheck: () => blogBrokenLinksCheck,
+  blogCauseContext: () => blogCauseContext,
+  blogCauseInputs: () => blogCauseInputs,
   blogChecklistRows: () => blogChecklistRows,
   blogDraftGreen: () => blogDraftGreen,
   blogDuplicateTopicCheck: () => blogDuplicateTopicCheck,
@@ -70,7 +73,6 @@ __export(preflight_exports, {
   isDefiniteBrokenLink: () => isDefiniteBrokenLink,
   keepBlogPictures: () => keepBlogPictures,
   newBlogPreflightJob: () => newBlogPreflightJob,
-  overrideBlogPreflight: () => overrideBlogPreflight,
   placeGreenBlogDraft: () => placeGreenBlogDraft,
   planBlogSlotSweep: () => planBlogSlotSweep,
   planGreenBlogSlot: () => planGreenBlogSlot,
@@ -171,6 +173,164 @@ function createPreflightRegistry(checks = [], opts = {}) {
   };
   for (const c of checks) registry.register(c);
   return registry;
+}
+var PREFLIGHT_CAUSE_MAX = 30;
+var PREFLIGHT_CAUSE_ATTEMPTS_MAX = 20;
+var INPUT_KEYS_MAX = 12;
+function cut(text, max) {
+  return String(text != null ? text : "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]").slice(0, max);
+}
+function safeCauseInputs(raw) {
+  const out = {};
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (Object.keys(out).length >= INPUT_KEYS_MAX) break;
+    const key = String(k).slice(0, 40);
+    if (v === null || typeof v === "boolean") out[key] = v;
+    else if (typeof v === "number") {
+      if (Number.isFinite(v)) out[key] = Math.round(v * 100) / 100;
+    } else if (typeof v === "string") {
+      if (v.length <= 40 && !v.includes("@") && !/\d{7,}/.test(v)) out[key] = v;
+    }
+  }
+  return out;
+}
+function safeCauseMeasured(v) {
+  if (v === null || v === void 0) return null;
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  if (v.length > 40 || v.includes("@") || /\d{7,}/.test(v)) return null;
+  return cut(v, 40);
+}
+function safeCauseLimit(v) {
+  const out = safeCauseMeasured(v);
+  return typeof out === "boolean" ? String(out) : out;
+}
+function scrubCause(c) {
+  return __spreadProps(__spreadValues({}, c), {
+    title: cut(c.title, 120),
+    desk: cut(c.desk, 40),
+    brand: cut(c.brand, 60),
+    workspace: cut(c.workspace, 80),
+    itemId: cut(c.itemId, 120),
+    generator: safeGenerator(c.generator),
+    inputs: safeCauseInputs(c.inputs),
+    measured: safeCauseMeasured(c.measured),
+    limit: safeCauseLimit(c.limit),
+    reason: cut(c.reason, 200),
+    attempts: (c.attempts || []).map((s) => {
+      const out = __spreadProps(__spreadValues({}, s), { changed: cut(s.changed, 200) });
+      if ("measured" in s) out.measured = safeCauseMeasured(s.measured);
+      if ("reason" in s) out.reason = cut(s.reason, 200);
+      return out;
+    })
+  });
+}
+function safeGenerator(g) {
+  if (!g || typeof g !== "object") return null;
+  const r = g;
+  const fn = cut(r.fn, 80).trim();
+  if (!fn) return null;
+  const opt = (k, max = 80) => typeof r[k] === "string" && String(r[k]).trim() ? { [k]: cut(r[k], max).trim() } : {};
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ fn }, opt("pkg")), opt("version", 40)), opt("template")), opt("promptHash", 64)), opt("model", 60));
+}
+function preflightCausesFromAttempts(opts) {
+  var _a;
+  const ctx = opts.context || {};
+  const causes = /* @__PURE__ */ new Map();
+  for (const a of opts.attempts) {
+    const failing = new Map(a.failures.map((f) => [f.checkId, f]));
+    for (const [id, cause] of causes) {
+      const step3 = a.steps.find((s) => s.checkId === id);
+      const still = failing.get(id);
+      cause.attempts.push(__spreadValues(__spreadValues({
+        via: "retry",
+        n: a.n,
+        at: a.at,
+        changed: a.error ? "The retry errored; nothing changed." : step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).",
+        passed: !still
+      }, still ? { measured: safeCauseMeasured(still.measured), reason: cut(still.reason, 200) } : {}), a.error ? { reason: cut(a.error, 200) } : {}));
+    }
+    for (const f of a.failures) {
+      if (causes.has(f.checkId)) continue;
+      const input = opts.inputAt ? opts.inputAt(a.n) : void 0;
+      const gen = typeof ctx.generator === "function" ? input !== void 0 ? ctx.generator(f.checkId, input) : null : (_a = ctx.generator) != null ? _a : null;
+      let inputs = {};
+      try {
+        inputs = ctx.inputs && input !== void 0 ? safeCauseInputs(ctx.inputs(input, f.checkId)) : {};
+      } catch (e) {
+        inputs = {};
+      }
+      causes.set(f.checkId, __spreadProps(__spreadValues({
+        checkId: f.checkId,
+        version: f.version,
+        title: cut(f.title, 120),
+        desk: cut(ctx.desk || "", 40),
+        brand: cut(ctx.brand || "", 60),
+        workspace: cut(ctx.workspace || "", 80),
+        itemId: cut(ctx.itemId || "", 120),
+        kind: opts.target.kind
+      }, opts.target.channel ? { channel: opts.target.channel } : {}), {
+        generator: safeGenerator(gen),
+        inputs,
+        measured: safeCauseMeasured(f.measured),
+        limit: safeCauseLimit(f.limit),
+        reason: cut(f.reason, 200),
+        blocker: f.blocker,
+        at: a.at,
+        attempts: [
+          {
+            via: a.n === 0 ? opts.recheck ? "recheck" : "create" : "retry",
+            n: a.n,
+            at: a.at,
+            changed: a.n === 0 ? opts.recheck ? "Checked again." : "First check." : "A retry for another check brought this one in.",
+            passed: false,
+            measured: safeCauseMeasured(f.measured),
+            reason: cut(f.reason, 200)
+          }
+        ]
+      }));
+    }
+  }
+  return [...causes.values()].slice(0, PREFLIGHT_CAUSE_MAX);
+}
+var stepKey = (s) => `${s.via}|${s.n}|${s.at}`;
+function capSteps(steps) {
+  if (steps.length <= PREFLIGHT_CAUSE_ATTEMPTS_MAX) return steps;
+  return [steps[0], ...steps.slice(steps.length - (PREFLIGHT_CAUSE_ATTEMPTS_MAX - 1))];
+}
+function mergePreflightCauses(previous, next, at) {
+  const prev = (previous || []).filter((c) => c && typeof c === "object" && c.checkId);
+  if (!prev.length) return next.map((c) => __spreadProps(__spreadValues({}, c), { attempts: capSteps([...c.attempts]) }));
+  const out = prev.map(scrubCause);
+  const byId = new Map(out.map((c) => [c.checkId, c]));
+  const seenNow = /* @__PURE__ */ new Set();
+  for (const n of next) {
+    seenNow.add(n.checkId);
+    const old = byId.get(n.checkId);
+    if (!old) {
+      out.push(__spreadProps(__spreadValues({}, n), { attempts: [...n.attempts] }));
+      byId.set(n.checkId, out[out.length - 1]);
+      continue;
+    }
+    const have = new Set(old.attempts.map(stepKey));
+    for (const s of n.attempts) if (!have.has(stepKey(s))) old.attempts.push(s);
+    if (!old.generator && n.generator) old.generator = n.generator;
+    if (!Object.keys(old.inputs || {}).length && Object.keys(n.inputs).length) old.inputs = n.inputs;
+    for (const k of ["desk", "brand", "workspace", "itemId"]) if (!old[k] && n[k]) old[k] = n[k];
+  }
+  for (const c of out) {
+    if (seenNow.has(c.checkId)) continue;
+    const last = c.attempts[c.attempts.length - 1];
+    if (last && last.passed) continue;
+    if (c.attempts.some((s) => s.at === at && s.via === "recheck")) continue;
+    c.attempts.push({ via: "recheck", n: 0, at, changed: "Checked again.", passed: true });
+  }
+  return out.map((c) => __spreadProps(__spreadValues({}, c), { attempts: capSteps(c.attempts) })).slice(-PREFLIGHT_CAUSE_MAX);
+}
+function readPreflightCauses(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((c) => Boolean(c && typeof c === "object" && typeof c.checkId === "string" && Array.isArray(c.attempts)));
 }
 var PREFLIGHT_MAX_RETRIES = 3;
 function safePreflightText(text, max = 500) {
@@ -312,10 +472,25 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
   };
 }
 function buildPreflightRecord(opts) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   const last = opts.attempts[opts.attempts.length - 1];
   const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
-  return __spreadValues(__spreadValues({
+  const at = ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  const prevCauses = (_c = (_b = opts.cause) == null ? void 0 : _b.previous) == null ? void 0 : _c.causes;
+  let causes = [];
+  try {
+    const fresh = preflightCausesFromAttempts({
+      attempts: opts.attempts,
+      target: opts.target,
+      context: (_d = opts.cause) == null ? void 0 : _d.context,
+      inputAt: (_e = opts.cause) == null ? void 0 : _e.inputAt,
+      recheck: Boolean((_f = opts.cause) == null ? void 0 : _f.previous)
+    });
+    causes = mergePreflightCauses(prevCauses, fresh, ((_g = opts.attempts[0]) == null ? void 0 : _g.at) || at);
+  } catch (e) {
+    causes = prevCauses ? [...prevCauses] : [];
+  }
+  return __spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -324,10 +499,9 @@ function buildPreflightRecord(opts) {
     attempts: opts.attempts,
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
-    at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {}), opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {});
+    at
+  }, ((_h = opts.skipped) == null ? void 0 : _h.length) ? { skipped: [...opts.skipped] } : {}), opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {}), (causes == null ? void 0 : causes.length) ? { causes } : {});
 }
-var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 var K = new Uint32Array([
   1116352408,
   1899447441,
@@ -450,7 +624,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues(__spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -460,7 +634,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), Array.isArray(r.causes) && r.causes.length ? { causes: readPreflightCauses(r.causes) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function preflightGate(record, fingerprint) {
   if (!record) return { ok: false, reason: "No preflight record. Run preflight before approving or publishing.", stale: true };
@@ -468,20 +642,8 @@ function preflightGate(record, fingerprint) {
     return { ok: false, reason: "The post changed after its preflight ran. Run preflight again.", stale: true };
   }
   if (record.status === "passed") return { ok: true, via: "passed" };
-  if (record.override && record.override.reason.trim().length >= PREFLIGHT_OVERRIDE_REASON_MIN && (!fingerprint || !record.override.fingerprint || record.override.fingerprint === fingerprint)) {
-    return { ok: true, via: "override" };
-  }
   const failed = record.review.map((r) => r.checkId).join(", ") || "a check";
   return { ok: false, reason: `Preflight failed (${failed}) after ${Math.max(0, record.attempts.length - 1)} retries and needs review. ${record.howToPass.join(" ")}`.trim() };
-}
-function overridePreflight(record, input) {
-  var _a;
-  const reason = String(input.reason || "").trim();
-  const by = String(input.by || "").trim();
-  if (!by) throw new Error("An override needs the owner who made it.");
-  if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) throw new Error(`Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).`);
-  if (record.status === "passed") throw new Error("This item already passed preflight; there is nothing to override.");
-  return __spreadProps(__spreadValues({}, record), { override: { by, reason: reason.slice(0, 1e3), at: ((_a = input.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } });
 }
 function renderPreflightMarkdown(record, item) {
   var _a;
@@ -949,6 +1111,9 @@ function preflightGroupOf(check) {
   for (const [re, g] of GROUP_BY_PREFIX) if (re.test(check.id)) return g;
   return null;
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;
@@ -2972,6 +3137,40 @@ async function sweepGreenBlogDrafts(desk, opts = {}) {
 }
 
 // src/preflight.ts
+var BLOG_POST_GENERATOR = { fn: "writeBlogPost", pkg: "@hskrg/social", template: "blog-draft.v1" };
+function causeHostOf(url) {
+  const m = /^https?:\/\/([^/?#]+)/i.exec(String(url || "").trim());
+  return m ? m[1].toLowerCase().replace(/^www\./, "").slice(0, 40) : null;
+}
+function blogCauseInputs(i) {
+  var _a;
+  const p = i.post;
+  const body = stripLeadingBlogH1(String(p.bodyMarkdown || ""));
+  return {
+    stage: i.stage,
+    bodyWords: body.trim() ? body.trim().split(/\s+/).length : 0,
+    h2Count: (body.match(/^##(?!#)\s+\S/gm) || []).length,
+    linkCount: (body.match(/\]\((https?:\/\/|\/)[^)]+\)/g) || []).length,
+    pictureCount: (body.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length,
+    titleChars: String(p.title || "").length,
+    seoDescriptionChars: String(p.seoDescription || "").length,
+    hasTargetQuery: Boolean(String(p.targetQuery || "").trim()),
+    secondaryKeywords: String(p.secondaryKeywords || "").split(",").filter((x) => x.trim()).length,
+    hasFeaturedImage: Boolean(String(p.featuredImage || "").trim()),
+    featuredImageHost: causeHostOf(p.featuredImage),
+    brokenLinks: ((_a = i.facts) == null ? void 0 : _a.brokenLinks) ? i.facts.brokenLinks.length : null
+  };
+}
+function blogCauseContext(postId, cause, notify) {
+  return {
+    desk: (cause == null ? void 0 : cause.desk) || (notify == null ? void 0 : notify.desk) || "Blog",
+    brand: (cause == null ? void 0 : cause.brand) || (notify == null ? void 0 : notify.brand),
+    workspace: cause == null ? void 0 : cause.workspace,
+    itemId: postId,
+    generator: (cause == null ? void 0 : cause.generator) !== void 0 ? cause.generator : BLOG_POST_GENERATOR,
+    inputs: (i) => blogCauseInputs(i)
+  };
+}
 var FIX_GAPS = { kind: "text", set: { repair: "fix-gaps" } };
 var REGENERATE = { kind: "text", set: { repair: "regenerate", strict: true } };
 var rewrite = (target) => ({ kind: "text", set: { repair: "rewrite-section", target } });
@@ -3294,10 +3493,10 @@ function rawWarnings(record) {
   const w = record && typeof record === "object" ? record.warnings : void 0;
   return Array.isArray(w) ? w.filter((x) => x && typeof x.url === "string").map((x) => ({ url: x.url, status: x.status })) : [];
 }
-var STOP = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
+var STOP2 = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
 function topicWords(text) {
   return new Set(
-    String(text || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w))
+    String(text || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP2.has(w))
   );
 }
 function overlap(a, b) {
@@ -3482,16 +3681,22 @@ async function checkBlogPreflight(opts) {
   const fingerprint = blogPreflightFingerprint(opts.post);
   const prior = readPreflightRecord(opts.stored);
   const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
-  if (prior && prior.fingerprint === fingerprint) {
-    const gate = preflightGate(prior, fingerprint);
-    if (gate.ok && gate.via === "override") return { ok: true, via: "override", record: prior };
-  }
   const registry = (_b = opts.registry) != null ? _b : blogPreflightRegistry();
   const input = { post: opts.post, stage: opts.stage, context: opts.context, facts: opts.facts };
   const run = await runPreflight(registry, input, { kind: "blog", channel: "blog" });
   const attempts = [{ n: 0, at: now().toISOString(), directives: [], steps: [], failures: run.failures }];
   const record = withLinkWarnings(
-    buildPreflightRecord({ registry, target: { kind: "blog", channel: "blog" }, attempts, checks: run.checks, pass: run.pass, fingerprint, at: now() }),
+    buildPreflightRecord({
+      registry,
+      target: { kind: "blog", channel: "blog" },
+      attempts,
+      checks: run.checks,
+      pass: run.pass,
+      fingerprint,
+      at: now(),
+      // PLAT-876: the stored record's causes are kept and this check appended.
+      cause: { context: blogCauseContext(opts.post.id, opts.cause), inputAt: () => input, previous: prior }
+    }),
     blogLinkWarnings(input)
   );
   if (run.pass) return { ok: true, via: "passed", record };
@@ -3554,10 +3759,10 @@ function replaceBlogDashes(text) {
 function truncateAtWord(text, max) {
   const clean = String(text || "").trim().replace(/\s+/g, " ");
   if (clean.length <= max) return clean;
-  let cut = clean.slice(0, max + 1);
-  const space = cut.lastIndexOf(" ");
-  cut = (space > max * 0.5 ? cut.slice(0, space) : clean.slice(0, max)).trim();
-  return cut.replace(/[\s,;:.-]+$/, "").replace(/\s+(and|or|for|to|of|in|with|the|a|an)$/i, "").trim();
+  let cut2 = clean.slice(0, max + 1);
+  const space = cut2.lastIndexOf(" ");
+  cut2 = (space > max * 0.5 ? cut2.slice(0, space) : clean.slice(0, max)).trim();
+  return cut2.replace(/[\s,;:.-]+$/, "").replace(/\s+(and|or|for|to|of|in|with|the|a|an)$/i, "").trim();
 }
 function fitBlogSnippet(snippet, excerpt) {
   let s = String(snippet || excerpt || "").trim().replace(/\s+/g, " ");
@@ -3829,14 +4034,26 @@ async function stepBlogPreflight(opts) {
   let facts = opts.facts;
   if (!facts && ((_c = opts.hooks) == null ? void 0 : _c.facts)) facts = await opts.hooks.facts(post).catch(() => void 0);
   const input = () => ({ post, stage: job.stage, context: opts.context, facts });
-  const finish = (pass2) => ({
-    job,
-    post,
-    record: withLinkWarnings(
-      buildPreflightRecord({ registry, target, attempts: job.attempts, checks: job.checks, pass: pass2, fingerprint: blogPreflightFingerprint(post), at: now() }),
-      blogLinkWarnings({ post, facts })
-    )
-  });
+  const finish = (pass2) => {
+    var _a2;
+    return {
+      job,
+      post,
+      record: withLinkWarnings(
+        buildPreflightRecord({
+          registry,
+          target,
+          attempts: job.attempts,
+          checks: job.checks,
+          pass: pass2,
+          fingerprint: blogPreflightFingerprint(post),
+          at: now(),
+          cause: { context: blogCauseContext(post.id, opts.cause), inputAt: () => input(), previous: (_a2 = opts.previous) != null ? _a2 : null }
+        }),
+        blogLinkWarnings({ post, facts })
+      )
+    };
+  };
   if (!job.attempts.length) {
     const run = await runPreflight(registry, input(), target);
     job.checks = run.checks;
@@ -3913,16 +4130,6 @@ async function announceBlogNeedsReview(record, post, notify) {
 async function announceBlogPreflightPassed(prior, post, notify, reason = "Passed preflight after a change.") {
   await announce(notify, post, { event: "passed", checkIds: prior.review.map((r) => r.checkId), body: "Preflight passed.", reason });
 }
-async function overrideBlogPreflight(opts) {
-  const record = readPreflightRecord(opts.record);
-  if (!record) throw new Error("This post has no preflight record yet. Run preflight first.");
-  const next = withLinkWarnings(
-    overridePreflight(record, { by: opts.by, reason: opts.reason, fingerprint: blogPreflightFingerprint(opts.post), at: opts.now }),
-    rawWarnings(opts.record)
-  );
-  await announce(opts.notify, opts.post, { event: "overridden", checkIds: next.review.map((r) => r.checkId), body: "", by: next.override.by, reason: next.override.reason });
-  return next;
-}
 function blogPreflightSummary(record, job, post) {
   const j = readBlogPreflightJob(job);
   const r = readPreflightRecord(record);
@@ -3955,7 +4162,7 @@ async function queueBlogPreflight(store2, id, opts = {}) {
   return job;
 }
 async function runBlogPreflightJob(id, opts) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e, _f, _g;
   const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const started = now().getTime();
   const budget = (_b = opts.budgetMs) != null ? _b : 2e5;
@@ -3980,7 +4187,17 @@ async function runBlogPreflightJob(id, opts) {
     job = __spreadProps(__spreadValues({}, job), { status: "running", leaseUntil: new Date(t + leaseMs).toISOString() });
     await opts.store.save(id, { patch: {}, job });
     const context = opts.store.context ? await opts.store.context(loaded.post).catch(() => void 0) : void 0;
-    const out = await stepBlogPreflight({ job, post: loaded.post, context, hooks: opts.hooks, registry: opts.registry, now });
+    const out = await stepBlogPreflight({
+      job,
+      post: loaded.post,
+      context,
+      hooks: opts.hooks,
+      registry: opts.registry,
+      now,
+      // PLAT-876: the causes name the writer; the stored record's causes are kept and appended to.
+      cause: __spreadProps(__spreadValues({}, opts.cause), { desk: ((_d = opts.cause) == null ? void 0 : _d.desk) || ((_e = opts.notify) == null ? void 0 : _e.desk) || "Blog", brand: ((_f = opts.cause) == null ? void 0 : _f.brand) || ((_g = opts.notify) == null ? void 0 : _g.brand) }),
+      previous: readPreflightRecord(loaded.record)
+    });
     steps += 1;
     const patch = diffPatch(loaded.post, out.post);
     if (!out.record) {
@@ -4089,6 +4306,7 @@ function blogChecklistRows(checks) {
   BLOG_HERO_ASPECT,
   BLOG_IMAGE_CHECKS,
   BLOG_OVERFLOW_WEEKS,
+  BLOG_POST_GENERATOR,
   BLOG_PREFLIGHT_CHECKS,
   BLOG_STRICT_LIMITS,
   addBlogSiblingLinks,
@@ -4097,6 +4315,8 @@ function blogChecklistRows(checks) {
   applyBlogDirectives,
   blogBodyLinks,
   blogBrokenLinksCheck,
+  blogCauseContext,
+  blogCauseInputs,
   blogChecklistRows,
   blogDraftGreen,
   blogDuplicateTopicCheck,
@@ -4119,7 +4339,6 @@ function blogChecklistRows(checks) {
   isDefiniteBrokenLink,
   keepBlogPictures,
   newBlogPreflightJob,
-  overrideBlogPreflight,
   placeGreenBlogDraft,
   planBlogSlotSweep,
   planGreenBlogSlot,

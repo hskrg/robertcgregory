@@ -30,6 +30,7 @@ import {
   PUBLISH_LOG_MAX,
   PUBLISH_REASON_MIN,
   SOCIAL_AUTO_FIX_MAX,
+  SOCIAL_BANNED_BRANDING,
   SOCIAL_UNVERIFIED_CODE,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -37,6 +38,7 @@ import {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
+  allowedDemoScreenshots,
   appClientKeyName,
   applyBufferCreateResult,
   applyBufferPollNodes,
@@ -46,6 +48,8 @@ import {
   assessPublishedPost,
   averageHash,
   averageHashDistance,
+  bannedBrandingHits,
+  bannedNamesFor,
   brandPublishNowCheck,
   bufferAccount,
   bufferConnectionSteps,
@@ -78,6 +82,7 @@ import {
   connectionInvalidated,
   connectionInvalidationEvents,
   dedupeGbpIdenticalText,
+  demoScreenshotRuleLines,
   deskCheckRecord,
   deskChecklistRows,
   deskDailyCounts,
@@ -118,6 +123,7 @@ import {
   openDeskDiscrepancies,
   parseConnectionDirectoryRows,
   parseImageVisionAnswer,
+  peopleRuleLine,
   planBufferSwitchDryRun,
   planFalsePublishedRollback,
   planLiveLinkBackfill,
@@ -137,6 +143,7 @@ import {
   socialAutoFixCount,
   socialRowPublishVerdict,
   socialVideoQuietHours,
+  squashName,
   storedLiveLink,
   toCatchUpQueuePost,
   verifyOnDeskOpen,
@@ -146,7 +153,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-CPCFMCRM.js";
+} from "./chunk-XP6SPFBW.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -229,7 +236,7 @@ import {
   socialNetworkVersionMeta,
   stampSocialNetworkVersion,
   withSocialNetworkVersion
-} from "./chunk-BFOTYNRY.js";
+} from "./chunk-A37MZATJ.js";
 import {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
@@ -251,7 +258,7 @@ import {
   socialSendHash,
   socialVersionHash,
   withMediaContentHashes
-} from "./chunk-M5UKQVJD.js";
+} from "./chunk-N2J45HAW.js";
 import {
   CHANNEL_SPEC_SHORT_PACE,
   CHANNEL_SPEC_VOICE_ID,
@@ -379,7 +386,7 @@ import {
   withImageProvenance,
   withPhotoCredit,
   wordUsed
-} from "./chunk-PNTABT75.js";
+} from "./chunk-3EJ76K5R.js";
 import {
   coerceNetworksForWorkspace,
   draftNetworksForWorkspace,
@@ -400,38 +407,47 @@ import {
   logSocialPaused,
   socialProductionGate,
   socialProductionStatus
-} from "./chunk-NSZIHZGR.js";
+} from "./chunk-TYLEMFN3.js";
 import {
+  SYSTEM_FIX_CHECKS,
   announceNeedsReview,
   announcePreflightOverride,
+  appendFixGapsCauses,
   flagUnverifiedPublish,
   preflightCardSink,
   preflightSocialPost,
   setPreflightCardSink,
+  socialCauseGenerator,
+  socialCauseInputs,
+  socialCausePart,
   socialPreflightCheckSet,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf,
   socialPreflightResults,
   withPreflightRecord
-} from "./chunk-S6UEPAYB.js";
+} from "./chunk-2T5FBXD5.js";
 import {
+  AF_RENDER_SOURCES,
   AF_VIDEO_PREFLIGHT_CHECKS,
+  DUPLICATE_CAPTION_STATUSES,
   FEED_DISPLAY_WIDTH_PX,
   FEED_IMAGE_REQUIRED_CHANNELS,
   FEED_REUSE_CHANNELS,
-  FLEET_BRAND_FIT,
   PALETTE_MAX_DELTA_E,
   PALETTE_MAX_OFF_SHARE,
   PALETTE_MIN_SHARE,
   RENDER_SOURCES,
   SCREENSHOT_MIN_FEED_TEXT_PX,
+  SOCIAL_PACKAGE_VERSION,
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_SOURCE_EVENT,
   SOCIAL_SOURCE_TYPES,
   SOCIAL_SPEC_CHECK_IDS,
   SOCIAL_SPEC_CUTOFF,
   SOCIAL_SPEC_CUTOFF_LABEL,
+  SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
+  SOCIAL_VIDEO_RENDER_VERSION,
   SPEC_PREFLIGHT_CHECKS,
   VISUAL_PREFLIGHT_CHECKS,
   YOUTUBE_PLATFORM_TITLE_MAX,
@@ -455,17 +471,17 @@ import {
   channelPolicyCheck,
   codeFixKeepsBodyCheck,
   createdBeforeSpecCutoff,
+  currentSocialRenderVersion,
   deltaE,
   dropBannedSentences,
-  dropOffBrandSentences,
+  duplicateCaptionCheck,
+  duplicateCaptionIds,
   estimateTextLineHeightPx,
   expectedFeedPreflight,
   feedReuseRule,
   feedSlotKey,
   feedTextHeightPx,
-  findOffBrandTerms,
   fitYouTubeThumbnail,
-  fleetBrandKeyOf,
   formatMediaMisfit,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -489,11 +505,15 @@ import {
   marketingBanCheck,
   newPostRuleScope,
   nextFreeDay,
+  normalizeQueuedCaption,
   onePerDayCheck,
   ownerUploadSourceStamp,
+  paceRetimeRefusal,
   paletteProblem,
   parseSocialSourceStamp,
   planFeedPacks,
+  platformRenderSourceMeta,
+  postPaceVerdict,
   postScriptWords,
   prePublishCheck,
   publicFetchCheck,
@@ -504,8 +524,10 @@ import {
   recordPredatesSpecCutoff,
   remediateYouTubeThumbnail,
   renderVersionCheck,
+  renderedByDesk,
   republishNoDuplicateRefusal,
   revoiceRefusal,
+  revoiceWordBand,
   rgbToHex,
   screenshotReadableCheck,
   shakeCheck,
@@ -520,13 +542,19 @@ import {
   socialPreflightKind,
   socialPreflightRegistry,
   socialPreflightSource,
+  socialRenderVersionOf,
   socialSourceLabel,
+  socialVideoRenderOutdated,
+  socialVoicePresence,
+  sourceStampBoundTo,
   stripHashtags,
   targetMatchesPostCheck,
   thumbnailContentType,
   thumbnailSizeCheck,
   truncateAtWord,
+  voicePresentCheck,
   withCaptionTitleLine,
+  withResearchedContentType,
   withSocialSourceStamp,
   youtubeCaptionTitleProblem,
   youtubeThumbnailForUpload,
@@ -534,28 +562,15 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-4Q4QBOU5.js";
+} from "./chunk-PJKTVM23.js";
 import {
-  IMAGE_OVERLAY_MESSAGE,
-  IMAGE_OVERLAY_WARNING,
-  OVERLAY_TEXT_MAX,
-  imageOverlayFromMeta,
-  isTextImagePost,
-  postOverlayText
-} from "./chunk-JZASZQ4Y.js";
-import {
-  SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
-  SOCIAL_VIDEO_RENDER_VERSION,
-  currentSocialRenderVersion,
-  renderedByDesk,
-  socialRenderVersionOf,
-  socialVideoRenderOutdated
-} from "./chunk-X3AH7HJ6.js";
-import {
+  VIDEO_FILE_BOUND_STAMPS,
   VIDEO_SHAKE_MAX_PX,
+  rebindVideoFileStamps,
+  rebindVideoFileStampsSql,
   videoShakeFor,
   videoShakeMessage
-} from "./chunk-4YJTYG4G.js";
+} from "./chunk-ZNYEEUKC.js";
 import {
   BANNED_HASHTAGS,
   BRAND_NAMED_MAX,
@@ -564,7 +579,17 @@ import {
   CHANNEL_CADENCE_V2,
   CONTENT_PREFLIGHT_CHECKS,
   DEFAULT_NO_EMOJI_CHANNELS,
+  FLEET_BRAND_FIT,
+  IMAGE_OVERLAY_MESSAGE,
+  IMAGE_OVERLAY_WARNING,
+  LONG_SCRIPT_WORDS,
+  LONG_TARGET_SECONDS,
   NATURAL_WORDS_PER_SECOND,
+  OVERLAY_TEXT_MAX,
+  PACE_CONTENT_BANDS,
+  PACE_FORMAT_BANDS,
+  PACE_HOOK_MAX_WPS,
+  PACE_HOOK_SECONDS,
   PACE_PREFLIGHT_CHECKS,
   PRIMARY_KEYWORD_CHANNELS,
   PRIMARY_KEYWORD_WINDOW,
@@ -579,6 +604,7 @@ import {
   SHORT_SCRIPT_WORDS,
   SHORT_TARGET_SECONDS,
   SHORT_VOICE_CHARS,
+  SOCIAL_CONTENT_TYPES,
   YOUTUBE_DESCRIPTION_MIN_WORDS,
   YOUTUBE_LONG_MIN_SECONDS,
   YOUTUBE_LONG_MIN_TAGS,
@@ -589,6 +615,8 @@ import {
   brandNameCount,
   brandNameForGeoPolicy,
   brandNamedCheck,
+  brokenCopyCheck,
+  brokenCopyProblems,
   bulletsOnLines,
   bulletsOnLinesCheck,
   camelWords,
@@ -598,6 +626,7 @@ import {
   catalogCopyCheck,
   channelSurface,
   chapterBlockFor,
+  contentTypeOfMeta,
   copySentences,
   copyStems,
   countScriptWords,
@@ -605,6 +634,7 @@ import {
   dedupeHashtags,
   dedupeLinks,
   descriptionWords,
+  dropOffBrandSentences,
   dropSentencesWith,
   duplicateLinkCheck,
   duplicateLinks,
@@ -617,6 +647,8 @@ import {
   findComingSoonClaims,
   findCompoundHashtags,
   findEmoji,
+  findOffBrandTerms,
+  fleetBrandKeyOf,
   gbpHashtagMessage,
   gbpHashtagsLeft,
   gbpSendText,
@@ -631,19 +663,31 @@ import {
   hashtagRangeFor,
   hashtagsIn,
   imageMatchesCaptionCheck,
+  imageNoBannedNamesCheck,
+  imageNoPeopleCheck,
+  imageOverlayFromMeta,
   inlineBullets,
   internalJargonCheck,
   isGbpChannel,
   isLocationHashtag,
   isShortVideo,
+  isTextImagePost,
   kitViewerLinesOf,
+  longScriptGateFor,
+  longScriptRetrySteps,
   minDurationCheck,
   noEmojiChannelsOf,
+  openingIsQuestion,
+  openingQuestionCheck,
   openingSubstanceCheck,
   openingSubstanceProblems,
+  otherBrandLineCheck,
+  otherBrandProfilesFor,
   paceOverLimitText,
   pageRouteCapabilityTitles,
   postBrandCapabilities,
+  postOverlayText,
+  postPaceBand,
   primaryKeywordCheck,
   primaryKeywordsIn,
   productFactsCheck,
@@ -651,24 +695,36 @@ import {
   retiredUiMatch,
   rewriteCatalogCopy,
   sceneReadableCheck,
+  screenshotInFrameCheck,
+  scriptWordTarget,
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
+  shortScriptGateFor,
   shortsHashtagCheck,
   socialChannelDayClash,
+  socialContentTypeOf,
   socialPostIsShort,
+  socialPostPaceBand,
+  socialPostScriptWordTarget,
+  stampedPaceSplit,
   stampedVideoTiming,
+  storedContentType,
   storedPostKeywords,
   stripEmoji,
   stripGbpHashtags,
   videoSecondsOf,
+  viewerLineAsSentence,
+  voicePaceBand,
   voicePaceCheck,
+  voicePaceHookMax,
+  voicePaceVerdict,
   voiceoverScriptOf,
   withStoredPostKeywords,
   withWriterHook,
   writerHookOf,
   youtubeDescriptionCheck
-} from "./chunk-GSJLT2ZV.js";
+} from "./chunk-H4H2ET7G.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -708,11 +764,14 @@ import {
   IMAGE_PICKER_HOSTS,
   IMAGE_SIZE_LADDER,
   KNOWN_FILLER_HOOKS,
+  OTHER_BRAND_RUN_MIN,
   OUTREACH_CHECK_IDS,
   OUTREACH_PLACEHOLDER_PHRASES,
   OUTREACH_SUBJECT_MAX,
   OVERLAY_PNG_KEY,
   PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_CAUSE_ATTEMPTS_MAX,
+  PREFLIGHT_CAUSE_MAX,
   PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN,
@@ -727,6 +786,8 @@ import {
   WRITING_JOBS_TABLE,
   WRITING_RECIPIENT_CHECKS,
   YOUTUBE_CATEGORY_SCIENCE_TECH,
+  YOUTUBE_DRAFT_MIN_WORDS,
+  YOUTUBE_DRAFT_TAGS,
   YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_STAFF_NAV_SECTION_LABELS,
   YOUTUBE_TITLE_MAX,
@@ -734,6 +795,7 @@ import {
   altTextFrom,
   announcePreflight,
   appendOutreachSignature,
+  appendPreflightCauseAttempts,
   applyWritingDirectives,
   approveCreativeProblems,
   assertPreflightCheck,
@@ -768,12 +830,14 @@ import {
   fillMergeTagFallbacks,
   findDoubledWords,
   findFirstPersonPlural,
+  findOtherBrandLines,
   findPlaceholderOpener,
   findPlaceholderValues,
   findTrackingClaims,
   findUnresolvedMergeTags,
   findWritingTermHits,
   findYoutubeInternalPageName,
+  formatPreflightCauseLine,
   galleryPickConfirmed,
   gbp4x3Enabled,
   groupPreflightRows,
@@ -795,16 +859,21 @@ import {
   markdownPictures,
   measuredVsLimit,
   memoryWritingJobsDb,
+  mergePreflightCauses,
   newPreflightJob,
   nextDirectives,
+  otherBrandStems,
+  otherBrandUnits,
   outreachCopyChecks,
   outreachSignerName,
   overridePreflight,
   pictureSubject,
   preflightCatalog,
+  preflightCausesFromAttempts,
   preflightChecklistSummary,
   preflightFixGaps,
   preflightGate,
+  preflightGeneratorKey,
   preflightGroupOf,
   preflightHash,
   preflightJobWaiting,
@@ -813,6 +882,7 @@ import {
   preflightSourceApplies,
   preflightSourceNotApplicableReason,
   preflightSummary,
+  previousForCauses,
   probeImage,
   probeImages,
   probeRemoteMedia,
@@ -822,6 +892,7 @@ import {
   queuePreflightJob,
   queueWritingJob,
   readPngText,
+  readPreflightCauses,
   readPreflightJob,
   readPreflightRecord,
   readStillFit,
@@ -839,6 +910,8 @@ import {
   runPreflightWithRetries,
   runWritingJobs,
   safeBox,
+  safeCauseInputs,
+  safeCauseMeasured,
   safePreflightText,
   setHtmlPictureAlt,
   setMarkdownPictureAlt,
@@ -852,9 +925,11 @@ import {
   stepPreflightJob,
   stillFramingProblem,
   strictSizeProblem,
+  summarizePreflightCauses,
   sweepPreflightJobs,
   sweepWritingJobs,
   toFirstPersonSingular,
+  unitCarriesLine,
   validateCreative,
   validateSocialPost,
   voiceDontTerms,
@@ -863,6 +938,7 @@ import {
   withPngText,
   withSocialUtm,
   writingBanFromPatterns,
+  writingCauseInputs,
   writingDirectiveSupported,
   writingFixGaps,
   writingImageChecks,
@@ -880,9 +956,10 @@ import {
   youtubeChapterLines,
   youtubeSeoFromAiMeta,
   youtubeTags,
+  youtubeTagsDraft,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-4HXT5SG5.js";
+} from "./chunk-VWYTJOEE.js";
 import {
   __objRest,
   __spreadProps,
@@ -1635,6 +1712,7 @@ function tagsFromSpokenTitle(title) {
   return tags.slice(0, 5);
 }
 function regenerateYoutubeField(field, input) {
+  var _a;
   const voiceover = input.voiceover.trim();
   if (!voiceover) return { error: "This post has no voiceover to draft from." };
   const format = input.format === "short" ? "short" : "video";
@@ -1659,7 +1737,7 @@ function regenerateYoutubeField(field, input) {
     if (!hook) return { error: "Could not draft a hook from the voiceover." };
     return { hook };
   }
-  if (field === "tags") return { tags: tagsFromSpokenTitle(drafted.title) };
+  if (field === "tags") return { tags: ((_a = drafted.tags) == null ? void 0 : _a.length) ? drafted.tags : tagsFromSpokenTitle(drafted.title) };
   const lines = youtubeChapterLines(voiceover, duration);
   if (!(lines == null ? void 0 : lines.length)) return { error: "This video is too short for chapters, or the voiceover has too little to split." };
   const chapters = lines.map((line) => {
@@ -2854,7 +2932,7 @@ async function publishSocialPost(post, creds, opts = {}) {
   var _a, _b;
   assertSocialProductionEnabled("publishSocialPost");
   const reuse = opts.verifiedPass && opts.verifiedPass.contentVerified && opts.verifiedPass.versionHash === socialVersionHash(post);
-  const gate = reuse ? opts.verifiedPass : await socialPublishGateVerified({ post, required: opts.requiredResults, mediaFetch: opts.mediaFetch, allowOverride: opts.allowOverride });
+  const gate = reuse ? opts.verifiedPass : await socialPublishGateVerified({ post, required: opts.requiredResults, mediaFetch: opts.mediaFetch });
   if (!gate.ok) throw new SocialPublishError("validation", publishBlockText(gate));
   const problems = validateSocialPost(post);
   if (problems.length) throw new SocialPublishError("validation", problems.join(" "));
@@ -2931,7 +3009,6 @@ async function runDueSocialPosts(store, opts = {}) {
     }, fix || {}), {
       requiredResults: opts.requiredResults,
       mediaFetch: opts.mediaFetch,
-      allowOverride: opts.allowOverride,
       now: () => new Date(now()),
       deadlineAt: opts.deadlineAt,
       alert: async (info) => {
@@ -4900,7 +4977,6 @@ async function handoffApprovedBufferPost(args) {
     send: () => ({ text: built.input.text, mediaUrl: post.mediaUrl }),
     requiredResults: args.requiredResults,
     mediaFetch: args.mediaFetch,
-    allowOverride: args.allowOverride,
     alert: async (info, block) => {
       var _a2, _b2;
       blocked = block;
@@ -4923,8 +4999,10 @@ async function handoffApprovedBufferPost(args) {
   const gate = sent.pass;
   const created = await bufferCreatePost({ fetchImpl: args.fetchImpl, apiKey: args.apiKey, input: built.input, pass: gate });
   if (!created.ok) {
-    await args.saveMeta({ bufferStatus: "failed", bufferError: created.error });
-    return { sent: false, reason: created.error };
+    const limited = created.status === 429;
+    const wait = limited && typeof created.retryAfterMs === "number" && Number.isFinite(created.retryAfterMs) ? { retryAfterMs: Math.max(0, created.retryAfterMs) } : {};
+    await args.saveMeta(__spreadValues({ bufferStatus: "failed", bufferError: created.error }, limited ? __spreadValues({ rateLimited: true }, wait) : {}));
+    return __spreadValues({ sent: false, reason: created.error }, limited ? __spreadValues({ rateLimited: true }, wait) : {});
   }
   const remote = await bufferReadPost({
     fetchImpl: args.fetchImpl,
@@ -5719,20 +5797,36 @@ function memoryRenderQueueStore(seed = []) {
       j.leaseToken = null;
       j.leaseUntil = null;
       return true;
+    },
+    async requeue(id, { runAfter, reason, now }) {
+      const j = jobs.find((x) => x.id === id);
+      if (!j || j.status !== "failed") return false;
+      if (jobs.some((o) => o !== j && live(o) && o.brand === j.brand && o.workspaceId === j.workspaceId && o.groupKey === j.groupKey)) return false;
+      j.result = __spreadProps(__spreadValues({}, j.result || {}), { requeued: { at: now.toISOString(), reason, previousError: j.lastError, previousAttempts: j.attempts } });
+      Object.assign(j, { status: "queued", attempts: 0, runAfter, finishedAt: null, leaseToken: null, leaseUntil: null, updatedAt: now.toISOString() });
+      return true;
     }
   };
 }
 var PRE_TTS_GATE_PREFIX = "Pre-TTS gate";
 async function preTtsScriptGate(job, deps) {
-  if (job.kind !== "short" || !deps.script) return null;
+  if (job.kind !== "short" && job.kind !== "long" || !deps.script) return null;
+  const long = job.kind === "long";
   const first = await deps.script(job);
   if (first == null) return null;
+  const target = deps.wordTarget ? await deps.wordTarget(job).catch(() => null) : null;
+  const check = (t) => long ? longScriptGateFor(t, target) : shortScriptGateFor(t, target);
   let script = String(first);
-  let gate = shortScriptGate(script);
+  let gate = check(script);
   const tries = [];
   if (gate.ok) return { ok: true, script, gate, tries };
   if (deps.lengthenScript) {
-    for (const step of SHORT_SCRIPT_RETRY_STEPS) {
+    const longRange = target != null ? target : (() => {
+      const d = scriptWordTarget({ form: "long" });
+      return { min: d.min, max: d.max };
+    })();
+    const steps = long ? longScriptRetrySteps(longRange, gate.needs) : target ? SHORT_SCRIPT_RETRY_STEPS.map((x) => __spreadProps(__spreadValues({}, x), { minWords: target.min, maxWords: target.max })) : SHORT_SCRIPT_RETRY_STEPS;
+    for (const step of steps) {
       let next = null;
       let error2;
       try {
@@ -5742,7 +5836,7 @@ async function preTtsScriptGate(job, deps) {
       }
       if (next != null && String(next).trim()) {
         script = String(next);
-        gate = shortScriptGate(script);
+        gate = check(script);
       }
       tries.push(__spreadValues({ step: step.step, label: step.label, words: gate.words, ok: gate.ok }, error2 ? { error: error2 } : {}));
       if (gate.ok) return { ok: true, script, gate, tries };
@@ -5817,7 +5911,7 @@ async function workRenderQueue(deps) {
       continue;
     }
     const error = String(outcome.error || "Make video failed.").slice(0, 500);
-    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|Long-form voiceover is too short|voice pace/i.test(error);
+    const hard = /Staff screens cannot be used|Only the Rob-HSKRG voice|Pre-render validation failed|voice cap|over its monthly voice|voice safety ceiling|Pre-TTS gate|Short cut is only|Short voiceover is too|Long-form voiceover is too (short|long)|voice pace/i.test(error);
     if (!hard && job.attempts < job.maxAttempts) {
       const runAfter = new Date(now.getTime() + renderBackoffMs(job.attempts)).toISOString();
       await deps.store.finish(job.id, token, { status: "queued", lastError: error, runAfter, result: null, finishedAt: null, postIds: job.postIds });
@@ -5831,6 +5925,34 @@ async function workRenderQueue(deps) {
     out.failed += 1;
     out.rows.push({ jobId: job.id, postId: job.postId, status: "failed", attempts: job.attempts, error });
     log(`render ${job.id} ${job.brand} ${job.postId}: failed for good after ${job.attempts} tr${job.attempts === 1 ? "y" : "ies"} (${error})`);
+  }
+  return out;
+}
+async function requeueFailedRenderJobs(input) {
+  var _a, _b;
+  const out = { requeued: [], skipped: [] };
+  if (!input.store.requeue) throw new Error("This render queue store cannot requeue failed jobs.");
+  const now = (input.now || (() => /* @__PURE__ */ new Date()))();
+  const max = Math.max(1, Math.floor((_a = input.max) != null ? _a : 25));
+  const jobs = (await input.store.list({ brand: input.brand, workspaceId: input.workspaceId, since: input.since })).filter((j) => j.status === "failed");
+  for (const job of jobs) {
+    if (out.requeued.length >= max) {
+      out.skipped.push({ jobId: job.id, why: `over the cap of ${max} a pass` });
+      continue;
+    }
+    if (input.errorPattern && !input.errorPattern.test(String(job.lastError || ""))) {
+      out.skipped.push({ jobId: job.id, why: "error does not match" });
+      continue;
+    }
+    if (input.stillHeld && !await input.stillHeld(job).catch(() => false)) {
+      out.skipped.push({ jobId: job.id, why: "post is no longer held" });
+      continue;
+    }
+    const ok = await input.store.requeue(job.id, { runAfter: now.toISOString(), reason: input.reason.slice(0, 200), now });
+    if (ok) {
+      out.requeued.push(job.id);
+      (_b = input.log) == null ? void 0 : _b.call(input, `render ${job.id} ${job.brand} ${job.postId}: requeued (${input.reason.slice(0, 120)}); was failed after ${job.attempts} tries (${String(job.lastError || "").slice(0, 120)})`);
+    } else out.skipped.push({ jobId: job.id, why: "no longer failed" });
   }
   return out;
 }
@@ -5983,6 +6105,18 @@ function pgRenderQueueStore(query, table = RENDER_JOB_TABLE) {
       var _a;
       const res = await query(`update ${t} set status = 'canceled', lease_token = null, lease_until = null, updated_at = now() where id = $1 and status in ('queued', 'running')`, [id]);
       return ((_a = res.rowCount) != null ? _a : 0) > 0;
+    },
+    async requeue(id, { runAfter, reason, now }) {
+      var _a;
+      const res = await query(
+        `update ${t} set status = 'queued', attempts = 0, run_after = $2::timestamptz, finished_at = null, lease_token = null, lease_until = null,
+           result = coalesce(result, '{}'::jsonb) || jsonb_build_object('requeued', jsonb_build_object('at', $3::text, 'reason', $4::text, 'previousError', last_error, 'previousAttempts', attempts)),
+           updated_at = now()
+         where id = $1 and status = 'failed'
+           and not exists (select 1 from ${t} o where o.brand = ${t}.brand and o.workspace_id = ${t}.workspace_id and o.group_key = ${t}.group_key and o.status in ('queued', 'running'))`,
+        [id, runAfter, now.toISOString(), reason]
+      );
+      return ((_a = res.rowCount) != null ? _a : 0) > 0;
     }
   };
 }
@@ -6122,6 +6256,42 @@ async function crawlSiteImages(input) {
     } else images.push(__spreadProps(__spreadValues({}, img), { crawledAt }));
   }
   return { origin, crawledAt, pages: pages.length, images };
+}
+
+// src/own-media.ts
+function ownStorageMediaFetch(deps) {
+  return async (url, init) => {
+    var _a;
+    let key = null;
+    try {
+      key = deps.ownKeyOf(url);
+    } catch (e) {
+      key = null;
+    }
+    if (key) {
+      const bytes = await deps.readOwn(key).catch(() => null);
+      if (bytes && bytes.byteLength) {
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        return { ok: true, status: 200, arrayBuffer: async () => copy.buffer };
+      }
+    }
+    const f = (_a = deps.fetchImpl) != null ? _a : globalThis.fetch;
+    return f(url, init);
+  };
+}
+var POST_OWN_STAMP_KEYS = ["primaryKeyword", "secondaryKeywords", "keywordSource", "keywordRationale", "contentType", "contentTypeSource"];
+var isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+var hasValue = (v) => v == null ? false : typeof v === "string" ? v.trim().length > 0 : Array.isArray(v) ? v.length > 0 : true;
+function postOwnStamps(post) {
+  const own = isObj(post) ? post : {};
+  const out = {};
+  for (const k of POST_OWN_STAMP_KEYS) if (hasValue(own[k])) out[k] = own[k];
+  if (hasValue(own.primaryKeyword) && !("secondaryKeywords" in out)) out.secondaryKeywords = [];
+  return out;
+}
+function packSiblingPost(masterDraft, siblingPost) {
+  return __spreadValues(__spreadValues({}, masterDraft), postOwnStamps(siblingPost));
 }
 
 // src/preflight/image-hooks.ts
@@ -6346,6 +6516,7 @@ export {
   AF_OUTPUT_CHECK_IDS,
   AF_PIPELINE_CHECK_IDS,
   AF_PLATFORM_UI_BOTTOM_SHARE,
+  AF_RENDER_SOURCES,
   AF_TIKTOK_SKIP_IDS,
   AF_UPSCALE_SLACK,
   AF_VIDEO_OUTPUT_CHECKS,
@@ -6411,6 +6582,7 @@ export {
   DESK_LOG_OUTCOMES,
   DESK_LOG_PROBLEM_OUTCOMES,
   DESK_STEPS,
+  DUPLICATE_CAPTION_STATUSES,
   ELEVENLABS_MONTHLY_CREDITS,
   FCW_FACEBOOK_PAGE_ID,
   FEED_DISPLAY_WIDTH_PX,
@@ -6458,6 +6630,8 @@ export {
   LINKEDIN_SCOPE_DRIFT_CODE,
   LINKEDIN_VIDEO_POLL,
   LIVE_LINK_GRACE_MINUTES,
+  LONG_SCRIPT_WORDS,
+  LONG_TARGET_SECONDS,
   META_AUTH_ERROR_CODES,
   META_AUTH_SUBCODES,
   META_GRAPH_VERSION,
@@ -6471,11 +6645,16 @@ export {
   NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS,
   OAUTH_STATE_TTL_MS,
+  OTHER_BRAND_RUN_MIN,
   OUTREACH_CHECK_IDS,
   OUTREACH_PLACEHOLDER_PHRASES,
   OUTREACH_SUBJECT_MAX,
   OVERLAY_PNG_KEY,
   OVERLAY_TEXT_MAX,
+  PACE_CONTENT_BANDS,
+  PACE_FORMAT_BANDS,
+  PACE_HOOK_MAX_WPS,
+  PACE_HOOK_SECONDS,
   PACE_PREFLIGHT_CHECKS,
   PALETTE_MAX_DELTA_E,
   PALETTE_MAX_OFF_SHARE,
@@ -6489,7 +6668,10 @@ export {
   PAVILION_MARKETING_BANNED_RE,
   PAVILION_MARKETING_BANNED_TERMS,
   PERSONAL_LINKEDIN_WORKSPACES,
+  POST_OWN_STAMP_KEYS,
   PREFLIGHT_BLOCKER_LABEL,
+  PREFLIGHT_CAUSE_ATTEMPTS_MAX,
+  PREFLIGHT_CAUSE_MAX,
   PREFLIGHT_GROUPS,
   PREFLIGHT_MAX_RETRIES,
   PREFLIGHT_OVERRIDE_REASON_MIN,
@@ -6528,13 +6710,16 @@ export {
   SHORT_VOICE_CHARS,
   SOCIAL_APP_REGISTRY,
   SOCIAL_AUTO_FIX_MAX,
+  SOCIAL_BANNED_BRANDING,
   SOCIAL_CHANNELS,
   SOCIAL_CHANNEL_RULES,
+  SOCIAL_CONTENT_TYPES,
   SOCIAL_CONTRACT_VERSION,
   SOCIAL_FORMATS,
   SOCIAL_LOG_BODY_MAX,
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_NETWORK_VERSION_KEYS,
+  SOCIAL_PACKAGE_VERSION,
   SOCIAL_PAUSED_BANNER,
   SOCIAL_PAUSED_CODE,
   SOCIAL_PAUSED_HTTP_STATUS,
@@ -6556,6 +6741,7 @@ export {
   STILL_CROPPED_MESSAGE,
   STILL_UNVERIFIED_MESSAGE,
   SWEEP_DUE_SOON_DAYS,
+  SYSTEM_FIX_CHECKS,
   SocialProductionPausedError,
   SocialPublishError,
   TIKTOK_CHUNK_BYTES,
@@ -6568,6 +6754,7 @@ export {
   VERIFY_ON_OPEN_MIN_INTERVAL_MS,
   VERIFY_ON_OPEN_WAIT_MS,
   VERIFY_ROLLBACK_CAP,
+  VIDEO_FILE_BOUND_STAMPS,
   VIDEO_SHAKE_MAX_PX,
   VISUAL_PREFLIGHT_CHECKS,
   VOICE_AWAITING_APPROVAL,
@@ -6586,6 +6773,8 @@ export {
   YOUTUBE_ANALYTICS_SCOPE,
   YOUTUBE_CATEGORY_SCIENCE_TECH,
   YOUTUBE_DESCRIPTION_MIN_WORDS,
+  YOUTUBE_DRAFT_MIN_WORDS,
+  YOUTUBE_DRAFT_TAGS,
   YOUTUBE_INTERNAL_PAGE_NAMES,
   YOUTUBE_LONG_CAP,
   YOUTUBE_LONG_MIN_SECONDS,
@@ -6610,13 +6799,16 @@ export {
   afVideoStandardScope,
   aiImageRecorded,
   alertPausedOverduePosts,
+  allowedDemoScreenshots,
   allowlistAlertBrand,
   altTextFrom,
   announceNeedsReview,
   announcePreflight,
   announcePreflightOverride,
   appClientKeyName,
+  appendFixGapsCauses,
   appendOutreachSignature,
+  appendPreflightCauseAttempts,
   appendPublishHistory,
   applyBufferCreateResult,
   applyBufferEnvKeyFallback,
@@ -6650,6 +6842,8 @@ export {
   averageHashDistance,
   avoidIdeasDirection,
   backfillAppKeySql,
+  bannedBrandingHits,
+  bannedNamesFor,
   bannedWordsCheck,
   bearer,
   blobExpiryIso,
@@ -6662,6 +6856,8 @@ export {
   brandPaletteCheck,
   brandPublishNowCheck,
   broadcastGoogleBusinessPost,
+  brokenCopyCheck,
+  brokenCopyProblems,
   bufferAccount,
   bufferChannelName,
   bufferConnectionForViewer,
@@ -6765,6 +6961,7 @@ export {
   connectionExpiry,
   connectionInvalidated,
   connectionInvalidationEvents,
+  contentTypeOfMeta,
   copySentences,
   copyStems,
   countScriptWords,
@@ -6787,6 +6984,7 @@ export {
   defaultOutboundAuto,
   defaultSocialAllowlist,
   deltaE,
+  demoScreenshotRuleLines,
   describeMeasured,
   descriptionWords,
   deskCheckRecord,
@@ -6805,6 +7003,8 @@ export {
   dropOffBrandSentences,
   dropSentences,
   dropSentencesWith,
+  duplicateCaptionCheck,
+  duplicateCaptionIds,
   duplicateHashtags,
   duplicateLinkCheck,
   duplicateLinks,
@@ -6853,6 +7053,7 @@ export {
   findFirstPersonPlural,
   findNotificationForMute,
   findOffBrandTerms,
+  findOtherBrandLines,
   findPlaceholderOpener,
   findPlaceholderValues,
   findTrackingClaims,
@@ -6869,6 +7070,7 @@ export {
   formatDateEt,
   formatEt,
   formatMediaMisfit,
+  formatPreflightCauseLine,
   formatSocialConnectionsSection,
   framedStillCheck,
   freshIdeaPool,
@@ -6932,6 +7134,8 @@ export {
   imageMixCandidates,
   imageMixRuleFor,
   imageMixSourceOf,
+  imageNoBannedNamesCheck,
+  imageNoPeopleCheck,
   imageOverlayFromMeta,
   imagePoolCapacity,
   imagePreflightChecks,
@@ -7027,6 +7231,8 @@ export {
   logSocialPaused,
   loggedSchedulerStore,
   logoBox,
+  longScriptGateFor,
+  longScriptRetrySteps,
   lookupBufferPost,
   lookupFacebookPost,
   lookupInstagramMedia,
@@ -7042,6 +7248,7 @@ export {
   memoryRenderQueueStore,
   memorySocialAlertStore,
   memoryWritingJobsDb,
+  mergePreflightCauses,
   mergeRefreshedCreds,
   metaErrorCodeOf,
   metaOAuthUrl,
@@ -7066,20 +7273,30 @@ export {
   normalizeBufferWorkspace,
   normalizeCaption,
   normalizeGateMediaUrl,
+  normalizeQueuedCaption,
   normalizeSocialError,
   noteSocialVersionChange,
   observePublishedPost,
   onePerDayCheck,
   openDeskDiscrepancies,
+  openingIsQuestion,
+  openingQuestionCheck,
   openingSubstanceCheck,
   openingSubstanceProblems,
+  otherBrandLineCheck,
+  otherBrandProfilesFor,
+  otherBrandStems,
+  otherBrandUnits,
   otherYouTubeClientDeploys,
   outboundAutoMayEnable,
   outreachCopyChecks,
   outreachSignerName,
   overridePreflight,
+  ownStorageMediaFetch,
   ownerUploadSourceStamp,
   paceOverLimitText,
+  paceRetimeRefusal,
+  packSiblingPost,
   paletteProblem,
   parkAwaitingApprovalStore,
   parseBufferConnectionPublic,
@@ -7093,6 +7310,7 @@ export {
   pauseYoutubeStaff,
   pausedOverdueLines,
   peekBufferEnvKey,
+  peopleRuleLine,
   pgRenderQueueStore,
   pickTopicAvoiding,
   pickedUnsplashPhoto,
@@ -7115,6 +7333,7 @@ export {
   planShortLaneReuse,
   platformPostProof,
   platformPostUrl,
+  platformRenderSourceMeta,
   pollBufferPost,
   pollBufferPostWithLink,
   poolAspectFit,
@@ -7131,14 +7350,19 @@ export {
   postEngagement,
   postImageMixSource,
   postOverlayText,
+  postOwnStamps,
+  postPaceBand,
+  postPaceVerdict,
   postScriptWords,
   prePublishCheck,
   preTtsScriptGate,
   preflightCardSink,
   preflightCatalog,
+  preflightCausesFromAttempts,
   preflightChecklistSummary,
   preflightFixGaps,
   preflightGate,
+  preflightGeneratorKey,
   preflightGroupOf,
   preflightHash,
   preflightHoldReason,
@@ -7150,6 +7374,7 @@ export {
   preflightSourceNotApplicableReason,
   preflightSummary,
   preservedBufferCutover,
+  previousForCauses,
   primaryKeywordCheck,
   primaryKeywordsIn,
   probeGoogleToken,
@@ -7188,6 +7413,7 @@ export {
   readImageCredit,
   readPerVideoStats,
   readPngText,
+  readPreflightCauses,
   readPreflightJob,
   readPreflightRecord,
   readPublishApproval,
@@ -7199,6 +7425,8 @@ export {
   readWritingJob,
   readYoutubeStaffState,
   readableWritingText,
+  rebindVideoFileStamps,
+  rebindVideoFileStampsSql,
   reconnectByFromRecords,
   reconnectByLine,
   reconnectDeadline,
@@ -7255,6 +7483,7 @@ export {
   republishEligibility,
   republishNoDuplicateRefusal,
   requestJson,
+  requeueFailedRenderJobs,
   resetVerifyOnDeskOpen,
   resolveAppCredentials,
   resolveBufferApiKey,
@@ -7268,6 +7497,7 @@ export {
   reviewItemLines,
   reviewOutboundStep,
   revoiceRefusal,
+  revoiceWordBand,
   revokeGoogleGrantScoped,
   revokeGoogleToken,
   rewriteCatalogCopy,
@@ -7285,13 +7515,17 @@ export {
   runWithConcurrency,
   runWritingJobs,
   safeBox,
+  safeCauseInputs,
+  safeCauseMeasured,
   safeConnectionIdentity,
   safePreflightText,
   safeReturnPath,
   safeSocialAlertText,
   saveBufferConnectionVault,
   sceneReadableCheck,
+  screenshotInFrameCheck,
   screenshotReadableCheck,
+  scriptWordTarget,
   selectBufferSends,
   setBoardAlertSink,
   setBufferCutoverFlags,
@@ -7305,6 +7539,7 @@ export {
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
+  shortScriptGateFor,
   shortenOutreachSubject,
   shortsHashtagCheck,
   signState,
@@ -7318,6 +7553,9 @@ export {
   socialAlertKey,
   socialAssetKey,
   socialAutoFixCount,
+  socialCauseGenerator,
+  socialCauseInputs,
+  socialCausePart,
   socialChannelOf,
   socialCodeFixBodyProblem,
   socialConnectionFailing,
@@ -7325,6 +7563,7 @@ export {
   socialConnectionsBannerText,
   socialConnectionsDigest,
   socialContentHash,
+  socialContentTypeOf,
   socialDeclaredMediaKind,
   socialDirectiveSupport,
   socialErrorSuperseded,
@@ -7336,6 +7575,8 @@ export {
   socialNetworkLabel,
   socialNetworkVersionMeta,
   socialPostIsShort,
+  socialPostPaceBand,
+  socialPostScriptWordTarget,
   socialPostSource,
   socialPrePublishHold,
   socialPreflightCheckSet,
@@ -7359,20 +7600,25 @@ export {
   socialVersionHash,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
+  socialVoicePresence,
+  sourceStampBoundTo,
   specAllowsAiImages,
   specGaps,
   specProblemsAsAvoid,
   splitOutreachFooter,
   sqlSocialAlertStore,
+  squashName,
   stableAlertFingerprint,
   staffMediaSpecs,
   staffNetworks,
   stampSocialNetworkVersion,
   stampToSeconds,
+  stampedPaceSplit,
   stampedVideoTiming,
   stepPreflightJob,
   stillFramingProblem,
   storeBufferMapFromEnv,
+  storedContentType,
   storedLiveLink,
   storedPostKeywords,
   strictSizeProblem,
@@ -7380,6 +7626,7 @@ export {
   stripGbpHashtags,
   stripHashtags,
   summarizeMonthFill,
+  summarizePreflightCauses,
   sweepApprovalToken,
   sweepCommitGate,
   sweepDueSoon,
@@ -7400,6 +7647,7 @@ export {
   tokenHealthAlterSql,
   tokenHealthBadge,
   truncateAtWord,
+  unitCarriesLine,
   unsplashCropUrl,
   unsplashErrorMessage,
   unsplashImageSpec,
@@ -7424,6 +7672,7 @@ export {
   videoSecondsOf,
   videoShakeFor,
   videoShakeMessage,
+  viewerLineAsSentence,
   visibleBufferChannels,
   voiceAwaitingMessage,
   voiceCapDecision,
@@ -7431,7 +7680,11 @@ export {
   voiceCeilingMessage,
   voiceDontTerms,
   voiceForecast,
+  voicePaceBand,
   voicePaceCheck,
+  voicePaceHookMax,
+  voicePaceVerdict,
+  voicePresentCheck,
   voiceUsd,
   voiceoverScriptOf,
   waitingWritingJobs,
@@ -7444,6 +7697,7 @@ export {
   withPngText,
   withPreflightRecord,
   withPublishLog,
+  withResearchedContentType,
   withSocialNetworkVersion,
   withSocialSourceStamp,
   withSocialUtm,
@@ -7456,6 +7710,7 @@ export {
   workspaceSocialChannels,
   writerHookOf,
   writingBanFromPatterns,
+  writingCauseInputs,
   writingDirectiveSupported,
   writingFixGaps,
   writingImageChecks,
@@ -7481,6 +7736,7 @@ export {
   youtubeSeoFromAiMeta,
   youtubeStaffProblems,
   youtubeTags,
+  youtubeTagsDraft,
   youtubeThumbnailForUpload,
   youtubeThumbnailRequiredCheck,
   youtubeTitle,

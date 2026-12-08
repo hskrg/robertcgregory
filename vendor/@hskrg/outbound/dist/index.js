@@ -37,7 +37,6 @@ import {
   memoryWritingJobsDb,
   outboundBrandRules,
   outboundPreflightRegistry,
-  overridePreflight,
   preflightNow,
   probeWritingLinks,
   queueWritingJob,
@@ -47,11 +46,12 @@ import {
   repairPlaceholderOpener,
   runWritingJobs,
   waitingWritingJobs,
+  writingCauseInputs,
   writingJobsReady,
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-L7CCLRJ6.js";
+} from "./chunk-YOSZBSB5.js";
 import {
   BR_DEMO_URL,
   HOUSE_STYLE_SYSTEM_LINES,
@@ -764,6 +764,18 @@ function focusCallCountSql(t) {
 }
 
 // src/preflight.ts
+var OUTBOUND_PACKAGE_VERSION = "1.4.13";
+var OUTBOUND_COPY_GENERATOR = { fn: "generateOutboundFill", pkg: "@hskrg/outbound", version: OUTBOUND_PACKAGE_VERSION, template: "outbound-fill" };
+function outboundCauseContext(itemId, cause) {
+  return {
+    desk: "Outbound",
+    brand: cause?.brand,
+    workspace: cause?.workspace,
+    itemId,
+    generator: cause?.generator !== void 0 ? cause.generator : OUTBOUND_COPY_GENERATOR,
+    inputs: (i) => writingCauseInputs(i)
+  };
+}
 function outboundConsentRefusal(p) {
   if (!isCanadianProspect(p)) return null;
   const c = consentAllowsSend({ basis: p.consentBasis, source: p.consentSource });
@@ -817,7 +829,9 @@ async function gateOutboundSend(input, opts = {}) {
     fingerprint: (i) => writingPreflightFingerprint(i.draft),
     stage: "send",
     retry: false,
-    now: opts.now
+    now: opts.now,
+    cause: outboundCauseContext(input.id, opts.cause),
+    previous: opts.previous ?? null
   });
   const recipientFail = first.record.review.filter((r) => WRITING_RECIPIENT_CHECKS.includes(r.checkId));
   if (recipientFail.length) return { ok: false, skip: true, reason: recipientFail.map((r) => r.whyFailed).join(" "), record: first.record };
@@ -830,7 +844,9 @@ async function gateOutboundSend(input, opts = {}) {
     apply: (i, d, f, n) => applyWritingDirectives(i, d, f, hooks, n),
     fingerprint: (i) => writingPreflightFingerprint(i.draft),
     stage: "send",
-    now: opts.now
+    now: opts.now,
+    cause: outboundCauseContext(input.id, opts.cause),
+    previous: opts.previous ?? null
   });
   if (out.record.status === "passed") {
     return { ok: true, subject: out.input.draft.subject, body: out.input.draft.body, fromName: out.input.draft.fromName || input.fromName, record: out.record, repaired: true };
@@ -872,18 +888,16 @@ async function preflightOutboundCopy(opts) {
         apply: (i, d, f, n) => applyWritingDirectives(i, d, f, hooks, n),
         fingerprint: (i) => writingPreflightFingerprint(i.draft),
         stage: "approve",
-        now: opts.now
+        now: opts.now,
+        cause: outboundCauseContext(`${opts.campaignId}:${si}:${vi}`, opts.cause),
+        previous: opts.previous?.({ step: si, variant: vi, key }) ?? null
       });
-      let record = out.record;
-      if (record.status === "needs_review" && opts.override) {
-        record = overridePreflight(record, { by: opts.override.by, reason: opts.override.reason, fingerprint: record.fingerprint, at: opts.now?.() });
-        await announcePreflight(opts.notify, { id: `${opts.campaignId}:${si}:${vi}`, title: `${opts.campaignName || "Campaign"} ${key}` }, { event: "overridden", record, by: record.override.by, reason: record.override.reason });
-      }
+      const record = out.record;
       records.push({ key, step: si, variant: vi, record });
       const nextV = out.input.draft.subject !== v.subject || out.input.draft.body !== v.body ? { ...v, subject: out.input.draft.subject, body: out.input.draft.body } : v;
       if (nextV !== v) changed = true;
       variants.push(nextV);
-      if (record.status === "needs_review" && !record.override) {
+      if (record.status === "needs_review") {
         for (const r of out.record.review) problems.push(`${key}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
         if (opts.announceFailures !== false)
           await announcePreflight(opts.notify, { id: `${opts.campaignId}:${si}:${vi}`, title: `${opts.campaignName || "Campaign"} ${key}` }, { event: "failed", record: out.record });
@@ -910,7 +924,7 @@ function parseOutboundCopyItemId(id) {
 async function queueOutboundWriterJobs(db, opts) {
   const out = [];
   for (const r of opts.result.records) {
-    if (r.record.status !== "needs_review" || r.record.override) continue;
+    if (r.record.status !== "needs_review") continue;
     const v = opts.result.steps[r.step]?.variants?.[r.variant];
     if (!v) continue;
     const id = outboundCopyItemId(opts.workspaceId, opts.campaignId, r.step, r.variant);
@@ -1010,7 +1024,13 @@ async function runOutboundWriterJobs(db, ids, opts) {
         return wrote;
       },
       budgetMs: left,
-      now: opts.now
+      now: opts.now,
+      cause: {
+        desk: "Outbound",
+        brand: opts.cause?.brand,
+        workspace: at.workspaceId,
+        generator: opts.cause?.generator !== void 0 ? opts.cause.generator : OUTBOUND_COPY_GENERATOR
+      }
     });
     for (const [i, r] of results.entries()) {
       if (r.status !== "passed" || !wrote || !opts.approve) continue;
@@ -1069,9 +1089,11 @@ function mailboxFromNameSaveBody(mailboxId, fromName) {
   };
 }
 export {
+  OUTBOUND_COPY_GENERATOR,
   OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES,
   OUTBOUND_FROM_NAME_MAX,
+  OUTBOUND_PACKAGE_VERSION,
   OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE,
@@ -1116,6 +1138,7 @@ export {
   normalizeMessageId,
   outboundAvoidHits,
   outboundBrandRules,
+  outboundCauseContext,
   outboundConsentRefusal,
   outboundCopyItemId,
   outboundCopyRefusal,

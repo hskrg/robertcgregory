@@ -1,5 +1,5 @@
-import { W as WritingBrandRules, P as PreflightChecklistRow, a as PreflightRequirement, b as WritingHooks, c as PreflightCatalogEntry } from './preflight-registry-C6_RAVs_.js';
-export { N as NEWSLETTER_PREFLIGHT_TARGET, n as newsletterBrandRules, d as newsletterPreflightRegistry } from './preflight-registry-C6_RAVs_.js';
+import { W as WritingBrandRules, P as PreflightChecklistRow, a as PreflightRequirement, b as WritingHooks, c as PreflightCatalogEntry } from './preflight-registry-Dmdk4wo8.js';
+export { N as NEWSLETTER_PREFLIGHT_TARGET, n as newsletterBrandRules, d as newsletterPreflightRegistry } from './preflight-registry-Dmdk4wo8.js';
 
 /**
  * PLAT-862 phase 3: the newsletter preflight checklist on every nurture drip step (and issue copy),

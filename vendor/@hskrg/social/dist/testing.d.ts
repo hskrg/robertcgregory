@@ -1,6 +1,5 @@
-import { a as SocialGateSubject, S as SocialPublishPass, c as SocialMediaFetch } from './publish-gate-CNg6ZAPP.js';
-import './checks-Cy0Tka--.js';
-import './video-shake-policy-BOwY-KgN.js';
+import { a as SocialGateSubject, S as SocialPublishPass, c as SocialMediaFetch } from './publish-gate-D-UWJPLY.js';
+import './checks-BGJ5mekC.js';
 
 /** The bytes a test media URL "contains" (staff-video/unapproved and approved are the same file). */
 declare function testMediaBytes(url: string): Uint8Array;
@@ -43,7 +42,8 @@ declare function passingImageSize(channel?: string | null, linkUrl?: string | nu
 /**
  * Every fact the required checks read, measured as a pass (tests of other parts: the store's
  * preflightFacts option). Media answer 200 with the right type, sizes are to spec, the image matches,
- * no shake, framed, a small thumbnail, Short timing in band.
+ * no shake, framed, a small thumbnail, Short timing in band (90 words in 33 s: 2.73 words a second,
+ * inside the 2.5 to 3.0 short-form band), a voiceover, and no queued caption to collide with.
  */
 declare function measuredFacts(post: {
     imageUrls?: readonly string[] | null;

@@ -68,10 +68,9 @@ function processEnv() {
   }
 }
 function isSocialProductionEnabled(env) {
-  var _a;
   try {
     const source = env != null ? env : processEnv();
-    return String((_a = source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) != null ? _a : "").trim().toLowerCase() === "true";
+    return (source == null ? void 0 : source[SOCIAL_PRODUCTION_ENV]) === "true";
   } catch (e) {
     return false;
   }
@@ -98,6 +97,56 @@ var init_production_switch = __esm({
 });
 
 // ../preflight/dist/index.js
+function sha256Hex(input) {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  const len = bytes.length;
+  const padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
+  padded.set(bytes);
+  padded[len] = 128;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(len * 8 / 4294967296));
+  view.setUint32(padded.length - 4, len * 8 >>> 0);
+  const h2 = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => x >>> n | x << 32 - n;
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ w[i - 15] >>> 3;
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ w[i - 2] >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1 >>> 0;
+    }
+    let [a, b, c, d2, e, f, g, hh] = h2;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = e & f ^ ~e & g;
+      const t1 = hh + S1 + ch + K[i] + w[i] >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = a & b ^ a & c ^ b & c;
+      const t2 = S0 + maj >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = d2 + t1 >>> 0;
+      d2 = c;
+      c = b;
+      b = a;
+      a = t1 + t2 >>> 0;
+    }
+    h2[0] = h2[0] + a >>> 0;
+    h2[1] = h2[1] + b >>> 0;
+    h2[2] = h2[2] + c >>> 0;
+    h2[3] = h2[3] + d2 >>> 0;
+    h2[4] = h2[4] + e >>> 0;
+    h2[5] = h2[5] + f >>> 0;
+    h2[6] = h2[6] + g >>> 0;
+    h2[7] = h2[7] + hh >>> 0;
+  }
+  return Array.from(h2, (x) => x.toString(16).padStart(8, "0")).join("");
+}
+function preflightHash(text) {
+  return sha256Hex(text);
+}
 function crc32(bytes) {
   if (!crcTable) {
     crcTable = new Uint32Array(256);
@@ -202,7 +251,7 @@ function galleryPickConfirmed(meta) {
   const attached = typeof m.imageSourceUrl === "string" ? m.imageSourceUrl.trim() : "";
   return attached.startsWith("https://");
 }
-var K, OVERLAY_PNG_KEY, FIT_PNG_KEY, PNG_SIG, crcTable, imageDirective, IMAGE_DIRECTIVE, step, IMAGE_CAPTION_LADDER, IMAGE_FRAMED_LADDER, IMAGE_SIZE_LADDER, IMAGE_GALLERY_LADDER, d, WRITING_DIRECTIVE;
+var K, OVERLAY_PNG_KEY, FIT_PNG_KEY, PNG_SIG, crcTable, imageDirective, IMAGE_DIRECTIVE, step, IMAGE_CAPTION_LADDER, IMAGE_FRAMED_LADDER, IMAGE_SIZE_LADDER, IMAGE_GALLERY_LADDER, d, WRITING_DIRECTIVE, AF_MAX_UPSCALE_RATIO, STOP;
 var init_dist = __esm({
   "../preflight/dist/index.js"() {
     "use strict";
@@ -336,6 +385,10 @@ var init_dist = __esm({
       signOff: d("text", { repair: "sign-off" }),
       subjectLength: d("text", { repair: "subject-length" })
     };
+    AF_MAX_UPSCALE_RATIO = 1.75;
+    STOP = new Set(
+      "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+    );
   }
 });
 
@@ -833,7 +886,7 @@ var init_brand_identity = __esm({
 });
 
 // src/policy.ts
-var SOCIAL_CHANNEL_RULES, KNOWN_FILLER_HOOKS;
+var SOCIAL_CHANNEL_RULES, TAG_STOP, KNOWN_FILLER_HOOKS;
 var init_policy = __esm({
   "src/policy.ts"() {
     "use strict";
@@ -907,6 +960,9 @@ var init_policy = __esm({
         available: true
       }
     };
+    TAG_STOP = new Set(
+      "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had dont don\u2019t it\u2019s that\u2019s youre you\u2019re lets let\u2019s".split(" ")
+    );
     KNOWN_FILLER_HOOKS = [
       "Rosters and payments stay together for the PTO.",
       "The board can see who joined and who paid.",
@@ -2066,6 +2122,7 @@ __export(ai_exports, {
   ensurePhrasePlacement: () => ensurePhrasePlacement,
   ensureStoryboardBeats: () => ensureStoryboardBeats,
   expandLongFormVoiceover: () => expandLongFormVoiceover,
+  fallbackStoryboardVisuals: () => fallbackStoryboardVisuals,
   featureHintsFromDraft: () => featureHintsFromDraft,
   featureProofBrandForDomain: () => featureProofBrandForDomain,
   featureProofByGroup: () => featureProofByGroup,
@@ -2119,6 +2176,7 @@ __export(ai_exports, {
   listRequiredSlots: () => listRequiredSlots,
   loadOfferUrls: () => loadOfferUrls,
   lockedHashtagsForBrand: () => lockedHashtagsForBrand,
+  longFormWordTarget: () => longFormWordTarget,
   matchOfferUrl: () => matchOfferUrl,
   monthlyCadenceGrid: () => monthlyCadenceGrid,
   needsGalleryConfirm: () => needsGalleryConfirm,
@@ -2214,6 +2272,7 @@ __export(ai_exports, {
   validateSocialPostDraft: () => validateSocialPostDraft,
   videoCalendarSeenKey: () => videoCalendarSeenKey,
   videoFormForCadenceKind: () => videoFormForCadenceKind,
+  voiceoverWordTargetLine: () => voiceoverWordTargetLine,
   waitingDraftLimitForSource: () => waitingDraftLimitForSource,
   weightsForShare: () => weightsForShare,
   withBlogImages: () => withBlogImages,
@@ -4365,28 +4424,6 @@ var BUSINESSROCKET = [
     offerPath: "/contact",
     visualHint: "Over-the-shoulder of a contractor at a desk, monitor angled away so only the dark bezel edge shows, paperwork in focus, natural office light",
     surface: "Member / client portal"
-  },
-  {
-    id: "br-managed-seo",
-    brand: "businessrocket",
-    title: "Managed SEO desk",
-    problem: "Search problems stay buried until rankings slip for weeks.",
-    solution: "We run SEO from Staff with Search Console health and Approve site-fix tickets.",
-    offerPath: "/contact",
-    visualHint: "Marketing desk with a printed chart printout and open notebook, closed laptop to the side, no screen facing the camera",
-    surface: "Brand Staff SEO",
-    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-seo.png"
-  },
-  {
-    id: "br-managed-social",
-    brand: "businessrocket",
-    title: "Managed social queue",
-    problem: "Posts go live without review or sit as empty cadence slots.",
-    solution: "Staff Social Fill drafts from the brand kit, then Approve before anything publishes.",
-    offerPath: "/contact",
-    visualHint: "Phone face-down and closed laptop on a clean desk with a notebook, brand-colored sticky notes without text, soft daylight",
-    surface: "Brand Staff Social",
-    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-social.png"
   }
 ];
 var PAVILION2 = [
@@ -4587,7 +4624,76 @@ init_production_switch();
 var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
 var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
 var SHORT_MIN_SECONDS = 25;
-var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var PACE_FORMAT_BANDS = {
+  /** Shorts, Reels, TikTok. */
+  short: { min: 2.5, max: 3 },
+  /** YouTube long-form, podcast. */
+  long: { min: 2.2, max: 2.6 }
+};
+var PACE_CONTENT_BANDS = {
+  /** Entertainment, story, fast hooks. */
+  fast: { min: 2.8, max: 3.2 },
+  /** Tutorial, how-to, product review, UGC demo. */
+  instructional: { min: 2.4, max: 2.7 },
+  /** Deep dive, education, finance / health, personal advice. */
+  considered: { min: 2, max: 2.4 }
+};
+var SOCIAL_CONTENT_TYPES = {
+  entertainment: "fast",
+  story: "fast",
+  "fast-hook": "fast",
+  tutorial: "instructional",
+  "how-to": "instructional",
+  "product-review": "instructional",
+  "ugc-demo": "instructional",
+  "deep-dive": "considered",
+  education: "considered",
+  "finance-health": "considered",
+  "personal-advice": "considered"
+};
+var PACE_HOOK_MAX_WPS = 3;
+var PACE_HOOK_SECONDS = 5;
+function socialContentTypeOf(v) {
+  var _a;
+  const k = String(v != null ? v : "").trim().toLowerCase().replace(/[\s_/]+/g, "-");
+  if (!k) return null;
+  if (Object.prototype.hasOwnProperty.call(SOCIAL_CONTENT_TYPES, k)) return k;
+  const alias = { howto: "how-to", ugc: "ugc-demo", deepdive: "deep-dive", finance: "finance-health", health: "finance-health", "finance-and-health": "finance-health", advice: "personal-advice", "fast-hooks": "fast-hook", review: "product-review" };
+  return (_a = alias[k]) != null ? _a : null;
+}
+function voicePaceBand(input) {
+  const type = socialContentTypeOf(input.contentType);
+  if (type) {
+    const group = SOCIAL_CONTENT_TYPES[type];
+    return __spreadProps(__spreadValues({}, PACE_CONTENT_BANDS[group]), { source: `${type} content band` });
+  }
+  return __spreadProps(__spreadValues({}, PACE_FORMAT_BANDS[input.form]), { source: input.form === "short" ? "short-form band (no content type stored on the post)" : "long-form band (no content type stored on the post)" });
+}
+function contentTypeOfMeta(meta) {
+  var _a;
+  const m = meta || {};
+  const post = m.post && typeof m.post === "object" ? m.post : {};
+  return (_a = socialContentTypeOf(post.contentType)) != null ? _a : socialContentTypeOf(m.contentType);
+}
+function postPaceBand(input) {
+  var _a;
+  return voicePaceBand({ form: input.form, contentType: (_a = socialContentTypeOf(input.contentType)) != null ? _a : contentTypeOfMeta(input.meta) });
+}
+function voicePaceHookMax(band) {
+  return Math.max(PACE_HOOK_MAX_WPS, band.max);
+}
+var LONG_SCRIPT_WORDS = { min: 140, max: 220 };
+var LONG_TARGET_SECONDS = { min: 60, max: 90 };
+function scriptWordTarget(input) {
+  const band = voicePaceBand(input);
+  const targetWps = Math.round((band.min + band.max) / 2 * 100) / 100;
+  const secs = input.form === "short" ? SHORT_TARGET_SECONDS : LONG_TARGET_SECONDS;
+  const hard = input.form === "short" ? SHORT_SCRIPT_WORDS : LONG_SCRIPT_WORDS;
+  const clamp = (n) => Math.max(hard.min, Math.min(hard.max, n));
+  const min = clamp(Math.round(secs.min * targetWps));
+  const max = Math.max(min, clamp(Math.round(secs.max * targetWps)));
+  return { min, max, aim: Math.round((min + max) / 2), targetWps, band };
+}
 var SHORT_MIN_SCENE_SECONDS = 1.5;
 var SHORT_SCRIPT_HOW_TO_PASS = `A Short's voiceover is ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} spoken words (about ${SHORT_TARGET_SECONDS.min} to ${SHORT_TARGET_SECONDS.max} seconds at the voice's natural speed), with scenes planned to fill that time. Rewrite or lengthen the script, then make the video again.`;
 function isShortVideo(input) {
@@ -4602,14 +4708,14 @@ function isShortVideo(input) {
   return false;
 }
 var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
-function paceOverLimitText(wps, limit = SHORT_MAX_WORDS_PER_SECOND) {
+function paceOverLimitText(wps, limit = PACE_FORMAT_BANDS.short.max) {
   for (let d2 = 2; d2 <= 4; d2++) {
     const text = wps.toFixed(d2);
     if (Number(text) > limit) return { text, value: Number(text) };
   }
   return { text: `just over ${limit}`, value: Math.ceil(wps * 1e4) / 1e4 };
 }
-function shortPaceVerdict(input) {
+function shortPaceVerdict(input, band = PACE_FORMAT_BANDS.short) {
   const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
   const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
   const words2 = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
@@ -4622,13 +4728,14 @@ function shortPaceVerdict(input) {
   const spoken = vo != null ? vo : dur;
   if (words2 != null && spoken != null) {
     const wps = words2 / spoken;
-    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
-    const over = ok ? null : paceOverLimitText(wps);
+    const max = band.max;
+    const ok = wps <= max;
+    const over = ok ? null : paceOverLimitText(wps, max);
     out.pace = {
       ok,
-      measured: over ? over.value : Math.min(round(wps), SHORT_MAX_WORDS_PER_SECOND),
-      limit: SHORT_MAX_WORDS_PER_SECOND,
-      reason: over ? `The voice speaks ${words2} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` : "OK"
+      measured: over ? over.value : Math.min(round(wps), max),
+      limit: max,
+      reason: over ? `The voice speaks ${words2} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${max}.` : "OK"
     };
   }
   if (scene != null) {
@@ -4636,6 +4743,36 @@ function shortPaceVerdict(input) {
     out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
   }
   return out;
+}
+var pos = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+function voicePaceVerdict(input, band) {
+  const limit = `${band.min} to ${band.max} words a second (${band.source})`;
+  const hookW = pos(input.hookWords);
+  const hookS = pos(input.hookSec);
+  const bodyW = pos(input.bodyWords);
+  const bodyS = pos(input.bodySec);
+  const split = Boolean(hookW && hookS && bodyW && bodyS);
+  const words2 = split ? bodyW : pos(input.words);
+  const secs = split ? bodyS : pos(input.spokenSec);
+  if (!words2 || !secs) return null;
+  const raw = words2 / secs;
+  const wps = round(raw, 3);
+  const base = { measured: wps, limit, band, split };
+  if (split) {
+    const hookRaw = hookW / hookS;
+    const hookWps = round(hookRaw, 3);
+    const hookMax = voicePaceHookMax(band);
+    if (hookRaw > hookMax) {
+      return __spreadProps(__spreadValues({}, base), { ok: false, miss: "fast", part: "hook", reason: `The hook speaks ${hookW} words in ${hookS.toFixed(2)}s (${hookWps} words a second); a hook may run up to ${hookMax}.` });
+    }
+  }
+  const what = split ? "The body" : "The voice";
+  if (raw > band.max) return __spreadProps(__spreadValues({}, base), { ok: false, miss: "fast", part: "body", reason: `${what} speaks ${words2} words in ${secs.toFixed(2)}s (${wps} words a second); the band is ${limit}: too fast.` });
+  if (raw < band.min && !input.spoken && !split) {
+    return __spreadProps(__spreadValues({}, base), { ok: false, miss: "slow", part: "body", unmeasured: true, reason: `The voiceover runs ${words2} words in ${secs.toFixed(2)}s of audio (${wps} words a second, pauses included), under the ${band.min} floor; the spoken rate (pauses over 0.6 s excluded) was not measured, so too slow cannot be told from long pauses.` });
+  }
+  if (raw < band.min) return __spreadProps(__spreadValues({}, base), { ok: false, miss: "slow", part: "body", reason: `${what} speaks ${words2} words in ${secs.toFixed(2)}s (${wps} words a second); the band is ${limit}: too slow.` });
+  return __spreadProps(__spreadValues({}, base), { ok: true, miss: null, part: null, reason: "OK" });
 }
 function voiceoverScriptOf(aiMeta) {
   var _a, _b;
@@ -4655,6 +4792,69 @@ var SHORT_SCRIPT_RETRY_STEPS = [
   { step: 3, label: "Rewrite the script from a fresh angle at 80 to 100 words", mode: "fresh-angle", minWords: 80, maxWords: 100 }
 ];
 
+// src/video/layout.ts
+var SOCIAL_VIDEO_LAYOUTS = {
+  "9:16": {
+    id: "9:16",
+    // 720p vertical composing keeps FFmpeg + caption stills under Render starter/standard RAM.
+    width: 720,
+    height: 1280,
+    // PLAT-933: delivered at 1080x1920 (AF standard) by one final single-thread scale pass.
+    outputWidth: 1080,
+    outputHeight: 1920,
+    // PLAT-860: Shorts run 30 to 45 s at a natural pace (70 to 110 words). Preflight fails a
+    // Short under 25 s (video.min-duration); the floor here only pads the CTA hold.
+    defaultSeconds: 35,
+    minSeconds: 12,
+    // Hard Shorts/Reels/TikTok cap.
+    maxSeconds: 60,
+    hookShare: 0.2,
+    targetSeconds: { min: 30, max: 45 }
+  },
+  "16:9": {
+    id: "16:9",
+    // 720p keeps long-form FFmpeg + caption PNGs under Vercel function RAM.
+    width: 1280,
+    height: 720,
+    outputWidth: 1280,
+    outputHeight: 720,
+    defaultSeconds: 60,
+    minSeconds: 60,
+    maxSeconds: 90,
+    hookShare: 0.15,
+    targetSeconds: { min: 60, max: 90 }
+  }
+};
+var SOCIAL_VIDEO_WIDTH = SOCIAL_VIDEO_LAYOUTS["9:16"].width;
+var SOCIAL_VIDEO_HEIGHT = SOCIAL_VIDEO_LAYOUTS["9:16"].height;
+
+// src/video/render-facts.ts
+init_dist();
+var AF_PANEL_MAX_UPSCALE = AF_MAX_UPSCALE_RATIO - 0.01;
+function panelFitWidth(cropW, frameW, outScale = 1) {
+  const out = outScale > 0 ? outScale : 1;
+  const cap = Math.floor(AF_PANEL_MAX_UPSCALE * Math.max(2, cropW) / out / 2) * 2;
+  return Math.max(2, Math.min(frameW, cap));
+}
+var SHORT_MIN_CONTENT_SHARE = 0.5;
+function shortLegibilityProblem(f, minTextPx) {
+  if (f.scenes > 0 && f.contentSeconds <= 0) return `every content scene (${f.scenes}) was dropped as unreadable in 9:16; only the title card would be left`;
+  if (f.scenes > 0 && f.contentShare < SHORT_MIN_CONTENT_SHARE) return `only ${f.contentSeconds} s (${Math.round(f.contentShare * 100)}%) of the Short is its own content after ${f.dropped} unreadable scene(s) were dropped; at least ${Math.round(SHORT_MIN_CONTENT_SHARE * 100)}% is needed`;
+  if (f.endCardDrawn === false) return "the end card's CTA text was not drawn (its font could not be loaded), so the Short ends on a card with no call to action";
+  if (f.minTextPx != null && f.minTextPx < minTextPx) return `a kept scene draws its text at ${f.minTextPx}px on the 1080x1920 frame (needs ${minTextPx}px)`;
+  return null;
+}
+
+// src/video/legibility.ts
+var MIN_TEXT_PX_AT_1080 = 24;
+var SHORT_LAYOUT = SOCIAL_VIDEO_LAYOUTS["9:16"];
+var SHORT_OUT_SCALE = SHORT_LAYOUT.outputWidth / SHORT_LAYOUT.width;
+var PANEL_FULL_WIDTH_MIN_CROP = (() => {
+  let w = Math.ceil(SHORT_LAYOUT.outputWidth / AF_PANEL_MAX_UPSCALE / 2) * 2;
+  while (panelFitWidth(w, SHORT_LAYOUT.width, SHORT_OUT_SCALE) < SHORT_LAYOUT.width) w += 2;
+  return w;
+})();
+
 // src/preflight/pace-checks.ts
 var pass = (reason = "OK") => ({ pass: true, reason });
 var skip = (reason) => ({ pass: true, skipped: true, reason });
@@ -4669,13 +4869,16 @@ function socialPostIsShort(post) {
   const form = typeof m.videoForm === "string" ? m.videoForm : void 0;
   return isShortVideo({ aspectRatio: aspect, videoForm: form, format: post.format, channel: post.channel });
 }
+function socialPostPaceBand(post, _brand) {
+  return postPaceBand({ form: socialPostIsShort(post) ? "short" : "long", meta: post.aiMeta });
+}
 function verdictFor(input) {
   var _a;
   if (!String(input.post.videoUrl || "").trim()) return { skip: "No video." };
   if (!socialPostIsShort(input.post)) return { skip: "Not a Short (long-form keeps its own 60 to 90 s rule)." };
   const t = (_a = input.facts) == null ? void 0 : _a.videoTiming;
   if (!t) return { skip: "Video timing not measured (no render stamp and ffmpeg could not read the file).", missing: true };
-  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
+  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }, postPaceBand({ form: "short", meta: input.post.aiMeta })) };
 }
 var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
 var REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND = "script-out-of-band";
@@ -4706,36 +4909,53 @@ var minDurationCheck = {
 };
 var voicePaceCheck = {
   id: "video.voice-pace",
-  // v2 (PLAT-932): requireFacts; missing video timing fails "not measured" at approve and publish.
-  version: 2,
+  // v3 (PLAT-876 S2): pace bands (format, narrowed by the kit's content type), hook allowance, a floor; long-form checked too.
+  version: 3,
   requireFacts: true,
-  title: `Voice pace ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower`,
+  title: "Voice pace inside its band (the post's content type, else its format)",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    var _a;
-    const v = verdictFor(input);
-    if (v.skip !== void 0) return v.skip === "No video." || v.skip.startsWith("Not a Short") ? na(v.skip) : v.missing ? missing(v.skip) : skip(v.skip);
-    const p = v.verdict.pace;
-    if (!p) return missing("Voiceover words or length not measured.");
-    if (p.ok) return pass();
-    return { pass: false, measured: (_a = p.measured) != null ? _a : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
+    var _a, _b;
+    if (!String(input.post.videoUrl || "").trim()) return na("No video.");
+    const t = (_a = input.facts) == null ? void 0 : _a.videoTiming;
+    if (!t) return missing("Video timing not measured (no render stamp and ffmpeg could not read the file).");
+    const band = socialPostPaceBand(input.post, input.brand);
+    const v = voicePaceVerdict({ words: t.words, spokenSec: (_b = t.voiceoverSec) != null ? _b : t.durationSec, hookWords: t.hookWords, hookSec: t.hookSec, bodyWords: t.bodyWords, bodySec: t.bodySec, spoken: t.spoken }, band);
+    if (!v) return missing("Voiceover words or length not measured.");
+    if (v.unmeasured) return missing(v.reason);
+    if (v.ok) return pass(`${v.measured} words a second, inside ${v.limit}.`);
+    return { pass: false, measured: v.measured, limit: v.limit, reason: v.reason, blocker: "source-material" };
   },
-  howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
-  manualFix: `Make video again: the same voice is re-timed with wider pauses (no new voice call). Rewrite the script only when it is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words.`,
+  howToPass: `The voice speaks inside its band, measured on the spoken voiceover (pauses over 0.6 s excluded): short-form 2.5 to 3.0 words a second, long-form 2.2 to 2.6, or the band of the content type the writer classified and stored on the post (entertainment / story / fast hooks 2.8 to 3.2, tutorial / how-to / product review / UGC demo 2.4 to 2.7, deep dive / education / finance-health / personal advice 2.0 to 2.4). The hook (first ${PACE_HOOK_SECONDS} s) may run up to ${PACE_HOOK_MAX_WPS}. Too slow fails as well as too fast. Natural voice speed (1.0, never sped up).`,
+  manualFix: `Too fast: make video again and the same voice is re-timed with wider pauses (no new voice call). Too slow, or still too fast: the writer rewrites the script to the band's word count (duration x target words a second) and it is voiced once.`,
+  // PLAT-876 S3: the re-time steps run only for a too-FAST voice (paceMiss 'fast': a too-slow voice
+  // is refused there and goes to the rewrite). The rewrite is written to the pace band's word target
+  // (wordBand 'pace': scriptWordTarget) and is the ladder's last step, one voice call.
   ladder: [
-    { label: "Re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: "Re-time the same voice: wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Too fast: re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural", paceMiss: "fast" } }], blocker: "source-material" },
+    { label: "Too fast: re-time the same voice, wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural", paceMiss: "fast" } }], blocker: "source-material" },
     {
-      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it in short sentences (75 to 90 words) and voice it once`,
-      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      label: "Only when the script is outside its pace word band: the writer rewrites it to the band (duration x target words a second) and it is voiced once",
+      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, wordBand: "pace", voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
       blocker: "source-material"
     }
   ]
 };
+function legibilityResult(input) {
+  const meta = input.post.aiMeta || {};
+  const f = meta.videoLegibility;
+  if (!f || typeof f !== "object") {
+    return meta.videoRenderPkg ? missing("Scene legibility not measured (the render stamped no videoLegibility facts).") : null;
+  }
+  const problem = shortLegibilityProblem(f, MIN_TEXT_PX_AT_1080);
+  if (!problem) return null;
+  return { pass: false, measured: f.minTextPx != null && f.minTextPx < MIN_TEXT_PX_AT_1080 ? f.minTextPx : f.contentShare, limit: f.minTextPx != null && f.minTextPx < MIN_TEXT_PX_AT_1080 ? MIN_TEXT_PX_AT_1080 : SHORT_MIN_CONTENT_SHARE, reason: `Scene legibility: ${problem}.`, blocker: "source-material" };
+}
 var sceneReadableCheck = {
   id: "video.scene-readable",
   // v2 (PLAT-932): requireFacts; missing video timing fails "not measured" at approve and publish.
-  version: 2,
+  // v3 (PLAT-876 PR-B QA r4): also fails closed on the render's legibility facts (videoLegibility).
+  version: 3,
   requireFacts: true,
   title: `Every scene ${SHORT_MIN_SCENE_SECONDS} s or longer`,
   appliesTo: { kinds: ["video"] },
@@ -4743,12 +4963,14 @@ var sceneReadableCheck = {
     var _a;
     const v = verdictFor(input);
     if (v.skip !== void 0) return v.skip === "No video." || v.skip.startsWith("Not a Short") ? na(v.skip) : v.missing ? missing(v.skip) : skip(v.skip);
+    const legible = legibilityResult(input);
+    if (legible) return legible;
     const s = v.verdict.scene;
     if (!s) return missing("Scene lengths not measured.");
     if (s.ok) return pass();
     return { pass: false, measured: (_a = s.measured) != null ? _a : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
   },
-  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
+  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read. Every kept scene draws its text at ${MIN_TEXT_PX_AT_1080}px or more on the 1080x1920 frame, and at least ${Math.round(SHORT_MIN_CONTENT_SHARE * 100)}% of the Short is its own content scenes (the renderer records what its legibility guard dropped).`,
   manualFix: `Make video again with fewer scenes on the same voice (no new voice call). Lengthen the script only when it is under ${SHORT_SCRIPT_WORDS.min} words.`,
   ladder: [
     { label: "Make the video again with fewer, longer scenes on the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
@@ -4779,6 +5001,15 @@ function countPhrase(text, phrase) {
   if (!String(phrase || "").trim()) return 0;
   return (text.match(phraseRegex(phrase)) || []).length;
 }
+var BRAND_NAMED_MIN = 1;
+var BRAND_NAMED_MAX = 2;
+function brandNameCount(post, names) {
+  const text = proseOf([post.caption, post.title].filter(Boolean).join("\n"));
+  const list = [...new Set(names.map((n) => String(n || "").trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!list.length) return 0;
+  const re = new RegExp(list.map((n) => phraseRegex(n, "giu").source).join("|"), "giu");
+  return (text.match(re) || []).length;
+}
 var PRIMARY_KEYWORD_CHANNELS = ["youtube", "tiktok", "instagram", "facebook"];
 var PRIMARY_KEYWORD_WINDOW = 100;
 function primaryKeywordsIn(caption, keywords) {
@@ -4789,6 +5020,7 @@ function withStoredPostKeywords(aiMeta, kw) {
   const m = __spreadValues({}, aiMeta || {});
   const post = __spreadValues({}, m.post && typeof m.post === "object" ? m.post : {});
   Object.assign(post, { primaryKeyword: kw.primaryKeyword, secondaryKeywords: kw.secondaryKeywords, keywordSource: kw.keywordSource || "writer", keywordRationale: kw.keywordRationale || "" });
+  if (kw.contentType) Object.assign(post, { contentType: kw.contentType, contentTypeSource: "writer" });
   m.post = post;
   return m;
 }
@@ -4799,10 +5031,13 @@ function storedPostKeywords(aiMeta) {
   const primary = typeof src.primaryKeyword === "string" ? src.primaryKeyword.trim() : "";
   if (!primary) return null;
   const secondary = Array.isArray(src.secondaryKeywords) ? src.secondaryKeywords.map((k) => String(k || "").trim()).filter(Boolean).slice(0, 3) : [];
-  return __spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues({
     primaryKeyword: primary,
     secondaryKeywords: secondary
-  }, typeof src.keywordSource === "string" ? { keywordSource: src.keywordSource } : {}), typeof src.keywordRationale === "string" ? { keywordRationale: src.keywordRationale } : {});
+  }, typeof src.keywordSource === "string" ? { keywordSource: src.keywordSource } : {}), typeof src.keywordRationale === "string" ? { keywordRationale: src.keywordRationale } : {}), storedContentType(aiMeta) ? { contentType: storedContentType(aiMeta) } : {});
+}
+function storedContentType(aiMeta) {
+  return contentTypeOfMeta(aiMeta);
 }
 var primaryKeywordCheck = {
   id: "text.primary-keyword",
@@ -4825,11 +5060,11 @@ var primaryKeywordCheck = {
     };
   },
   howToPass: `The first ${PRIMARY_KEYWORD_WINDOW} characters of the caption or description (not the title) contain this post's primary keyword (researched by the writer from the topic, media, transcript and the brand's niche), word for word, in plain words.`,
-  manualFix: "Run the writer again so it researches a primary keyword people search for and opens the caption with it.",
+  manualFix: "No manual step (Rob 12/7): the writer researches the keyword and rewrites the opening with it, then writes fresh copy around a fresh keyword; after that a system-fix card is filed for the keyword research or the writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Writer researches a primary keyword and rewrites the opening with it", directives: [{ kind: "text", set: { rewrite: "keyword-research" } }], blocker: "missing-generator-option" },
     { label: "Writer researches a fresh keyword and writes fresh copy opening with it", directives: [{ kind: "text", set: { rewrite: "keyword-research-fresh" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post and alert Staff (keyword could not be worked in)", directives: [{ kind: "post", set: { hold: "primary-keyword" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var YOUTUBE_DESCRIPTION_MIN_WORDS = 200;
@@ -4888,19 +5123,19 @@ var youtubeDescriptionCheck = {
     };
   },
   howToPass: `A long-form YouTube video (not a Short, ${YOUTUBE_LONG_MIN_SECONDS} s or more) has a description of ${YOUTUBE_DESCRIPTION_MIN_WORDS} words or more with chapter lines (timestamps from 0:00), and ${YOUTUBE_LONG_MIN_TAGS} or more stored tags (none stored fails). Shorts are exempt.`,
-  manualFix: "Expand the description from the video script (what each part shows), paste the chapter lines, and add researched tags.",
+  manualFix: "No manual step (Rob 12/7): chapter lines are added in code and the writer expands the description from the script; after that a system-fix card is filed for the description writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Add chapter lines from the video script in code", directives: [{ kind: "text", set: { addChapters: true } }], blocker: "source-material" },
     { label: "Rewrite the description to 200+ words from the script", directives: [{ kind: "text", set: { rewrite: "youtube-description" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to finish the description", directives: [{ kind: "post", set: { hold: "youtube-description" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 
 // src/ai/keywords.ts
 init_openai();
-var KEYWORD_RESEARCH_SYSTEM = 'You research the search keyword for ONE social post. Return only JSON {"primaryKeyword":"","secondaryKeywords":[],"rationale":""}. primaryKeyword: the phrase real people type into YouTube, Google, TikTok or Instagram search to find exactly what THIS post shows; plain words, 2 to 5 words, no brand name, no hashtags, no internal product terms. secondaryKeywords: 0 to 3 related searches. rationale: one sentence, who searches it and why it fits. Use only the brand context and the post. No statistics, no em dashes.';
+var KEYWORD_RESEARCH_SYSTEM = 'You research the search keyword for ONE social post and classify what kind of content it is. Return only JSON {"primaryKeyword":"","secondaryKeywords":[],"rationale":"","contentType":""}. contentType: exactly one of entertainment, story, fast-hook (fun, story or punchy hook content), tutorial, how-to, product-review, ugc-demo (shows how to do or use something), deep-dive, education, finance-health, personal-advice (explains, teaches or advises on a considered topic); judge it from the post and the brand series / topic lines. primaryKeyword: the phrase real people type into YouTube, Google, TikTok or Instagram search to find exactly what THIS post shows; plain words, 2 to 5 words, no brand name, no hashtags, no internal product terms. secondaryKeywords: 0 to 3 related searches. rationale: one sentence, who searches it and why it fits. Use only the brand context and the post. No statistics, no em dashes.';
 function keywordResearchUserMessage(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const k = input.kit || {};
   return [
     `BRAND: ${input.brandName}`,
@@ -4908,6 +5143,8 @@ function keywordResearchUserMessage(input) {
     `AUDIENCE: ${((_c = k.icp) == null ? void 0 : _c.summary) || ""}`,
     ((_e = (_d = k.icp) == null ? void 0 : _d.pains) == null ? void 0 : _e.length) ? `AUDIENCE PAINS: ${k.icp.pains.slice(0, 5).join("; ")}` : "",
     ((_h = (_g = (_f = k.growth) == null ? void 0 : _f.smm) == null ? void 0 : _g.angles) == null ? void 0 : _h.length) ? `ANGLES: ${k.growth.smm.angles.slice(0, 5).join("; ")}` : "",
+    // PLAT-876 S2: the brand's series / topic lines, so the content type is judged in its context.
+    ((_k = (_j = (_i = k.growth) == null ? void 0 : _i.seo) == null ? void 0 : _j.pillars) == null ? void 0 : _k.length) ? `SERIES / TOPICS: ${k.growth.seo.pillars.map((p) => String((p == null ? void 0 : p.name) || "").trim()).filter(Boolean).slice(0, 8).join("; ")}` : "",
     input.network ? `CHANNEL: ${input.network}` : "",
     input.topic ? `POST TOPIC: ${input.topic}` : "",
     input.title ? `TITLE: ${input.title}` : "",
@@ -4921,7 +5158,8 @@ function parseKeywordResearch(raw) {
   const primary = typeof raw.primaryKeyword === "string" ? raw.primaryKeyword.replace(/^#/, "").trim() : "";
   if (!primary || primary.length > 80) return null;
   const secondary = Array.isArray(raw.secondaryKeywords) ? raw.secondaryKeywords.map((k) => String(k || "").replace(/^#/, "").trim()).filter(Boolean).slice(0, 3) : [];
-  return { primaryKeyword: primary, secondaryKeywords: secondary, keywordSource: "writer", keywordRationale: String(raw.rationale || "").slice(0, 300) };
+  const contentType = socialContentTypeOf(raw.contentType);
+  return __spreadValues({ primaryKeyword: primary, secondaryKeywords: secondary, keywordSource: "writer", keywordRationale: String(raw.rationale || "").slice(0, 300) }, contentType ? { contentType } : {});
 }
 async function researchPostKeywords(cfg, input) {
   var _a;
@@ -4939,11 +5177,12 @@ async function researchPostKeywords(cfg, input) {
 async function rewriteOpeningWithKeyword(cfg, input) {
   var _a;
   if (!cfg.openaiKey) return null;
+  const voice = (input.voice || []).map((v) => String(v || "").trim()).filter(Boolean);
   const raw = await chatJson(cfg, {
     model: ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini",
     temperature: 0.3,
     messages: [
-      { role: "system", content: `Rewrite ONLY the first sentence of a ${input.brandName} caption so its first 100 characters contain the keyword word for word, in plain words, and the caption names ${input.brandName} once or twice (not in a hashtag). Keep the rest exactly as it is. No new facts, no em dashes. Return only JSON {"caption":""}.` },
+      { role: "system", content: `Rewrite ONLY the first sentence of a ${input.brandName} caption so its first 100 characters contain the keyword word for word, in plain words, and the caption names ${input.brandName} once or twice (not in a hashtag). Keep the rest exactly as it is. No new facts, no em dashes.${voice.length ? ` Voice: ${voice.join(" ")}` : ""} Return only JSON {"caption":""}.` },
       { role: "user", content: `KEYWORD: ${input.keyword}
 CAPTION: ${input.caption.slice(0, 2200)}` }
     ]
@@ -5351,6 +5590,7 @@ function applyResearchedHashtags(written, researched) {
 
 // src/ai/writer.ts
 init_openai();
+init_dist();
 
 // src/video/cta.ts
 function ensureVoiceoverEndsWithCta(voiceover, ctaOverlay) {
@@ -5640,8 +5880,13 @@ var SHAPE_NO_TAGS = SHAPE_BASE.replace('["#a","#b","#c"]', "[]");
 function isLinkedInNarrativeNetwork(network) {
   return (network || "").toLowerCase().includes("linkedin");
 }
-function buildSocialWriterSystemPrompt(network, mediaKind, videoForm, researched, brandName, promptBlock) {
-  return systemPrompt(network, mediaKind, videoForm, researched, brandName) + generationPromptSuffix(promptBlock ? { promptBlock } : void 0);
+function buildSocialWriterSystemPrompt(network, mediaKind, videoForm, researched, brandName, promptBlock, contentType) {
+  return systemPrompt(network, mediaKind, videoForm, researched, brandName, contentType) + generationPromptSuffix(promptBlock ? { promptBlock } : void 0);
+}
+function voiceoverWordTargetLine(form, contentType) {
+  const t = scriptWordTarget({ form, contentType });
+  const secs = form === "short" ? SHORT_TARGET_SECONDS : LONG_TARGET_SECONDS;
+  return `storyboard.voiceover: ${t.min} to ${t.max} words (count them; aim ~${t.aim}): ${secs.min} to ${secs.max} seconds of speech x ${t.targetWps} words a second, the middle of the ${t.band.min} to ${t.band.max} pace band (${t.band.source}).`;
 }
 function generationPromptSuffix(generation) {
   var _a;
@@ -5700,7 +5945,7 @@ function leadPhraseLine(network, brandName) {
   }
   return "";
 }
-function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
+function systemPrompt(network, mediaKind, videoForm, researched, brandName, contentType) {
   const n = network.toLowerCase();
   const wantVideo = mediaKind === "video" || n.includes("youtube") || n.includes("tiktok");
   const longForm = wantVideo && videoForm === "long";
@@ -5715,7 +5960,7 @@ function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
   const visualTypeHint = wantVideo ? `visual.type must be video. ${aspectHint}` : `visual.type: image or carousel for feed posts. ${aspectHint}`;
   const videoStoryboard = longForm ? [
     "Fill videoPrompt plus storyboard for a 16:9 YouTube long-form cut (~60 to 90 seconds of speech).",
-    "storyboard.voiceover: 140 to 220 words (count them; aim ~160 to 180), spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence with a strong verb. Use contractions and plain talk. No invented stats. Never stop under 140 words.",
+    `${voiceoverWordTargetLine("long", contentType)} Spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence with a strong verb. Use contractions and plain talk. No invented stats. Never stop under 140 words.`,
     "storyboard.captions: 10 to 20 words for on-screen lower third. Punchy, not the full voiceover.",
     "storyboard.hookVisual: photoreal prompt for the opening. Single scene only, no split collage. Prefer no devices, or closed lids / screens turned away from the camera. Never a blank glowing monitor face-on. --ar 16:9",
     "storyboard.bodyVisual: photoreal prompt for the middle. Win or product beat. Single scene, no floating UI. --ar 16:9",
@@ -5723,7 +5968,7 @@ function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
     "Staff Generate video builds the mp4 locally (edge-tts + FFmpeg compositor), saves it to Library, then Approve. Never ask Staff to paste an outside video URL."
   ].join(" ") : [
     "Fill videoPrompt plus storyboard for a 9:16 Shorts/Reels cut (30 to 45 seconds of speech at a natural, unhurried pace; never a rushed 12 to 15 second cut).",
-    'storyboard.voiceover: 70 to 110 words (count them; aim ~85 to 95), spoken aloud at natural speed. Never under 70 words and never over 110: the voice is never sped up to fit. Structure: Hook question or pain (1 short sentence) \u2192 Problem consequence (1 or 2 sentences) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 one concrete example or how it works (2 or 3 sentences) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.',
+    `${voiceoverWordTargetLine("short", contentType)} Spoken aloud at natural speed. Never under ${SHORT_SCRIPT_WORDS.min} words and never over ${SHORT_SCRIPT_WORDS.max}: the voice is never sped up to fit. Structure: Hook = one short STATEMENT of what the viewer gets (never a question; PLAT-923a) \u2192 Problem and its consequence (1 or 2 sentences; a pain question is fine here) \u2192 Solution that says the BRAND name once (copy BRAND exactly) \u2192 one concrete example or how it works (2 or 3 sentences) \u2192 spoken CTA as the final sentence with a strong verb, for example "Tap the link to book your free demo today." Never end on a rhetorical question with no ask. Use contractions and plain talk. No corporate filler like "hinder your operations", "leverage", "empower", or "seamless solutions". No invented stats.`,
     "storyboard.captions: 8 to 16 words for on-screen lower third. Punchy, not the full voiceover.",
     "storyboard.hookVisual: photoreal prompt for 0 to 3s. Pain or frustration beat. Prefer no devices. If a laptop appears: lid closed or screen turned away from the camera (never a blank glowing face-on monitor, never readable UI). --ar 9:16",
     "storyboard.bodyVisual: photoreal prompt for the rest. Win or product beat. If a tablet or phone appears: face-down on the desk or angled so the screen is not visible to the camera. No floating chrome. --ar 9:16",
@@ -5758,7 +6003,10 @@ function systemPrompt(network, mediaKind, videoForm, researched, brandName) {
   return [
     `You write one ${network} post. Every post is multi-modal: copy, a strong call to action, and a visual. Return only JSON shaped like ${shape}.`,
     "One idea per post: the hook, body, call to action, image, and link must all be about the topic and the linked page.",
-    "hook: under 120 characters. Stops the scroll by naming the reader\u2019s pain or goal.",
+    // PLAT-923a: a question opening fails text.opening-question and the Gemini offerClear rubric.
+    "hook: under 120 characters. A plain STATEMENT of what the reader gets (the offer or the outcome), never a question. A pain question may follow as the first line of the body, never as the hook.",
+    // PLAT-969 #5: text.brand-named needs the brand once or twice in the caption (hook or body).
+    "Name BRAND (copy it exactly) once in the hook or body, and no more than twice in the whole post.",
     lengthHint + " 1 to 3 relevant emojis. Use only facts from the brand context. No invented stats, prices, results, or guarantees.",
     'cta: one direct command that starts with a strong verb (Book, Get, Claim, Start, Save, Comment) and names what the reader gets on the linked page. For Book a Demo pages use "Book a demo" language. For pricing / trial pages use "Start" or "Start your trial" language. Only promise what the linked page offers. Never "What do you think?", "Hope this helps", "Let us know in the comments", "learn more", "find out more", "discover", "explore", or "visit our site". Do not put the URL in the cta.',
     "link: prefer the Book a Demo (/contact) or trial/Start (/pricing) URL from OFFER PAGES when present. Otherwise the most specific matching URL. Never invent a URL.",
@@ -5918,13 +6166,15 @@ async function writeSocialPost(cfg, input) {
     brandName: input.brandName,
     kit: input.kit
   });
-  const keywords = await researchPostKeywords(cfg, {
+  const keywordInput = {
     brandName: input.brandName,
     kit: input.kit,
     network: input.network,
     topic: input.topic,
     mediaDescription: (_a = input.lockedVisual) == null ? void 0 : _a.description
-  });
+  };
+  const keywords = await researchPostKeywords(cfg, keywordInput) || await researchPostKeywords(cfg, keywordInput);
+  if (!keywords) return { ok: false, error: "Keyword research gave no primary keyword (asked twice; the model timed out, could not be reached, or gave none). Nothing was written; try again." };
   const model = ((_b = cfg.textModel) == null ? void 0 : _b.trim()) || "gpt-4o-mini";
   const messages = [
     {
@@ -5934,11 +6184,14 @@ async function writeSocialPost(cfg, input) {
         input.mediaKind,
         input.videoForm,
         researched,
-        input.brandName
+        input.brandName,
+        // PLAT-876 S2: the content type the keyword research just classified sets the script length.
+        keywords == null ? void 0 : keywords.contentType
       ) + generationPromptSuffix(input.generation)
     },
     { role: "user", content: brandContext(input, researched, keywords) }
   ];
+  const promptHash = preflightHash(messages[0].content).slice(0, 16);
   let lastProblems = "";
   const maxAttempts = input.mediaKind === "video" && input.videoForm === "long" ? 3 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -6012,8 +6265,10 @@ async function writeSocialPost(cfg, input) {
       const sb = draft.visual.storyboard;
       let vo = (sb == null ? void 0 : sb.voiceover) || "";
       let words2 = vo.trim().split(/\s+/).filter(Boolean).length;
-      if (input.videoForm === "long" && words2 > 0 && words2 < 130 && sb) {
+      const longRange = longFormWordTarget({ contentType: keywords == null ? void 0 : keywords.contentType });
+      if (input.videoForm === "long" && words2 > 0 && (words2 < longRange.min || words2 > longRange.max) && sb) {
         const expanded = await expandLongFormVoiceover(cfg, {
+          target: longRange,
           voiceover: vo,
           captions: sb.captions,
           brandName: input.brandName,
@@ -6030,9 +6285,9 @@ async function writeSocialPost(cfg, input) {
           words2 = vo.split(/\s+/).filter(Boolean).length;
         }
       }
-      if (input.videoForm === "long" && words2 < 130) {
+      if (input.videoForm === "long" && (words2 < longRange.min || words2 > longRange.max)) {
         problems.push(
-          `storyboard.voiceover: long-form needs 140 to 220 words for a 60 to 90s YouTube cut (has ${words2})`
+          `storyboard.voiceover: long-form needs ${longRange.min} to ${longRange.max} words for this post's content type (has ${words2})`
         );
       }
       if (input.videoForm === "short" && (words2 < SHORT_SCRIPT_WORDS.min || words2 > SHORT_SCRIPT_WORDS.max)) {
@@ -6041,20 +6296,32 @@ async function writeSocialPost(cfg, input) {
         );
       }
     }
+    {
+      const text = composeSocialPostText(draft);
+      const named = brandNameCount({ channel: input.network || "", caption: [draft.hook, draft.body].join("\n"), title: "" }, [input.brandName]);
+      if (named < BRAND_NAMED_MIN || named > BRAND_NAMED_MAX) problems.push(`hook/body: name ${input.brandName} ${BRAND_NAMED_MIN} or ${BRAND_NAMED_MAX} times (has ${named})`);
+      if (!primaryKeywordsIn(text, [keywords.primaryKeyword]).length) problems.push(`hook: the first 100 characters must carry the primary keyword "${keywords.primaryKeyword}" word for word`);
+      if (/\?["'”’)]*$/.test(String(draft.hook || "").trim())) problems.push("hook: a statement of what the reader gets, not a question");
+    }
     if (!problems.length) {
-      if (keywords) Object.assign(draft, { primaryKeyword: keywords.primaryKeyword, secondaryKeywords: keywords.secondaryKeywords, keywordSource: "writer", keywordRationale: keywords.keywordRationale || "" });
-      return { ok: true, draft, text: composeSocialPostText(draft), link, model, keywords };
+      if (keywords) Object.assign(draft, __spreadValues({ primaryKeyword: keywords.primaryKeyword, secondaryKeywords: keywords.secondaryKeywords, keywordSource: "writer", keywordRationale: keywords.keywordRationale || "" }, keywords.contentType ? { contentType: keywords.contentType, contentTypeSource: "writer" } : {}));
+      return { ok: true, draft, text: composeSocialPostText(draft), link, model, keywords, promptHash };
     }
     lastProblems = problems.join("; ");
     messages.push(
       { role: "assistant", content },
       {
         role: "user",
-        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be 140 to 220 spoken words; for a Short, 70 to 110. link must be copied exactly from OFFER PAGES.`
+        content: `Fix these problems and return the full JSON again: ${lastProblems}. Hashtags must stay inside RESEARCHED HASHTAGS. For long-form video, storyboard.voiceover must be in the long-form word range given in the rules; for a Short, 70 to 110. link must be copied exactly from OFFER PAGES.`
       }
     );
   }
   return { ok: false, error: `The post did not meet the rules (${lastProblems.slice(0, 200)}).` };
+}
+function longFormWordTarget(input) {
+  if (input.target && input.target.min > 0 && input.target.max >= input.target.min) return { min: input.target.min, max: input.target.max };
+  const t = scriptWordTarget({ form: "long", contentType: input.contentType });
+  return { min: t.min, max: t.max };
 }
 async function expandLongFormVoiceover(cfg, input) {
   var _a, _b, _c, _d, _e, _f, _g;
@@ -6064,10 +6331,13 @@ async function expandLongFormVoiceover(cfg, input) {
   const model = ((_a = cfg.textModel) == null ? void 0 : _a.trim()) || "gpt-4o-mini";
   const ctaOverlay = (input.ctaOverlay || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
   const spokenCta = ctaOverlay || "Start your trial today";
+  const range = longFormWordTarget(input);
+  const currentWords = voiceover.split(/\s+/).filter(Boolean).length;
+  const shorten = currentWords > range.max;
   const system = [
-    "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
+    shorten ? "You rewrite a YouTube long-form brand video voiceover shorter, to a full 60 to 90 second spoken script, keeping its facts." : "You expand a YouTube long-form brand video voiceover to a full 60 to 90 second spoken script.",
     'Return only JSON: {"voiceover":"","captions":""}.',
-    "voiceover: 140 to 220 words, spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.",
+    `voiceover: ${range.min} to ${range.max} words (count them), spoken aloud. Structure: Hook \u2192 Problem \u2192 How the BRAND helps (say BRAND once) \u2192 concrete proof or walkthrough beats \u2192 spoken CTA as the final sentence.`,
     `The FINAL sentence must be exactly this spoken CTA: "${spokenCta}!" Do not paraphrase it.`,
     "Use contractions and plain talk. No corporate filler. No invented stats, prices, or guarantees.",
     "Keep every real fact from CURRENT VOICEOVER. Add only natural elaboration, not new claims.",
@@ -6080,7 +6350,7 @@ async function expandLongFormVoiceover(cfg, input) {
     input.offerHint ? `OFFER: ${input.offerHint}` : "",
     `ON_SCREEN_CTA: ${spokenCta}`,
     ((_b = input.voiceDos) == null ? void 0 : _b.length) ? `VOICE DO: ${input.voiceDos.slice(0, 4).join("; ")}` : "",
-    `CURRENT VOICEOVER (${voiceover.split(/\s+/).filter(Boolean).length} words; expand to 140 to 220):
+    `CURRENT VOICEOVER (${currentWords} words; ${shorten ? "rewrite shorter" : "expand"} to ${range.min} to ${range.max}):
 ${voiceover}`,
     ((_c = input.captions) == null ? void 0 : _c.trim()) ? `CURRENT CAPTIONS:
 ${input.captions.trim()}` : ""
@@ -6117,14 +6387,14 @@ ${input.captions.trim()}` : ""
   }
   const nextVo = dashless(raw.voiceover);
   const nextCap = dashless(raw.captions);
-  const voWords = nextVo ? nextVo.split(/\s+/).filter(Boolean).length : 0;
-  if (!nextVo || voWords < 130) {
+  const syncedVo = nextVo ? ensureVoiceoverEndsWithCta(nextVo, spokenCta) : "";
+  const voWords = syncedVo ? syncedVo.split(/\s+/).filter(Boolean).length : 0;
+  if (!syncedVo || voWords < range.min || voWords > range.max) {
     return {
       ok: false,
-      error: `Expanded voiceover was still too short (${voWords} words; need 140 to 220).`
+      error: `${shorten ? "Rewritten" : "Expanded"} voiceover was ${voWords} words; this post needs ${range.min} to ${range.max}.`
     };
   }
-  const syncedVo = ensureVoiceoverEndsWithCta(nextVo, spokenCta);
   return {
     ok: true,
     voiceover: syncedVo,
@@ -9912,6 +10182,15 @@ async function pickMedia(input) {
 }
 
 // src/ai/draft.ts
+function fallbackStoryboardVisuals(input) {
+  const strip = (t) => t.replace(/\s*--ar\s+[\d:]+/gi, "").trim();
+  const base = strip(String(input.hint || "").trim() || String(input.concept || "").trim());
+  const scene = base || `Photoreal scene about ${input.topic.trim().slice(0, 120)}${input.kitVisual ? `, ${String(input.kitVisual).trim().slice(0, 160)}` : ""}, brand colors only, no text letters numbers logos or readable UI`;
+  return {
+    hookVisual: `${scene}, opening beat: the reader's problem --ar ${input.ar}`,
+    bodyVisual: `${scene}, the win: what the reader gets --ar ${input.ar}`
+  };
+}
 function networkDisplayName(network) {
   const n = network.trim().toLowerCase();
   if (n === "linkedin" || n.includes("linkedin")) return "LinkedIn";
@@ -9940,7 +10219,7 @@ function applyAspect(draft, aspect) {
   return __spreadProps(__spreadValues({}, draft), { visual });
 }
 async function draftAiPost(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const style = resolveBrandStyle(input.kit, input.styleFallback);
   const ownBrand = input.brand ? capabilityBrandForWorkspace(input.brand) : null;
   const inBrand = (c) => c && (!ownBrand || c.brand === ownBrand) ? c : null;
@@ -10024,12 +10303,10 @@ async function draftAiPost(cfg, input) {
         type: "video",
         aspectRatio: ar,
         videoPrompt: draft.visual.videoPrompt || draft.visual.imagePrompt,
-        storyboard: draft.visual.storyboard || {
-          hookVisual: hint || `Photoreal frustrated trade contractor at a desk with a closed laptop, paperwork and hard hat nearby, no screen facing the camera, natural office light --ar ${ar}`,
-          bodyVisual: hint || `Photoreal over-the-shoulder of a smiling contractor reviewing paper plans at a desk, tablet face-down, job site or van behind --ar ${ar}`,
+        storyboard: draft.visual.storyboard || __spreadProps(__spreadValues({}, fallbackStoryboardVisuals({ hint, concept: draft.visual.concept || draft.visual.imagePrompt, kitVisual: (_k = (_j = input.kit) == null ? void 0 : _j.archetype) == null ? void 0 : _k.visual, topic, ar })), {
           captions: draft.hook.slice(0, 80),
           voiceover: [draft.hook, draft.cta].filter(Boolean).join(" ").slice(0, longForm ? 1200 : 400)
-        }
+        })
       })
     });
   }
@@ -10056,9 +10333,10 @@ async function draftAiPost(cfg, input) {
     text: written.text,
     linkUrl: written.link,
     image: image.ok ? { assetId: image.assetId, url: image.url } : null,
-    meta: __spreadValues(__spreadProps(__spreadValues({
+    meta: __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
       contract: SOCIAL_POST_CONTRACT_VERSION,
-      model: written.model,
+      model: written.model
+    }, written.promptHash ? { promptHash: written.promptHash } : {}), {
       imageModel: image.ok ? image.model : null,
       imageSource: image.ok ? image.source : null,
       imageSourceUrl: image.ok ? image.sourceUrl : null,
@@ -10067,12 +10345,12 @@ async function draftAiPost(cfg, input) {
       imageOverlay: image.ok && image.overlayText ? { text: image.overlayText, url: image.url } : null,
       needsImage: image.ok ? false : true,
       syntheticMedia: image.ok && image.source === "ai"
-    }, mediaUse ? { mediaUse } : {}), {
+    }), mediaUse ? { mediaUse } : {}), {
       topic,
       post: draft,
       // Fill may suggest a site/AI image; Rob must confirm or pick in Queue before Approve.
       galleryConfirmed: false
-    }), ((_j = input.generation) == null ? void 0 : _j.audit) ? { generation: input.generation.audit } : {})
+    }), ((_l = input.generation) == null ? void 0 : _l.audit) ? { generation: input.generation.audit } : {})
   };
 }
 async function redrawPostImage(cfg, input) {
@@ -10433,7 +10711,7 @@ init_gallery_catalog();
 // src/ai/r2.ts
 var import_node_crypto2 = require("crypto");
 var EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-function sha256Hex(data) {
+function sha256Hex2(data) {
   return (0, import_node_crypto2.createHash)("sha256").update(data).digest("hex");
 }
 function hmac(key, data) {
@@ -10464,7 +10742,7 @@ function signV4(input) {
     input.payloadHash
   ].join("\n");
   const scope = `${day}/${input.region}/${input.service}/aws4_request`;
-  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex(canonical)].join("\n");
+  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex2(canonical)].join("\n");
   const kDate = hmac(`AWS4${input.secretAccessKey}`, day);
   const kSigning = hmac(hmac(hmac(kDate, input.region), input.service), "aws4_request");
   const signature = (0, import_node_crypto2.createHmac)("sha256", kSigning).update(toSign).digest("hex");
@@ -10485,7 +10763,7 @@ async function r2Request(cfg, method, key, body, headers = {}) {
     method,
     url,
     headers,
-    payloadHash: body ? sha256Hex(body) : EMPTY_SHA256,
+    payloadHash: body ? sha256Hex2(body) : EMPTY_SHA256,
     accessKeyId: cfg.accessKeyId,
     secretAccessKey: cfg.secretAccessKey,
     region: "auto",
@@ -10540,7 +10818,7 @@ function r2PresignedGetUrl(cfg, key, expiresInSeconds = 3600) {
   const canonical = ["GET", `/${path2}`, canonicalQuery, `host:${host}
 `, "host", "UNSIGNED-PAYLOAD"].join("\n");
   const scope = `${day}/auto/s3/aws4_request`;
-  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex(canonical)].join("\n");
+  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex2(canonical)].join("\n");
   const kDate = hmac(`AWS4${cfg.secretAccessKey}`, day);
   const kSigning = hmac(hmac(hmac(kDate, "auto"), "s3"), "aws4_request");
   const signature = (0, import_node_crypto2.createHmac)("sha256", kSigning).update(toSign).digest("hex");
@@ -10753,6 +11031,7 @@ function needsGalleryConfirm(meta, opts) {
   ensurePhrasePlacement,
   ensureStoryboardBeats,
   expandLongFormVoiceover,
+  fallbackStoryboardVisuals,
   featureHintsFromDraft,
   featureProofBrandForDomain,
   featureProofByGroup,
@@ -10806,6 +11085,7 @@ function needsGalleryConfirm(meta, opts) {
   listRequiredSlots,
   loadOfferUrls,
   lockedHashtagsForBrand,
+  longFormWordTarget,
   matchOfferUrl,
   monthlyCadenceGrid,
   needsGalleryConfirm,
@@ -10901,6 +11181,7 @@ function needsGalleryConfirm(meta, opts) {
   validateSocialPostDraft,
   videoCalendarSeenKey,
   videoFormForCadenceKind,
+  voiceoverWordTargetLine,
   waitingDraftLimitForSource,
   weightsForShare,
   withBlogImages,

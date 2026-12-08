@@ -42,6 +42,7 @@ import {
   lengthenShortVoiceover,
   loadOfferUrls,
   lockedHashtagsForBrand,
+  longFormWordTarget,
   matchOfferUrl,
   nextDistinctSource,
   normalizeHashtag,
@@ -55,8 +56,9 @@ import {
   selectBrollTopics,
   seoKeywordLines,
   synthesizeBeatSheetForLegacyStoryboard,
+  voiceoverWordTargetLine,
   writeSocialPost
-} from "./chunk-WVC4IQXW.js";
+} from "./chunk-TDXGAGMQ.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
@@ -87,7 +89,7 @@ import {
   researchPostKeywords,
   rewriteOpeningWithKeyword,
   withPostKeywords
-} from "./chunk-NVNZTKO4.js";
+} from "./chunk-4WRNYAFL.js";
 import {
   CALENDAR_DRAFT_SOURCE,
   CALENDAR_LONG_FORM_HOUR,
@@ -146,7 +148,7 @@ import {
   topicsForSocialCalendar,
   videoCalendarSeenKey,
   videoFormForCadenceKind
-} from "./chunk-ZFZEMOEI.js";
+} from "./chunk-4NQSRCYW.js";
 import "./chunk-FIRCQWPM.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
@@ -154,35 +156,10 @@ import {
   aiFetch,
   chatJson,
   visionModel
-} from "./chunk-P7U4QICK.js";
+} from "./chunk-N6E3ZEBT.js";
 import {
   assertSocialProductionEnabled
-} from "./chunk-NSZIHZGR.js";
-import {
-  FILL_SKIP_BACKOFF_MS,
-  FILL_SKIP_CODES,
-  FILL_SKIP_LEDGER_MAX,
-  OVERLAY_TEXT_MAX,
-  SOCIAL_CADENCE_TIME_ZONE,
-  cadenceChannelsEquivalent,
-  dayKeyInTimeZone,
-  fillRunShouldLog,
-  fillSkipActive,
-  fillSkipLedgerChanged,
-  fillSkipLedgerRetried,
-  fillSkipReason,
-  fillSkipState,
-  fillSkipSummary,
-  fillSlotKey,
-  nextFillSkipLedger,
-  parseFillSkipLedger,
-  parseFillSlotKey,
-  partitionFillSlots,
-  planChannelForNetwork,
-  postOverlayText,
-  storeNetworkForPlanChannel,
-  withFillSkipRows
-} from "./chunk-JZASZQ4Y.js";
+} from "./chunk-TYLEMFN3.js";
 import {
   BLOG_EXTERNAL_LINKS_MAX,
   BLOG_INTERNAL_LINKS_MIN,
@@ -191,9 +168,14 @@ import {
   BLOG_WORDS_MAX,
   BLOG_WORDS_MIN,
   DEFAULT_CADENCE_WINDOW_WEEKS,
+  FILL_SKIP_BACKOFF_MS,
+  FILL_SKIP_CODES,
+  FILL_SKIP_LEDGER_MAX,
   HOUSE_STYLE_SYSTEM_LINES,
+  OVERLAY_TEXT_MAX,
   SHORTS_PER_MONTH,
   SOCIAL_ASPECT_RATIOS,
+  SOCIAL_CADENCE_TIME_ZONE,
   SOCIAL_POST_CONTRACT_VERSION,
   SOCIAL_VISUAL_TYPES,
   WEAK_CTA_PATTERNS,
@@ -209,6 +191,7 @@ import {
   blogTitlePromisesBenefit,
   blogTitleReadsProblems,
   brandNameForGeoPolicy,
+  cadenceChannelsEquivalent,
   capabilitiesForBrand,
   capabilitiesForBrandKey,
   capabilityBrandForWorkspace,
@@ -217,6 +200,15 @@ import {
   composeBlogMarkdown,
   composeSocialPostText,
   countWords,
+  dayKeyInTimeZone,
+  fillRunShouldLog,
+  fillSkipActive,
+  fillSkipLedgerChanged,
+  fillSkipLedgerRetried,
+  fillSkipReason,
+  fillSkipState,
+  fillSkipSummary,
+  fillSlotKey,
   findCapabilityByTopic,
   fitBlogTargetQuery,
   geoHashtagPolicyForBrand,
@@ -224,14 +216,22 @@ import {
   isBlogPillarId,
   isLocationHashtag,
   isPageOrRouteLabel,
+  nextFillSkipLedger,
   normalizeBlogPath,
   pageRouteCapabilityTitles,
+  parseFillSkipLedger,
+  parseFillSlotKey,
+  partitionFillSlots,
+  planChannelForNetwork,
+  postOverlayText,
   preferCapabilityOfferUrls,
   productRequiresBlogPillar,
+  storeNetworkForPlanChannel,
   tidyBlogTitle,
   validateBlogPostDraft,
-  validateSocialPostDraft
-} from "./chunk-GSJLT2ZV.js";
+  validateSocialPostDraft,
+  withFillSkipRows
+} from "./chunk-H4H2ET7G.js";
 import {
   isBannedPavilionMarketingSource
 } from "./chunk-WPTYTXJM.js";
@@ -248,7 +248,7 @@ import {
   readPngText,
   strictSizeProblem,
   withPngText
-} from "./chunk-4HXT5SG5.js";
+} from "./chunk-VWYTJOEE.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,
@@ -2466,6 +2466,15 @@ async function drawPoolImage(cfg, input) {
 }
 
 // src/ai/draft.ts
+function fallbackStoryboardVisuals(input) {
+  const strip = (t) => t.replace(/\s*--ar\s+[\d:]+/gi, "").trim();
+  const base = strip(String(input.hint || "").trim() || String(input.concept || "").trim());
+  const scene = base || `Photoreal scene about ${input.topic.trim().slice(0, 120)}${input.kitVisual ? `, ${String(input.kitVisual).trim().slice(0, 160)}` : ""}, brand colors only, no text letters numbers logos or readable UI`;
+  return {
+    hookVisual: `${scene}, opening beat: the reader's problem --ar ${input.ar}`,
+    bodyVisual: `${scene}, the win: what the reader gets --ar ${input.ar}`
+  };
+}
 function networkDisplayName(network) {
   const n = network.trim().toLowerCase();
   if (n === "linkedin" || n.includes("linkedin")) return "LinkedIn";
@@ -2494,7 +2503,7 @@ function applyAspect(draft, aspect) {
   return __spreadProps(__spreadValues({}, draft), { visual });
 }
 async function draftAiPost(cfg, input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   const style = resolveBrandStyle(input.kit, input.styleFallback);
   const ownBrand = input.brand ? capabilityBrandForWorkspace(input.brand) : null;
   const inBrand = (c) => c && (!ownBrand || c.brand === ownBrand) ? c : null;
@@ -2578,12 +2587,10 @@ async function draftAiPost(cfg, input) {
         type: "video",
         aspectRatio: ar,
         videoPrompt: draft.visual.videoPrompt || draft.visual.imagePrompt,
-        storyboard: draft.visual.storyboard || {
-          hookVisual: hint || `Photoreal frustrated trade contractor at a desk with a closed laptop, paperwork and hard hat nearby, no screen facing the camera, natural office light --ar ${ar}`,
-          bodyVisual: hint || `Photoreal over-the-shoulder of a smiling contractor reviewing paper plans at a desk, tablet face-down, job site or van behind --ar ${ar}`,
+        storyboard: draft.visual.storyboard || __spreadProps(__spreadValues({}, fallbackStoryboardVisuals({ hint, concept: draft.visual.concept || draft.visual.imagePrompt, kitVisual: (_k = (_j = input.kit) == null ? void 0 : _j.archetype) == null ? void 0 : _k.visual, topic, ar })), {
           captions: draft.hook.slice(0, 80),
           voiceover: [draft.hook, draft.cta].filter(Boolean).join(" ").slice(0, longForm ? 1200 : 400)
-        }
+        })
       })
     });
   }
@@ -2610,9 +2617,10 @@ async function draftAiPost(cfg, input) {
     text: written.text,
     linkUrl: written.link,
     image: image.ok ? { assetId: image.assetId, url: image.url } : null,
-    meta: __spreadValues(__spreadProps(__spreadValues({
+    meta: __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
       contract: SOCIAL_POST_CONTRACT_VERSION,
-      model: written.model,
+      model: written.model
+    }, written.promptHash ? { promptHash: written.promptHash } : {}), {
       imageModel: image.ok ? image.model : null,
       imageSource: image.ok ? image.source : null,
       imageSourceUrl: image.ok ? image.sourceUrl : null,
@@ -2621,12 +2629,12 @@ async function draftAiPost(cfg, input) {
       imageOverlay: image.ok && image.overlayText ? { text: image.overlayText, url: image.url } : null,
       needsImage: image.ok ? false : true,
       syntheticMedia: image.ok && image.source === "ai"
-    }, mediaUse ? { mediaUse } : {}), {
+    }), mediaUse ? { mediaUse } : {}), {
       topic,
       post: draft,
       // Fill may suggest a site/AI image; Rob must confirm or pick in Queue before Approve.
       galleryConfirmed: false
-    }), ((_j = input.generation) == null ? void 0 : _j.audit) ? { generation: input.generation.audit } : {})
+    }), ((_l = input.generation) == null ? void 0 : _l.audit) ? { generation: input.generation.audit } : {})
   };
 }
 async function redrawPostImage(cfg, input) {
@@ -2648,7 +2656,7 @@ async function redrawPostImage(cfg, input) {
     })) {
       return { ok: false, error: "That image is not in the safe public gallery for this workspace." };
     }
-    const { aiFetch: aiFetch2 } = await import("./openai-6NIT34GI.js");
+    const { aiFetch: aiFetch2 } = await import("./openai-XAUYXIKN.js");
     try {
       const img = await aiFetch2(cfg)(url, { signal: AbortSignal.timeout(12e3) });
       if (!img.ok) return { ok: false, error: "Could not download the gallery image." };
@@ -2957,7 +2965,7 @@ async function conformReusedFeedImage(cfg, input) {
   }
   const style = (_a = input.style) != null ? _a : input.kit ? resolveBrandStyle(input.kit, input.styleFallback) : null;
   const padColor = input.padColor || (style == null ? void 0 : style.primary) || null;
-  const { conformImageBytes } = await import("./media-conform-LUGXOWIL.js");
+  const { conformImageBytes } = await import("./media-conform-AUVSE2DN.js");
   let bytes;
   try {
     bytes = await conformImageBytes(input.sharp, got.bytes, "pad", target, got.mime === "image/png", padColor);
@@ -3298,6 +3306,7 @@ export {
   ensurePhrasePlacement,
   ensureStoryboardBeats,
   expandLongFormVoiceover,
+  fallbackStoryboardVisuals,
   featureHintsFromDraft,
   featureProofBrandForDomain,
   featureProofByGroup,
@@ -3351,6 +3360,7 @@ export {
   listRequiredSlots,
   loadOfferUrls,
   lockedHashtagsForBrand,
+  longFormWordTarget,
   matchOfferUrl,
   monthlyCadenceGrid,
   needsGalleryConfirm,
@@ -3446,6 +3456,7 @@ export {
   validateSocialPostDraft,
   videoCalendarSeenKey,
   videoFormForCadenceKind,
+  voiceoverWordTargetLine,
   waitingDraftLimitForSource,
   weightsForShare,
   withBlogImages,

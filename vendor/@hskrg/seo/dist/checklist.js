@@ -320,14 +320,10 @@ function buildPreflightChecklist(input) {
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+    if (fresh && ran.has(e.id)) {
       rows.push(
         f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
       );
-      continue;
-    }
-    if (fresh && f && (record == null ? void 0 : record.override)) {
-      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       continue;
     }
     const l = (_a = input.live) == null ? void 0 : _a[e.id];
@@ -357,7 +353,6 @@ function buildPreflightChecklist(input) {
       const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
       const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
       if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
-      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
     }
   }
@@ -381,6 +376,9 @@ function catalogRequirements(catalog2, kind, channel) {
   const rows = catalog2.filter((e) => catalogEntryApplies(e, kind, channel));
   return PREFLIGHT_GROUPS.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // src/ai-guide.ts
 var step2 = (label, set) => ({ label, directives: [{ kind: "post", set }], blocker: "source-material" });
@@ -585,8 +583,8 @@ function seoSiteRegistry() {
   siteReg != null ? siteReg : siteReg = createPreflightRegistry(SEO_GUIDE_SITE_CHECKS);
   return siteReg;
 }
-var STOP = /* @__PURE__ */ new Set(["the", "a", "an", "and", "or", "for", "to", "of", "in", "on", "is", "are", "what", "how", "why", "do", "does", "can", "your", "you", "my", "with"]);
-var words = (s) => new Set(String(s || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)));
+var STOP2 = /* @__PURE__ */ new Set(["the", "a", "an", "and", "or", "for", "to", "of", "in", "on", "is", "are", "what", "how", "why", "do", "does", "can", "your", "you", "my", "with"]);
+var words = (s) => new Set(String(s || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP2.has(w)));
 function suggestMergeTarget(page, pages) {
   var _a, _b, _c;
   const mine = words(`${page.title || ""} ${page.h1 || ""} ${page.url}`);

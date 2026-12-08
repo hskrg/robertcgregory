@@ -1,6 +1,6 @@
 import {
   withSocialNetworkVersion
-} from "./chunk-BFOTYNRY.js";
+} from "./chunk-A37MZATJ.js";
 import {
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   normalizeGateMediaUrl,
@@ -8,19 +8,17 @@ import {
   recordPublishResult,
   socialPublishGate,
   socialVersionHash
-} from "./chunk-M5UKQVJD.js";
-import "./chunk-S6UEPAYB.js";
+} from "./chunk-N2J45HAW.js";
+import "./chunk-2T5FBXD5.js";
 import {
   socialPreflightRegistry
-} from "./chunk-4Q4QBOU5.js";
-import "./chunk-JZASZQ4Y.js";
-import "./chunk-X3AH7HJ6.js";
-import "./chunk-4YJTYG4G.js";
-import "./chunk-GSJLT2ZV.js";
+} from "./chunk-PJKTVM23.js";
+import "./chunk-ZNYEEUKC.js";
+import "./chunk-H4H2ET7G.js";
 import "./chunk-WPTYTXJM.js";
 import {
   sha256Hex
-} from "./chunk-4HXT5SG5.js";
+} from "./chunk-VWYTJOEE.js";
 import {
   __spreadProps,
   __spreadValues
@@ -88,12 +86,15 @@ function measuredFacts(post) {
     mediaStatus[u] = 200;
     mediaContentType[u] = "image/png";
   }
-  return __spreadProps(__spreadValues(__spreadValues({
+  return __spreadProps(__spreadValues(__spreadProps(__spreadValues({
     mediaStatus,
     mediaContentType,
     creativeErrors: [],
     imageVision: images[0] ? { url: images[0], screenshot: false, outdatedUi: false, outdatedReason: "", matchesCaption: true, mismatchReason: "", uiVersion: "", model: "test" } : null
-  }, video ? { videoShake: { score: 0.1 }, videoTiming: { durationSec: 40, voiceoverSec: 38, words: 90, minSceneSec: 3 } } : {}), images[0] ? { imageSizes: { [images[0]]: passingImageSize(post.channel, post.linkUrl) } } : {}), {
+  }, video ? { videoShake: { score: 0.1 }, videoTiming: { durationSec: 40, voiceoverSec: 33, words: 90, minSceneSec: 3 } } : {}), {
+    // PLAT-876 S2: the brand's queued captions were read (none collide).
+    queuedCaptions: []
+  }), images[0] ? { imageSizes: { [images[0]]: passingImageSize(post.channel, post.linkUrl) } } : {}), {
     instagramFraming: "",
     thumbnailBytes: 1e5,
     // PLAT-931: measured colors (neutral, so any brand palette passes).

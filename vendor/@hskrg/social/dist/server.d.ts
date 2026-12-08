@@ -1,16 +1,23 @@
-import { ez as SocialFactProbes, bc as StillFitMark, l as SocialPreflightPost, b7 as SocialPreflightFacts, b6 as SocialPreflightBrand, b9 as SocialPreflightStage, k as PreflightRecord, av as PreflightGate } from './checks-Cy0Tka--.js';
-export { eA as SocialVideoFile, eB as VoicePaceMeasure, eC as WHISPER_MODEL, eD as gatherInstagramFraming, eE as gatherSocialPreflightFacts, eF as gatherVideoTiming, eG as instagramFramingProblem, eH as measureMinSceneSec, eI as measureVideoFile, eJ as measureVoicePace, eK as minSceneFromCuts, eL as runMediaTool, eM as socialMediaPublishCheck, eN as socialMediaPublishHoldReason, eO as voicePaceFromWords } from './checks-Cy0Tka--.js';
-import { M as BufferSyncRow, aI as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dw as FinalQaBrand, g as FinalQaResult, aL as SocialPreflightNotify, al as PreflightCardSink, aQ as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, aY as VerifiablePost, a$ as VerifyLookupCreds, b0 as VerifyMedia, aZ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-BQtZvlIZ.js';
-export { dx as FINAL_QA_CHECKS, dy as FINAL_QA_MAX_TRIES, dz as FINAL_QA_MODEL, dA as FINAL_QA_TIMEOUT_MS, dB as FinalQaCheck, dC as FinalQaDeps, dD as FinalQaFailure, dE as SOCIAL_BANNED_BRANDING, dF as bannedBrandingHits, dG as finalQaDetail, dH as finalQaFixDirectives, dI as finalQaPrompt, dJ as makeVideoProxy, dK as openingLine, dL as openingRubricFailures, dM as parseFinalQaAnswer, dN as quoteIsVerbatim, dO as runSocialFinalQa } from './verify-run-BQtZvlIZ.js';
-import { S as StoredVideoShake } from './video-shake-policy-BOwY-KgN.js';
+import { g6 as SocialFactProbes, bR as StillFitMark, bS as StoredVideoShake, o as SocialPreflightPost, bL as SocialPreflightFacts, bK as SocialPreflightBrand, bN as SocialPreflightStage, n as PreflightRecord, aV as PreflightGate, aJ as PreflightCauseAttemptInput, bM as SocialPreflightSibling } from './checks-BGJ5mekC.js';
+export { g7 as SocialVideoFile, g8 as VoicePaceMeasure, g9 as WHISPER_MODEL, ga as gatherInstagramFraming, gb as gatherSocialPreflightFacts, gc as gatherVideoTiming, gd as instagramFramingProblem, ge as measureMinSceneSec, gf as measureVideoFile, gg as measureVoicePace, gh as minSceneFromCuts, gi as runMediaTool, gj as socialMediaPublishCheck, gk as socialMediaPublishHoldReason, gl as voicePaceFromWords } from './checks-BGJ5mekC.js';
+import { M as BufferSyncRow, aK as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dL as FinalQaBrand, g as FinalQaResult, aN as SocialPreflightNotify, al as PreflightCardSink, aS as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, a_ as VerifiablePost, b1 as VerifyLookupCreds, b2 as VerifyMedia, a$ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-NQX6c7U3.js';
+export { dM as FINAL_QA_CHECKS, dN as FINAL_QA_MAX_OUTPUT_TOKENS, dO as FINAL_QA_MAX_TRIES, dP as FINAL_QA_MODEL_TRIES, dQ as FINAL_QA_TIMEOUT_MS, dR as FinalQaCheck, dS as FinalQaDeps, dT as FinalQaFailure, ax as SOCIAL_BANNED_BRANDING, bi as appendFixGapsCauses, br as bannedBrandingHits, dU as finalQaDetail, dV as finalQaFixDirectives, dW as finalQaPrompt, dX as makeVideoProxy, dY as openingLine, dZ as openingRubricFailures, d_ as parseFinalQaAnswer, d$ as quoteIsVerbatim, e0 as runSocialFinalQa } from './verify-run-NQX6c7U3.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import { S as SocialGeneratorHooks } from './image-pool-Cpw5hA9q.js';
-import { S as SocialAiConfig } from './cadence-plan-AlI9ca0_.js';
-import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-CNg6ZAPP.js';
+import { S as SocialGeneratorHooks } from './image-pool-C-cuzwhj.js';
+import { S as SocialAiConfig } from './cadence-plan-CV-jLI39.js';
+import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-D-UWJPLY.js';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.js';
 export { f as ffmpegAvailable } from './ffmpeg-path-DQi02svm.js';
 import './account-usable-CgN3KZiX.js';
-import './compositor-yWKb0xGc.js';
+import './compositor-s6K3Jcsn.js';
+
+/**
+ * The Gemini final QA's model and prompt/answer contract version, in a module with no imports so the
+ * browser-safe main entry (the cause log in preflight/cause.ts) can name them without reaching final-qa.
+ */
+declare const FINAL_QA_MODEL = "gemini-2.5-flash";
+/** PLAT-968a / PLAT-969 #7: the prompt and answer contract, stamped on QA causes (cause.ts). */
+declare const FINAL_QA_PROMPT_VERSION = "final-qa/v2";
 
 /**
  * Queue read for Brand Staff. One SQL round trip. Does not create or alter tables.
@@ -86,6 +93,25 @@ type PreflightCardEvent = {
     by?: string;
     /** The override reason, or what changed for a pass. */
     reason?: string;
+    /**
+     * Rob 12/7 (PLAT-876 S4): a Gemini fail on a post that passed preflight 100% (a preflight false
+     * positive). Filed on ONE open card per brand + QA code (not the daily rolling card), one line per
+     * post and version.
+     */
+    falsePositive?: {
+        qaCode: string;
+        versionHash: string;
+        preflightPassed: string[];
+    };
+    /**
+     * Rob 12/7 (a failed post never waits on a person): these failing checks used their automatic
+     * fixes. Each files (or adds a line to) ONE open system-fix card per brand + check, labelled
+     * global-fix: the fix goes into the generator or the check, then the item reruns the pipeline.
+     */
+    globalFix?: {
+        checkIds: string[];
+        fingerprint?: string;
+    };
 };
 type PreflightCardResult = {
     status: 'created';
@@ -300,6 +326,17 @@ type BackfillDeps<R extends PreGateRow = PreGateRow, O extends PreGateOutcome = 
         rechecked: string[];
         approved: string[];
     }>;
+    /**
+     * PLAT-876 cleanup (optional): held posts linked to a system-fix card rerun (preflight, Gemini,
+     * Approve) once that fix shipped (createSocialStore rerunSystemFixedPosts). After recheckHeld.
+     */
+    rerunSystemFixed?(ctx: {
+        limit: number;
+        deadlineAt: number;
+    }): Promise<{
+        rerun: string[];
+        approved: string[];
+    }>;
 };
 declare function backfillPreGateRows<R extends PreGateRow, O extends PreGateOutcome>(deps: BackfillDeps<R, O>, opts?: {
     limit?: number;
@@ -315,6 +352,8 @@ declare function backfillPreGateRows<R extends PreGateRow, O extends PreGateOutc
     deferred: string[];
     rechecked: string[];
     reapproved: string[];
+    systemFixRerun: string[];
+    systemFixApproved: string[];
 }>;
 /**
  * One board card listing each held post (brand, channel, post, failing check), through the existing
@@ -447,6 +486,14 @@ type SocialStoreOptions = {
     probeImageOverlay?: (imageUrl: string) => Promise<boolean | null>;
     /** Tests: replace the ffmpeg measure. Return null to skip. */
     measureVideoShake?: (videoUrl: string) => Promise<Omit<StoredVideoShake, 'videoUrl'> | null>;
+    /**
+     * PLAT-876 S3 (S2 decision, option 1): the spoken-pace measure of a video (Whisper, video/transcribe.ts
+     * measureVoicePace). It runs when no voiceover was stamped, and when a stamp-only Short's rate
+     * (pauses included) is under its band's floor, so the floor is judged on spoken seconds instead of
+     * holding "not measured". Default: measureVoicePace with the desk's `keywordAi` OpenAI key; no key =
+     * not measured (as before). null = off. Tests pass a fake.
+     */
+    probeVoicePace?: SocialFactProbes['probeVoicePace'] | null;
     onPublishHeld?: (info: {
         workspaceId: string;
         id: string;
@@ -486,8 +533,8 @@ type SocialStoreOptions = {
      */
     keywordAi?: (workspaceId: string) => SocialAiConfig | null | undefined | Promise<SocialAiConfig | null | undefined>;
     /**
-     * PLAT-927 D2: files the board card every owner override needs (default @hskrg/board-notify
-     * createPreflightOverrideCardFiler). null = overrides are refused.
+     * Deprecated (PLAT-876 S3 QA, Rob 12/7: no overrides): ignored. Kept so a host that still passes it
+     * compiles until it re-vendors (S5/S6); the owner override path is removed.
      */
     overrideCardSink?: ((e: PreflightOverrideCardEvent) => Promise<PreflightCardResult>) | null;
     /**
@@ -502,8 +549,63 @@ type SocialStoreOptions = {
         notify?: (workspaceId: string, postId: string) => Omit<SocialPreflightNotify, 'sink'>;
         /** Board card filer. Default @hskrg/board-notify createPreflightCardFiler (HSKRG_AGENT_API_KEY); null = off. */
         cardSink?: PreflightCardSink | null;
+        /**
+         * PLAT-876 cleanup (Rob: a held post reruns after its system fix ships): the state of the
+         * system-fix (global-fix) cards behind a marker. `{ doneCardIds }` (every done card) when none is
+         * open; null when one is open, there is none, or the board is unknown. Default: @hskrg/board-notify
+         * preflightGlobalFixCardDone (the board API, HSKRG_AGENT_API_KEY; no key = null).
+         */
+        systemFixCard?: (marker: string) => Promise<{
+            doneCardIds: string[];
+        } | null>;
     };
 };
+/**
+ * PLAT-876 cleanup: the link between a held post and its system-fix cards (ai_meta.systemFix). One
+ * entry per failing check whose ladder ends in a system fix: the check version it failed on and the
+ * card marker (@hskrg/board-notify preflightGlobalFixMarker: one card per brand + check). `reruns`
+ * keeps every fix the post already reran for, so a post reruns ONCE per fix, never in a loop.
+ */
+type SocialSystemFixLink = {
+    brand: string;
+    at: string;
+    fingerprint: string;
+    checks: Array<{
+        checkId: string;
+        version: number;
+        marker: string;
+    }>;
+    reruns: string[];
+    /**
+     * B run (12/8): system-fix cards that were ALREADY done when the post was linked (an earlier fix for
+     * the same brand + check). They are not this post's fix: never a reason to rerun it.
+     */
+    seen?: string[];
+};
+/**
+ * The fixes that shipped for a link and that the post has not rerun for yet: a check whose registry
+ * version moved past the one it failed on (a deploy carrying the fix), or whose card is done.
+ */
+declare function shippedSystemFixes(link: SocialSystemFixLink, card: (marker: string) => Promise<{
+    doneCardIds: string[];
+} | null>, versionOf: (checkId: string) => number | null): Promise<string[]>;
+/** The done-card keys that already exist for these checks (recorded as `seen` when a post is linked). */
+declare function seenSystemFixKeys(checks: SocialSystemFixLink['checks'], card: (marker: string) => Promise<{
+    doneCardIds: string[];
+} | null>): Promise<string[]>;
+/** Never schedule a rerun post to go out within this many minutes. */
+declare const SYSTEM_FIX_RERUN_LEAD_MINUTES = 30;
+/**
+ * QA #254 (R1): a rerun post whose slot has passed (or is about to) moves to the next open day for its
+ * channel at or after now + the lead, keeping its time of day (the shared one-per-channel-per-day rule,
+ * nextFreeDay). The stored time when it is still ahead; null when no day is open in 60 days.
+ */
+declare function systemFixRerunSlot(post: {
+    id: string;
+    channel: string;
+    scheduledAt: string | null | undefined;
+}, siblings: readonly SocialPreflightSibling[], now?: Date, timeZone?: string): string | null;
+declare function readSystemFixLink(aiMeta: Record<string, unknown> | null | undefined): SocialSystemFixLink | null;
 declare function assertSocialDesk(schemaSql: string, tables: DeskTables, columns: DeskColumns): void;
 declare function createSocialStore(opts: SocialStoreOptions): {
     /**
@@ -513,9 +615,6 @@ declare function createSocialStore(opts: SocialStoreOptions): {
      */
     gateBeforeSend(workspaceId: string, id: string, o?: {
         send?: (post: SocialPreflightPost) => SocialGateSend;
-        allowOverride?: {
-            by: string;
-        };
         repair?: (post: SocialPreflightPost, attempt: number) => Promise<boolean>;
         requiredResults?: readonly string[];
     }): Promise<SocialSendGateResult>;
@@ -644,15 +743,6 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         record: PreflightRecord | null;
         gate: PreflightGate;
     } | null>;
-    /**
-     * PLAT-618: an owner passes a needs-review post with a written reason. The caller must have
-     * checked the owner role. Audited on the record (who, when, why) and in ai_meta.publishLog,
-     * and commented on the item's board card.
-     */
-    overrideSocialPreflight(workspaceId: string, id: string, input: {
-        by: string;
-        reason: string;
-    }): Promise<PreflightRecord>;
     loadSocialDesk(workspaceId: string, limit?: number): Promise<{
         posts: {
             id: string;
@@ -883,6 +973,13 @@ declare function createSocialStore(opts: SocialStoreOptions): {
     recordMediaUse(workspaceId: string, id: string, use: MediaUse): Promise<boolean>;
     /** Media ledger for a workspace, rebuilt from posts that recorded mediaUse. Read only. */
     loadMediaLedger(workspaceId: string): Promise<LedgerEntry[]>;
+    /**
+     * PLAT-876: store a Fix the gaps click's attempts (socialFixGaps `causeAttempts`) on the post's
+     * stored record. Fix the gaps itself never saves the post; this is the one write it makes, and it
+     * changes ONLY ai_meta.preflight.causes (appended, never overwritten). False when there was
+     * nothing to store (no attempts, no stored record, or the post is gone). Any status.
+     */
+    appendSocialFixGapsCauses(workspaceId: string, id: string, attempts: readonly PreflightCauseAttemptInput[]): Promise<boolean>;
     setSocialPostAiMeta(workspaceId: string, id: string, aiMeta: Record<string, unknown>): Promise<boolean>;
     /**
      * Append one Publish now / Republish now (or other Staff action) entry to ai_meta.publishLog,
@@ -955,6 +1052,24 @@ declare function createSocialStore(opts: SocialStoreOptions): {
     preGateBackfillDeps(o?: {
         alert?: (held: HeldRow[]) => Promise<void>;
     }): BackfillDeps<PreGateDeskRow, PreGateOutcome>;
+    /**
+     * PLAT-876 cleanup (Rob: a failing post gets a system-fix card, then reruns through the pipeline
+     * after the fix ships; no human step). Held drafts linked to system-fix cards (ai_meta.systemFix)
+     * rerun when a linked fix shipped: the check's registry version moved past the one it failed on
+     * (a deploy carrying the fix) or its card is done (preflight.systemFixCard). Each rerun is
+     * preflight with a fresh budget of automatic fixes, then the Gemini final QA, then Approve on a
+     * pass (the desk's own path; a render reuses the recorded voice when the script is unchanged).
+     * ONE rerun per post per fix (recorded before it runs). Paused (SOCIAL_PRODUCTION_ENABLED not
+     * "true") = nothing reruns.
+     */
+    rerunSystemFixedPosts(o?: {
+        limit?: number;
+        deadlineAt?: number;
+    }): Promise<{
+        paused?: true;
+        rerun: string[];
+        approved: string[];
+    }>;
     cancelSocialPost(workspaceId: string, id: string): Promise<boolean>;
     deleteSocialPostRow(workspaceId: string, id: string): Promise<boolean>;
     /**
@@ -1289,6 +1404,7 @@ type AdminDeskActionResult = {
     ok: boolean;
     status: number;
     message: string;
+    code?: string;
 };
 /**
  * POST actions on a log entry.
@@ -1296,6 +1412,9 @@ type AdminDeskActionResult = {
  * - retry: the brand's retry (Publish now / Republish now for social, re-run for other desks).
  * - rollback: manual "Roll back and republish" for a post Staff marked published that is not
  *   live. Same plan as the worker (same New York day: now; else next open slot), no cap.
+ * PLAT-966c: retry and rollback reschedule a post to "now", so both are refused (423 social_paused)
+ * while social production is paused, before the post is loaded or anything is written. The gate is
+ * the shared kill switch by default (`productionGate`); resolve (a note only) is never gated.
  */
 declare function adminDeskAction(opts: {
     log: DeskLogStore;
@@ -1308,6 +1427,8 @@ declare function adminDeskAction(opts: {
         ok: boolean;
         message: string;
     }>;
+    /** PLAT-966c: true when social production may run. Default: the shared kill switch (SOCIAL_PRODUCTION_ENABLED). */
+    productionGate?: (where: string) => boolean;
 }): Promise<AdminDeskActionResult>;
 
 /**
@@ -1325,8 +1446,8 @@ declare function socialPreflightNotify(input: {
 /**
  * PLAT-618: the two desk actions every brand route forwards to the shared store:
  * - runPreflight: run preflight again (with retries) on one post;
- * - overridePreflight: an owner passes a needs-review post with a written reason (audited).
- * The brand decides who is an owner; this refuses everyone else.
+ * - overridePreflight: REMOVED (PLAT-876 S3 QA, Rob 12/7: no overrides). The action is refused with
+ *   410: a held post keeps its card and is fixed in the system, never passed by hand.
  */
 
 type PreflightStore = {
@@ -1338,10 +1459,6 @@ type PreflightStore = {
         record: PreflightRecord;
         changed: boolean;
     } | null>;
-    overrideSocialPreflight(workspaceId: string, id: string, input: {
-        by: string;
-        reason: string;
-    }): Promise<PreflightRecord>;
 };
 type SocialPreflightActionResult = {
     ok: true;
@@ -1362,4 +1479,41 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FinalQaAsset, FinalQaBrand, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, checkBrandCardPresent, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, runAlertPathChecks, runAlertPathSelfTest, sameNameDeskColumns, socialClaimLockKey, socialPreflightAction, socialPreflightNotify };
+/**
+ * Rob 12/7 (PLAT-876 S4): a Gemini fail is a preflight FALSE POSITIVE. Gemini only ever sees an item
+ * that is 100% green on preflight, so each failing QA code means preflight passed something it should
+ * not have (a missing or weak check). Every Gemini fail files one card per failing QA code, deduped:
+ * once per post, version and QA code here (ai_meta.qaFalsePositive), and once per brand and QA code on the
+ * board (@hskrg/board-notify keeps one open card per brand + QA code and adds one line per post and
+ * version). The item itself still goes back through the pipeline (fix-gaps, preflight, Gemini).
+ *
+ * A qa.model error is not a fail (the look did not happen), so it never files one.
+ */
+
+type FinalQaFalsePositive = {
+    /** The failing QA code (e.g. qa.correct-brand). */
+    qaCode: string;
+    /** The exact version Gemini judged (the version that passed preflight). */
+    versionHash: string;
+    /** The preflight checks that passed on that version (record.requiredPassed). */
+    preflightPassed: string[];
+};
+/** The ai_meta key that records which QA codes already filed a false-positive card for this post. */
+declare const QA_FALSE_POSITIVE_META = "qaFalsePositive";
+/**
+ * The QA codes of a fail that still need a card line ([] for a pass or an error). Deduped per post
+ * AND version (QA 12/7): a later version of the same post failing the same code adds a line.
+ */
+declare function qaFalsePositiveCodes(r: Pick<FinalQaResult, 'status' | 'failures'>, aiMeta: Record<string, unknown> | null | undefined, versionHash?: string): string[];
+/** The card body for one QA code: what Gemini said, the post and version, and the preflight checks that passed it. */
+declare function qaFalsePositiveBody(input: {
+    qaCode: string;
+    reason: string;
+    itemId: string;
+    title: string;
+    brandLabel: string;
+    versionHash: string;
+    preflightPassed: readonly string[];
+}): string;
+
+export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FINAL_QA_MODEL, FINAL_QA_PROMPT_VERSION, FinalQaAsset, FinalQaBrand, type FinalQaFalsePositive, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, QA_FALSE_POSITIVE_META, SYSTEM_FIX_RERUN_LEAD_MINUTES, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, type SocialSystemFixLink, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, checkBrandCardPresent, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, qaFalsePositiveBody, qaFalsePositiveCodes, readSystemFixLink, runAlertPathChecks, runAlertPathSelfTest, sameNameDeskColumns, seenSystemFixKeys, shippedSystemFixes, socialClaimLockKey, socialPreflightAction, socialPreflightNotify, systemFixRerunSlot };

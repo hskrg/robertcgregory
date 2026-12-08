@@ -20,9 +20,11 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var src_exports = {};
 __export(src_exports, {
+  OUTBOUND_COPY_GENERATOR: () => OUTBOUND_COPY_GENERATOR,
   OUTBOUND_DEFAULT_MONTHLY_CAPS: () => OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES: () => OUTBOUND_FILL_COPY_RULES,
   OUTBOUND_FROM_NAME_MAX: () => OUTBOUND_FROM_NAME_MAX,
+  OUTBOUND_PACKAGE_VERSION: () => OUTBOUND_PACKAGE_VERSION,
   OUTBOUND_PREFLIGHT_TARGET: () => OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK: () => OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE: () => SENT_BACKFILL_SINCE,
@@ -67,6 +69,7 @@ __export(src_exports, {
   normalizeMessageId: () => normalizeMessageId,
   outboundAvoidHits: () => outboundAvoidHits,
   outboundBrandRules: () => outboundBrandRules,
+  outboundCauseContext: () => outboundCauseContext,
   outboundConsentRefusal: () => outboundConsentRefusal,
   outboundCopyItemId: () => outboundCopyItemId,
   outboundCopyRefusal: () => outboundCopyRefusal,
@@ -1694,6 +1697,166 @@ function createPreflightRegistry(checks = [], opts = {}) {
   for (const c of checks) registry.register(c);
   return registry;
 }
+var PREFLIGHT_CAUSE_MAX = 30;
+var PREFLIGHT_CAUSE_ATTEMPTS_MAX = 20;
+var INPUT_KEYS_MAX = 12;
+function cut(text, max) {
+  return String(text ?? "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]").slice(0, max);
+}
+function safeCauseInputs(raw) {
+  const out = {};
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (Object.keys(out).length >= INPUT_KEYS_MAX) break;
+    const key = String(k).slice(0, 40);
+    if (v === null || typeof v === "boolean") out[key] = v;
+    else if (typeof v === "number") {
+      if (Number.isFinite(v)) out[key] = Math.round(v * 100) / 100;
+    } else if (typeof v === "string") {
+      if (v.length <= 40 && !v.includes("@") && !/\d{7,}/.test(v)) out[key] = v;
+    }
+  }
+  return out;
+}
+function safeCauseMeasured(v) {
+  if (v === null || v === void 0) return null;
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  if (v.length > 40 || v.includes("@") || /\d{7,}/.test(v)) return null;
+  return cut(v, 40);
+}
+function safeCauseLimit(v) {
+  const out = safeCauseMeasured(v);
+  return typeof out === "boolean" ? String(out) : out;
+}
+function scrubCause(c) {
+  return {
+    ...c,
+    title: cut(c.title, 120),
+    desk: cut(c.desk, 40),
+    brand: cut(c.brand, 60),
+    workspace: cut(c.workspace, 80),
+    itemId: cut(c.itemId, 120),
+    generator: safeGenerator(c.generator),
+    inputs: safeCauseInputs(c.inputs),
+    measured: safeCauseMeasured(c.measured),
+    limit: safeCauseLimit(c.limit),
+    reason: cut(c.reason, 200),
+    attempts: (c.attempts || []).map((s) => {
+      const out = { ...s, changed: cut(s.changed, 200) };
+      if ("measured" in s) out.measured = safeCauseMeasured(s.measured);
+      if ("reason" in s) out.reason = cut(s.reason, 200);
+      return out;
+    })
+  };
+}
+function safeGenerator(g) {
+  if (!g || typeof g !== "object") return null;
+  const r = g;
+  const fn = cut(r.fn, 80).trim();
+  if (!fn) return null;
+  const opt = (k, max = 80) => typeof r[k] === "string" && String(r[k]).trim() ? { [k]: cut(r[k], max).trim() } : {};
+  return { fn, ...opt("pkg"), ...opt("version", 40), ...opt("template"), ...opt("promptHash", 64), ...opt("model", 60) };
+}
+function preflightCausesFromAttempts(opts) {
+  const ctx = opts.context || {};
+  const causes = /* @__PURE__ */ new Map();
+  for (const a of opts.attempts) {
+    const failing = new Map(a.failures.map((f) => [f.checkId, f]));
+    for (const [id, cause] of causes) {
+      const step3 = a.steps.find((s) => s.checkId === id);
+      const still = failing.get(id);
+      cause.attempts.push({
+        via: "retry",
+        n: a.n,
+        at: a.at,
+        changed: a.error ? "The retry errored; nothing changed." : step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).",
+        passed: !still,
+        ...still ? { measured: safeCauseMeasured(still.measured), reason: cut(still.reason, 200) } : {},
+        ...a.error ? { reason: cut(a.error, 200) } : {}
+      });
+    }
+    for (const f of a.failures) {
+      if (causes.has(f.checkId)) continue;
+      const input = opts.inputAt ? opts.inputAt(a.n) : void 0;
+      const gen = typeof ctx.generator === "function" ? input !== void 0 ? ctx.generator(f.checkId, input) : null : ctx.generator ?? null;
+      let inputs = {};
+      try {
+        inputs = ctx.inputs && input !== void 0 ? safeCauseInputs(ctx.inputs(input, f.checkId)) : {};
+      } catch {
+        inputs = {};
+      }
+      causes.set(f.checkId, {
+        checkId: f.checkId,
+        version: f.version,
+        title: cut(f.title, 120),
+        desk: cut(ctx.desk || "", 40),
+        brand: cut(ctx.brand || "", 60),
+        workspace: cut(ctx.workspace || "", 80),
+        itemId: cut(ctx.itemId || "", 120),
+        kind: opts.target.kind,
+        ...opts.target.channel ? { channel: opts.target.channel } : {},
+        generator: safeGenerator(gen),
+        inputs,
+        measured: safeCauseMeasured(f.measured),
+        limit: safeCauseLimit(f.limit),
+        reason: cut(f.reason, 200),
+        blocker: f.blocker,
+        at: a.at,
+        attempts: [
+          {
+            via: a.n === 0 ? opts.recheck ? "recheck" : "create" : "retry",
+            n: a.n,
+            at: a.at,
+            changed: a.n === 0 ? opts.recheck ? "Checked again." : "First check." : "A retry for another check brought this one in.",
+            passed: false,
+            measured: safeCauseMeasured(f.measured),
+            reason: cut(f.reason, 200)
+          }
+        ]
+      });
+    }
+  }
+  return [...causes.values()].slice(0, PREFLIGHT_CAUSE_MAX);
+}
+var stepKey = (s) => `${s.via}|${s.n}|${s.at}`;
+function capSteps(steps) {
+  if (steps.length <= PREFLIGHT_CAUSE_ATTEMPTS_MAX) return steps;
+  return [steps[0], ...steps.slice(steps.length - (PREFLIGHT_CAUSE_ATTEMPTS_MAX - 1))];
+}
+function mergePreflightCauses(previous, next, at) {
+  const prev = (previous || []).filter((c) => c && typeof c === "object" && c.checkId);
+  if (!prev.length) return next.map((c) => ({ ...c, attempts: capSteps([...c.attempts]) }));
+  const out = prev.map(scrubCause);
+  const byId = new Map(out.map((c) => [c.checkId, c]));
+  const seenNow = /* @__PURE__ */ new Set();
+  for (const n of next) {
+    seenNow.add(n.checkId);
+    const old = byId.get(n.checkId);
+    if (!old) {
+      out.push({ ...n, attempts: [...n.attempts] });
+      byId.set(n.checkId, out[out.length - 1]);
+      continue;
+    }
+    const have = new Set(old.attempts.map(stepKey));
+    for (const s of n.attempts) if (!have.has(stepKey(s))) old.attempts.push(s);
+    if (!old.generator && n.generator) old.generator = n.generator;
+    if (!Object.keys(old.inputs || {}).length && Object.keys(n.inputs).length) old.inputs = n.inputs;
+    for (const k of ["desk", "brand", "workspace", "itemId"]) if (!old[k] && n[k]) old[k] = n[k];
+  }
+  for (const c of out) {
+    if (seenNow.has(c.checkId)) continue;
+    const last = c.attempts[c.attempts.length - 1];
+    if (last && last.passed) continue;
+    if (c.attempts.some((s) => s.at === at && s.via === "recheck")) continue;
+    c.attempts.push({ via: "recheck", n: 0, at, changed: "Checked again.", passed: true });
+  }
+  return out.map((c) => ({ ...c, attempts: capSteps(c.attempts) })).slice(-PREFLIGHT_CAUSE_MAX);
+}
+function readPreflightCauses(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((c) => Boolean(c && typeof c === "object" && typeof c.checkId === "string" && Array.isArray(c.attempts)));
+}
 var PREFLIGHT_MAX_RETRIES = 3;
 function safePreflightText(text, max = 500) {
   return String(text || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").slice(0, max);
@@ -1830,6 +1993,21 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
 function buildPreflightRecord(opts) {
   const last = opts.attempts[opts.attempts.length - 1];
   const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
+  const at = (opts.at ?? /* @__PURE__ */ new Date()).toISOString();
+  const prevCauses = opts.cause?.previous?.causes;
+  let causes = [];
+  try {
+    const fresh = preflightCausesFromAttempts({
+      attempts: opts.attempts,
+      target: opts.target,
+      context: opts.cause?.context,
+      inputAt: opts.cause?.inputAt,
+      recheck: Boolean(opts.cause?.previous)
+    });
+    causes = mergePreflightCauses(prevCauses, fresh, opts.attempts[0]?.at || at);
+  } catch {
+    causes = prevCauses ? [...prevCauses] : [];
+  }
   return {
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
@@ -1839,12 +2017,12 @@ function buildPreflightRecord(opts) {
     attempts: opts.attempts,
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
-    at: (opts.at ?? /* @__PURE__ */ new Date()).toISOString(),
+    at,
     ...opts.skipped?.length ? { skipped: [...opts.skipped] } : {},
-    ...opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {}
+    ...opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {},
+    ...causes?.length ? { causes } : {}
   };
 }
-var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 var K = new Uint32Array([
   1116352408,
   1899447441,
@@ -1979,16 +2157,9 @@ function readPreflightRecord(raw) {
     at: String(r.at || ""),
     ...Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {},
     ...Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {},
+    ...Array.isArray(r.causes) && r.causes.length ? { causes: readPreflightCauses(r.causes) } : {},
     ...o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {}
   };
-}
-function overridePreflight(record, input) {
-  const reason = String(input.reason || "").trim();
-  const by = String(input.by || "").trim();
-  if (!by) throw new Error("An override needs the owner who made it.");
-  if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) throw new Error(`Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).`);
-  if (record.status === "passed") throw new Error("This item already passed preflight; there is nothing to override.");
-  return { ...record, override: { by, reason: reason.slice(0, 1e3), at: (input.at ?? /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } };
 }
 function renderPreflightMarkdown(record, item) {
   const lines = [
@@ -2051,7 +2222,16 @@ async function stepPreflightJob(opts) {
   const finish = (pass3) => ({
     job,
     input,
-    record: buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts: job.attempts, checks: job.checks, pass: pass3, fingerprint: opts.fingerprint(input), at: now() })
+    record: buildPreflightRecord({
+      registry: opts.registry,
+      target: opts.target,
+      attempts: job.attempts,
+      checks: job.checks,
+      pass: pass3,
+      fingerprint: opts.fingerprint(input),
+      at: now(),
+      ...opts.cause || opts.previous ? { cause: { context: opts.cause, inputAt: () => input, previous: opts.previous ?? null } } : {}
+    })
   });
   if (!job.attempts.length) {
     const run = await runPreflight(opts.registry, input, opts.target);
@@ -2141,7 +2321,8 @@ async function runPreflightJob(id, opts) {
     }
     job = { ...job, status: "running", leaseUntil: new Date(t + leaseMs).toISOString() };
     await opts.store.save(id, { input: loaded.input, changed: false, job });
-    const out = await stepPreflightJob({ ...opts, job, input: loaded.input });
+    const previous = opts.previous !== void 0 ? opts.previous : previousForCauses(loaded.record);
+    const out = await stepPreflightJob({ ...opts, job, input: loaded.input, previous });
     steps += 1;
     const changed = opts.fingerprint(out.input) !== opts.fingerprint(loaded.input);
     if (!out.record) {
@@ -2166,6 +2347,12 @@ async function runPreflightJob(id, opts) {
     }
     return { id, status: "passed", retries: Math.max(0, record.attempts.length - 1), note: "Preflight passed." };
   }
+}
+function previousForCauses(raw) {
+  const full = readPreflightRecord(raw);
+  if (full) return full;
+  const causes = raw && typeof raw === "object" ? readPreflightCauses(raw.causes) : [];
+  return causes.length ? { causes } : null;
 }
 var IMAGE_PICKER_HOSTS = ["images.unsplash.com", "plus.unsplash.com", "*.canva.com", "*.r2.dev", "*.public.blob.vercel-storage.com"];
 function hostOf(url) {
@@ -2427,13 +2614,13 @@ var OUTREACH_SUBJECT_MAX = 78;
 function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
   let s = String(subject || "").trim();
   for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
-    let cut = -1;
+    let cut2 = -1;
     for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
       const before = s.slice(0, m.index);
-      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = m.index ?? -1;
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut2 = m.index ?? -1;
     }
-    if (cut < 12) return null;
-    s = s.slice(0, cut).trim();
+    if (cut2 < 12) return null;
+    s = s.slice(0, cut2).trim();
   }
   return renderOutreachFallbacks(s).trim().length > max ? null : s;
 }
@@ -2778,7 +2965,7 @@ function writingPreflightChecks(scope) {
       run(i) {
         const from = String(i.draft.fromName || i.compliance?.senderName || "").trim();
         if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
-        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: "an email address", limit: "a name, not an address", reason: "The sender name is an email address.", blocker: "missing-asset" };
         if (i.compliance?.requireFooter && !String(i.compliance.senderCompany || "").trim()) {
           return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
         }
@@ -3252,6 +3439,29 @@ ${footer}`);
   }
   return { input: next, unsupported: out };
 }
+function writingCauseInputs(input, _checkId) {
+  const d2 = input.draft || { subject: "", body: "" };
+  const body = String(d2.body || "");
+  const subject = String(d2.subject || "");
+  const text = `${subject}
+${body}`;
+  const tags = text.match(/\{\{\s*[a-z0-9_.]+\s*(\|[^}]*)?\}\}/gi) || [];
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  return {
+    stage: input.stage,
+    bodyWords: words,
+    subjectChars: subject.length,
+    linkCount: (body.match(/https?:\/\/[^\s)>\]]+/gi) || []).length,
+    mergeTags: tags.length,
+    tagsWithoutFallback: tags.filter((t) => !t.includes("|")).length,
+    firstNameTag: /\{\{\s*first_name/i.test(text),
+    hasHtml: Boolean(d2.html && String(d2.html).trim()),
+    unsubscribeSet: Boolean(input.compliance?.unsubscribeUrl),
+    footerRequired: input.compliance?.requireFooter === true,
+    recipientSuppressed: input.recipient ? Boolean(input.recipient.suppressed) || Boolean(input.recipient.consentRefusal) : null,
+    bannedTermsSet: (input.brand?.bannedTerms || []).length
+  };
+}
 var WRITING_JOBS_TABLE = "staff_preflight_jobs";
 var WRITING_JOBS_SQL = `create table if not exists staff_preflight_jobs (
   id text primary key,
@@ -3321,7 +3531,9 @@ async function queueWritingJob(db, item, opts = {}) {
     `insert into ${WRITING_JOBS_TABLE} (id, desk, title, origin, draft, job, record, updated_at)
      values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, null, now())
      on conflict (id) do update set desk = excluded.desk, title = excluded.title, origin = excluded.origin,
-       draft = excluded.draft, job = excluded.job, record = null, updated_at = now()`,
+       draft = excluded.draft, job = excluded.job,
+       record = case when ${WRITING_JOBS_TABLE}.record -> 'causes' is null then null else jsonb_build_object('causes', ${WRITING_JOBS_TABLE}.record -> 'causes') end,
+       updated_at = now()`,
     [item.id, item.desk, item.title.slice(0, 200), origin, JSON.stringify(item.draft), JSON.stringify(job)]
   );
   return { id: item.id, queued: true, why: "queued" };
@@ -3384,6 +3596,14 @@ async function runWritingJobs(db, ids, opts) {
         fingerprint: (i) => writingPreflightFingerprint(i.draft),
         refresh: opts.fetch ? async (i) => ({ ...i, facts: await probeWritingLinks(i.draft, { fetch: opts.fetch }) }) : void 0,
         notify: typeof opts.notify === "function" ? opts.notify(id) : opts.notify,
+        cause: {
+          desk: opts.cause?.desk,
+          brand: opts.cause?.brand,
+          workspace: typeof opts.cause?.workspace === "function" ? opts.cause.workspace(id) : opts.cause?.workspace,
+          itemId: id,
+          generator: opts.cause?.generator ?? null,
+          inputs: (i) => writingCauseInputs(i)
+        },
         onPassed: opts.writeBack ? async (input) => {
           const wrote = await opts.writeBack(id, input.draft, origin);
           if (!wrote) console.info("[preflight] writer job passed, desk copy changed since; not written back", id);
@@ -3424,7 +3644,8 @@ function memoryWritingJobsDb(opts = {}) {
       }
       if (sql.startsWith(`insert into ${WRITING_JOBS_TABLE}`)) {
         const [id, desk, title, origin, draft, job] = params;
-        rows.set(id, { id, desk, title, origin, draft: parse(draft), job: parse(job), record: null, updated_at: ++tick });
+        const causes = rows.get(id)?.record?.causes;
+        rows.set(id, { id, desk, title, origin, draft: parse(draft), job: parse(job), record: causes ? { causes } : null, updated_at: ++tick });
         return { rows: [] };
       }
       if (sql.startsWith(`update ${WRITING_JOBS_TABLE} set draft`)) {
@@ -3446,6 +3667,9 @@ function memoryWritingJobsDb(opts = {}) {
     }
   };
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // src/fill.ts
 function requiredDemoUrl(brandName, intent) {
@@ -4455,6 +4679,18 @@ function outboundBrandRules(input) {
 }
 
 // src/preflight.ts
+var OUTBOUND_PACKAGE_VERSION = "1.4.13";
+var OUTBOUND_COPY_GENERATOR = { fn: "generateOutboundFill", pkg: "@hskrg/outbound", version: OUTBOUND_PACKAGE_VERSION, template: "outbound-fill" };
+function outboundCauseContext(itemId, cause) {
+  return {
+    desk: "Outbound",
+    brand: cause?.brand,
+    workspace: cause?.workspace,
+    itemId,
+    generator: cause?.generator !== void 0 ? cause.generator : OUTBOUND_COPY_GENERATOR,
+    inputs: (i) => writingCauseInputs(i)
+  };
+}
 function outboundConsentRefusal(p) {
   if (!isCanadianProspect(p)) return null;
   const c = consentAllowsSend({ basis: p.consentBasis, source: p.consentSource });
@@ -4508,7 +4744,9 @@ async function gateOutboundSend(input, opts = {}) {
     fingerprint: (i) => writingPreflightFingerprint(i.draft),
     stage: "send",
     retry: false,
-    now: opts.now
+    now: opts.now,
+    cause: outboundCauseContext(input.id, opts.cause),
+    previous: opts.previous ?? null
   });
   const recipientFail = first.record.review.filter((r) => WRITING_RECIPIENT_CHECKS.includes(r.checkId));
   if (recipientFail.length) return { ok: false, skip: true, reason: recipientFail.map((r) => r.whyFailed).join(" "), record: first.record };
@@ -4521,7 +4759,9 @@ async function gateOutboundSend(input, opts = {}) {
     apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
     fingerprint: (i) => writingPreflightFingerprint(i.draft),
     stage: "send",
-    now: opts.now
+    now: opts.now,
+    cause: outboundCauseContext(input.id, opts.cause),
+    previous: opts.previous ?? null
   });
   if (out.record.status === "passed") {
     return { ok: true, subject: out.input.draft.subject, body: out.input.draft.body, fromName: out.input.draft.fromName || input.fromName, record: out.record, repaired: true };
@@ -4563,18 +4803,16 @@ async function preflightOutboundCopy(opts) {
         apply: (i, d2, f, n) => applyWritingDirectives(i, d2, f, hooks, n),
         fingerprint: (i) => writingPreflightFingerprint(i.draft),
         stage: "approve",
-        now: opts.now
+        now: opts.now,
+        cause: outboundCauseContext(`${opts.campaignId}:${si}:${vi}`, opts.cause),
+        previous: opts.previous?.({ step: si, variant: vi, key }) ?? null
       });
-      let record = out.record;
-      if (record.status === "needs_review" && opts.override) {
-        record = overridePreflight(record, { by: opts.override.by, reason: opts.override.reason, fingerprint: record.fingerprint, at: opts.now?.() });
-        await announcePreflight(opts.notify, { id: `${opts.campaignId}:${si}:${vi}`, title: `${opts.campaignName || "Campaign"} ${key}` }, { event: "overridden", record, by: record.override.by, reason: record.override.reason });
-      }
+      const record = out.record;
       records.push({ key, step: si, variant: vi, record });
       const nextV = out.input.draft.subject !== v.subject || out.input.draft.body !== v.body ? { ...v, subject: out.input.draft.subject, body: out.input.draft.body } : v;
       if (nextV !== v) changed = true;
       variants.push(nextV);
-      if (record.status === "needs_review" && !record.override) {
+      if (record.status === "needs_review") {
         for (const r of out.record.review) problems.push(`${key}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
         if (opts.announceFailures !== false)
           await announcePreflight(opts.notify, { id: `${opts.campaignId}:${si}:${vi}`, title: `${opts.campaignName || "Campaign"} ${key}` }, { event: "failed", record: out.record });
@@ -4601,7 +4839,7 @@ function parseOutboundCopyItemId(id) {
 async function queueOutboundWriterJobs(db, opts) {
   const out = [];
   for (const r of opts.result.records) {
-    if (r.record.status !== "needs_review" || r.record.override) continue;
+    if (r.record.status !== "needs_review") continue;
     const v = opts.result.steps[r.step]?.variants?.[r.variant];
     if (!v) continue;
     const id = outboundCopyItemId(opts.workspaceId, opts.campaignId, r.step, r.variant);
@@ -4701,7 +4939,13 @@ async function runOutboundWriterJobs(db, ids, opts) {
         return wrote;
       },
       budgetMs: left,
-      now: opts.now
+      now: opts.now,
+      cause: {
+        desk: "Outbound",
+        brand: opts.cause?.brand,
+        workspace: at.workspaceId,
+        generator: opts.cause?.generator !== void 0 ? opts.cause.generator : OUTBOUND_COPY_GENERATOR
+      }
     });
     for (const [i, r] of results.entries()) {
       if (r.status !== "passed" || !wrote || !opts.approve) continue;
@@ -4761,9 +5005,11 @@ function mailboxFromNameSaveBody(mailboxId, fromName) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  OUTBOUND_COPY_GENERATOR,
   OUTBOUND_DEFAULT_MONTHLY_CAPS,
   OUTBOUND_FILL_COPY_RULES,
   OUTBOUND_FROM_NAME_MAX,
+  OUTBOUND_PACKAGE_VERSION,
   OUTBOUND_PREFLIGHT_TARGET,
   OUTBOUND_WRITER_DESK,
   SENT_BACKFILL_SINCE,
@@ -4808,6 +5054,7 @@ function mailboxFromNameSaveBody(mailboxId, fromName) {
   normalizeMessageId,
   outboundAvoidHits,
   outboundBrandRules,
+  outboundCauseContext,
   outboundConsentRefusal,
   outboundCopyItemId,
   outboundCopyRefusal,

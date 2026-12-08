@@ -3219,7 +3219,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE2 = Object.freeze({
   }
 });
 
-// ../outbound/dist/chunk-L7CCLRJ6.js
+// ../outbound/dist/chunk-YOSZBSB5.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -3607,13 +3607,13 @@ function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
   var _a;
   let s = String(subject || "").trim();
   for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
-    let cut = -1;
+    let cut2 = -1;
     for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
       const before = s.slice(0, m.index);
-      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = (_a = m.index) != null ? _a : -1;
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut2 = (_a = m.index) != null ? _a : -1;
     }
-    if (cut < 12) return null;
-    s = s.slice(0, cut).trim();
+    if (cut2 < 12) return null;
+    s = s.slice(0, cut2).trim();
   }
   return renderOutreachFallbacks(s).trim().length > max ? null : s;
 }
@@ -3936,7 +3936,7 @@ function writingPreflightChecks(scope) {
         var _a, _b;
         const from = String(i.draft.fromName || ((_a = i.compliance) == null ? void 0 : _a.senderName) || "").trim();
         if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
-        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: "an email address", limit: "a name, not an address", reason: "The sender name is an email address.", blocker: "missing-asset" };
         if (((_b = i.compliance) == null ? void 0 : _b.requireFooter) && !String(i.compliance.senderCompany || "").trim()) {
           return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
         }
@@ -4524,14 +4524,10 @@ function buildPreflightChecklist(input2) {
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+    if (fresh && ran.has(e.id)) {
       rows.push(
         f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
       );
-      continue;
-    }
-    if (fresh && f && (record == null ? void 0 : record.override)) {
-      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       continue;
     }
     const l = (_a = input2.live) == null ? void 0 : _a[e.id];
@@ -4561,7 +4557,6 @@ function buildPreflightChecklist(input2) {
       const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
       const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
       if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
-      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
     }
   }
@@ -4586,7 +4581,7 @@ function catalogRequirements(catalog2, kind, channel) {
   return PREFLIGHT_GROUPS2.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
 }
 async function preflightFixGaps(opts) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f;
   const supported = opts.supported || (() => true);
   let input2 = opts.input;
   const failing = async () => {
@@ -4602,9 +4597,11 @@ async function preflightFixGaps(opts) {
   const start = new Set(now.map(([id]) => id));
   const next = /* @__PURE__ */ new Map();
   const applied = [];
+  const causeAttempts = [];
   for (let round = 1; round <= ((_a = opts.rounds) != null ? _a : 3) && now.length; round++) {
     const directives = [];
     const failures = [];
+    const tried = /* @__PURE__ */ new Map();
     for (const [id, r] of now) {
       const check = opts.registry.get(id);
       if (!check) continue;
@@ -4614,6 +4611,7 @@ async function preflightFixGaps(opts) {
         if (step3.directives.every(supported)) {
           directives.push(...step3.directives);
           applied.push(step3.label);
+          tried.set(id, `Step ${k}: ${step3.label}`);
           break;
         }
       }
@@ -4624,6 +4622,23 @@ async function preflightFixGaps(opts) {
     const out = await opts.apply(input2, directives, failures, round);
     input2 = out.input;
     now = await failing();
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    const after = new Map(now);
+    for (const f of failures) {
+      if (!tried.has(f.checkId)) continue;
+      const still2 = after.get(f.checkId);
+      causeAttempts.push(__spreadValues({
+        checkId: f.checkId,
+        title: f.title,
+        version: f.version,
+        via: "fix-gaps",
+        n: round,
+        at,
+        changed: tried.get(f.checkId),
+        passed: !still2,
+        failure: f
+      }, still2 ? { measured: (_f = still2.measured) != null ? _f : null, reason: still2.reason } : {}));
+    }
   }
   const still = new Set(now.map(([id]) => id));
   return {
@@ -4633,7 +4648,8 @@ async function preflightFixGaps(opts) {
     remaining: now.map(([id, r]) => {
       var _a2, _b2;
       return { id, title: ((_a2 = opts.registry.get(id)) == null ? void 0 : _a2.title) || id, reason: r.reason, howToPass: ((_b2 = opts.registry.get(id)) == null ? void 0 : _b2.howToPass) || "" };
-    })
+    }),
+    causeAttempts
   };
 }
 function writingDirectiveSupported(d2, hooks = {}) {
@@ -4667,6 +4683,9 @@ async function writingFixGaps(opts) {
   for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
   return __spreadProps(__spreadValues({}, out), { changes });
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 var OUTBOUND_PREFLIGHT_TARGET = { kind: "email", channel: "outbound" };
 var registryCache = null;
 function outboundPreflightRegistry() {
@@ -7844,18 +7863,7 @@ Edit by hand if needed, then Save \u2192 Approve copy \u2192 Start. Focus Send u
         }), children: "Save" }),
         /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {
           if (dirty) await save();
-          try {
-            await post(api, "", { action: "approveCopy", campaignId: campaign.id });
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : "";
-            if (!/Preflight/.test(msg)) throw err;
-            const reason = await promptInPage(`${msg}
-
-Owners only: write why this copy can pass review (10+ characters), or Cancel to fix it.`);
-            if (!(reason == null ? void 0 : reason.trim())) throw err;
-            await post(api, "", { action: "approveCopy", campaignId: campaign.id, overrideReason: reason.trim() });
-            return "Copy approved by owner override (reason recorded).";
-          }
+          await post(api, "", { action: "approveCopy", campaignId: campaign.id });
           return "Copy approved. You can queue checked prospects for tomorrow from Prospects.";
         }), children: campaign.settings.copyApproved && !dirty ? "Copy approved" : "Approve copy" }),
         /* @__PURE__ */ jsx6(Button, { type: "button", size: "sm", variant: "outline", disabled: busy, onClick: () => void run(async () => {

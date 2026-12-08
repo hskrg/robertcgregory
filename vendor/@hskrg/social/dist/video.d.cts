@@ -1,10 +1,10 @@
-import { Q as SocialVideoTimeline, U as CaptionCue, S as SocialPostDraft, V as CompositorSceneInput, P as SocialVideoMotion } from './compositor-yWKb0xGc.cjs';
-export { X as AssembleBeatSheetVideoInput, Z as AssembleBeatSheetVideoResult, _ as BuildSceneFilterGraphOpts, $ as COMPOSITOR_FFMPEG_THREADS, a0 as COMPOSITOR_XFADE_DURATION, a1 as EDGE_CLIP_MAX_ROWS, a2 as EDGE_STEP, a3 as EdgeClip, a4 as EdgeIndex, a5 as FfmpegFilterCapabilities, a6 as GrayFrame, a7 as LEGIBILITY_FRAME, a8 as LegibilityMode, a9 as LegibilityPlan, aa as MAX_PANEL_UPSCALE, ab as MIN_TEXT_PX_AT_1080, ac as MeasuredText, ad as PANEL_TARGET_TEXT_PX_AT_1080, ae as PanelCrop, af as SOCIAL_BODY_SECONDS, ag as SOCIAL_CTA_END_SECONDS, ah as SOCIAL_HOOK_SECONDS, ai as SOCIAL_VIDEO_END_BUFFER_SECONDS, aj as SOCIAL_VIDEO_HEIGHT, ak as SOCIAL_VIDEO_LAYOUTS, al as SOCIAL_VIDEO_SUPERSAMPLE_MAX, am as SOCIAL_VIDEO_WIDTH, an as SceneLegibilityRow, ao as SocialVideoLayout, ap as SocialVideoLayoutId, aq as SourceKind, ar as TEXT_RUN_TO_FONT, as as UI_BODY_TEXT_CSS_PX, at as VOICEOVER_PAUSE_COMMA_MS, au as VOICEOVER_PAUSE_SENTENCE_MS, av as VoiceoverPhrase, aw as applyVerticalLegibility, ax as assembleBeatSheetVideo, ay as beatSheetTotalSeconds, az as buildEdgeIndex, aA as buildSceneFilterGraph, aB as buildScenePrepFilter, aC as captionCuesForSceneWindow, aD as captionCuesFromVoiceover, aE as captionsFromSpokenVoiceover, aF as checkVerticalUiSource, aG as chunkCaptionLine, aH as coalesceIdenticalImageScenes, aI as cuesFromSceneCaptions, aJ as detectFfmpegFilters, aK as edgeRowsAtCut, aL as imageSizeFromBytes, aM as inferUiPixelRatio, aN as injectSsmlBreaksEscaped, aO as measureSmallText, aP as motionSupersample, aQ as normalizeSceneDurationsToVoiceover, aR as padScenesToDuration, aS as parseFfmpegVideoSize, aT as placementScale, aU as planVerticalSource, aV as probeSceneSize, aW as readGrayFrame, aX as resetFfmpegFilterCache, aY as resolveCtaEndSeconds, aZ as resolveSocialVideoLayout, a_ as resolveSocialVideoTimeline, a$ as scaleCropFilter, b0 as snapPanelToTextGaps, b1 as splitVoiceoverPhrases, b2 as textClippedAtEdges, b3 as textLineRuns, b4 as textPxAt1080, b5 as wordGapPx } from './compositor-yWKb0xGc.cjs';
+import { Q as SocialVideoTimeline, U as RenderCropPanel, V as RenderLegibilityFacts, X as CaptionCue, S as SocialPostDraft, Z as SocialVideoLayout, _ as RenderFeatureSummary, $ as SceneLegibilityRow, a0 as CompositorSceneInput, P as SocialVideoMotion } from './compositor-s6K3Jcsn.cjs';
+export { a1 as AF_PANEL_MAX_UPSCALE, a2 as AssembleBeatSheetVideoInput, a3 as AssembleBeatSheetVideoResult, a4 as BuildSceneFilterGraphOpts, a5 as COMPOSITOR_FFMPEG_THREADS, a6 as COMPOSITOR_XFADE_DURATION, a7 as EDGE_CLIP_MAX_ROWS, a8 as EDGE_STEP, a9 as EdgeClip, aa as EdgeIndex, ab as FfmpegFilterCapabilities, ac as GrayFrame, ad as LEGIBILITY_FRAME, ae as LegibilityMode, af as LegibilityPlan, ag as MAX_PANEL_UPSCALE, ah as MIN_TEXT_PX_AT_1080, ai as MeasuredText, aj as PANEL_TARGET_TEXT_PX_AT_1080, ak as PanelCrop, al as SHORT_MIN_CONTENT_SHARE, am as SOCIAL_BODY_SECONDS, an as SOCIAL_CTA_END_SECONDS, ao as SOCIAL_HOOK_SECONDS, ap as SOCIAL_VIDEO_END_BUFFER_SECONDS, aq as SOCIAL_VIDEO_HEIGHT, ar as SOCIAL_VIDEO_LAYOUTS, as as SOCIAL_VIDEO_SUPERSAMPLE_MAX, at as SOCIAL_VIDEO_WIDTH, au as SocialVideoLayoutId, av as SourceKind, aw as TEXT_RUN_TO_FONT, ax as UI_BODY_TEXT_CSS_PX, ay as VOICEOVER_PAUSE_COMMA_MS, az as VOICEOVER_PAUSE_SENTENCE_MS, aA as VoiceoverPhrase, aB as applyVerticalLegibility, aC as assembleBeatSheetVideo, aD as beatSheetTotalSeconds, aE as buildEdgeIndex, aF as buildSceneFilterGraph, aG as buildScenePrepFilter, aH as captionCuesForSceneWindow, aI as captionCuesFromVoiceover, aJ as captionsFromSpokenVoiceover, aK as checkVerticalUiSource, aL as chunkCaptionLine, aM as coalesceIdenticalImageScenes, aN as containCropPanel, aO as coverCropPanel, aP as cuesFromSceneCaptions, aQ as detectFfmpegFilters, aR as edgeRowsAtCut, aS as frameOverUpscaledScenes, aT as imageSizeFromBytes, aU as inferUiPixelRatio, aV as injectSsmlBreaksEscaped, aW as measureSmallText, aX as motionSupersample, aY as moveDroppedTime, aZ as normalizeSceneDurationsToVoiceover, a_ as padScenesToDuration, a$ as panelCropPanel, b0 as panelFitWidth, b1 as parseFfmpegVideoSize, b2 as placementScale, b3 as planVerticalSource, b4 as probeSceneSize, b5 as readGrayFrame, b6 as renderFeatureSummary, b7 as resetFfmpegFilterCache, b8 as resolveCtaEndSeconds, b9 as resolveSocialVideoLayout, ba as resolveSocialVideoTimeline, bb as scaleCropFilter, bc as sceneCropPanel, bd as shortLegibilityFacts, be as shortLegibilityProblem, bf as snapPanelToTextGaps, bg as splitVoiceoverPhrases, bh as textClippedAtEdges, bi as textLineRuns, bj as textPxAt1080, bk as wordGapPx } from './compositor-s6K3Jcsn.cjs';
 export { e as ensureFfmpegPath, f as ffmpegAvailable, r as resolveFfmpegPath } from './ffmpeg-path-DQi02svm.cjs';
+import { g7 as SocialVideoFile } from './checks-BGJ5mekC.cjs';
+export { aa as LONG_SCRIPT_WORDS, ab as LONG_TARGET_SECONDS, ac as NATURAL_WORDS_PER_SECOND, al as PACE_CONTENT_BANDS, am as PACE_FORMAT_BANDS, an as PACE_HOOK_MAX_WPS, ao as PACE_HOOK_SECONDS, az as PaceBand, aA as PaceContentGroup, aB as PaceForm, bt as SHORT_MAX_SECONDS, bu as SHORT_MAX_WORDS_PER_SECOND, bv as SHORT_MIN_SCENE_SECONDS, bw as SHORT_MIN_SECONDS, bx as SHORT_SCRIPT_HOW_TO_PASS, by as SHORT_SCRIPT_RETRY_STEPS, bz as SHORT_SCRIPT_WORDS, bA as SHORT_TARGET_SECONDS, bB as SHORT_VOICE_CHARS, bC as SOCIAL_CONTENT_TYPES, bG as ShortPaceInput, bH as ShortPaceVerdict, m as ShortScriptGate, S as ShortScriptRetryStep, bI as SocialContentType, bU as VIDEO_SHAKE_MAX_PX, bW as VoicePaceInput, bX as VoicePaceVerdict, cM as contentTypeOfMeta, cP as countScriptWords, d0 as estimateSpokenSeconds, dL as isShortVideo, dP as longScriptGateFor, dQ as longScriptRetrySteps, eb as paceOverLimitText, ef as postPaceBand, f9 as scriptWordTarget, ff as shortPaceVerdict, fg as shortScriptFits, fh as shortScriptGate, fi as shortScriptGateFor, fk as socialContentTypeOf, fF as videoShakeMessage, fI as voicePaceBand, fK as voicePaceHookMax, fL as voicePaceVerdict, fM as voiceoverScriptOf } from './checks-BGJ5mekC.cjs';
 import { B as BannedTermHit } from './pavilion-marketing-ban-DV4uHMdz.cjs';
-import { g as ConformTarget } from './media-conform-DHWlWoxT.cjs';
-export { N as NATURAL_WORDS_PER_SECOND, q as SHORT_MAX_SECONDS, r as SHORT_MAX_WORDS_PER_SECOND, s as SHORT_MIN_SCENE_SECONDS, t as SHORT_MIN_SECONDS, u as SHORT_SCRIPT_HOW_TO_PASS, v as SHORT_SCRIPT_RETRY_STEPS, w as SHORT_SCRIPT_WORDS, x as SHORT_TARGET_SECONDS, y as SHORT_VOICE_CHARS, A as ShortPaceInput, B as ShortPaceVerdict, b as ShortScriptGate, S as ShortScriptRetryStep, O as countScriptWords, V as estimateSpokenSeconds, Z as isShortVideo, $ as paceOverLimitText, a3 as shortPaceVerdict, a4 as shortScriptFits, a5 as shortScriptGate, ab as voiceoverScriptOf } from './media-conform-DHWlWoxT.cjs';
-export { V as VIDEO_SHAKE_MAX_PX, a as videoShakeMessage } from './video-shake-policy-BOwY-KgN.cjs';
+import { e as ConformTarget } from './media-conform-QVag6zYT.cjs';
 
 /**
  * 9:16 UI stills: capture size and Ken Burns bounds.
@@ -125,14 +125,15 @@ declare function shouldOvernightFillVideoSlots(pendingGenerateCount: number): bo
  * post.linkUrl on publish, and long URLs clipped in the end card.
  */
 declare function shortOfferLabel(url?: string | null): string;
-declare function burnCtaBannerOnStill(still: Buffer, opts: {
+type CtaBannerOpts = {
     ctaText: string;
     accentColor?: string;
     /** Ignored. Link tap uses post.linkUrl; do not paint URLs on the end card. */
     offerUrl?: string | null;
     width?: number;
     height?: number;
-}): Promise<Buffer>;
+};
+declare function burnCtaBannerOnStill(still: Buffer, opts: CtaBannerOpts): Promise<Buffer>;
 /**
  * Full-frame transparent PNG with only the lower-third caption bar.
  * Used as a timed FFmpeg overlay so captions track spoken lines.
@@ -180,6 +181,12 @@ type AssembleVerticalVideoResult = {
     durationMs: number;
     path: string;
     timeline: SocialVideoTimeline;
+    /** PLAT-923d: what each still's crop fills on the delivered frame (video.af-crop-upscale). */
+    crops?: RenderCropPanel[];
+    /** PLAT-876 PR-B QA r5: the cards' legibility facts (9:16; stamped as aiMeta.videoLegibility). */
+    legibilityFacts?: RenderLegibilityFacts;
+    /** PLAT-876 PR-B QA r7: the end card's CTA text was drawn; undefined when there is no end card. */
+    endCardDrawn?: boolean;
 };
 /**
  * Escape helpers kept for tests / callers that still quote caption text.
@@ -205,6 +212,19 @@ declare function buildVerticalFilterGraph(opts: {
     bodySeconds: number;
     /** Final CTA card length. When > 0, expects a third video input. */
     ctaEndSeconds?: number;
+    /**
+     * PLAT-876 PR-B QA r7: per still, the share of the pan travel to cover, [start, end] (0..1 of iw-ow),
+     * so the pan never carries a still's text past the frame edge. Default [0, 1].
+     */
+    pans?: {
+        hook?: [number, number];
+        body?: [number, number];
+    };
+    /** PLAT-876 PR-B QA r8: per still zoom (1 = shown whole-width, no pan). Default TWO_STILL_ZOOM. */
+    zooms?: {
+        hook?: number;
+        body?: number;
+    };
     width?: number;
     height?: number;
     /** Natural VO length; when shorter than the cut, speech is silence-padded (never slowed). */
@@ -287,6 +307,16 @@ type SocialVoiceRecording = {
     script: string;
     voiceId: string;
     at?: string;
+    /**
+     * PLAT-876 S3 QA: where the recorded audio FILE is stored (the desk's audio store key or URL). A
+     * re-render of the same script and voice loads this file instead of calling TTS (zero voice calls).
+     */
+    audioUrl?: string;
+    /**
+     * PLAT-876 voice backfill: the media file the audio was lifted from (the post's video when the
+     * recording was taken from an existing render instead of a TTS call). Audit only.
+     */
+    sourceFile?: string;
 };
 declare function voiceScriptHash(script: string): string;
 /** The stamp stored on the post (ai_meta.voiceRecording), or null. */
@@ -296,6 +326,168 @@ declare function readVoiceRecording(aiMeta: Record<string, unknown> | null | und
  * else null (a new recording).
  */
 declare function reusableVoiceScript(recorded: SocialVoiceRecording | null | undefined, storedScript: string, voiceId: string): string | null;
+
+/**
+ * Brand Staff voiceover via HSKRG platform (platform.hskrg.com).
+ * ElevenLabs API key lives only on the hskrg Vercel project.
+ * Brands authenticate with the existing fleet connect secret
+ * (HSKRG_GBP_CONNECT_SECRET or CRON_SECRET matching platform).
+ */
+/** Rob-HSKRG. The only voice id Generate video may store. */
+declare const ROB_HSKRG_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
+/** Stored on the post when platform TTS succeeds. */
+declare const HSKRG_PLATFORM_TTS_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
+/**
+ * Platform audio is always Rob-HSKRG. A missing header or the old placeholder
+ * still stores that id. Andrew and any other id are refused.
+ */
+declare function storedPlatformVoiceId(header: string | null | undefined, 
+/** PLAT-496: extra voice ids Rob approved (a brand kit voiceId). Rob-HSKRG is always allowed. */
+allowedVoiceIds?: readonly string[]): string;
+declare function hskrgPlatformOrigin(): string;
+/** Shared brand → platform bearer (same as GBP Connect). */
+declare function hskrgPlatformConnectSecret(): string;
+declare function hskrgPlatformTtsConfigured(): boolean;
+type PlatformTtsInput = {
+    text: string;
+    voiceId?: string;
+    modelId?: string;
+    product?: string;
+    workspace?: string;
+    postId?: string;
+    /** PLAT-496: approved kit voice ids the platform may answer with. */
+    allowedVoiceIds?: string[];
+};
+type PlatformTtsResult = {
+    bytes: Buffer;
+    voiceId: string;
+    modelId: string;
+};
+/**
+ * POST /api/staff/social/tts on platform.hskrg.com.
+ * Returns null when the brand has no connect secret (caller falls through).
+ * Throws when the secret is set but the platform call fails.
+ */
+declare function synthesizeViaHskrgPlatform(input: PlatformTtsInput): Promise<PlatformTtsResult | null>;
+
+/**
+ * Default Edge neural voice for Staff Generate video.
+ * Speaks the draft storyboard.voiceover text (never a bundled sample by default).
+ * Override with SOCIAL_TTS_VOICE=en-US-AvaNeural (or any Edge Neural id).
+ */
+declare const DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
+/**
+ * PLAT-860: natural pace (1.0x). Shorts are never sped up; a script that does not fit is rewritten
+ * (shorts-pace.ts), never read faster.
+ */
+declare const DEFAULT_SOCIAL_VOICE_RATE = "+0%";
+/** PLAT-860: an Edge prosody rate with any speed-up removed ('+8%' becomes '+0%'; slower is kept). */
+declare function naturalVoiceRate(rate: string | null | undefined): string;
+/** Slight upward pitch for livelier Edge delivery. */
+declare const DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
+/** Bundled filename for optional Rob / Bobby G archive sample (explicit opt-in only). */
+declare const ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
+/** Stable id reported in render meta when an archive sample is used. */
+declare const ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
+/** Voice id when SOCIAL_LOCAL_TTS_URL (mlx clone from rob_voice_sample) succeeds. */
+declare const ROB_LOCAL_VOICE_ID = "local:rob_clone";
+
+type SynthesizeVoiceoverInput = {
+    /** Spoken script. Required for Edge TTS (Staff Generate path). */
+    text: string;
+    /** Edge neural voice id. */
+    voice?: string;
+    /** Prosody rate for Edge TTS, e.g. +5%. */
+    rate?: string;
+    /** Prosody pitch for Edge TTS, e.g. +0Hz. */
+    pitch?: string;
+    /** Prosody volume for Edge TTS, e.g. +0% or default. */
+    volume?: string;
+    /**
+     * Explicit path to a saved voiceover MP3/M4A.
+     * Only used when set (or SOCIAL_VOICEOVER_FILE / SOCIAL_TTS_USE_ARCHIVE=1).
+     * Never auto-selected for normal Staff Generate.
+     */
+    voiceoverFile?: string;
+    /** Force Edge even if an archive path is set. */
+    forceEdge?: boolean;
+    /** Skip HSKRG platform ElevenLabs (dev / offline). */
+    skipPlatform?: boolean;
+    /** Never use Rob local clone or archive sample (client desks). */
+    skipLocalClone?: boolean;
+    /** Optional ElevenLabs voice id override (platform uses HSKRG default when omitted). */
+    elevenLabsVoiceId?: string;
+    /**
+     * PLAT-496: voice ids Rob approved besides Rob-HSKRG (a brand kit voiceId). Without it only
+     * the Rob-HSKRG voice is stored, exactly as before.
+     */
+    allowedVoiceIds?: string[];
+    /** Brand product slug forwarded to platform (businessrocket | pavilion | auraflux). */
+    product?: string;
+    /** Workspace the usage cap is counted against. */
+    workspace?: string;
+    /** Draft id, logged with the platform TTS status. */
+    postId?: string;
+    /** Optional destination path. When omitted, writes a unique temp file per call. */
+    outPath?: string;
+};
+type SynthesizeVoiceoverResult = {
+    bytes: Buffer;
+    path: string;
+    mimeType: 'audio/mpeg' | 'audio/mp4' | 'audio/wav';
+    voice: string;
+    rate: string;
+    pitch: string;
+    /** platform = HSKRG ElevenLabs; local = Rob clone; edge = Edge neural; archive = saved file. */
+    provider: 'platform' | 'local' | 'archive' | 'edge';
+    /** True when FFmpeg polish ran (aresample + loudnorm). */
+    polished?: boolean;
+};
+/**
+ * Candidate paths for an explicit archive sample.
+ * Bundled Rob/Bobby files are listed only when SOCIAL_TTS_USE_ARCHIVE=1 (or
+ * an explicit path / SOCIAL_VOICEOVER_FILE is provided).
+ */
+declare function resolveArchiveVoiceoverCandidates(explicit?: string): string[];
+/** Resolve an explicit archived voice file, or null. */
+declare function resolveArchiveVoiceoverPath(explicit?: string): Promise<string | null>;
+/** Unique temp path per render so prior VO files are never reused. */
+declare function uniqueVoiceoverOutPath(text?: string): string;
+/**
+ * Produce voiceover audio from the draft script.
+ * Order: explicit archive → HSKRG platform ElevenLabs → local Rob clone → Edge AndrewNeural.
+ * Brands never hold SOCIAL_ELEVENLABS_API_KEY; they call platform.hskrg.com with the fleet connect secret.
+ */
+declare function synthesizeVoiceover(input: SynthesizeVoiceoverInput): Promise<SynthesizeVoiceoverResult>;
+
+/** What the output file measured. */
+type RenderOutputProbe = Pick<SocialVideoFile, 'width' | 'height' | 'durationSec' | 'videoStreamSec' | 'audioStreamSec' | 'hasAudio' | 'tool'>;
+/** The ffmpeg args of the final scale pass (single thread, lanczos, audio copied). */
+declare function outputScaleArgs(inPath: string, outPath: string, width: number, height: number): string[];
+type RunFfmpeg = (ffmpegPath: string, args: string[], signal?: AbortSignal) => Promise<void>;
+type FinishRenderOutputInput = {
+    bytes: Buffer;
+    layout: Pick<SocialVideoLayout, 'id' | 'outputWidth' | 'outputHeight'>;
+    ffmpegPath: string;
+    signal?: AbortSignal;
+    /** Tests: replace the ffmpeg run and the probe. */
+    run?: RunFfmpeg;
+    probe?: (path: string) => Promise<RenderOutputProbe | null>;
+};
+type FinishRenderOutputResult = {
+    bytes: Buffer;
+    /** The output file as measured (the stamp's source). */
+    probe: RenderOutputProbe;
+    /** true when the final scale pass ran. */
+    scaled: boolean;
+    /** The scale pass args (empty when it did not run). */
+    args: string[];
+};
+/**
+ * Deliver the render at the layout's output size and measure it. A file that cannot be measured, or
+ * is still the wrong size after the pass, blocks the render (a guessed size is never stamped).
+ */
+declare function finishRenderOutput(input: FinishRenderOutputInput): Promise<FinishRenderOutputResult>;
 
 type VideoShake = {
     method: 'frame-shift-v1';
@@ -497,6 +689,11 @@ type RenderSocialVideoInput = {
      * voice characters are spent.
      */
     voiceRetime?: VoiceRetime;
+    /**
+     * PLAT-876 S2: the post's content type (the writer stores it on the draft / ai_meta.post). The
+     * voice re-time aims under that band's ceiling; unset = the draft's own contentType, else short-form.
+     */
+    contentType?: string | null;
     /** Path to a saved voiceover MP3 (Rob archive). Prefer over any TTS API. */
     voiceoverFile?: string;
     /** Brand display name (spoken CTA + overlay fallback). */
@@ -539,9 +736,9 @@ type RenderSocialVideoInput = {
     motion?: SocialVideoMotion;
     workDir?: string;
     keepWorkDir?: boolean;
-    /** Low-RAM: disable xfade (default follows SOCIAL_VIDEO_LOW_RAM / RENDER). */
+    /** Kept for callers: the sequential compositor always cuts hard (no xfade). */
     preferXfade?: boolean;
-    /** Low-RAM: disable zoompan Ken Burns. */
+    /** false: still motion without zoompan (the crop pan path). */
     preferZoompan?: boolean;
     /** When set, thin long-form VO is expanded to 140 to 220 words before TTS. */
     openaiKey?: string;
@@ -570,7 +767,61 @@ type RenderSocialVideoInput = {
      * no new voice characters). A changed script records again.
      */
     recordedVoice?: SocialVoiceRecording | null;
+    /**
+     * PLAT-876 S3 QA: the desk's store for the recorded voice AUDIO file. A re-render of the same stored
+     * script and voice (recordedVoice with audioUrl) loads the stored file and makes ZERO TTS calls; a
+     * first render saves the TTS audio here and stamps its key on voiceRecording.audioUrl. Unset = TTS
+     * every render (the platform cache may answer it).
+     */
+    voiceAudio?: SocialVoiceAudioStore | null;
 };
+/** PLAT-876 S3 QA: where a desk keeps recorded voice audio (R2 or another store). */
+type SocialVoiceAudioStore = {
+    load(ref: string): Promise<Buffer | null>;
+    save(bytes: Buffer, info: {
+        voiceId: string;
+        sourceHash: string;
+        mimeType: string;
+        postId?: string;
+    }): Promise<string | null>;
+};
+/**
+ * PLAT-876 S3 QA: the voice audio for a render. The recorded file when the script and voice are
+ * unchanged and the desk can load it (no TTS call); otherwise TTS, and the new audio is saved to the
+ * desk's store. Returns the audio and the stored file's key (for voiceRecording.audioUrl).
+ */
+declare function voiceoverAudioFor(opts: {
+    recorded: SocialVoiceRecording | null | undefined;
+    /** true when the renderer speaks the recorded script (reusableVoiceScript matched). */
+    reused: boolean;
+    sourceHash: string;
+    voiceId: string;
+    postId?: string;
+    store?: SocialVoiceAudioStore | null;
+    tts: () => Promise<SynthesizeVoiceoverResult>;
+    outPath: string;
+}): Promise<{
+    audio: SynthesizeVoiceoverResult;
+    audioUrl?: string;
+    reusedAudio: boolean;
+}>;
+/** The stored recording's type from its bytes: an MP4 box (ftyp) is audio/mp4, else MP3. */
+declare function recordedAudioMime(bytes: Buffer): 'audio/mp4' | 'audio/mpeg';
+/**
+ * PLAT-876 voice backfill (render-time fact): the shared renderer's ONLY audio input is the voiceover.
+ * Both assemblers (assemble.ts buildVerticalFilterGraph, compositor.ts) map one audio input, resample
+ * it and pad it with silence to the cut; nothing is mixed in (no music bed, no sound effects). Every
+ * render stamps this on ai_meta.videoAudioMix, so the voice track of a render can be reused as its
+ * recording. A renderer that ever adds a bed must stamp 'mixed' instead.
+ */
+declare const SOCIAL_RENDER_AUDIO_MIX: "voice-only";
+type SocialRenderAudioMix = 'voice-only' | 'mixed';
+/**
+ * The exact text a render speaks for a stored script (the draft's storyboard voiceover) when no
+ * recording is reused: the script with the spoken CTA line (videoCtaOverlayText) at its end, as
+ * renderSocialVideoCore builds it (ctaSpoken; voice-backfill.test.ts holds the two together).
+ */
+declare function spokenVoiceoverText(draft: SocialPostDraft, voiceoverRaw: string, brandName?: string): string;
 type RenderSocialVideoResult = {
     bytes: Buffer;
     mimeType: 'video/mp4';
@@ -597,18 +848,46 @@ type RenderSocialVideoResult = {
     posterBytes?: Buffer;
     posterHash?: string;
     headline?: string;
+    /** PLAT-876 PR-B QA r5: what the 9:16 legibility guard did per source scene (beat renders; output only). */
+    legibilityRows?: SceneLegibilityRow[];
+    /** PLAT-876 PR-B QA r5: each scene's on-screen length in the final cut, seconds (beat renders). */
+    sceneSeconds?: number[];
 };
 /** Metadata every render stamps onto the draft aiMeta so the creative validator can check it. */
 type RenderAiMeta = {
     renderHash: string;
     videoEndCard: boolean;
     videoCaptionsBurned: boolean;
+    /** PLAT-933: the delivered size, PROBED on the output file (videoSizeSource 'probe'). */
     videoWidth: number;
     videoHeight: number;
+    /** 'probe' when the size was measured on the output file (every renderSocialVideo render). */
+    videoSizeSource?: 'probe' | 'render';
+    /** The draft aspect the render was laid out for ('9:16' | '16:9'). */
+    videoAspectRatio?: string;
     /** PLAT-618: SOCIAL_VIDEO_RENDER_VERSION at render time. */
     videoRenderVersion: number;
-    /** PLAT-545: frame jitter measured on the rendered file (no videoUrl yet: add it when stored). */
-    videoShake?: VideoShake;
+    /** PLAT-876 cause log: the @hskrg/social version that rendered it. */
+    videoRenderPkg?: string;
+    /** PLAT-923d: the shared renderer burns no captions (placement null, video.af-captions-safe). */
+    videoCaptionPlacement?: null;
+    /** PLAT-923d: what the render was asked to deliver and what the file shows (video.af-features). */
+    videoFeatureSummary?: RenderFeatureSummary;
+    /** PLAT-923d: each scene's crop against the delivered frame (video.af-crop-upscale). */
+    videoCrops?: RenderCropPanel[];
+    /** PLAT-876 PR-B QA r4: what the 9:16 legibility guard did (video.scene-readable fails closed on it). */
+    videoLegibility?: RenderLegibilityFacts;
+    /** PLAT-923d: stream lengths probed on the output file, seconds (video.af-av-sync). */
+    videoStreamDurations?: {
+        v: number | null;
+        a: number | null;
+    };
+    /** Still motion the compositor used ('zoompan' | 'crop-pan' | 'gentle' | 'static' | 'two-still'). */
+    videoStillMotion?: string;
+    /** PLAT-545: frame jitter measured on the rendered file (renderStampMeta binds it to the stored URL). */
+    videoShake?: VideoShake & {
+        videoUrl?: string;
+    };
     /** PLAT-860: rendered length (ms), measured on the assembled file. */
     videoDurationMs?: number;
     /** PLAT-860: measured voiceover audio length (seconds) and its spoken words (video.voice-pace). */
@@ -620,6 +899,8 @@ type RenderAiMeta = {
     voiceoverScript?: string;
     /** Rob 12/6: what this render's voice was recorded from (reused on re-renders of the same script). */
     voiceRecording?: SocialVoiceRecording;
+    /** PLAT-876 voice backfill: what the render's audio track holds (SOCIAL_RENDER_AUDIO_MIX: voice only). */
+    videoAudioMix?: SocialRenderAudioMix;
 };
 type RenderBody = Omit<RenderSocialVideoResult, 'aiMeta'> & {
     /** PLAT-860 timing measured during the render. */
@@ -630,9 +911,33 @@ type RenderBody = Omit<RenderSocialVideoResult, 'aiMeta'> & {
         script?: string;
     };
     voiceRecording?: SocialVoiceRecording;
+    /** PLAT-933: the output file as probed. Its size and stream lengths are what gets stamped. */
+    probe?: RenderOutputProbe | null;
+    /** PLAT-923d: the compositor's crops against the delivered frame. */
+    crops?: RenderCropPanel[] | null;
+    /** PLAT-876 PR-B QA r4: what the 9:16 legibility guard did (scenes dropped, content share, smallest text). */
+    legibility?: RenderLegibilityFacts | null;
+    stillMotion?: string;
 };
-/** Fail a render with no end card; stamp aiMeta from what was actually measured. */
+/**
+ * Fail a render with no end card; stamp aiMeta from what was actually measured. PLAT-923d / PLAT-969 #3
+ * (Rob's system item 4): every render stamps the AF video facts it knows (captions not burned, the
+ * features it delivered, its crops, the probed stream lengths and size), never a fact it did not measure.
+ */
 declare function stampRender(renderHash: string, input: RenderBody): RenderSocialVideoResult;
+/**
+ * PLAT-923d / PLAT-969 #3: the ai_meta a desk writes for a render it stored at `videoUrl`. One helper for
+ * every desk (Pavilion, BR, AF, RCG), so no desk hand-picks keys and drops a fact: the full render stamp,
+ * the shake measure bound to the stored file (video.shake reads it only for that URL), and the
+ * platform-render source stamp bound to the same file (socialPostSource trusts it only for that URL).
+ * Spread it over the post's existing ai_meta: it keeps every key the renderer stamped and clears an
+ * earlier owner-upload source (a superset of Pavilion's renderedVideoStamp, onpavilion#160).
+ */
+declare function renderStampMeta(rendered: Pick<RenderSocialVideoResult, 'aiMeta'>, videoUrl: string): RenderAiMeta & {
+    sourceType: 'platform-render';
+    sourceTypeVideoUrl: string;
+    videoOrigin: 'render';
+};
 /**
  * The house voice check, before any TTS or ffmpeg spend. Brand desks narrate with Rob-HSKRG, or a
  * kit voice Rob approved (allowedVoiceIds, PLAT-496). Client desks on Edge / local clone are exempt.
@@ -662,139 +967,6 @@ declare function renderSocialVideoOnce(input: RenderSocialVideoInput & {
  * Duration follows edge-tts VO, clamped to the layout floor/cap.
  */
 declare function renderSocialVideo(input: RenderSocialVideoInput): Promise<RenderSocialVideoResult>;
-
-/**
- * Brand Staff voiceover via HSKRG platform (platform.hskrg.com).
- * ElevenLabs API key lives only on the hskrg Vercel project.
- * Brands authenticate with the existing fleet connect secret
- * (HSKRG_GBP_CONNECT_SECRET or CRON_SECRET matching platform).
- */
-/** Rob-HSKRG. The only voice id Generate video may store. */
-declare const ROB_HSKRG_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
-/** Stored on the post when platform TTS succeeds. */
-declare const HSKRG_PLATFORM_TTS_VOICE_ID = "FuTer9FwKXtQWNVaEkED";
-/**
- * Platform audio is always Rob-HSKRG. A missing header or the old placeholder
- * still stores that id. Andrew and any other id are refused.
- */
-declare function storedPlatformVoiceId(header: string | null | undefined, 
-/** PLAT-496: extra voice ids Rob approved (a brand kit voiceId). Rob-HSKRG is always allowed. */
-allowedVoiceIds?: readonly string[]): string;
-declare function hskrgPlatformOrigin(): string;
-/** Shared brand → platform bearer (same as GBP Connect). */
-declare function hskrgPlatformConnectSecret(): string;
-declare function hskrgPlatformTtsConfigured(): boolean;
-type PlatformTtsInput = {
-    text: string;
-    voiceId?: string;
-    modelId?: string;
-    product?: string;
-    workspace?: string;
-    postId?: string;
-    /** PLAT-496: approved kit voice ids the platform may answer with. */
-    allowedVoiceIds?: string[];
-};
-type PlatformTtsResult = {
-    bytes: Buffer;
-    voiceId: string;
-    modelId: string;
-};
-/**
- * POST /api/staff/social/tts on platform.hskrg.com.
- * Returns null when the brand has no connect secret (caller falls through).
- * Throws when the secret is set but the platform call fails.
- */
-declare function synthesizeViaHskrgPlatform(input: PlatformTtsInput): Promise<PlatformTtsResult | null>;
-
-/**
- * Default Edge neural voice for Staff Generate video.
- * Speaks the draft storyboard.voiceover text (never a bundled sample by default).
- * Override with SOCIAL_TTS_VOICE=en-US-AvaNeural (or any Edge Neural id).
- */
-declare const DEFAULT_SOCIAL_VOICE = "en-US-AndrewNeural";
-/**
- * PLAT-860: natural pace (1.0x). Shorts are never sped up; a script that does not fit is rewritten
- * (shorts-pace.ts), never read faster.
- */
-declare const DEFAULT_SOCIAL_VOICE_RATE = "+0%";
-/** PLAT-860: an Edge prosody rate with any speed-up removed ('+8%' becomes '+0%'; slower is kept). */
-declare function naturalVoiceRate(rate: string | null | undefined): string;
-/** Slight upward pitch for livelier Edge delivery. */
-declare const DEFAULT_SOCIAL_VOICE_PITCH = "+2Hz";
-/** Bundled filename for optional Rob / Bobby G archive sample (explicit opt-in only). */
-declare const ROB_ARCHIVE_VOICE_FILENAME = "rob_bobby_g.mp3";
-/** Stable id reported in render meta when an archive sample is used. */
-declare const ROB_ARCHIVE_VOICE_ID = "archive:rob_bobby_g";
-/** Voice id when SOCIAL_LOCAL_TTS_URL (mlx clone from rob_voice_sample) succeeds. */
-declare const ROB_LOCAL_VOICE_ID = "local:rob_clone";
-
-type SynthesizeVoiceoverInput = {
-    /** Spoken script. Required for Edge TTS (Staff Generate path). */
-    text: string;
-    /** Edge neural voice id. */
-    voice?: string;
-    /** Prosody rate for Edge TTS, e.g. +5%. */
-    rate?: string;
-    /** Prosody pitch for Edge TTS, e.g. +0Hz. */
-    pitch?: string;
-    /** Prosody volume for Edge TTS, e.g. +0% or default. */
-    volume?: string;
-    /**
-     * Explicit path to a saved voiceover MP3/M4A.
-     * Only used when set (or SOCIAL_VOICEOVER_FILE / SOCIAL_TTS_USE_ARCHIVE=1).
-     * Never auto-selected for normal Staff Generate.
-     */
-    voiceoverFile?: string;
-    /** Force Edge even if an archive path is set. */
-    forceEdge?: boolean;
-    /** Skip HSKRG platform ElevenLabs (dev / offline). */
-    skipPlatform?: boolean;
-    /** Never use Rob local clone or archive sample (client desks). */
-    skipLocalClone?: boolean;
-    /** Optional ElevenLabs voice id override (platform uses HSKRG default when omitted). */
-    elevenLabsVoiceId?: string;
-    /**
-     * PLAT-496: voice ids Rob approved besides Rob-HSKRG (a brand kit voiceId). Without it only
-     * the Rob-HSKRG voice is stored, exactly as before.
-     */
-    allowedVoiceIds?: string[];
-    /** Brand product slug forwarded to platform (businessrocket | pavilion | auraflux). */
-    product?: string;
-    /** Workspace the usage cap is counted against. */
-    workspace?: string;
-    /** Draft id, logged with the platform TTS status. */
-    postId?: string;
-    /** Optional destination path. When omitted, writes a unique temp file per call. */
-    outPath?: string;
-};
-type SynthesizeVoiceoverResult = {
-    bytes: Buffer;
-    path: string;
-    mimeType: 'audio/mpeg' | 'audio/mp4' | 'audio/wav';
-    voice: string;
-    rate: string;
-    pitch: string;
-    /** platform = HSKRG ElevenLabs; local = Rob clone; edge = Edge neural; archive = saved file. */
-    provider: 'platform' | 'local' | 'archive' | 'edge';
-    /** True when FFmpeg polish ran (aresample + loudnorm). */
-    polished?: boolean;
-};
-/**
- * Candidate paths for an explicit archive sample.
- * Bundled Rob/Bobby files are listed only when SOCIAL_TTS_USE_ARCHIVE=1 (or
- * an explicit path / SOCIAL_VOICEOVER_FILE is provided).
- */
-declare function resolveArchiveVoiceoverCandidates(explicit?: string): string[];
-/** Resolve an explicit archived voice file, or null. */
-declare function resolveArchiveVoiceoverPath(explicit?: string): Promise<string | null>;
-/** Unique temp path per render so prior VO files are never reused. */
-declare function uniqueVoiceoverOutPath(text?: string): string;
-/**
- * Produce voiceover audio from the draft script.
- * Order: explicit archive → HSKRG platform ElevenLabs → local Rob clone → Edge AndrewNeural.
- * Brands never hold SOCIAL_ELEVENLABS_API_KEY; they call platform.hskrg.com with the fleet connect secret.
- */
-declare function synthesizeVoiceover(input: SynthesizeVoiceoverInput): Promise<SynthesizeVoiceoverResult>;
 
 /**
  * Clean Shorts VO post-process: tiny fade-in + resample + loudnorm to -16 LUFS.
@@ -1014,4 +1186,98 @@ declare function postersAreUnique(a: PosterFrameResult, b: PosterFrameResult): b
 
 declare function conformVideo(bytes: Buffer, action: 'scale' | 'crop' | 'pad', t: Pick<ConformTarget, 'width' | 'height'>, ffmpegPath?: string): Promise<Buffer>;
 
-export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, COVER_SIZES, CaptionCue, CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderOnceResult, type RenderSocialVideoInput, type RenderSocialVideoResult, SOCIAL_VIDEO_GENERATING_STALE_MS, type SocialVideoDurationIssueInput, SocialVideoMotion, type SocialVideoStillPair, SocialVideoTimeline, type SocialVoiceRecording, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, approvedVideoKey, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, buildEdgeVoiceoverSsml, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionFromLine, captionSafeBottomPx, clearOvernightGenerateFailures, conformVideo, coverFrameArgs, coverTargetFor, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, naturalVoiceRate, overnightGenerateExhausted, overnightGenerateFailureCount, parseVideoSize, pavilionStaffUiSource, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, readVoiceRecording, recordOvernightGenerateFailure, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderTitleCardPng, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, reusableVoiceScript, rewriteVideoUrl, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, spokenClauseForBeat, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceScriptHash, voiceoverFromBeats, wrapCtaOverlayLines };
+/** What the desk's render stamp says about the post's CURRENT media file. */
+type RenderVoiceStamp = {
+    /** The file the stamp is bound to. Must be the post's current media file. */
+    file: string;
+    /** The audio the renderer put on the file; the shared renderer stamps SOCIAL_RENDER_AUDIO_MIX. */
+    audioMix: SocialRenderAudioMix | 'unknown';
+    /** The voice id the render spoke. */
+    voiceId: string;
+    /** The stored script the render was given (its hash is voiceRecording.sourceHash). */
+    sourceScript: string;
+    /** The exact text the voice spoke (never the caption). '' = not known. */
+    spokenText: string;
+    /** The voice's own length in seconds, when the render stamped it (the pad after it is trimmed). */
+    voiceSeconds?: number;
+};
+type VoiceBackfillPost = {
+    id: string;
+    desk: string;
+    /** The post's current video file, or '' when it has none. */
+    file: string;
+    /** The post's stored recording (any with audioUrl is already recorded). */
+    recording: SocialVoiceRecording | null;
+    /** The render stamp bound to `file`, or null (not a render, or no stamp). */
+    stamp: RenderVoiceStamp | null;
+};
+type VoiceBackfillStatus = 'voice-only' | 'mixed' | 'no-render' | 'already-recorded' | 'undecided';
+type VoiceBackfillResult = {
+    id: string;
+    desk: string;
+    status: VoiceBackfillStatus;
+    /** True for mixed and undecided: the post needs one new recording. */
+    needsNewRecording: boolean;
+    file: string;
+    /** The voice track's length (seconds) after the pad trim; the file's audio length otherwise. */
+    durationSec: number | null;
+    reason: string;
+    /** voice-only: the recording to store on the post (audioUrl set only after --apply saved it). */
+    recording?: SocialVoiceRecording;
+};
+type RenderAudioProbe = {
+    audioStreams: number;
+    /** Codec of the first audio stream ('' when none). */
+    audioCodec: string;
+    durationSec: number | null;
+};
+type RenderAudioClass = {
+    kind: 'voice-only' | 'mixed' | 'undecided';
+    reason: string;
+};
+/** Decide from the render stamp (and the probed structure) whether the file's audio is the voice alone. */
+declare function classifyRenderAudio(stamp: RenderVoiceStamp | null, probe: RenderAudioProbe): RenderAudioClass;
+/** Parse `ffmpeg -i` stream lines: how many audio streams, the first one's codec, and the duration. */
+declare function parseRenderAudioProbe(text: string): RenderAudioProbe;
+/** The stream layout of a media file on disk (ffmpeg -i: headers only, nothing decoded). */
+declare function probeRenderAudio(ffmpegPath: string, filePath: string): Promise<RenderAudioProbe>;
+/**
+ * Where the voice ends: the start of the silence that runs to the end of the track (the renderer's
+ * apad), or null when the track does not end in silence. Digital silence from apad is exact zeros
+ * before AAC, so -60 dB over 0.3 s finds it without touching speech.
+ */
+declare function trailingSilenceStart(ffmpegPath: string, filePath: string, durationSec: number): Promise<number | null>;
+/** Keep this much of the pad after the last word, so the voice's own tail is never clipped. */
+declare const VOICE_BACKFILL_TAIL_SECONDS = 0.15;
+/**
+ * Lift the voice track from a rendered file: the first audio stream, stream-copied (no re-encode)
+ * into an MP4 audio file, cut after the voice (stamped length, else the trailing silence) so the
+ * renderer's pad is not kept.
+ */
+declare function extractVoiceTrack(video: Buffer, opts: {
+    ffmpegPath: string;
+    voiceSeconds?: number;
+}): Promise<{
+    bytes: Buffer;
+    mimeType: 'audio/mp4';
+    durationSec: number;
+    probe: RenderAudioProbe;
+}>;
+type VoiceBackfillDeps = {
+    ffmpegPath: string;
+    /** The post's media file bytes (the desk's storage), or null when it is missing. */
+    loadFile(file: string): Promise<Buffer | null>;
+    /** The desk's voice audio store (the same one its renders load from). */
+    store: SocialVoiceAudioStore;
+    /** false = dry run: classify and measure, save nothing. */
+    apply: boolean;
+    now?: () => Date;
+};
+/**
+ * One post: decide, and for a voice-only render (with apply) save its voice track to the desk store
+ * and return the recording to stamp on the post. Nothing is written to the post here (the desk
+ * adapter writes it, bound to the same file). Any unexpected problem throws: the runner stops.
+ */
+declare function backfillVoiceRecording(post: VoiceBackfillPost, deps: VoiceBackfillDeps): Promise<VoiceBackfillResult>;
+
+export { APPROVED_VIDEO_PREFIX, AURAFLUX_VIDEO_SCENE_REGISTRY, type AssembleVerticalVideoInput, type AssembleVerticalVideoResult, COVER_SIZES, CaptionCue, CompositorSceneInput, type CoverTarget, DEFAULT_SOCIAL_VOICE, DEFAULT_SOCIAL_VOICE_PITCH, DEFAULT_SOCIAL_VOICE_RATE, type FinishRenderOutputInput, type FinishRenderOutputResult, type FocusBox, type FocusViewport, HSKRG_PLATFORM_TTS_VOICE_ID, type HeadlineSource, KEN_BURNS_SUPERSAMPLE, OVERNIGHT_VIDEO_MAX_FAILURES, type PendingVideoGeneratePost, type PlanVideoBeatsInput, type PlatformTtsInput, type PlatformTtsResult, type PolishVoiceoverInput, type PolishVoiceoverResult, type PosterFrameInput, type PosterFrameResult, type PreRenderSourceRef, type PreRenderValidationInput, type PreRenderValidationIssue, type PreRenderValidationResult, ROB_ARCHIVE_VOICE_FILENAME, ROB_ARCHIVE_VOICE_ID, ROB_HSKRG_VOICE_ID, ROB_LOCAL_VOICE_ID, type RenderAiMeta, type RenderAudioClass, type RenderAudioProbe, RenderCropPanel, RenderFeatureSummary, RenderLegibilityFacts, type RenderOnceResult, type RenderOutputProbe, type RenderSocialVideoInput, type RenderSocialVideoResult, type RenderVoiceStamp, SOCIAL_RENDER_AUDIO_MIX, SOCIAL_VIDEO_GENERATING_STALE_MS, SceneLegibilityRow, type SocialRenderAudioMix, type SocialVideoDurationIssueInput, SocialVideoLayout, SocialVideoMotion, type SocialVideoStillPair, SocialVideoTimeline, type SocialVoiceAudioStore, type SocialVoiceRecording, type SynthesizeVoiceoverInput, type SynthesizeVoiceoverResult, TITLE_CARD_CANONICAL, type TitleCardLayout, type TitleCardSafeZone, UI_FOCAL_Y, UI_GUTTER_FRACTION, UI_PAN_START, UI_PAN_TRAVEL, UI_STILL_CAPTURE_VIEWPORT, UI_STILL_ZOOM_END, UNAPPROVED_VIDEO_PREFIX, UNAPPROVED_VIDEO_RETENTION_MS, VERTICAL_UI_VIEWPORT, VOICEOVER_FADE_IN_SECONDS, VOICEOVER_LOUDNORM_I, VOICEOVER_MAX_SILENCE_SECONDS, VOICEOVER_PLAYBACK_RATE, VOICEOVER_PRESENCE_GAIN_DB, VOICEOVER_PRESENCE_HZ, VOICEOVER_START_PAD_MS, VOICE_BACKFILL_TAIL_SECONDS, type VideoBeat, type VideoObjectStore, type VideoRetentionRecord, type VideoSceneDefinition, type VideoShake, type VideoUiAction, type VideoVisualType, type VoiceBackfillDeps, type VoiceBackfillPost, type VoiceBackfillResult, type VoiceBackfillStatus, approvedVideoKey, assembleVerticalVideo, assertRenderedDurationBand, assertShortsPreRender, assignBeatTimestamps, atempoChain, backfillVoiceRecording, buildEdgeVoiceoverSsml, buildVerticalFilterGraph, buildVoiceoverPolishFilter, burnCaptionOnStill, burnCtaBannerOnStill, captionFromLine, captionSafeBottomPx, classifyRenderAudio, clearOvernightGenerateFailures, conformVideo, coverFrameArgs, coverTargetFor, ensureVoiceoverEndsWithCta, escapeDrawtext, escapeXmlText, extractCoverFrame, extractVoiceTrack, finishRenderOutput, focusTransformForBox, frameShift, headlineFromPost, headlineIsGroundedInPost, houseVoiceProblem, hskrgPlatformConnectSecret, hskrgPlatformOrigin, hskrgPlatformTtsConfigured, injectVoiceoverEmphasis, isResumableVideoTimeout, isSocialVideoGeneratingBusy, layoutTitleCard, logVideoBeatManifest, markSocialVideoGenerating, measureVideoShake, measureVideoShakeBytes, moveVideoToApprovedPrefix, naturalVoiceRate, outputScaleArgs, overnightGenerateExhausted, overnightGenerateFailureCount, parseRenderAudioProbe, parseVideoSize, pavilionStaffUiSource, planVideoBeats, polishVoiceoverAudio, postNeedsVideoGenerate, posterFrameHash, postersAreUnique, postsNeedingOvernightVideoGenerate, postsNeedingVideoGenerate, probeMediaDurationSeconds, probeRenderAudio, readVoiceRecording, recordOvernightGenerateFailure, recordedAudioMime, renderCaptionOverlayPng, renderSocialVideo, renderSocialVideoOnce, renderStampMeta, renderTitleCardPng, resolveArchiveVoiceoverCandidates, resolveArchiveVoiceoverPath, reusableVoiceScript, rewriteVideoUrl, shakeFromGrayFrames, shakeFromShifts, shortOfferLabel, shouldOvernightFillVideoSlots, socialVideoDurationIssue, socialVideoRenderHash, splitCopyLines, spokenClauseForBeat, spokenVoiceoverText, stampRender, storedPlatformVoiceId, synthesizeEdgeSsml, synthesizeViaHskrgPlatform, synthesizeVoiceover, titleCardOverflows, titleCardSafeZone, titleCardSvg, toTitleCaseHeadline, trailingSilenceStart, uiStillPanOffsets, unapprovedVideoKeysToDelete, uniquePosterFrame, uniqueVoiceoverOutPath, validateShortsPreRender, verbatimClause, videoCtaOverlayText, videoCtaPillText, videoObjectKey, voiceScriptHash, voiceoverAudioFor, voiceoverFromBeats, wrapCtaOverlayLines };

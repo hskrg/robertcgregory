@@ -1,9 +1,8 @@
-import { l as SocialPreflightPost, aE as PreflightKind, aq as PreflightChecklistRow, k as PreflightRecord, aM as PreflightRequirement, b6 as SocialPreflightBrand, b8 as SocialPreflightSibling, b9 as SocialPreflightStage, ao as PreflightCatalogEntry } from './checks-Cy0Tka--.js';
-import { g as ChannelSpec, S as SocialGeneratorHooks, h as ChannelSpecBrand } from './image-pool-Cpw5hA9q.js';
-export { c as AssetOriginCounts, a4 as LANE_REUSE_RULES, ag as MonthFillPost, ai as MonthFillRow, aW as assetOriginCounts, c7 as monthPlanRows, ce as planAssetOriginCounts, cK as resolveChannelSpec, cQ as socialAssetKey, c$ as summarizeMonthFill } from './image-pool-Cpw5hA9q.js';
-export { o as CadenceDayPlanRow, C as CadencePostLike, R as RequiredCadenceSlot, H as SOCIAL_CADENCE_TIME_ZONE, T as cadenceDayPlan, Y as channelCadencePlan, ak as dayKeyInTimeZone, a5 as planFillFromOpenSlots, al as zonedWallTime } from './cadence-plan-AlI9ca0_.js';
-import './video-shake-policy-BOwY-KgN.js';
-import './compositor-yWKb0xGc.js';
+import { o as SocialPreflightPost, aJ as PreflightCauseAttemptInput, b3 as PreflightKind, aQ as PreflightChecklistRow, n as PreflightRecord, bb as PreflightRequirement, bK as SocialPreflightBrand, bM as SocialPreflightSibling, bN as SocialPreflightStage, bL as SocialPreflightFacts, aH as PreflightCatalogEntry } from './checks-BGJ5mekC.js';
+import { g as ChannelSpec, S as SocialGeneratorHooks, h as ChannelSpecBrand } from './image-pool-C-cuzwhj.js';
+export { c as AssetOriginCounts, a4 as LANE_REUSE_RULES, ag as MonthFillPost, ai as MonthFillRow, aW as assetOriginCounts, c7 as monthPlanRows, cf as planAssetOriginCounts, cM as resolveChannelSpec, cT as socialAssetKey, d3 as summarizeMonthFill } from './image-pool-C-cuzwhj.js';
+export { o as CadenceDayPlanRow, C as CadencePostLike, R as RequiredCadenceSlot, H as SOCIAL_CADENCE_TIME_ZONE, T as cadenceDayPlan, Y as channelCadencePlan, ak as dayKeyInTimeZone, a5 as planFillFromOpenSlots, al as zonedWallTime } from './cadence-plan-CV-jLI39.js';
+import './compositor-s6K3Jcsn.js';
 
 /**
  * PLAT-862: the social preflight checklist the desks show on every post (Queue, Write, Calendar
@@ -106,6 +105,11 @@ type SocialFixGapsResult = {
     }>;
     /** Changed fields only (caption, title, linkUrl, imageUrls, videoUrl, scheduledAt, format, aiMeta). */
     changes: Partial<SocialPreflightPost>;
+    /**
+     * PLAT-876: per check per round, the step tried and whether the check passed after it. A server
+     * that stores the post appends them to its record (appendPreflightCauseAttempts).
+     */
+    causeAttempts: PreflightCauseAttemptInput[];
 };
 /**
  * PLAT-862 "Fix the gaps for me" (the blog's Fix gaps, for social): only the FAILING checks, each
@@ -114,6 +118,12 @@ type SocialFixGapsResult = {
  * emoji, trims, banned-word sentences, title cut, UTM, re-slot) run everywhere, even in the browser;
  * a server passes `hooks` for the writer rewrite, an image swap through the image-source mix and a
  * video re-render. Never saves or publishes: the caller shows the result for the user to approve.
+ *
+ * PLAT-876 S3: any desk (shared desk store, Business Rocket, RCG) passes its FULL hook set here:
+ * rewriteText (the writer) and renderVideo (the render worker) as well as the image hooks; see
+ * SocialGeneratorHooks for the contract. A video fail re-renders on the recorded voice (no new voice);
+ * a script rewrite (one voice call) runs only on a ladder's 'script outside its word band' step and at
+ * most ONCE per run, like preflightSocialPost. At most 3 rounds.
  */
 declare function socialFixGaps(input: {
     post: SocialPreflightPost;
@@ -125,6 +135,8 @@ declare function socialFixGaps(input: {
     stage?: SocialPreflightStage;
     /** The page origin, for same-origin media paths (browser). */
     origin?: string | null;
+    /** PLAT-876 S3: measured facts for the post as it is now (else the render stamp is read). */
+    facts?: SocialPreflightFacts;
 }): Promise<SocialFixGapsResult>;
 
 export { ChannelSpec, ChannelSpecBrand, SOCIAL_BRAND_RULE_CHECKS, type SocialFixGapsResult, type SocialPostChecklist, channelSpecRequirements, socialAssetOrigin, socialChecksFor, socialFixGaps, socialPostChecklist, socialPreflightCatalog, socialWriteRequirements, withAbsoluteMedia };

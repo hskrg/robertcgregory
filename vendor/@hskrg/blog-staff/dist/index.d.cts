@@ -432,13 +432,13 @@ declare function BlogPreflightBadge({ summary }: {
 }): react_jsx_runtime.JSX.Element | null;
 /**
  * The needs-review card: per failing check, why it failed, why it cannot pass on its own (each
- * retry), and what it takes to pass. An owner can pass it with a written reason (audited).
+ * retry), and what it takes to pass. Rob 12/7 (no overrides): there is no owner pass; the post is
+ * fixed in the system and runs preflight again.
  */
-declare function BlogPreflightPanel({ summary, busy, onRun, onOverride, }: {
+declare function BlogPreflightPanel({ summary, busy, onRun, }: {
     summary?: BlogPreflightSummary;
     busy?: boolean;
     onRun?: () => void;
-    onOverride?: (reason: string) => void;
 }): react_jsx_runtime.JSX.Element | null;
 
 /**
@@ -542,8 +542,6 @@ type BlogStaffProps = {
     }[];
     /** PLAT-618 P2: Staff can queue a preflight (PATCH { action: 'runPreflight', id }). */
     canRunPreflight?: boolean;
-    /** PLAT-618 P2: an owner can pass a needs-review post with a written reason (PATCH { action: 'preflightOverride', id, reason }). */
-    canOverridePreflight?: boolean;
     /**
      * PLAT-662: where a post opens on the live site, shown in each list row and the slug help.
      * Defaults to `/blog/<slug>`. CFJC passes `/guides/<slug>`, FCW `/<slug>/`.
@@ -563,7 +561,7 @@ declare function BlogGalleryModal({ open, items, notice, loading, busy, currentU
     onClose: () => void;
     onPick: (item: BlogGalleryItem) => void;
 }): react_jsx_runtime.JSX.Element | null;
-declare function BlogStaff({ endpoint, fetcher, intro, publishNote, offer, siteHosts, offerUrls, canMakeImage, listGallery, attachGalleryImage, canFixGaps, canRunPreflight, canOverridePreflight, canWriteDraft, fillCalendar, pillars, postPath, }: BlogStaffProps): react_jsx_runtime.JSX.Element;
+declare function BlogStaff({ endpoint, fetcher, intro, publishNote, offer, siteHosts, offerUrls, canMakeImage, listGallery, attachGalleryImage, canFixGaps, canRunPreflight, canWriteDraft, fillCalendar, pillars, postPath, }: BlogStaffProps): react_jsx_runtime.JSX.Element;
 
 /** Select only open Tuesday 9:30 slots. Weeks already used are hidden. */
 declare function BlogCadenceSlotPicker({ value, onChange, posts, excludeId, }: {

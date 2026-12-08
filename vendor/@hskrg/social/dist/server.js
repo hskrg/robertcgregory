@@ -1,25 +1,15 @@
 import {
-  gatherInstagramFraming,
-  gatherSocialPreflightFacts,
-  gatherVideoTiming,
-  instagramFramingProblem,
-  measureMinSceneSec,
-  measureVideoFile,
-  minSceneFromCuts,
-  runMediaTool,
-  socialMediaPublishCheck,
-  socialMediaPublishHoldReason
-} from "./chunk-SMUFXWZI.js";
-import {
   SOCIAL_AUTO_FIX_MAX,
+  SOCIAL_BANNED_BRANDING,
   SOCIAL_UNVERIFIED_CODE,
   applyRollback,
+  bannedBrandingHits,
   buildConnectionDirectory,
   buildDeskEvent,
   checkBrandCardPresent,
   createBoardAlertSink,
   createPreflightCardFiler,
-  createPreflightOverrideCardFiler,
+  demoScreenshotRuleLines,
   deskDailyCounts,
   deskLogSchemaSql,
   gateBeforeSocialSend,
@@ -27,15 +17,18 @@ import {
   imageVisionReviewFlag,
   nextOpenDailySlots,
   openDeskDiscrepancies,
+  peopleRuleLine,
   planFalsePublishedRollback,
   platformPostProof,
+  preflightGlobalFixCardDone,
+  preflightGlobalFixMarker,
   runAlertPathChecks,
   runAlertPathSelfTest,
   socialAutoFixCount,
   storedLiveLink,
   withPlatformPostUrl,
   withPublishLog
-} from "./chunk-CPCFMCRM.js";
+} from "./chunk-XP6SPFBW.js";
 import {
   ledgerEntriesFromUse
 } from "./chunk-WG7OO7GM.js";
@@ -46,8 +39,20 @@ import {
   ffmpegAvailable
 } from "./chunk-YKQB2PL4.js";
 import {
+  gatherInstagramFraming,
+  gatherSocialPreflightFacts,
+  gatherVideoTiming,
+  instagramFramingProblem,
+  measureMinSceneSec,
+  measureVideoFile,
+  minSceneFromCuts,
+  runMediaTool,
+  socialMediaPublishCheck,
+  socialMediaPublishHoldReason
+} from "./chunk-5HFSGF56.js";
+import {
   keywordGapFillHooks
-} from "./chunk-NVNZTKO4.js";
+} from "./chunk-4WRNYAFL.js";
 import {
   appendPublishHistory,
   clearPublishApproval,
@@ -59,53 +64,65 @@ import {
   recordPublishResult,
   socialRequiredChecksProblem,
   socialVersionHash
-} from "./chunk-M5UKQVJD.js";
+} from "./chunk-N2J45HAW.js";
 import {
   socialFixGaps,
   socialPostChecklist
-} from "./chunk-M2EFYE5A.js";
-import "./chunk-PNTABT75.js";
-import "./chunk-ZFZEMOEI.js";
+} from "./chunk-ZVPPRYMQ.js";
+import "./chunk-3EJ76K5R.js";
+import "./chunk-4NQSRCYW.js";
 import "./chunk-FIRCQWPM.js";
-import "./chunk-P7U4QICK.js";
-import "./chunk-NSZIHZGR.js";
+import "./chunk-N6E3ZEBT.js";
 import {
-  announcePreflightOverride,
+  SOCIAL_PAUSED_BANNER,
+  SOCIAL_PAUSED_CODE,
+  SOCIAL_PAUSED_HTTP_STATUS,
+  isSocialProductionEnabled,
+  socialProductionGate
+} from "./chunk-TYLEMFN3.js";
+import {
+  FINAL_QA_MODEL,
+  FINAL_QA_PROMPT_VERSION,
+  appendFixGapsCauses,
   flagUnverifiedPublish,
   preflightSocialPost,
+  socialCauseGenerator,
   socialPreflightFingerprint,
   socialPreflightGate,
   socialPreflightRecordOf
-} from "./chunk-S6UEPAYB.js";
+} from "./chunk-2T5FBXD5.js";
 import {
+  DUPLICATE_CAPTION_STATUSES,
   applySocialDirectives,
-  prePublishCheck
-} from "./chunk-4Q4QBOU5.js";
+  nextFreeDay,
+  prePublishCheck,
+  socialPreflightRegistry,
+  withResearchedContentType
+} from "./chunk-PJKTVM23.js";
 import {
-  imageOverlayFromMeta,
-  isTextImagePost
-} from "./chunk-JZASZQ4Y.js";
-import "./chunk-X3AH7HJ6.js";
-import {
+  rebindVideoFileStampsSql,
   videoShakeFor
-} from "./chunk-4YJTYG4G.js";
+} from "./chunk-ZNYEEUKC.js";
 import {
+  PACE_HOOK_SECONDS,
   applyGeoHashtagsToCaption,
   brandNameForGeoPolicy,
+  imageOverlayFromMeta,
+  isTextImagePost,
   stripGbpHashtags
-} from "./chunk-GSJLT2ZV.js";
+} from "./chunk-H4H2ET7G.js";
 import "./chunk-WPTYTXJM.js";
 import {
   OVERLAY_PNG_KEY,
-  PREFLIGHT_OVERRIDE_REASON_MIN,
   UNPUBLISHED_SOCIAL_WORKSPACES,
+  appendPreflightCauseAttempts,
   approveCreativeProblems,
-  overridePreflight,
   readPngText,
+  readPreflightRecord,
   readStillFit,
   stillFramingProblem,
   youtubeSeoFromAiMeta
-} from "./chunk-4HXT5SG5.js";
+} from "./chunk-VWYTJOEE.js";
 import "./chunk-OFA4A62T.js";
 import {
   __spreadProps,
@@ -339,25 +356,198 @@ function businessRocketQueueSql() {
     ) i) as connections`;
 }
 
+// src/server/pre-gate-backfill.ts
+var PUBLISH_GATE_BACKFILL_LIMIT = 25;
+var PUBLISH_GATE_BACKFILL_CONCURRENCY = 4;
+var PUBLISH_GATE_BACKFILL_BUDGET_MS = 12e4;
+var HELD_RECHECK_LIMIT = 6;
+async function backfillPreGateRows(deps, opts = {}) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const now = (_a = opts.now) != null ? _a : Date.now;
+  const started = now();
+  const budget = Math.min((_b = opts.budgetMs) != null ? _b : PUBLISH_GATE_BACKFILL_BUDGET_MS, opts.deadlineAt ? opts.deadlineAt - started : Infinity);
+  const deadlineAt = (_c = opts.deadlineAt) != null ? _c : started + budget;
+  const rows = await deps.listPreGateRows((_d = opts.limit) != null ? _d : PUBLISH_GATE_BACKFILL_LIMIT);
+  const passed = [];
+  const toHold = [];
+  const deferred = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < rows.length) {
+      const row = rows[next++];
+      if (now() - started >= budget) {
+        deferred.push(row.id);
+        continue;
+      }
+      let pre;
+      let timer;
+      try {
+        const late = new Promise((resolve) => {
+          timer = setTimeout(() => resolve("late"), Math.max(0, deadlineAt - now()));
+        });
+        const got = await Promise.race([deps.runPreflight(row, { deadlineAt }), late]);
+        if (got === "late") {
+          deferred.push(row.id);
+          continue;
+        }
+        pre = got;
+        if (pre.deferred) {
+          deferred.push(row.id);
+          continue;
+        }
+      } catch (err) {
+        const reason = `Preflight could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`;
+        toHold.push({ row, reason, pre: { record: { status: "needs_review" }, passed: false, reason, hashes: null } });
+        continue;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (pre.passed && await deps.stamp(row, row.approvedBy || "system:backfill", pre)) passed.push(row.id);
+      else toHold.push({ row, reason: pre.reason || "Preflight is not a 100% pass.", pre });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min((_e = opts.concurrency) != null ? _e : PUBLISH_GATE_BACKFILL_CONCURRENCY, rows.length)) }, worker));
+  const held = toHold.map((h) => ({ id: h.row.id, ownerScope: String(h.row.ownerScope || ""), network: String(h.row.network || ""), reason: h.reason }));
+  if (held.length) {
+    try {
+      await deps.alert(held);
+    } catch (e) {
+      await deps.alert(held);
+    }
+    for (const h of toHold) await deps.hold(h.row, h.reason, h.pre);
+  }
+  let rechecked = { rechecked: [], approved: [] };
+  if (deps.recheckHeld && now() < deadlineAt) {
+    try {
+      rechecked = await deps.recheckHeld({ limit: (_f = opts.recheckLimit) != null ? _f : HELD_RECHECK_LIMIT, deadlineAt });
+    } catch (err) {
+      console.warn("[social.pre-gate] held re-check failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
+  }
+  let fixed = { rerun: [], approved: [] };
+  if (deps.rerunSystemFixed && now() < deadlineAt) {
+    try {
+      fixed = await deps.rerunSystemFixed({ limit: (_g = opts.recheckLimit) != null ? _g : HELD_RECHECK_LIMIT, deadlineAt });
+    } catch (err) {
+      console.warn("[social.pre-gate] system-fix rerun failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
+  }
+  return { checked: rows.length - deferred.length, passed, held, deferred, rechecked: rechecked.rechecked, reapproved: rechecked.approved, systemFixRerun: fixed.rerun, systemFixApproved: fixed.approved };
+}
+async function fileHeldRowsCard(held, where, file = createPreflightCardFiler()) {
+  if (!held.length) return;
+  const body = [
+    `Held back to Drafts by the publish gate (PLAT-927): ${held.length} scheduled post(s) did not pass preflight at 100%.`,
+    "",
+    ...held.map((h) => `- post ${h.id} (${h.ownerScope}, ${h.network}): ${h.reason}`)
+  ].join("\n");
+  const r = await file({ brand: where.brand, brandLabel: where.brandLabel, desk: where.desk || "Social", itemId: held.map((h) => h.id).join(","), itemTitle: `${held.length} held post(s)`, itemUrl: where.itemUrl, checkIds: [...new Set(held.map((h) => (/\(([a-z.\-]+)/.exec(h.reason) || [])[1] || "preflight"))], body, event: "failed" });
+  if (!["created", "commented", "duplicate"].includes(r.status)) throw new Error(`Held ${held.length} post(s) but the Staff alert card could not be filed (${r.status}).`);
+}
+
+// src/video/transcribe.ts
+import { createHash } from "crypto";
+var WHISPER_MODEL = "whisper-1";
+var WHISPER_URL = "https://api.openai.com/v1/audio/transcriptions";
+var SPOKEN_GAP_SEC = 0.6;
+var MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+function spokenSeconds(spans) {
+  if (!spans.length) return 0;
+  let spoken = 0;
+  let runStart = spans[0].s;
+  let runEnd = spans[0].e;
+  for (const w of spans.slice(1)) {
+    if (w.s - runEnd <= SPOKEN_GAP_SEC) runEnd = Math.max(runEnd, w.e);
+    else {
+      spoken += runEnd - runStart;
+      runStart = w.s;
+      runEnd = w.e;
+    }
+  }
+  spoken += runEnd - runStart;
+  return spoken;
+}
+function voicePaceFromWords(words) {
+  const spans = words.map((w) => ({ s: Number(w.start), e: Number(w.end) })).filter((w) => Number.isFinite(w.s) && Number.isFinite(w.e) && w.e >= w.s).sort((a, b) => a.s - b.s);
+  if (!spans.length) return null;
+  const spoken = spokenSeconds(spans);
+  if (!(spoken > 0)) return null;
+  const n = spans.length;
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const cut = spans[0].s + PACE_HOOK_SECONDS;
+  const hook = spans.filter((w) => w.s < cut);
+  const body = spans.filter((w) => w.s >= cut);
+  const hs = spokenSeconds(hook);
+  const bs = spokenSeconds(body);
+  const split = hook.length && body.length && hs > 0 && bs > 0 ? { hook: { words: hook.length, spokenSec: r2(hs) }, body: { words: body.length, spokenSec: r2(bs) } } : {};
+  return __spreadValues({ words: n, spokenSec: r2(spoken), wordsPerSecond: r2(n / spoken) }, split);
+}
+var CACHE = /* @__PURE__ */ new Map();
+var CACHE_MAX = 200;
+var left = (deadlineAt, cap = 18e4) => Math.min(cap, deadlineAt ? deadlineAt - Date.now() : cap);
+async function extractAudioMp3(video, deadlineAt) {
+  try {
+    const { runMediaTool: runMediaTool2 } = await import("./facts-RVVTBD74.js");
+    const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
+    const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
+    const { join } = await import("path");
+    const { tmpdir } = await import("os");
+    const dir = mkdtempSync(join(tmpdir(), "voice-pace-"));
+    try {
+      const src = join(dir, "in.mp4");
+      const out = join(dir, "audio.mp3");
+      writeFileSync(src, video);
+      const r = await runMediaTool2(resolveFfmpegPath(), ["-i", src, "-vn", "-ar", "16000", "-ac", "1", "-b:a", "32k", "-y", out], { timeoutMs: 12e4, deadlineAt });
+      if (r.code !== 0) return null;
+      return new Uint8Array(readFileSync(out));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  } catch (e) {
+    return null;
+  }
+}
+async function measureVoicePace(url, deps = {}) {
+  const key = String(deps.openaiKey || "").trim();
+  if (!key || !/^https:\/\//i.test(url) || !(left(deps.deadlineAt) > 0)) return null;
+  const fetchImpl = deps.fetchImpl || fetch;
+  try {
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(Math.max(1, left(deps.deadlineAt, 6e4))) });
+    if (!res.ok) return null;
+    const video = new Uint8Array(await res.arrayBuffer());
+    if (!video.length || video.length > MAX_VIDEO_BYTES) return null;
+    const sha = createHash("sha256").update(video).digest("hex");
+    const hit = CACHE.get(sha);
+    if (hit) return hit;
+    const audio = await (deps.extractAudio || extractAudioMp3)(video, deps.deadlineAt);
+    if (!(audio == null ? void 0 : audio.length) || !(left(deps.deadlineAt) > 0)) return null;
+    const form = new FormData();
+    form.append("file", new Blob([audio], { type: "audio/mpeg" }), "audio.mp3");
+    form.append("model", WHISPER_MODEL);
+    form.append("response_format", "verbose_json");
+    form.append("timestamp_granularities[]", "word");
+    const r = await fetchImpl(WHISPER_URL, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(Math.max(1, left(deps.deadlineAt))) });
+    if (!r.ok) return null;
+    const data = await r.json().catch(() => null);
+    const pace = voicePaceFromWords((data == null ? void 0 : data.words) || []);
+    if (!pace) return null;
+    const out = __spreadProps(__spreadValues({}, pace), { model: WHISPER_MODEL, mediaSha256: sha });
+    if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
+    CACHE.set(sha, out);
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
 // src/final-qa.ts
-var FINAL_QA_MODEL = "gemini-2.5-flash";
 var FINAL_QA_MAX_TRIES = 3;
 var FINAL_QA_TIMEOUT_MS = 45e3;
+var FINAL_QA_MODEL_TRIES = 3;
+var FINAL_QA_MAX_OUTPUT_TOKENS = 4096;
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-var MAX_VIDEO_BYTES = 18 * 1024 * 1024;
+var MAX_VIDEO_BYTES2 = 18 * 1024 * 1024;
 var MAX_CAROUSEL = 4;
-var SOCIAL_BANNED_BRANDING = [
-  "Stone Hill",
-  "SHMS",
-  "shmspto",
-  "Spring Hill",
-  "Panthers",
-  "The Cove",
-  "Bank of America",
-  "Riverside",
-  "The Perch",
-  "Fairhaven"
-];
 var FINAL_QA_CHECKS = [
   "qa.media-present",
   "qa.renders",
@@ -366,6 +556,8 @@ var FINAL_QA_CHECKS = [
   "qa.correct-brand",
   "qa.no-wrong-branding",
   "qa.platform-fit",
+  // PLAT-772 (Rob 12/7): no images of people, every brand (kit allowedPeople: the only exceptions).
+  "qa.no-people",
   // PLAT-927 QA D4: the opening rubric (first line of the caption / title / transcript).
   "qa.opening-offer",
   "qa.opening-insider",
@@ -381,20 +573,16 @@ function quoteIsVerbatim(quote, asset) {
   if (q.length < 3) return false;
   return [asset.caption, asset.title, openingLine(asset), asset.transcript].some((src) => squash(String(src || "")).includes(q));
 }
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function bannedBrandingHits(text, extra = []) {
-  const t = String(text || "");
-  return [...SOCIAL_BANNED_BRANDING, ...extra].filter((name) => new RegExp(`(^|[^A-Za-z0-9])${escapeRe(name)}($|[^A-Za-z0-9])`, "i").test(t));
-}
 function finalQaPrompt(asset, brand, kind) {
-  var _a;
+  var _a, _b;
   return [
     `You are the final quality check for one ${asset.channel} ${kind} post for the brand "${brand.name}" before it is published. Be strict: when unsure, fail.`,
     "",
     `Brand kit: name "${brand.name}"; colors ${((_a = brand.palette) == null ? void 0 : _a.length) ? brand.palette.join(", ") : "(not given)"}; logo ${brand.logo || "(not described)"}.`,
     `These names must NEVER appear (wrong brand or banned): ${[...SOCIAL_BANNED_BRANDING, ...brand.otherFleetBrands || []].join(", ")}.`,
+    // PLAT-772: only a brand whose kit lists demo sites gets the allow rule.
+    ...demoScreenshotRuleLines(brand.name, brand.demoScreenshots, brand.otherFleetBrands || []),
+    peopleRuleLine(brand.name, brand.allowedPeople),
     "",
     "Caption:",
     '"""',
@@ -410,14 +598,15 @@ function finalQaPrompt(asset, brand, kind) {
     `- correctBrand (boolean): colors, logo and name are ${brand.name}'s (not another company's look; a generic blue card that looks like a different brand is false).`,
     "- noWrongBranding (boolean): none of the never-appear names, and no other company's logo or name, are visible or spoken.",
     `- platformFit (boolean): the format and framing suit ${asset.channel} (aspect, nothing important cropped, captions/text inside safe areas).`,
+    `- noPeople (boolean): no person (face or body, in a photo, stock image or realistic illustration) is shown${((_b = brand.allowedPeople) == null ? void 0 : _b.length) ? " other than the allowed people above" : ""}. false when one is visible.`,
     "- reasons (object): for every false key, a short reason keyed by the same name.",
     "- opening (object): judge ONLY the first line of the caption (the opening):",
     `  "${openingLine(asset).slice(0, 300)}"`,
-    `  with three keys, each { "answer": "yes" | "no" | "unsure", "quote": "<exact words copied from the caption, title or transcript that show it>" }:`,
-    "  - offerClear: can a first-time viewer who has never heard of the brand tell what the opening offers them?",
-    `  - insiderTerms: does the opening use insider or product terms a first-time ${brand.name} viewer would not know?`,
-    '  - selfReferential: is the opening about the post itself (for example "Here is the walkthrough", "The next Short starts from...", "In this video") instead of the viewer?',
-    '  The quote must be copied word for word. When you cannot decide, answer "unsure".'
+    `  with three keys, each { "answer": "yes" | "no" | "unsure", "quote": "<exact words copied from the caption or title that show it, or "" when the rule below allows>" }:`,
+    "  - offerClear: can a first-time viewer who has never heard of the brand tell what the opening offers them? Always quote the words that show the offer (or that fail to).",
+    `  - insiderTerms: does the opening use insider or product terms a first-time ${brand.name} viewer would not know? "yes" or "unsure": quote the terms. "no": quote "" (there is nothing to quote).`,
+    '  - selfReferential: is the opening about the post itself (for example "Here is the walkthrough", "The next Short starts from...", "In this video") instead of the viewer? "yes" or "unsure": quote those words. "no": quote "" (there is nothing to quote).',
+    '  A quote must be copied word for word. When you cannot decide, answer "unsure".'
   ].join("\n");
 }
 var KEY_TO_CHECK = {
@@ -427,7 +616,9 @@ var KEY_TO_CHECK = {
   readable: "qa.readable",
   correctBrand: "qa.correct-brand",
   noWrongBranding: "qa.no-wrong-branding",
-  platformFit: "qa.platform-fit"
+  platformFit: "qa.platform-fit",
+  // PLAT-772: asked for every brand, required like the rest (fail closed).
+  noPeople: "qa.no-people"
 };
 var OPENING_BAD = {
   offerClear: { bad: "no", check: "qa.opening-offer", label: "a first-time viewer cannot tell what the opening offers" },
@@ -444,10 +635,11 @@ function openingRubricFailures(raw, asset) {
     const answer = String(item.answer || "").toLowerCase();
     const quote = item.quote;
     if (answer !== "yes" && answer !== "no" && answer !== "unsure") return null;
-    if (!quoteIsVerbatim(quote, asset)) {
-      out.push({ check: "qa.opening-quote", reason: `${key}: the quote is missing or not word for word in the post ("${String(quote != null ? quote : "").slice(0, 80)}").` });
-      continue;
+    if (!squash(String(quote != null ? quote : ""))) {
+      if (key !== "offerClear" && answer !== "unsure" && answer !== rule.bad) continue;
+      return null;
     }
+    if (!quoteIsVerbatim(quote, asset)) return null;
     if (answer === "unsure") out.push({ check: rule.check, reason: `${key}: the reviewer was unsure ("${squash(String(quote)).slice(0, 120)}").` });
     else if (answer === rule.bad) out.push({ check: rule.check, reason: `${rule.label}: "${squash(String(quote)).slice(0, 160)}".` });
   }
@@ -481,7 +673,7 @@ function parseFinalQaAnswer(text, asset) {
 async function makeVideoProxy(video, deadlineAt) {
   try {
     const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const { runMediaTool: runMediaTool2 } = await import("./facts-OIPV2DR3.js");
+    const { runMediaTool: runMediaTool2 } = await import("./facts-RVVTBD74.js");
     const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
     const { join } = await import("path");
     const { tmpdir } = await import("os");
@@ -519,7 +711,7 @@ async function withTimeout(p, ms) {
 var FINAL_QA_CACHE = /* @__PURE__ */ new Map();
 var FINAL_QA_CACHE_MAX = 500;
 async function runSocialFinalQa(asset, brand, deps = {}) {
-  const key = asset.versionHash ? `${asset.versionHash}|${brand.name}` : "";
+  const key = asset.versionHash ? `${asset.versionHash}|${brand.name}|${JSON.stringify([brand.allowedPeople || [], brand.demoScreenshots || null])}${asset.cacheSalt ? `|${asset.cacheSalt}` : ""}` : "";
   const hit = key ? FINAL_QA_CACHE.get(key) : void 0;
   if (hit) return hit;
   const r = await runSocialFinalQaUncached(asset, brand, deps);
@@ -530,7 +722,7 @@ async function runSocialFinalQa(asset, brand, deps = {}) {
   return r;
 }
 async function runSocialFinalQaUncached(asset, brand, deps) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d;
   const model = deps.model || FINAL_QA_MODEL;
   const video = String(asset.videoUrl || "").trim();
   const images = (asset.imageUrls || []).map((u) => String(u || "").trim()).filter(Boolean);
@@ -543,10 +735,16 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
   const prompt = finalQaPrompt(asset, brand, kind);
   const timeoutMs = (_a = deps.timeoutMs) != null ? _a : FINAL_QA_TIMEOUT_MS;
   try {
-    let text;
+    let askModel;
     if (deps.ask) {
       const media = video ? [{ url: video, mimeType: "video/mp4" }] : images.slice(0, MAX_CAROUSEL).map((url) => ({ url, mimeType: "image/*" }));
-      text = await withTimeout(deps.ask({ prompt, media }), timeoutMs);
+      askModel = async () => {
+        try {
+          return { text: await withTimeout(deps.ask({ prompt, media }), timeoutMs) };
+        } catch (err) {
+          return { error: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, retry: true };
+        }
+      };
     } else {
       const apiKey = deps.apiKey !== void 0 ? deps.apiKey : String(typeof process !== "undefined" && ((_b = process.env) == null ? void 0 : _b.GEMINI_API_KEY) || "").trim();
       if (!apiKey) return result("error", [{ check: "qa.model", reason: "GEMINI_API_KEY is not set on this deploy, so the final QA could not run." }], model, deps.now);
@@ -554,13 +752,13 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
       const parts = [];
       for (const url of video ? [video] : images.slice(0, MAX_CAROUSEL)) {
         if (!/^https:\/\//i.test(url)) return result("failed", [{ check: "qa.media-present", reason: `Media is not a public https URL: ${url.slice(0, 120)}` }], model, deps.now);
-        const res2 = await withTimeout(fetchImpl(url, {}), timeoutMs);
-        if (!res2.ok) return result("failed", [{ check: "qa.renders", reason: `Media did not load (HTTP ${(_c = res2.status) != null ? _c : "?"}).` }], model, deps.now);
-        const type = String(res2.headers.get("content-type") || "").split(";")[0].trim();
+        const res = await withTimeout(fetchImpl(url, {}), timeoutMs);
+        if (!res.ok) return result("failed", [{ check: "qa.renders", reason: `Media did not load (HTTP ${(_c = res.status) != null ? _c : "?"}).` }], model, deps.now);
+        const type = String(res.headers.get("content-type") || "").split(";")[0].trim();
         if (!/^(image|video)\//.test(type)) return result("failed", [{ check: "qa.renders", reason: `Media is not an image or video (${type || "no type"}).` }], model, deps.now);
-        let buf = new Uint8Array(await res2.arrayBuffer());
+        let buf = new Uint8Array(await res.arrayBuffer());
         let mime = type;
-        const cap = type.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+        const cap = type.startsWith("video/") ? MAX_VIDEO_BYTES2 : MAX_IMAGE_BYTES;
         if (!buf.length) return result("failed", [{ check: "qa.renders", reason: "Media is empty." }], model, deps.now);
         if (buf.length > cap && type.startsWith("video/")) {
           const proxy = await (deps.makeVideoProxy || makeVideoProxy)(buf, deps.deadlineAt).catch(() => null);
@@ -572,22 +770,45 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
         parts.push({ inlineData: { mimeType: mime, data: Buffer.from(buf).toString("base64") } });
       }
       parts.push({ text: prompt });
-      const res = await withTimeout(
-        fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 1024, responseMimeType: "application/json" } })
-        }),
-        timeoutMs
-      );
-      if (!res.ok) return result("error", [{ check: "qa.model", reason: `The model answered HTTP ${(_d = res.status) != null ? _d : "?"}.` }], model, deps.now);
-      const body = await res.json();
-      text = (((_g = (_f = (_e = body.candidates) == null ? void 0 : _e[0]) == null ? void 0 : _f.content) == null ? void 0 : _g.parts) || []).map((p) => p.text || "").join("");
+      const body = JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: { temperature: 0, maxOutputTokens: FINAL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
+      });
+      askModel = async () => {
+        var _a2, _b2, _c2, _d2, _e;
+        try {
+          const res = await withTimeout(
+            fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body }),
+            timeoutMs
+          );
+          if (!res.ok) return { error: `The model answered HTTP ${(_a2 = res.status) != null ? _a2 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b2 = res.status) != null ? _b2 : 500) >= 500 };
+          const json = await res.json();
+          return { text: (((_e = (_d2 = (_c2 = json.candidates) == null ? void 0 : _c2[0]) == null ? void 0 : _d2.content) == null ? void 0 : _e.parts) || []).map((p) => p.text || "").join("") };
+        } catch (err) {
+          return { error: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, retry: true };
+        }
+      };
     }
-    if (!String(text != null ? text : "").trim()) return result("error", [{ check: "qa.model", reason: "The model gave an empty answer." }], model, deps.now);
-    const failures = parseFinalQaAnswer(text, asset);
-    if (!failures) return result("error", [{ check: "qa.model", reason: "The model answer could not be read (not the required JSON)." }], model, deps.now);
-    return result(failures.length ? "failed" : "passed", failures, model, deps.now);
+    let error = "The final QA could not run.";
+    for (let attempt = 0; attempt < FINAL_QA_MODEL_TRIES; attempt++) {
+      const got = await askModel();
+      if ("error" in got) {
+        error = got.error;
+        if (!got.retry) break;
+        continue;
+      }
+      if (!String((_d = got.text) != null ? _d : "").trim()) {
+        error = "The model gave an empty answer.";
+        continue;
+      }
+      const failures = parseFinalQaAnswer(got.text, asset);
+      if (!failures) {
+        error = "The model answer could not be read (not the required JSON, or a required quote was empty).";
+        continue;
+      }
+      return result(failures.length ? "failed" : "passed", failures, model, deps.now);
+    }
+    return result("error", [{ check: "qa.model", reason: `${error} (after ${FINAL_QA_MODEL_TRIES} tries at most)`.slice(0, 300) }], model, deps.now);
   } catch (err) {
     return result("error", [{ check: "qa.model", reason: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}` }], model, deps.now);
   }
@@ -604,12 +825,33 @@ function finalQaFixDirectives(failures, n, post) {
   if (has("qa.no-wrong-branding", "qa.matches-caption", "qa.correct-brand")) {
     out.push({ kind: "text", set: { rewrite: n === 0 ? "brand-fit" : "brand-fresh" } });
   }
-  if (has("qa.media-present", "qa.renders", "qa.readable", "qa.correct-brand", "qa.platform-fit", "qa.matches-caption", "qa.no-wrong-branding", "qa.model")) {
+  if (has("qa.media-present", "qa.renders", "qa.readable", "qa.correct-brand", "qa.platform-fit", "qa.matches-caption", "qa.no-wrong-branding", "qa.no-people")) {
     if (post.videoUrl) out.push({ kind: "video", set: n === 0 ? { regenerate: "media" } : { regenerate: "script" } });
     else if (n === 0) out.push({ kind: "image", set: { source: "gallery", exactSize: true, avoid: "off-brand" } });
     else out.push({ kind: "image", set: { source: "generate", exactSize: true } });
   }
   return out;
+}
+
+// src/final-qa-false-positive.ts
+var QA_FALSE_POSITIVE_META = "qaFalsePositive";
+function qaFalsePositiveCodes(r, aiMeta, versionHash = "") {
+  if (r.status !== "failed") return [];
+  const filed = (aiMeta == null ? void 0 : aiMeta[QA_FALSE_POSITIVE_META]) && typeof aiMeta[QA_FALSE_POSITIVE_META] === "object" ? aiMeta[QA_FALSE_POSITIVE_META] : {};
+  return [...new Set(r.failures.map((f) => f.check).filter((c) => !QA_NOT_A_FALSE_POSITIVE.has(c)))].filter((c) => !(versionHash && filed[c] === versionHash));
+}
+var QA_NOT_A_FALSE_POSITIVE = /* @__PURE__ */ new Set(["qa.model", "qa.opening-quote"]);
+function qaFalsePositiveBody(input) {
+  const passed = input.preflightPassed.length ? input.preflightPassed.slice(0, 60).join(", ") : "(no required-pass list on the record)";
+  return [
+    `Preflight false positive: Gemini final QA failed **${input.qaCode}** on a post that passed preflight 100% (${input.brandLabel}, Social).`,
+    "",
+    `Why it failed: ${input.reason}`.slice(0, 400),
+    `Item: post id ${input.itemId} (${input.title}). Version ${input.versionHash.slice(0, 12)}.`,
+    `Preflight checks that passed this version: ${passed}.`,
+    "",
+    "Review why preflight passed it (a missing or weak check) and fix the check or the generator, not the item. The item goes back through the pipeline on its own."
+  ].join("\n");
 }
 
 // src/server/store.ts
@@ -626,6 +868,44 @@ function socialClaimLockKey(table) {
     h = Math.imul(h, 16777619) >>> 0;
   }
   return h & 2147483647;
+}
+async function shippedSystemFixes(link, card, versionOf) {
+  const out = [];
+  for (const c of link.checks) {
+    const now = versionOf(c.checkId);
+    if (now !== null && now > c.version) out.push(`${c.checkId}@v${now}`);
+    else {
+      const done = await card(c.marker).catch(() => null);
+      for (const cardId of (done == null ? void 0 : done.doneCardIds) || []) out.push(`${c.checkId}@card:${cardId}`);
+    }
+  }
+  return [...new Set(out)].filter((k) => !link.reruns.includes(k) && !(link.seen || []).includes(k));
+}
+async function seenSystemFixKeys(checks, card) {
+  var _a;
+  const out = [];
+  for (const c of checks) for (const id of ((_a = await card(c.marker).catch(() => null)) == null ? void 0 : _a.doneCardIds) || []) out.push(`${c.checkId}@card:${id}`);
+  return out;
+}
+var SYSTEM_FIX_RERUN_LEAD_MINUTES = 30;
+function systemFixRerunSlot(post, siblings, now = /* @__PURE__ */ new Date(), timeZone = "America/New_York") {
+  const notBefore = now.getTime() + SYSTEM_FIX_RERUN_LEAD_MINUTES * 6e4;
+  const t = Date.parse(String(post.scheduledAt || ""));
+  const start = Number.isFinite(t) ? t : notBefore;
+  const DAY = 864e5;
+  const base = start > notBefore ? start : start + Math.ceil((notBefore - start) / DAY) * DAY;
+  return nextFreeDay({ id: post.id, channel: post.channel, caption: "", scheduledAt: new Date(base).toISOString() }, siblings, 0, timeZone, notBefore - 1);
+}
+function readSystemFixLink(aiMeta) {
+  const v = (aiMeta || {}).systemFix;
+  if (!v || typeof v !== "object" || !Array.isArray(v.checks)) return null;
+  return __spreadValues({
+    brand: String(v.brand || ""),
+    at: String(v.at || ""),
+    fingerprint: String(v.fingerprint || ""),
+    checks: v.checks.filter((c) => c && typeof c.checkId === "string").map((c) => ({ checkId: String(c.checkId), version: Number(c.version) || 0, marker: String(c.marker || "") })),
+    reruns: Array.isArray(v.reruns) ? v.reruns.map(String) : []
+  }, Array.isArray(v.seen) && v.seen.length ? { seen: v.seen.map(String) } : {});
 }
 function ident2(name) {
   if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new Error("Invalid social table name");
@@ -851,7 +1131,7 @@ function createSocialStore(opts) {
       if (opts.measureVideoShake) measured = await opts.measureVideoShake(url);
       else {
         const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-        const { measureVideoShake } = await import("./shake-IUWKWHMF.js");
+        const { measureVideoShake } = await import("./shake-M6EV3IY2.js");
         let ffmpegPath = "";
         try {
           ffmpegPath = resolveFfmpegPath();
@@ -1048,7 +1328,6 @@ function createSocialStore(opts) {
   if (!opts.onPublishHeld && !opts.onPublishFailed && !cardSink) {
     throw new Error("createSocialStore: no Staff alert path for held posts. Wire onPublishHeld (Slack / Staff alert) or keep the preflight board card filer.");
   }
-  const overrideSink = opts.overrideCardSink === void 0 ? createPreflightOverrideCardFiler() : opts.overrideCardSink;
   const AUTO_FIX_MAX = SOCIAL_AUTO_FIX_MAX;
   const autoFixCount = socialAutoFixCount;
   const brandRules = (workspaceId) => !(pf == null ? void 0 : pf.brand) ? {} : typeof pf.brand === "function" ? pf.brand(workspaceId) : pf.brand;
@@ -1062,6 +1341,19 @@ function createSocialStore(opts) {
     const brandName = String(((_b = brandRules(workspaceId).brandNames) == null ? void 0 : _b[0]) || "").trim();
     if (!(cfg == null ? void 0 : cfg.openaiKey) || !brandName) return own;
     return __spreadValues(__spreadValues({}, keywordGapFillHooks(cfg, { brandName })), own || {});
+  };
+  const fullHooksFor = async (workspaceId, given) => {
+    const base = await fixHooksFor(workspaceId);
+    return base || given ? __spreadValues(__spreadValues({}, base || {}), given || {}) : void 0;
+  };
+  const voicePaceProbeFor = async (workspaceId) => {
+    if (opts.probeVoicePace !== void 0) return opts.probeVoicePace || void 0;
+    const cfg = await (async () => {
+      var _a2;
+      return (_a2 = opts.keywordAi) == null ? void 0 : _a2.call(opts, workspaceId);
+    })().catch(() => null);
+    const key = String((cfg == null ? void 0 : cfg.openaiKey) || "").trim();
+    return key ? (url) => measureVoicePace(url, { openaiKey: key }) : void 0;
   };
   const notifyFor = (workspaceId, postId) => pf ? __spreadProps(__spreadValues({ brand: workspaceId, desk: "Social" }, pf.notify ? pf.notify(workspaceId, postId) : {}), { sink: cardSink }) : void 0;
   function preflightPostOf(p) {
@@ -1099,8 +1391,22 @@ function createSocialStore(opts) {
       videoUrl: String(r.video_url || "")
     }));
   }
+  async function queuedCaptionsFor(post) {
+    try {
+      const res = await q(
+        `select id, channel, status, caption from ${posts}
+         where workspace_id = $1 and id <> $2 and channel = $3 and status = any($4::text[])
+         limit 500`,
+        [post.workspaceId || "", post.id, post.channel, [...DUPLICATE_CAPTION_STATUSES]]
+      );
+      return res.rows.map((r) => ({ id: String(r.id), channel: String(r.channel), status: String(r.status), caption: String(r.caption || "") }));
+    } catch (e) {
+      return null;
+    }
+  }
   async function gatherFor(post, brand) {
-    const gathered = await gatherSocialPreflightFacts(post, brand, factProbes());
+    const probeVoicePace = await voicePaceProbeFor(String(post.workspaceId || ""));
+    const gathered = __spreadProps(__spreadValues({}, await gatherSocialPreflightFacts(post, brand, __spreadValues(__spreadValues({}, factProbes()), probeVoicePace ? { probeVoicePace } : {}))), { queuedCaptions: await queuedCaptionsFor(post) });
     const extra = opts.preflightFacts ? await opts.preflightFacts(post) : {};
     const out = __spreadValues({}, gathered);
     for (const [k, v] of Object.entries(extra || {})) if (out[k] === void 0 || out[k] === null) out[k] = v;
@@ -1133,12 +1439,18 @@ function createSocialStore(opts) {
     );
   }
   async function runPreflightFor(workspaceId, id, o = {}) {
+    var _a2;
     const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
     const row = res.rows[0];
     if (!row) return null;
     const p = toPost(row);
     const brand = brandRules(workspaceId);
-    const post = preflightPostOf(p);
+    let post = preflightPostOf(p);
+    const hooks = o.stage === "draft" ? o.hooks : await fullHooksFor(workspaceId, o.hooks);
+    if (o.stage !== "draft" && (hooks == null ? void 0 : hooks.researchKeyword)) {
+      const typed = await withResearchedContentType(post, (x) => hooks.researchKeyword(x, { fresh: false }));
+      if (typed) post = typed;
+    }
     const firstFacts = o.stage === "draft" ? {} : await gatherFor(post, brand);
     const used = autoFixCount(p.aiMeta);
     const remaining = Math.max(0, AUTO_FIX_MAX - used);
@@ -1150,7 +1462,7 @@ function createSocialStore(opts) {
       siblings: await preflightSiblings(p),
       facts: firstFacts,
       gatherFacts: o.stage === "draft" ? void 0 : (next) => gatherFor(next, brand),
-      hooks: o.hooks,
+      hooks,
       retry: o.retry === false || remaining === 0 ? false : o.retry,
       maxRetries: remaining,
       notify: notifyFor(workspaceId, id)
@@ -1169,6 +1481,7 @@ function createSocialStore(opts) {
     if (visionMissed) console.warn("[social.preflight] image not compared with the caption; flagged for review", workspaceId, id);
     const measured = firstFacts.videoFile ? { videoMeasured: firstFacts.videoFile } : {};
     await savePreflight(workspaceId, id, out.record, __spreadValues(__spreadValues(__spreadValues({}, meta ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "preflight")) : {}), reviewFlag), measured));
+    if (o.stage !== "draft") await linkSystemFix(workspaceId, id, out.record, p.aiMeta);
     const retriesUsed = Math.max(0, out.record.attempts.length - 1);
     if (retriesUsed) {
       await q(
@@ -1181,8 +1494,11 @@ function createSocialStore(opts) {
     if (o.stage !== "draft") {
       const hashed = await hashPostMedia(workspaceId, id);
       mediaOk = hashed.ok;
-      if (!hashed.ok) await savePublishResult(workspaceId, id, "preflight", "failed", `media.unfetchable: ${hashed.reason}`);
-      else {
+      if (!hashed.ok) {
+        await savePublishResult(workspaceId, id, "preflight", "failed", `media.unfetchable: ${hashed.reason}`);
+        const status = (_a2 = /HTTP (\d{3}|\?)/.exec(hashed.reason)) == null ? void 0 : _a2[1];
+        await appendQaCauses(workspaceId, id, [{ checkId: "media.unfetchable", title: "Media could not be fetched and hashed", via: "fix-gaps", n: 0, changed: "media hash at preflight", passed: false, measured: status ? `HTTP ${status}` : "fetch failed", reason: hashed.reason.slice(0, 200), failure: { reason: hashed.reason.slice(0, 200), blocker: "missing-asset", measured: status ? `HTTP ${status}` : "fetch failed" } }]);
+      } else {
         const brandNow = brandRules(workspaceId);
         const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
         const missing = out.record.status === "passed" && cur.rows[0] ? socialRequiredChecksProblem(out.record, preflightPostOf(toPost(cur.rows[0])), brandNow) : "";
@@ -1195,7 +1511,7 @@ function createSocialStore(opts) {
         );
       }
     }
-    if (o.stage !== "draft" && out.record.status === "passed" && mediaOk && !o.skipFinalQa) await runFinalQaLoop(workspaceId, id, o.hooks);
+    if (o.stage !== "draft" && out.record.status === "passed" && mediaOk && !o.skipFinalQa) await runFinalQaLoop(workspaceId, id, hooks);
     return { record: out.record, changed: out.changed, mediaOk };
   }
   async function hashPostMedia(workspaceId, id) {
@@ -1242,19 +1558,46 @@ function createSocialStore(opts) {
   }
   const finalQa = opts.finalQa === false ? null : opts.finalQa || ((asset, brand) => runSocialFinalQa(asset, brand));
   function qaBrandFor(workspaceId, postId) {
+    var _a2;
     const b = brandRules(workspaceId);
     const label = (pf == null ? void 0 : pf.notify) ? pf.notify(workspaceId, postId).brandLabel : "";
-    return {
+    return __spreadValues(__spreadValues({
       name: String(b.brandName || label || "").trim(),
       palette: b.palette,
       logo: b.logo,
       otherFleetBrands: (b.brandOtherBrands || []).map((o) => o.brand)
-    };
+    }, b.demoScreenshots ? { demoScreenshots: b.demoScreenshots } : {}), ((_a2 = b.allowedPeople) == null ? void 0 : _a2.length) ? { allowedPeople: b.allowedPeople } : {});
+  }
+  async function appendQaCauses(workspaceId, id, attempts) {
+    var _a2;
+    if (!attempts.length) return;
+    try {
+      const res = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const meta = ((_a2 = res.rows[0]) == null ? void 0 : _a2.ai_meta) || {};
+      const record = readPreflightRecord(meta.preflight);
+      if (!record) return;
+      const notify = notifyFor(workspaceId, id);
+      const next = appendPreflightCauseAttempts(__spreadValues(__spreadValues({}, meta.preflight), record), attempts, {
+        desk: (notify == null ? void 0 : notify.desk) || "Social",
+        brand: (notify == null ? void 0 : notify.brand) || workspaceId,
+        workspace: workspaceId,
+        itemId: id,
+        generator: socialCauseGenerator(meta, attempts[0].checkId)
+      });
+      await q(
+        `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`,
+        [workspaceId, id, JSON.stringify({ preflight: next })]
+      );
+    } catch (err) {
+      console.warn("[social.final-qa] cause write failed", id, err instanceof Error ? err.message.slice(0, 200) : "failed");
+    }
   }
   async function runFinalQaLoop(workspaceId, id, hooks) {
-    var _a2;
+    var _a2, _b;
     if (!finalQa) return null;
     let last = null;
+    let lastChange = "Gemini final QA on the version that passed preflight.";
+    let failedBefore = [];
     try {
       for (let n = 0; n < FINAL_QA_MAX_TRIES; n++) {
         const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
@@ -1265,13 +1608,25 @@ function createSocialStore(opts) {
         if (!pfr || pfr.status !== "passed" || pfr.versionHash !== vh) return last;
         let r;
         try {
-          r = await finalQa({ channel: p.channel, format: p.format, caption: p.caption, title: p.title, imageUrls: p.imageUrls, videoUrl: p.videoUrl, transcript: typeof ((_a2 = p.aiMeta) == null ? void 0 : _a2.voiceoverScript) === "string" ? p.aiMeta.voiceoverScript : void 0, versionHash: vh }, qaBrandFor(workspaceId, id));
+          const salt = (((_a2 = readSystemFixLink(p.aiMeta)) == null ? void 0 : _a2.reruns) || []).join(",");
+          r = await finalQa(__spreadValues({ channel: p.channel, format: p.format, caption: p.caption, title: p.title, imageUrls: p.imageUrls, videoUrl: p.videoUrl, transcript: typeof ((_b = p.aiMeta) == null ? void 0 : _b.voiceoverScript) === "string" ? p.aiMeta.voiceoverScript : void 0, versionHash: vh }, salt ? { cacheSalt: salt } : {}), qaBrandFor(workspaceId, id));
         } catch (err) {
           r = { status: "error", failures: [{ check: "qa.model", reason: err instanceof Error ? err.message.slice(0, 200) : "error" }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() };
         }
         await savePublishResult(workspaceId, id, "gemini-qa", r.status, finalQaDetail(r), r.model ? `model:${r.model}` : "");
         last = r;
+        {
+          const at = (/* @__PURE__ */ new Date()).toISOString();
+          const failedNow = r.status === "passed" ? [] : r.failures.map((f) => f.check);
+          await appendQaCauses(workspaceId, id, [
+            ...r.failures.filter(() => r.status !== "passed").map((f) => ({ checkId: f.check, title: `Gemini final QA: ${f.check}`, via: "final-qa", n, at, changed: lastChange, passed: false, reason: f.reason, failure: { reason: f.reason, blocker: "unknown" } })),
+            ...failedBefore.filter((c) => !failedNow.includes(c)).map((c) => ({ checkId: c, via: "final-qa", n, at, changed: lastChange, passed: true }))
+          ]);
+          failedBefore = failedNow;
+        }
         if (r.status === "passed") return r;
+        if (r.status === "error") return r;
+        await fileFalsePositiveCards(workspaceId, id, p, vh, r);
         if (n === FINAL_QA_MAX_TRIES - 1) break;
         const directives = finalQaFixDirectives(r.failures, n, p);
         const used = autoFixCount(p.aiMeta);
@@ -1286,14 +1641,53 @@ function createSocialStore(opts) {
           [workspaceId, id, next.caption, next.title || "", next.linkUrl || "", JSON.stringify(next.imageUrls || []), next.videoUrl || "", EDITABLE]
         );
         await afterContentChange(workspaceId, id, `final QA fix: ${(out.applied || []).join(", ") || "media/copy changed"}`);
+        lastChange = `Fix gaps round ${n + 1}: ${(out.applied || []).join(", ") || "media/copy changed"}`.slice(0, 200);
         const again = await runPreflightFor(workspaceId, id, { stage: "approve", hooks, retry: true, skipFinalQa: true });
         if (!again || again.record.status !== "passed") return last;
       }
-      if (last && last.status !== "passed") await fileFinalQaCard(workspaceId, id, last);
+      if (last && last.status !== "passed") {
+        const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+        if (cur.rows[0] && last.failures.length) {
+          const p = toPost(cur.rows[0]);
+          await linkSystemFix(workspaceId, id, { status: "needs_review", review: last.failures.map((f) => ({ checkId: f.check })), fingerprint: socialVersionHash(preflightPostOf(p)) }, p.aiMeta);
+        }
+        await fileFinalQaCard(workspaceId, id, last);
+      }
     } catch (err) {
       console.warn("[social.final-qa] loop failed", id, err instanceof Error ? err.message.slice(0, 200) : "failed");
     }
     return last;
+  }
+  async function fileFalsePositiveCards(workspaceId, id, p, vh, r) {
+    var _a2, _b, _c, _d;
+    const codes = cardSink ? qaFalsePositiveCodes(r, p.aiMeta, vh) : [];
+    if (!codes.length) return;
+    const notify = notifyFor(workspaceId, id);
+    const title = (String(p.title || "").trim() || String(p.caption || "").split("\n").find((l) => l.trim()) || id).replace(/\s+/g, " ").slice(0, 80);
+    const preflightPassed = ((_b = readPreflightRecord((_a2 = p.aiMeta) == null ? void 0 : _a2.preflight)) == null ? void 0 : _b.requiredPassed) || [];
+    const filed = __spreadValues({}, ((_c = p.aiMeta) == null ? void 0 : _c[QA_FALSE_POSITIVE_META]) || {});
+    for (const qaCode of codes) {
+      const reason = ((_d = r.failures.find((f) => f.check === qaCode)) == null ? void 0 : _d.reason) || "failed";
+      try {
+        await cardSink({
+          brand: (notify == null ? void 0 : notify.brand) || workspaceId,
+          brandLabel: notify == null ? void 0 : notify.brandLabel,
+          desk: (notify == null ? void 0 : notify.desk) || "Social",
+          itemId: id,
+          itemTitle: title,
+          itemUrl: (notify == null ? void 0 : notify.itemUrl) || "",
+          event: "failed",
+          checkIds: [qaCode],
+          reason,
+          body: qaFalsePositiveBody({ qaCode, reason, itemId: id, title, brandLabel: (notify == null ? void 0 : notify.brandLabel) || workspaceId, versionHash: vh, preflightPassed }),
+          falsePositive: { qaCode, versionHash: vh, preflightPassed: [...preflightPassed] }
+        });
+        filed[qaCode] = vh;
+      } catch (err) {
+        console.error("[social.final-qa] false-positive card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+      }
+    }
+    await q(`update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`, [workspaceId, id, JSON.stringify({ [QA_FALSE_POSITIVE_META]: filed })]);
   }
   async function fileFinalQaCard(workspaceId, id, r) {
     var _a2;
@@ -1315,7 +1709,7 @@ function createSocialStore(opts) {
       "The post stays a draft and cannot be sent until the final QA passes on its current version."
     ];
     try {
-      await cardSink({
+      await cardSink(__spreadValues({
         brand: (notify == null ? void 0 : notify.brand) || workspaceId,
         brandLabel: notify == null ? void 0 : notify.brandLabel,
         desk: (notify == null ? void 0 : notify.desk) || "Social",
@@ -1325,7 +1719,7 @@ function createSocialStore(opts) {
         event: "failed",
         checkIds: r.failures.map((f) => f.check),
         body: lines.join("\n")
-      });
+      }, r.failures.length ? { globalFix: { checkIds: [...new Set(r.failures.map((f) => f.check))], fingerprint: vh } } : {}));
       await q(
         `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`,
         [workspaceId, id, JSON.stringify({ finalQaCard: vh })]
@@ -1361,14 +1755,15 @@ function createSocialStore(opts) {
   }
   async function finalQaForApprove(p) {
     var _a2;
-    if (!pf || !finalQa) return;
+    if (!pf) return;
     const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [p.workspaceId, p.id]);
     const now = cur.rows[0] ? toPost(cur.rows[0]) : p;
     const vh = socialVersionHash(preflightPostOf(now));
     const stored = readPublishResults(now.aiMeta)["gemini-qa"];
     if (stored && stored.versionHash === vh && stored.status === "passed") return;
+    if (!finalQa) throw new Error("Cannot approve: no Gemini final QA pass for this exact version (this desk runs no Gemini QA in its store). Run the Gemini final QA on this version first.");
     let r = null;
-    const looped = await runFinalQaLoop(p.workspaceId, p.id);
+    const looped = await runFinalQaLoop(p.workspaceId, p.id, await fullHooksFor(p.workspaceId));
     if (looped) r = { status: looped.status, detail: finalQaDetail(looped) };
     else {
       let direct;
@@ -1382,6 +1777,27 @@ function createSocialStore(opts) {
     }
     if (r.status !== "passed") throw new Error(`Cannot approve: Gemini final QA ${r.status === "error" ? "could not run" : "failed"} (${r.detail}).`);
   }
+  async function linkSystemFix(workspaceId, id, record, aiMeta) {
+    var _a2;
+    const prev = readSystemFixLink(aiMeta);
+    const failing = record.status === "passed" ? [] : [...new Set(record.review.map((r) => r.checkId))];
+    if (!failing.length && !prev) return;
+    const brand = String(((_a2 = notifyFor(workspaceId, id)) == null ? void 0 : _a2.brand) || workspaceId);
+    const checks = failing.map((checkId) => {
+      var _a3, _b;
+      return { checkId, version: (_b = (_a3 = socialPreflightRegistry().get(checkId)) == null ? void 0 : _a3.version) != null ? _b : 0, marker: preflightGlobalFixMarker(brand, checkId) };
+    });
+    const fresh = checks.filter((c) => !(prev == null ? void 0 : prev.checks.some((x) => x.checkId === c.checkId)));
+    const seen = [...(prev == null ? void 0 : prev.seen) || [], ...fresh.length && pf ? await seenSystemFixKeys(fresh, pf.systemFixCard || ((m) => preflightGlobalFixCardDone(m))) : []];
+    const link = __spreadValues({
+      brand,
+      at: (/* @__PURE__ */ new Date()).toISOString(),
+      fingerprint: record.fingerprint,
+      checks,
+      reruns: (prev == null ? void 0 : prev.reruns) || []
+    }, seen.length ? { seen: [...new Set(seen)] } : {});
+    await q(`update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`, [workspaceId, id, JSON.stringify({ systemFix: link })]);
+  }
   async function tryAutoRepair(workspaceId, id) {
     var _a2;
     if (!pf) return false;
@@ -1391,7 +1807,7 @@ function createSocialStore(opts) {
       const p = toPost(res.rows[0]);
       if (p.status !== "draft" && p.status !== "failed") return false;
       if (autoFixCount(p.aiMeta) >= AUTO_FIX_MAX && ((_a2 = socialPreflightRecordOf(p.aiMeta)) == null ? void 0 : _a2.status) !== "passed") return false;
-      const out = await runPreflightFor(workspaceId, id, { stage: "approve", hooks: await fixHooksFor(workspaceId), retry: true });
+      const out = await runPreflightFor(workspaceId, id, { stage: "approve", hooks: await fullHooksFor(workspaceId), retry: true });
       if (!out || out.record.status !== "passed") return false;
       return await api.approveSocialPost(workspaceId, id, "system:auto-repair");
     } catch (err) {
@@ -1412,7 +1828,8 @@ function createSocialStore(opts) {
       };
       return gateBeforeSocialSend({
         load,
-        runPreflight: async (r) => runPreflightFor(workspaceId, id, { stage: "approve", retry: r.retry, hooks: await fixHooksFor(workspaceId) }),
+        // PLAT-876 S3: the send-time re-run has the same full fix set as create / Approve (writer, image, render).
+        runPreflight: async (r) => runPreflightFor(workspaceId, id, { stage: "approve", retry: r.retry, hooks: await fullHooksFor(workspaceId) }),
         repair: o.repair,
         approve: (by) => api.approveSocialPost(workspaceId, id, by),
         saveAutoFixCount: async (count) => {
@@ -1431,8 +1848,7 @@ function createSocialStore(opts) {
         requiredResults: o.requiredResults,
         brand: brandRules(workspaceId),
         mediaFetch: opts.mediaFetch,
-        send: o.send,
-        allowOverride: o.allowOverride
+        send: o.send
       });
     },
     toPost,
@@ -1448,46 +1864,8 @@ function createSocialStore(opts) {
       const p = toPost(row);
       return { record: socialPreflightRecordOf(p.aiMeta), gate: socialPreflightGate(preflightPostOf(p)) };
     },
-    /**
-     * PLAT-618: an owner passes a needs-review post with a written reason. The caller must have
-     * checked the owner role. Audited on the record (who, when, why) and in ai_meta.publishLog,
-     * and commented on the item's board card.
-     */
-    async overrideSocialPreflight(workspaceId, id, input) {
-      var _a2, _b, _c;
-      const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
-      const row = res.rows[0];
-      if (!row) throw new Error("Post not found.");
-      const p = toPost(row);
-      const post = preflightPostOf(p);
-      const record = socialPreflightRecordOf(p.aiMeta);
-      if (!record) throw new Error("This post has no preflight record to override. Run preflight first.");
-      const fingerprint = socialPreflightFingerprint(post, "approve");
-      if (record.fingerprint && record.fingerprint !== fingerprint) throw new Error("The post changed after its preflight ran. Run preflight again before overriding.");
-      const retried = Math.max(autoFixCount(p.aiMeta), record.attempts.length - 1);
-      if (retried < SOCIAL_AUTO_FIX_MAX) throw new Error(`An owner override is not available yet: ${retried} of ${SOCIAL_AUTO_FIX_MAX} automatic retries have run.`);
-      const next = overridePreflight(record, { by: input.by, reason: input.reason, fingerprint });
-      if (!overrideSink) throw new Error("An owner override needs the override board card filer; none is wired, so the override was refused.");
-      const notify = notifyFor(workspaceId, id);
-      const filed = await overrideSink({
-        brand: (notify == null ? void 0 : notify.brand) || workspaceId,
-        brandLabel: notify == null ? void 0 : notify.brandLabel,
-        desk: (notify == null ? void 0 : notify.desk) || "Social",
-        channel: p.channel,
-        itemId: id,
-        itemTitle: (String(p.title || "").trim() || String(p.caption || "").split("\n").find((l) => l.trim()) || id).slice(0, 80),
-        itemUrl: (notify == null ? void 0 : notify.itemUrl) || "",
-        checkIds: record.review.map((r) => r.checkId),
-        by: input.by,
-        reason: ((_a2 = next.override) == null ? void 0 : _a2.reason) || input.reason
-      }).catch((err) => ({ status: "failed", error: err instanceof Error ? err.message : "failed" }));
-      if (filed.status !== "created") throw new Error(`The override board card could not be filed (${filed.status}), so the override was refused.`);
-      const log = withPublishLog(p.aiMeta, { actor: input.by, action: "preflight_override", reason: (_b = next.override) == null ? void 0 : _b.reason, result: "ok", detail: record.review.map((r) => r.checkId).join(", ") });
-      await savePreflight(workspaceId, id, next, { publishLog: log.publishLog });
-      await savePublishResult(workspaceId, id, "preflight", "overridden", `owner override: ${((_c = next.override) == null ? void 0 : _c.reason) || ""}`.slice(0, 300), input.by);
-      if (notify) await announcePreflightOverride(next, post, notify);
-      return next;
-    },
+    // PLAT-876 S3 QA (Rob 12/7: no overrides): the owner override is removed. A post whose 3 automatic
+    // fixes are used stays held with its card (the fix goes into the system); nothing passes it by hand.
     async loadSocialDesk(workspaceId, limit = 100) {
       const res = await opts.query(deskSnapshotSql(opts.tables, opts.columns), [workspaceId, limit, ttl]);
       const row = res.rows[0] || {};
@@ -1859,6 +2237,30 @@ function createSocialStore(opts) {
       }
       return out;
     },
+    /**
+     * PLAT-876: store a Fix the gaps click's attempts (socialFixGaps `causeAttempts`) on the post's
+     * stored record. Fix the gaps itself never saves the post; this is the one write it makes, and it
+     * changes ONLY ai_meta.preflight.causes (appended, never overwritten). False when there was
+     * nothing to store (no attempts, no stored record, or the post is gone). Any status.
+     */
+    async appendSocialFixGapsCauses(workspaceId, id, attempts) {
+      var _a2;
+      if (!attempts.length) return false;
+      const cur = await q(`select ai_meta from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
+      const row = cur.rows[0];
+      if (!row) return false;
+      const meta = row.ai_meta && typeof row.ai_meta === "object" ? row.ai_meta : {};
+      const notify = notifyFor(workspaceId, id);
+      const next = appendFixGapsCauses(meta, attempts, { desk: (notify == null ? void 0 : notify.desk) || "Social", brand: (notify == null ? void 0 : notify.brand) || workspaceId, workspace: workspaceId, itemId: id });
+      if (!next) return false;
+      const causes = next.preflight.causes || [];
+      const res = await q(
+        `update ${posts} set ai_meta = jsonb_set(ai_meta::jsonb, '{preflight,causes}', $3::jsonb, true), updated_at = now()
+         where workspace_id = $1 and id = $2 and (ai_meta::jsonb -> 'preflight') is not null`,
+        [workspaceId, id, JSON.stringify(causes)]
+      );
+      return ((_a2 = res.rowCount) != null ? _a2 : 0) > 0;
+    },
     async setSocialPostAiMeta(workspaceId, id, aiMeta) {
       var _a2;
       const res = await q(
@@ -1979,7 +2381,8 @@ function createSocialStore(opts) {
     },
     async replaceSocialPostVideoUrl(workspaceId, id, fromUrl, toUrl) {
       await q(
-        `update ${posts} set video_url = $3, updated_at = now()
+        `update ${posts} set video_url = $3, updated_at = now(),
+           ai_meta = ${rebindVideoFileStampsSql(`coalesce(ai_meta::jsonb, '{}'::jsonb)`, "video_url", "$2", "$3")}
          where workspace_id = $1
            and (
              id = $4
@@ -2185,8 +2588,79 @@ function createSocialStore(opts) {
             if (await tryAutoRepair(ws, id)) out.approved.push(id);
           }
           return out;
+        },
+        // PLAT-876 cleanup: held posts whose system fix shipped rerun (preflight, Gemini, Approve).
+        rerunSystemFixed: async ({ limit, deadlineAt }) => {
+          const r = await api.rerunSystemFixedPosts({ limit, deadlineAt });
+          return { rerun: r.rerun, approved: r.approved };
         }
       };
+    },
+    /**
+     * PLAT-876 cleanup (Rob: a failing post gets a system-fix card, then reruns through the pipeline
+     * after the fix ships; no human step). Held drafts linked to system-fix cards (ai_meta.systemFix)
+     * rerun when a linked fix shipped: the check's registry version moved past the one it failed on
+     * (a deploy carrying the fix) or its card is done (preflight.systemFixCard). Each rerun is
+     * preflight with a fresh budget of automatic fixes, then the Gemini final QA, then Approve on a
+     * pass (the desk's own path; a render reuses the recorded voice when the script is unchanged).
+     * ONE rerun per post per fix (recorded before it runs). Paused (SOCIAL_PRODUCTION_ENABLED not
+     * "true") = nothing reruns.
+     */
+    async rerunSystemFixedPosts(o = {}) {
+      var _a2, _b, _c;
+      if (!isSocialProductionEnabled()) return { paused: true, rerun: [], approved: [] };
+      if (!pf) return { rerun: [], approved: [] };
+      const card = pf.systemFixCard || ((marker) => preflightGlobalFixCardDone(marker));
+      const versionOf = (checkId) => {
+        var _a3, _b2;
+        return (_b2 = (_a3 = socialPreflightRegistry().get(checkId)) == null ? void 0 : _a3.version) != null ? _b2 : null;
+      };
+      const res = await q(
+        `select workspace_id, id from ${posts}
+         where status = 'draft' and coalesce(external_id, '') = ''
+           and jsonb_array_length(coalesce(ai_meta::jsonb -> 'systemFix' -> 'checks', '[]'::jsonb)) > 0
+         order by updated_at asc, id asc`,
+        []
+      );
+      const limit = (_a2 = o.limit) != null ? _a2 : HELD_RECHECK_LIMIT;
+      const out = { rerun: [], approved: [] };
+      for (const r of res.rows) {
+        if (out.rerun.length >= limit) break;
+        if (o.deadlineAt && Date.now() + HELD_RECHECK_ROW_MS > o.deadlineAt) break;
+        const ws = String(r.workspace_id || "");
+        const id = String(r.id);
+        const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [ws, id]);
+        if (!cur.rows[0]) continue;
+        const p = toPost(cur.rows[0]);
+        const link = readSystemFixLink(p.aiMeta);
+        if (p.status !== "draft" || !(link == null ? void 0 : link.checks.length)) continue;
+        const shipped = await shippedSystemFixes(link, card, versionOf);
+        if (!shipped.length) continue;
+        const sibRes = await q(
+          `select id, channel, status, scheduled_at, video_url from ${posts}
+           where workspace_id = $1 and id <> $2 and status in ('scheduled', 'publishing', 'published')`,
+          [ws, id]
+        );
+        const siblings = sibRes.rows.map((s) => ({ id: String(s.id), channel: String(s.channel), status: String(s.status), scheduledAt: iso(s.scheduled_at), videoUrl: String(s.video_url || "") }));
+        const slot = systemFixRerunSlot({ id, channel: p.channel, scheduledAt: p.scheduledAt }, siblings);
+        if (!slot) continue;
+        const marked = await q(
+          `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now()
+           where workspace_id = $1 and id = $2 and status = 'draft'
+             and not (coalesce(ai_meta::jsonb -> 'systemFix' -> 'reruns', '[]'::jsonb) ?| $4::text[])`,
+          // B run (12/8): the per-version final-QA card marker is cleared, so a rerun that Gemini refuses
+          // again on the same version files its system-fix card again (else nothing is open to close).
+          [ws, id, JSON.stringify({ systemFix: __spreadProps(__spreadValues({}, link), { reruns: [...link.reruns, ...shipped] }), autoFix: { count: 0, at: (/* @__PURE__ */ new Date()).toISOString(), reason: `system fix shipped: ${shipped.join(", ").slice(0, 200)}` }, finalQaCard: null }), shipped]
+        );
+        if (!((_b = marked.rowCount) != null ? _b : 0)) continue;
+        out.rerun.push(id);
+        if (Date.parse(slot) !== Date.parse(String(p.scheduledAt || ""))) {
+          const moved = await q(`update ${posts} set scheduled_at = $3, updated_at = now() where workspace_id = $1 and id = $2 and status = 'draft'`, [ws, id, slot]);
+          if (!((_c = moved.rowCount) != null ? _c : 0)) continue;
+        }
+        if (await tryAutoRepair(ws, id)) out.approved.push(id);
+      }
+      return out;
     },
     async cancelSocialPost(workspaceId, id) {
       var _a2;
@@ -2844,6 +3318,9 @@ async function adminDeskAction(opts) {
   const eventId = String(b.eventId || "").trim();
   const note = String(b.note || "").trim();
   if (!eventId) return { ok: false, status: 400, message: "Pick a log entry." };
+  if ((action === "retry" || action === "rollback") && !(opts.productionGate || socialProductionGate)(`admin desk ${action}`)) {
+    return { ok: false, status: SOCIAL_PAUSED_HTTP_STATUS, code: SOCIAL_PAUSED_CODE, message: `${SOCIAL_PAUSED_BANNER}: ${action === "retry" ? "Retry" : "Roll back and republish"} is off until production is resumed.` };
+  }
   const event = await opts.log.get(eventId);
   if (!event) return { ok: false, status: 404, message: "That log entry was not found." };
   const write = async (input) => {
@@ -2899,195 +3376,32 @@ async function socialPreflightAction(store, input) {
       if (!out) return { ok: false, status: 404, error: "That post is gone." };
       return { ok: true, record: out.record };
     }
-    if (!input.isOwner) return { ok: false, status: 403, error: "Only an owner can pass a post from review." };
-    const reason = String(input.reason || "").trim();
-    if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) {
-      return { ok: false, status: 400, error: `Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).` };
-    }
-    return { ok: true, record: await store.overrideSocialPreflight(input.workspaceId, input.id, { by: input.email, reason }) };
+    return { ok: false, status: 410, error: "Overrides are removed: a post that still fails after its 3 automatic fixes stays held with its card, and the fix goes into the system (Rob, 12/7)." };
   } catch (err) {
     return { ok: false, status: 400, error: err instanceof Error ? err.message : "Preflight failed." };
   }
 }
-
-// src/video/transcribe.ts
-import { createHash } from "crypto";
-var WHISPER_MODEL = "whisper-1";
-var WHISPER_URL = "https://api.openai.com/v1/audio/transcriptions";
-var SPOKEN_GAP_SEC = 0.6;
-var MAX_VIDEO_BYTES2 = 200 * 1024 * 1024;
-function voicePaceFromWords(words) {
-  const spans = words.map((w) => ({ s: Number(w.start), e: Number(w.end) })).filter((w) => Number.isFinite(w.s) && Number.isFinite(w.e) && w.e >= w.s).sort((a, b) => a.s - b.s);
-  if (!spans.length) return null;
-  let spoken = 0;
-  let runStart = spans[0].s;
-  let runEnd = spans[0].e;
-  for (const w of spans.slice(1)) {
-    if (w.s - runEnd <= SPOKEN_GAP_SEC) runEnd = Math.max(runEnd, w.e);
-    else {
-      spoken += runEnd - runStart;
-      runStart = w.s;
-      runEnd = w.e;
-    }
-  }
-  spoken += runEnd - runStart;
-  if (!(spoken > 0)) return null;
-  const n = spans.length;
-  return { words: n, spokenSec: Math.round(spoken * 100) / 100, wordsPerSecond: Math.round(n / spoken * 100) / 100 };
-}
-var CACHE = /* @__PURE__ */ new Map();
-var CACHE_MAX = 200;
-var left = (deadlineAt, cap = 18e4) => Math.min(cap, deadlineAt ? deadlineAt - Date.now() : cap);
-async function extractAudioMp3(video, deadlineAt) {
-  try {
-    const { runMediaTool: runMediaTool2 } = await import("./facts-OIPV2DR3.js");
-    const { resolveFfmpegPath } = await import("./ffmpeg-path-V5V73S52.js");
-    const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("fs");
-    const { join } = await import("path");
-    const { tmpdir } = await import("os");
-    const dir = mkdtempSync(join(tmpdir(), "voice-pace-"));
-    try {
-      const src = join(dir, "in.mp4");
-      const out = join(dir, "audio.mp3");
-      writeFileSync(src, video);
-      const r = await runMediaTool2(resolveFfmpegPath(), ["-i", src, "-vn", "-ar", "16000", "-ac", "1", "-b:a", "32k", "-y", out], { timeoutMs: 12e4, deadlineAt });
-      if (r.code !== 0) return null;
-      return new Uint8Array(readFileSync(out));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  } catch (e) {
-    return null;
-  }
-}
-async function measureVoicePace(url, deps = {}) {
-  const key = String(deps.openaiKey || "").trim();
-  if (!key || !/^https:\/\//i.test(url) || !(left(deps.deadlineAt) > 0)) return null;
-  const fetchImpl = deps.fetchImpl || fetch;
-  try {
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(Math.max(1, left(deps.deadlineAt, 6e4))) });
-    if (!res.ok) return null;
-    const video = new Uint8Array(await res.arrayBuffer());
-    if (!video.length || video.length > MAX_VIDEO_BYTES2) return null;
-    const sha = createHash("sha256").update(video).digest("hex");
-    const hit = CACHE.get(sha);
-    if (hit) return hit;
-    const audio = await (deps.extractAudio || extractAudioMp3)(video, deps.deadlineAt);
-    if (!(audio == null ? void 0 : audio.length) || !(left(deps.deadlineAt) > 0)) return null;
-    const form = new FormData();
-    form.append("file", new Blob([audio], { type: "audio/mpeg" }), "audio.mp3");
-    form.append("model", WHISPER_MODEL);
-    form.append("response_format", "verbose_json");
-    form.append("timestamp_granularities[]", "word");
-    const r = await fetchImpl(WHISPER_URL, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(Math.max(1, left(deps.deadlineAt))) });
-    if (!r.ok) return null;
-    const data = await r.json().catch(() => null);
-    const pace = voicePaceFromWords((data == null ? void 0 : data.words) || []);
-    if (!pace) return null;
-    const out = __spreadProps(__spreadValues({}, pace), { model: WHISPER_MODEL, mediaSha256: sha });
-    if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
-    CACHE.set(sha, out);
-    return out;
-  } catch (e) {
-    return null;
-  }
-}
-
-// src/server/pre-gate-backfill.ts
-var PUBLISH_GATE_BACKFILL_LIMIT = 25;
-var PUBLISH_GATE_BACKFILL_CONCURRENCY = 4;
-var PUBLISH_GATE_BACKFILL_BUDGET_MS = 12e4;
-var HELD_RECHECK_LIMIT = 6;
-async function backfillPreGateRows(deps, opts = {}) {
-  var _a, _b, _c, _d, _e, _f;
-  const now = (_a = opts.now) != null ? _a : Date.now;
-  const started = now();
-  const budget = Math.min((_b = opts.budgetMs) != null ? _b : PUBLISH_GATE_BACKFILL_BUDGET_MS, opts.deadlineAt ? opts.deadlineAt - started : Infinity);
-  const deadlineAt = (_c = opts.deadlineAt) != null ? _c : started + budget;
-  const rows = await deps.listPreGateRows((_d = opts.limit) != null ? _d : PUBLISH_GATE_BACKFILL_LIMIT);
-  const passed = [];
-  const toHold = [];
-  const deferred = [];
-  let next = 0;
-  const worker = async () => {
-    while (next < rows.length) {
-      const row = rows[next++];
-      if (now() - started >= budget) {
-        deferred.push(row.id);
-        continue;
-      }
-      let pre;
-      let timer;
-      try {
-        const late = new Promise((resolve) => {
-          timer = setTimeout(() => resolve("late"), Math.max(0, deadlineAt - now()));
-        });
-        const got = await Promise.race([deps.runPreflight(row, { deadlineAt }), late]);
-        if (got === "late") {
-          deferred.push(row.id);
-          continue;
-        }
-        pre = got;
-        if (pre.deferred) {
-          deferred.push(row.id);
-          continue;
-        }
-      } catch (err) {
-        const reason = `Preflight could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`;
-        toHold.push({ row, reason, pre: { record: { status: "needs_review" }, passed: false, reason, hashes: null } });
-        continue;
-      } finally {
-        clearTimeout(timer);
-      }
-      if (pre.passed && await deps.stamp(row, row.approvedBy || "system:backfill", pre)) passed.push(row.id);
-      else toHold.push({ row, reason: pre.reason || "Preflight is not a 100% pass.", pre });
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min((_e = opts.concurrency) != null ? _e : PUBLISH_GATE_BACKFILL_CONCURRENCY, rows.length)) }, worker));
-  const held = toHold.map((h) => ({ id: h.row.id, ownerScope: String(h.row.ownerScope || ""), network: String(h.row.network || ""), reason: h.reason }));
-  if (held.length) {
-    try {
-      await deps.alert(held);
-    } catch (e) {
-      await deps.alert(held);
-    }
-    for (const h of toHold) await deps.hold(h.row, h.reason, h.pre);
-  }
-  let rechecked = { rechecked: [], approved: [] };
-  if (deps.recheckHeld && now() < deadlineAt) {
-    try {
-      rechecked = await deps.recheckHeld({ limit: (_f = opts.recheckLimit) != null ? _f : HELD_RECHECK_LIMIT, deadlineAt });
-    } catch (err) {
-      console.warn("[social.pre-gate] held re-check failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
-    }
-  }
-  return { checked: rows.length - deferred.length, passed, held, deferred, rechecked: rechecked.rechecked, reapproved: rechecked.approved };
-}
-async function fileHeldRowsCard(held, where, file = createPreflightCardFiler()) {
-  if (!held.length) return;
-  const body = [
-    `Held back to Drafts by the publish gate (PLAT-927): ${held.length} scheduled post(s) did not pass preflight at 100%.`,
-    "",
-    ...held.map((h) => `- post ${h.id} (${h.ownerScope}, ${h.network}): ${h.reason}`)
-  ].join("\n");
-  const r = await file({ brand: where.brand, brandLabel: where.brandLabel, desk: where.desk || "Social", itemId: held.map((h) => h.id).join(","), itemTitle: `${held.length} held post(s)`, itemUrl: where.itemUrl, checkIds: [...new Set(held.map((h) => (/\(([a-z.\-]+)/.exec(h.reason) || [])[1] || "preflight"))], body, event: "failed" });
-  if (!["created", "commented", "duplicate"].includes(r.status)) throw new Error(`Held ${held.length} post(s) but the Staff alert card could not be filed (${r.status}).`);
-}
 export {
   DESK_FIELDS,
   FINAL_QA_CHECKS,
+  FINAL_QA_MAX_OUTPUT_TOKENS,
   FINAL_QA_MAX_TRIES,
   FINAL_QA_MODEL,
+  FINAL_QA_MODEL_TRIES,
+  FINAL_QA_PROMPT_VERSION,
   FINAL_QA_TIMEOUT_MS,
   HELD_RECHECK_LIMIT,
   PUBLISH_GATE_BACKFILL_BUDGET_MS,
   PUBLISH_GATE_BACKFILL_CONCURRENCY,
   PUBLISH_GATE_BACKFILL_LIMIT,
+  QA_FALSE_POSITIVE_META,
   SOCIAL_BANNED_BRANDING,
+  SYSTEM_FIX_RERUN_LEAD_MINUTES,
   WHISPER_MODEL,
   adminDeskAction,
   adminDeskPayload,
   adminDeskQueryFromUrl,
+  appendFixGapsCauses,
   assertBusinessRocketDesk,
   assertDeskColumns,
   assertSocialDesk,
@@ -3126,12 +3440,17 @@ export {
   openingLine,
   openingRubricFailures,
   parseFinalQaAnswer,
+  qaFalsePositiveBody,
+  qaFalsePositiveCodes,
   quoteIsVerbatim,
+  readSystemFixLink,
   runAlertPathChecks,
   runAlertPathSelfTest,
   runMediaTool,
   runSocialFinalQa,
   sameNameDeskColumns,
+  seenSystemFixKeys,
+  shippedSystemFixes,
   socialClaimLockKey,
   socialFixGaps,
   socialMediaPublishCheck,
@@ -3139,5 +3458,6 @@ export {
   socialPostChecklist,
   socialPreflightAction,
   socialPreflightNotify,
+  systemFixRerunSlot,
   voicePaceFromWords
 };

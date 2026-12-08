@@ -1,4 +1,82 @@
 /**
+ * PLAT-876 Stage 2a: why each preflight failure happened, kept on the EXISTING record (social
+ * ai_meta.preflight, RCG verify.publishGate.preflight, a job's record). No new table.
+ *
+ * One cause per check that failed in a run: the desk, brand and workspace, the item, the generator or
+ * fill step that made the item (function + version + template / prompt id when known), the inputs
+ * that mattered (counts and yes/no flags only, never copy or personal data), the check with its
+ * measured value against the limit (from PreflightFailure), and every retry, re-check, Fix the gaps
+ * and final-QA attempt: what changed and whether the check then passed. Attempts are appended across
+ * runs (mergePreflightCauses); an earlier attempt is never overwritten.
+ *
+ * Built by buildPreflightRecord from the attempts it already has, so every engine that writes a
+ * record writes its causes. It never changes a pass/fail decision.
+ */
+
+/** Who made the item. `fn` is the generator or fill step (e.g. draftAiPost, renderSocialVideo, laneReuse). */
+type PreflightGenerator = {
+    fn: string;
+    pkg?: string;
+    version?: string;
+    /** Template, preset or kit id the generator used. */
+    template?: string;
+    /** preflightHash of the system prompt, when the generator reports it. */
+    promptHash?: string;
+    model?: string;
+};
+/** The inputs that mattered: allow-listed counts and flags, never text. */
+type PreflightCauseInputs = Record<string, string | number | boolean | null>;
+/** How an attempt happened: the first check, a ladder retry, a later re-check, Fix the gaps, the final QA loop. */
+type PreflightCauseVia = 'create' | 'retry' | 'recheck' | 'fix-gaps' | 'final-qa';
+type PreflightCauseStep = {
+    via: PreflightCauseVia;
+    /** Attempt or round number within its run (0 = the first check). */
+    n: number;
+    at: string;
+    /** What this attempt changed, in plain words ("Step 2: Rewrite the opening"). */
+    changed: string;
+    /** Did the check pass after it? */
+    passed: boolean;
+    /** Measured value after the attempt (when it still failed). */
+    measured?: string | number | boolean | null;
+    /** Why it still failed or why the attempt could not run (200 characters, secrets stripped). */
+    reason?: string;
+};
+type PreflightCause = {
+    checkId: string;
+    version: number;
+    title: string;
+    desk: string;
+    brand: string;
+    workspace: string;
+    itemId: string;
+    kind: PreflightKind;
+    channel?: string;
+    generator: PreflightGenerator | null;
+    inputs: PreflightCauseInputs;
+    /** The first failure (PreflightFailure measured vs limit). */
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+    /** When this check first failed on this item. */
+    at: string;
+    /** Every attempt on this check, oldest first. Appended, never overwritten. */
+    attempts: PreflightCauseStep[];
+};
+/** What the caller knows about the item and its maker. Every field is optional. */
+type PreflightCauseContext<I = unknown> = {
+    desk?: string;
+    brand?: string;
+    workspace?: string;
+    itemId?: string;
+    /** The generator for the whole item, or per failing check (text vs image vs video). */
+    generator?: PreflightGenerator | null | ((checkId: string, input: I) => PreflightGenerator | null);
+    /** The inputs that mattered for this check, measured on the input the check saw. */
+    inputs?: (input: I, checkId: string) => PreflightCauseInputs;
+};
+
+/**
  * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
  *
  * A check is a pass test plus a plain-language "how to pass" and a three-step remediation ladder.
@@ -7,6 +85,7 @@
  * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
  * and what it takes to pass.
  */
+
 /**
  * What was produced. P1 covers social (post-text, image, video), P2 blog, P3 writing (email for
  * outbound, newsletter for drips and broadcasts, page for page copy) and the brand kit.
@@ -212,6 +291,11 @@ type PreflightRecord = {
      * made before PLAT-927 (those never pass the social publish gate).
      */
     requiredPassed?: string[];
+    /**
+     * PLAT-876: why each check failed (generator, inputs, measured vs limit) and every retry, re-check,
+     * Fix the gaps and final-QA attempt on it. Appended across runs; never used by a gate.
+     */
+    causes?: PreflightCause[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;
@@ -549,6 +633,23 @@ type BlogPreflightInput = {
     context?: BlogPreflightContext;
     facts?: BlogPreflightFacts;
 };
+/**
+ * Who writes blog drafts: @hskrg/social/ai writeBlogPost with the blog-draft.v1 prompt (Write, Fill,
+ * the Monday cron and the SEO brief stage all go through it). A desk whose post came from elsewhere
+ * passes its own generator in `cause`.
+ */
+declare const BLOG_POST_GENERATOR: PreflightGenerator;
+/** What a desk tells the blog preflight about the post's maker. Desk and brand default to the notify. */
+type BlogPreflightCause = {
+    desk?: string;
+    brand?: string;
+    workspace?: string;
+    generator?: PreflightGenerator | null;
+};
+/** The post inputs that mattered, as counts and flags (never the post's words). */
+declare function blogCauseInputs(i: BlogPreflightInput): PreflightCauseInputs;
+/** PLAT-876: the cause context for one post (desk, brand, workspace, the generator, blogCauseInputs). */
+declare function blogCauseContext(postId: string, cause?: BlogPreflightCause, notify?: Pick<BlogPreflightNotify, 'brand' | 'desk'>): PreflightCauseContext<BlogPreflightInput>;
 /** The hard limits a strict regenerate is told, in one line (also the RCG voice: no we/our/us). */
 declare const BLOG_STRICT_LIMITS = "Hard limits: title 60 characters or fewer with the search phrase and a clear benefit; search snippet 120 to 155 characters; opening under 150 words; 6 to 7 H2 sections of 200 to 260 words each so the body is 1300 to 1700 words; one comparison table; 2 to 3 external sources; 3 or more internal links to offer pages or other posts, every same-theme post linked; a FAQ of 4 to 5 questions; no H1 in the body; no em or en dashes; end with one direct call to action.";
 /** Markdown link targets in the body, images excluded. */
@@ -638,7 +739,7 @@ declare function blogPreflightFingerprint(post: Partial<BlogPreflightPost>): str
 declare function blogPreflightGate(post: Partial<BlogPreflightPost>, record: unknown): PreflightGate;
 type BlogApproveCheck = {
     ok: true;
-    via: 'passed' | 'override';
+    via: 'passed';
     record: PreflightRecord;
 } | {
     ok: false;
@@ -659,8 +760,8 @@ type BlogPreflightFailingRow = {
     detail: string;
 };
 /**
- * Hard fail at Approve, Schedule and Publish. A stored record for this exact content that passed
- * (or an owner override) lets it through; otherwise the checks run now (no retries, no writes).
+ * Hard fail at Approve, Schedule and Publish. The checks run now (no retries, no writes); a stored
+ * owner override never lets a post through (Rob 12/7, no overrides).
  * The caller stores `record` on a pass.
  */
 declare function checkBlogPreflight(opts: {
@@ -671,6 +772,8 @@ declare function checkBlogPreflight(opts: {
     facts?: BlogPreflightFacts;
     registry?: PreflightRegistry<BlogPreflightInput>;
     now?: () => Date;
+    /** PLAT-876: who wrote the post (default writeBlogPost) and the desk/brand/workspace, for the causes. */
+    cause?: BlogPreflightCause;
 }): Promise<BlogApproveCheck>;
 type BlogRepairMode = 'fix-gaps' | 'rewrite-section' | 'regenerate';
 /** The fields a repair may change. */
@@ -777,6 +880,10 @@ declare function stepBlogPreflight(opts: {
     registry?: PreflightRegistry<BlogPreflightInput>;
     maxRetries?: number;
     now?: () => Date;
+    /** PLAT-876: who wrote the post (default writeBlogPost) and the desk/brand/workspace, for the causes. */
+    cause?: BlogPreflightCause;
+    /** PLAT-876: the post's stored record; its causes are kept and this run's attempts appended. */
+    previous?: PreflightRecord | null;
 }): Promise<BlogPreflightStepResult>;
 /** Run a whole preflight in one call (tests, small desks). Long desks use runBlogPreflightJob. */
 declare function preflightBlogPost(opts: {
@@ -788,6 +895,9 @@ declare function preflightBlogPost(opts: {
     registry?: PreflightRegistry<BlogPreflightInput>;
     retry?: boolean;
     now?: () => Date;
+    /** PLAT-876: see stepBlogPreflight. */
+    cause?: BlogPreflightCause;
+    previous?: PreflightRecord | null;
 }): Promise<{
     record: PreflightRecord;
     post: BlogPreflightPost;
@@ -818,15 +928,6 @@ type BlogPreflightNotify = {
 /** File (or comment on) the item's board card: why it failed, why it can't pass on its own, how to pass. */
 declare function announceBlogNeedsReview(record: PreflightRecord, post: BlogPreflightPost, notify?: BlogPreflightNotify): Promise<void>;
 declare function announceBlogPreflightPassed(prior: PreflightRecord, post: BlogPreflightPost, notify?: BlogPreflightNotify, reason?: string): Promise<void>;
-/** An owner passes a post from review with a written reason (audited on the record and the card). */
-declare function overrideBlogPreflight(opts: {
-    post: BlogPreflightPost;
-    record: unknown;
-    by: string;
-    reason: string;
-    notify?: BlogPreflightNotify;
-    now?: Date;
-}): Promise<PreflightRecord>;
 /** What the desk shows for a post: status, the three parts per failing check, and a running job. */
 type BlogPreflightSummary = {
     status: 'passed' | 'needs_review' | 'running' | 'queued' | 'none';
@@ -876,6 +977,8 @@ type BlogPreflightJobOptions = {
     /** How long one step may hold the job. Default 280 s. */
     leaseMs?: number;
     now?: () => Date;
+    /** PLAT-876: who wrote the posts (default writeBlogPost) and the workspace; desk and brand default to `notify`. */
+    cause?: BlogPreflightCause;
 };
 type BlogPreflightJobResult = {
     id: string;
@@ -912,7 +1015,7 @@ declare function probeBlogLinks(markdown: string, opts?: {
 }): Promise<BlogPreflightFacts>;
 /**
  * PLAT-656: is this draft green right now? A passing record for its exact content and no job
- * queued or running. An owner override is not green here (an owner Approves it by hand).
+ * queued or running (Rob 12/7: no overrides; a stored override is never green).
  */
 declare function blogDraftGreen(post: Partial<BlogPreflightPost>, record: unknown, job: unknown): boolean;
 
@@ -923,4 +1026,4 @@ declare function blogDraftGreen(post: Partial<BlogPreflightPost>, record: unknow
  */
 declare function blogChecklistRows(checks: readonly BlogEditorCheck[]): PreflightChecklistRow[];
 
-export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogChecklistRows, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, blogTitleReadsCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, overrideBlogPreflight, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };
+export { BLOG_HERO_ASPECT, BLOG_IMAGE_CHECKS, BLOG_OVERFLOW_WEEKS, BLOG_POST_GENERATOR, BLOG_PREFLIGHT_CHECKS, BLOG_STRICT_LIMITS, type BlogApproveCheck, type BlogGreenSlotDesk, type BlogGreenSlotPlan, type BlogLinkWarning, type BlogPostPatch, type BlogPreflightCardSink, type BlogPreflightCause, type BlogPreflightContext, type BlogPreflightFacts, type BlogPreflightFailingRow, type BlogPreflightHooks, type BlogPreflightInput, type BlogPreflightJob, type BlogPreflightJobOptions, type BlogPreflightJobResult, type BlogPreflightNotify, type BlogPreflightPost, type BlogPreflightStage, type BlogPreflightStepResult, type BlogPreflightStore, type BlogPreflightSummary, type BlogRepairMode, type BlogSlotMove, type BlogSlotSweepPost, type PreflightCheck, type PreflightGate, type PreflightRecord, type PreflightReviewItem, addBlogSiblingLinks, announceBlogNeedsReview, announceBlogPreflightPassed, applyBlogDirectives, blogBodyLinks, blogBrokenLinksCheck, blogCauseContext, blogCauseInputs, blogChecklistRows, blogDraftGreen, blogDuplicateTopicCheck, blogFirstPersonCheck, blogImageHosts, blogImageSubjects, blogLinkWarnings, blogPictures, blogPreflightFingerprint, blogPreflightGate, blogPreflightJobWaiting, blogPreflightRegistry, blogPreflightSummary, blogRepairProblems, blogSiblingLinksCheck, blogTitleReadsCheck, checkBlogPreflight, findDuplicateBlogTopic, fitBlogSnippet, isDefiniteBrokenLink, keepBlogPictures, newBlogPreflightJob, placeGreenBlogDraft, planBlogSlotSweep, planGreenBlogSlot, preflightBlogPost, probeBlogFacts, probeBlogLinks, queueBlogPreflight, readBlogPreflightJob, readPreflightRecord, replaceBlogDashes, runBlogPreflightJob, stepBlogPreflight, sweepBlogPreflightJobs, sweepGreenBlogDrafts, truncateAtWord, unlinkBlogUrls };

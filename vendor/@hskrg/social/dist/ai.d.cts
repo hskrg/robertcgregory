@@ -1,16 +1,15 @@
-import { S as SocialPostDraft, a as SocialAspectRatio, b as SocialVideoBeatSheet, c as SocialVideoSceneSource, B as BlogPostDraft, d as BlogPillarId, M as MarketingWriteGateInput, e as BlogPostCluster, f as BlogCluster, g as BlogClusterPost, h as SocialCadenceKind, i as SocialCadencePlan, j as SocialVisualSpec, k as SocialFetch } from './compositor-yWKb0xGc.cjs';
-export { D as DEFAULT_CADENCE_WINDOW_WEEKS, l as SHORTS_PER_MONTH, m as SOCIAL_ASPECT_RATIOS, n as SOCIAL_POST_CONTRACT_VERSION, o as SOCIAL_VISUAL_TYPES, W as WEAK_CTA_PATTERNS, p as blogFaqJsonLd, q as composeBlogHtml, r as composeSocialPostText, v as validateSocialPostDraft } from './compositor-yWKb0xGc.cjs';
-import { S as SocialAiConfig, B as BrandKitInput, W as WritePostInput, a as WritePostResult, b as StoreImage, C as CadencePostLike, R as RequiredCadenceSlot, c as SocialCalendarSlot, d as SocialVideoCalendarSlot, e as BrandStyle, f as SiteScene, P as PostImageResult, g as BrandStyleFallback, h as SiteImage, i as SocialGenerationInput } from './cadence-plan-D903KSdz.cjs';
-export { j as CALENDAR_DRAFT_SOURCE, k as CALENDAR_LONG_FORM_HOUR, l as CALENDAR_LONG_FORM_MINUTE, m as CALENDAR_SLOT_HOUR, n as CALENDAR_SLOT_MINUTE, o as CadenceDayPlanRow, p as CadenceOccupancy, q as CadenceOccupancyRow, r as ChannelCadenceOpts, D as DEFAULT_CALENDAR_POSTS_PER_WEEK, s as DEFAULT_CALENDAR_WEEKDAYS, t as DEFAULT_CALENDAR_WEEKS, u as DEFAULT_VIDEO_LONG_FORM_PER_WEEK, v as DEFAULT_VIDEO_LONG_WEEKDAY, w as DEFAULT_VIDEO_SHORTS_PER_WEEK, x as DEFAULT_VIDEO_SHORT_WEEKDAYS, L as LONG_VOICE_CHARS, y as LockedVisualContext, M as MAX_CALENDAR_POSTS, z as MONTH_FILL_SLOT_CEILING, A as MonthlyCadenceRow, E as PlanFillOpts, F as SHORT_VIDEO_REPURPOSE_NETWORKS, G as SHORT_VOICE_CHARS, H as SOCIAL_CADENCE_TIME_ZONE, I as ShortsLanePlan, J as ShortsLaneRow, K as SocialVideoForm, N as StoredImage, O as brandCadencePlan, Q as cadenceChannelsEquivalent, T as cadenceDayPlan, U as cadenceKindForFormat, V as cadenceSnapshotForBrand, X as cadenceWindowEnd, Y as channelCadencePlan, Z as channelCadenceSnapshot, _ as channelCadenceTable, $ as feedChannelsForBrand, a0 as gbpChannelsForBrand, a1 as isNoVideoClientWorkspace, a2 as listRequiredSlots, a3 as monthlyCadenceGrid, a4 as planChannelForNetwork, a5 as planFillFromOpenSlots, a6 as planSocialCalendar, a7 as planSocialVideoCalendar, a8 as primaryShortVideoNetwork, a9 as resolveLaneChannels, aa as shortPackChannelsForBrand, ab as shortVideoGroupId, ac as shortVideoSeenKey, ad as shortsLanePlan, ae as slotOccupancy, af as staleDraftReason, ag as storeNetworkForPlanChannel, ah as topicsForSocialCalendar, ai as videoCalendarSeenKey, aj as videoFormForCadenceKind } from './cadence-plan-D903KSdz.cjs';
-import { P as ProductCapability, a as ProductCapabilityBrand } from './checks-DMJyDWtR.cjs';
-export { b as bestViewerLine, c as capabilitiesForBrand, d as capabilitiesForBrandKey, e as capabilityBrandForWorkspace, f as capabilityTopic, g as findCapabilityByTopic, i as isPageOrRouteLabel, p as pageRouteCapabilityTitles, h as preferCapabilityOfferUrls } from './checks-DMJyDWtR.cjs';
-import { S as ShortScriptRetryStep, a as SharpLike } from './media-conform-DHWlWoxT.cjs';
-import { S as SocialGeneratorHooks, P as PostKeywords, a as PoolImage } from './image-pool-CvtetWGZ.cjs';
+import { S as SocialPostDraft, a as SocialAspectRatio, b as SocialVideoBeatSheet, c as SocialVideoSceneSource, B as BlogPostDraft, d as BlogPillarId, M as MarketingWriteGateInput, e as BlogPostCluster, f as BlogCluster, g as BlogClusterPost, h as SocialCadenceKind, i as SocialCadencePlan, j as SocialVisualSpec, k as SocialFetch } from './compositor-s6K3Jcsn.cjs';
+export { D as DEFAULT_CADENCE_WINDOW_WEEKS, l as SHORTS_PER_MONTH, m as SOCIAL_ASPECT_RATIOS, n as SOCIAL_POST_CONTRACT_VERSION, o as SOCIAL_VISUAL_TYPES, W as WEAK_CTA_PATTERNS, p as blogFaqJsonLd, q as composeBlogHtml, r as composeSocialPostText, v as validateSocialPostDraft } from './compositor-s6K3Jcsn.cjs';
+import { S as SocialAiConfig, B as BrandKitInput, W as WritePostInput, a as WritePostResult, b as StoreImage, C as CadencePostLike, R as RequiredCadenceSlot, c as SocialCalendarSlot, d as SocialVideoCalendarSlot, e as BrandStyle, f as SiteScene, P as PostImageResult, g as BrandStyleFallback, h as SiteImage, i as SocialGenerationInput } from './cadence-plan-acX3JFKH.cjs';
+export { j as CALENDAR_DRAFT_SOURCE, k as CALENDAR_LONG_FORM_HOUR, l as CALENDAR_LONG_FORM_MINUTE, m as CALENDAR_SLOT_HOUR, n as CALENDAR_SLOT_MINUTE, o as CadenceDayPlanRow, p as CadenceOccupancy, q as CadenceOccupancyRow, r as ChannelCadenceOpts, D as DEFAULT_CALENDAR_POSTS_PER_WEEK, s as DEFAULT_CALENDAR_WEEKDAYS, t as DEFAULT_CALENDAR_WEEKS, u as DEFAULT_VIDEO_LONG_FORM_PER_WEEK, v as DEFAULT_VIDEO_LONG_WEEKDAY, w as DEFAULT_VIDEO_SHORTS_PER_WEEK, x as DEFAULT_VIDEO_SHORT_WEEKDAYS, L as LONG_VOICE_CHARS, y as LockedVisualContext, M as MAX_CALENDAR_POSTS, z as MONTH_FILL_SLOT_CEILING, A as MonthlyCadenceRow, E as PlanFillOpts, F as SHORT_VIDEO_REPURPOSE_NETWORKS, G as SHORT_VOICE_CHARS, H as SOCIAL_CADENCE_TIME_ZONE, I as ShortsLanePlan, J as ShortsLaneRow, K as SocialVideoForm, N as StoredImage, O as brandCadencePlan, Q as cadenceChannelsEquivalent, T as cadenceDayPlan, U as cadenceKindForFormat, V as cadenceSnapshotForBrand, X as cadenceWindowEnd, Y as channelCadencePlan, Z as channelCadenceSnapshot, _ as channelCadenceTable, $ as feedChannelsForBrand, a0 as gbpChannelsForBrand, a1 as isNoVideoClientWorkspace, a2 as listRequiredSlots, a3 as monthlyCadenceGrid, a4 as planChannelForNetwork, a5 as planFillFromOpenSlots, a6 as planSocialCalendar, a7 as planSocialVideoCalendar, a8 as primaryShortVideoNetwork, a9 as resolveLaneChannels, aa as shortPackChannelsForBrand, ab as shortVideoGroupId, ac as shortVideoSeenKey, ad as shortsLanePlan, ae as slotOccupancy, af as staleDraftReason, ag as storeNetworkForPlanChannel, ah as topicsForSocialCalendar, ai as videoCalendarSeenKey, aj as videoFormForCadenceKind } from './cadence-plan-acX3JFKH.cjs';
+import { S as ShortScriptRetryStep, P as ProductCapability, a as ProductCapabilityBrand } from './checks-BGJ5mekC.cjs';
+export { b as bestViewerLine, c as capabilitiesForBrand, d as capabilitiesForBrandKey, e as capabilityBrandForWorkspace, f as capabilityTopic, g as findCapabilityByTopic, i as isPageOrRouteLabel, p as pageRouteCapabilityTitles, h as preferCapabilityOfferUrls } from './checks-BGJ5mekC.cjs';
+import { S as SocialGeneratorHooks, P as PostKeywords, a as PoolImage } from './image-pool-DlH2MFsR.cjs';
 import { U as UsableAccountLike, S as SocialAccountUsableOpts } from './account-usable-CgN3KZiX.cjs';
+import { S as SharpLike } from './media-conform-QVag6zYT.cjs';
 import { L as LedgerEntry, M as MediaUse } from './media-pick-BCvPW4Vk.cjs';
 export { A as AI_SUBJECT_WINDOW_DAYS, E as EXCLUSIVE_ACCOUNT_SOURCES, F as FEED_WEIGHTS, I as IMAGE_WINDOW_DAYS, a as LINKEDIN_WEIGHTS, b as MediaAsset, c as MediaProvider, d as MediaSource, S as SourceWeights, V as VIDEO_WINDOW_DAYS, e as aiSubjectAllowed, f as assetAllowed, g as blockedKeysForBrand, h as hashAssetKey, l as ledgerEntriesFromUse, p as pickMedia, i as pickSource, u as unavailableKeys, w as weightsForShare } from './media-pick-BCvPW4Vk.cjs';
 export { A as ApplyGeoHashtagOpts, G as GeoHashtagMode, a as GeoHashtagPolicy, b as applyGeoHashtagPolicy, c as applyGeoHashtagsToCaption, d as brandNameForGeoPolicy, g as geoHashtagPolicyForBrand, i as isLocationHashtag } from './geo-hashtags-D5j9Q_Ax.cjs';
-import './video-shake-policy-BOwY-KgN.cjs';
 
 type SocialHashtagPlatform = 'instagram' | 'tiktok' | 'linkedin' | 'facebook' | 'youtube' | 'google_business' | 'other';
 type SocialHashtagPolicy = {
@@ -63,7 +62,14 @@ declare function isLinkedInNarrativeNetwork(network?: string | null): boolean;
 /** Exported for tests: system prompt the Fill writer sends for a network. */
 declare function buildSocialWriterSystemPrompt(network: string, mediaKind?: 'image' | 'video', videoForm?: 'short' | 'long', researched?: ResearchedHashtags | null, brandName?: string, 
 /** PLAT-496: kit / direction block appended after the house rules. */
-promptBlock?: string): string;
+promptBlock?: string, 
+/** PLAT-876 S2: the post's classified content type (the voiceover word target follows its pace band). */
+contentType?: string | null): string;
+/**
+ * PLAT-876 S2 (Rob 3:09 PM ET): the voiceover length line, targeted at the pace band up front:
+ * word count = duration x target words a second (scriptWordTarget).
+ */
+declare function voiceoverWordTargetLine(form: 'short' | 'long', contentType?: string | null): string;
 /** PLAT-496: the brand's generation block, after the house rules so it cannot loosen them. */
 declare function generationPromptSuffix(generation?: {
     promptBlock?: string;
@@ -123,6 +129,27 @@ type ExpandLongFormVoiceoverInput = {
     offerHint?: string;
     ctaOverlay?: string;
     voiceDos?: string[];
+    /**
+     * PLAT-863 / PLAT-876: the post's word range (scriptWordTarget for its stored content type). Unset =
+     * the long-form range for `contentType` (no type = the format band). Below it the script is expanded,
+     * above it rewritten shorter; the answer is accepted only inside it.
+     */
+    target?: {
+        min: number;
+        max: number;
+    };
+    contentType?: string | null;
+};
+/** PLAT-863: the word range a long-form narration must land in (the post's content type, else the format band). */
+declare function longFormWordTarget(input: {
+    target?: {
+        min: number;
+        max: number;
+    } | null;
+    contentType?: string | null;
+}): {
+    min: number;
+    max: number;
 };
 type ExpandLongFormVoiceoverResult = {
     ok: true;
@@ -134,8 +161,9 @@ type ExpandLongFormVoiceoverResult = {
     error: string;
 };
 /**
- * Expand a thin long-form storyboard VO to 140 to 220 words before TTS.
- * Used on Staff Generate so old short long drafts still make a 60 to 90s cut.
+ * Fit a long-form storyboard VO to its word range before TTS (PLAT-863: the post's content-type range,
+ * longFormWordTarget): a thin one is expanded, an overlong one rewritten shorter. The answer is accepted
+ * only inside the range; anything else is an error (never a retime, never padded past the range).
  */
 declare function expandLongFormVoiceover(cfg: SocialAiConfig, input: ExpandLongFormVoiceoverInput): Promise<ExpandLongFormVoiceoverResult>;
 /**
@@ -164,6 +192,8 @@ declare function lengthenShortVoiceover(cfg: SocialAiConfig, input: Omit<PolishS
  *
  * Stored on the row when the copy is written: ai_meta.post.primaryKeyword, secondaryKeywords,
  * keywordSource 'writer', keywordRationale (the HSKRG / RCG rows keep the same keys in verify.postKeywords).
+ * PLAT-876 S2: the same call classifies the post's content type (contentType, stored beside the
+ * keyword): no extra provider call, same model. It sets the voice pace band and the script length.
  */
 
 type KeywordResearchInput = {
@@ -178,17 +208,21 @@ type KeywordResearchInput = {
     /** What the image / video shows (alt, scene prompt, vision summary). */
     mediaDescription?: string;
 };
-declare const KEYWORD_RESEARCH_SYSTEM = "You research the search keyword for ONE social post. Return only JSON {\"primaryKeyword\":\"\",\"secondaryKeywords\":[],\"rationale\":\"\"}. primaryKeyword: the phrase real people type into YouTube, Google, TikTok or Instagram search to find exactly what THIS post shows; plain words, 2 to 5 words, no brand name, no hashtags, no internal product terms. secondaryKeywords: 0 to 3 related searches. rationale: one sentence, who searches it and why it fits. Use only the brand context and the post. No statistics, no em dashes.";
+declare const KEYWORD_RESEARCH_SYSTEM = "You research the search keyword for ONE social post and classify what kind of content it is. Return only JSON {\"primaryKeyword\":\"\",\"secondaryKeywords\":[],\"rationale\":\"\",\"contentType\":\"\"}. contentType: exactly one of entertainment, story, fast-hook (fun, story or punchy hook content), tutorial, how-to, product-review, ugc-demo (shows how to do or use something), deep-dive, education, finance-health, personal-advice (explains, teaches or advises on a considered topic); judge it from the post and the brand series / topic lines. primaryKeyword: the phrase real people type into YouTube, Google, TikTok or Instagram search to find exactly what THIS post shows; plain words, 2 to 5 words, no brand name, no hashtags, no internal product terms. secondaryKeywords: 0 to 3 related searches. rationale: one sentence, who searches it and why it fits. Use only the brand context and the post. No statistics, no em dashes.";
 /** The user message, built like clusters.ts: brand context from that brand's kit, then the post. */
 declare function keywordResearchUserMessage(input: KeywordResearchInput): string;
 declare function parseKeywordResearch(raw: Record<string, unknown> | null): PostKeywords | null;
 /** Research one post's keywords. null = could not (no key, model error): the check stays not measured. */
 declare function researchPostKeywords(cfg: SocialAiConfig, input: KeywordResearchInput): Promise<PostKeywords | null>;
-/** Rewrite only the opening so its first 100 characters carry the keyword. null = could not. */
+/**
+ * Rewrite only the opening so its first 100 characters carry the keyword. null = could not.
+ * PLAT-772: `voice` (optional) adds the desk's voice rules to the instruction (RCG: first person as Rob).
+ */
 declare function rewriteOpeningWithKeyword(cfg: SocialAiConfig, input: {
     caption: string;
     keyword: string;
     brandName: string;
+    voice?: readonly string[];
 }): Promise<string | null>;
 /** ai_meta with the researched keywords stored on the post (ai_meta.post.*). */
 declare function withPostKeywords(aiMeta: Record<string, unknown> | null | undefined, kw: PostKeywords): Record<string, unknown>;
@@ -1539,10 +1573,27 @@ declare function pickSiteImage(cfg: SocialAiConfig, input: {
     preferUrls?: string[];
 }): Promise<SiteScene | null>;
 
+/**
+ * PLAT-936: the storyboard scenes when the writer returned none. Built from THIS post's capability
+ * visual hint, else the writer's own scene, else the brand kit's visual style and the topic. Never a
+ * fixed scene from shared code (it was a trade contractor for every brand, Pavilion and AF included).
+ */
+declare function fallbackStoryboardVisuals(input: {
+    hint?: string | null;
+    concept?: string | null;
+    kitVisual?: string | null;
+    topic: string;
+    ar: string;
+}): {
+    hookVisual: string;
+    bodyVisual: string;
+};
 /** Saved with the draft so Staff can see the visual spec and redraw the image later. */
 type AiPostMeta = {
     contract: string;
     model: string;
+    /** PLAT-876: the writer's system prompt hash (WritePostResult.promptHash), for the cause log. */
+    promptHash?: string;
     imageModel: string | null;
     imageSource: 'site' | 'ai' | 'gallery' | null;
     /** Ledger record (asset keys, brand, AI subject) so the stored media ledger can dedupe later posts. */
@@ -1759,4 +1810,4 @@ declare function needsGalleryConfirm(meta: unknown, opts?: {
     isVideo?: boolean;
 }): boolean;
 
-export { AI_META_MAX, type AddCaptionResult, type AiDraftInput, type AiDraftResult, type AiPostMeta, type AiStaffDraft, BLOG_INLINE_PICTURE_TARGET, BROLL_TOPICS, type BlogPicture, type BlogThemeGroup, type BlogTopic, BrandKitInput, BrandStyle, BrandStyleFallback, type BrollTopic, type BrollTopicId, type BuildDefaultBeatSheetInput, type BurnCaptionResult, CAPTION_DEFAULT_STYLE, CLIENT_PORTFOLIO_MIRROR_URLS, CLIENT_SITE_PROOF_IMAGES, CLIENT_SITE_PROOF_PATH, CadencePostLike, type CaptionDesk, type ClientSiteProofImage, DEFAULT_IMAGE_MODELS, DRAFT_RESLOT_MAX_WEEKS, type DraftReslot, type DraftReslotPost, type ExpandLongFormVoiceoverInput, type ExpandLongFormVoiceoverResult, FEATURE_PROOF_GROUPS, FEATURE_PROOF_IMAGES, FEATURE_PROOF_PATH, FIELDLANE_RATIOS, FILL_SKIP_BACKOFF_MS, FILL_SKIP_CODES, FILL_SKIP_LEDGER_MAX, type FeatureProofGroup, type FeatureProofImage, type FieldlaneRatio, type FillSkipCode, type FillSkipEntry, type FillSlotLike, type GalleryGroup, type GalleryItem, KEYWORD_RESEARCH_SYSTEM, type KeywordResearchInput, LedgerEntry, MAX_WAITING_AI_DRAFTS, MONTHLY_SPRINT_BRANDS, MONTHLY_SPRINT_BRAND_STAGGER_MS, MONTHLY_SPRINT_CHUNK_BUDGET_MS, MONTHLY_SPRINT_CHUNK_SLOTS, MONTHLY_SPRINT_SOURCE, MONTHLY_SPRINT_WAITING_DRAFT_LIMIT, MediaUse, type MonthlySprintBrand, type MonthlySprintChunkPlan, type MonthlySprintChunkResult, type MonthlySprintMediaKind, type MonthlySprintProgress, type MonthlySprintScorecard, PAVILION_PRODUCT_GALLERY, POST_CANVAS, type PartialBlogDraft, type PickBlogPicturesInput, type PolishShortVideoStoryboardInput, type PolishShortVideoStoryboardResult, PostImageResult, ProductCapability, ProductCapabilityBrand, type R2Config, type R2Object, type ReadStoredImage, type RefitDesk, type RefitResult, type RepairBlogInput, type RepairBlogResult, RequiredCadenceSlot, type ResearchedHashtags, SAFE_ENVIRONMENT_SCENE, SCENE_VARIETY_HINT, type SiblingLink, SiteImage, SiteScene, type SlotAccountLike, SocialAiConfig, SocialCalendarSlot, SocialGenerationInput, type SocialHashtagPlatform, type SocialHashtagPolicy, type SocialImageSource, SocialPostDraft, SocialVideoCalendarSlot, SocialVisualSpec, StoreImage, type TopicIdea, type TopicScorable, type WriteBlogInput, type WriteBlogResult, WritePostInput, WritePostResult, addCaptionToImageUrl, addCaptionToSocialPost, applyChunkToProgress, applyClusterLinks, applyResearchedHashtags, assembleBlogCluster, bandTextColor, blogImageExcludeKey, buildAiScenePrompt, buildDefaultBeatSheet, buildMonthlySprintScorecard, buildSocialWriterSystemPrompt, burnCaptionOnImage, cadenceChannelsWithHealthyAccounts, captionAllowsStaffDeskPortal, captionHeadline, captionRatioFor, captionedAiMeta, clientSiteProofForDomain, clientSiteProofForWorkspace, clientSiteProofPreferUrls, clusterBrief, clusterSiblingLinks, collectSiteImages, collectUsedBlogImageUrls, composePostImage, conformReusedFeedImage, contrastRatio, countBlogInlineImages, countWaitingDrafts, detectHashtagPlatform, draftAiPost, drawPoolImage, dropBlockedHashtags, emptyMonthlySprintProgress, ensureBlogBodyPictures, ensureBlogInternalLinks, ensurePhraseInFirstSentence, ensurePhrasePlacement, ensureStoryboardBeats, expandLongFormVoiceover, featureHintsFromDraft, featureProofBrandForDomain, featureProofByGroup, featureProofForBrand, featureProofPreferUrls, fieldlaneVariant, fillDraftSource, fillRunShouldLog, fillSkipActive, fillSkipLedgerChanged, fillSkipLedgerRetried, fillSkipReason, fillSkipState, fillSkipSummary, fillSlotKey, fitHeadlineBand, freshBlogTopics, galleryCatalogFor, galleryCatalogSize, galleryGroupLabel, galleryGroups, galleryItemByUrl, generateBlogScene, generatePostImage, generationPromptSuffix, groupBlogThemes, hasAiPost, hashtagPolicyForPlatform, imagesInHtml, injectExactPhrase, isCalendarOrSprintSource, isClientSiteAssetUrl, isGalleryUrlAllowed, isLinkedInNarrativeNetwork, isMonthlySprintSource, isoWeekKey, keywordGapFillHooks, keywordResearchUserMessage, lengthenShortVoiceover, limitDraftLinks, limitExactPhrase, loadOfferUrls, lockedHashtagsForBrand, matchOfferUrl, needsGalleryConfirm, networkDisplayName, nextClientSiteProofImage, nextClusterPost, nextDistinctSource, nextFeatureProofImage, nextFillSkipLedger, nextMonthlySprintChunk, nextPavilionGalleryImage, normalizeHashtag, normalizeWrittenBlog, normalizeWrittenPost, offerUrlKey, outlineBlogCluster, parseAiMeta, parseFillSkipLedger, parseFillSlotKey, parseKeywordResearch, partitionFillSlots, pavilionGalleryPreferUrls, pickAssetsForTopics, pickBlogPictures, pickBlogTopic, pickSiteImage, pickSocialTopics, pillarForDraft, planDraftReslots, planMonthlySprintChunks, plannedClusterQueries, polishShortVideoStoryboard, portalRoutesForCaption, preferredAspectForNetwork, r2CopyObject, r2DeleteObject, r2GetObject, r2ImageStore, r2KeyUnder, r2PresignedGetUrl, r2PutObject, redrawPostImage, refitAiMeta, refitSocialPostImage, repairBlogPost, replaceSocialPostImage, researchPostKeywords, researchSocialHashtags, resolveBrandStyle, resolveSecondaryKeywords, rewriteOpeningWithKeyword, runMonthlySocialSprintPlan, sceneForCompose, sceneHasBlankFacingScreen, sceneHasText, sceneImageFormat, scenePrompt, sceneShape, scoreAssetForTopics, scrubFacingBlankScreens, selectBrollTopics, seoKeywordLines, shouldPauseForWaitingDrafts, signV4, siteImageKey, sliceOpenSlotsForChunk, slotAccountHealthy, sprintSlotKey, stockVideoStills, synthesizeBeatSheetForLegacyStoryboard, titleWithPhraseAndBenefit, toAiStaffDraft, unsplashPoolPicks, waitingDraftLimitForSource, withBlogImages, withFillSkipRows, withGalleryConfirmed, withImageFailure, withPostKeywords, withRedrawnImage, writeBlogPost, writeSocialPost };
+export { AI_META_MAX, type AddCaptionResult, type AiDraftInput, type AiDraftResult, type AiPostMeta, type AiStaffDraft, BLOG_INLINE_PICTURE_TARGET, BROLL_TOPICS, type BlogPicture, type BlogThemeGroup, type BlogTopic, BrandKitInput, BrandStyle, BrandStyleFallback, type BrollTopic, type BrollTopicId, type BuildDefaultBeatSheetInput, type BurnCaptionResult, CAPTION_DEFAULT_STYLE, CLIENT_PORTFOLIO_MIRROR_URLS, CLIENT_SITE_PROOF_IMAGES, CLIENT_SITE_PROOF_PATH, CadencePostLike, type CaptionDesk, type ClientSiteProofImage, DEFAULT_IMAGE_MODELS, DRAFT_RESLOT_MAX_WEEKS, type DraftReslot, type DraftReslotPost, type ExpandLongFormVoiceoverInput, type ExpandLongFormVoiceoverResult, FEATURE_PROOF_GROUPS, FEATURE_PROOF_IMAGES, FEATURE_PROOF_PATH, FIELDLANE_RATIOS, FILL_SKIP_BACKOFF_MS, FILL_SKIP_CODES, FILL_SKIP_LEDGER_MAX, type FeatureProofGroup, type FeatureProofImage, type FieldlaneRatio, type FillSkipCode, type FillSkipEntry, type FillSlotLike, type GalleryGroup, type GalleryItem, KEYWORD_RESEARCH_SYSTEM, type KeywordResearchInput, LedgerEntry, MAX_WAITING_AI_DRAFTS, MONTHLY_SPRINT_BRANDS, MONTHLY_SPRINT_BRAND_STAGGER_MS, MONTHLY_SPRINT_CHUNK_BUDGET_MS, MONTHLY_SPRINT_CHUNK_SLOTS, MONTHLY_SPRINT_SOURCE, MONTHLY_SPRINT_WAITING_DRAFT_LIMIT, MediaUse, type MonthlySprintBrand, type MonthlySprintChunkPlan, type MonthlySprintChunkResult, type MonthlySprintMediaKind, type MonthlySprintProgress, type MonthlySprintScorecard, PAVILION_PRODUCT_GALLERY, POST_CANVAS, type PartialBlogDraft, type PickBlogPicturesInput, type PolishShortVideoStoryboardInput, type PolishShortVideoStoryboardResult, PostImageResult, ProductCapability, ProductCapabilityBrand, type R2Config, type R2Object, type ReadStoredImage, type RefitDesk, type RefitResult, type RepairBlogInput, type RepairBlogResult, RequiredCadenceSlot, type ResearchedHashtags, SAFE_ENVIRONMENT_SCENE, SCENE_VARIETY_HINT, type SiblingLink, SiteImage, SiteScene, type SlotAccountLike, SocialAiConfig, SocialCalendarSlot, SocialGenerationInput, type SocialHashtagPlatform, type SocialHashtagPolicy, type SocialImageSource, SocialPostDraft, SocialVideoCalendarSlot, SocialVisualSpec, StoreImage, type TopicIdea, type TopicScorable, type WriteBlogInput, type WriteBlogResult, WritePostInput, WritePostResult, addCaptionToImageUrl, addCaptionToSocialPost, applyChunkToProgress, applyClusterLinks, applyResearchedHashtags, assembleBlogCluster, bandTextColor, blogImageExcludeKey, buildAiScenePrompt, buildDefaultBeatSheet, buildMonthlySprintScorecard, buildSocialWriterSystemPrompt, burnCaptionOnImage, cadenceChannelsWithHealthyAccounts, captionAllowsStaffDeskPortal, captionHeadline, captionRatioFor, captionedAiMeta, clientSiteProofForDomain, clientSiteProofForWorkspace, clientSiteProofPreferUrls, clusterBrief, clusterSiblingLinks, collectSiteImages, collectUsedBlogImageUrls, composePostImage, conformReusedFeedImage, contrastRatio, countBlogInlineImages, countWaitingDrafts, detectHashtagPlatform, draftAiPost, drawPoolImage, dropBlockedHashtags, emptyMonthlySprintProgress, ensureBlogBodyPictures, ensureBlogInternalLinks, ensurePhraseInFirstSentence, ensurePhrasePlacement, ensureStoryboardBeats, expandLongFormVoiceover, fallbackStoryboardVisuals, featureHintsFromDraft, featureProofBrandForDomain, featureProofByGroup, featureProofForBrand, featureProofPreferUrls, fieldlaneVariant, fillDraftSource, fillRunShouldLog, fillSkipActive, fillSkipLedgerChanged, fillSkipLedgerRetried, fillSkipReason, fillSkipState, fillSkipSummary, fillSlotKey, fitHeadlineBand, freshBlogTopics, galleryCatalogFor, galleryCatalogSize, galleryGroupLabel, galleryGroups, galleryItemByUrl, generateBlogScene, generatePostImage, generationPromptSuffix, groupBlogThemes, hasAiPost, hashtagPolicyForPlatform, imagesInHtml, injectExactPhrase, isCalendarOrSprintSource, isClientSiteAssetUrl, isGalleryUrlAllowed, isLinkedInNarrativeNetwork, isMonthlySprintSource, isoWeekKey, keywordGapFillHooks, keywordResearchUserMessage, lengthenShortVoiceover, limitDraftLinks, limitExactPhrase, loadOfferUrls, lockedHashtagsForBrand, longFormWordTarget, matchOfferUrl, needsGalleryConfirm, networkDisplayName, nextClientSiteProofImage, nextClusterPost, nextDistinctSource, nextFeatureProofImage, nextFillSkipLedger, nextMonthlySprintChunk, nextPavilionGalleryImage, normalizeHashtag, normalizeWrittenBlog, normalizeWrittenPost, offerUrlKey, outlineBlogCluster, parseAiMeta, parseFillSkipLedger, parseFillSlotKey, parseKeywordResearch, partitionFillSlots, pavilionGalleryPreferUrls, pickAssetsForTopics, pickBlogPictures, pickBlogTopic, pickSiteImage, pickSocialTopics, pillarForDraft, planDraftReslots, planMonthlySprintChunks, plannedClusterQueries, polishShortVideoStoryboard, portalRoutesForCaption, preferredAspectForNetwork, r2CopyObject, r2DeleteObject, r2GetObject, r2ImageStore, r2KeyUnder, r2PresignedGetUrl, r2PutObject, redrawPostImage, refitAiMeta, refitSocialPostImage, repairBlogPost, replaceSocialPostImage, researchPostKeywords, researchSocialHashtags, resolveBrandStyle, resolveSecondaryKeywords, rewriteOpeningWithKeyword, runMonthlySocialSprintPlan, sceneForCompose, sceneHasBlankFacingScreen, sceneHasText, sceneImageFormat, scenePrompt, sceneShape, scoreAssetForTopics, scrubFacingBlankScreens, selectBrollTopics, seoKeywordLines, shouldPauseForWaitingDrafts, signV4, siteImageKey, sliceOpenSlotsForChunk, slotAccountHealthy, sprintSlotKey, stockVideoStills, synthesizeBeatSheetForLegacyStoryboard, titleWithPhraseAndBenefit, toAiStaffDraft, unsplashPoolPicks, voiceoverWordTargetLine, waitingDraftLimitForSource, withBlogImages, withFillSkipRows, withGalleryConfirmed, withImageFailure, withPostKeywords, withRedrawnImage, writeBlogPost, writeSocialPost };

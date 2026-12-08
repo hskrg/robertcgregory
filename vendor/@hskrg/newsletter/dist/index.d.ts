@@ -1,5 +1,5 @@
-import { e as PreflightRecord, W as WritingBrandRules, f as PreflightJobResult, b as WritingHooks, g as PreflightItemNotify, h as WritingDraft, i as WritingJobsDb, j as WritingQueueResult } from './preflight-registry-C6_RAVs_.js';
-export { N as NEWSLETTER_PREFLIGHT_TARGET, k as WRITING_JOBS_SQL, l as announcePreflight, m as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-C6_RAVs_.js';
+import { e as PreflightGenerator, f as PreflightRecord, W as WritingBrandRules, g as PreflightJobResult, b as WritingHooks, h as PreflightItemNotify, i as WritingDraft, j as PreflightCauseContext, k as WritingPreflightInput, l as WritingJobsDb, m as WritingQueueResult } from './preflight-registry-Dmdk4wo8.js';
+export { N as NEWSLETTER_PREFLIGHT_TARGET, o as WRITING_JOBS_SQL, p as announcePreflight, q as memoryWritingJobsDb, n as newsletterBrandRules, d as newsletterPreflightRegistry, r as readWritingJob, w as writingJobsReady } from './preflight-registry-Dmdk4wo8.js';
 
 type SubscriberStatus = 'subscribed' | 'unsubscribed' | 'bounced' | 'complained';
 type CampaignStatus = 'active' | 'draft';
@@ -591,6 +591,22 @@ declare function boardAlertSinkInput(input: BoardAlertInput, source?: string): B
 /** Fire-and-forget. Never throws. A failed lookup logs and skips so a bad day cannot flood the board. */
 declare function fileBoardAlert(input: BoardAlertInput, fetchImpl?: typeof fetch): Promise<'created' | 'commented' | 'skipped'>;
 
+/** PLAT-876: this package's version, stamped on the generator in the preflight cause log. */
+declare const NEWSLETTER_PACKAGE_VERSION = "1.2.14";
+/**
+ * PLAT-876: who writes drip copy: the desk's Fill (generateDripCopy) with its system prompt
+ * (DRIP_COPY_SYSTEM_PROMPT; promptHash = the first 16 hex of its preflightHash). A desk whose copy
+ * came from elsewhere passes its own generator.
+ */
+declare function newsletterCopyGenerator(): PreflightGenerator;
+/** Who made a newsletter item, for the record's causes (brand, workspace, generator). */
+type NewsletterCause = {
+    brand?: string;
+    workspace?: string;
+    generator?: PreflightGenerator | null;
+};
+/** PLAT-876: the cause context for one newsletter item: the generator and writingCauseInputs (counts and flags only). */
+declare function newsletterCauseContext(itemId: string, cause?: NewsletterCause): PreflightCauseContext<WritingPreflightInput>;
 type NewsletterSendInput = {
     /** subscriber id or email, campaign and step. */
     id: string;
@@ -632,6 +648,10 @@ type NewsletterSendGate = {
 /** The hard gate at every newsletter send. */
 declare function gateNewsletterSend(input: NewsletterSendInput, opts?: {
     now?: () => Date;
+    /** PLAT-876: who made the copy (default the drip Fill) and the brand/workspace, for the causes. */
+    cause?: NewsletterCause;
+    /** PLAT-876: the message's stored record (a resend appends to its causes). */
+    previous?: PreflightRecord | null;
 }): Promise<NewsletterSendGate>;
 type NewsletterCopyPreflightResult = {
     ok: boolean;
@@ -657,13 +677,13 @@ declare function preflightNewsletterCopy(opts: {
     hooks?: Pick<WritingHooks, 'rewrite'>;
     fetch?: typeof fetch;
     notify?: PreflightItemNotify;
-    override?: {
-        by: string;
-        reason: string;
-    } | null;
     /** P3b: false when the desk queues a writer job for failing steps (the job files the card). */
     announceFailures?: boolean;
     now?: () => Date;
+    /** PLAT-876: who made the copy (default the drip Fill) and the brand/workspace, for the causes. */
+    cause?: NewsletterCause;
+    /** PLAT-876: each step's stored record, so a rerun appends to its causes instead of starting over. */
+    previous?: (stepIndex: number) => PreflightRecord | null | undefined;
 }): Promise<NewsletterCopyPreflightResult>;
 /** The jobs table desk for drip copy. */
 declare const NEWSLETTER_WRITER_DESK = "newsletter";
@@ -736,6 +756,8 @@ type NewsletterWriterRunOptions = {
     approve?: (at: NewsletterWriterApproval) => Promise<boolean>;
     budgetMs?: number;
     now?: () => Date;
+    /** PLAT-876: the brand, workspace and generator (default the drip Fill) for the causes. */
+    cause?: NewsletterCause;
 };
 /** Results of a writer run; `autoApproved` marks the item whose retry set the drip active. */
 type NewsletterWriterResult = PreflightJobResult & {
@@ -817,4 +839,4 @@ declare const INTERNAL_NURTURE_DOMAINS: readonly ["auraflux.co", "businessrocket
 /** True for any mailbox at an HSKRG brand domain, including plus-aliases and subdomains. */
 declare function isInternalNurtureEmail(raw: string): boolean;
 
-export { BOARD_ALERT_SOURCE_LABEL, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BulkSubscriberAction, CRON_UNSUBSCRIBE_GRACE_UNTIL, type CampaignMetrics, type CampaignStatus, type CreateCampaignInput, type CsvColumnMap, DRIP_COPY_ROLES, DRIP_COPY_SYSTEM_PROMPT, type DripCopyBrandInput, type DripCopyRole, type DripCopyStepInput, type DripCopyStepResult, type DripEnrollmentStatus, type DripHealthResult, type DripKitSlice, type DripStep, type DripStepHistoryItem, type EmailEventType, type GenerateDripCopyResult, INTERNAL_NURTURE_DOMAINS, type LinkClickStat, MERGE_TAG_OPTIONS, type MergeContext, NEWSLETTER_WRITER_DESK, type NewsletterAnalyticsData, type NewsletterCampaign, type NewsletterCopyPreflightResult, type NewsletterEmailEvent, type NewsletterSendGate, type NewsletterSendInput, type NewsletterStaffAlert, type NewsletterStore, type NewsletterSubscriber, type NewsletterWriterApproval, type NewsletterWriterResult, type NewsletterWriterRunOptions, type OverviewMetrics, PreflightItemNotify, PreflightRecord, type RecordEventInput, type SaveCampaignInput, type SendTestInput, type StepStats, type SubscriberDripProgress, type SubscriberListQuery, type SubscriberStatus, type TrackTokenPayload, type UpsertSubscriberInput, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyMergeTags, applyNewsletterWriterCopy, assessDripHealth, boardAlertSinkInput, buildClickTrackUrl, buildDripCopyMessages, buildDripCopyUserPrompt, buildDripRewriteMessages, buildOpenTrackUrl, buildSubscriberDripProgress, checkNewsletterAutoActivate, complianceFooter, cronUnsubscribeGraceOpen, defaultDripCopyPlan, demoBlocksNewsletterDraft, dripBrandFromKit, dripCopyPlanForProduct, dripEmailId, dripSeedStubs, dripWriterRewrite, emptyStepStats, enrichLinkClicks, enrollmentStatus, fileBoardAlert, finalizeStepStats, formatNextAction, formatStepLabel, gateNewsletterSend, generateDripCopy, httpUrlOrNull, isInternalNurtureEmail, isTestAlertWorkspace, listUnsubscribeHeaders, mapCsvRows, newsletterCapAllows, newsletterCopyItemId, newsletterOpenUsageLine, newsletterUsageLine, normalizeAlertSlug, parseCsv, parseDripCopyJson, parseDripEmailId, parseNewsletterCopyItemId, preflightNewsletterCopy, publicFormMaySubscribe, queueNewsletterWriterJobs, rate, readWriterHistory, reportNewsletterStaffAlert, resendEventIsBounce, resendEventIsComplaint, resendEventIsDeliveryDelay, resolveClickRedirect, runNewsletterWriterJobs, serializeCsv, setBoardAlertSink, shortDripCopyPlan, signTrackToken, signUnsubscribeToken, stableAlertFingerprint, sweepNewsletterWriterJobs, transparentGifBytes, unsubscribeVerifySecrets, verifyResendWebhook, verifyTrackToken, verifyUnsubscribeToken, wrapTrackedHtml, writerAutoApprovedNote };
+export { BOARD_ALERT_SOURCE_LABEL, type BoardAlertInput, type BoardAlertSink, type BoardAlertSinkInput, type BulkSubscriberAction, CRON_UNSUBSCRIBE_GRACE_UNTIL, type CampaignMetrics, type CampaignStatus, type CreateCampaignInput, type CsvColumnMap, DRIP_COPY_ROLES, DRIP_COPY_SYSTEM_PROMPT, type DripCopyBrandInput, type DripCopyRole, type DripCopyStepInput, type DripCopyStepResult, type DripEnrollmentStatus, type DripHealthResult, type DripKitSlice, type DripStep, type DripStepHistoryItem, type EmailEventType, type GenerateDripCopyResult, INTERNAL_NURTURE_DOMAINS, type LinkClickStat, MERGE_TAG_OPTIONS, type MergeContext, NEWSLETTER_PACKAGE_VERSION, NEWSLETTER_WRITER_DESK, type NewsletterAnalyticsData, type NewsletterCampaign, type NewsletterCause, type NewsletterCopyPreflightResult, type NewsletterEmailEvent, type NewsletterSendGate, type NewsletterSendInput, type NewsletterStaffAlert, type NewsletterStore, type NewsletterSubscriber, type NewsletterWriterApproval, type NewsletterWriterResult, type NewsletterWriterRunOptions, type OverviewMetrics, PreflightItemNotify, PreflightRecord, type RecordEventInput, type SaveCampaignInput, type SendTestInput, type StepStats, type SubscriberDripProgress, type SubscriberListQuery, type SubscriberStatus, type TrackTokenPayload, type UpsertSubscriberInput, type WriterHistoryEntry, WritingBrandRules, WritingJobsDb, applyMergeTags, applyNewsletterWriterCopy, assessDripHealth, boardAlertSinkInput, buildClickTrackUrl, buildDripCopyMessages, buildDripCopyUserPrompt, buildDripRewriteMessages, buildOpenTrackUrl, buildSubscriberDripProgress, checkNewsletterAutoActivate, complianceFooter, cronUnsubscribeGraceOpen, defaultDripCopyPlan, demoBlocksNewsletterDraft, dripBrandFromKit, dripCopyPlanForProduct, dripEmailId, dripSeedStubs, dripWriterRewrite, emptyStepStats, enrichLinkClicks, enrollmentStatus, fileBoardAlert, finalizeStepStats, formatNextAction, formatStepLabel, gateNewsletterSend, generateDripCopy, httpUrlOrNull, isInternalNurtureEmail, isTestAlertWorkspace, listUnsubscribeHeaders, mapCsvRows, newsletterCapAllows, newsletterCauseContext, newsletterCopyGenerator, newsletterCopyItemId, newsletterOpenUsageLine, newsletterUsageLine, normalizeAlertSlug, parseCsv, parseDripCopyJson, parseDripEmailId, parseNewsletterCopyItemId, preflightNewsletterCopy, publicFormMaySubscribe, queueNewsletterWriterJobs, rate, readWriterHistory, reportNewsletterStaffAlert, resendEventIsBounce, resendEventIsComplaint, resendEventIsDeliveryDelay, resolveClickRedirect, runNewsletterWriterJobs, serializeCsv, setBoardAlertSink, shortDripCopyPlan, signTrackToken, signUnsubscribeToken, stableAlertFingerprint, sweepNewsletterWriterJobs, transparentGifBytes, unsubscribeVerifySecrets, verifyResendWebhook, verifyTrackToken, verifyUnsubscribeToken, wrapTrackedHtml, writerAutoApprovedNote };
