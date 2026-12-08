@@ -46,6 +46,17 @@ export async function activeBrandKit(q: Query): Promise<BrandKit | null> {
   return r.rows[0] ? mapBrandKit(r.rows[0]) : null
 }
 
+/**
+ * PLAT-936: the other brands' newest approved kits (rcg.other_brand_kits, db/plat-936-rcg-other-brand-kits.sql),
+ * read-only. The registry for brand-kit.other-brand-topics (kit Approve) and text.other-brand-line
+ * (RCG Social preflight). A read error THROWS (view not applied, permission, connection): the
+ * callers refuse, never pass with an empty list (fail closed).
+ */
+export async function listOtherBrandKits(q: Query): Promise<BrandKit[]> {
+  const r = await q(`select * from rcg.other_brand_kits where workspace_id <> $1`, [RCG_WORKSPACE])
+  return r.rows.map(mapBrandKit).filter((k) => k.workspaceId && k.workspaceId !== RCG_WORKSPACE && k.status === 'approved')
+}
+
 /** Postgres "undefined table" / "permission denied": the versions view is not applied yet. */
 const VIEW_MISSING = new Set(['42P01', '42501'])
 
@@ -69,6 +80,11 @@ export function rcgBrandKitStore(q: Query): RcgBrandKitStore {
       return snapshotsMissing
     },
     getKit,
+    // PLAT-936: Approve reads the other brands' approved kits here; a read error refuses the kit.
+    async otherBrandKits(workspaceId: string) {
+      if (!isRcg(workspaceId)) throw new Error('RCG Staff checks the rob-referrals brand kit only.')
+      return listOtherBrandKits(q)
+    },
     async createKit(input: { workspaceId: string; inputs: BrandKitInputs; createdBy?: string | null }) {
       if (!isRcg(input.workspaceId)) throw new Error('RCG Staff saves brand kits to rob-referrals only.')
       const id = `kit_${randomUUID().replace(/-/g, '').slice(0, 16)}`

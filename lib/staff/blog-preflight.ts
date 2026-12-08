@@ -6,7 +6,8 @@
  * writer steps are recorded as a missing generator option and the review says how to pass by hand.
  * Every shared blog check runs, plus the RCG copy rules (referral disclosure, no bonus amounts, no
  * income or job promises) and the /go link check. Approve and Publish are a hard fail without a
- * passing check for this exact content, or an owner override with a written reason.
+ * passing check for this exact content. There is no owner pass (Rob 12/7, no overrides): a post that
+ * still fails after the code repairs stays in review and files the board card.
  * RCG copy is first person singular: nothing here writes "we", "our" or "us".
  */
 import {
@@ -14,7 +15,6 @@ import {
   blogPreflightRegistry,
   blogPreflightSummary,
   checkBlogPreflight,
-  overrideBlogPreflight,
   preflightBlogPost,
   probeBlogLinks,
   type BlogPreflightContext,
@@ -161,10 +161,6 @@ export async function runRcgBlogPreflight(post: RcgBlogPost, all: RcgBlogPost[])
   })
   if (out.record.status === 'needs_review') await announceBlogNeedsReview(out.record, out.post, rcgBlogNotify())
   return out
-}
-
-export async function overrideRcgBlogPreflight(post: RcgBlogPost, by: string, reason: string) {
-  return overrideBlogPreflight({ post: rcgPreflightPost(post), record: post.preflightRecord, by, reason, notify: rcgBlogNotify() })
 }
 
 export function rcgPreflightSummary(post: RcgBlogPost) {

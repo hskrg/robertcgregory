@@ -107,7 +107,7 @@ test('an unlinked Facebook channel shows connect in Buffer and is never planned 
   assert.doesNotMatch(connectUrlFor('facebook'), /meta\/connect/)
 })
 
-test('Approve: unlinked shows the connect prompt; missing media is refused; an image post override waits for the 3 retries and is never a schedule', async () => {
+test('Approve: unlinked shows the connect prompt; missing media is refused; a failing post is refused before and after the 3 retries (no override)', async () => {
   const db = fakeDb({ linked: ['facebook'] })
   // Two weeks: Fill starts at this week's Monday, so on a Sunday evening week 1 has no open slot left.
   await fillDrafts(db.q, 'rob@robertcgregory.com', { mode: 'referral', weeks: 2, channel: 'facebook' })
@@ -117,22 +117,22 @@ test('Approve: unlinked shows the connect prompt; missing media is refused; an i
   const unlinked = fakeDb({ linked: [] })
   unlinked.posts.push({ ...draft })
   await assert.rejects(approvePost(unlinked.q, 'rob@robertcgregory.com', String(draft.id), 'ok'), /Connect it in Buffer/)
-  // PLAT-946 follow-up (Rob 12/6): an image or text post gets the same 3 automatic retries as a video.
-  // Before them an override is refused; after them it only records the reason (no approve, no Publish
-  // now): the platform run files the card first and then schedules it. Nothing here calls Buffer or Meta.
+  // PLAT-876 (Rob 12/7): no overrides. A post that fails preflight is refused the same way before and
+  // after the production line's 3 automatic retries; a written reason (the old preflightOverride field,
+  // still sent by an old desk) changes nothing and is never recorded. Nothing here calls Buffer or Meta.
   const reason = 'Checked the image and caption myself.'
-  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /automatic retries come first.*\(0 used so far\)/)
-  db.fixes.set(String(draft.id), 2)
-  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /\(2 used so far\)/)
-  assert.equal(draft.status, 'held')
-  assert.deepEqual(db.post_events.filter((e) => e.action === 'preflight_override'), [], 'nothing is recorded before the 3 retries')
-  db.fixes.set(String(draft.id), 3)
-  await assert.rejects(approvePost(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), /Override recorded.*card first.*never counts as a pass/)
-  assert.equal(draft.status, 'held', 'an override is never an approve or a schedule from here')
+  const approveWithReason = approvePost as unknown as (...a: unknown[]) => Promise<unknown>
+  for (const used of [0, 3]) {
+    db.fixes.set(String(draft.id), used)
+    await assert.rejects(approveWithReason(db.q, 'rob@robertcgregory.com', String(draft.id), 'ok', { preflightOverride: reason }), (e: Error) => {
+      assert.match(e.message, /^Preflight: /)
+      assert.doesNotMatch(e.message, /override/i)
+      return true
+    })
+    assert.equal(draft.status, 'held', `refused after ${used} retries`)
+  }
   assert.equal(draft.external_id, '')
-  const ov = db.post_events.filter((e) => e.action === 'preflight_override')
-  assert.equal(ov.length, 1)
-  assert.match(ov[0].note, /Checked the image and caption myself/)
+  assert.deepEqual(db.post_events.filter((e) => e.action === 'preflight_override'), [], 'no override is ever recorded')
   assert.ok(!db.post_events.some((e) => e.action === 'approved'))
 })
 

@@ -38,5 +38,7 @@ export function useMeasuredRcgContext(p: Pick<RobSocialPostRow, 'id' | 'caption'
   rcgPreflightDeps.gather = async (post) => ({ ...measuredFacts(post), ...measuredVideoFile(post) }) as never
   rcgPreflightDeps.openaiKey = () => ''
   rcgPreflightDeps.loadKeywords = async () => new Map([[p.id, testKeywordFor(p.caption) as unknown as PostKeywords]])
+  // PLAT-936: no other brand's approved kit in these fixtures (read succeeds, empty registry).
+  rcgPreflightDeps.loadOtherKits = async () => []
   return () => Object.assign(rcgPreflightDeps, original)
 }

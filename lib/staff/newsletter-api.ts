@@ -97,7 +97,6 @@ export async function newsletterPost(req: NextRequest, env: Env, q: Query | null
         // Save as active is the start switch. It needs mail that can send, and copy that passes.
         const mail = newsletterMailReadiness(env, deps.mailBuilt)
         if (!mail.ready) return json({ error: `I can't start this sequence yet. ${mail.missing.join(' ')} Save it as a draft until then.`, mailReady: false, mailMissing: mail.missing }, 409)
-        const overrideReason = typeof body.overrideReason === 'string' ? body.overrideReason.trim().slice(0, 1000) : ''
         const pf = await preflightNewsletterCopy({
           campaignId: id,
           campaignName: s(body.name) || id,
@@ -105,8 +104,6 @@ export async function newsletterPost(req: NextRequest, env: Env, q: Query | null
           fromName: newsletterFrom(env)?.name || 'Rob Gregory',
           brand: await rcgNewsletterRules(q),
           fetch: deps.fetch ?? globalThis.fetch,
-          // Every RCG Staff user is an owner, so the signed-in owner may pass copy with a reason.
-          override: overrideReason ? { by: g.email, reason: overrideReason } : null,
           announceFailures: false,
         })
         if (!pf.ok) return json({ error: `Preflight blocks this sequence until these pass: ${pf.problems.join(' ')}`, problems: pf.problems }, 400)

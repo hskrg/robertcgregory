@@ -50,7 +50,7 @@ export function rcgBrandKitApi(fetcher: Fetcher = (i, init) => fetch(i, init)): 
     create: (inputs) => edit({ action: 'create', inputs }),
     saveFields: (kitId, fields) => edit({ action: 'fields', kitId, fields }),
     savePresets: (kitId, presets) => edit({ action: 'presets', kitId, presets }),
-    approve: (kitId, overrideReason) => edit({ action: 'approve', kitId, ...(overrideReason ? { overrideReason } : {}) }),
+    approve: (kitId) => edit({ action: 'approve', kitId }),
   }
 }
 

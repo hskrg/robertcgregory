@@ -286,16 +286,23 @@ export async function writeDraft(q: Query, actor: string, input: WriteInput, exi
 }
 
 const RCG_VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)/i
-/** PLAT-946: an owner override is only offered after the production line's 3 retries, for every post type. */
-export const RCG_OVERRIDE_AFTER_RETRIES = 3
 
+/**
+ * Run preflight and Approve: the full measure context. PLAT-936: when the other brands' approved kits
+ * cannot be read, the post is refused (fail closed), never checked against an empty registry.
+ */
+async function fullPreflightContext(q: Query, postId: string) {
+  const { rcgPreflightContext } = await import('./preflight-context')
+  const ctx = await rcgPreflightContext(q, [postId], { measure: 'full' })
+  if (ctx.otherBrandsError) fail(`Preflight: ${ctx.otherBrandsError}`, 409)
+  return ctx
+}
 /** Approve a held draft. Same checks as hskrg.com; the platform cron publishes when it is due. */
 export async function approvePost(
   q: Query,
   actor: string,
   id: string,
   note: string,
-  opts: { preflightOverride?: string } = {},
 ): Promise<{ warning?: string }> {
   const post = await getRobPost(q, id)
   if (!post || post.status !== 'held') fail('Only a draft can be approved.')
@@ -334,31 +341,18 @@ export async function approvePost(
   const mediaIssue = robAttachedMediaProblem(p)
   if (mediaIssue) fail(mediaIssue)
   // PLAT-618: preflight (pure checks on what the native publisher would send). A failing post is
-  // refused with why it failed, why it can't pass automatically and what it takes to pass. RCG
-  // Staff is owners only, so an owner may pass it with a written reason, logged as a post event.
-  const preflightOverride = String(opts.preflightOverride || '').trim()
+  // refused with why it failed, why it can't pass automatically and what it takes to pass. Rob 12/7:
+  // no overrides. The production line's automatic retries (the platform cron, shared retry path)
+  // keep working it; nothing waits on a person and nothing here passes it.
   if (isRobCheckedNetwork(p.network)) {
     // PLAT-609: Approve may fix an oversize YouTube thumbnail (the hook saves the new cover).
     const { rcgPreflightHooks, setRobCaption } = await import('./preflight-hooks')
     // PLAT-618 P3b: the voice ladder rewrites we/our/us as I/my/me in code and saves the caption.
     // Rob 12/6: the kit brand, measured media and the stored keyword (preflight-context.ts).
-    const { rcgPreflightContext, rcgPreflightOptsFor } = await import('./preflight-context')
-    const ctx = rcgPreflightOptsFor(await rcgPreflightContext(q, [p.id], { measure: 'full' }), p.id)
+    const { rcgPreflightOptsFor } = await import('./preflight-context')
+    const ctx = rcgPreflightOptsFor(await fullPreflightContext(q, p.id), p.id)
     const record = await rcgPreflight(p, await listRobPosts(q), { ...ctx, hooks: rcgPreflightHooks(q), saveCaption: (caption, before) => setRobCaption(q, p.id, caption, before) })
-    if (record.status !== 'passed') {
-      if (preflightOverride.length < 10) fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
-      // PLAT-946 (Rob 12/6): EVERY post (video, image, text) gets the production line's 3 automatic
-      // retries first (the platform cron, shared retry path). An override is only offered after them,
-      // never counts as a pass, and is not an approve or a Publish now: it only records the owner's
-      // reason. The platform run then files the board card FIRST and puts the post into the next
-      // open slot (Gemini final QA still has to pass).
-      const used = await robAutoFixCount(q, p.id)
-      if (used < RCG_OVERRIDE_AFTER_RETRIES) {
-        fail(`Preflight: ${rcgPreflightRefusal(record, p)} The automatic retries come first, and an override is only available after all ${RCG_OVERRIDE_AFTER_RETRIES} (${used} used so far). Nothing to do now; the production line keeps retrying.`, 409)
-      }
-      await recordPostEvent(q, p.id, 'preflight_override', actor, `${record.review.map((r) => r.checkId).join(', ')}: ${preflightOverride}`)
-      fail('Override recorded. The platform files the override card first, then schedules this post into the next open slot (Gemini final QA still has to pass). An override never counts as a pass.', 409)
-    }
+    if (record.status !== 'passed') fail(`Preflight: ${rcgPreflightRefusal(record, p)}`)
   }
   if (!(await approveRobPost(q, p.id, actor, note.trim()))) fail('That draft changed while you were approving it. Reload and try again.', 409)
   await recordRcgDeskEvent(q, robReferralsDeskInput('approved', p, { actor, request: `Approved by ${actor}: ${note.trim().slice(0, 300)}` }))
@@ -401,8 +395,8 @@ export async function repairRobDraft(
   const withTitle = p.network === 'youtube' && (await rcgHasTitleColumn(q))
   let saved: RcgPreflightFix | null = null
   // Rob 12/6: measured media, the kit brand and the primary-keyword gap-fill (one more automatic fix).
-  const { rcgPreflightContext, rcgPreflightOptsFor } = await import('./preflight-context')
-  const ctx = rcgPreflightOptsFor(await rcgPreflightContext(q, [p.id], { measure: 'full' }), p.id)
+  const { rcgPreflightOptsFor } = await import('./preflight-context')
+  const ctx = rcgPreflightOptsFor(await fullPreflightContext(q, p.id), p.id)
   const record = await rcgPreflight(p, await listRobPosts(q), {
     ...ctx,
     saveFix: async (fix, before) => {

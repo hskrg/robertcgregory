@@ -22,7 +22,6 @@ export function RcgBlogDesk() {
         siteHosts={RCG_BLOG_HOSTS_CLIENT}
         offerUrls={RCG_BLOG_OFFER_URLS_CLIENT}
         canRunPreflight
-        canOverridePreflight
       />
       <BlogSyndicationQueue />
     </>

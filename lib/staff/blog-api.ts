@@ -33,7 +33,7 @@ import {
   type RcgBlogPost,
 } from './data/blog'
 import { rcgBlogPublishProblems, rcgPostDisclosure } from './blog-rules'
-import { overrideRcgBlogPreflight, rcgBlogPreflightBlock, rcgPreflightSummary, runRcgBlogPreflight } from './blog-preflight'
+import { rcgBlogPreflightBlock, rcgPreflightSummary, runRcgBlogPreflight } from './blog-preflight'
 import {
   SyndicationError,
   TARGET_INFO,
@@ -191,7 +191,7 @@ export async function blogPatch(req: NextRequest, env: Env, q: Query | null) {
       return NextResponse.json({ ok: true }, { headers: NO_STORE })
     }
     if (b.action === 'syndication') return await syndication(g.q, g.email, id, b)
-    if (b.action === 'runPreflight' || b.action === 'preflightOverride') return await preflightAction(g.q, g.email, id, b)
+    if (b.action === 'runPreflight') return await preflightAction(g.q, g.email, id)
     if (b.action !== undefined) return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: NO_STORE })
     if (b.active !== undefined && id && b.title === undefined) {
       // Approve to a slot, publish now, or unpublish, without changing the copy.
@@ -218,17 +218,13 @@ export async function blogPatch(req: NextRequest, env: Env, q: Query | null) {
 }
 
 /**
- * PLAT-618 P2: Run preflight (the code-repair retries; RCG has no writer) or pass a post from
- * review with a written reason. Every RCG Staff user is an owner (RCG_STAFF_OWNERS).
+ * PLAT-618 P2: Run preflight (the code-repair retries; RCG has no writer). Rob 12/7: no overrides, so
+ * there is no action that passes a post from review; an unknown action (e.g. the old
+ * preflightOverride) is answered 400 Unknown action.
  */
-async function preflightAction(q: Query, actor: string, id: string, b: Record<string, unknown>) {
+async function preflightAction(q: Query, actor: string, id: string) {
   const post = await getRcgBlogPost(q, id)
   if (!post) return NextResponse.json({ error: 'That post is not on the RCG blog desk.' }, { status: 404, headers: NO_STORE })
-  if (b.action === 'preflightOverride') {
-    const record = await overrideRcgBlogPreflight(post, actor, String(b.reason ?? ''))
-    const { post: saved } = await saveRcgBlogPost(q, actor, { ...post, preflightRecord: record as unknown as Record<string, unknown> })
-    return NextResponse.json({ ok: true, post: staffPost(saved), note: 'I passed this post from review. My reason is on the record and the board card.' }, { headers: NO_STORE })
-  }
   const out = await runRcgBlogPreflight(post, await listRcgBlogPosts(q))
   // The record is for the repaired copy; a live post keeps its live state, a draft stays a draft.
   const { post: saved } = await saveRcgBlogPost(q, actor, {
