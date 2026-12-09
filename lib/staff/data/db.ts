@@ -27,3 +27,11 @@ export function rcgQuery(env: Env = process.env): Query | null {
   const p = pool
   return async (text, params = []) => p.query(text, params) as unknown as { rows: Record<string, unknown>[] }
 }
+
+/** Close the shared pool (tests, so a run on a throwaway database can drop it and exit). */
+export async function endRcgPool(): Promise<void> {
+  const p = pool
+  pool = null
+  poolUrl = ''
+  await p?.end().catch(() => {})
+}

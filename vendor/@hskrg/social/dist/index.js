@@ -31,6 +31,12 @@ import {
   PUBLISH_REASON_MIN,
   SOCIAL_AUTO_FIX_MAX,
   SOCIAL_BANNED_BRANDING,
+  SOCIAL_PAST_DUE_CATCH_UP_CHANNELS,
+  SOCIAL_PAST_DUE_CHANNELS,
+  SOCIAL_PAST_DUE_GRACE_MINUTES,
+  SOCIAL_PAST_DUE_GRACE_MS,
+  SOCIAL_PAST_DUE_HORIZON_DAYS,
+  SOCIAL_PAST_DUE_REASON,
   SOCIAL_UNVERIFIED_CODE,
   VERIFY_BACKFILL_DAYS,
   VERIFY_DEFAULT_WINDOW_HOURS,
@@ -128,6 +134,7 @@ import {
   planFalsePublishedRollback,
   planLiveLinkBackfill,
   planPastDueCatchUp,
+  planPastDueReslots,
   platformPostProof,
   platformPostUrl,
   postBoardActivityCard,
@@ -141,6 +148,10 @@ import {
   safeConnectionIdentity,
   selectBufferSends,
   socialAutoFixCount,
+  socialPastDueChannel,
+  socialPastDueLogEntry,
+  socialPastDueSlot,
+  socialPostPastDue,
   socialRowPublishVerdict,
   socialVideoQuietHours,
   squashName,
@@ -153,7 +164,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-XP6SPFBW.js";
+} from "./chunk-6B2AIRSI.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -231,12 +242,19 @@ import {
   usableSocialChannels
 } from "./chunk-7CYA2744.js";
 import {
+  IMAGE_FACTS_STAMP_KEY,
+  imageFactsStampMeta,
+  imageFactsStampProblem,
+  measuredOnStoredBytes,
+  stampedImageFacts
+} from "./chunk-72PXCYHP.js";
+import {
   SOCIAL_NETWORK_VERSION_KEYS,
   clearSocialNetworkVersions,
   socialNetworkVersionMeta,
   stampSocialNetworkVersion,
   withSocialNetworkVersion
-} from "./chunk-A37MZATJ.js";
+} from "./chunk-D3G6J5BP.js";
 import {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
@@ -256,9 +274,10 @@ import {
   socialPublishGateVerified,
   socialRequiredChecksProblem,
   socialSendHash,
+  socialVersionContentBound,
   socialVersionHash,
   withMediaContentHashes
-} from "./chunk-N2J45HAW.js";
+} from "./chunk-N5UNTLPO.js";
 import {
   CHANNEL_SPEC_SHORT_PACE,
   CHANNEL_SPEC_VOICE_ID,
@@ -386,7 +405,7 @@ import {
   withImageProvenance,
   withPhotoCredit,
   wordUsed
-} from "./chunk-3EJ76K5R.js";
+} from "./chunk-V6BKOI5M.js";
 import {
   coerceNetworksForWorkspace,
   draftNetworksForWorkspace,
@@ -400,33 +419,23 @@ import {
   SOCIAL_PAUSED_HTTP_STATUS,
   SOCIAL_PAUSED_LOG,
   SOCIAL_PRODUCTION_ENV,
+  SOCIAL_PUBLISH_PAUSED_BANNER,
+  SOCIAL_PUBLISH_PAUSED_CODE,
+  SOCIAL_PUBLISH_PAUSED_ENV,
+  SOCIAL_PUBLISH_PAUSED_LOG,
   SocialProductionPausedError,
+  SocialPublishPausedError,
   assertSocialProductionEnabled,
+  assertSocialPublishNotPaused,
   isSocialProductionEnabled,
   isSocialProductionPausedError,
+  isSocialPublishPaused,
+  isSocialPublishPausedError,
   logSocialPaused,
   socialProductionGate,
-  socialProductionStatus
-} from "./chunk-TYLEMFN3.js";
-import {
-  SYSTEM_FIX_CHECKS,
-  announceNeedsReview,
-  announcePreflightOverride,
-  appendFixGapsCauses,
-  flagUnverifiedPublish,
-  preflightCardSink,
-  preflightSocialPost,
-  setPreflightCardSink,
-  socialCauseGenerator,
-  socialCauseInputs,
-  socialCausePart,
-  socialPreflightCheckSet,
-  socialPreflightFingerprint,
-  socialPreflightGate,
-  socialPreflightRecordOf,
-  socialPreflightResults,
-  withPreflightRecord
-} from "./chunk-2T5FBXD5.js";
+  socialProductionStatus,
+  socialPublishPauseGate
+} from "./chunk-GBYBNFYZ.js";
 import {
   AF_RENDER_SOURCES,
   AF_VIDEO_PREFLIGHT_CHECKS,
@@ -449,6 +458,7 @@ import {
   SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF,
   SOCIAL_VIDEO_RENDER_VERSION,
   SPEC_PREFLIGHT_CHECKS,
+  SYSTEM_FIX_CHECKS,
   VISUAL_PREFLIGHT_CHECKS,
   YOUTUBE_PLATFORM_TITLE_MAX,
   YOUTUBE_THUMBNAIL_MAX_BYTES,
@@ -461,6 +471,9 @@ import {
   afResolutionCheck,
   afVideoStandardScope,
   aiImageRecorded,
+  announceNeedsReview,
+  announcePreflightOverride,
+  appendFixGapsCauses,
   applySocialDirectives,
   brandFitCheck,
   brandPaletteCheck,
@@ -482,6 +495,7 @@ import {
   feedSlotKey,
   feedTextHeightPx,
   fitYouTubeThumbnail,
+  flagUnverifiedPublish,
   formatMediaMisfit,
   framedStillCheck,
   galleryConfirmedCheck,
@@ -516,6 +530,8 @@ import {
   postPaceVerdict,
   postScriptWords,
   prePublishCheck,
+  preflightCardSink,
+  preflightSocialPost,
   publicFetchCheck,
   publicPathCheck,
   publishNoDuplicateCheck,
@@ -530,8 +546,12 @@ import {
   revoiceWordBand,
   rgbToHex,
   screenshotReadableCheck,
+  setPreflightCardSink,
   shakeCheck,
   sharedVideoCheck,
+  socialCauseGenerator,
+  socialCauseInputs,
+  socialCausePart,
   socialCodeFixBodyProblem,
   socialDeclaredMediaKind,
   socialDirectiveSupport,
@@ -539,8 +559,13 @@ import {
   socialHoldReason,
   socialPostSource,
   socialPrePublishHold,
+  socialPreflightCheckSet,
+  socialPreflightFingerprint,
+  socialPreflightGate,
   socialPreflightKind,
+  socialPreflightRecordOf,
   socialPreflightRegistry,
+  socialPreflightResults,
   socialPreflightSource,
   socialRenderVersionOf,
   socialSourceLabel,
@@ -554,6 +579,7 @@ import {
   truncateAtWord,
   voicePresentCheck,
   withCaptionTitleLine,
+  withPreflightRecord,
   withResearchedContentType,
   withSocialSourceStamp,
   youtubeCaptionTitleProblem,
@@ -562,7 +588,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   VIDEO_FILE_BOUND_STAMPS,
   VIDEO_SHAKE_MAX_PX,
@@ -2099,6 +2125,7 @@ function googleBusinessLocalPostBody(opts) {
   }, opts.linkUrl ? { callToAction: { actionType: "LEARN_MORE", url: opts.linkUrl } } : {}), video ? { media: [{ mediaFormat: "VIDEO", sourceUrl: video }] } : opts.imageUrl ? { media: [{ mediaFormat: "PHOTO", sourceUrl: opts.imageUrl }] } : {});
 }
 async function uploadGoogleBusinessLocationVideo(accessToken, location, videoUrl, context) {
+  assertSocialPublishNotPaused("uploadGoogleBusinessLocationVideo");
   const ctx = resolveSocialContext(context);
   if (!/^https:\/\//i.test(String(videoUrl || ""))) throw new SocialPublishError("validation", "Google Business video must be a public https URL.");
   const { data } = await requestJson(
@@ -2131,6 +2158,7 @@ async function createLocalPost(accessToken, location, body, ctx) {
 }
 async function broadcastGoogleBusinessPost(opts, context) {
   assertSocialProductionEnabled("broadcastGoogleBusinessPost");
+  assertSocialPublishNotPaused("broadcastGoogleBusinessPost");
   if (!publishPassCovers(opts.pass, { text: opts.caption, mediaUrl: opts.imageUrl || "" }) || opts.pass.channel !== "google_business") {
     const error = "Blocked before send (gate.pass): this Google Business post has no publish-gate pass for its exact caption and image.";
     return { ok: [], failed: opts.locations.map((l) => ({ locationId: l.locationId, title: l.title, error })) };
@@ -2931,6 +2959,7 @@ function withPublishUtm(post) {
 async function publishSocialPost(post, creds, opts = {}) {
   var _a, _b;
   assertSocialProductionEnabled("publishSocialPost");
+  assertSocialPublishNotPaused("publishSocialPost");
   const reuse = opts.verifiedPass && opts.verifiedPass.contentVerified && opts.verifiedPass.versionHash === socialVersionHash(post);
   const gate = reuse ? opts.verifiedPass : await socialPublishGateVerified({ post, required: opts.requiredResults, mediaFetch: opts.mediaFetch });
   if (!gate.ok) throw new SocialPublishError("validation", publishBlockText(gate));
@@ -2975,13 +3004,22 @@ function brandFitHoldReason(post, rules) {
 }
 var SOCIAL_RUN_BUDGET_MS = 18e4;
 async function runDueSocialPosts(store, opts = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
   const now = (_a = opts.now) != null ? _a : Date.now;
   const started = now();
   const budget = (_b = opts.budgetMs) != null ? _b : SOCIAL_RUN_BUDGET_MS;
   if (!socialProductionGate("publish run")) return { claimed: 0, published: [], failed: [], paused: true };
+  let pastDue;
+  if (store.reslotPastDue) {
+    pastDue = await store.reslotPastDue({ now: new Date(now()), graceMs: SOCIAL_PAST_DUE_GRACE_MS }).catch((err) => ({
+      reslotted: [],
+      held: [],
+      error: err instanceof Error ? err.message.slice(0, 300) : "reslot failed"
+    }));
+  }
+  if (!socialPublishPauseGate("publish run")) return __spreadValues({ claimed: 0, published: [], failed: [], publishPaused: true }, pastDue ? { pastDue } : {});
   const due = await store.claimDue((_c = opts.limit) != null ? _c : 10);
-  const summary = { claimed: due.length, published: [], failed: [] };
+  const summary = __spreadValues({ claimed: due.length, published: [], failed: [] }, pastDue ? { pastDue } : {});
   const alerted = /* @__PURE__ */ new Set();
   const holdWithAlert = async (id, failure2, reason, check) => {
     var _a2, _b2;
@@ -3003,7 +3041,13 @@ async function runDueSocialPosts(store, opts = {}) {
       }
       break;
     }
-    const fix = (_d = opts.sendGateFix) == null ? void 0 : _d.call(opts, post);
+    if (post.scheduledAt && socialPastDueChannel(post.channel) && socialPostPastDue(post.scheduledAt, now())) {
+      if (store.release) await store.release(post.id);
+      const pd = (_d = summary.pastDue) != null ? _d : summary.pastDue = { reslotted: [], held: [] };
+      ((_e = pd.notSent) != null ? _e : pd.notSent = []).push(post.id);
+      continue;
+    }
+    const fix = (_f = opts.sendGateFix) == null ? void 0 : _f.call(opts, post);
     const sent = await gateBeforeSocialSend(__spreadProps(__spreadValues({
       load: async () => post
     }, fix || {}), {
@@ -3032,7 +3076,7 @@ async function runDueSocialPosts(store, opts = {}) {
     if (!sent.ok) {
       if ("deferred" in sent && sent.deferred) {
         if (store.release) await store.release(post.id);
-        ((_e = summary.released) != null ? _e : summary.released = []).push(post.id);
+        ((_g = summary.released) != null ? _g : summary.released = []).push(post.id);
       }
       continue;
     }
@@ -3049,7 +3093,7 @@ async function runDueSocialPosts(store, opts = {}) {
       await holdWithAlert(post.id, failure2, check.reason);
       continue;
     }
-    const offBrand = brandFitHoldReason(post, (_f = opts.brandFit) == null ? void 0 : _f.call(opts, post));
+    const offBrand = brandFitHoldReason(post, (_h = opts.brandFit) == null ? void 0 : _h.call(opts, post));
     if (offBrand) {
       const failure2 = {
         message: offBrand,
@@ -3074,7 +3118,7 @@ async function runDueSocialPosts(store, opts = {}) {
     try {
       const creds = await store.resolveCredentials(post);
       if (!creds) {
-        const label2 = (_h = (_g = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _g.label) != null ? _h : post.channel;
+        const label2 = (_j = (_i = SOCIAL_CHANNEL_RULES[post.channel]) == null ? void 0 : _i.label) != null ? _j : post.channel;
         throw new SocialPublishError("config", `Connect ${label2} in Staff, Social, then retry.`);
       }
       const result2 = await publishSocialPost(post, creds, __spreadProps(__spreadValues({}, opts), { verifiedPass: gate }));
@@ -3082,13 +3126,13 @@ async function runDueSocialPosts(store, opts = {}) {
       if (!proof.ok) {
         const message = `Not verified: ${proof.reason} Check the channel before sending again.`;
         await store.markFailed(post.id, { message, code: "platform", retryInMinutes: null, unverified: true });
-        ((_i = summary.unverified) != null ? _i : summary.unverified = []).push({ id: post.id, reason: message });
+        ((_k = summary.unverified) != null ? _k : summary.unverified = []).push({ id: post.id, reason: message });
         summary.failed.push({ id: post.id, code: "platform", error: message, retryInMinutes: null });
         continue;
       }
       await store.markPublished(post.id, withPlatformPostUrl(post.channel, result2));
       summary.published.push(post.id);
-      for (const warning of (_j = result2.warnings) != null ? _j : []) ((_k = summary.warnings) != null ? _k : summary.warnings = []).push({ id: post.id, warning });
+      for (const warning of (_l = result2.warnings) != null ? _l : []) ((_m = summary.warnings) != null ? _m : summary.warnings = []).push({ id: post.id, warning });
     } catch (err) {
       const e = normalizeSocialError(err);
       const failure2 = {
@@ -3101,9 +3145,9 @@ async function runDueSocialPosts(store, opts = {}) {
       summary.failed.push({ id: post.id, code: e.code, error: e.message, retryInMinutes: failure2.retryInMinutes });
     }
   }
-  if ((_l = summary.held) == null ? void 0 : _l.length) {
+  if ((_n = summary.held) == null ? void 0 : _n.length) {
     if (opts.onHeld) {
-      for (const h of summary.held) if (!alerted.has(h.id)) await opts.onHeld({ id: h.id, reason: h.reason, check: (_m = /\(([a-z.\-]+)\)/.exec(h.reason)) == null ? void 0 : _m[1] });
+      for (const h of summary.held) if (!alerted.has(h.id)) await opts.onHeld({ id: h.id, reason: h.reason, check: (_o = /\(([a-z.\-]+)\)/.exec(h.reason)) == null ? void 0 : _o[1] });
     } else if (!store.heldAlerts) {
       throw new SocialPublishError("config", `runDueSocialPosts held ${summary.held.length} post(s) but no Staff alert is wired (set store.heldAlerts for createSocialStore stores, or pass onHeld).`);
     }
@@ -4764,6 +4808,7 @@ async function bufferReadPostLink(args) {
 async function bufferCreatePost(args) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   assertSocialProductionEnabled("bufferCreatePost");
+  assertSocialPublishNotPaused("bufferCreatePost");
   const mediaUrl = ((_b = (_a = args.input.asset) == null ? void 0 : _a.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
   if (!publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
     return { ok: false, error: "Blocked before send (gate.pass): this Buffer payload has no publish-gate pass for its exact text and media.", retryable: false };
@@ -4925,11 +4970,15 @@ async function pullBufferLogin(args) {
 async function handoffApprovedBufferPost(args) {
   var _a, _b, _c, _d, _e, _f;
   if (!socialProductionGate("buffer handoff")) return { sent: false, reason: SOCIAL_PAUSED_LOG, deferred: true, paused: true };
+  if (!socialPublishPauseGate("buffer handoff")) return { sent: false, reason: SOCIAL_PUBLISH_PAUSED_LOG, deferred: true, paused: true, publishPaused: true };
   const post = args.post;
   const kind = isBufferChannelKind(post.channel) ? post.channel : null;
   const slot = kind ? bufferSlot(post.workspaceId, kind) : null;
   if (!kind || !slot) {
     return { sent: false, reason: "This channel is not on a Buffer login." };
+  }
+  if (socialPastDueChannel(kind) && socialPostPastDue(post.scheduledAt)) {
+    return { sent: false, reason: `Not handed to Buffer: ${SOCIAL_PAST_DUE_REASON}. It moves to its next open slot first.`, deferred: true, pastDue: true };
   }
   if (slot.mappedOnly) return { sent: false, reason: slot.mappedOnly };
   if (kind !== "tiktok" && kind !== "google_business" && kind !== "facebook" && kind !== "instagram") {
@@ -5124,6 +5173,7 @@ async function bufferDeletePost(args) {
 async function bufferEditPost(args) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   assertSocialProductionEnabled("bufferEditPost");
+  assertSocialPublishNotPaused("bufferEditPost");
   if (typeof args.input.text === "string" || args.input.asset) {
     const mediaUrl = ((_b = (_a = args.input.asset) == null ? void 0 : _a.video) == null ? void 0 : _b.url) || ((_d = (_c = args.input.asset) == null ? void 0 : _c.image) == null ? void 0 : _d.url) || "";
     if (typeof args.input.text !== "string" || !publishPassCovers(args.pass, { text: args.input.text, mediaUrl })) {
@@ -6609,6 +6659,7 @@ export {
   IMAGE_CAPTION_LADDER,
   IMAGE_CHECK_IDS,
   IMAGE_DIRECTIVE,
+  IMAGE_FACTS_STAMP_KEY,
   IMAGE_FRAMED_LADDER,
   IMAGE_GALLERY_LADDER,
   IMAGE_MIX_SOURCES,
@@ -6720,6 +6771,12 @@ export {
   SOCIAL_MAX_ATTEMPTS,
   SOCIAL_NETWORK_VERSION_KEYS,
   SOCIAL_PACKAGE_VERSION,
+  SOCIAL_PAST_DUE_CATCH_UP_CHANNELS,
+  SOCIAL_PAST_DUE_CHANNELS,
+  SOCIAL_PAST_DUE_GRACE_MINUTES,
+  SOCIAL_PAST_DUE_GRACE_MS,
+  SOCIAL_PAST_DUE_HORIZON_DAYS,
+  SOCIAL_PAST_DUE_REASON,
   SOCIAL_PAUSED_BANNER,
   SOCIAL_PAUSED_CODE,
   SOCIAL_PAUSED_HTTP_STATUS,
@@ -6727,6 +6784,10 @@ export {
   SOCIAL_PREFLIGHT_CHECKS,
   SOCIAL_PRODUCTION_ENV,
   SOCIAL_PUBLISH_HISTORY_MAX,
+  SOCIAL_PUBLISH_PAUSED_BANNER,
+  SOCIAL_PUBLISH_PAUSED_CODE,
+  SOCIAL_PUBLISH_PAUSED_ENV,
+  SOCIAL_PUBLISH_PAUSED_LOG,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   SOCIAL_RUN_BUDGET_MS,
   SOCIAL_SOURCE_EVENT,
@@ -6744,6 +6805,7 @@ export {
   SYSTEM_FIX_CHECKS,
   SocialProductionPausedError,
   SocialPublishError,
+  SocialPublishPausedError,
   TIKTOK_CHUNK_BYTES,
   TIKTOK_SCOPES,
   UNPUBLISHED_SOCIAL_WORKSPACES,
@@ -6826,6 +6888,7 @@ export {
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assertSocialProductionEnabled,
+  assertSocialPublishNotPaused,
   assertSweepMayCommit,
   assessPublishedPost,
   assetOriginCounts,
@@ -7128,6 +7191,8 @@ export {
   imageColorStats,
   imageEvidenceOf,
   imageExactSizeCheck,
+  imageFactsStampMeta,
+  imageFactsStampProblem,
   imageFramedStillCheck,
   imageGalleryConfirmedCheck,
   imageMatchesCaptionCheck,
@@ -7187,6 +7252,8 @@ export {
   isSocialLogFailure,
   isSocialProductionEnabled,
   isSocialProductionPausedError,
+  isSocialPublishPaused,
+  isSocialPublishPausedError,
   isTestAlertWorkspace,
   isTextImagePost,
   isUnapprovedVideoUrl,
@@ -7242,6 +7309,7 @@ export {
   markdownPictures,
   marketingBanCheck,
   matchDiscoveredChannels,
+  measuredOnStoredBytes,
   measuredVsLimit,
   mediaProblems,
   memoryRefreshLease,
@@ -7328,6 +7396,7 @@ export {
   planImagesForSlots,
   planLiveLinkBackfill,
   planPastDueCatchUp,
+  planPastDueReslots,
   planRecycle,
   planSeoApply,
   planShortLaneReuse,
@@ -7574,8 +7643,12 @@ export {
   socialLogLine,
   socialNetworkLabel,
   socialNetworkVersionMeta,
+  socialPastDueChannel,
+  socialPastDueLogEntry,
+  socialPastDueSlot,
   socialPostIsShort,
   socialPostPaceBand,
+  socialPostPastDue,
   socialPostScriptWordTarget,
   socialPostSource,
   socialPrePublishHold,
@@ -7591,12 +7664,14 @@ export {
   socialProductionStatus,
   socialPublishGate,
   socialPublishGateVerified,
+  socialPublishPauseGate,
   socialRenderVersionOf,
   socialRequiredChecksProblem,
   socialRetryDelayMinutes,
   socialRowPublishVerdict,
   socialSendHash,
   socialSourceLabel,
+  socialVersionContentBound,
   socialVersionHash,
   socialVideoQuietHours,
   socialVideoRenderOutdated,
@@ -7613,6 +7688,7 @@ export {
   staffNetworks,
   stampSocialNetworkVersion,
   stampToSeconds,
+  stampedImageFacts,
   stampedPaceSplit,
   stampedVideoTiming,
   stepPreflightJob,

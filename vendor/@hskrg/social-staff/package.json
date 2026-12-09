@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/social-staff",
-  "version": "1.9.21",
+  "version": "1.9.27",
   "description": "The one HSKRG Social Staff screen (Queue and Write) for every brand Staff. React client components; each app supplies a SocialStaffApi adapter.",
   "license": "UNLICENSED",
   "type": "module",
@@ -20,7 +20,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
-    "test": "SOCIAL_PRODUCTION_ENABLED=true node --import tsx --test src/*.test.ts",
+    "test": "SOCIAL_PRODUCTION_ENABLED=true SOCIAL_PUBLISH_PAUSED=false node --import tsx --test src/*.test.ts",
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {

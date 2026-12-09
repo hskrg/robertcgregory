@@ -1381,7 +1381,7 @@ type BrandKitPreflightResult = {
     changed: boolean;
 };
 /** PLAT-876: this package's version, stamped on the generator in the preflight cause log. */
-declare const BRAND_KIT_PACKAGE_VERSION = "1.4.26";
+declare const BRAND_KIT_PACKAGE_VERSION = "1.4.27";
 /**
  * PLAT-876: who made the kit: generateStrategy (the brand-strategy prompt) with the model the kit
  * stored. A kit with no model and no output was not generated here (null).

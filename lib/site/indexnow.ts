@@ -2,8 +2,11 @@
  * PLAT-649: IndexNow for robertcgregory.com, the @hskrg/seo helpers Pavilion and Business Rocket use
  * (lib/aeo/indexnow-publish.ts). The key comes only from INDEXNOW_KEY (32 hex). Unset: the key file
  * 404s and pings do nothing. Never throws, never logs the key.
+ * PLAT-1067: a ping is an SEO site write. Unless SEO_PRODUCTION_ENABLED is exactly "true" and
+ * SEO_SITE_WRITES_PAUSED is exactly "false", it is skipped quietly (one log line, nothing sent); the shared
+ * pingIndexNow also refuses on its own (the backstop).
  */
-import { INDEXNOW_KEY_ENV, pingIndexNow, resolveIndexNowKey } from '@hskrg/seo'
+import { INDEXNOW_KEY_ENV, pingIndexNow, resolveIndexNowKey, seoSiteWriteGate } from '@hskrg/seo'
 import { SITE_ORIGIN } from './pages'
 
 type Env = Record<string, string | undefined>
@@ -15,6 +18,7 @@ export function indexNowKeyFromEnv(env: Env = process.env): string {
 
 /** Same-site URLs only. */
 export async function pingRcgIndexNow(urls: readonly string[], env: Env = process.env, ping: typeof pingIndexNow = pingIndexNow): Promise<boolean> {
+  if (!seoSiteWriteGate('RCG IndexNow ping', { env })) return false
   const key = indexNowKeyFromEnv(env)
   const urlList = urls.filter((u) => {
     try {

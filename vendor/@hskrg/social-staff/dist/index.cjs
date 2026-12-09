@@ -7639,11 +7639,11 @@ var skip22 = (reason) => ({ pass: true, skipped: true, reason });
 var na2 = (reason) => ({ pass: true, notApplicable: true, reason });
 var missing = (reason) => ({ pass: true, skipped: true, missingFact: true, reason });
 function stampedPaceSplit(m) {
-  const num2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
-  const hookWords = num2(m.voiceoverHookWords);
-  const hookSec = num2(m.voiceoverHookSeconds);
-  const bodyWords = num2(m.voiceoverBodyWords);
-  const bodySec = num2(m.voiceoverBodySeconds);
+  const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const hookWords = num(m.voiceoverHookWords);
+  const hookSec = num(m.voiceoverHookSeconds);
+  const bodyWords = num(m.voiceoverBodyWords);
+  const bodySec = num(m.voiceoverBodySeconds);
   const spoken = typeof m.voiceoverMeasuredBy === "string" && /whisper/i.test(m.voiceoverMeasuredBy) ? { spoken: true } : {};
   return hookWords && hookSec && bodyWords && bodySec ? __spreadValues3({ hookWords, hookSec, bodyWords, bodySec }, spoken) : spoken;
 }
@@ -7651,12 +7651,12 @@ function stampedVideoTiming(post) {
   var _a2, _b;
   if (!String(post.videoUrl || "").trim()) return null;
   const m = post.aiMeta || {};
-  const num2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
-  const durationSec = num2(m.videoDurationMs) != null ? num2(m.videoDurationMs) / 1e3 : null;
+  const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const durationSec = num(m.videoDurationMs) != null ? num(m.videoDurationMs) / 1e3 : null;
   const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
-  const words = (_a2 = num2(m.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
-  const voiceoverSec = (_b = num2(m.voiceoverSeconds)) != null ? _b : num2(m.videoVoiceoverSeconds);
-  const minSceneSec = num2(m.videoMinSceneSec);
+  const words = (_a2 = num(m.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num(m.voiceoverSeconds)) != null ? _b : num(m.videoVoiceoverSeconds);
+  const minSceneSec = num(m.videoMinSceneSec);
   if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
   return __spreadValues3({ durationSec, voiceoverSec, words, minSceneSec }, stampedPaceSplit(m));
 }
@@ -8373,7 +8373,7 @@ function findBannedPavilionMarketingTerms(text) {
   return hits;
 }
 
-// ../social/dist/chunk-PJKTVM23.js
+// ../social/dist/chunk-CUFZ3ODB.js
 function socialFixFieldFor(message) {
   const m = message.toLowerCase();
   if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
@@ -8707,12 +8707,12 @@ function revoiceRefusal(d3, post, brand, facts) {
     const v = postPaceVerdict({ post, brand, facts });
     if (v && v.miss === "slow" && !v.unmeasured) return null;
   }
-  const words = postScriptWords(post);
+  const words2 = postScriptWords(post);
   const band = revoiceWordBand(d3, post, brand);
-  if (!words || words < band.min || words > band.max) return null;
+  if (!words2 || words2 < band.min || words2 > band.max) return null;
   return {
     directive: d3,
-    reason: `The script is ${words} words, inside ${band.min} to ${band.max}${band.source ? ` (the ${band.source} word target)` : ""}, so the words are not the problem: no rewrite and no new voice call.`,
+    reason: `The script is ${words2} words, inside ${band.min} to ${band.max}${band.source ? ` (the ${band.source} word target)` : ""}, so the words are not the problem: no rewrite and no new voice call.`,
     blocker: "source-material"
   };
 }
@@ -8938,8 +8938,8 @@ ${block}`;
         facts.sentenceDropApplied = true;
         applied.push("emoji stripped");
       } else if (s.dropBannedWordSentences) {
-        const words = ((_i = input.brand) == null ? void 0 : _i.bannedWords) || [];
-        const has = (t2) => findBannedWords(t2, words).length > 0;
+        const words2 = ((_i = input.brand) == null ? void 0 : _i.bannedWords) || [];
+        const has = (t2) => findBannedWords(t2, words2).length > 0;
         post.caption = dropSentencesWith(post.caption, has);
         if (post.title && has(post.title)) post.title = "";
         facts.sentenceDropApplied = true;
@@ -9374,7 +9374,7 @@ function afVideoStandardScope(input) {
   return null;
 }
 var metaOf = (input) => input.post.aiMeta || {};
-var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function verdict(r, measured, limit) {
   if (r.ok) return pass23(r.message);
   return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
@@ -9393,8 +9393,8 @@ var afResolutionCheck = {
   run: (input) => scoped(input, (meta) => {
     var _a2, _b, _c, _d;
     const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
-    const w = (_b = num(meta.videoWidth)) != null ? _b : num(file == null ? void 0 : file.width);
-    const h = (_c = num(meta.videoHeight)) != null ? _c : num(file == null ? void 0 : file.height);
+    const w = (_b = num2(meta.videoWidth)) != null ? _b : num2(file == null ? void 0 : file.width);
+    const h = (_c = num2(meta.videoHeight)) != null ? _c : num2(file == null ? void 0 : file.height);
     if (w == null || h == null) return skip23("Rendered size not stamped and the file could not be measured.");
     const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
     if (!r.ok && ((_d = input.env) == null ? void 0 : _d.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return na3(`${r.message} (waived: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
@@ -9417,7 +9417,7 @@ var afCaptionsSafeCheck = {
     if (typeof meta.videoCaptionsBurned !== "boolean") return skip23("Burned captions not stamped.");
     const p = meta.videoCaptionPlacement;
     const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
-    const bar = num(meta.videoNameBarShare);
+    const bar = num2(meta.videoNameBarShare);
     const r = checkCaptionsSafeZone(__spreadValues3({
       captionsOrdered: meta.videoCaptionsBurned,
       captionsApplied: meta.videoCaptionsBurned,
@@ -9483,7 +9483,7 @@ var afAvSyncCheck = {
     if (!meta.videoStreamDurations && file && !file.hasAudio) return na3("The file has no audio stream (nothing to sync).");
     const d3 = (_b = meta.videoStreamDurations) != null ? _b : file && file.videoStreamSec != null && file.audioStreamSec != null ? { v: file.videoStreamSec, a: file.audioStreamSec } : void 0;
     if (!d3 || typeof d3 !== "object") return skip23("Stream durations not stamped and not measurable from the file.");
-    const r = checkAvSync({ v: num(d3.v), a: num(d3.a) });
+    const r = checkAvSync({ v: num2(d3.v), a: num2(d3.a) });
     return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
   }),
   howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
@@ -10468,8 +10468,30 @@ function socialPreflightRegistry() {
   if (!registry) registry = createPreflightRegistry(SOCIAL_PREFLIGHT_CHECKS, { sourceOf: socialPreflightSource, sourceLabel: socialSourceLabel });
   return registry;
 }
+var checkSet = null;
+function socialPreflightCheckSet() {
+  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
+  return checkSet;
+}
+function socialPreflightFingerprint(post, stage) {
+  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
+  return preflightHash(
+    JSON.stringify([
+      stage === "draft" ? "draft" : "final",
+      socialPreflightCheckSet(),
+      String(post.channel || ""),
+      String(post.format || ""),
+      String(post.caption || "").trim(),
+      String(post.title || "").trim(),
+      String(post.linkUrl || "").trim(),
+      (post.imageUrls || []).map(media),
+      media(post.videoUrl),
+      String(post.scheduledAt || "").slice(0, 10)
+    ])
+  );
+}
 
-// ../social/dist/chunk-3EJ76K5R.js
+// ../social/dist/chunk-V6BKOI5M.js
 var IMAGE_PROVENANCE_META = [
   "imageSource",
   "imageSourceUrl",
@@ -10856,31 +10878,7 @@ function assetsOnChannel(probe, posts, timeZone) {
   return [...out];
 }
 
-// ../social/dist/chunk-2T5FBXD5.js
-var checkSet = null;
-function socialPreflightCheckSet() {
-  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
-  return checkSet;
-}
-function socialPreflightFingerprint(post, stage) {
-  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
-  return preflightHash(
-    JSON.stringify([
-      stage === "draft" ? "draft" : "final",
-      socialPreflightCheckSet(),
-      String(post.channel || ""),
-      String(post.format || ""),
-      String(post.caption || "").trim(),
-      String(post.title || "").trim(),
-      String(post.linkUrl || "").trim(),
-      (post.imageUrls || []).map(media),
-      media(post.videoUrl),
-      String(post.scheduledAt || "").slice(0, 10)
-    ])
-  );
-}
-
-// ../social/dist/chunk-ZVPPRYMQ.js
+// ../social/dist/chunk-2OKWMZF7.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());
@@ -11135,7 +11133,7 @@ function isFcwWorkspace(workspaceId) {
   return key.includes("flooringclearance") || key.includes("flooring-clearance");
 }
 
-// ../social/dist/chunk-4NQSRCYW.js
+// ../social/dist/chunk-PL3QASWY.js
 var STOPWORDS2 = new Set(
   "a an and are as at be best by can do does for from get how i if in is it my of on or our the to vs we what when where which who why with you your without into about".split(
     " "

@@ -1,7 +1,7 @@
 import { n as SocialAccountState } from './account-usable-CgN3KZiX.js';
-import { b as SocialPublishBlock, c as SocialMediaFetch, g as SocialGateSend, S as SocialPublishPass } from './publish-gate-D-UWJPLY.js';
-import { o as SocialPreflightPost, bK as SocialPreflightBrand, k as SocialDemoScreenshots, aS as PreflightDirective, bN as SocialPreflightStage, bM as SocialPreflightSibling, bL as SocialPreflightFacts, aW as PreflightGenerator, n as PreflightRecord, aV as PreflightGate, r as SocialPreflightInput, b3 as PreflightKind, aJ as PreflightCauseAttemptInput, aL as PreflightCauseInputs } from './checks-BGJ5mekC.js';
-import { S as SocialGeneratorHooks } from './image-pool-C-cuzwhj.js';
+import { b as SocialPublishBlock, c as SocialMediaFetch, g as SocialGateSend, S as SocialPublishPass } from './publish-gate-KZk_KNnb.js';
+import { o as SocialPreflightPost, u as SocialPreflightBrand, bM as SocialPreflightSibling, k as SocialDemoScreenshots, aU as PreflightDirective, bN as SocialPreflightStage, t as SocialPreflightFacts, aY as PreflightGenerator, n as PreflightRecord, aX as PreflightGate, r as SocialPreflightInput, b5 as PreflightKind, aL as PreflightCauseAttemptInput, aN as PreflightCauseInputs } from './checks-DxK6bWrn.js';
+import { S as SocialGeneratorHooks } from './image-pool-D4HhdFHQ.js';
 import { x as SocialChannel, t as SocialProvider, y as SocialFormat, A as SocialPost, z as SocialAdapter, s as SocialErrorCode, w as SocialContext, u as SocialCredentials, J as SocialPublishResult, k as SocialFetch } from './compositor-s6K3Jcsn.js';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
@@ -314,7 +314,8 @@ type SocialSendGateResult = {
     ok: false;
     held: false;
     deferred: true;
-    reason: string;
+    reason: string; /** PLAT-876: SOCIAL_PUBLISH_PAUSED is set. */
+    publishPaused?: true;
 };
 /** The shared send gate. Never sends anything itself; the caller sends only on ok, with `pass`. */
 declare function gateBeforeSocialSend(deps: SocialSendGateDeps): Promise<SocialSendGateResult>;
@@ -361,6 +362,100 @@ type BrandFitHit = {
 declare function findOffBrandTerms(text: string, rules: BrandFitRules): BrandFitHit[];
 /** Drop every sentence (or line) that uses another brand's name or term. */
 declare function dropOffBrandSentences(text: string, rules: BrandFitRules): string;
+
+/** How late a due post may still send normally (see the file comment for why 30). */
+declare const SOCIAL_PAST_DUE_GRACE_MINUTES = 30;
+declare const SOCIAL_PAST_DUE_GRACE_MS: number;
+/** The reason logged on every move. */
+declare const SOCIAL_PAST_DUE_REASON = "past due at resume";
+/** Channels this rule moves. TikTok and Google Business go through the Buffer catch-up instead. */
+declare const SOCIAL_PAST_DUE_CHANNELS: readonly ["facebook", "instagram", "linkedin", "youtube"];
+/** Channels the Buffer catch-up (planPastDueCatchUp) owns. Never moved here. */
+declare const SOCIAL_PAST_DUE_CATCH_UP_CHANNELS: readonly ["tiktok", "google_business"];
+/** How far ahead an open day is looked for (nextFreeDay's search). */
+declare const SOCIAL_PAST_DUE_HORIZON_DAYS = 60;
+/** True for the channels this rule moves (Facebook, Instagram, LinkedIn, YouTube). */
+declare function socialPastDueChannel(channel: string): boolean;
+/**
+ * True when a due post is later than the grace window: it must not be sent in this run. A time that
+ * cannot be read is not judged here (the stores only list rows with a time).
+ */
+declare function socialPostPastDue(scheduledAt: string | Date | null | undefined, now?: number | Date, graceMs?: number): boolean;
+/** One move, as logged on the post (ai_meta / verify `pastDueReslots`). */
+type SocialPastDueLogEntry = {
+    at: string;
+    from: string;
+    to: string;
+    reason: string;
+};
+type SocialPastDuePost = {
+    id: string;
+    /** The brand / account scope the one-per-day rule counts in (a platform row passes owner + account). */
+    workspaceId: string;
+    channel: string;
+    scheduledAt: string;
+    /** The brand's time zone for the calendar day (default America/New_York). */
+    timeZone?: string;
+    /** Set when Buffer already holds the post: Buffer owns its time, so it is never moved here. */
+    bufferPostId?: string;
+};
+/** Rows that hold a day: scheduled, publishing and published posts on the same scope (the post's own row is ignored). */
+type SocialPastDueSibling = SocialPreflightSibling & {
+    workspaceId: string;
+};
+type SocialPastDueDecision = {
+    id: string;
+    action: 'reslot';
+    from: string;
+    to: string;
+    reason: typeof SOCIAL_PAST_DUE_REASON;
+}
+/** No open day within the horizon: hold it (never sent) and file one card with this reason. */
+ | {
+    id: string;
+    action: 'hold';
+    from: string;
+    reason: string;
+}
+/** Not this rule's post (TikTok / GBP, already on Buffer, or not past due). */
+ | {
+    id: string;
+    action: 'skip';
+    reason: string;
+};
+/**
+ * The open slot for one past-due post: whole days forward from its own time (so it keeps its time of
+ * day) to the first day at least the grace window ahead of now with no post on its channel (the shared
+ * one-per-channel-per-day rule, nextFreeDay). Null when no day is open within the horizon.
+ */
+declare function socialPastDueSlot(post: Pick<SocialPastDuePost, 'id' | 'channel' | 'scheduledAt'>, siblings: readonly SocialPreflightSibling[], now?: number | Date, timeZone?: string): string | null;
+/**
+ * Plan the moves for past-due posts. Oldest first across every channel, so each channel's posts take
+ * successive open days in their original order; each move takes its day before the next post looks.
+ */
+declare function planPastDueReslots(opts: {
+    posts: readonly SocialPastDuePost[];
+    siblings: readonly SocialPastDueSibling[];
+    now?: number | Date;
+    graceMs?: number;
+}): SocialPastDueDecision[];
+/** The log entry a store appends to the post for one move. */
+declare function socialPastDueLogEntry(d: {
+    from: string;
+    to: string;
+}, at?: number | Date): SocialPastDueLogEntry;
+/** What a store's past-due pass did (runDueSocialPosts reports it). */
+type SocialPastDueRun = {
+    reslotted: Array<{
+        id: string;
+        from: string;
+        to: string;
+    }>;
+    held: Array<{
+        id: string;
+        reason: string;
+    }>;
+};
 
 type SocialAdapterMap = Partial<Record<SocialChannel, SocialAdapter>>;
 declare const DEFAULT_SOCIAL_ADAPTERS: SocialAdapterMap;
@@ -411,6 +506,11 @@ type DueSocialPost = SocialPost & {
     id: string;
     /** Attempts including the one about to run. */
     attempts: number;
+    /**
+     * PLAT-876 (Rob 12/9): the post's scheduled time. With it, a claimed Facebook / Instagram / LinkedIn /
+     * YouTube post later than the grace window is never sent in this run (released for its new slot).
+     */
+    scheduledAt?: string;
 };
 type SocialFailure = {
     message: string;
@@ -448,10 +548,22 @@ interface SocialSchedulerStore {
      * neither this nor runDueSocialPosts' onHeld fails the run loudly when a post is held.
      */
     heldAlerts?: boolean;
+    /**
+     * PLAT-876 (Rob 12/9): move past-due posts (later than SOCIAL_PAST_DUE_GRACE_MS) to their channel's
+     * next open slot (planPastDueReslots), or hold them with one card when no slot is open. Runs before
+     * the claim on every tick, also while SOCIAL_PUBLISH_PAUSED is set (it sends nothing and never calls
+     * Buffer). The store's claim must leave past-due rows out as well (createSocialStore's does).
+     */
+    reslotPastDue?(o: {
+        now: Date;
+        graceMs: number;
+    }): Promise<SocialPastDueRun>;
 }
 type SocialRunSummary = {
     /** PLAT-960: SOCIAL_PRODUCTION_ENABLED is not true; nothing was claimed or sent. */
     paused?: boolean;
+    /** PLAT-876: SOCIAL_PUBLISH_PAUSED is not "false"; nothing was claimed or sent. */
+    publishPaused?: boolean;
     claimed: number;
     published: string[];
     failed: Array<{
@@ -477,6 +589,14 @@ type SocialRunSummary = {
         id: string;
         warning: string;
     }>;
+    /**
+     * PLAT-876 (Rob 12/9): past-due posts moved to their next open slot or held (store.reslotPastDue), and
+     * any claimed post still past due that was released unsent (`notSent`). None of them was sent.
+     */
+    pastDue?: SocialPastDueRun & {
+        notSent?: string[];
+        error?: string;
+    };
 };
 /** PLAT-638: the hold reason when a due post's copy belongs to another brand, or null. */
 declare function brandFitHoldReason(post: Pick<SocialPost, 'caption' | 'title'>, rules: BrandFitRules | null | undefined): string | null;
@@ -1671,6 +1791,11 @@ type FetchLike = (url: string, init?: Record<string, unknown>) => Promise<{
     json(): Promise<unknown>;
 }>;
 type FinalQaDeps = {
+    /**
+     * PLAT-876 cohort rerun (stop on the first vendor error): how many model calls at most (default
+     * FINAL_QA_MODEL_TRIES). The check-only rerun passes 1, so a 429 / 5xx / timeout is ONE call, no retry.
+     */
+    modelTries?: number;
     /** Default process.env.GEMINI_API_KEY. Empty and no `ask`: status 'error' (blocks). */
     apiKey?: string;
     fetchImpl?: FetchLike;
@@ -1807,6 +1932,8 @@ type PreflightSocialPostResult = {
     /** The post after any retries (unchanged when it passed first time). */
     post: SocialPreflightPost;
     changed: boolean;
+    /** PLAT-772 (g1): the facts the final version was judged on (the store stamps the measured image facts). */
+    facts?: SocialPreflightFacts;
 };
 declare function preflightSocialPost(opts: PreflightSocialPostOptions): Promise<PreflightSocialPostResult>;
 /** PLAT-934: one check's outcome on the final version of the post (ai_meta.preflight.results). */
@@ -2182,4 +2309,4 @@ declare function verifyOnDeskOpen<T>(key: string, run: () => Promise<T>, opts?: 
 /** Tests only: forget the throttle state. */
 declare function resetVerifyOnDeskOpen(): void;
 
-export { type DeskDailyCount as $, AVERAGE_HASH_MAX_DISTANCE as A, type BufferOwner as B, type BufferChannelSlot as C, type DeskLogInput as D, type BufferCreateInput as E, type FinalQaAsset as F, type BufferEditInput as G, type BufferHandoffState as H, type BufferMutationResult as I, type BufferRemotePost as J, type BufferSyncOutcome as K, type BufferSyncPlan as L, type BufferSyncRow as M, CAPTION_MATCH_MIN as N, type ConnectionDirectory as O, type ConnectionDirectoryRow as P, type ConnectionInvalidationEvent as Q, type ConnectionSourceStatus as R, type SocialSendGateDeps as S, DEFAULT_SOCIAL_ADAPTERS as T, DEMO_SOCIAL_WORKSPACES as U, DESK_LOG_ACTIONS as V, DESK_LOG_DESKS as W, DESK_LOG_OUTCOMES as X, type YoutubeTitleContext as Y, DESK_LOG_PROBLEM_OUTCOMES as Z, DESK_STEPS as _, type BufferChannelKind as a, type VerifierStore as a$, type DeskDiscrepancy as a0, type DeskLogAction as a1, type DeskLogDesk as a2, type DeskLogEvent as a3, type DeskLogFilter as a4, type DeskLogOutcome as a5, type DeskLogWriter as a6, type DeskStep as a7, type DeskStepInput as a8, type DeskWrite as a9, SOCIAL_RUN_BUDGET_MS as aA, SOCIAL_UNVERIFIED_CODE as aB, SYSTEM_FIX_CHECKS as aC, type SocialAdapterMap as aD, type SocialChannelRule as aE, type SocialCheckStage as aF, type SocialFailure as aG, type SocialFixField as aH, type SocialMediaNeed as aI, type SocialPrePublishFlag as aJ, type SocialPrePublishHold as aK, type SocialPrePublishResult as aL, type SocialPreflightCheckResult as aM, type SocialPreflightNotify as aN, type SocialPreflightRecord as aO, type SocialRunOptions as aP, type SocialRunSummary as aQ, type SocialSchedulerStore as aR, type SocialSendGateResult as aS, UNPUBLISHED_SOCIAL_WORKSPACES as aT, VERIFY_BACKFILL_DAYS as aU, VERIFY_DEFAULT_WINDOW_HOURS as aV, VERIFY_GRACE_MINUTES as aW, VERIFY_ON_OPEN_MIN_INTERVAL_MS as aX, VERIFY_ON_OPEN_WAIT_MS as aY, VERIFY_ROLLBACK_CAP as aZ, type VerifiablePost as a_, type DueSocialPost as aa, FLEET_BRAND_FIT as ab, type FleetBrandFit as ac, KNOWN_FILLER_HOOKS as ad, LIVE_LINK_GRACE_MINUTES as ae, type LiveLinkBackfillPlan as af, type LiveLinkBackfillRow as ag, PUBLISH_LOG_MAX as ah, PUBLISH_REASON_MIN as ai, type PlatformObservation as aj, type PlatformPostProof as ak, type PreflightCardSink as al, type PreflightSocialPostOptions as am, type PreflightSocialPostResult as an, type PublishLogEntry as ao, type PublishNowCheck as ap, type PublishNowKind as aq, type RepublishDuplicateGuard as ar, type RepublishLiveCopy as as, type RepublishWhy as at, type RollbackPlan as au, type RowPublishVerdict as av, SOCIAL_AUTO_FIX_MAX as aw, SOCIAL_BANNED_BRANDING as ax, SOCIAL_CHANNEL_RULES as ay, SOCIAL_MAX_ATTEMPTS as az, type BufferCutoverFlags as b, bufferWorkspaceChannel as b$, type VerifierSummary as b0, type VerifyLookupCreds as b1, type VerifyMedia as b2, type VerifyOnOpenResult as b3, type VerifyResult as b4, type VerifyState as b5, YOUTUBE_CATEGORY_SCIENCE_TECH as b6, YOUTUBE_DRAFT_MIN_WORDS as b7, YOUTUBE_DRAFT_TAGS as b8, YOUTUBE_INTERNAL_PAGE_NAMES as b9, bufferDeletePost as bA, bufferEditPost as bB, bufferFleetCounts as bC, bufferFleetReportLines as bD, bufferGraphql as bE, bufferHandoffLabel as bF, bufferIdsOfMeta as bG, bufferListChannels as bH, bufferListOrganizations as bI, bufferListPosts as bJ, bufferMediaProblem as bK, bufferOwnerForWorkspace as bL, bufferOwnsChannel as bM, bufferPilotPreview as bN, bufferPollNodes as bO, bufferPollPlan as bP, bufferPollRequestsPerDay as bQ, bufferPollVariables as bR, bufferQueueRoom as bS, bufferReadPost as bT, bufferReadPostLink as bU, bufferRequestHasSecret as bV, bufferRetryDelayMs as bW, bufferRollback as bX, bufferSentLinkState as bY, bufferSlot as bZ, bufferSyncMetaPatch as b_, YOUTUBE_PLATFORM_TITLE_MAX as ba, YOUTUBE_STAFF_NAV_SECTION_LABELS as bb, YOUTUBE_TITLE_MAX as bc, type YoutubeSeoDraftInput as bd, allowedDemoScreenshots as be, announceNeedsReview as bf, announcePreflightOverride as bg, appClientKeyName as bh, appendFixGapsCauses as bi, applyBufferCreateResult as bj, applyBufferPollNodes as bk, applyBufferPollStatus as bl, applyRollback as bm, assertBufferAccountsFitFree as bn, assessPublishedPost as bo, averageHash as bp, averageHashDistance as bq, bannedBrandingHits as br, bannedNamesFor as bs, brandFitHoldReason as bt, brandPublishNowCheck as bu, bufferAccount as bv, bufferConnectionSteps as bw, bufferCreatePost as bx, bufferCutoverKey as by, bufferCutoverOn as bz, type BufferQueuePost as c, removeSocialPost as c$, buildBufferCreateInput as c0, buildConnectionDirectory as c1, buildDeskEvent as c2, canManageBufferConnection as c3, captionOverlap as c4, captionTitleLine as c5, claimBufferSend as c6, classifyBufferRemote as c7, connectionDirectoryRow as c8, connectionExpiry as c9, liveLinkOverdue as cA, loggedSchedulerStore as cB, lookupBufferPost as cC, lookupFacebookPost as cD, lookupInstagramMedia as cE, lookupYouTubeVideo as cF, mediaProblems as cG, normalizeBufferWorkspace as cH, normalizeCaption as cI, observePublishedPost as cJ, openDeskDiscrepancies as cK, parseConnectionDirectoryRows as cL, peopleRuleLine as cM, planBufferSync as cN, planFalsePublishedRollback as cO, planLiveLinkBackfill as cP, platformPostProof as cQ, platformPostUrl as cR, prePublishCheck as cS, preflightCardSink as cT, preflightSocialPost as cU, publishSocialPost as cV, readPublishLog as cW, readSocialPrePublishHold as cX, redactBufferSecret as cY, redactDeskMeta as cZ, redactDeskSecrets as c_, connectionInvalidated as ca, connectionInvalidationEvents as cb, demoScreenshotRuleLines as cc, deskDailyCounts as cd, deskEventLabel as ce, deskLogSchemaSql as cf, deskStep as cg, draftYoutubeSeo as ch, dropOffBrandSentences as ci, duplicateHashtags as cj, executeBufferSync as ck, filterDeskEvents as cl, findOffBrandTerms as cm, findYoutubeInternalPageName as cn, flagUnverifiedPublish as co, fleetBrandKeyOf as cp, galleryCaptureHealth as cq, gateBeforeSocialSend as cr, isBufferChannelKind as cs, isBufferOwner as ct, isDemoSocialWorkspace as cu, isFalsePublished as cv, isForcedHandPostChannel as cw, isOverduePost as cx, knownFillerHookIn as cy, lateBy as cz, type BufferFetch as d, quoteIsVerbatim as d$, republishDuplicateGuard as d0, republishEligibility as d1, resetVerifyOnDeskOpen as d2, runDueSocialPosts as d3, runPublishVerifier as d4, safeConnectionIdentity as d5, selectBufferSends as d6, setPreflightCardSink as d7, socialAutoFixCount as d8, socialCauseGenerator as d9, withoutBufferOwnedConnections as dA, withoutBufferOwnedRows as dB, youtubeCaptionTitleProblem as dC, youtubeCategoryId as dD, youtubeChapterLines as dE, youtubeSeoFromAiMeta as dF, youtubeTags as dG, youtubeTagsDraft as dH, youtubeTitle as dI, youtubeTitleBlocked as dJ, youtubeTitleCount as dK, type FinalQaBrand as dL, FINAL_QA_CHECKS as dM, FINAL_QA_MAX_OUTPUT_TOKENS as dN, FINAL_QA_MAX_TRIES as dO, FINAL_QA_MODEL_TRIES as dP, FINAL_QA_TIMEOUT_MS as dQ, type FinalQaCheck as dR, type FinalQaDeps as dS, type FinalQaFailure as dT, finalQaDetail as dU, finalQaFixDirectives as dV, finalQaPrompt as dW, makeVideoProxy as dX, openingLine as dY, openingRubricFailures as dZ, parseFinalQaAnswer as d_, socialCauseInputs as da, socialCausePart as db, socialFixFieldFor as dc, socialHoldReason as dd, socialPrePublishHold as de, socialPreflightCheckSet as df, socialPreflightFingerprint as dg, socialPreflightGate as dh, socialPreflightRecordOf as di, socialPreflightResults as dj, socialRetryDelayMinutes as dk, socialRowPublishVerdict as dl, socialVideoQuietHours as dm, squashName as dn, storedLiveLink as dp, syncBufferAfterChange as dq, validateSocialPost as dr, verifyOnDeskOpen as ds, verifyTarget as dt, visibleBufferChannels as du, withCaptionTitleLine as dv, withPlatformPostUrl as dw, withPreflightRecord as dx, withPublishLog as dy, withSocialUtm as dz, type BufferSentLinkState as e, runSocialFinalQa as e0, type BufferListedPost as f, type FinalQaResult as g, BUFFER_ACCOUNTS as h, BUFFER_API_URL as i, BUFFER_FREE_15_MIN_REQUESTS as j, BUFFER_FREE_CHANNEL_CAP as k, BUFFER_FREE_DAILY_REQUESTS as l, BUFFER_FREE_LIFETIME_PER_NETWORK as m, BUFFER_FREE_QUEUE_CAP as n, BUFFER_FREE_USER_CAP as o, BUFFER_LIST_MAX_PAGES as p, BUFFER_LIST_PAGE_SIZE as q, BUFFER_MAX_SEND_ATTEMPTS as r, BUFFER_OWNER_WORKSPACE as s, BUFFER_POLL_INTERVAL_MS as t, BUFFER_POLL_STATUSES as u, BUFFER_RETRY_BASE_MS as v, BUFFER_SENDING_STATUSES as w, type BrandFitHit as x, type BrandFitRules as y, type BufferAccountPlan as z };
+export { type DeskDailyCount as $, AVERAGE_HASH_MAX_DISTANCE as A, type BufferOwner as B, type BufferChannelSlot as C, type DeskLogInput as D, type BufferCreateInput as E, type FinalQaAsset as F, type BufferEditInput as G, type BufferHandoffState as H, type BufferMutationResult as I, type BufferRemotePost as J, type BufferSyncOutcome as K, type BufferSyncPlan as L, type BufferSyncRow as M, CAPTION_MATCH_MIN as N, type ConnectionDirectory as O, type ConnectionDirectoryRow as P, type ConnectionInvalidationEvent as Q, type ConnectionSourceStatus as R, type SocialSendGateDeps as S, DEFAULT_SOCIAL_ADAPTERS as T, DEMO_SOCIAL_WORKSPACES as U, DESK_LOG_ACTIONS as V, DESK_LOG_DESKS as W, DESK_LOG_OUTCOMES as X, type YoutubeTitleContext as Y, DESK_LOG_PROBLEM_OUTCOMES as Z, DESK_STEPS as _, type BufferChannelKind as a, type SocialRunSummary as a$, type DeskDiscrepancy as a0, type DeskLogAction as a1, type DeskLogDesk as a2, type DeskLogEvent as a3, type DeskLogFilter as a4, type DeskLogOutcome as a5, type DeskLogWriter as a6, type DeskStep as a7, type DeskStepInput as a8, type DeskWrite as a9, SOCIAL_PAST_DUE_CATCH_UP_CHANNELS as aA, SOCIAL_PAST_DUE_CHANNELS as aB, SOCIAL_PAST_DUE_GRACE_MINUTES as aC, SOCIAL_PAST_DUE_GRACE_MS as aD, SOCIAL_PAST_DUE_HORIZON_DAYS as aE, SOCIAL_PAST_DUE_REASON as aF, SOCIAL_RUN_BUDGET_MS as aG, SOCIAL_UNVERIFIED_CODE as aH, SYSTEM_FIX_CHECKS as aI, type SocialAdapterMap as aJ, type SocialChannelRule as aK, type SocialCheckStage as aL, type SocialFailure as aM, type SocialFixField as aN, type SocialMediaNeed as aO, type SocialPastDueDecision as aP, type SocialPastDueLogEntry as aQ, type SocialPastDuePost as aR, type SocialPastDueRun as aS, type SocialPastDueSibling as aT, type SocialPrePublishFlag as aU, type SocialPrePublishHold as aV, type SocialPrePublishResult as aW, type SocialPreflightCheckResult as aX, type SocialPreflightNotify as aY, type SocialPreflightRecord as aZ, type SocialRunOptions as a_, type DueSocialPost as aa, FLEET_BRAND_FIT as ab, type FleetBrandFit as ac, KNOWN_FILLER_HOOKS as ad, LIVE_LINK_GRACE_MINUTES as ae, type LiveLinkBackfillPlan as af, type LiveLinkBackfillRow as ag, PUBLISH_LOG_MAX as ah, PUBLISH_REASON_MIN as ai, type PlatformObservation as aj, type PlatformPostProof as ak, type PreflightCardSink as al, type PreflightSocialPostOptions as am, type PreflightSocialPostResult as an, type PublishLogEntry as ao, type PublishNowCheck as ap, type PublishNowKind as aq, type RepublishDuplicateGuard as ar, type RepublishLiveCopy as as, type RepublishWhy as at, type RollbackPlan as au, type RowPublishVerdict as av, SOCIAL_AUTO_FIX_MAX as aw, SOCIAL_BANNED_BRANDING as ax, SOCIAL_CHANNEL_RULES as ay, SOCIAL_MAX_ATTEMPTS as az, type BufferCutoverFlags as b, bufferPollRequestsPerDay as b$, type SocialSchedulerStore as b0, type SocialSendGateResult as b1, UNPUBLISHED_SOCIAL_WORKSPACES as b2, VERIFY_BACKFILL_DAYS as b3, VERIFY_DEFAULT_WINDOW_HOURS as b4, VERIFY_GRACE_MINUTES as b5, VERIFY_ON_OPEN_MIN_INTERVAL_MS as b6, VERIFY_ON_OPEN_WAIT_MS as b7, VERIFY_ROLLBACK_CAP as b8, type VerifiablePost as b9, averageHash as bA, averageHashDistance as bB, bannedBrandingHits as bC, bannedNamesFor as bD, brandFitHoldReason as bE, brandPublishNowCheck as bF, bufferAccount as bG, bufferConnectionSteps as bH, bufferCreatePost as bI, bufferCutoverKey as bJ, bufferCutoverOn as bK, bufferDeletePost as bL, bufferEditPost as bM, bufferFleetCounts as bN, bufferFleetReportLines as bO, bufferGraphql as bP, bufferHandoffLabel as bQ, bufferIdsOfMeta as bR, bufferListChannels as bS, bufferListOrganizations as bT, bufferListPosts as bU, bufferMediaProblem as bV, bufferOwnerForWorkspace as bW, bufferOwnsChannel as bX, bufferPilotPreview as bY, bufferPollNodes as bZ, bufferPollPlan as b_, type VerifierStore as ba, type VerifierSummary as bb, type VerifyLookupCreds as bc, type VerifyMedia as bd, type VerifyOnOpenResult as be, type VerifyResult as bf, type VerifyState as bg, YOUTUBE_CATEGORY_SCIENCE_TECH as bh, YOUTUBE_DRAFT_MIN_WORDS as bi, YOUTUBE_DRAFT_TAGS as bj, YOUTUBE_INTERNAL_PAGE_NAMES as bk, YOUTUBE_PLATFORM_TITLE_MAX as bl, YOUTUBE_STAFF_NAV_SECTION_LABELS as bm, YOUTUBE_TITLE_MAX as bn, type YoutubeSeoDraftInput as bo, allowedDemoScreenshots as bp, announceNeedsReview as bq, announcePreflightOverride as br, appClientKeyName as bs, appendFixGapsCauses as bt, applyBufferCreateResult as bu, applyBufferPollNodes as bv, applyBufferPollStatus as bw, applyRollback as bx, assertBufferAccountsFitFree as by, assessPublishedPost as bz, type BufferQueuePost as c, planPastDueReslots as c$, bufferPollVariables as c0, bufferQueueRoom as c1, bufferReadPost as c2, bufferReadPostLink as c3, bufferRequestHasSecret as c4, bufferRetryDelayMs as c5, bufferRollback as c6, bufferSentLinkState as c7, bufferSlot as c8, bufferSyncMetaPatch as c9, fleetBrandKeyOf as cA, galleryCaptureHealth as cB, gateBeforeSocialSend as cC, isBufferChannelKind as cD, isBufferOwner as cE, isDemoSocialWorkspace as cF, isFalsePublished as cG, isForcedHandPostChannel as cH, isOverduePost as cI, knownFillerHookIn as cJ, lateBy as cK, liveLinkOverdue as cL, loggedSchedulerStore as cM, lookupBufferPost as cN, lookupFacebookPost as cO, lookupInstagramMedia as cP, lookupYouTubeVideo as cQ, mediaProblems as cR, normalizeBufferWorkspace as cS, normalizeCaption as cT, observePublishedPost as cU, openDeskDiscrepancies as cV, parseConnectionDirectoryRows as cW, peopleRuleLine as cX, planBufferSync as cY, planFalsePublishedRollback as cZ, planLiveLinkBackfill as c_, bufferWorkspaceChannel as ca, buildBufferCreateInput as cb, buildConnectionDirectory as cc, buildDeskEvent as cd, canManageBufferConnection as ce, captionOverlap as cf, captionTitleLine as cg, claimBufferSend as ch, classifyBufferRemote as ci, connectionDirectoryRow as cj, connectionExpiry as ck, connectionInvalidated as cl, connectionInvalidationEvents as cm, demoScreenshotRuleLines as cn, deskDailyCounts as co, deskEventLabel as cp, deskLogSchemaSql as cq, deskStep as cr, draftYoutubeSeo as cs, dropOffBrandSentences as ct, duplicateHashtags as cu, executeBufferSync as cv, filterDeskEvents as cw, findOffBrandTerms as cx, findYoutubeInternalPageName as cy, flagUnverifiedPublish as cz, type BufferFetch as d, type FinalQaDeps as d$, platformPostProof as d0, platformPostUrl as d1, prePublishCheck as d2, preflightCardSink as d3, preflightSocialPost as d4, publishSocialPost as d5, readPublishLog as d6, readSocialPrePublishHold as d7, redactBufferSecret as d8, redactDeskMeta as d9, socialPreflightResults as dA, socialRetryDelayMinutes as dB, socialRowPublishVerdict as dC, socialVideoQuietHours as dD, squashName as dE, storedLiveLink as dF, syncBufferAfterChange as dG, validateSocialPost as dH, verifyOnDeskOpen as dI, verifyTarget as dJ, visibleBufferChannels as dK, withCaptionTitleLine as dL, withPlatformPostUrl as dM, withPreflightRecord as dN, withPublishLog as dO, withSocialUtm as dP, withoutBufferOwnedConnections as dQ, withoutBufferOwnedRows as dR, youtubeCaptionTitleProblem as dS, youtubeCategoryId as dT, youtubeChapterLines as dU, youtubeSeoFromAiMeta as dV, youtubeTags as dW, youtubeTagsDraft as dX, youtubeTitle as dY, youtubeTitleBlocked as dZ, youtubeTitleCount as d_, redactDeskSecrets as da, removeSocialPost as db, republishDuplicateGuard as dc, republishEligibility as dd, resetVerifyOnDeskOpen as de, runDueSocialPosts as df, runPublishVerifier as dg, safeConnectionIdentity as dh, selectBufferSends as di, setPreflightCardSink as dj, socialAutoFixCount as dk, socialCauseGenerator as dl, socialCauseInputs as dm, socialCausePart as dn, socialFixFieldFor as dp, socialHoldReason as dq, socialPastDueChannel as dr, socialPastDueLogEntry as ds, socialPastDueSlot as dt, socialPostPastDue as du, socialPrePublishHold as dv, socialPreflightCheckSet as dw, socialPreflightFingerprint as dx, socialPreflightGate as dy, socialPreflightRecordOf as dz, type BufferSentLinkState as e, type FinalQaBrand as e0, FINAL_QA_CHECKS as e1, FINAL_QA_MAX_OUTPUT_TOKENS as e2, FINAL_QA_MAX_TRIES as e3, FINAL_QA_MODEL_TRIES as e4, FINAL_QA_TIMEOUT_MS as e5, type FinalQaCheck as e6, type FinalQaFailure as e7, finalQaDetail as e8, finalQaFixDirectives as e9, finalQaPrompt as ea, makeVideoProxy as eb, openingLine as ec, openingRubricFailures as ed, parseFinalQaAnswer as ee, quoteIsVerbatim as ef, runSocialFinalQa as eg, type BufferListedPost as f, type FinalQaResult as g, BUFFER_ACCOUNTS as h, BUFFER_API_URL as i, BUFFER_FREE_15_MIN_REQUESTS as j, BUFFER_FREE_CHANNEL_CAP as k, BUFFER_FREE_DAILY_REQUESTS as l, BUFFER_FREE_LIFETIME_PER_NETWORK as m, BUFFER_FREE_QUEUE_CAP as n, BUFFER_FREE_USER_CAP as o, BUFFER_LIST_MAX_PAGES as p, BUFFER_LIST_PAGE_SIZE as q, BUFFER_MAX_SEND_ATTEMPTS as r, BUFFER_OWNER_WORKSPACE as s, BUFFER_POLL_INTERVAL_MS as t, BUFFER_POLL_STATUSES as u, BUFFER_RETRY_BASE_MS as v, BUFFER_SENDING_STATUSES as w, type BrandFitHit as x, type BrandFitRules as y, type BufferAccountPlan as z };

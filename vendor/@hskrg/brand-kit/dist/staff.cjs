@@ -5947,7 +5947,7 @@ function afVideoStandardScope(input) {
   return null;
 }
 var metaOf = (input) => input.post.aiMeta || {};
-var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function verdict(r, measured, limit) {
   if (r.ok) return pass23(r.message);
   return { pass: false, measured, limit, reason: r.message, blocker: "source-material" };
@@ -5966,8 +5966,8 @@ var afResolutionCheck = {
   run: (input) => scoped(input, (meta) => {
     var _a2, _b, _c, _d;
     const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
-    const w = (_b = num(meta.videoWidth)) != null ? _b : num(file == null ? void 0 : file.width);
-    const h = (_c = num(meta.videoHeight)) != null ? _c : num(file == null ? void 0 : file.height);
+    const w = (_b = num2(meta.videoWidth)) != null ? _b : num2(file == null ? void 0 : file.width);
+    const h = (_c = num2(meta.videoHeight)) != null ? _c : num2(file == null ? void 0 : file.height);
     if (w == null || h == null) return skip23("Rendered size not stamped and the file could not be measured.");
     const r = checkOutputResolution({ width: w, height: h }, { vertical: true });
     if (!r.ok && ((_d = input.env) == null ? void 0 : _d.SOCIAL_AF_RESOLUTION_GATE) !== "hold") return na3(`${r.message} (waived: SOCIAL_AF_RESOLUTION_GATE is not "hold").`);
@@ -5990,7 +5990,7 @@ var afCaptionsSafeCheck = {
     if (typeof meta.videoCaptionsBurned !== "boolean") return skip23("Burned captions not stamped.");
     const p = meta.videoCaptionPlacement;
     const placement = p && typeof p.bottomShare === "number" ? { vertical: p.vertical !== false, bottomShare: p.bottomShare } : null;
-    const bar = num(meta.videoNameBarShare);
+    const bar = num2(meta.videoNameBarShare);
     const r = checkCaptionsSafeZone(__spreadValues3({
       captionsOrdered: meta.videoCaptionsBurned,
       captionsApplied: meta.videoCaptionsBurned,
@@ -6056,7 +6056,7 @@ var afAvSyncCheck = {
     if (!meta.videoStreamDurations && file && !file.hasAudio) return na3("The file has no audio stream (nothing to sync).");
     const d32 = (_b = meta.videoStreamDurations) != null ? _b : file && file.videoStreamSec != null && file.audioStreamSec != null ? { v: file.videoStreamSec, a: file.audioStreamSec } : void 0;
     if (!d32 || typeof d32 !== "object") return skip23("Stream durations not stamped and not measurable from the file.");
-    const r = checkAvSync({ v: num(d32.v), a: num(d32.a) });
+    const r = checkAvSync({ v: num2(d32.v), a: num2(d32.a) });
     return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
   }),
   howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,

@@ -1,16 +1,14 @@
 import {
   assetOriginOf,
   resolveChannelSpec
-} from "./chunk-3EJ76K5R.js";
-import {
-  socialPreflightFingerprint
-} from "./chunk-2T5FBXD5.js";
+} from "./chunk-V6BKOI5M.js";
 import {
   applySocialDirectives,
   socialDirectiveSupport,
+  socialPreflightFingerprint,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   stampedVideoTiming
 } from "./chunk-H4H2ET7G.js";

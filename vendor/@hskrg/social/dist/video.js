@@ -28,7 +28,7 @@ import {
   expandLongFormVoiceover,
   lengthenShortVoiceover,
   longFormWordTarget
-} from "./chunk-TDXGAGMQ.js";
+} from "./chunk-KZAI6Z43.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -42,12 +42,14 @@ import {
 } from "./chunk-YKQB2PL4.js";
 import {
   measureVideoFile
-} from "./chunk-5HFSGF56.js";
-import "./chunk-4WRNYAFL.js";
-import "./chunk-N6E3ZEBT.js";
+} from "./chunk-K6HCDKKQ.js";
+import "./chunk-72PXCYHP.js";
+import "./chunk-AT4DVPOU.js";
+import "./chunk-N5UNTLPO.js";
+import "./chunk-5NGHBK7W.js";
 import {
   assertSocialProductionEnabled
-} from "./chunk-TYLEMFN3.js";
+} from "./chunk-GBYBNFYZ.js";
 import {
   APPROVED_VIDEO_PREFIX,
   SOCIAL_PACKAGE_VERSION,
@@ -60,7 +62,7 @@ import {
   rewriteVideoUrl,
   unapprovedVideoKeysToDelete,
   videoObjectKey
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   VIDEO_SHAKE_MAX_PX,
   videoShakeMessage
@@ -3489,43 +3491,39 @@ async function renderSocialVideoCore(input) {
 }
 
 // src/video/video-scene-registry.ts
+var PEAKS_EDITOR_VIEWPORT = { width: 495, height: 880, deviceScaleFactor: 2 };
 var AURAFLUX_VIDEO_SCENE_REGISTRY = [
   {
     id: "job_wizard",
-    label: "Job Wizard",
+    label: "Template choice (Peaks editor)",
     keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="job-wizard"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/peaks",
+    targetSelector: '[data-testid="peaks-template-choice"]',
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
+      { action: "highlight", selector: '[data-testid="peaks-template-choice"]' }
     ]
   },
   {
     id: "plan_tiers",
     label: "Plan tiers",
     keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="plan-tiers"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/billing",
+    targetSelector: "#plans",
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="plan-tiers"]' },
-      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
+      { action: "highlight", selector: "#plans" }
     ]
   },
   {
     id: "defined_portals",
-    label: "Defined portals",
+    label: "Publish to (Peaks editor)",
     keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="portal-select"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/peaks",
+    targetSelector: '[data-video-target="peaks-publish-choices"]',
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="portal-select"]' },
-      { action: "highlight", selector: '[data-video-target="portal-select"]' }
+      { action: "highlight", selector: '[data-video-target="peaks-publish-choices"]' }
     ]
   },
   {

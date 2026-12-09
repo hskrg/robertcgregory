@@ -20,6 +20,20 @@ export type SeoDeskExtras = {
   queryExclusions: string[]
   /** PLAT-871: 'business-rocket' when I chose to read Google through Business Rocket. Null = my own Google sign-in. */
   googleSource: 'business-rocket' | null
+  /**
+   * PLAT-1068: Google refused the saved sign-in (invalid_grant or a 401). While set, no Google call is made
+   * for this workspace; a successful connect or re-check clears it. `step` is the exact reconnect step.
+   */
+  googleReconnect: SeoGoogleReconnect | null
+}
+
+export type SeoGoogleReconnect = { at: string; status: number; viaBusinessRocket: boolean; step: string }
+
+function reconnectOf(v: unknown): SeoGoogleReconnect | null {
+  if (!v || typeof v !== 'object') return null
+  const r = v as Record<string, unknown>
+  if (typeof r.step !== 'string' || !r.step) return null
+  return { at: String(r.at || ''), status: Number(r.status) || 0, viaBusinessRocket: r.viaBusinessRocket === true, step: r.step }
 }
 
 export type SeoRow = {
@@ -68,7 +82,7 @@ export async function seoReadiness(q: Query | null): Promise<SeoReadiness> {
 }
 
 export function emptyDesk(): SeoDeskExtras {
-  return { competitors: [], snapshots: [], outreach: [], ideas: [], ga4Metrics: null, pullStatus: null, moneyUrls: [...SEO_KEY_PATHS], queryExclusions: [], googleSource: null }
+  return { competitors: [], snapshots: [], outreach: [], ideas: [], ga4Metrics: null, pullStatus: null, moneyUrls: [...SEO_KEY_PATHS], queryExclusions: [], googleSource: null, googleReconnect: null }
 }
 
 export function normalizeDesk(raw: unknown): SeoDeskExtras {
@@ -87,6 +101,7 @@ export function normalizeDesk(raw: unknown): SeoDeskExtras {
     moneyUrls: Array.isArray(d.moneyUrls) && d.moneyUrls.length ? texts(d.moneyUrls) : base.moneyUrls,
     queryExclusions: texts(d.queryExclusions),
     googleSource: d.googleSource === 'business-rocket' ? 'business-rocket' : null,
+    googleReconnect: reconnectOf(d.googleReconnect),
   }
 }
 

@@ -58,7 +58,7 @@ import {
   synthesizeBeatSheetForLegacyStoryboard,
   voiceoverWordTargetLine,
   writeSocialPost
-} from "./chunk-TDXGAGMQ.js";
+} from "./chunk-KZAI6Z43.js";
 import "./chunk-KKGRVQ5E.js";
 import {
   AI_SUBJECT_WINDOW_DAYS,
@@ -89,7 +89,7 @@ import {
   researchPostKeywords,
   rewriteOpeningWithKeyword,
   withPostKeywords
-} from "./chunk-4WRNYAFL.js";
+} from "./chunk-AT4DVPOU.js";
 import {
   CALENDAR_DRAFT_SOURCE,
   CALENDAR_LONG_FORM_HOUR,
@@ -148,7 +148,7 @@ import {
   topicsForSocialCalendar,
   videoCalendarSeenKey,
   videoFormForCadenceKind
-} from "./chunk-4NQSRCYW.js";
+} from "./chunk-PL3QASWY.js";
 import "./chunk-FIRCQWPM.js";
 import {
   AI_IMAGE_TIMEOUT_MS,
@@ -156,10 +156,10 @@ import {
   aiFetch,
   chatJson,
   visionModel
-} from "./chunk-N6E3ZEBT.js";
+} from "./chunk-5NGHBK7W.js";
 import {
   assertSocialProductionEnabled
-} from "./chunk-TYLEMFN3.js";
+} from "./chunk-GBYBNFYZ.js";
 import {
   BLOG_EXTERNAL_LINKS_MAX,
   BLOG_INTERNAL_LINKS_MIN,
@@ -2656,7 +2656,7 @@ async function redrawPostImage(cfg, input) {
     })) {
       return { ok: false, error: "That image is not in the safe public gallery for this workspace." };
     }
-    const { aiFetch: aiFetch2 } = await import("./openai-XAUYXIKN.js");
+    const { aiFetch: aiFetch2 } = await import("./openai-X34YJGLQ.js");
     try {
       const img = await aiFetch2(cfg)(url, { signal: AbortSignal.timeout(12e3) });
       if (!img.ok) return { ok: false, error: "Could not download the gallery image." };

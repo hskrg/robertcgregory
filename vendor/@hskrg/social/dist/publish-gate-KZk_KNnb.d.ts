@@ -1,4 +1,4 @@
-import { o as SocialPreflightPost, bK as SocialPreflightBrand, n as PreflightRecord } from './checks-BGJ5mekC.cjs';
+import { o as SocialPreflightPost, u as SocialPreflightBrand, n as PreflightRecord } from './checks-DxK6bWrn.js';
 
 /** Results that must be passed on the current version before anything is sent (PLAT-924 added the Gemini final QA). */
 declare const SOCIAL_PUBLISH_REQUIRED_RESULTS: readonly string[];
@@ -74,6 +74,11 @@ declare function normalizeGateMediaUrl(url: string | null | undefined): string;
 declare function socialVersionHash(post: SocialGateSubject, opts?: {
     mediaBytes?: Record<string, Uint8Array>;
 }): string;
+/**
+ * PLAT-772 (g1): true when every media file of the post has a stored content hash, so its version hash
+ * is bound to the bytes (not only the URLs). False for a post with no media.
+ */
+declare function socialVersionContentBound(post: SocialGateSubject): boolean;
 /** The hash of exactly what Buffer receives (text + media URL + channel kind). */
 declare function socialSendHash(channel: string, send: SocialGateSend): string;
 declare function readPublishApproval(aiMeta: Record<string, unknown> | null | undefined): SocialPublishApproval | null;
@@ -165,4 +170,4 @@ declare function socialPublishGateVerified(input: SocialPublishGateInput & {
 /** ai_meta with the media content hashes (from fetchMediaContent) merged in. */
 declare function withMediaContentHashes(aiMeta: Record<string, unknown> | null | undefined, hashes: Record<string, string>): Record<string, unknown>;
 
-export { socialPublishGateVerified as A, socialRequiredChecksProblem as B, socialSendHash as C, socialVersionHash as D, withMediaContentHashes as E, type SocialPublishPass as S, type SocialGateSubject as a, type SocialPublishBlock as b, type SocialMediaFetch as c, SOCIAL_PUBLISH_HISTORY_MAX as d, SOCIAL_PUBLISH_REQUIRED_RESULTS as e, type SocialGateResultRecord as f, type SocialGateSend as g, type SocialPublishApproval as h, type SocialPublishGateInput as i, type SocialPublishGateResult as j, type SocialPublishHistoryEntry as k, type SocialPublishHistoryEvent as l, type SocialPublishResultStatus as m, appendPublishHistory as n, clearPublishApproval as o, fetchMediaContent as p, normalizeGateMediaUrl as q, noteSocialVersionChange as r, publishBlockText as s, publishPassCovers as t, readPublishApproval as u, readPublishHistory as v, readPublishResults as w, recordPublishApproval as x, recordPublishResult as y, socialPublishGate as z };
+export { socialPublishGateVerified as A, socialRequiredChecksProblem as B, socialSendHash as C, socialVersionContentBound as D, socialVersionHash as E, withMediaContentHashes as F, type SocialPublishPass as S, type SocialGateSubject as a, type SocialPublishBlock as b, type SocialMediaFetch as c, SOCIAL_PUBLISH_HISTORY_MAX as d, SOCIAL_PUBLISH_REQUIRED_RESULTS as e, type SocialGateResultRecord as f, type SocialGateSend as g, type SocialPublishApproval as h, type SocialPublishGateInput as i, type SocialPublishGateResult as j, type SocialPublishHistoryEntry as k, type SocialPublishHistoryEvent as l, type SocialPublishResultStatus as m, appendPublishHistory as n, clearPublishApproval as o, fetchMediaContent as p, normalizeGateMediaUrl as q, noteSocialVersionChange as r, publishBlockText as s, publishPassCovers as t, readPublishApproval as u, readPublishHistory as v, readPublishResults as w, recordPublishApproval as x, recordPublishResult as y, socialPublishGate as z };

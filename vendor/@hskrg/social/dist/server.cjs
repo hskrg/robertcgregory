@@ -7014,7 +7014,7 @@ var init_render_version = __esm({
   "src/render-version.ts"() {
     "use strict";
     SOCIAL_VIDEO_RENDER_VERSION = 3;
-    SOCIAL_PACKAGE_VERSION = "1.5.115";
+    SOCIAL_PACKAGE_VERSION = "1.5.121";
     SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
     envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
   }
@@ -8279,6 +8279,670 @@ var init_checks = __esm({
   }
 });
 
+// src/final-qa-version.ts
+var FINAL_QA_MODEL, FINAL_QA_PROMPT_VERSION;
+var init_final_qa_version = __esm({
+  "src/final-qa-version.ts"() {
+    "use strict";
+    FINAL_QA_MODEL = "gemini-2.5-flash";
+    FINAL_QA_PROMPT_VERSION = "final-qa/v2";
+  }
+});
+
+// src/preflight/cause.ts
+function socialCausePart(checkId) {
+  if (/^video\.|^youtube\.thumbnail/.test(checkId)) return "video";
+  if (/^image\.|^media\./.test(checkId)) return "image";
+  return "text";
+}
+function explicitOrigin(m) {
+  const o = obj2(m.origin);
+  const fn = str2(o.fn, 80);
+  if (!fn) return null;
+  const g = { fn };
+  for (const k of ["pkg", "version", "template", "promptHash", "model"]) if (str2(o[k], 80)) g[k] = str2(o[k], 80);
+  return g;
+}
+function kitTemplate(m) {
+  const g = obj2(m.generation);
+  if (str2(g.presetId)) return `preset:${str2(g.presetId)}`;
+  if (str2(g.kitId)) return `kit:${str2(g.kitId)}${str2(g.kitUpdatedAt) ? `@${str2(g.kitUpdatedAt).slice(0, 10)}` : ""}`;
+  return "";
+}
+function socialCauseGenerator(aiMeta, checkId) {
+  const m = obj2(aiMeta);
+  if (checkId === "qa.model" || checkId === "qa.opening-quote") return __spreadValues({}, FINAL_QA_CAUSE);
+  const explicit = explicitOrigin(m);
+  if (explicit) return explicit;
+  const part = socialCausePart(checkId);
+  if (part === "video" && (m.videoRenderVersion != null || str2(m.renderHash))) {
+    const rv = str2(m.videoRenderVersion);
+    const pkgVersion = str2(m.videoRenderPkg, 20);
+    return __spreadValues({
+      fn: "renderSocialVideo",
+      pkg: PKG
+    }, pkgVersion ? __spreadValues({ version: pkgVersion }, rv ? { template: `render-v${rv}` } : {}) : rv ? { version: rv } : {});
+  }
+  if (part === "image" && str2(m.imageSource)) {
+    const source = str2(m.imageSource);
+    return __spreadValues(__spreadValues({
+      fn: source === "ai" ? "generatePostImage" : `image:${source}`,
+      pkg: PKG
+    }, str2(m.imageModel) ? { model: str2(m.imageModel) } : {}), str2(m.imageMixSource) ? { template: `mix:${str2(m.imageMixSource)}` } : {});
+  }
+  const template = kitTemplate(m);
+  const withTemplate = (g) => template && !g.template ? __spreadProps(__spreadValues({}, g), { template }) : g;
+  if (m.laneReuse) return withTemplate({ fn: "laneReuse", pkg: PKG });
+  if (str2(m.recycledFrom)) return withTemplate({ fn: "recycle", pkg: PKG });
+  if (m.feedPack) return withTemplate({ fn: "feedPack", pkg: PKG });
+  if (m.post && (m.contract != null || str2(m.model))) {
+    return withTemplate(__spreadValues(__spreadValues(__spreadValues({
+      fn: "draftAiPost",
+      pkg: PKG
+    }, str2(m.contract) ? { version: str2(m.contract) } : {}), str2(m.promptHash, 64) ? { promptHash: str2(m.promptHash, 64) } : {}), str2(m.model) ? { model: str2(m.model) } : {}));
+  }
+  for (const k of ["generator", "generatedBy", "source", "contentSource"]) {
+    if (str2(m[k])) return withTemplate({ fn: str2(m[k], 80) });
+  }
+  if (str2(m.assetOrigin)) return withTemplate({ fn: `asset:${str2(m.assetOrigin)}` });
+  return null;
+}
+function words(text3) {
+  return text3.trim() ? text3.trim().split(/\s+/).length : 0;
+}
+function socialCauseInputs(input, checkId) {
+  var _a2, _b;
+  const p = input.post;
+  const m = obj2(p.aiMeta);
+  const caption = String(p.caption || "");
+  const part = socialCausePart(checkId);
+  const out = { format: str2(p.format, 20) || null };
+  if (part === "video") {
+    const durationMs = num2(m.videoDurationMs);
+    const vo = num2(m.voiceoverSeconds);
+    const w = (_a2 = num2(m.voiceoverWords)) != null ? _a2 : typeof m.voiceoverScript === "string" ? words(m.voiceoverScript) : null;
+    out.hasVideo = Boolean(String(p.videoUrl || "").trim());
+    out.videoSec = durationMs != null ? Math.round(durationMs / 100) / 10 : null;
+    out.renderStamped = m.videoRenderVersion != null;
+    if (/^video\.(af-|shake)/.test(checkId)) {
+      out.videoWidth = num2(m.videoWidth);
+      out.videoHeight = num2(m.videoHeight);
+      out.sizeProbed = m.videoSizeSource === "probe";
+      out.afStamps = ["videoCaptionsBurned", "videoFeatureSummary", "videoCrops", "videoStreamDurations"].filter((k) => m[k] !== void 0).length;
+      out.sourceBound = typeof m.sourceTypeVideoUrl === "string" && m.sourceTypeVideoUrl === String(p.videoUrl || "");
+      out.shakeBound = Boolean(m.videoShake && typeof m.videoShake === "object" && m.videoShake.videoUrl === String(p.videoUrl || ""));
+      out.stillMotion = str2(m.videoStillMotion, 20) || null;
+      return out;
+    }
+    out.scriptWords = w;
+    out.voiceoverSec = vo;
+    out.wordsPerSec = w != null && vo ? Math.round(w / vo * 100) / 100 : null;
+    out.minSceneSec = num2(m.videoMinSceneSec);
+    return out;
+  }
+  if (part === "image") {
+    out.imageCount = (p.imageUrls || []).length;
+    out.hasVideo = Boolean(String(p.videoUrl || "").trim());
+    out.imageSource = str2(m.imageSource, 30) || null;
+    out.galleryConfirmed = m.galleryConfirmed === true;
+    out.imageOverlay = Boolean(m.imageOverlay);
+    return out;
+  }
+  const names = (((_b = input.brand) == null ? void 0 : _b.brandNames) || []).map((n) => String(n).toLowerCase()).filter(Boolean);
+  out.captionChars = caption.length;
+  out.captionWords = words(caption);
+  out.hashtagCount = (caption.match(/#[\p{L}\p{N}_]+/gu) || []).length;
+  out.titleChars = String(p.title || "").length;
+  out.hasLink = Boolean(String(p.linkUrl || "").trim()) || /https?:\/\//i.test(caption);
+  if (names.length) out.brandNamed = names.some((n) => `${caption}
+${p.title || ""}`.toLowerCase().includes(n));
+  const kw = obj2(m.post).primaryKeyword;
+  if (/keyword/.test(checkId)) out.keywordStored = typeof kw === "string" && Boolean(kw.trim());
+  return out;
+}
+function appendFixGapsCauses(aiMeta, attempts, context = {}) {
+  const list = (attempts || []).filter((a) => a && typeof a.checkId === "string");
+  if (!list.length) return null;
+  const meta = obj2(aiMeta);
+  const stored = readPreflightRecord(meta.preflight);
+  if (!stored) return null;
+  const next = appendPreflightCauseAttempts(__spreadValues(__spreadValues({}, meta.preflight), stored), list, {
+    desk: context.desk || "Social",
+    brand: context.brand,
+    workspace: context.workspace,
+    itemId: context.itemId,
+    generator: socialCauseGenerator(meta, list[0].checkId)
+  });
+  return __spreadProps(__spreadValues({}, meta), { preflight: __spreadProps(__spreadValues({}, meta.preflight), { causes: next.causes || [] }) });
+}
+var PKG, FINAL_QA_CAUSE, str2, obj2, num2;
+var init_cause = __esm({
+  "src/preflight/cause.ts"() {
+    "use strict";
+    init_dist();
+    init_final_qa_version();
+    init_render_version();
+    PKG = "@hskrg/social";
+    FINAL_QA_CAUSE = { fn: "runSocialFinalQa", pkg: PKG, version: SOCIAL_PACKAGE_VERSION, template: FINAL_QA_PROMPT_VERSION, model: FINAL_QA_MODEL };
+    str2 = (v, max = 60) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+    obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+  }
+});
+
+// src/preflight/run.ts
+function socialPreflightCheckSet() {
+  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
+  return checkSet;
+}
+function socialPreflightFingerprint(post, stage) {
+  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
+  return preflightHash(
+    JSON.stringify([
+      stage === "draft" ? "draft" : "final",
+      socialPreflightCheckSet(),
+      String(post.channel || ""),
+      String(post.format || ""),
+      String(post.caption || "").trim(),
+      String(post.title || "").trim(),
+      String(post.linkUrl || "").trim(),
+      (post.imageUrls || []).map(media),
+      media(post.videoUrl),
+      String(post.scheduledAt || "").slice(0, 10)
+    ])
+  );
+}
+function withStampedTiming(post, facts) {
+  if ((facts == null ? void 0 : facts.videoTiming) !== void 0) return facts;
+  const videoTiming = stampedVideoTiming(post);
+  return videoTiming ? __spreadProps(__spreadValues({}, facts || {}), { videoTiming }) : facts;
+}
+async function preflightSocialPost(opts) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const base = {
+    post: opts.post,
+    stage: opts.stage,
+    brand: opts.brand,
+    siblings: opts.siblings,
+    facts: withStampedTiming(opts.post, opts.facts),
+    env: opts.env
+  };
+  const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
+  let revoices = 0;
+  const out = await runPreflightWithRetries({
+    registry: socialPreflightRegistry(),
+    input: base,
+    target,
+    now: opts.now,
+    fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
+    maxRetries: opts.maxRetries,
+    // PLAT-932: at approve and publish a required fact that was not measured fails; a draft skips it.
+    requireFacts: opts.stage !== "draft",
+    // PLAT-876: why each failure happened (the generator from the post as it was made, the inputs
+    // measured on the version each check saw), appended to the post's earlier causes.
+    cause: {
+      desk: (_c = (_a2 = opts.cause) == null ? void 0 : _a2.desk) != null ? _c : ((_b = opts.notify) == null ? void 0 : _b.desk) || "Social",
+      brand: (_g = (_d = opts.cause) == null ? void 0 : _d.brand) != null ? _g : ((_e = opts.notify) == null ? void 0 : _e.brand) || String(((_f = opts.brand) == null ? void 0 : _f.brandKey) || ""),
+      workspace: (_i = (_h = opts.cause) == null ? void 0 : _h.workspace) != null ? _i : String(opts.post.workspaceId || ""),
+      itemId: String(opts.post.id || ""),
+      generator: ((_j = opts.cause) == null ? void 0 : _j.generator) !== void 0 ? opts.cause.generator : (checkId) => socialCauseGenerator(opts.post.aiMeta, checkId),
+      inputs: (i, checkId) => socialCauseInputs(i, checkId)
+    },
+    previous: opts.previous !== void 0 ? opts.previous : readPreflightRecord((_k = opts.post.aiMeta) == null ? void 0 : _k.preflight),
+    supports: (d2, i) => socialDirectiveSupport(d2, opts.hooks, i.post, i),
+    regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
+      const isRevoice = (d2) => d2.kind === "video" && d2.set.regenerate === "script";
+      const capped = revoices >= 1 ? directives.filter(isRevoice) : [];
+      const run2 = capped.length ? directives.filter((d2) => !isRevoice(d2)) : directives;
+      const r = await applySocialDirectives(ctx.input, run2, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
+      if (run2.some(isRevoice) && !(r.unsupported || []).some((u) => isRevoice(u.directive))) revoices += 1;
+      const unsupported = [
+        ...r.unsupported || [],
+        ...capped.map((directive) => ({ directive, reason: "This preflight run already re-voiced the video once; a second rewrite is not made (one voice call per fix).", blocker: "source-material" }))
+      ];
+      let gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
+      if (!opts.gatherFacts && r.post !== ctx.input.post && run2.some((d2) => d2.kind === "video")) {
+        const videoTiming = stampedVideoTiming(r.post);
+        if (videoTiming) gathered = __spreadProps(__spreadValues({}, gathered || {}), { videoTiming });
+      }
+      gathered = withStampedTiming(r.post, gathered);
+      const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
+      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: unsupported.length ? unsupported : void 0 };
+    }
+  });
+  const record = __spreadProps(__spreadValues({}, out.record), { results: await socialPreflightResults(out.record, out.input, target) });
+  const changed = JSON.stringify(out.input.post) !== JSON.stringify(opts.post);
+  if (record.status === "needs_review" && opts.notify) await announceNeedsReview(record, out.input.post, opts.notify);
+  else if (record.status === "passed" && opts.notify) {
+    const prev = readPreflightRecord((_l = opts.post.aiMeta) == null ? void 0 : _l.preflight);
+    if ((prev == null ? void 0 : prev.status) === "needs_review") await announce(opts.notify, out.input.post, { event: "passed", checkIds: prev.review.map((r) => r.checkId), body: "Preflight passed.", reason: "Passed preflight after a change." });
+  }
+  return __spreadValues({ record, post: out.input.post, changed }, out.input.facts ? { facts: out.input.facts } : {});
+}
+async function socialPreflightResults(record, input, target) {
+  var _a2;
+  const failures = ((_a2 = record.attempts[record.attempts.length - 1]) == null ? void 0 : _a2.failures) || [];
+  const out = [];
+  for (const check of socialPreflightRegistry().forTarget(target.kind, target.channel)) {
+    const failed = failures.find((f) => f.checkId === check.id);
+    if (failed) {
+      out.push({ id: check.id, version: check.version, result: "failed", reason: failed.reason });
+      continue;
+    }
+    try {
+      const r = await check.run(input);
+      out.push({ id: check.id, version: check.version, result: r.skipped || r.notApplicable ? "skipped" : r.pass ? "passed" : "failed", reason: r.reason || (r.pass ? "OK" : `${check.title} failed.`) });
+    } catch (err) {
+      out.push({ id: check.id, version: check.version, result: "failed", reason: `The check itself errored: ${err instanceof Error ? err.message.slice(0, 200) : "error"}` });
+    }
+  }
+  return out;
+}
+function itemTitle(post) {
+  const t = String(post.title || "").trim() || String(post.caption || "").split("\n").find((l) => l.trim()) || post.id;
+  return t.replace(/\s+/g, " ").slice(0, 80);
+}
+async function announce(notify, post, e) {
+  const sink = notify.sink === void 0 ? cardSink : notify.sink;
+  if (!sink) return;
+  try {
+    await sink(__spreadValues({
+      brand: notify.brand,
+      brandLabel: notify.brandLabel,
+      desk: notify.desk || "Social",
+      itemId: post.id,
+      itemTitle: itemTitle(post),
+      itemUrl: notify.itemUrl || ""
+    }, e));
+  } catch (err) {
+    console.error("[preflight] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+  }
+}
+async function announceNeedsReview(record, post, notify) {
+  const body = renderPreflightMarkdown(record, { id: post.id, title: itemTitle(post), url: notify.itemUrl, brand: notify.brandLabel || notify.brand, desk: notify.desk || "Social" });
+  const failing = record.review.map((r) => r.checkId);
+  const globalFix = [...new Set(failing)];
+  await announce(notify, post, __spreadValues({ event: "failed", checkIds: failing, body }, globalFix.length ? { globalFix: { checkIds: globalFix, fingerprint: record.fingerprint } } : {}));
+}
+function socialPreflightRecordOf(aiMeta) {
+  return readPreflightRecord(aiMeta == null ? void 0 : aiMeta.preflight);
+}
+function socialPreflightGate(post) {
+  const record = socialPreflightRecordOf(post.aiMeta);
+  return preflightGate(record, socialPreflightFingerprint(post, "approve"));
+}
+async function flagUnverifiedPublish(opts) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  const registry2 = createPreflightRegistry([publishPlatformIdCheck]);
+  const input = { post: opts.post, stage: "publish", facts: { publishProof: { ok: false, reason: opts.reason } } };
+  const out = await runPreflightWithRetries({
+    registry: registry2,
+    input,
+    target: { kind: socialPreflightKind(opts.post, "publish"), channel: String(opts.post.channel || "").toLowerCase() },
+    now: opts.now,
+    fingerprint: (i) => socialPreflightFingerprint(i.post, "publish"),
+    // PLAT-876: the publish check's cause names the channel's publisher and is appended to the
+    // post's earlier causes (this record replaces ai_meta.preflight, so without `previous` the
+    // causes of every earlier run on the post were lost).
+    cause: {
+      desk: (_c = (_a2 = opts.cause) == null ? void 0 : _a2.desk) != null ? _c : ((_b = opts.notify) == null ? void 0 : _b.desk) || "Social",
+      brand: (_f = (_d = opts.cause) == null ? void 0 : _d.brand) != null ? _f : ((_e = opts.notify) == null ? void 0 : _e.brand) || "",
+      workspace: (_h = (_g = opts.cause) == null ? void 0 : _g.workspace) != null ? _h : String(opts.post.workspaceId || ""),
+      itemId: String(opts.post.id || ""),
+      generator: ((_i = opts.cause) == null ? void 0 : _i.generator) !== void 0 ? opts.cause.generator : __spreadValues({ fn: "publishSocialPost", pkg: "@hskrg/social" }, opts.post.channel ? { template: `channel:${String(opts.post.channel).toLowerCase().slice(0, 30)}` } : {}),
+      inputs: (i) => {
+        var _a3, _b2, _c2, _d2, _e2, _f2;
+        return { channel: String(i.post.channel || "").toLowerCase().slice(0, 30) || null, hasExternalId: Boolean((_b2 = (_a3 = i.facts) == null ? void 0 : _a3.publishProof) == null ? void 0 : _b2.externalId), hasUrl: Boolean((_d2 = (_c2 = i.facts) == null ? void 0 : _c2.publishProof) == null ? void 0 : _d2.url), proofOk: ((_f2 = (_e2 = i.facts) == null ? void 0 : _e2.publishProof) == null ? void 0 : _f2.ok) === true };
+      }
+    },
+    previous: opts.previous !== void 0 ? opts.previous : readPreflightRecord((_j = opts.post.aiMeta) == null ? void 0 : _j.preflight),
+    regenerate: async (directives, _failures, ctx) => {
+      const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
+      const facts = __spreadValues(__spreadValues({}, ctx.input.facts || {}), r.facts || {});
+      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
+    }
+  });
+  const proof = ((_k = out.input.facts) == null ? void 0 : _k.publishProof) || { ok: false, reason: opts.reason };
+  if (out.record.status === "needs_review" && opts.notify) await announceNeedsReview(out.record, out.input.post, opts.notify);
+  return { record: out.record, post: out.input.post, changed: JSON.stringify(out.input.post) !== JSON.stringify(opts.post), proof };
+}
+var checkSet, cardSink;
+var init_run = __esm({
+  "src/preflight/run.ts"() {
+    "use strict";
+    init_dist();
+    init_apply();
+    init_cause();
+    init_pace_checks();
+    init_checks();
+    checkSet = null;
+    cardSink = null;
+  }
+});
+
+// src/publish-gate.ts
+function normalizeGateMediaUrl(url) {
+  return String(url || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
+}
+function text(v) {
+  return String(v != null ? v : "").replace(/\r\n?/g, "\n").trim();
+}
+function storedContentHashes(aiMeta) {
+  const raw = aiMeta == null ? void 0 : aiMeta.mediaContentHashes;
+  if (!raw || typeof raw !== "object") return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === "string" && /^[0-9a-f]{16,128}$/i.test(v)) out[normalizeGateMediaUrl(k)] = v.toLowerCase();
+  }
+  return out;
+}
+function mediaOf(post) {
+  return [...post.imageUrls || [], ...post.videoUrl ? [post.videoUrl] : []].map((u) => String(u || "").trim()).filter(Boolean);
+}
+function socialVersionHash(post, opts = {}) {
+  const stored = storedContentHashes(post.aiMeta);
+  const bytes = opts.mediaBytes || {};
+  const media = mediaOf(post).map((u) => {
+    const n = normalizeGateMediaUrl(u);
+    const b = bytes[u] || bytes[n];
+    if (b) return `sha256:${sha256Hex(b)}`;
+    if (stored[n]) return `sha256:${stored[n]}`;
+    return `unhashed:${n}`;
+  });
+  return sha256Hex(
+    JSON.stringify(["social-version-v1", text(post.channel).toLowerCase(), text(post.caption), text(post.title), text(post.linkUrl), media])
+  );
+}
+function socialVersionContentBound(post) {
+  const media = mediaOf(post);
+  if (!media.length) return false;
+  const stored = storedContentHashes(post.aiMeta);
+  return media.every((u) => Boolean(stored[normalizeGateMediaUrl(u)]));
+}
+function socialSendHash(channel, send) {
+  return sha256Hex(JSON.stringify(["social-send-v1", text(channel).toLowerCase(), text(send.text), normalizeGateMediaUrl(send.mediaUrl)]));
+}
+function readPublishApproval(aiMeta) {
+  const a = aiMeta == null ? void 0 : aiMeta.publishApproval;
+  if (!a || typeof a !== "object") return null;
+  const r = a;
+  const versionHash = String(r.versionHash || "");
+  const by = String(r.by || "");
+  if (!versionHash || !by) return null;
+  return __spreadValues({ by, at: String(r.at || ""), versionHash }, r.contentHashes && typeof r.contentHashes === "object" ? { contentHashes: r.contentHashes } : {});
+}
+function readPublishResults(aiMeta) {
+  const raw = aiMeta == null ? void 0 : aiMeta.publishResults;
+  if (!raw || typeof raw !== "object") return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== "object") continue;
+    const r = v;
+    const status = r.status === "passed" || r.status === "failed" || r.status === "error" || r.status === "overridden" ? r.status : "error";
+    out[k] = __spreadValues(__spreadValues(__spreadValues({
+      status,
+      versionHash: String(r.versionHash || ""),
+      at: String(r.at || "")
+    }, r.by ? { by: String(r.by) } : {}), r.detail ? { detail: String(r.detail) } : {}), r.contentHashes && typeof r.contentHashes === "object" ? { contentHashes: r.contentHashes } : {});
+  }
+  return out;
+}
+function readPublishHistory(aiMeta) {
+  const raw = aiMeta == null ? void 0 : aiMeta.publishHistory;
+  return Array.isArray(raw) ? raw.filter((e) => e && typeof e === "object") : [];
+}
+function withHistory(aiMeta, entry) {
+  const list = [...readPublishHistory(aiMeta), __spreadValues(__spreadValues({}, entry), entry.detail ? { detail: entry.detail.slice(0, 500) } : {})];
+  return __spreadProps(__spreadValues({}, aiMeta || {}), { publishHistory: list.slice(-SOCIAL_PUBLISH_HISTORY_MAX) });
+}
+function appendPublishHistory(aiMeta, entry) {
+  return withHistory(aiMeta, __spreadProps(__spreadValues({}, entry), { at: entry.at || (/* @__PURE__ */ new Date()).toISOString() }));
+}
+function recordPublishResult(aiMeta, name, result3) {
+  const at = result3.at || (/* @__PURE__ */ new Date()).toISOString();
+  const stored = __spreadValues(__spreadProps(__spreadValues({ contentHashes: storedContentHashes(aiMeta) }, result3), { at }), result3.detail ? { detail: result3.detail.slice(0, 500) } : {});
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), { publishResults: __spreadProps(__spreadValues({}, readPublishResults(aiMeta)), { [name]: stored }) });
+  return withHistory(next, { at, event: "result", result: name, status: stored.status, versionHash: stored.versionHash, by: stored.by, detail: stored.detail });
+}
+function recordPublishApproval(aiMeta, approval) {
+  const at = approval.at || (/* @__PURE__ */ new Date()).toISOString();
+  if (!approval.by.trim() || !approval.versionHash) throw new Error("An approval needs the approver and the version hash.");
+  const contentHashes = storedContentHashes(aiMeta);
+  const next = __spreadProps(__spreadValues({}, aiMeta || {}), { publishApproval: { by: approval.by, at, versionHash: approval.versionHash, contentHashes } });
+  const pf = readPublishResults(aiMeta).preflight;
+  return withHistory(next, __spreadValues({
+    at,
+    event: "approved",
+    by: approval.by,
+    versionHash: approval.versionHash
+  }, pf ? { result: "preflight", status: pf.versionHash === approval.versionHash ? pf.status : "error" } : {}));
+}
+function clearPublishApproval(aiMeta, why) {
+  const next = __spreadValues({}, aiMeta || {});
+  const had = Boolean(readPublishApproval(next));
+  delete next.publishApproval;
+  if (!had) return next;
+  return withHistory(next, { at: why.at || (/* @__PURE__ */ new Date()).toISOString(), event: "approval_cleared", versionHash: why.versionHash, by: why.by, detail: why.reason });
+}
+function socialRequiredChecksProblem(record, post, brand = {}) {
+  if (!Array.isArray(record.requiredPassed)) return "The preflight record does not list its required checks (made before PLAT-927). Run preflight again.";
+  const channel = String(post.channel || "").toLowerCase();
+  const reg = socialPreflightRegistry();
+  const expected = /* @__PURE__ */ new Set();
+  for (const kind of /* @__PURE__ */ new Set([socialPreflightKind(post, "approve", brand), record.target.kind])) {
+    for (const c of reg.forTarget(kind, channel)) if (c.required) expected.add(c.id);
+  }
+  if (recordPredatesSpecCutoff(record.at)) for (const id of SOCIAL_SPEC_CHECK_IDS) expected.delete(id);
+  const passed = new Set(record.requiredPassed);
+  const missing3 = [...expected].filter((id) => !passed.has(id));
+  return missing3.length ? `Required checks did not measure a pass: ${missing3.join(", ")}. Skipped or unmeasured is not a pass.` : "";
+}
+function block(check, reason, versionHash) {
+  return { ok: false, check, reason, versionHash };
+}
+function socialPublishGate(input) {
+  let versionHash = "";
+  try {
+    const post = input.post;
+    if (!post || typeof post !== "object") return block("gate.error", "No post was given to the publish gate.", "");
+    const meta = post.aiMeta && typeof post.aiMeta === "object" ? post.aiMeta : null;
+    versionHash = socialVersionHash(post, { mediaBytes: input.mediaBytes });
+    if (!meta) return block("approval.missing", "This post has no approval record (ai_meta). Run preflight and approve it before it is sent.", versionHash);
+    const channel = text(post.channel).toLowerCase();
+    const media = mediaOf(post);
+    if (meta.videoGenerating === true) return block("media.rendering", "The video is still rendering. Nothing is sent until the finished file is approved.", versionHash);
+    if (input.send) {
+      const textOnlyGbp = channel === "google_business" && !media.length && !text(input.send.mediaUrl);
+      if (!textOnlyGbp && !text(input.send.mediaUrl)) return block("media.missing", "Media missing: the post would go out with no image or video.", versionHash);
+      const n = normalizeGateMediaUrl(input.send.mediaUrl);
+      if (!textOnlyGbp && !media.some((u) => normalizeGateMediaUrl(u) === n)) {
+        return block("media.missing", "The media handed to Buffer is not the media on the approved post.", versionHash);
+      }
+    }
+    if (MEDIA_REQUIRED_CHANNELS.has(channel) && !media.length) return block("media.missing", `Media missing: ${channel} needs an image or video.`, versionHash);
+    for (const key of ["videoError", "mediaError", "imageError"]) {
+      const v = meta[key];
+      if (typeof v === "string" && v.trim() && !(key === "videoError" && post.videoUrl)) {
+        return block("media.failed", `Media failed: ${v.trim().slice(0, 200)}`, versionHash);
+      }
+    }
+    const approval = readPublishApproval(meta);
+    if (!approval) return block("approval.missing", "Not approved: there is no approval for this version. Approve it after preflight passes.", versionHash);
+    if (approval.versionHash !== versionHash) {
+      return block("approval.stale", "Changed since approval: the caption, media or channel changed after it was approved. It needs preflight and approval again.", versionHash);
+    }
+    const hashes = storedContentHashes(meta);
+    const unhashed = media.filter((u) => !hashes[normalizeGateMediaUrl(u)] && !(input.mediaBytes && (input.mediaBytes[u] || input.mediaBytes[normalizeGateMediaUrl(u)])));
+    if (unhashed.length) return block("media.unhashed", `Media not verified by content: ${unhashed[0].slice(0, 120)} has no content hash. Run preflight again so the file is fetched and hashed.`, versionHash);
+    const record = socialPreflightRecordOf(meta);
+    if (!record) return block("preflight.record", "Preflight did not run on this post.", versionHash);
+    const overridden = record.status !== "passed" && Boolean(record.override && record.override.reason.trim());
+    if (record.status !== "passed") {
+      return block(
+        overridden ? "preflight.overridden" : "preflight.record",
+        overridden ? "Preflight was passed by an owner override, which never counts: nothing is sent without a 100% preflight pass and a Gemini pass on this version." : `Preflight failed (${record.review.map((r) => r.checkId).join(", ") || record.status}).`,
+        versionHash
+      );
+    }
+    if (record.status === "passed") {
+      const missing3 = socialRequiredChecksProblem(record, { id: String(post.id || ""), channel, format: String(post.format || ""), caption: String(post.caption || ""), imageUrls: post.imageUrls || [], videoUrl: post.videoUrl, aiMeta: meta }, input.brand || {});
+      if (missing3) return block("preflight.required", missing3, versionHash);
+    }
+    const required = Array.from(/* @__PURE__ */ new Set([...SOCIAL_PUBLISH_REQUIRED_RESULTS, ...input.required || []]));
+    const results = readPublishResults(meta);
+    for (const name of required) {
+      const r = results[name];
+      if (!r) return block(`result.${name}.missing`, `${name} has no result for this post. Nothing is sent without it.`, versionHash);
+      if (r.versionHash !== versionHash) return block(`result.${name}.stale`, `Changed since last ${name}: its result is for an older version of the post.`, versionHash);
+      if (r.status === "overridden") {
+        return block(`result.${name}.overridden`, `${name} was overridden by an owner; an override never counts for any send.`, versionHash);
+      }
+      if (r.status !== "passed") return block(`result.${name}.failed`, `${name} ${r.status === "error" ? "could not run" : "failed"}${r.detail ? `: ${r.detail}` : "."}`, versionHash);
+    }
+    return __spreadProps(__spreadValues({
+      ok: true,
+      contentVerified: Boolean(input.mediaBytes) && media.every((u) => {
+        var _a2, _b;
+        return Boolean(((_a2 = input.mediaBytes) == null ? void 0 : _a2[u]) || ((_b = input.mediaBytes) == null ? void 0 : _b[normalizeGateMediaUrl(u)]));
+      }),
+      versionHash,
+      channel
+    }, input.send ? { sendHash: socialSendHash(channel, input.send) } : {}), {
+      at: (input.now ? input.now() : /* @__PURE__ */ new Date()).toISOString()
+    });
+  } catch (err) {
+    return block("gate.error", `The publish gate could not run, so nothing was sent: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, versionHash);
+  }
+}
+function publishBlockText(b) {
+  return `Blocked before send (${b.check}): ${b.reason}`;
+}
+async function fetchMediaContent(urls, fetchImpl = fetch, opts = {}) {
+  var _a2, _b, _c;
+  const hashes = {};
+  const bytes = {};
+  for (const raw of urls.map((u) => String(u || "").trim()).filter(Boolean)) {
+    try {
+      const timeout = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout((_a2 = opts.timeoutMs) != null ? _a2 : 3e4) : void 0;
+      const res = await fetchImpl(raw, timeout ? { signal: timeout } : {});
+      if (!res.ok) return { ok: false, url: raw, reason: `HTTP ${(_b = res.status) != null ? _b : "?"}` };
+      const b = new Uint8Array(await res.arrayBuffer());
+      if (!b.length) return { ok: false, url: raw, reason: "empty file" };
+      if (b.length > ((_c = opts.maxBytes) != null ? _c : 300 * 1024 * 1024)) return { ok: false, url: raw, reason: "file too large to verify" };
+      bytes[raw] = b;
+      hashes[normalizeGateMediaUrl(raw)] = sha256Hex(b);
+    } catch (err) {
+      return { ok: false, url: raw, reason: err instanceof Error ? err.message.slice(0, 200) : "fetch failed" };
+    }
+  }
+  return { ok: true, hashes, bytes };
+}
+async function socialPublishGateVerified(input) {
+  try {
+    const post = input.post;
+    const urls = mediaOf(post);
+    const got = await fetchMediaContent(urls, input.mediaFetch);
+    if (!got.ok) return block("media.unfetchable", `Media could not be fetched to verify its content (${got.reason}): ${got.url.slice(0, 120)}`, socialVersionHash(post));
+    const stored = storedContentHashes(post.aiMeta);
+    for (const [url, h] of Object.entries(got.hashes)) {
+      if (!stored[url]) return block("media.unhashed", `Media has no approved content hash: ${url.slice(0, 120)}.`, socialVersionHash(post));
+      if (stored[url] !== h) return block("media.changed", `Media bytes changed since approval behind the same URL: ${url.slice(0, 120)}.`, socialVersionHash(post));
+    }
+    return socialPublishGate(__spreadProps(__spreadValues({}, input), { mediaBytes: got.bytes }));
+  } catch (err) {
+    return block("gate.error", `The publish gate could not run, so nothing was sent: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, "");
+  }
+}
+var SOCIAL_PUBLISH_REQUIRED_RESULTS, SOCIAL_PUBLISH_HISTORY_MAX, MEDIA_REQUIRED_CHANNELS;
+var init_publish_gate = __esm({
+  "src/publish-gate.ts"() {
+    "use strict";
+    init_dist();
+    init_run();
+    init_checks();
+    init_spec_scope();
+    SOCIAL_PUBLISH_REQUIRED_RESULTS = ["preflight", "gemini-qa"];
+    SOCIAL_PUBLISH_HISTORY_MAX = 100;
+    MEDIA_REQUIRED_CHANNELS = /* @__PURE__ */ new Set(["tiktok", "instagram", "youtube", "pinterest"]);
+  }
+});
+
+// src/preflight/image-facts-stamp.ts
+function measuredOnStoredBytes(post, measured) {
+  var _a2;
+  if (!measured || typeof measured !== "object") return false;
+  const stored = ((_a2 = post.aiMeta) == null ? void 0 : _a2.mediaContentHashes) || {};
+  const norm2 = (m2) => Object.fromEntries(Object.entries(m2).map(([k, v]) => [normalizeGateMediaUrl(k), String(v || "").toLowerCase()]));
+  const s = norm2(stored);
+  const m = norm2(measured);
+  const media = [...post.imageUrls || [], ...post.videoUrl ? [post.videoUrl] : []].map((u) => normalizeGateMediaUrl(String(u || "").trim())).filter(Boolean);
+  return media.length > 0 && media.every((u) => Boolean(s[u]) && s[u] === m[u]);
+}
+function imageFactsStampMeta(post, facts, opts = {}) {
+  var _a2, _b;
+  const image = firstImage(post);
+  if (!image || String(post.videoUrl || "").trim() || !facts) return {};
+  if (!socialVersionContentBound(post)) return {};
+  if (!measuredOnStoredBytes(post, facts.measuredMediaHashes)) return {};
+  const size = (_a2 = facts.imageSizes) == null ? void 0 : _a2[image];
+  const creative = facts.creativeErrors;
+  const colors = facts.imageColors;
+  const text3 = facts.screenshotText;
+  const vision = facts.imageVision;
+  const stamp2 = __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    versionHash: socialVersionHash(post),
+    imageUrl: image,
+    at: ((_b = opts.now) != null ? _b : /* @__PURE__ */ new Date()).toISOString(),
+    pkg: SOCIAL_PACKAGE_VERSION
+  }, size && posNum(size.width) && posNum(size.height) ? { imageSize: { width: size.width, height: size.height } } : {}), Array.isArray(creative) ? { creativeErrors: creative.map((e) => ({ message: String((e == null ? void 0 : e.message) || "") })) } : {}), colors && Array.isArray(colors.colors) ? { imageColors: { colors: colors.colors.map((c) => __spreadValues({}, c)), chromaticShare: colors.chromaticShare } } : {}), text3 && posNum(text3.imageWidth) && typeof text3.lineHeightPx === "number" ? { screenshotText: { imageWidth: text3.imageWidth, lineHeightPx: text3.lineHeightPx } } : {}), vision && String(vision.url || "").trim() === image ? { imageVision: __spreadValues({}, vision) } : {});
+  if (!stamp2.imageSize && !stamp2.creativeErrors && !stamp2.imageColors && !stamp2.screenshotText && !stamp2.imageVision) return {};
+  return { imageFactsStamp: stamp2 };
+}
+function imageFactsStampProblem(post) {
+  var _a2;
+  const raw = (_a2 = post.aiMeta) == null ? void 0 : _a2[IMAGE_FACTS_STAMP_KEY];
+  if (!raw || typeof raw !== "object") return "no image facts stamp";
+  const s = raw;
+  const image = firstImage(post);
+  if (!image || String(post.videoUrl || "").trim()) return "not an image post";
+  if (typeof s.imageUrl !== "string" || s.imageUrl !== image) return "stamp is for another image";
+  if (!socialVersionContentBound(post)) return "media not content-hashed";
+  try {
+    if (typeof s.versionHash !== "string" || s.versionHash !== socialVersionHash(post)) return "stamp is for another version";
+  } catch (e) {
+    return "version unreadable";
+  }
+  return null;
+}
+function stampedImageFacts(post, brand = {}) {
+  var _a2;
+  if (imageFactsStampProblem(post) !== null) return {};
+  const s = post.aiMeta[IMAGE_FACTS_STAMP_KEY];
+  const image = firstImage(post);
+  const out = {};
+  if (s.imageSize && posNum(s.imageSize.width) && posNum(s.imageSize.height)) out.imageSizes = { [image]: { width: s.imageSize.width, height: s.imageSize.height } };
+  if (Array.isArray(s.creativeErrors)) out.creativeErrors = s.creativeErrors.map((e) => ({ message: String((e == null ? void 0 : e.message) || "") }));
+  if (s.imageColors && Array.isArray(s.imageColors.colors)) out.imageColors = s.imageColors;
+  if (s.screenshotText && posNum(s.screenshotText.imageWidth) && typeof s.screenshotText.lineHeightPx === "number") out.screenshotText = s.screenshotText;
+  const ui = String(((_a2 = brand.currentUi) == null ? void 0 : _a2.version) || "");
+  if (s.imageVision && typeof s.imageVision === "object" && s.imageVision.url === image && String(s.imageVision.uiVersion || "") === ui) out.imageVision = s.imageVision;
+  return out;
+}
+var IMAGE_FACTS_STAMP_KEY, firstImage, posNum;
+var init_image_facts_stamp = __esm({
+  "src/preflight/image-facts-stamp.ts"() {
+    "use strict";
+    init_publish_gate();
+    init_render_version();
+    IMAGE_FACTS_STAMP_KEY = "imageFactsStamp";
+    firstImage = (post) => {
+      var _a2;
+      return String(((_a2 = post.imageUrls) == null ? void 0 : _a2[0]) || "").trim();
+    };
+    posNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  }
+});
+
 // src/video/ffmpeg-path.ts
 var ffmpeg_path_exports = {};
 __export(ffmpeg_path_exports, {
@@ -8755,7 +9419,7 @@ function imageFramedFromMeta(meta, image) {
   return Boolean((rec == null ? void 0 : rec.url) && rec.url === image);
 }
 async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
-  var _a2, _b, _c, _d, _e, _f;
+  var _a2, _b, _c, _d, _e, _f, _g, _h;
   const facts = {};
   const fetchImpl = probes.fetchImpl || fetch;
   const network = probes.network !== false;
@@ -8860,6 +9524,14 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
     const h = await head(thumb, fetchImpl, 1);
     facts.thumbnailBytes = h.length;
   }
+  if (image && !video && probes.readImageFactsStamp !== false) {
+    const stamped = stampedImageFacts(post, brand);
+    if (stamped.imageSizes && ((_g = facts.imageSizes) == null ? void 0 : _g[image]) == null) facts.imageSizes = __spreadValues(__spreadValues({}, facts.imageSizes || {}), stamped.imageSizes);
+    if (stamped.creativeErrors && facts.creativeErrors == null) facts.creativeErrors = stamped.creativeErrors;
+    if (stamped.imageColors && facts.imageColors == null && Boolean((_h = brand.palette) == null ? void 0 : _h.length)) facts.imageColors = stamped.imageColors;
+    if (stamped.screenshotText && facts.screenshotText == null && isScreenshotImage(meta)) facts.screenshotText = stamped.screenshotText;
+    if (stamped.imageVision && facts.imageVision == null) facts.imageVision = stamped.imageVision;
+  }
   return facts;
 }
 async function socialMediaPublishCheck(post, probes = {}) {
@@ -8926,6 +9598,7 @@ var init_facts = __esm({
     init_checks();
     init_pace_checks();
     init_shorts_pace();
+    init_image_facts_stamp();
     num3 = (v) => {
       const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
       return Number.isFinite(n) && n > 0 ? n : null;
@@ -8937,6 +9610,8 @@ var init_facts = __esm({
 // src/server/index.ts
 var server_exports = {};
 __export(server_exports, {
+  CHECK_ONLY_FINAL_QA_DEPS: () => CHECK_ONLY_FINAL_QA_DEPS,
+  CHECK_ONLY_RERUN_MAX_IDS: () => CHECK_ONLY_RERUN_MAX_IDS,
   DESK_FIELDS: () => DESK_FIELDS,
   FINAL_QA_CHECKS: () => FINAL_QA_CHECKS,
   FINAL_QA_MAX_OUTPUT_TOKENS: () => FINAL_QA_MAX_OUTPUT_TOKENS,
@@ -8968,11 +9643,13 @@ __export(server_exports, {
   businessRocketPostsSql: () => businessRocketPostsSql,
   businessRocketQueueSql: () => businessRocketQueueSql,
   checkBrandCardPresent: () => checkBrandCardPresent,
+  checkOnlyFinalQaResult: () => checkOnlyFinalQaResult,
   columnIsReal: () => columnIsReal,
   columnsInCreateTable: () => columnsInCreateTable,
   createBoardAlertSink: () => createBoardAlertSink,
   createDeskLogStore: () => createDeskLogStore,
   createDeskVerifierStore: () => createDeskVerifierStore,
+  createPreflightCardFiler: () => createPreflightCardFiler,
   createSocialStore: () => createSocialStore,
   deskColumnsWithNulls: () => deskColumnsWithNulls,
   deskPostToVerifiable: () => deskPostToVerifiable,
@@ -8994,13 +9671,18 @@ __export(server_exports, {
   minSceneFromCuts: () => minSceneFromCuts,
   openingLine: () => openingLine,
   openingRubricFailures: () => openingRubricFailures,
+  parseCheckOnlyRerunBody: () => parseCheckOnlyRerunBody,
   parseFinalQaAnswer: () => parseFinalQaAnswer,
+  preflightGlobalFixCardDone: () => preflightGlobalFixCardDone,
+  preflightGlobalFixMarker: () => preflightGlobalFixMarker,
   qaFalsePositiveBody: () => qaFalsePositiveBody,
   qaFalsePositiveCodes: () => qaFalsePositiveCodes,
   quoteIsVerbatim: () => quoteIsVerbatim,
   readSystemFixLink: () => readSystemFixLink,
   runAlertPathChecks: () => runAlertPathChecks,
   runAlertPathSelfTest: () => runAlertPathSelfTest,
+  runCheckOnlyRerun: () => runCheckOnlyRerun,
+  runCheckOnlyRerunBatch: () => runCheckOnlyRerunBatch,
   runMediaTool: () => runMediaTool,
   runSocialFinalQa: () => runSocialFinalQa,
   sameNameDeskColumns: () => sameNameDeskColumns,
@@ -10139,146 +10821,7 @@ function ledgerEntriesFromUse(use, network, account, usedAt) {
 
 // src/server/store.ts
 init_dist();
-
-// src/preflight/cause.ts
-init_dist();
-
-// src/final-qa-version.ts
-var FINAL_QA_MODEL = "gemini-2.5-flash";
-var FINAL_QA_PROMPT_VERSION = "final-qa/v2";
-
-// src/preflight/cause.ts
-init_render_version();
-var PKG = "@hskrg/social";
-var FINAL_QA_CAUSE = { fn: "runSocialFinalQa", pkg: PKG, version: SOCIAL_PACKAGE_VERSION, template: FINAL_QA_PROMPT_VERSION, model: FINAL_QA_MODEL };
-var str2 = (v, max = 60) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
-var obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
-var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-function socialCausePart(checkId) {
-  if (/^video\.|^youtube\.thumbnail/.test(checkId)) return "video";
-  if (/^image\.|^media\./.test(checkId)) return "image";
-  return "text";
-}
-function explicitOrigin(m) {
-  const o = obj2(m.origin);
-  const fn = str2(o.fn, 80);
-  if (!fn) return null;
-  const g = { fn };
-  for (const k of ["pkg", "version", "template", "promptHash", "model"]) if (str2(o[k], 80)) g[k] = str2(o[k], 80);
-  return g;
-}
-function kitTemplate(m) {
-  const g = obj2(m.generation);
-  if (str2(g.presetId)) return `preset:${str2(g.presetId)}`;
-  if (str2(g.kitId)) return `kit:${str2(g.kitId)}${str2(g.kitUpdatedAt) ? `@${str2(g.kitUpdatedAt).slice(0, 10)}` : ""}`;
-  return "";
-}
-function socialCauseGenerator(aiMeta, checkId) {
-  const m = obj2(aiMeta);
-  if (checkId === "qa.model" || checkId === "qa.opening-quote") return __spreadValues({}, FINAL_QA_CAUSE);
-  const explicit = explicitOrigin(m);
-  if (explicit) return explicit;
-  const part = socialCausePart(checkId);
-  if (part === "video" && (m.videoRenderVersion != null || str2(m.renderHash))) {
-    const rv = str2(m.videoRenderVersion);
-    const pkgVersion = str2(m.videoRenderPkg, 20);
-    return __spreadValues({
-      fn: "renderSocialVideo",
-      pkg: PKG
-    }, pkgVersion ? __spreadValues({ version: pkgVersion }, rv ? { template: `render-v${rv}` } : {}) : rv ? { version: rv } : {});
-  }
-  if (part === "image" && str2(m.imageSource)) {
-    const source = str2(m.imageSource);
-    return __spreadValues(__spreadValues({
-      fn: source === "ai" ? "generatePostImage" : `image:${source}`,
-      pkg: PKG
-    }, str2(m.imageModel) ? { model: str2(m.imageModel) } : {}), str2(m.imageMixSource) ? { template: `mix:${str2(m.imageMixSource)}` } : {});
-  }
-  const template = kitTemplate(m);
-  const withTemplate = (g) => template && !g.template ? __spreadProps(__spreadValues({}, g), { template }) : g;
-  if (m.laneReuse) return withTemplate({ fn: "laneReuse", pkg: PKG });
-  if (str2(m.recycledFrom)) return withTemplate({ fn: "recycle", pkg: PKG });
-  if (m.feedPack) return withTemplate({ fn: "feedPack", pkg: PKG });
-  if (m.post && (m.contract != null || str2(m.model))) {
-    return withTemplate(__spreadValues(__spreadValues(__spreadValues({
-      fn: "draftAiPost",
-      pkg: PKG
-    }, str2(m.contract) ? { version: str2(m.contract) } : {}), str2(m.promptHash, 64) ? { promptHash: str2(m.promptHash, 64) } : {}), str2(m.model) ? { model: str2(m.model) } : {}));
-  }
-  for (const k of ["generator", "generatedBy", "source", "contentSource"]) {
-    if (str2(m[k])) return withTemplate({ fn: str2(m[k], 80) });
-  }
-  if (str2(m.assetOrigin)) return withTemplate({ fn: `asset:${str2(m.assetOrigin)}` });
-  return null;
-}
-function words(text3) {
-  return text3.trim() ? text3.trim().split(/\s+/).length : 0;
-}
-function socialCauseInputs(input, checkId) {
-  var _a2, _b;
-  const p = input.post;
-  const m = obj2(p.aiMeta);
-  const caption = String(p.caption || "");
-  const part = socialCausePart(checkId);
-  const out = { format: str2(p.format, 20) || null };
-  if (part === "video") {
-    const durationMs = num2(m.videoDurationMs);
-    const vo = num2(m.voiceoverSeconds);
-    const w = (_a2 = num2(m.voiceoverWords)) != null ? _a2 : typeof m.voiceoverScript === "string" ? words(m.voiceoverScript) : null;
-    out.hasVideo = Boolean(String(p.videoUrl || "").trim());
-    out.videoSec = durationMs != null ? Math.round(durationMs / 100) / 10 : null;
-    out.renderStamped = m.videoRenderVersion != null;
-    if (/^video\.(af-|shake)/.test(checkId)) {
-      out.videoWidth = num2(m.videoWidth);
-      out.videoHeight = num2(m.videoHeight);
-      out.sizeProbed = m.videoSizeSource === "probe";
-      out.afStamps = ["videoCaptionsBurned", "videoFeatureSummary", "videoCrops", "videoStreamDurations"].filter((k) => m[k] !== void 0).length;
-      out.sourceBound = typeof m.sourceTypeVideoUrl === "string" && m.sourceTypeVideoUrl === String(p.videoUrl || "");
-      out.shakeBound = Boolean(m.videoShake && typeof m.videoShake === "object" && m.videoShake.videoUrl === String(p.videoUrl || ""));
-      out.stillMotion = str2(m.videoStillMotion, 20) || null;
-      return out;
-    }
-    out.scriptWords = w;
-    out.voiceoverSec = vo;
-    out.wordsPerSec = w != null && vo ? Math.round(w / vo * 100) / 100 : null;
-    out.minSceneSec = num2(m.videoMinSceneSec);
-    return out;
-  }
-  if (part === "image") {
-    out.imageCount = (p.imageUrls || []).length;
-    out.hasVideo = Boolean(String(p.videoUrl || "").trim());
-    out.imageSource = str2(m.imageSource, 30) || null;
-    out.galleryConfirmed = m.galleryConfirmed === true;
-    out.imageOverlay = Boolean(m.imageOverlay);
-    return out;
-  }
-  const names = (((_b = input.brand) == null ? void 0 : _b.brandNames) || []).map((n) => String(n).toLowerCase()).filter(Boolean);
-  out.captionChars = caption.length;
-  out.captionWords = words(caption);
-  out.hashtagCount = (caption.match(/#[\p{L}\p{N}_]+/gu) || []).length;
-  out.titleChars = String(p.title || "").length;
-  out.hasLink = Boolean(String(p.linkUrl || "").trim()) || /https?:\/\//i.test(caption);
-  if (names.length) out.brandNamed = names.some((n) => `${caption}
-${p.title || ""}`.toLowerCase().includes(n));
-  const kw = obj2(m.post).primaryKeyword;
-  if (/keyword/.test(checkId)) out.keywordStored = typeof kw === "string" && Boolean(kw.trim());
-  return out;
-}
-function appendFixGapsCauses(aiMeta, attempts, context = {}) {
-  const list = (attempts || []).filter((a) => a && typeof a.checkId === "string");
-  if (!list.length) return null;
-  const meta = obj2(aiMeta);
-  const stored = readPreflightRecord(meta.preflight);
-  if (!stored) return null;
-  const next = appendPreflightCauseAttempts(__spreadValues(__spreadValues({}, meta.preflight), stored), list, {
-    desk: context.desk || "Social",
-    brand: context.brand,
-    workspace: context.workspace,
-    itemId: context.itemId,
-    generator: socialCauseGenerator(meta, list[0].checkId)
-  });
-  return __spreadProps(__spreadValues({}, meta), { preflight: __spreadProps(__spreadValues({}, meta.preflight), { causes: next.causes || [] }) });
-}
+init_cause();
 
 // src/production-switch.ts
 var SOCIAL_PRODUCTION_ENV = "SOCIAL_PRODUCTION_ENABLED";
@@ -10322,6 +10865,107 @@ function socialProductionGate(where, opts = {}) {
 }
 function assertSocialProductionEnabled(where, env) {
   if (!isSocialProductionEnabled(env)) throw new SocialProductionPausedError(where);
+}
+var SOCIAL_PUBLISH_PAUSED_ENV = "SOCIAL_PUBLISH_PAUSED";
+var SOCIAL_PUBLISH_PAUSED_LOG = 'social publishing paused: SOCIAL_PUBLISH_PAUSED is not "false"';
+function isSocialPublishPaused(env) {
+  try {
+    const source = env != null ? env : processEnv();
+    return (source == null ? void 0 : source[SOCIAL_PUBLISH_PAUSED_ENV]) !== "false";
+  } catch (e) {
+    return true;
+  }
+}
+function socialPublishPauseGate(where, opts = {}) {
+  var _a2;
+  if (!isSocialPublishPaused(opts.env)) return true;
+  try {
+    ;
+    ((_a2 = opts.log) != null ? _a2 : console.info)(`${SOCIAL_PUBLISH_PAUSED_LOG} (${where})`);
+  } catch (e) {
+  }
+  return false;
+}
+
+// src/past-due.ts
+init_apply();
+var SOCIAL_PAST_DUE_GRACE_MINUTES = 30;
+var SOCIAL_PAST_DUE_GRACE_MS = SOCIAL_PAST_DUE_GRACE_MINUTES * 6e4;
+var SOCIAL_PAST_DUE_REASON = "past due at resume";
+var SOCIAL_PAST_DUE_CHANNELS = Object.freeze(["facebook", "instagram", "linkedin", "youtube"]);
+var SOCIAL_PAST_DUE_CATCH_UP_CHANNELS = Object.freeze(["tiktok", "google_business"]);
+var SOCIAL_PAST_DUE_HORIZON_DAYS = 60;
+function channelKey2(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta") return "facebook";
+  if (c === "gbp" || c === "google-business") return "google_business";
+  return c;
+}
+function socialPastDueChannel(channel) {
+  return SOCIAL_PAST_DUE_CHANNELS.includes(channelKey2(channel));
+}
+function socialPostPastDue(scheduledAt, now = Date.now(), graceMs = SOCIAL_PAST_DUE_GRACE_MS) {
+  const t = scheduledAt instanceof Date ? scheduledAt.getTime() : Date.parse(String(scheduledAt || ""));
+  if (!Number.isFinite(t)) return false;
+  const n = now instanceof Date ? now.getTime() : now;
+  return t < n - graceMs;
+}
+var LABEL2 = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", youtube: "YouTube" };
+function socialPastDueSlot(post, siblings, now = Date.now(), timeZone = "America/New_York") {
+  const n = now instanceof Date ? now.getTime() : now;
+  const notBefore = n + SOCIAL_PAST_DUE_GRACE_MS;
+  const t = Date.parse(String(post.scheduledAt || ""));
+  if (!Number.isFinite(t)) return null;
+  const DAY = 864e5;
+  const base = t > notBefore ? t : t + Math.ceil((notBefore - t) / DAY) * DAY;
+  return nextFreeDay({ id: post.id, channel: channelKey2(post.channel), caption: "", scheduledAt: new Date(base).toISOString() }, siblings, 0, timeZone, notBefore - 1);
+}
+function planPastDueReslots(opts) {
+  var _a2, _b;
+  const now = opts.now instanceof Date ? opts.now.getTime() : (_a2 = opts.now) != null ? _a2 : Date.now();
+  const grace = (_b = opts.graceMs) != null ? _b : SOCIAL_PAST_DUE_GRACE_MS;
+  const out = [];
+  const due = [];
+  for (const p of opts.posts) {
+    if (!socialPastDueChannel(p.channel)) {
+      out.push({ id: p.id, action: "skip", reason: "TikTok and Google Business go through the Buffer catch-up." });
+      continue;
+    }
+    if (p.bufferPostId) {
+      out.push({ id: p.id, action: "skip", reason: "Buffer already holds this post at its time." });
+      continue;
+    }
+    if (!socialPostPastDue(p.scheduledAt, now, grace)) {
+      out.push({ id: p.id, action: "skip", reason: "Not past due." });
+      continue;
+    }
+    due.push(p);
+  }
+  due.sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  const working = opts.siblings.map((s) => __spreadProps(__spreadValues({}, s), { channel: channelKey2(s.channel) }));
+  for (const p of due) {
+    const scope = working.filter((s) => s.workspaceId === p.workspaceId);
+    const to = socialPastDueSlot(p, scope, now, p.timeZone || "America/New_York");
+    if (!to) {
+      out.push({
+        id: p.id,
+        action: "hold",
+        from: p.scheduledAt,
+        reason: `Held: ${SOCIAL_PAST_DUE_REASON}. No open ${LABEL2[channelKey2(p.channel)] || p.channel} day in the next ${SOCIAL_PAST_DUE_HORIZON_DAYS} days, so it was not sent late. Pick a day by hand and approve it again.`
+      });
+      continue;
+    }
+    const mine = working.find((s) => s.id === p.id);
+    if (mine) {
+      mine.scheduledAt = to;
+      mine.status = "scheduled";
+    } else working.push({ id: p.id, workspaceId: p.workspaceId, channel: channelKey2(p.channel), status: "scheduled", scheduledAt: to });
+    out.push({ id: p.id, action: "reslot", from: p.scheduledAt, to, reason: SOCIAL_PAST_DUE_REASON });
+  }
+  return out;
+}
+function socialPastDueLogEntry(d2, at = Date.now()) {
+  return { at: new Date(at instanceof Date ? at.getTime() : at).toISOString(), from: new Date(d2.from).toISOString(), to: new Date(d2.to).toISOString(), reason: SOCIAL_PAST_DUE_REASON };
 }
 
 // src/server/store.ts
@@ -10523,6 +11167,7 @@ function keywordGapFillHooks(cfg, brand) {
 
 // src/server/store.ts
 init_facts();
+init_image_facts_stamp();
 
 // src/video/transcribe.ts
 var import_node_crypto2 = require("crypto");
@@ -10623,426 +11268,8 @@ async function measureVoicePace(url, deps = {}) {
 // src/server/store.ts
 init_duplicate_caption();
 
-// src/publish-gate.ts
-init_dist();
-
-// src/preflight/run.ts
-init_dist();
-init_apply();
-init_pace_checks();
-init_checks();
-var checkSet = null;
-function socialPreflightCheckSet() {
-  if (!checkSet) checkSet = socialPreflightRegistry().all().map((c) => `${c.id}@${c.version}`).sort().join(",");
-  return checkSet;
-}
-function socialPreflightFingerprint(post, stage) {
-  const media = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
-  return preflightHash(
-    JSON.stringify([
-      stage === "draft" ? "draft" : "final",
-      socialPreflightCheckSet(),
-      String(post.channel || ""),
-      String(post.format || ""),
-      String(post.caption || "").trim(),
-      String(post.title || "").trim(),
-      String(post.linkUrl || "").trim(),
-      (post.imageUrls || []).map(media),
-      media(post.videoUrl),
-      String(post.scheduledAt || "").slice(0, 10)
-    ])
-  );
-}
-var cardSink = null;
-function withStampedTiming(post, facts) {
-  if ((facts == null ? void 0 : facts.videoTiming) !== void 0) return facts;
-  const videoTiming = stampedVideoTiming(post);
-  return videoTiming ? __spreadProps(__spreadValues({}, facts || {}), { videoTiming }) : facts;
-}
-async function preflightSocialPost(opts) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
-  const base = {
-    post: opts.post,
-    stage: opts.stage,
-    brand: opts.brand,
-    siblings: opts.siblings,
-    facts: withStampedTiming(opts.post, opts.facts),
-    env: opts.env
-  };
-  const target = { kind: socialPreflightKind(opts.post, opts.stage, opts.brand), channel: String(opts.post.channel || "").toLowerCase() };
-  let revoices = 0;
-  const out = await runPreflightWithRetries({
-    registry: socialPreflightRegistry(),
-    input: base,
-    target,
-    now: opts.now,
-    fingerprint: (i) => socialPreflightFingerprint(i.post, opts.stage),
-    maxRetries: opts.maxRetries,
-    // PLAT-932: at approve and publish a required fact that was not measured fails; a draft skips it.
-    requireFacts: opts.stage !== "draft",
-    // PLAT-876: why each failure happened (the generator from the post as it was made, the inputs
-    // measured on the version each check saw), appended to the post's earlier causes.
-    cause: {
-      desk: (_c = (_a2 = opts.cause) == null ? void 0 : _a2.desk) != null ? _c : ((_b = opts.notify) == null ? void 0 : _b.desk) || "Social",
-      brand: (_g = (_d = opts.cause) == null ? void 0 : _d.brand) != null ? _g : ((_e = opts.notify) == null ? void 0 : _e.brand) || String(((_f = opts.brand) == null ? void 0 : _f.brandKey) || ""),
-      workspace: (_i = (_h = opts.cause) == null ? void 0 : _h.workspace) != null ? _i : String(opts.post.workspaceId || ""),
-      itemId: String(opts.post.id || ""),
-      generator: ((_j = opts.cause) == null ? void 0 : _j.generator) !== void 0 ? opts.cause.generator : (checkId) => socialCauseGenerator(opts.post.aiMeta, checkId),
-      inputs: (i, checkId) => socialCauseInputs(i, checkId)
-    },
-    previous: opts.previous !== void 0 ? opts.previous : readPreflightRecord((_k = opts.post.aiMeta) == null ? void 0 : _k.preflight),
-    supports: (d2, i) => socialDirectiveSupport(d2, opts.hooks, i.post, i),
-    regenerate: opts.retry === false ? void 0 : async (directives, _failures, ctx) => {
-      const isRevoice = (d2) => d2.kind === "video" && d2.set.regenerate === "script";
-      const capped = revoices >= 1 ? directives.filter(isRevoice) : [];
-      const run2 = capped.length ? directives.filter((d2) => !isRevoice(d2)) : directives;
-      const r = await applySocialDirectives(ctx.input, run2, opts.hooks, { now: (opts.now ? opts.now() : /* @__PURE__ */ new Date()).getTime() });
-      if (run2.some(isRevoice) && !(r.unsupported || []).some((u) => isRevoice(u.directive))) revoices += 1;
-      const unsupported = [
-        ...r.unsupported || [],
-        ...capped.map((directive) => ({ directive, reason: "This preflight run already re-voiced the video once; a second rewrite is not made (one voice call per fix).", blocker: "source-material" }))
-      ];
-      let gathered = opts.gatherFacts ? await opts.gatherFacts(r.post) : ctx.input.facts;
-      if (!opts.gatherFacts && r.post !== ctx.input.post && run2.some((d2) => d2.kind === "video")) {
-        const videoTiming = stampedVideoTiming(r.post);
-        if (videoTiming) gathered = __spreadProps(__spreadValues({}, gathered || {}), { videoTiming });
-      }
-      gathered = withStampedTiming(r.post, gathered);
-      const facts = r.facts ? __spreadValues(__spreadValues({}, gathered || {}), r.facts) : gathered;
-      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: unsupported.length ? unsupported : void 0 };
-    }
-  });
-  const record = __spreadProps(__spreadValues({}, out.record), { results: await socialPreflightResults(out.record, out.input, target) });
-  const changed = JSON.stringify(out.input.post) !== JSON.stringify(opts.post);
-  if (record.status === "needs_review" && opts.notify) await announceNeedsReview(record, out.input.post, opts.notify);
-  else if (record.status === "passed" && opts.notify) {
-    const prev = readPreflightRecord((_l = opts.post.aiMeta) == null ? void 0 : _l.preflight);
-    if ((prev == null ? void 0 : prev.status) === "needs_review") await announce(opts.notify, out.input.post, { event: "passed", checkIds: prev.review.map((r) => r.checkId), body: "Preflight passed.", reason: "Passed preflight after a change." });
-  }
-  return { record, post: out.input.post, changed };
-}
-async function socialPreflightResults(record, input, target) {
-  var _a2;
-  const failures = ((_a2 = record.attempts[record.attempts.length - 1]) == null ? void 0 : _a2.failures) || [];
-  const out = [];
-  for (const check of socialPreflightRegistry().forTarget(target.kind, target.channel)) {
-    const failed = failures.find((f) => f.checkId === check.id);
-    if (failed) {
-      out.push({ id: check.id, version: check.version, result: "failed", reason: failed.reason });
-      continue;
-    }
-    try {
-      const r = await check.run(input);
-      out.push({ id: check.id, version: check.version, result: r.skipped || r.notApplicable ? "skipped" : r.pass ? "passed" : "failed", reason: r.reason || (r.pass ? "OK" : `${check.title} failed.`) });
-    } catch (err) {
-      out.push({ id: check.id, version: check.version, result: "failed", reason: `The check itself errored: ${err instanceof Error ? err.message.slice(0, 200) : "error"}` });
-    }
-  }
-  return out;
-}
-function itemTitle(post) {
-  const t = String(post.title || "").trim() || String(post.caption || "").split("\n").find((l) => l.trim()) || post.id;
-  return t.replace(/\s+/g, " ").slice(0, 80);
-}
-async function announce(notify, post, e) {
-  const sink = notify.sink === void 0 ? cardSink : notify.sink;
-  if (!sink) return;
-  try {
-    await sink(__spreadValues({
-      brand: notify.brand,
-      brandLabel: notify.brandLabel,
-      desk: notify.desk || "Social",
-      itemId: post.id,
-      itemTitle: itemTitle(post),
-      itemUrl: notify.itemUrl || ""
-    }, e));
-  } catch (err) {
-    console.error("[preflight] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
-  }
-}
-async function announceNeedsReview(record, post, notify) {
-  const body = renderPreflightMarkdown(record, { id: post.id, title: itemTitle(post), url: notify.itemUrl, brand: notify.brandLabel || notify.brand, desk: notify.desk || "Social" });
-  const failing = record.review.map((r) => r.checkId);
-  const globalFix = [...new Set(failing)];
-  await announce(notify, post, __spreadValues({ event: "failed", checkIds: failing, body }, globalFix.length ? { globalFix: { checkIds: globalFix, fingerprint: record.fingerprint } } : {}));
-}
-function socialPreflightRecordOf(aiMeta) {
-  return readPreflightRecord(aiMeta == null ? void 0 : aiMeta.preflight);
-}
-function socialPreflightGate(post) {
-  const record = socialPreflightRecordOf(post.aiMeta);
-  return preflightGate(record, socialPreflightFingerprint(post, "approve"));
-}
-async function flagUnverifiedPublish(opts) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-  const registry2 = createPreflightRegistry([publishPlatformIdCheck]);
-  const input = { post: opts.post, stage: "publish", facts: { publishProof: { ok: false, reason: opts.reason } } };
-  const out = await runPreflightWithRetries({
-    registry: registry2,
-    input,
-    target: { kind: socialPreflightKind(opts.post, "publish"), channel: String(opts.post.channel || "").toLowerCase() },
-    now: opts.now,
-    fingerprint: (i) => socialPreflightFingerprint(i.post, "publish"),
-    // PLAT-876: the publish check's cause names the channel's publisher and is appended to the
-    // post's earlier causes (this record replaces ai_meta.preflight, so without `previous` the
-    // causes of every earlier run on the post were lost).
-    cause: {
-      desk: (_c = (_a2 = opts.cause) == null ? void 0 : _a2.desk) != null ? _c : ((_b = opts.notify) == null ? void 0 : _b.desk) || "Social",
-      brand: (_f = (_d = opts.cause) == null ? void 0 : _d.brand) != null ? _f : ((_e = opts.notify) == null ? void 0 : _e.brand) || "",
-      workspace: (_h = (_g = opts.cause) == null ? void 0 : _g.workspace) != null ? _h : String(opts.post.workspaceId || ""),
-      itemId: String(opts.post.id || ""),
-      generator: ((_i = opts.cause) == null ? void 0 : _i.generator) !== void 0 ? opts.cause.generator : __spreadValues({ fn: "publishSocialPost", pkg: "@hskrg/social" }, opts.post.channel ? { template: `channel:${String(opts.post.channel).toLowerCase().slice(0, 30)}` } : {}),
-      inputs: (i) => {
-        var _a3, _b2, _c2, _d2, _e2, _f2;
-        return { channel: String(i.post.channel || "").toLowerCase().slice(0, 30) || null, hasExternalId: Boolean((_b2 = (_a3 = i.facts) == null ? void 0 : _a3.publishProof) == null ? void 0 : _b2.externalId), hasUrl: Boolean((_d2 = (_c2 = i.facts) == null ? void 0 : _c2.publishProof) == null ? void 0 : _d2.url), proofOk: ((_f2 = (_e2 = i.facts) == null ? void 0 : _e2.publishProof) == null ? void 0 : _f2.ok) === true };
-      }
-    },
-    previous: opts.previous !== void 0 ? opts.previous : readPreflightRecord((_j = opts.post.aiMeta) == null ? void 0 : _j.preflight),
-    regenerate: async (directives, _failures, ctx) => {
-      const r = await applySocialDirectives(ctx.input, directives, opts.hooks);
-      const facts = __spreadValues(__spreadValues({}, ctx.input.facts || {}), r.facts || {});
-      return { input: __spreadProps(__spreadValues({}, ctx.input), { post: r.post, facts }), unsupported: r.unsupported };
-    }
-  });
-  const proof = ((_k = out.input.facts) == null ? void 0 : _k.publishProof) || { ok: false, reason: opts.reason };
-  if (out.record.status === "needs_review" && opts.notify) await announceNeedsReview(out.record, out.input.post, opts.notify);
-  return { record: out.record, post: out.input.post, changed: JSON.stringify(out.input.post) !== JSON.stringify(opts.post), proof };
-}
-
-// src/publish-gate.ts
-init_checks();
-init_spec_scope();
-var SOCIAL_PUBLISH_REQUIRED_RESULTS = ["preflight", "gemini-qa"];
-var SOCIAL_PUBLISH_HISTORY_MAX = 100;
-function normalizeGateMediaUrl(url) {
-  return String(url || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
-}
-function text(v) {
-  return String(v != null ? v : "").replace(/\r\n?/g, "\n").trim();
-}
-function storedContentHashes(aiMeta) {
-  const raw = aiMeta == null ? void 0 : aiMeta.mediaContentHashes;
-  if (!raw || typeof raw !== "object") return {};
-  const out = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (typeof v === "string" && /^[0-9a-f]{16,128}$/i.test(v)) out[normalizeGateMediaUrl(k)] = v.toLowerCase();
-  }
-  return out;
-}
-function mediaOf(post) {
-  return [...post.imageUrls || [], ...post.videoUrl ? [post.videoUrl] : []].map((u) => String(u || "").trim()).filter(Boolean);
-}
-function socialVersionHash(post, opts = {}) {
-  const stored = storedContentHashes(post.aiMeta);
-  const bytes = opts.mediaBytes || {};
-  const media = mediaOf(post).map((u) => {
-    const n = normalizeGateMediaUrl(u);
-    const b = bytes[u] || bytes[n];
-    if (b) return `sha256:${sha256Hex(b)}`;
-    if (stored[n]) return `sha256:${stored[n]}`;
-    return `unhashed:${n}`;
-  });
-  return sha256Hex(
-    JSON.stringify(["social-version-v1", text(post.channel).toLowerCase(), text(post.caption), text(post.title), text(post.linkUrl), media])
-  );
-}
-function socialSendHash(channel, send) {
-  return sha256Hex(JSON.stringify(["social-send-v1", text(channel).toLowerCase(), text(send.text), normalizeGateMediaUrl(send.mediaUrl)]));
-}
-function readPublishApproval(aiMeta) {
-  const a = aiMeta == null ? void 0 : aiMeta.publishApproval;
-  if (!a || typeof a !== "object") return null;
-  const r = a;
-  const versionHash = String(r.versionHash || "");
-  const by = String(r.by || "");
-  if (!versionHash || !by) return null;
-  return __spreadValues({ by, at: String(r.at || ""), versionHash }, r.contentHashes && typeof r.contentHashes === "object" ? { contentHashes: r.contentHashes } : {});
-}
-function readPublishResults(aiMeta) {
-  const raw = aiMeta == null ? void 0 : aiMeta.publishResults;
-  if (!raw || typeof raw !== "object") return {};
-  const out = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (!v || typeof v !== "object") continue;
-    const r = v;
-    const status = r.status === "passed" || r.status === "failed" || r.status === "error" || r.status === "overridden" ? r.status : "error";
-    out[k] = __spreadValues(__spreadValues(__spreadValues({
-      status,
-      versionHash: String(r.versionHash || ""),
-      at: String(r.at || "")
-    }, r.by ? { by: String(r.by) } : {}), r.detail ? { detail: String(r.detail) } : {}), r.contentHashes && typeof r.contentHashes === "object" ? { contentHashes: r.contentHashes } : {});
-  }
-  return out;
-}
-function readPublishHistory(aiMeta) {
-  const raw = aiMeta == null ? void 0 : aiMeta.publishHistory;
-  return Array.isArray(raw) ? raw.filter((e) => e && typeof e === "object") : [];
-}
-function withHistory(aiMeta, entry) {
-  const list = [...readPublishHistory(aiMeta), __spreadValues(__spreadValues({}, entry), entry.detail ? { detail: entry.detail.slice(0, 500) } : {})];
-  return __spreadProps(__spreadValues({}, aiMeta || {}), { publishHistory: list.slice(-SOCIAL_PUBLISH_HISTORY_MAX) });
-}
-function appendPublishHistory(aiMeta, entry) {
-  return withHistory(aiMeta, __spreadProps(__spreadValues({}, entry), { at: entry.at || (/* @__PURE__ */ new Date()).toISOString() }));
-}
-function recordPublishResult(aiMeta, name, result3) {
-  const at = result3.at || (/* @__PURE__ */ new Date()).toISOString();
-  const stored = __spreadValues(__spreadProps(__spreadValues({ contentHashes: storedContentHashes(aiMeta) }, result3), { at }), result3.detail ? { detail: result3.detail.slice(0, 500) } : {});
-  const next = __spreadProps(__spreadValues({}, aiMeta || {}), { publishResults: __spreadProps(__spreadValues({}, readPublishResults(aiMeta)), { [name]: stored }) });
-  return withHistory(next, { at, event: "result", result: name, status: stored.status, versionHash: stored.versionHash, by: stored.by, detail: stored.detail });
-}
-function recordPublishApproval(aiMeta, approval) {
-  const at = approval.at || (/* @__PURE__ */ new Date()).toISOString();
-  if (!approval.by.trim() || !approval.versionHash) throw new Error("An approval needs the approver and the version hash.");
-  const contentHashes = storedContentHashes(aiMeta);
-  const next = __spreadProps(__spreadValues({}, aiMeta || {}), { publishApproval: { by: approval.by, at, versionHash: approval.versionHash, contentHashes } });
-  const pf = readPublishResults(aiMeta).preflight;
-  return withHistory(next, __spreadValues({
-    at,
-    event: "approved",
-    by: approval.by,
-    versionHash: approval.versionHash
-  }, pf ? { result: "preflight", status: pf.versionHash === approval.versionHash ? pf.status : "error" } : {}));
-}
-function clearPublishApproval(aiMeta, why) {
-  const next = __spreadValues({}, aiMeta || {});
-  const had = Boolean(readPublishApproval(next));
-  delete next.publishApproval;
-  if (!had) return next;
-  return withHistory(next, { at: why.at || (/* @__PURE__ */ new Date()).toISOString(), event: "approval_cleared", versionHash: why.versionHash, by: why.by, detail: why.reason });
-}
-function socialRequiredChecksProblem(record, post, brand = {}) {
-  if (!Array.isArray(record.requiredPassed)) return "The preflight record does not list its required checks (made before PLAT-927). Run preflight again.";
-  const channel = String(post.channel || "").toLowerCase();
-  const reg = socialPreflightRegistry();
-  const expected = /* @__PURE__ */ new Set();
-  for (const kind of /* @__PURE__ */ new Set([socialPreflightKind(post, "approve", brand), record.target.kind])) {
-    for (const c of reg.forTarget(kind, channel)) if (c.required) expected.add(c.id);
-  }
-  if (recordPredatesSpecCutoff(record.at)) for (const id of SOCIAL_SPEC_CHECK_IDS) expected.delete(id);
-  const passed = new Set(record.requiredPassed);
-  const missing3 = [...expected].filter((id) => !passed.has(id));
-  return missing3.length ? `Required checks did not measure a pass: ${missing3.join(", ")}. Skipped or unmeasured is not a pass.` : "";
-}
-var MEDIA_REQUIRED_CHANNELS = /* @__PURE__ */ new Set(["tiktok", "instagram", "youtube", "pinterest"]);
-function block(check, reason, versionHash) {
-  return { ok: false, check, reason, versionHash };
-}
-function socialPublishGate(input) {
-  let versionHash = "";
-  try {
-    const post = input.post;
-    if (!post || typeof post !== "object") return block("gate.error", "No post was given to the publish gate.", "");
-    const meta = post.aiMeta && typeof post.aiMeta === "object" ? post.aiMeta : null;
-    versionHash = socialVersionHash(post, { mediaBytes: input.mediaBytes });
-    if (!meta) return block("approval.missing", "This post has no approval record (ai_meta). Run preflight and approve it before it is sent.", versionHash);
-    const channel = text(post.channel).toLowerCase();
-    const media = mediaOf(post);
-    if (meta.videoGenerating === true) return block("media.rendering", "The video is still rendering. Nothing is sent until the finished file is approved.", versionHash);
-    if (input.send) {
-      const textOnlyGbp = channel === "google_business" && !media.length && !text(input.send.mediaUrl);
-      if (!textOnlyGbp && !text(input.send.mediaUrl)) return block("media.missing", "Media missing: the post would go out with no image or video.", versionHash);
-      const n = normalizeGateMediaUrl(input.send.mediaUrl);
-      if (!textOnlyGbp && !media.some((u) => normalizeGateMediaUrl(u) === n)) {
-        return block("media.missing", "The media handed to Buffer is not the media on the approved post.", versionHash);
-      }
-    }
-    if (MEDIA_REQUIRED_CHANNELS.has(channel) && !media.length) return block("media.missing", `Media missing: ${channel} needs an image or video.`, versionHash);
-    for (const key of ["videoError", "mediaError", "imageError"]) {
-      const v = meta[key];
-      if (typeof v === "string" && v.trim() && !(key === "videoError" && post.videoUrl)) {
-        return block("media.failed", `Media failed: ${v.trim().slice(0, 200)}`, versionHash);
-      }
-    }
-    const approval = readPublishApproval(meta);
-    if (!approval) return block("approval.missing", "Not approved: there is no approval for this version. Approve it after preflight passes.", versionHash);
-    if (approval.versionHash !== versionHash) {
-      return block("approval.stale", "Changed since approval: the caption, media or channel changed after it was approved. It needs preflight and approval again.", versionHash);
-    }
-    const hashes = storedContentHashes(meta);
-    const unhashed = media.filter((u) => !hashes[normalizeGateMediaUrl(u)] && !(input.mediaBytes && (input.mediaBytes[u] || input.mediaBytes[normalizeGateMediaUrl(u)])));
-    if (unhashed.length) return block("media.unhashed", `Media not verified by content: ${unhashed[0].slice(0, 120)} has no content hash. Run preflight again so the file is fetched and hashed.`, versionHash);
-    const record = socialPreflightRecordOf(meta);
-    if (!record) return block("preflight.record", "Preflight did not run on this post.", versionHash);
-    const overridden = record.status !== "passed" && Boolean(record.override && record.override.reason.trim());
-    if (record.status !== "passed") {
-      return block(
-        overridden ? "preflight.overridden" : "preflight.record",
-        overridden ? "Preflight was passed by an owner override, which never counts: nothing is sent without a 100% preflight pass and a Gemini pass on this version." : `Preflight failed (${record.review.map((r) => r.checkId).join(", ") || record.status}).`,
-        versionHash
-      );
-    }
-    if (record.status === "passed") {
-      const missing3 = socialRequiredChecksProblem(record, { id: String(post.id || ""), channel, format: String(post.format || ""), caption: String(post.caption || ""), imageUrls: post.imageUrls || [], videoUrl: post.videoUrl, aiMeta: meta }, input.brand || {});
-      if (missing3) return block("preflight.required", missing3, versionHash);
-    }
-    const required = Array.from(/* @__PURE__ */ new Set([...SOCIAL_PUBLISH_REQUIRED_RESULTS, ...input.required || []]));
-    const results = readPublishResults(meta);
-    for (const name of required) {
-      const r = results[name];
-      if (!r) return block(`result.${name}.missing`, `${name} has no result for this post. Nothing is sent without it.`, versionHash);
-      if (r.versionHash !== versionHash) return block(`result.${name}.stale`, `Changed since last ${name}: its result is for an older version of the post.`, versionHash);
-      if (r.status === "overridden") {
-        return block(`result.${name}.overridden`, `${name} was overridden by an owner; an override never counts for any send.`, versionHash);
-      }
-      if (r.status !== "passed") return block(`result.${name}.failed`, `${name} ${r.status === "error" ? "could not run" : "failed"}${r.detail ? `: ${r.detail}` : "."}`, versionHash);
-    }
-    return __spreadProps(__spreadValues({
-      ok: true,
-      contentVerified: Boolean(input.mediaBytes) && media.every((u) => {
-        var _a2, _b;
-        return Boolean(((_a2 = input.mediaBytes) == null ? void 0 : _a2[u]) || ((_b = input.mediaBytes) == null ? void 0 : _b[normalizeGateMediaUrl(u)]));
-      }),
-      versionHash,
-      channel
-    }, input.send ? { sendHash: socialSendHash(channel, input.send) } : {}), {
-      at: (input.now ? input.now() : /* @__PURE__ */ new Date()).toISOString()
-    });
-  } catch (err) {
-    return block("gate.error", `The publish gate could not run, so nothing was sent: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, versionHash);
-  }
-}
-function publishBlockText(b) {
-  return `Blocked before send (${b.check}): ${b.reason}`;
-}
-async function fetchMediaContent(urls, fetchImpl = fetch, opts = {}) {
-  var _a2, _b, _c;
-  const hashes = {};
-  const bytes = {};
-  for (const raw of urls.map((u) => String(u || "").trim()).filter(Boolean)) {
-    try {
-      const timeout = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout((_a2 = opts.timeoutMs) != null ? _a2 : 3e4) : void 0;
-      const res = await fetchImpl(raw, timeout ? { signal: timeout } : {});
-      if (!res.ok) return { ok: false, url: raw, reason: `HTTP ${(_b = res.status) != null ? _b : "?"}` };
-      const b = new Uint8Array(await res.arrayBuffer());
-      if (!b.length) return { ok: false, url: raw, reason: "empty file" };
-      if (b.length > ((_c = opts.maxBytes) != null ? _c : 300 * 1024 * 1024)) return { ok: false, url: raw, reason: "file too large to verify" };
-      bytes[raw] = b;
-      hashes[normalizeGateMediaUrl(raw)] = sha256Hex(b);
-    } catch (err) {
-      return { ok: false, url: raw, reason: err instanceof Error ? err.message.slice(0, 200) : "fetch failed" };
-    }
-  }
-  return { ok: true, hashes, bytes };
-}
-async function socialPublishGateVerified(input) {
-  try {
-    const post = input.post;
-    const urls = mediaOf(post);
-    const got = await fetchMediaContent(urls, input.mediaFetch);
-    if (!got.ok) return block("media.unfetchable", `Media could not be fetched to verify its content (${got.reason}): ${got.url.slice(0, 120)}`, socialVersionHash(post));
-    const stored = storedContentHashes(post.aiMeta);
-    for (const [url, h] of Object.entries(got.hashes)) {
-      if (!stored[url]) return block("media.unhashed", `Media has no approved content hash: ${url.slice(0, 120)}.`, socialVersionHash(post));
-      if (stored[url] !== h) return block("media.changed", `Media bytes changed since approval behind the same URL: ${url.slice(0, 120)}.`, socialVersionHash(post));
-    }
-    return socialPublishGate(__spreadProps(__spreadValues({}, input), { mediaBytes: got.bytes }));
-  } catch (err) {
-    return block("gate.error", `The publish gate could not run, so nothing was sent: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, "");
-  }
-}
-
 // src/send-gate.ts
+init_publish_gate();
 var SOCIAL_AUTO_FIX_MAX = 3;
 function socialAutoFixCount(aiMeta) {
   const a = aiMeta == null ? void 0 : aiMeta.autoFix;
@@ -11050,6 +11277,7 @@ function socialAutoFixCount(aiMeta) {
 }
 async function gateBeforeSocialSend(deps) {
   var _a2, _b, _c;
+  if (!socialPublishPauseGate("send gate")) return { ok: false, held: false, deferred: true, reason: SOCIAL_PUBLISH_PAUSED_LOG, publishPaused: true };
   const gateOf = async (post2) => {
     var _a3;
     return socialPublishGateVerified(__spreadValues({ post: post2, send: (_a3 = deps.send) == null ? void 0 : _a3.call(deps, post2), required: deps.requiredResults, brand: deps.brand, mediaFetch: deps.mediaFetch }, deps.now ? { now: deps.now } : {}));
@@ -11109,7 +11337,12 @@ async function gateBeforeSocialSend(deps) {
   return { ok: false, held: true, check: block2.check, reason, attempts: count };
 }
 
+// src/server/store.ts
+init_run();
+init_publish_gate();
+
 // src/final-qa.ts
+init_final_qa_version();
 var FINAL_QA_MAX_TRIES = 3;
 var FINAL_QA_TIMEOUT_MS = 45e3;
 var FINAL_QA_MODEL_TRIES = 3;
@@ -11291,7 +11524,7 @@ async function runSocialFinalQa(asset, brand, deps = {}) {
   return r;
 }
 async function runSocialFinalQaUncached(asset, brand, deps) {
-  var _a2, _b, _c, _d;
+  var _a2, _b, _c, _d, _e;
   const model = deps.model || FINAL_QA_MODEL;
   const video = String(asset.videoUrl || "").trim();
   const images = (asset.imageUrls || []).map((u) => String(u || "").trim()).filter(Boolean);
@@ -11344,7 +11577,7 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
         generationConfig: { temperature: 0, maxOutputTokens: FINAL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
       });
       askModel = async () => {
-        var _a3, _b2, _c2, _d2, _e;
+        var _a3, _b2, _c2, _d2, _e2;
         try {
           const res = await withTimeout(
             fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body }),
@@ -11352,21 +11585,22 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
           );
           if (!res.ok) return { error: `The model answered HTTP ${(_a3 = res.status) != null ? _a3 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b2 = res.status) != null ? _b2 : 500) >= 500 };
           const json = await res.json();
-          return { text: (((_e = (_d2 = (_c2 = json.candidates) == null ? void 0 : _c2[0]) == null ? void 0 : _d2.content) == null ? void 0 : _e.parts) || []).map((p) => p.text || "").join("") };
+          return { text: (((_e2 = (_d2 = (_c2 = json.candidates) == null ? void 0 : _c2[0]) == null ? void 0 : _d2.content) == null ? void 0 : _e2.parts) || []).map((p) => p.text || "").join("") };
         } catch (err) {
           return { error: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, retry: true };
         }
       };
     }
     let error = "The final QA could not run.";
-    for (let attempt = 0; attempt < FINAL_QA_MODEL_TRIES; attempt++) {
+    const tries = Math.max(1, Math.min(FINAL_QA_MODEL_TRIES, Math.floor((_d = deps.modelTries) != null ? _d : FINAL_QA_MODEL_TRIES)));
+    for (let attempt = 0; attempt < tries; attempt++) {
       const got = await askModel();
       if ("error" in got) {
         error = got.error;
         if (!got.retry) break;
         continue;
       }
-      if (!String((_d = got.text) != null ? _d : "").trim()) {
+      if (!String((_e = got.text) != null ? _e : "").trim()) {
         error = "The model gave an empty answer.";
         continue;
       }
@@ -11377,7 +11611,7 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
       }
       return result(failures.length ? "failed" : "passed", failures, model, deps.now);
     }
-    return result("error", [{ check: "qa.model", reason: `${error} (after ${FINAL_QA_MODEL_TRIES} tries at most)`.slice(0, 300) }], model, deps.now);
+    return result("error", [{ check: "qa.model", reason: `${error} (after ${tries} ${tries === 1 ? "try" : "tries at most"})`.slice(0, 300) }], model, deps.now);
   } catch (err) {
     return result("error", [{ check: "qa.model", reason: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}` }], model, deps.now);
   }
@@ -11425,6 +11659,147 @@ function qaFalsePositiveBody(input) {
 
 // src/server/store.ts
 init_apply();
+
+// src/server/check-only-rerun.ts
+init_run();
+init_publish_gate();
+var CHECK_ONLY_RERUN_MAX_IDS = 10;
+var CHECK_ONLY_FINAL_QA_DEPS = { modelTries: 1 };
+var QA_MODEL_ERROR = (reason) => ({ status: "error", failures: [{ check: "qa.model", reason: reason.slice(0, 300) }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() });
+function checkOnlyFinalQaResult(r) {
+  if (!r || typeof r !== "object") return QA_MODEL_ERROR("The final QA gave no answer.");
+  const x = r;
+  const failures = Array.isArray(x.failures) ? x.failures.filter((f) => f && typeof f.check === "string").map((f) => ({ check: f.check, reason: String(f.reason || "").slice(0, 300) })) : null;
+  if (!failures) return QA_MODEL_ERROR("The final QA answer had no failure list.");
+  if (x.status === "passed" && !failures.length) return { status: "passed", failures: [], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "failed" && failures.length) return { status: "failed", failures, model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "error") return { status: "error", failures: failures.length ? failures : [{ check: "qa.model", reason: "The final QA could not run." }], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  return QA_MODEL_ERROR(`The final QA answer could not be read (status ${String(x.status).slice(0, 40)}).`);
+}
+function parseCheckOnlyRerunBody(body) {
+  if (!body || typeof body !== "object") return { ok: false, error: "Body must be JSON: { ids: string[], cacheSalt: string }." };
+  const b = body;
+  if (!Array.isArray(b.ids) || !b.ids.length) return { ok: false, error: "ids must be a non-empty array of post ids." };
+  if (b.ids.length > CHECK_ONLY_RERUN_MAX_IDS) return { ok: false, error: `At most ${CHECK_ONLY_RERUN_MAX_IDS} ids per call (got ${b.ids.length}).` };
+  const ids = [];
+  for (const v of b.ids) {
+    const id = typeof v === "string" ? v.trim() : "";
+    if (!id || id.length > 200 || !/^[\w.:-]+$/.test(id)) return { ok: false, error: "Every id must be a post id (letters, digits, _ . : -)." };
+    if (!ids.includes(id)) ids.push(id);
+  }
+  const cacheSalt = typeof b.cacheSalt === "string" ? b.cacheSalt.trim() : "";
+  if (!cacheSalt || cacheSalt.length > 100) return { ok: false, error: "cacheSalt must be a non-empty string (at most 100 characters), fresh for this run." };
+  return { ok: true, ids, cacheSalt };
+}
+async function runCheckOnlyRerun(io, id, o) {
+  var _a2, _b;
+  const cacheSalt = String(o.cacheSalt || "").trim();
+  if (!cacheSalt) throw new Error("checkOnlyRerun: a fresh cacheSalt is required.");
+  const row = await io.load(id);
+  if (!row) return { id, found: false, preflight: "not-found", preflightFailing: [], gemini: "not-run", geminiFailures: [], card: "none" };
+  const base = { id, found: true, status: row.status };
+  const facts = await io.gatherFacts(row);
+  const ve = io.vendorError ? io.vendorError(row, facts) : "";
+  if (ve) return __spreadProps(__spreadValues({}, base), { preflight: "not-run", preflightFailing: [], gemini: "error", geminiFailures: [{ check: "qa.model", reason: ve.slice(0, 300) }], card: "none", vendorError: true });
+  const out = await preflightSocialPost(__spreadValues(__spreadValues(__spreadValues({
+    post: row.post,
+    stage: "approve",
+    brand: row.brand,
+    siblings: row.siblings,
+    facts,
+    retry: false,
+    maxRetries: 0
+  }, row.notify ? { notify: row.notify } : {}), row.cause ? { cause: row.cause } : {}), row.previous !== void 0 ? { previous: row.previous } : {}));
+  await io.savePreflight(row, out.record, facts);
+  const urls = [...row.post.imageUrls || [], ...row.post.videoUrl ? [row.post.videoUrl] : []];
+  const got = await fetchMediaContent(urls, io.mediaFetch).catch((err) => ({ ok: false, url: "", reason: err instanceof Error ? err.message.slice(0, 200) : "fetch failed" }));
+  if (got.ok) await io.saveMediaHashes(row, got.hashes);
+  const now = await io.load(id);
+  const vh = now ? socialVersionHash(now.post) : "";
+  if (!got.ok) {
+    const reason = `media.unfetchable: ${got.reason} (${got.url.slice(0, 120)})`;
+    await io.savePublishResult(row, "preflight", "failed", reason);
+    const status = (_a2 = /HTTP (\d{3}|\?)/.exec(got.reason)) == null ? void 0 : _a2[1];
+    await io.appendCauses(row, [{ checkId: "media.unfetchable", title: "Media could not be fetched and hashed", via: "fix-gaps", n: 0, changed: `check-only rerun (${cacheSalt}): no fix`, passed: false, measured: status ? `HTTP ${status}` : "fetch failed", reason: got.reason.slice(0, 200), failure: { reason: got.reason.slice(0, 200), blocker: "missing-asset", measured: status ? `HTTP ${status}` : "fetch failed" } }]);
+    const card2 = await io.fail(row, { stage: "media", checks: ["media.unfetchable", ...out.record.review.map((r2) => r2.checkId)], reason, versionHash: vh, record: out.record });
+    return __spreadProps(__spreadValues({}, base), { preflight: "failed", preflightFailing: ["media.unfetchable", ...out.record.review.map((r2) => r2.checkId)], gemini: "not-run", geminiFailures: [], version: vh.slice(0, 12), card: card2 });
+  }
+  const missing3 = out.record.status === "passed" && now ? socialRequiredChecksProblem(out.record, now.post, now.brand) : "";
+  const passed = out.record.status === "passed" && !missing3;
+  await io.savePublishResult(row, "preflight", passed ? "passed" : "failed", missing3 || out.record.review.map((r2) => r2.checkId).join(", "));
+  if (!passed) {
+    const failing = out.record.review.map((r2) => r2.checkId);
+    const checks = failing.length ? failing : ["preflight.required-checks"];
+    const card2 = await io.fail(row, { stage: "preflight", checks, reason: missing3 || `Preflight failed (${checks.join(", ")})`, versionHash: vh, record: out.record });
+    return __spreadProps(__spreadValues({}, base), { preflight: "failed", preflightFailing: checks, gemini: "not-run", geminiFailures: [], version: vh.slice(0, 12), card: card2 });
+  }
+  const cur = await io.load(id);
+  if (!cur) return __spreadProps(__spreadValues({}, base), { preflight: "passed", preflightFailing: [], gemini: "not-run", geminiFailures: [], version: vh.slice(0, 12), card: "none" });
+  const qaVersion = socialVersionHash(cur.post);
+  const pfr = readPublishResults(cur.post.aiMeta).preflight;
+  if (!pfr || pfr.status !== "passed" || pfr.versionHash !== qaVersion) {
+    return __spreadProps(__spreadValues({}, base), { preflight: "passed", preflightFailing: [], gemini: "not-run", geminiFailures: [], version: qaVersion.slice(0, 12), card: "none" });
+  }
+  const p = cur.post;
+  let r;
+  try {
+    r = checkOnlyFinalQaResult(
+      await io.finalQa(
+        __spreadProps(__spreadValues({
+          channel: p.channel,
+          format: p.format,
+          caption: p.caption,
+          title: p.title,
+          imageUrls: p.imageUrls,
+          videoUrl: p.videoUrl
+        }, typeof ((_b = p.aiMeta) == null ? void 0 : _b.voiceoverScript) === "string" ? { transcript: p.aiMeta.voiceoverScript } : {}), {
+          versionHash: qaVersion,
+          cacheSalt
+        }),
+        cur.qaBrand,
+        CHECK_ONLY_FINAL_QA_DEPS
+      )
+    );
+  } catch (err) {
+    r = QA_MODEL_ERROR(`The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`);
+  }
+  await io.savePublishResult(row, "gemini-qa", r.status, finalQaDetail(r), r.model ? `model:${r.model}` : "");
+  if (r.status !== "passed") {
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    await io.appendCauses(
+      row,
+      r.failures.map((f) => ({ checkId: f.check, title: `Gemini final QA: ${f.check}`, via: "final-qa", n: 0, at, changed: `check-only rerun (${cacheSalt}): no fix`, passed: false, reason: f.reason, failure: { reason: f.reason, blocker: "unknown" } }))
+    );
+  }
+  const result3 = __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, base), { preflight: "passed", preflightFailing: [], gemini: r.status, geminiFailures: r.status === "passed" ? [] : r.failures }), r.model ? { geminiModel: r.model } : {}), { version: qaVersion.slice(0, 12) });
+  if (r.status === "error") return __spreadProps(__spreadValues({}, result3), { card: "none", vendorError: true });
+  if (r.status !== "failed") return __spreadProps(__spreadValues({}, result3), { card: "none" });
+  const card = await io.fail(cur, { stage: "gemini", checks: [...new Set(r.failures.map((f) => f.check))], reason: `Gemini final QA failed: ${finalQaDetail(r)}`.slice(0, 600), versionHash: qaVersion, qa: r });
+  return __spreadProps(__spreadValues({}, result3), { card });
+}
+async function runCheckOnlyRerunBatch(ids, run2, o = {}) {
+  var _a2;
+  const results = [];
+  let stoppedAfter = "";
+  for (const id of ids) {
+    if (stoppedAfter) {
+      results.push({ id, found: false, preflight: "not-run", preflightFailing: [], gemini: "not-run", geminiFailures: [], card: "none", stopped: `vendor error on ${stoppedAfter}` });
+      continue;
+    }
+    try {
+      const out = await run2(id);
+      results.push(out);
+      if (out.vendorError) stoppedAfter = id;
+    } catch (err) {
+      (_a2 = o.onThrow) == null ? void 0 : _a2.call(o, id, err);
+      results.push({ id, preflight: "not-run", preflightFailing: [], gemini: "not-run", geminiFailures: [], card: "none", vendorError: true, error: "Could not run the check-only rerun for this post." });
+      stoppedAfter = id;
+    }
+  }
+  return __spreadValues({ results }, stoppedAfter ? { stoppedAfter } : {});
+}
+
+// src/server/store.ts
 var LEDGER_STATUSES = ["draft", "scheduled", "publishing", "published"];
 var EDITABLE = ["draft", "failed"];
 var IMAGE_EDITABLE = ["draft", "failed", "scheduled"];
@@ -11504,6 +11879,7 @@ function assertSocialDesk(schemaSql, tables, columns) {
 }
 var HELD_RECHECK_WINDOW_MS = 24 * 60 * 60 * 1e3;
 var HELD_RECHECK_ROW_MS = 6e4;
+var OVERRIDE_NEVER_COUNTS = "Cannot approve: this post was passed by an owner override, which never counts. Nothing is sent without a 100% preflight pass and a Gemini pass on this version, Publish now included.";
 function createSocialStore(opts) {
   var _a2;
   const posts = ident2(opts.tables.posts);
@@ -11974,13 +12350,21 @@ function createSocialStore(opts) {
       return null;
     }
   }
-  async function gatherFor(post, brand) {
-    const probeVoicePace = await voicePaceProbeFor(String(post.workspaceId || ""));
+  async function gatherFor(post, brand, o = {}) {
+    var _a3;
+    const probeVoicePace = o.checkOnly ? void 0 : await voicePaceProbeFor(String(post.workspaceId || ""));
+    const imageOnly = Boolean((_a3 = post.imageUrls) == null ? void 0 : _a3.length) && !String(post.videoUrl || "").trim();
+    const pre = imageOnly && opts.creativeCheck !== false ? await fetchMediaContent(post.imageUrls || [], opts.mediaFetch).catch(() => null) : null;
+    const measuredMediaHashes = pre && pre.ok ? { measuredMediaHashes: pre.hashes } : {};
     const gathered = __spreadProps(__spreadValues({}, await gatherSocialPreflightFacts(post, brand, __spreadValues(__spreadValues({}, factProbes()), probeVoicePace ? { probeVoicePace } : {}))), { queuedCaptions: await queuedCaptionsFor(post) });
-    const extra = opts.preflightFacts ? await opts.preflightFacts(post) : {};
+    const extraFacts = opts.preflightFacts;
+    const extra = extraFacts ? await (async () => extraFacts(post))().catch((err) => {
+      if (o.checkOnly) return {};
+      throw err;
+    }) : {};
     const out = __spreadValues({}, gathered);
     for (const [k, v] of Object.entries(extra || {})) if (out[k] === void 0 || out[k] === null) out[k] = v;
-    return out;
+    return __spreadValues(__spreadValues({}, out), measuredMediaHashes);
   }
   const factProbes = () => ({
     network: opts.creativeCheck !== false,
@@ -11988,7 +12372,9 @@ function createSocialStore(opts) {
     measureVideoShake: opts.measureVideoShake,
     probeImageOverlay: opts.probeImageOverlay,
     probeStillFit: opts.probeStillFit,
-    probeImageVision: opts.probeImageVision
+    probeImageVision: opts.probeImageVision,
+    // PLAT-772 (g1): the store stamps what it measured, so it never reads a stamp back as a measurement.
+    readImageFactsStamp: false
   });
   async function preflightImageMeta(workspaceId, id, extraMeta) {
     var _a3;
@@ -12007,6 +12393,17 @@ function createSocialStore(opts) {
        where workspace_id = $1 and id = $2`,
       [workspaceId, id, JSON.stringify(__spreadValues(__spreadValues({ preflight: record }, extraMeta || {}), await preflightImageMeta(workspaceId, id, extraMeta)))]
     );
+  }
+  async function stampImageFacts(workspaceId, id, stored, judged, facts) {
+    try {
+      if (!facts) return;
+      if (socialVersionHash(stored) !== socialVersionHash(__spreadProps(__spreadValues({}, judged), { aiMeta: stored.aiMeta }))) return;
+      const patch = imageFactsStampMeta(stored, facts);
+      if (!("imageFactsStamp" in patch)) return;
+      await q(`update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`, [workspaceId, id, JSON.stringify(patch)]);
+    } catch (err) {
+      console.warn("[social.preflight] image facts not stamped", workspaceId, id, err instanceof Error ? err.message.slice(0, 120) : "failed");
+    }
   }
   async function runPreflightFor(workspaceId, id, o = {}) {
     var _a3;
@@ -12072,6 +12469,7 @@ function createSocialStore(opts) {
         const brandNow = brandRules(workspaceId);
         const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
         const missing3 = out.record.status === "passed" && cur.rows[0] ? socialRequiredChecksProblem(out.record, preflightPostOf(toPost(cur.rows[0])), brandNow) : "";
+        if (cur.rows[0]) await stampImageFacts(workspaceId, id, preflightPostOf(toPost(cur.rows[0])), out.post, out.facts);
         await savePublishResult(
           workspaceId,
           id,
@@ -12083,6 +12481,46 @@ function createSocialStore(opts) {
     }
     if (o.stage !== "draft" && out.record.status === "passed" && mediaOk && !o.skipFinalQa) await runFinalQaLoop(workspaceId, id, hooks);
     return { record: out.record, changed: out.changed, mediaOk };
+  }
+  function checkOnlyIo() {
+    const load = async (id) => {
+      const res = await q(`select ${postCols} from ${posts} where id = $1`, [id]);
+      if (!res.rows[0]) return null;
+      const p = toPost(res.rows[0]);
+      const ws = p.workspaceId;
+      return { id: p.id, workspaceId: ws, status: p.status, post: preflightPostOf(p), brand: brandRules(ws), qaBrand: qaBrandFor(ws, p.id), siblings: await preflightSiblings(p), notify: notifyFor(ws, p.id) };
+    };
+    return {
+      load,
+      gatherFacts: (row) => gatherFor(row.post, row.brand, { checkOnly: true }),
+      savePreflight: async (row, record, facts) => {
+        const measured = facts.videoFile ? { videoMeasured: facts.videoFile } : {};
+        await savePreflight(row.workspaceId, row.id, record, measured);
+      },
+      saveMediaHashes: async (row, hashes) => {
+        await q(
+          `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`,
+          [row.workspaceId, row.id, JSON.stringify({ mediaContentHashes: hashes })]
+        );
+      },
+      savePublishResult: (row, name, status, detail, by) => savePublishResult(row.workspaceId, row.id, name, status, detail, by),
+      appendCauses: (row, attempts) => appendQaCauses(row.workspaceId, row.id, attempts),
+      fail: async (row, f) => {
+        var _a3, _b;
+        const cur = await load(row.id);
+        const aiMeta = (_a3 = cur == null ? void 0 : cur.post.aiMeta) != null ? _a3 : row.post.aiMeta;
+        const review = f.checks.map((checkId) => ({ checkId }));
+        await linkSystemFix(row.workspaceId, row.id, f.stage === "preflight" && f.record ? f.record : { status: "needs_review", review, fingerprint: f.versionHash }, aiMeta);
+        if (f.stage === "preflight") return ((_b = f.record) == null ? void 0 : _b.status) === "needs_review" && cardSink2 ? "filed" : "none";
+        if (f.stage !== "gemini" || !f.qa) return "none";
+        return fileFinalQaCard(row.workspaceId, row.id, f.qa, { checkOnly: true });
+      },
+      // One model call, no retry (stop on the first vendor error). A desk's own finalQa is called as it is wired.
+      finalQa: async (asset, brand, deps) => opts.finalQa === false ? null : opts.finalQa ? opts.finalQa(asset, brand) : runSocialFinalQa(asset, brand, deps),
+      // The desk's image look was due and gave no answer (Gemini error / timeout): a vendor error.
+      vendorError: (row, facts) => opts.probeImageVision && (row.post.imageUrls || [])[0] && !String(row.post.videoUrl || "").trim() && facts.imageVision == null ? "The image look (vision model) did not answer." : "",
+      mediaFetch: opts.mediaFetch
+    };
   }
   async function hashPostMedia(workspaceId, id) {
     try {
@@ -12259,24 +12697,24 @@ function createSocialStore(opts) {
     }
     await q(`update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`, [workspaceId, id, JSON.stringify({ [QA_FALSE_POSITIVE_META]: filed })]);
   }
-  async function fileFinalQaCard(workspaceId, id, r) {
+  async function fileFinalQaCard(workspaceId, id, r, o = {}) {
     var _a3;
-    if (!cardSink2) return;
+    if (!cardSink2) return "none";
     const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
-    if (!res.rows[0]) return;
+    if (!res.rows[0]) return "none";
     const p = toPost(res.rows[0]);
     const vh = socialVersionHash(preflightPostOf(p));
-    if (((_a3 = p.aiMeta) == null ? void 0 : _a3.finalQaCard) === vh) return;
+    if (((_a3 = p.aiMeta) == null ? void 0 : _a3.finalQaCard) === vh) return "already-filed";
     const notify = notifyFor(workspaceId, id);
     const title = (String(p.title || "").trim() || String(p.caption || "").split("\n").find((l) => l.trim()) || id).replace(/\s+/g, " ").slice(0, 80);
     const lines = [
-      `Gemini final QA failed ${FINAL_QA_MAX_TRIES} times (or could not be fixed automatically): **${title}** (${(notify == null ? void 0 : notify.brandLabel) || workspaceId}, Social).`,
+      o.checkOnly ? `Gemini final QA failed on a check-only rerun (no fix was tried): **${title}** (${(notify == null ? void 0 : notify.brandLabel) || workspaceId}, Social).` : `Gemini final QA failed ${FINAL_QA_MAX_TRIES} times (or could not be fixed automatically): **${title}** (${(notify == null ? void 0 : notify.brandLabel) || workspaceId}, Social).`,
       "",
       `Item: post id ${id}. Version ${vh.slice(0, 12)}. Status: ${r.status}.`,
       "",
       ...r.failures.map((f) => `- **${f.check}**: ${f.reason}`),
       "",
-      "The post stays a draft and cannot be sent until the final QA passes on its current version."
+      o.checkOnly ? `Its status (${p.status}) was not changed. It cannot be sent until the final QA passes on its current version.` : "The post stays a draft and cannot be sent until the final QA passes on its current version."
     ];
     try {
       await cardSink2(__spreadValues({
@@ -12294,8 +12732,10 @@ function createSocialStore(opts) {
         `update ${posts} set ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || $3::jsonb, updated_at = now() where workspace_id = $1 and id = $2`,
         [workspaceId, id, JSON.stringify({ finalQaCard: vh })]
       );
+      return "filed";
     } catch (err) {
       console.error("[social.final-qa] board card failed", err instanceof Error ? err.message.slice(0, 200) : "failed");
+      return "failed";
     }
   }
   async function preflightForApprove(p) {
@@ -12305,7 +12745,7 @@ function createSocialStore(opts) {
     const brand = brandRules(p.workspaceId);
     let record = socialPreflightRecordOf(p.aiMeta);
     if (record && record.status !== "passed" && record.override && record.fingerprint === socialPreflightFingerprint(post, "approve")) {
-      throw new Error("Cannot approve: this post was passed by an owner override. An overridden post is never scheduled automatically; a person can send it with Publish now.");
+      throw new Error(OVERRIDE_NEVER_COUNTS);
     }
     const fresh = record && record.fingerprint === socialPreflightFingerprint(post, "approve") && Array.isArray(record.requiredPassed) && ((_a3 = readPublishResults(p.aiMeta).preflight) == null ? void 0 : _a3.status) === "passed" && await mediaHashesCurrent(p);
     if (!fresh) {
@@ -12315,7 +12755,7 @@ function createSocialStore(opts) {
     }
     if (!record) throw new Error("Cannot approve: preflight did not run.");
     if (record.status !== "passed") {
-      if (record.override) throw new Error("Cannot approve: this post was passed by an owner override. An overridden post is never scheduled automatically; a person can send it with Publish now.");
+      if (record.override) throw new Error(OVERRIDE_NEVER_COUNTS);
       throw new Error(`Cannot approve: Preflight failed (${record.review.map((r) => r.checkId).join(", ") || record.status}) and needs review. ${record.howToPass.join(" ")}`.trim());
     }
     const cur = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [p.workspaceId, p.id]);
@@ -12426,6 +12866,13 @@ function createSocialStore(opts) {
     dueFromRecord,
     /** PLAT-618: run preflight (with retries unless retry: false) and store ai_meta.preflight. */
     runSocialPreflight: runPreflightFor,
+    /**
+     * PLAT-876 cohort rerun: the CHECK-ONLY rerun on one post by its explicit id, at any status, with
+     * the switch off: preflight on stored facts (no retries, no hooks), then Gemini on the exact version
+     * with the caller's fresh cacheSalt; results, causes, the system-fix link and one card on a fail.
+     * Never approves, holds, hands off or changes the status / content (check-only-rerun.ts).
+     */
+    checkOnlyRerun: (id, o) => runCheckOnlyRerun(checkOnlyIo(), id, o),
     /** PLAT-618: the post's stored record and whether it may be approved / published now. */
     async socialPreflightStatus(workspaceId, id) {
       const res = await q(`select ${postCols} from ${posts} where workspace_id = $1 and id = $2`, [workspaceId, id]);
@@ -13073,6 +13520,9 @@ function createSocialStore(opts) {
           const results = readPublishResults(curMeta);
           for (const [name, r] of Object.entries(results)) if (r.versionHash === preHash) results[name] = __spreadProps(__spreadValues({}, r), { versionHash: finalHash });
           meta.publishResults = results;
+          const imageStamp = curMeta.imageFactsStamp;
+          if (imageStamp && typeof imageStamp === "object" && (imageStamp.versionHash === preHash || imageStamp.versionHash === finalHash)) meta.imageFactsStamp = __spreadProps(__spreadValues({}, imageStamp), { versionHash: finalHash });
+          else delete meta.imageFactsStamp;
           meta.publishHistory = curMeta.publishHistory;
           const approved = recordPublishApproval(meta, { by: email, versionHash: finalHash });
           meta.publishApproval = approved.publishApproval;
@@ -13264,6 +13714,7 @@ function createSocialStore(opts) {
      * (the 40P01 deadlock). The lock ends with the statement; nothing is held while publishing.
      */
     async claimDueSocialPosts(limit) {
+      if (!socialPublishPauseGate("claim due")) return [];
       const res = await q(
         `with claim_guard as (select pg_try_advisory_xact_lock($4::bigint) as ok),
          claim_due as (
@@ -13272,14 +13723,76 @@ function createSocialStore(opts) {
              and p.channel <> all($2::text[])
              and p.workspace_id <> all($3::text[])
              and coalesce(p.ai_meta->>'youtubePaused', '') <> 'true'
+             -- PLAT-876 (Rob 12/9): a Facebook / Instagram / LinkedIn / YouTube post later than the grace
+             -- window is never claimed (never sent late); reslotPastDueSocialPosts moves it to an open slot.
+             and not (p.channel = any($5::text[]) and p.scheduled_at < now() - ($6::double precision * interval '1 millisecond'))
            order by p.scheduled_at, p.id limit $1 for update of p skip locked
          )
          update ${posts} set ${CLAIM_SET}
          from claim_due where ${posts}.id = claim_due.claim_id
          returning ${postCols}`,
-        [limit, hand, demos, socialClaimLockKey(posts)]
+        [limit, hand, demos, socialClaimLockKey(posts), [...SOCIAL_PAST_DUE_CHANNELS], SOCIAL_PAST_DUE_GRACE_MS]
       );
       return res.rows.map(toPost);
+    },
+    /**
+     * PLAT-876 (Rob 12/9): "fill open slots as the schedule works". Scheduled Facebook / Instagram /
+     * LinkedIn / YouTube posts later than the grace window move to their channel's next open day
+     * (planPastDueReslots: one per channel per day, successive days in their original order, never onto
+     * a day another post holds), keeping content and approval; each move is logged on the post
+     * (ai_meta.pastDueReslots: from, to, reason "past due at resume"). No open day in the horizon: back
+     * to Drafts (never sent) with one card. Sends nothing and never calls Buffer, so it runs every tick,
+     * paused or not. TikTok, Google Business (the Buffer catch-up), hand channels, demo workspaces,
+     * paused YouTube and rows Buffer already holds are left alone.
+     */
+    async reslotPastDueSocialPosts(o = {}) {
+      var _a3, _b, _c;
+      const now = (_a3 = o.now) != null ? _a3 : /* @__PURE__ */ new Date();
+      const graceMs = (_b = o.graceMs) != null ? _b : SOCIAL_PAST_DUE_GRACE_MS;
+      const out = { reslotted: [], held: [] };
+      const due = await q(
+        `select id, workspace_id, channel, scheduled_at from ${posts}
+         where status = 'scheduled' and scheduled_at < $1::timestamptz
+           and channel = any($2::text[]) and channel <> all($3::text[]) and workspace_id <> all($4::text[])
+           and coalesce(ai_meta::jsonb->>'youtubePaused', '') <> 'true'
+           and coalesce(ai_meta::jsonb->>'bufferPostId', '') = '' and coalesce(external_id, '') = ''
+         order by scheduled_at, id limit $5`,
+        [new Date(now.getTime() - graceMs).toISOString(), [...SOCIAL_PAST_DUE_CHANNELS], hand, demos, (_c = o.limit) != null ? _c : 200]
+      );
+      if (!due.rows.length) return out;
+      const pastPosts = due.rows.map((r) => ({ id: String(r.id), workspaceId: String(r.workspace_id || ""), channel: String(r.channel || ""), scheduledAt: iso(r.scheduled_at) || "" }));
+      const sib = await q(
+        `select id, workspace_id, channel, status, scheduled_at from ${posts}
+         where workspace_id = any($1::text[]) and status in ('scheduled', 'publishing', 'published')
+           and scheduled_at >= $2::timestamptz and scheduled_at < $3::timestamptz`,
+        [[...new Set(pastPosts.map((p) => p.workspaceId))], new Date(now.getTime() - 2 * 864e5).toISOString(), new Date(now.getTime() + (SOCIAL_PAST_DUE_HORIZON_DAYS + 3) * 864e5).toISOString()]
+      );
+      const siblings = sib.rows.map((r) => ({ id: String(r.id), workspaceId: String(r.workspace_id || ""), channel: String(r.channel || ""), status: String(r.status || ""), scheduledAt: iso(r.scheduled_at) }));
+      for (const d2 of planPastDueReslots({ posts: pastPosts, siblings, now, graceMs })) {
+        const p = pastPosts.find((x) => x.id === d2.id);
+        if (!p) continue;
+        if (d2.action === "reslot") {
+          const moved = await q(
+            `update ${posts} set scheduled_at = $3::timestamptz, updated_at = now(),
+               ai_meta = coalesce(ai_meta::jsonb, '{}'::jsonb) || jsonb_build_object('pastDueReslots', coalesce(ai_meta::jsonb -> 'pastDueReslots', '[]'::jsonb) || $4::jsonb)
+             where id = $1 and workspace_id = $2 and status = 'scheduled' and scheduled_at = $5::timestamptz
+               and not exists (
+                 select 1 from ${posts} o where o.workspace_id = $2 and o.id <> $1 and o.channel = $6
+                   and o.status in ('scheduled', 'publishing', 'published')
+                   and (o.scheduled_at at time zone 'America/New_York')::date = ($3::timestamptz at time zone 'America/New_York')::date
+               )`,
+            [d2.id, p.workspaceId, d2.to, JSON.stringify([socialPastDueLogEntry(d2, now)]), d2.from, p.channel]
+          );
+          if (moved.rowCount) out.reslotted.push({ id: d2.id, from: d2.from, to: d2.to });
+          continue;
+        }
+        if (d2.action === "hold") {
+          const at = now.toISOString();
+          const held = await holdForFix(d2.id, { reason: d2.reason, flags: [{ field: "channel", message: d2.reason }], stage: "publish", at }, { ok: false, check: "schedule.past-due", reason: d2.reason, versionHash: "" }, { repair: false });
+          if (held) out.held.push({ id: d2.id, reason: d2.reason });
+        }
+      }
+      return out;
     },
     /** PLAT-501: the run's time budget ran out before this claimed post was sent. */
     async releaseSocialPostClaim(id) {
@@ -13358,7 +13871,8 @@ function createSocialStore(opts) {
     },
     async claimSocialPostNow(workspaceId, id, email) {
       const res = await q(
-        `update ${posts} set ${CLAIM_SET},
+        // PLAT-876 (Rob 12/9): Publish now sends now, so its time is now (never read as past due).
+        `update ${posts} set ${CLAIM_SET}, scheduled_at = now(),
            approved_by = case when approved_by = '' then $3 else approved_by end,
            approved_at = coalesce(approved_at, now())
          where workspace_id = $1 and id = $2 and status in ('draft', 'scheduled', 'failed')
@@ -14281,7 +14795,7 @@ function socialAccountRef(row, network) {
   if (net === "linkedin") return pick2(meta.organizationUrn, row.accountRef, row.externalAccountId, row.externalId);
   return pick2(row.accountRef, row.externalAccountId, row.externalId);
 }
-var LABEL2 = {
+var LABEL3 = {
   connected: "Connected",
   checking: "Check failed, retrying",
   needs_reconnect: "Needs reconnect",
@@ -14290,7 +14804,7 @@ var LABEL2 = {
   disconnected: "Not connected"
 };
 function result2(state, reason = "") {
-  return { usable: state === "connected" || state === "checking", state, label: LABEL2[state], reason };
+  return { usable: state === "connected" || state === "checking", state, label: LABEL3[state], reason };
 }
 function socialAccountUsability(row, opts = {}) {
   var _a2, _b, _c, _d, _e, _f;
@@ -14548,6 +15062,7 @@ var FEED_MASTER_META = ["topic", "source", "generation", ...IMAGE_PROVENANCE_MET
 init_media_conform();
 init_checks();
 init_pace_checks();
+init_run();
 init_apply();
 var catalog = null;
 function socialPreflightCatalog() {
@@ -14715,9 +15230,12 @@ async function socialFixGaps(input) {
 }
 
 // src/server/index.ts
+init_cause();
 init_ffmpeg_path();
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  CHECK_ONLY_FINAL_QA_DEPS,
+  CHECK_ONLY_RERUN_MAX_IDS,
   DESK_FIELDS,
   FINAL_QA_CHECKS,
   FINAL_QA_MAX_OUTPUT_TOKENS,
@@ -14749,11 +15267,13 @@ init_ffmpeg_path();
   businessRocketPostsSql,
   businessRocketQueueSql,
   checkBrandCardPresent,
+  checkOnlyFinalQaResult,
   columnIsReal,
   columnsInCreateTable,
   createBoardAlertSink,
   createDeskLogStore,
   createDeskVerifierStore,
+  createPreflightCardFiler,
   createSocialStore,
   deskColumnsWithNulls,
   deskPostToVerifiable,
@@ -14775,13 +15295,18 @@ init_ffmpeg_path();
   minSceneFromCuts,
   openingLine,
   openingRubricFailures,
+  parseCheckOnlyRerunBody,
   parseFinalQaAnswer,
+  preflightGlobalFixCardDone,
+  preflightGlobalFixMarker,
   qaFalsePositiveBody,
   qaFalsePositiveCodes,
   quoteIsVerbatim,
   readSystemFixLink,
   runAlertPathChecks,
   runAlertPathSelfTest,
+  runCheckOnlyRerun,
+  runCheckOnlyRerunBatch,
   runMediaTool,
   runSocialFinalQa,
   sameNameDeskColumns,

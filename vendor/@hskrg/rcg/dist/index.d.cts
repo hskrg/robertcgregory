@@ -866,7 +866,7 @@ declare const COMPANY_POSTS_MARKDOWN = "# Company LinkedIn Posts (RCG)\n\nDrafts
 
 type RobFillMode = RobContentSource | 'mix';
 /** PLAT-876 cause record: this package's version (kept equal to package.json by plat-772-captions.test). */
-declare const RCG_PACKAGE_VERSION = "0.4.1";
+declare const RCG_PACKAGE_VERSION = "0.4.2";
 declare const ROB_FILL_MAX_WEEKS = 4;
 declare const ROB_FILL_DEFAULT_WEEKS = 2;
 declare const ROB_FILL_DEFAULT_UGC_PERCENT = 50;
@@ -1189,7 +1189,9 @@ type RobNativePublishResult = {
 } | {
     handled: true;
     published: false;
-    reason: string;
+    reason: string; /** PLAT-876: SOCIAL_PUBLISH_PAUSED is set; nothing was claimed or changed. */
+    publishPaused?: true; /** PLAT-876 (Rob 12/9): later than the grace window; not sent, waits for its next open slot. */
+    pastDue?: true;
 };
 /**
  * PLAT-654: the YouTube title of an RCG row. The title field when set; on a row from before it, the

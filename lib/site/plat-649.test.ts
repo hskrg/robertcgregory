@@ -108,6 +108,6 @@ test('IndexNow: no key, nothing sent; only robertcgregory.com URLs go out', asyn
   assert.equal(await pingRcgIndexNow(['https://robertcgregory.com/blog/a'], {}, ping), false)
   assert.equal(calls.length, 0)
   const key = 'a'.repeat(32)
-  assert.equal(await pingRcgIndexNow(['https://robertcgregory.com/blog/a', 'https://evil.example/x'], { INDEXNOW_KEY: key }, ping), true)
+  assert.equal(await pingRcgIndexNow(['https://robertcgregory.com/blog/a', 'https://evil.example/x'], { INDEXNOW_KEY: key, SEO_PRODUCTION_ENABLED: 'true', SEO_SITE_WRITES_PAUSED: 'false' }, ping), true)
   assert.deepEqual(calls, [{ host: 'robertcgregory.com', key, urlList: ['https://robertcgregory.com/blog/a'] }])
 })

@@ -1,6 +1,6 @@
 import {
   withSocialNetworkVersion
-} from "./chunk-A37MZATJ.js";
+} from "./chunk-D3G6J5BP.js";
 import {
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
   normalizeGateMediaUrl,
@@ -8,11 +8,10 @@ import {
   recordPublishResult,
   socialPublishGate,
   socialVersionHash
-} from "./chunk-N2J45HAW.js";
-import "./chunk-2T5FBXD5.js";
+} from "./chunk-N5UNTLPO.js";
 import {
   socialPreflightRegistry
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import "./chunk-ZNYEEUKC.js";
 import "./chunk-H4H2ET7G.js";
 import "./chunk-WPTYTXJM.js";
