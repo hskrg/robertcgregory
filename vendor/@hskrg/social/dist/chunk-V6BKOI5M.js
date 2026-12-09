@@ -1,6 +1,6 @@
 import {
   socialProductionGate
-} from "./chunk-TYLEMFN3.js";
+} from "./chunk-GBYBNFYZ.js";
 import {
   FEED_IMAGE_REQUIRED_CHANNELS,
   SCREENSHOT_MIN_FEED_TEXT_PX,
@@ -13,7 +13,7 @@ import {
   socialPreflightKind,
   socialPreflightRegistry,
   socialVideoRenderOutdated
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   VIDEO_SHAKE_MAX_PX
 } from "./chunk-ZNYEEUKC.js";

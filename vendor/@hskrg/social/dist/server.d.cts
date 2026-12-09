@@ -1,11 +1,11 @@
-import { g6 as SocialFactProbes, bR as StillFitMark, bS as StoredVideoShake, o as SocialPreflightPost, bL as SocialPreflightFacts, bK as SocialPreflightBrand, bN as SocialPreflightStage, n as PreflightRecord, aV as PreflightGate, aJ as PreflightCauseAttemptInput, bM as SocialPreflightSibling } from './checks-BGJ5mekC.cjs';
-export { g7 as SocialVideoFile, g8 as VoicePaceMeasure, g9 as WHISPER_MODEL, ga as gatherInstagramFraming, gb as gatherSocialPreflightFacts, gc as gatherVideoTiming, gd as instagramFramingProblem, ge as measureMinSceneSec, gf as measureVideoFile, gg as measureVoicePace, gh as minSceneFromCuts, gi as runMediaTool, gj as socialMediaPublishCheck, gk as socialMediaPublishHoldReason, gl as voicePaceFromWords } from './checks-BGJ5mekC.cjs';
-import { M as BufferSyncRow, aK as SocialPrePublishHold, D as DeskLogInput, F as FinalQaAsset, dL as FinalQaBrand, g as FinalQaResult, aN as SocialPreflightNotify, al as PreflightCardSink, aS as SocialSendGateResult, ao as PublishLogEntry, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, a_ as VerifiablePost, b1 as VerifyLookupCreds, b2 as VerifyMedia, a$ as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-D_PyzBVy.cjs';
-export { dM as FINAL_QA_CHECKS, dN as FINAL_QA_MAX_OUTPUT_TOKENS, dO as FINAL_QA_MAX_TRIES, dP as FINAL_QA_MODEL_TRIES, dQ as FINAL_QA_TIMEOUT_MS, dR as FinalQaCheck, dS as FinalQaDeps, dT as FinalQaFailure, ax as SOCIAL_BANNED_BRANDING, bi as appendFixGapsCauses, br as bannedBrandingHits, dU as finalQaDetail, dV as finalQaFixDirectives, dW as finalQaPrompt, dX as makeVideoProxy, dY as openingLine, dZ as openingRubricFailures, d_ as parseFinalQaAnswer, d$ as quoteIsVerbatim, e0 as runSocialFinalQa } from './verify-run-D_PyzBVy.cjs';
+import { n as PreflightRecord, o as SocialPreflightPost, u as SocialPreflightBrand, bM as SocialPreflightSibling, t as SocialPreflightFacts, aL as PreflightCauseAttemptInput, g6 as SocialFactProbes, bR as StillFitMark, bS as StoredVideoShake, bN as SocialPreflightStage, aX as PreflightGate } from './checks-DxK6bWrn.cjs';
+export { g7 as SocialVideoFile, g8 as VoicePaceMeasure, g9 as WHISPER_MODEL, ga as gatherInstagramFraming, gb as gatherSocialPreflightFacts, gc as gatherVideoTiming, gd as instagramFramingProblem, ge as measureMinSceneSec, gf as measureVideoFile, gg as measureVoicePace, gh as minSceneFromCuts, gi as runMediaTool, gj as socialMediaPublishCheck, gk as socialMediaPublishHoldReason, gl as voicePaceFromWords } from './checks-DxK6bWrn.cjs';
+import { d$ as FinalQaDeps, g as FinalQaResult, e0 as FinalQaBrand, aY as SocialPreflightNotify, am as PreflightSocialPostOptions, F as FinalQaAsset, M as BufferSyncRow, aV as SocialPrePublishHold, D as DeskLogInput, al as PreflightCardSink, b1 as SocialSendGateResult, ao as PublishLogEntry, aS as SocialPastDueRun, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, b9 as VerifiablePost, bc as VerifyLookupCreds, bd as VerifyMedia, ba as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-BUbJowvs.cjs';
+export { e1 as FINAL_QA_CHECKS, e2 as FINAL_QA_MAX_OUTPUT_TOKENS, e3 as FINAL_QA_MAX_TRIES, e4 as FINAL_QA_MODEL_TRIES, e5 as FINAL_QA_TIMEOUT_MS, e6 as FinalQaCheck, e7 as FinalQaFailure, ax as SOCIAL_BANNED_BRANDING, bt as appendFixGapsCauses, bC as bannedBrandingHits, e8 as finalQaDetail, e9 as finalQaFixDirectives, ea as finalQaPrompt, eb as makeVideoProxy, ec as openingLine, ed as openingRubricFailures, ee as parseFinalQaAnswer, ef as quoteIsVerbatim, eg as runSocialFinalQa } from './verify-run-BUbJowvs.cjs';
+import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-uhb-Qa8y.cjs';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.cjs';
-import { S as SocialGeneratorHooks } from './image-pool-DlH2MFsR.cjs';
-import { S as SocialAiConfig } from './cadence-plan-acX3JFKH.cjs';
-import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-DSRlcBzb.cjs';
+import { S as SocialGeneratorHooks } from './image-pool-DAtoMJa8.cjs';
+import { S as SocialAiConfig } from './cadence-plan-LAiVzMix.cjs';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.cjs';
 export { f as ffmpegAvailable } from './ffmpeg-path-DQi02svm.cjs';
 import './account-usable-CgN3KZiX.cjs';
@@ -72,6 +72,131 @@ declare function deskSnapshotSql(tables: DeskTables, columns?: DeskColumns): str
  */
 declare function businessRocketQueueSql(): string;
 
+/**
+ * PLAT-876 (cohort rerun, decision (a)): the CHECK-ONLY preflight rerun on one stored post, by its
+ * explicit id, at any status. It works with SOCIAL_PRODUCTION_ENABLED off.
+ *
+ *   1. Read the row (any status) and gather its STORED facts. No generator, no fix, no OpenAI,
+ *      render or TTS call: a fact that cannot be measured stays "not measured" and fails closed.
+ *   2. preflightSocialPost with retry: false and no hooks. Save the record, the media byte hashes and
+ *      the 'preflight' result for the exact version.
+ *   3. Only on a 100% preflight pass: the Gemini final QA (runSocialFinalQa) on that exact version,
+ *      with the caller's fresh cacheSalt, so a cached verdict is never reused. Save the 'gemini-qa'
+ *      result and the causes. A null answer, a throw or an HTTP error is a qa.model ERROR, never a pass.
+ *   4. A fail files ONE card or system-fix link (the desk's own filer), as the final-QA loop does
+ *      with no hooks.
+ *
+ * It NEVER approves, holds, hands off to Buffer, changes the status, writes publishApproval or
+ * autoFix, or changes the content. The store adapter (CheckOnlyRerunIo) is the only thing that
+ * writes, and it is only given result writes. createSocialStore wires its own adapter
+ * (store.checkOnlyRerun); a brand with its own desk table (the platform) passes one.
+ */
+
+/** Hard cap of posts per call (the ops route refuses more with 400). */
+declare const CHECK_ONLY_RERUN_MAX_IDS = 10;
+/** Stop on the first vendor error, no retry loops: ONE model call per post (a 429 / 5xx / timeout is one call). */
+declare const CHECK_ONLY_FINAL_QA_DEPS: Pick<FinalQaDeps, 'modelTries'>;
+/** The row as the check-only rerun reads it. `post.aiMeta` carries the gate state (publishResults, mediaContentHashes, preflight). */
+type CheckOnlyRerunRow = {
+    id: string;
+    workspaceId: string;
+    status: string;
+    post: SocialPreflightPost;
+    brand: SocialPreflightBrand;
+    qaBrand: FinalQaBrand;
+    siblings?: readonly SocialPreflightSibling[];
+    /** The desk's needs-review card filer (preflightSocialPost files the card on a fail). Omit when `fail` files it. */
+    notify?: SocialPreflightNotify;
+    cause?: PreflightSocialPostOptions['cause'];
+    previous?: PreflightRecord | null;
+};
+type CheckOnlyRerunCard = 'filed' | 'already-filed' | 'none' | 'failed';
+type CheckOnlyRerunFailure = {
+    stage: 'preflight' | 'media' | 'gemini';
+    checks: string[];
+    reason: string;
+    versionHash: string;
+    record?: PreflightRecord;
+    qa?: FinalQaResult;
+};
+/** The result writes the rerun may make. There is deliberately no status, approval, autoFix, content or Buffer write here. */
+type CheckOnlyRerunIo = {
+    load(id: string): Promise<CheckOnlyRerunRow | null>;
+    /** The stored facts (and the desk's measuring probes). No generator, no OpenAI / render / TTS. */
+    gatherFacts(row: CheckOnlyRerunRow): Promise<SocialPreflightFacts>;
+    savePreflight(row: CheckOnlyRerunRow, record: PreflightRecord, facts: SocialPreflightFacts): Promise<void>;
+    saveMediaHashes(row: CheckOnlyRerunRow, hashes: Record<string, string>): Promise<void>;
+    /** Store a result ('preflight' / 'gemini-qa') for the row's CURRENT version (the adapter hashes it). */
+    savePublishResult(row: CheckOnlyRerunRow, name: 'preflight' | 'gemini-qa', status: 'passed' | 'failed' | 'error', detail: string, by?: string): Promise<void>;
+    appendCauses(row: CheckOnlyRerunRow, attempts: PreflightCauseAttemptInput[]): Promise<void>;
+    /** ONE card or system-fix link for this fail (the desk's own filer). */
+    fail(row: CheckOnlyRerunRow, f: CheckOnlyRerunFailure): Promise<CheckOnlyRerunCard>;
+    /** The Gemini final QA (default runSocialFinalQa with `deps`: one model call, no retry). */
+    finalQa(asset: FinalQaAsset, brand: FinalQaBrand, deps: Pick<FinalQaDeps, 'modelTries'>): Promise<FinalQaResult | null | undefined>;
+    /**
+     * A vendor call made while gathering facts that did not answer (the Gemini image look): its reason,
+     * else ''. A vendor error stops the batch (no retry loops, no further calls).
+     */
+    vendorError?(row: CheckOnlyRerunRow, facts: SocialPreflightFacts): string;
+    mediaFetch?: SocialMediaFetch;
+};
+type CheckOnlyRerunOutcome = {
+    id: string;
+    found: boolean;
+    /** The row's status as read (never changed by the rerun). */
+    status?: string;
+    preflight: 'passed' | 'failed' | 'not-found' | 'not-run';
+    preflightFailing: string[];
+    gemini: 'passed' | 'failed' | 'error' | 'not-run';
+    geminiFailures: Array<{
+        check: string;
+        reason: string;
+    }>;
+    geminiModel?: string;
+    /** First 12 characters of the version hash judged. */
+    version?: string;
+    card: CheckOnlyRerunCard;
+    /** A vendor (Gemini) error on this post: the batch stops here (runCheckOnlyRerunBatch). */
+    vendorError?: boolean;
+    /** Not run: the batch stopped at an earlier vendor error ('vendor error on <id>'). */
+    stopped?: string;
+};
+/**
+ * Fail closed on the model's answer: only a well-formed passed / failed / error result is read as
+ * one. null, undefined, a non-object or an unknown status is a qa.model error (never a pass), and a
+ * 'passed' that lists failures is not a pass either.
+ */
+declare function checkOnlyFinalQaResult(r: unknown): FinalQaResult;
+/** The ops route body: { ids: string[] (1..10, unique), cacheSalt: string }. */
+declare function parseCheckOnlyRerunBody(body: unknown): {
+    ok: true;
+    ids: string[];
+    cacheSalt: string;
+} | {
+    ok: false;
+    error: string;
+};
+/** Run the check-only rerun on one post. Throws only when the adapter itself throws on read. */
+declare function runCheckOnlyRerun(io: CheckOnlyRerunIo, id: string, o: {
+    cacheSalt: string;
+}): Promise<CheckOnlyRerunOutcome>;
+/**
+ * The check-only rerun over a batch, one post at a time, STOPPING at the first vendor error (a Gemini
+ * error of any kind: HTTP 401 / 403 / 429 / 5xx, a timeout, a throw, a null answer, an image look that
+ * did not answer) or a run that threw. The post that hit it reports its error; every later post makes
+ * no call and no write and reports not-run with `stopped`. A preflight fail or a Gemini 'failed'
+ * verdict does not stop the batch.
+ */
+declare function runCheckOnlyRerunBatch(ids: readonly string[], run: (id: string) => Promise<CheckOnlyRerunOutcome>, o?: {
+    onThrow?: (id: string, err: unknown) => void;
+}): Promise<{
+    results: Array<CheckOnlyRerunOutcome | (Omit<CheckOnlyRerunOutcome, 'found'> & {
+        found?: boolean;
+        error: string;
+    })>;
+    stoppedAfter?: string;
+}>;
+
 type PreflightCardEvent = {
     /** Brand slug (e.g. auraflux). */
     brand: string;
@@ -129,18 +254,48 @@ type PreflightCardResult = {
     status: 'failed';
     error: string;
 };
-type PreflightOverrideCardEvent = {
-    brand: string;
-    brandLabel?: string;
-    desk: string;
-    channel: string;
-    itemId: string;
-    itemTitle: string;
-    itemUrl: string;
-    checkIds: string[];
-    by: string;
-    reason: string;
+type PreflightBoardCard = {
+    id: string;
+    description?: string;
+    status?: string;
 };
+/** The minimal board client the filer uses. Tests pass a stub. */
+type PreflightBoardClient = {
+    /** Open (and, with includeDone, done) cards whose description has this text. */
+    search(text: string, opts?: {
+        includeDone?: boolean;
+    }): Promise<PreflightBoardCard[]>;
+    /** One card by id or key (PLAT-772), or null when it does not exist. */
+    get(idOrKey: string): Promise<PreflightBoardCard | null>;
+    create(card: {
+        title: string;
+        description: string;
+        labels: string[];
+    }): Promise<{
+        id: string;
+    }>;
+    /** PATCH /api/issues/{id} with a description and/or parentIssueId. */
+    update(id: string, patch: {
+        description?: string;
+        parentIssueId?: string;
+    }): Promise<void>;
+    comment(id: string, body: string): Promise<void>;
+};
+/** Hidden marker of the open system-fix card for one brand + check. */
+declare function preflightGlobalFixMarker(brand: string, checkId: string): string;
+/**
+ * PLAT-876 cleanup (Rob: a held item reruns after its system fix ships): the system-fix cards behind
+ * this marker. `{ doneCardIds }` (EVERY done card; the board lists newest first) when none is open;
+ * null when one is open, there is none, or the board cannot be read (no HSKRG_AGENT_API_KEY = null).
+ */
+declare function preflightGlobalFixCardDone(marker: string, opts?: {
+    config?: BoardNotifyConfig;
+    client?: PreflightBoardClient;
+}): Promise<{
+    doneCardIds: string[];
+} | null>;
+/** A filer bound to one config (what a brand passes to @hskrg/social's setPreflightCardSink). */
+declare function createPreflightCardFiler(config?: BoardNotifyConfig): (e: PreflightCardEvent) => Promise<PreflightCardResult>;
 
 type BoardNotifySeverity = 'warning' | 'error' | 'info';
 /** The fields of @hskrg/staff-app StaffNotification this package reads (no import needed). */
@@ -533,13 +688,8 @@ type SocialStoreOptions = {
      */
     keywordAi?: (workspaceId: string) => SocialAiConfig | null | undefined | Promise<SocialAiConfig | null | undefined>;
     /**
-     * Deprecated (PLAT-876 S3 QA, Rob 12/7: no overrides): ignored. Kept so a host that still passes it
-     * compiles until it re-vendors (S5/S6); the owner override path is removed.
-     */
-    overrideCardSink?: ((e: PreflightOverrideCardEvent) => Promise<PreflightCardResult>) | null;
-    /**
      * PLAT-618 preflight gate. Approve refuses a post without a passing preflight record for its
-     * current content (ai_meta.preflight) unless an owner override exists; a missing or stale record
+     * current content (ai_meta.preflight); a stored owner override never counts. A missing or stale record
      * is checked at Approve (no retries) and stored. Default on. `false` only in tests of other parts.
      */
     preflight?: false | {
@@ -738,6 +888,15 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         changed: boolean;
         mediaOk?: boolean;
     } | null>;
+    /**
+     * PLAT-876 cohort rerun: the CHECK-ONLY rerun on one post by its explicit id, at any status, with
+     * the switch off: preflight on stored facts (no retries, no hooks), then Gemini on the exact version
+     * with the caller's fresh cacheSalt; results, causes, the system-fix link and one card on a fail.
+     * Never approves, holds, hands off or changes the status / content (check-only-rerun.ts).
+     */
+    checkOnlyRerun: (id: string, o: {
+        cacheSalt: string;
+    }) => Promise<CheckOnlyRerunOutcome>;
     /** PLAT-618: the post's stored record and whether it may be approved / published now. */
     socialPreflightStatus(workspaceId: string, id: string): Promise<{
         record: PreflightRecord | null;
@@ -1105,6 +1264,21 @@ declare function createSocialStore(opts: SocialStoreOptions): {
         createdAt: string;
         aiMeta: Record<string, unknown> | null;
     }[]>;
+    /**
+     * PLAT-876 (Rob 12/9): "fill open slots as the schedule works". Scheduled Facebook / Instagram /
+     * LinkedIn / YouTube posts later than the grace window move to their channel's next open day
+     * (planPastDueReslots: one per channel per day, successive days in their original order, never onto
+     * a day another post holds), keeping content and approval; each move is logged on the post
+     * (ai_meta.pastDueReslots: from, to, reason "past due at resume"). No open day in the horizon: back
+     * to Drafts (never sent) with one card. Sends nothing and never calls Buffer, so it runs every tick,
+     * paused or not. TikTok, Google Business (the Buffer catch-up), hand channels, demo workspaces,
+     * paused YouTube and rows Buffer already holds are left alone.
+     */
+    reslotPastDueSocialPosts(o?: {
+        now?: Date;
+        graceMs?: number;
+        limit?: number;
+    }): Promise<SocialPastDueRun>;
     /** PLAT-501: the run's time budget ran out before this claimed post was sent. */
     releaseSocialPostClaim(id: string): Promise<boolean>;
     /**
@@ -1516,4 +1690,4 @@ declare function qaFalsePositiveBody(input: {
     preflightPassed: readonly string[];
 }): string;
 
-export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FINAL_QA_MODEL, FINAL_QA_PROMPT_VERSION, FinalQaAsset, FinalQaBrand, type FinalQaFalsePositive, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, QA_FALSE_POSITIVE_META, SYSTEM_FIX_RERUN_LEAD_MINUTES, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, type SocialSystemFixLink, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, checkBrandCardPresent, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, qaFalsePositiveBody, qaFalsePositiveCodes, readSystemFixLink, runAlertPathChecks, runAlertPathSelfTest, sameNameDeskColumns, seenSystemFixKeys, shippedSystemFixes, socialClaimLockKey, socialPreflightAction, socialPreflightNotify, systemFixRerunSlot };
+export { type AdminDeskActionResult, type AdminDeskQuery, type BackfillDeps, CHECK_ONLY_FINAL_QA_DEPS, CHECK_ONLY_RERUN_MAX_IDS, type CheckOnlyRerunCard, type CheckOnlyRerunFailure, type CheckOnlyRerunIo, type CheckOnlyRerunOutcome, type CheckOnlyRerunRow, DESK_FIELDS, type DeskColumns, type DeskLogStore, type DeskLogStoreOptions, type DeskPresentColumns, type DeskTable, type DeskTables, FINAL_QA_MODEL, FINAL_QA_PROMPT_VERSION, FinalQaAsset, FinalQaBrand, FinalQaDeps, type FinalQaFalsePositive, FinalQaResult, HELD_RECHECK_LIMIT, type HeldRow, PUBLISH_GATE_BACKFILL_BUDGET_MS, PUBLISH_GATE_BACKFILL_CONCURRENCY, PUBLISH_GATE_BACKFILL_LIMIT, type PreGateDeskRow, type PreGateOutcome, type PreGateRow, QA_FALSE_POSITIVE_META, SYSTEM_FIX_RERUN_LEAD_MINUTES, type SocialBufferChange, type SocialBufferRow, SocialFactProbes, type SocialPreflightActionResult, type SocialQuery, type SocialStoreOptions, type SocialSystemFixLink, adminDeskAction, adminDeskPayload, adminDeskQueryFromUrl, assertBusinessRocketDesk, assertDeskColumns, assertSocialDesk, backfillPreGateRows, businessRocketAccountsSql, businessRocketDeletePostSql, businessRocketLibrarySql, businessRocketPostsSql, businessRocketQueueSql, checkBrandCardPresent, checkOnlyFinalQaResult, columnIsReal, columnsInCreateTable, createBoardAlertSink, createDeskLogStore, createDeskVerifierStore, createPreflightCardFiler, createSocialStore, deskColumnsWithNulls, deskPostToVerifiable, deskSelectList, deskSnapshotSql, fileHeldRowsCard, parseCheckOnlyRerunBody, preflightGlobalFixCardDone, preflightGlobalFixMarker, qaFalsePositiveBody, qaFalsePositiveCodes, readSystemFixLink, runAlertPathChecks, runAlertPathSelfTest, runCheckOnlyRerun, runCheckOnlyRerunBatch, sameNameDeskColumns, seenSystemFixKeys, shippedSystemFixes, socialClaimLockKey, socialPreflightAction, socialPreflightNotify, systemFixRerunSlot };

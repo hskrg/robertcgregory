@@ -5093,7 +5093,7 @@ async function synthesizeVoiceover(input) {
 
 // src/render-version.ts
 var SOCIAL_VIDEO_RENDER_VERSION = 3;
-var SOCIAL_PACKAGE_VERSION = "1.5.115";
+var SOCIAL_PACKAGE_VERSION = "1.5.121";
 
 // src/preflight/source-types.ts
 function platformRenderSourceMeta(videoUrl) {
@@ -8120,43 +8120,39 @@ async function renderSocialVideoCore(input) {
 init_video_beats();
 
 // src/video/video-scene-registry.ts
+var PEAKS_EDITOR_VIEWPORT = { width: 495, height: 880, deviceScaleFactor: 2 };
 var AURAFLUX_VIDEO_SCENE_REGISTRY = [
   {
     id: "job_wizard",
-    label: "Job Wizard",
+    label: "Template choice (Peaks editor)",
     keywords: /job\s*wizard|new\s*job|create\s*(?:a\s*)?job|job\s*builder/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="job-wizard"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/peaks",
+    targetSelector: '[data-testid="peaks-template-choice"]',
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "highlight", selector: '[data-video-target="job-wizard"]' }
+      { action: "highlight", selector: '[data-testid="peaks-template-choice"]' }
     ]
   },
   {
     id: "plan_tiers",
     label: "Plan tiers",
     keywords: /plan\s*tiers?|creator\s*plan|agency\s*plan|managed\s*plan/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="plan-tiers"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/billing",
+    targetSelector: "#plans",
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="plan-tiers"]' },
-      { action: "highlight", selector: '[data-video-target="plan-tiers"]' }
+      { action: "highlight", selector: "#plans" }
     ]
   },
   {
     id: "defined_portals",
-    label: "Defined portals",
+    label: "Publish to (Peaks editor)",
     keywords: /defined\s*portals?|portal\s*dropdowns?|\bportals\b/i,
-    route: "/myjobs/new",
-    targetSelector: '[data-video-target="portal-select"]',
-    viewport: { width: 430, height: 932, deviceScaleFactor: 2 },
+    route: "/peaks",
+    targetSelector: '[data-video-target="peaks-publish-choices"]',
+    viewport: PEAKS_EDITOR_VIEWPORT,
     uiActions: [
-      { action: "click", selector: '[data-video-target="job-template-tiktok_clutch"]' },
-      { action: "click", selector: '[data-video-target="portal-select"]' },
-      { action: "highlight", selector: '[data-video-target="portal-select"]' }
+      { action: "highlight", selector: '[data-video-target="peaks-publish-choices"]' }
     ]
   },
   {

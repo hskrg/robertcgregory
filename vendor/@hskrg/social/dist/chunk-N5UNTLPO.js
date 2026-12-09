@@ -1,12 +1,10 @@
 import {
-  socialPreflightRecordOf
-} from "./chunk-2T5FBXD5.js";
-import {
   SOCIAL_SPEC_CHECK_IDS,
   recordPredatesSpecCutoff,
   socialPreflightKind,
+  socialPreflightRecordOf,
   socialPreflightRegistry
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   sha256Hex
 } from "./chunk-VWYTJOEE.js";
@@ -49,6 +47,12 @@ function socialVersionHash(post, opts = {}) {
   return sha256Hex(
     JSON.stringify(["social-version-v1", text(post.channel).toLowerCase(), text(post.caption), text(post.title), text(post.linkUrl), media])
   );
+}
+function socialVersionContentBound(post) {
+  const media = mediaOf(post);
+  if (!media.length) return false;
+  const stored = storedContentHashes(post.aiMeta);
+  return media.every((u) => Boolean(stored[normalizeGateMediaUrl(u)]));
 }
 function socialSendHash(channel, send) {
   return sha256Hex(JSON.stringify(["social-send-v1", text(channel).toLowerCase(), text(send.text), normalizeGateMediaUrl(send.mediaUrl)]));
@@ -267,6 +271,7 @@ export {
   SOCIAL_PUBLISH_HISTORY_MAX,
   normalizeGateMediaUrl,
   socialVersionHash,
+  socialVersionContentBound,
   socialSendHash,
   readPublishApproval,
   readPublishResults,

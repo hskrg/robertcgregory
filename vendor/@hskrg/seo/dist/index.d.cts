@@ -1098,11 +1098,6 @@ declare function buildLlmsTxt(input: LlmsTxtInput): string;
 /** Longer llms-full.txt with optional extra sections. */
 declare function buildLlmsFullTxt(input: LlmsTxtInput): string;
 
-/**
- * IndexNow: key file body + ping helper for brand and client hosts.
- * Key must be published at https://{host}/indexnow-key.txt when INDEXNOW_KEY is set.
- * Keys are 32-character hex, generated per host, never committed, never defaulted.
- */
 type IndexNowPingInput = {
     host: string;
     key: string;
@@ -1129,6 +1124,8 @@ declare function resolveIndexNowKey(envValue?: string | null): string;
 /**
  * POST URL list to IndexNow. Caps at 10,000 URLs per request (IndexNow limit).
  * Returns ok:false without throwing when the network fails.
+ * PLAT-1067: a ping leaves our systems (a site write). It throws SeoProductionDisabledError /
+ * SeoSiteWritesPausedError unless SEO_PRODUCTION_ENABLED is exactly "true" and SEO_SITE_WRITES_PAUSED exactly "false".
  */
 declare function pingIndexNow(input: IndexNowPingInput): Promise<IndexNowPingResult>;
 /** Stable env key name brands should set (same value published as /indexnow-key.txt). */
@@ -2261,4 +2258,107 @@ declare function serveMarkdownForPage(input: {
     cacheControl?: string;
 }): Promise<Response>;
 
-export { AI_ASSISTANTS_CHANNEL, AI_ASSISTANT_SOURCES, AI_PROMPT_FIELD, AI_SEARCH_BOT_USER_AGENTS, AI_TRAINING_BOT_USER_AGENTS, AI_VISIBILITY_EMPTY_COPY, type AeoBreadcrumbCrumb, type AeoFaqItem, type AeoHowToStep, type AeoLocalBusinessInput, type AeoPostalAddress, type AeoServiceInput, type AiAssistantId, type AiAssistantSource, type AiCitationSource, type AiVisibilityCitation, type AiVisibilityState, BUYER_ENGINES, BUYER_ENGINE_LABELS, BUYER_HISTORY_KEPT, BUYER_QUESTION_LIMIT, BUYER_QUESTION_MAX_CHARS, BUYER_RUNS_KEPT, type BacklinkDiffOptions, type BrandFacts, type BuyerAnswerRow, type BuyerAnswerStatus, type BuyerEngine, type BuyerHistoryPoint, type BuyerQuestion, type BuyerQuestionState, type BuyerRunSummary, type BuyerTrackerStatus, type BuyerUncheckedReason, type BuyerWorkItem, CITED_URLS_KEPT, CONTENT_DATE_NEUTRAL_MARKER, type CannibalizationOptions, type CitationProvider, type CitedUrl, type CitedUrlKind, type ClientReportInput, type ClusterKeywordInput, type ClusterUrlHint, type CompetitorSurgeOptions, type CompleteJson, type CompleteText, type ContentBriefInput, DEFAULT_BLOG_PATH_PREFIXES, DEFAULT_GSC_QUERY_EXCLUSIONS, DFS_LLM_DEFAULT_MODELS, DFS_LLM_PATHS, DFS_SERP_AI_PATH, type EngineAdapter, type EngineAnswer, type FcwAeoPackInput, type FixTicketOptions, GA4_DIGEST_MAX_AGE_DAYS, GA4_SCOPES, GSC_CANNIBALIZATION_ISSUE_ID, GSC_HISTORY_MONTHS, GSC_INTERNAL_LINK_ISSUE_ID, GSC_MAX_ROWS_PER_REQUEST, GSC_SCOPES, type Ga4AiReferrals, type Ga4DigestDimensionRow, type Ga4DigestTraffic, type Ga4Property, type Ga4Snapshot, type Ga4Totals, type Ga4Window, type GeoCitationProbe, type GeoCitationProbeWithProvider, type GeoCitationStatus, type GscCoverageBucket, type GscDay, type GscInspection, type GscPageRow, type GscPartialPageRow, type GscQueryPageApiRow, type GscQueryPageHistoryRow, type GscQueryPageRow, type GscQueryRow, type GscQueryTotals, type GscSitemap, type GscSnapshot, type HtmlToMarkdownOptions, INDEXNOW_KEY_ENV, type IndexNowPingInput, type IndexNowPingResult, type InternalLinkOptions, LEGACY_BLOG_CLEANUP_ISSUE_ID, LONG_QUERY_RE, type LinkDraft, type LinkablePage, type LlmsFaq, type LlmsPositioning, type LlmsTxtInput, type LlmsUrl, MARKDOWN_CONTENT_TYPE, MARKDOWN_FETCH_HEADER, type MarkdownDocInput, type MarketingRobotsInput, NEW_BLOG_CREATOR_SINCE, PAGE_REFRESH_ISSUE_ID, PAGE_STALE_ISSUE_ID, type ProbeBrandCitationInput, type ProbeCitationsAcrossProvidersInput, type RankPoint, type ReferringDomain, type ReportQueryRow, type RobotsRule, type RunBuyerQuestionsInput, SEO_CLEANUP_ACTION_LABELS, SEO_CLEANUP_THRESHOLDS, SEO_CONTENT_CLEANUP_VERSION, SEO_FRESHNESS_DAYS, SEO_FRESHNESS_KIND_LABELS, SEO_LINK_PASS_DEFAULTS, SEO_LINK_PASS_VERSION, SEO_PULL_STALE_DAYS, SEO_REFRESH_PLAN_VERSION, SEO_REFRESH_REASON_LABELS, SEO_STAGE_THRESHOLDS, type ScoredAnswer, type SeoAlert, type SeoAlertSeverity, type SeoBlogPostRef, type SeoCannibalizationRow, type SeoCleanupAction, type SeoCleanupOptions, type SeoCleanupOverlap, type SeoCleanupRow, type SeoCleanupThresholds, type SeoCleanupTicket, type SeoContentCleanup, type SeoContentDateEntry, type SeoContentDates, type SeoFetch, type SeoFreshness, type SeoFreshnessKind, type SeoFreshnessRow, type SeoHealthState, type SeoLegacyBlogRow, type SeoLinkAction, type SeoLinkId, type SeoLinkLogEntry, type SeoLinkPass, type SeoLinkPassOptions, type SeoLinkPassRow, type SeoLinkPassTicket, type SeoLinkRecheck, type SeoLinkState, type SeoLinkView, type SeoPageClassifyContext, type SeoPageDate, type SeoPageKind, type SeoPageRefreshDraft, type SeoQueryPageRow, type SeoRefreshPlan, type SeoRefreshQueueOptions, type SeoRefreshQueueRow, type SeoRefreshReason, type SeoStaffState, type SeoStage, type SeoStageMode, type SeoStageThresholds, type SerpInput, type SerpItemLike, type SerpResultLike, type StageBriefInput, type StagedBriefDraft, type TaskRoiInput, VS_QUERY_RE, type WhiteLabelReportOpts, aiAssistantForSource, aiAssistantFromVisit, aiReferralsFromRows, answeredQueries, applyBuyerRun, asOfLabel, brandNamedIn, breadcrumbListJsonLd, buildAppNoIndexRobots, buildClientReport, buildContentBrief, buildContentCleanup, buildFreshnessReminders, buildGscLinkPass, buildLlmsFullTxt, buildLlmsTxt, buildMarketingRobots, buildRefreshQueue, buildSeoRefreshPlan, buyerWeekOverWeek, buyerWorkQueue, cannibalizationSeverity, cannibalizationTicketId, canonicalUrl, channelKey, checkRefreshAnswer, checkSeoHealth, checkSeoTableMap, classifyChannel, classifyCitedUrl, cleanupTicketId, clusterKeywords, clusterKeywordsWithModel, commonHeaders, communityBoardHqRobotsReport, competitorSurges, contentCleanupTickets, contentDates, contentDay, contentStems, countWords, decodeHtmlEntities, defaultMarketingDisallow, defaultSitemapFeedpath, detectCannibalization, dfsLlmTask, dfsSerpAiTask, diffBacklinks, draftPageRefresh, emptyAiVisibilityState, emptyBuyerQuestionState, estimateBuyerTrackerMonthlyUsd, expectedCtrForPosition, factFlags, faqPageJsonLd, fcwHomepageAeoPack, fetchGa4Snapshot, fetchGoogleEmail, fetchGscDaily, fetchGscFirstSeenDate, fetchGscIndexSample, fetchGscPages, fetchGscQueries, fetchGscQueryPageHistory, fetchGscQueryPages, fetchSitemapPageDates, filterGscQueryRows, fixTicketId, fixTicketsFromAudit, formatAsOfMonth, formatContentDate, freshnessKind, freshnessTickets, ga4DigestTraffic, gateNewPostIdeas, gitContentDayArgs, gscMonthsWindow, gscPropertyCandidates, gscPropertyMatchesDomain, gscSnapshot, hasConcreteFact, hash8, hostOf, howToJsonLd, htmlToMarkdown, indexNowKeyFileBody, inlineStreamedBoundaries, inspectGscUrl, isAiAssistantSource, isBuyerEngine, isLongQuery, isNotIndexedCoverage, isQuestionQuery, isValidIndexNowKey, isVsQuery, isoWeekKey, joinQueryPageRows, keywordIntent, linkPassId, linkPassSuggestions, linkPassTickets, linksFromWorkspace, listGa4Properties, listGscSitemaps, listGscSites, liveInspectionUrls, localBusinessJsonLd, logAppliedLinks, markdownFromHtmlPage, markdownPathFor, markdownRewritePath, mergeQueryPageRows, newPostAllowed, newSeoAlerts, newestContentDay, normalizeBuyerQuestions, normalizeIndexNowHost, normalizeQueryExclusions, normalizeSerpFeatures, normalizeSerpType, notConfiguredEngine, openAuditCount, originFromSiteUrl, pageHeadFacts, pagePathFromMarkdownPath, pagePathFromRewrite, parseBrandCitation, parseDfsLlmTask, parseDfsSerpAiTask, parseSitemapXml, pickAnchor, pickGa4Property, pickGscProperty, pingIndexNow, plainText, probeBrandCitation, probeCitationsAcrossProviders, publicAccountLabel, queryMatchesExclusion, rankMovement, recheckLinks, recordLinkChecks, refreshDraftTickets, refreshReasons, renderClientReportHtml, renderMarkdownDoc, resolveIndexNowKey, rollupCoverageStates, runBuyerQuestions, scoreBuyerAnswer, scoreGeo, selectSeoStage, seoAlertEmail, seoAlerts, seoLinkState, seoPageClassifier, seoPageKey, seoPullProblem, serpItemTypes, serveMarkdownForPage, serviceJsonLd, slugify, sourceHost, stageBriefToDraft, staleContentDates, stemToken, submitGscSitemap, suggestInternalLinks, targetWordCount, taskRoi, templateUniqueContent, totalsFromQueryRows, uniqueStems, wantsMarkdown, weekOverWeekPct, words, writeBlogInputFromBrief };
+/**
+ * PLAT-1067 (SEO PR1, plan on PLAT-1062): the SEO kill switch and the site-write pause. Same shape as the
+ * Social switch (@hskrg/social production-switch.ts, PLAT-960 / PLAT-876).
+ *
+ * SEO_PRODUCTION_ENABLED: FAIL CLOSED. SEO production (every generation and spend path: the SEO crons,
+ * DataForSEO, OpenAI and Gemini calls, Search Console / GA4 data pulls and paid crawls) runs only when the
+ * value is exactly "true" (lower case, nothing around it: "TRUE", " true" and "true\n" are OFF). Missing,
+ * empty, any other value, or an environment that cannot be read means OFF. Deploying this stops SEO
+ * production with no env change; setting the env to "true" resumes it with nothing to undo.
+ *
+ * SEO_SITE_WRITES_PAUSED: FAIL SAFE toward paused. Everything that LEAVES our systems (CMS / MainWP writes,
+ * the Search Console sitemap submit, IndexNow pings, PR creation) is allowed only when the value is exactly
+ * "false". Missing, empty, "true", "FALSE", " false", "0" or an unreadable env all mean PAUSED. So turning
+ * production on later still writes nothing to a site until someone sets SEO_SITE_WRITES_PAUSED=false on purpose.
+ *
+ * Undo / restore stays allowed under both flags (like Social's Buffer delete): it puts back what we wrote
+ * and sends nothing new, and a change made before the stop must still be reversible.
+ *
+ * When off or paused, every entry point returns before it claims, changes or sends anything; the deep
+ * functions refuse with SeoProductionDisabledError / SeoSiteWritesPausedError as a backstop. Neither flag can
+ * let anything past a check; they only stop. Browser-safe: no node imports, and `process` may be undefined.
+ */
+declare const SEO_PRODUCTION_ENV = "SEO_PRODUCTION_ENABLED";
+/** The one log line per skipped run. */
+declare const SEO_PRODUCTION_OFF_LOG = "seo production off: SEO_PRODUCTION_ENABLED not true";
+/** The Staff banner text. */
+declare const SEO_PRODUCTION_OFF_BANNER = "SEO production off";
+/** HTTP status an SEO endpoint answers with while off or paused (so a caller can tell it from an error). */
+declare const SEO_PAUSED_HTTP_STATUS = 423;
+declare const SEO_PRODUCTION_OFF_CODE = "seo_production_off";
+declare const SEO_SITE_WRITES_PAUSED_ENV = "SEO_SITE_WRITES_PAUSED";
+/** The one log line per skipped write. */
+declare const SEO_SITE_WRITES_PAUSED_LOG = "seo site writes paused: SEO_SITE_WRITES_PAUSED is not \"false\"";
+declare const SEO_SITE_WRITES_PAUSED_BANNER = "SEO site writes paused";
+declare const SEO_SITE_WRITES_PAUSED_CODE = "seo_site_writes_paused";
+type Env = Record<string, string | undefined>;
+/** True only when SEO_PRODUCTION_ENABLED is exactly "true" (no trim, no case folding). Fail closed. */
+declare function isSeoProductionEnabled(env?: Env | null): boolean;
+/** True unless SEO_SITE_WRITES_PAUSED is exactly "false" (no trim, no case folding). Fail safe: paused. */
+declare function isSeoSiteWritesPaused(env?: Env | null): boolean;
+/** Thrown by the deep generation / spend functions while SEO production is off. */
+declare class SeoProductionDisabledError extends Error {
+    readonly code = "seo_production_off";
+    readonly paused = true;
+    readonly status = 423;
+    readonly banner = "SEO production off";
+    constructor(where: string);
+}
+/** Thrown by the deep site-write functions (CMS, sitemap submit, IndexNow, PR) while site writes are paused. */
+declare class SeoSiteWritesPausedError extends Error {
+    readonly code = "seo_site_writes_paused";
+    readonly paused = true;
+    readonly siteWritesPaused = true;
+    readonly status = 423;
+    readonly banner = "SEO site writes paused";
+    constructor(where: string);
+}
+declare function isSeoProductionDisabledError(err: unknown): err is SeoProductionDisabledError;
+declare function isSeoSiteWritesPausedError(err: unknown): err is SeoSiteWritesPausedError;
+/** Either stop error (production off or site writes paused): answer 423 with its banner, never 500. */
+declare function isSeoPausedError(err: unknown): err is SeoProductionDisabledError | SeoSiteWritesPausedError;
+/**
+ * The gate for an entry point: false (and one log line) while SEO production is off. Use it at the very top,
+ * before any read, claim, status change or vendor call: `if (!seoProductionGate('buyer-questions cron')) return ...`.
+ */
+declare function seoProductionGate(where: string, opts?: {
+    env?: Env | null;
+    log?: (line: string) => void;
+}): boolean;
+/** Backstop for deep generation / spend functions: throws SeoProductionDisabledError while off. */
+declare function assertSeoProductionEnabled(where: string, env?: Env | null): void;
+type SeoSiteWriteOpts = {
+    env?: Env | null;
+    /** An undo / restore of a change we made: allowed while off or paused (it sends nothing new). */
+    undo?: boolean;
+    log?: (line: string) => void;
+};
+/**
+ * The gate for a site-write entry point (a ping, a sitemap submit, a CMS write, a PR): false (and one log line)
+ * unless production is on AND site writes are live. An undo / restore always passes.
+ */
+declare function seoSiteWriteGate(where: string, opts?: SeoSiteWriteOpts): boolean;
+/**
+ * Backstop for deep site-write functions. Throws SeoProductionDisabledError while production is off, then
+ * SeoSiteWritesPausedError while site writes are paused. An undo / restore (`{ undo: true }`) always passes.
+ */
+declare function assertSeoSiteWriteAllowed(where: string, opts?: Omit<SeoSiteWriteOpts, 'log'>): void;
+type SeoProductionStatus = {
+    seoProduction: 'on' | 'off';
+    siteWrites: 'paused' | 'live';
+    /** Staff banner: null only when production is on and site writes are live. */
+    banner: string | null;
+};
+/** What a Staff page or the ops route shows (the server reads the env and sends this to the client). */
+declare function seoProductionStatus(env?: Env | null): SeoProductionStatus;
+/** The 423 body an SEO endpoint answers with when a stop error reaches it. */
+declare function seoPausedBody(err: SeoProductionDisabledError | SeoSiteWritesPausedError): {
+    error: string;
+    code: string;
+    paused: true;
+    banner: string;
+};
+
+export { AI_ASSISTANTS_CHANNEL, AI_ASSISTANT_SOURCES, AI_PROMPT_FIELD, AI_SEARCH_BOT_USER_AGENTS, AI_TRAINING_BOT_USER_AGENTS, AI_VISIBILITY_EMPTY_COPY, type AeoBreadcrumbCrumb, type AeoFaqItem, type AeoHowToStep, type AeoLocalBusinessInput, type AeoPostalAddress, type AeoServiceInput, type AiAssistantId, type AiAssistantSource, type AiCitationSource, type AiVisibilityCitation, type AiVisibilityState, BUYER_ENGINES, BUYER_ENGINE_LABELS, BUYER_HISTORY_KEPT, BUYER_QUESTION_LIMIT, BUYER_QUESTION_MAX_CHARS, BUYER_RUNS_KEPT, type BacklinkDiffOptions, type BrandFacts, type BuyerAnswerRow, type BuyerAnswerStatus, type BuyerEngine, type BuyerHistoryPoint, type BuyerQuestion, type BuyerQuestionState, type BuyerRunSummary, type BuyerTrackerStatus, type BuyerUncheckedReason, type BuyerWorkItem, CITED_URLS_KEPT, CONTENT_DATE_NEUTRAL_MARKER, type CannibalizationOptions, type CitationProvider, type CitedUrl, type CitedUrlKind, type ClientReportInput, type ClusterKeywordInput, type ClusterUrlHint, type CompetitorSurgeOptions, type CompleteJson, type CompleteText, type ContentBriefInput, DEFAULT_BLOG_PATH_PREFIXES, DEFAULT_GSC_QUERY_EXCLUSIONS, DFS_LLM_DEFAULT_MODELS, DFS_LLM_PATHS, DFS_SERP_AI_PATH, type EngineAdapter, type EngineAnswer, type FcwAeoPackInput, type FixTicketOptions, GA4_DIGEST_MAX_AGE_DAYS, GA4_SCOPES, GSC_CANNIBALIZATION_ISSUE_ID, GSC_HISTORY_MONTHS, GSC_INTERNAL_LINK_ISSUE_ID, GSC_MAX_ROWS_PER_REQUEST, GSC_SCOPES, type Ga4AiReferrals, type Ga4DigestDimensionRow, type Ga4DigestTraffic, type Ga4Property, type Ga4Snapshot, type Ga4Totals, type Ga4Window, type GeoCitationProbe, type GeoCitationProbeWithProvider, type GeoCitationStatus, type GscCoverageBucket, type GscDay, type GscInspection, type GscPageRow, type GscPartialPageRow, type GscQueryPageApiRow, type GscQueryPageHistoryRow, type GscQueryPageRow, type GscQueryRow, type GscQueryTotals, type GscSitemap, type GscSnapshot, type HtmlToMarkdownOptions, INDEXNOW_KEY_ENV, type IndexNowPingInput, type IndexNowPingResult, type InternalLinkOptions, LEGACY_BLOG_CLEANUP_ISSUE_ID, LONG_QUERY_RE, type LinkDraft, type LinkablePage, type LlmsFaq, type LlmsPositioning, type LlmsTxtInput, type LlmsUrl, MARKDOWN_CONTENT_TYPE, MARKDOWN_FETCH_HEADER, type MarkdownDocInput, type MarketingRobotsInput, NEW_BLOG_CREATOR_SINCE, PAGE_REFRESH_ISSUE_ID, PAGE_STALE_ISSUE_ID, type ProbeBrandCitationInput, type ProbeCitationsAcrossProvidersInput, type RankPoint, type ReferringDomain, type ReportQueryRow, type RobotsRule, type RunBuyerQuestionsInput, SEO_CLEANUP_ACTION_LABELS, SEO_CLEANUP_THRESHOLDS, SEO_CONTENT_CLEANUP_VERSION, SEO_FRESHNESS_DAYS, SEO_FRESHNESS_KIND_LABELS, SEO_LINK_PASS_DEFAULTS, SEO_LINK_PASS_VERSION, SEO_PAUSED_HTTP_STATUS, SEO_PRODUCTION_ENV, SEO_PRODUCTION_OFF_BANNER, SEO_PRODUCTION_OFF_CODE, SEO_PRODUCTION_OFF_LOG, SEO_PULL_STALE_DAYS, SEO_REFRESH_PLAN_VERSION, SEO_REFRESH_REASON_LABELS, SEO_SITE_WRITES_PAUSED_BANNER, SEO_SITE_WRITES_PAUSED_CODE, SEO_SITE_WRITES_PAUSED_ENV, SEO_SITE_WRITES_PAUSED_LOG, SEO_STAGE_THRESHOLDS, type ScoredAnswer, type SeoAlert, type SeoAlertSeverity, type SeoBlogPostRef, type SeoCannibalizationRow, type SeoCleanupAction, type SeoCleanupOptions, type SeoCleanupOverlap, type SeoCleanupRow, type SeoCleanupThresholds, type SeoCleanupTicket, type SeoContentCleanup, type SeoContentDateEntry, type SeoContentDates, type SeoFetch, type SeoFreshness, type SeoFreshnessKind, type SeoFreshnessRow, type SeoHealthState, type SeoLegacyBlogRow, type SeoLinkAction, type SeoLinkId, type SeoLinkLogEntry, type SeoLinkPass, type SeoLinkPassOptions, type SeoLinkPassRow, type SeoLinkPassTicket, type SeoLinkRecheck, type SeoLinkState, type SeoLinkView, type SeoPageClassifyContext, type SeoPageDate, type SeoPageKind, type SeoPageRefreshDraft, SeoProductionDisabledError, type SeoProductionStatus, type SeoQueryPageRow, type SeoRefreshPlan, type SeoRefreshQueueOptions, type SeoRefreshQueueRow, type SeoRefreshReason, type SeoSiteWriteOpts, SeoSiteWritesPausedError, type SeoStaffState, type SeoStage, type SeoStageMode, type SeoStageThresholds, type SerpInput, type SerpItemLike, type SerpResultLike, type StageBriefInput, type StagedBriefDraft, type TaskRoiInput, VS_QUERY_RE, type WhiteLabelReportOpts, aiAssistantForSource, aiAssistantFromVisit, aiReferralsFromRows, answeredQueries, applyBuyerRun, asOfLabel, assertSeoProductionEnabled, assertSeoSiteWriteAllowed, brandNamedIn, breadcrumbListJsonLd, buildAppNoIndexRobots, buildClientReport, buildContentBrief, buildContentCleanup, buildFreshnessReminders, buildGscLinkPass, buildLlmsFullTxt, buildLlmsTxt, buildMarketingRobots, buildRefreshQueue, buildSeoRefreshPlan, buyerWeekOverWeek, buyerWorkQueue, cannibalizationSeverity, cannibalizationTicketId, canonicalUrl, channelKey, checkRefreshAnswer, checkSeoHealth, checkSeoTableMap, classifyChannel, classifyCitedUrl, cleanupTicketId, clusterKeywords, clusterKeywordsWithModel, commonHeaders, communityBoardHqRobotsReport, competitorSurges, contentCleanupTickets, contentDates, contentDay, contentStems, countWords, decodeHtmlEntities, defaultMarketingDisallow, defaultSitemapFeedpath, detectCannibalization, dfsLlmTask, dfsSerpAiTask, diffBacklinks, draftPageRefresh, emptyAiVisibilityState, emptyBuyerQuestionState, estimateBuyerTrackerMonthlyUsd, expectedCtrForPosition, factFlags, faqPageJsonLd, fcwHomepageAeoPack, fetchGa4Snapshot, fetchGoogleEmail, fetchGscDaily, fetchGscFirstSeenDate, fetchGscIndexSample, fetchGscPages, fetchGscQueries, fetchGscQueryPageHistory, fetchGscQueryPages, fetchSitemapPageDates, filterGscQueryRows, fixTicketId, fixTicketsFromAudit, formatAsOfMonth, formatContentDate, freshnessKind, freshnessTickets, ga4DigestTraffic, gateNewPostIdeas, gitContentDayArgs, gscMonthsWindow, gscPropertyCandidates, gscPropertyMatchesDomain, gscSnapshot, hasConcreteFact, hash8, hostOf, howToJsonLd, htmlToMarkdown, indexNowKeyFileBody, inlineStreamedBoundaries, inspectGscUrl, isAiAssistantSource, isBuyerEngine, isLongQuery, isNotIndexedCoverage, isQuestionQuery, isSeoPausedError, isSeoProductionDisabledError, isSeoProductionEnabled, isSeoSiteWritesPaused, isSeoSiteWritesPausedError, isValidIndexNowKey, isVsQuery, isoWeekKey, joinQueryPageRows, keywordIntent, linkPassId, linkPassSuggestions, linkPassTickets, linksFromWorkspace, listGa4Properties, listGscSitemaps, listGscSites, liveInspectionUrls, localBusinessJsonLd, logAppliedLinks, markdownFromHtmlPage, markdownPathFor, markdownRewritePath, mergeQueryPageRows, newPostAllowed, newSeoAlerts, newestContentDay, normalizeBuyerQuestions, normalizeIndexNowHost, normalizeQueryExclusions, normalizeSerpFeatures, normalizeSerpType, notConfiguredEngine, openAuditCount, originFromSiteUrl, pageHeadFacts, pagePathFromMarkdownPath, pagePathFromRewrite, parseBrandCitation, parseDfsLlmTask, parseDfsSerpAiTask, parseSitemapXml, pickAnchor, pickGa4Property, pickGscProperty, pingIndexNow, plainText, probeBrandCitation, probeCitationsAcrossProviders, publicAccountLabel, queryMatchesExclusion, rankMovement, recheckLinks, recordLinkChecks, refreshDraftTickets, refreshReasons, renderClientReportHtml, renderMarkdownDoc, resolveIndexNowKey, rollupCoverageStates, runBuyerQuestions, scoreBuyerAnswer, scoreGeo, selectSeoStage, seoAlertEmail, seoAlerts, seoLinkState, seoPageClassifier, seoPageKey, seoPausedBody, seoProductionGate, seoProductionStatus, seoPullProblem, seoSiteWriteGate, serpItemTypes, serveMarkdownForPage, serviceJsonLd, slugify, sourceHost, stageBriefToDraft, staleContentDates, stemToken, submitGscSitemap, suggestInternalLinks, targetWordCount, taskRoi, templateUniqueContent, totalsFromQueryRows, uniqueStems, wantsMarkdown, weekOverWeekPct, words, writeBlogInputFromBrief };

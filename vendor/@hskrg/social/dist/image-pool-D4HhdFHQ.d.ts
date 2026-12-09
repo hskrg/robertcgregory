@@ -1,4 +1,4 @@
-import { bI as SocialContentType, s as SocialCheck, o as SocialPreflightPost, r as SocialPreflightInput, aE as PreflightBlocker, bq as PreflightUnsupported, bL as SocialPreflightFacts, aS as PreflightDirective, bM as SocialPreflightSibling, fL as voicePaceVerdict, az as PaceBand, bK as SocialPreflightBrand } from './checks-BGJ5mekC.js';
+import { bK as SocialContentType, s as SocialCheck, o as SocialPreflightPost, r as SocialPreflightInput, aG as PreflightBlocker, bs as PreflightUnsupported, t as SocialPreflightFacts, aU as PreflightDirective, bM as SocialPreflightSibling, fL as voicePaceVerdict, aB as PaceBand, u as SocialPreflightBrand } from './checks-DxK6bWrn.js';
 import { P as SocialVideoMotion } from './compositor-s6K3Jcsn.js';
 
 /**

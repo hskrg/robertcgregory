@@ -1,10 +1,13 @@
 import {
+  stampedImageFacts
+} from "./chunk-72PXCYHP.js";
+import {
   estimateTextLineHeightPx,
   imageColorStats,
   isScreenshotImage,
   publicFetchCheck,
   publicPathCheck
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   videoShakeFor
 } from "./chunk-ZNYEEUKC.js";
@@ -217,7 +220,7 @@ function imageFramedFromMeta(meta, image) {
   return Boolean((rec == null ? void 0 : rec.url) && rec.url === image);
 }
 async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   const facts = {};
   const fetchImpl = probes.fetchImpl || fetch;
   const network = probes.network !== false;
@@ -321,6 +324,14 @@ async function gatherSocialPreflightFacts(post, brand = {}, probes = {}) {
   if (network && thumb && /^https:\/\//i.test(thumb)) {
     const h = await head(thumb, fetchImpl, 1);
     facts.thumbnailBytes = h.length;
+  }
+  if (image && !video && probes.readImageFactsStamp !== false) {
+    const stamped = stampedImageFacts(post, brand);
+    if (stamped.imageSizes && ((_g = facts.imageSizes) == null ? void 0 : _g[image]) == null) facts.imageSizes = __spreadValues(__spreadValues({}, facts.imageSizes || {}), stamped.imageSizes);
+    if (stamped.creativeErrors && facts.creativeErrors == null) facts.creativeErrors = stamped.creativeErrors;
+    if (stamped.imageColors && facts.imageColors == null && Boolean((_h = brand.palette) == null ? void 0 : _h.length)) facts.imageColors = stamped.imageColors;
+    if (stamped.screenshotText && facts.screenshotText == null && isScreenshotImage(meta)) facts.screenshotText = stamped.screenshotText;
+    if (stamped.imageVision && facts.imageVision == null) facts.imageVision = stamped.imageVision;
   }
   return facts;
 }

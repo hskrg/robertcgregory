@@ -1,6 +1,6 @@
 import {
   chatJson
-} from "./chunk-N6E3ZEBT.js";
+} from "./chunk-5NGHBK7W.js";
 import {
   socialContentTypeOf,
   voiceoverScriptOf,

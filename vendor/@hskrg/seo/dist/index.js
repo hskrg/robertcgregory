@@ -1581,11 +1581,117 @@ function checkSeoTableMap(expected, found) {
   return expected.columns.filter((column) => !have.has(column));
 }
 
+// src/seo-production-switch.ts
+var SEO_PRODUCTION_ENV = "SEO_PRODUCTION_ENABLED";
+var SEO_PRODUCTION_OFF_LOG = "seo production off: SEO_PRODUCTION_ENABLED not true";
+var SEO_PRODUCTION_OFF_BANNER = "SEO production off";
+var SEO_PAUSED_HTTP_STATUS = 423;
+var SEO_PRODUCTION_OFF_CODE = "seo_production_off";
+var SEO_SITE_WRITES_PAUSED_ENV = "SEO_SITE_WRITES_PAUSED";
+var SEO_SITE_WRITES_PAUSED_LOG = 'seo site writes paused: SEO_SITE_WRITES_PAUSED is not "false"';
+var SEO_SITE_WRITES_PAUSED_BANNER = "SEO site writes paused";
+var SEO_SITE_WRITES_PAUSED_CODE = "seo_site_writes_paused";
+function processEnv() {
+  try {
+    return typeof process !== "undefined" && process && process.env ? process.env : void 0;
+  } catch (e) {
+    return void 0;
+  }
+}
+function logLine(line, log) {
+  try {
+    ;
+    (log != null ? log : console.info)(line);
+  } catch (e) {
+  }
+}
+function isSeoProductionEnabled(env) {
+  try {
+    const source = env != null ? env : processEnv();
+    return (source == null ? void 0 : source[SEO_PRODUCTION_ENV]) === "true";
+  } catch (e) {
+    return false;
+  }
+}
+function isSeoSiteWritesPaused(env) {
+  try {
+    const source = env != null ? env : processEnv();
+    return (source == null ? void 0 : source[SEO_SITE_WRITES_PAUSED_ENV]) !== "false";
+  } catch (e) {
+    return true;
+  }
+}
+var SeoProductionDisabledError = class extends Error {
+  constructor(where) {
+    super(`${SEO_PRODUCTION_OFF_LOG} (${where})`);
+    this.code = SEO_PRODUCTION_OFF_CODE;
+    this.paused = true;
+    this.status = SEO_PAUSED_HTTP_STATUS;
+    this.banner = SEO_PRODUCTION_OFF_BANNER;
+    this.name = "SeoProductionDisabledError";
+  }
+};
+var SeoSiteWritesPausedError = class extends Error {
+  constructor(where) {
+    super(`${SEO_SITE_WRITES_PAUSED_LOG} (${where})`);
+    this.code = SEO_SITE_WRITES_PAUSED_CODE;
+    this.paused = true;
+    this.siteWritesPaused = true;
+    this.status = SEO_PAUSED_HTTP_STATUS;
+    this.banner = SEO_SITE_WRITES_PAUSED_BANNER;
+    this.name = "SeoSiteWritesPausedError";
+  }
+};
+function isSeoProductionDisabledError(err) {
+  return Boolean(err && typeof err === "object" && err.code === SEO_PRODUCTION_OFF_CODE);
+}
+function isSeoSiteWritesPausedError(err) {
+  return Boolean(err && typeof err === "object" && err.code === SEO_SITE_WRITES_PAUSED_CODE);
+}
+function isSeoPausedError(err) {
+  return isSeoProductionDisabledError(err) || isSeoSiteWritesPausedError(err);
+}
+function seoProductionGate(where, opts = {}) {
+  if (isSeoProductionEnabled(opts.env)) return true;
+  logLine(`${SEO_PRODUCTION_OFF_LOG} (${where})`, opts.log);
+  return false;
+}
+function assertSeoProductionEnabled(where, env) {
+  if (!isSeoProductionEnabled(env)) throw new SeoProductionDisabledError(where);
+}
+function seoSiteWriteGate(where, opts = {}) {
+  if (opts.undo) return true;
+  if (!isSeoProductionEnabled(opts.env)) {
+    logLine(`${SEO_PRODUCTION_OFF_LOG} (${where})`, opts.log);
+    return false;
+  }
+  if (isSeoSiteWritesPaused(opts.env)) {
+    logLine(`${SEO_SITE_WRITES_PAUSED_LOG} (${where})`, opts.log);
+    return false;
+  }
+  return true;
+}
+function assertSeoSiteWriteAllowed(where, opts = {}) {
+  if (opts.undo) return;
+  if (!isSeoProductionEnabled(opts.env)) throw new SeoProductionDisabledError(where);
+  if (isSeoSiteWritesPaused(opts.env)) throw new SeoSiteWritesPausedError(where);
+}
+function seoProductionStatus(env) {
+  const on = isSeoProductionEnabled(env);
+  const paused = isSeoSiteWritesPaused(env);
+  const banner = !on ? SEO_PRODUCTION_OFF_BANNER : paused ? SEO_SITE_WRITES_PAUSED_BANNER : null;
+  return { seoProduction: on ? "on" : "off", siteWrites: paused ? "paused" : "live", banner };
+}
+function seoPausedBody(err) {
+  return { error: err.message, code: err.code, paused: true, banner: err.banner };
+}
+
 // src/gsc.ts
 var GSC_SCOPES = ["https://www.googleapis.com/auth/webmasters", "openid", "email"];
 var API = "https://www.googleapis.com/webmasters/v3";
-async function getJson(fetchFn, what, url, init) {
+async function getJson(fetchFn, what, url, init, pull = true) {
   var _a;
+  if (pull) assertSeoProductionEnabled(what);
   const res = await fetchFn(url, init);
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${what}: ${((_a = json.error) == null ? void 0 : _a.message) || `HTTP ${res.status}`}`);
@@ -1597,7 +1703,8 @@ async function listGscSites(accessToken, opts = {}) {
     (_a = opts.fetch) != null ? _a : fetch,
     "Search Console sites",
     `${API}/sites`,
-    { headers: { authorization: `Bearer ${accessToken}` } }
+    { headers: { authorization: `Bearer ${accessToken}` } },
+    false
   );
   return ((_b = json.siteEntry) != null ? _b : []).filter((s) => s.siteUrl && s.permissionLevel !== "siteUnverifiedUser").map((s) => s.siteUrl).sort();
 }
@@ -1766,7 +1873,7 @@ async function fetchGoogleEmail(accessToken, opts = {}) {
   try {
     const json = await getJson((_a = opts.fetch) != null ? _a : fetch, "Google profile", "https://openidconnect.googleapis.com/v1/userinfo", {
       headers: { authorization: `Bearer ${accessToken}` }
-    });
+    }, false);
     return ((_b = json.email) == null ? void 0 : _b.trim().toLowerCase()) || null;
   } catch (e) {
     return null;
@@ -2054,6 +2161,7 @@ function aiReferralsFromRows(week, rows) {
 }
 async function fetchGa4Snapshot(opts) {
   var _a, _b, _c, _d;
+  assertSeoProductionEnabled("GA4 report");
   const days = (_a = opts.days) != null ? _a : 28;
   const now = (_b = opts.now) != null ? _b : /* @__PURE__ */ new Date();
   const end = daysBefore(now, 1);
@@ -2142,6 +2250,7 @@ var API2 = "https://www.googleapis.com/webmasters/v3";
 var INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 async function getJson3(fetchFn, what, url, init) {
   var _a;
+  assertSeoProductionEnabled(what);
   const res = await fetchFn(url, init);
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${what}: ${((_a = json.error) == null ? void 0 : _a.message) || `HTTP ${res.status}`}`);
@@ -2174,6 +2283,7 @@ async function listGscSitemaps(accessToken, siteUrl, opts = {}) {
 }
 async function submitGscSitemap(opts) {
   var _a, _b;
+  assertSeoSiteWriteAllowed("Search Console sitemap submit");
   const feed = opts.feedpath.trim();
   if (!feed) throw new Error("Search Console sitemap submit: missing sitemap URL");
   const url = `${API2}/sites/${encodeURIComponent(opts.siteUrl)}/sitemaps/${encodeURIComponent(feed)}`;
@@ -2486,6 +2596,7 @@ async function liveInspectionUrls(opts) {
 }
 async function checkSeoHealth(opts) {
   var _a, _b, _c, _d, _e;
+  assertSeoProductionEnabled("SEO health check");
   const now = (_a = opts.now) != null ? _a : /* @__PURE__ */ new Date();
   const fetchFn = (_b = opts.fetch) != null ? _b : fetch;
   const skipped = [];
@@ -4161,6 +4272,7 @@ function resolveIndexNowKey(envValue) {
 }
 async function pingIndexNow(input) {
   var _a;
+  assertSeoSiteWriteAllowed("IndexNow ping");
   const host = normalizeIndexNowHost(input.host);
   const key3 = String(input.key || "").trim();
   const urls = [...new Set(input.urlList.map((u) => u.trim()).filter(Boolean))].slice(0, 1e4);
@@ -5863,10 +5975,21 @@ export {
   SEO_FRESHNESS_KIND_LABELS,
   SEO_LINK_PASS_DEFAULTS,
   SEO_LINK_PASS_VERSION,
+  SEO_PAUSED_HTTP_STATUS,
+  SEO_PRODUCTION_ENV,
+  SEO_PRODUCTION_OFF_BANNER,
+  SEO_PRODUCTION_OFF_CODE,
+  SEO_PRODUCTION_OFF_LOG,
   SEO_PULL_STALE_DAYS,
   SEO_REFRESH_PLAN_VERSION,
   SEO_REFRESH_REASON_LABELS,
+  SEO_SITE_WRITES_PAUSED_BANNER,
+  SEO_SITE_WRITES_PAUSED_CODE,
+  SEO_SITE_WRITES_PAUSED_ENV,
+  SEO_SITE_WRITES_PAUSED_LOG,
   SEO_STAGE_THRESHOLDS,
+  SeoProductionDisabledError,
+  SeoSiteWritesPausedError,
   VS_QUERY_RE,
   aiAssistantForSource,
   aiAssistantFromVisit,
@@ -5874,6 +5997,8 @@ export {
   answeredQueries,
   applyBuyerRun,
   asOfLabel,
+  assertSeoProductionEnabled,
+  assertSeoSiteWriteAllowed,
   brandNamedIn,
   breadcrumbListJsonLd,
   buildAppNoIndexRobots,
@@ -5961,6 +6086,11 @@ export {
   isLongQuery,
   isNotIndexedCoverage,
   isQuestionQuery,
+  isSeoPausedError,
+  isSeoProductionDisabledError,
+  isSeoProductionEnabled,
+  isSeoSiteWritesPaused,
+  isSeoSiteWritesPausedError,
   isValidIndexNowKey,
   isVsQuery,
   isoWeekKey,
@@ -6025,7 +6155,11 @@ export {
   seoLinkState,
   seoPageClassifier,
   seoPageKey,
+  seoPausedBody,
+  seoProductionGate,
+  seoProductionStatus,
   seoPullProblem,
+  seoSiteWriteGate,
   serpItemTypes,
   serveMarkdownForPage,
   serviceJsonLd,

@@ -2436,7 +2436,7 @@ async function applyBrandKitDirectives(input, directives, hooks = {}) {
   if (logoChanged) next.facts = __spreadValues(__spreadValues({}, input.facts || {}), await probeBrandKitLogo((_p = out.generation) == null ? void 0 : _p.logoUrl, hooks.fetch));
   return { input: next, unsupported };
 }
-var BRAND_KIT_PACKAGE_VERSION = "1.4.26";
+var BRAND_KIT_PACKAGE_VERSION = "1.4.27";
 function brandKitGenerator(k) {
   if (!k.outputJson && !k.model) return null;
   return __spreadValues({

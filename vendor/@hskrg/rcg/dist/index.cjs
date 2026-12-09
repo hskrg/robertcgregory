@@ -3765,7 +3765,7 @@ function rcgVoiceGate(text) {
 }
 
 // src/rob-fill.ts
-var RCG_PACKAGE_VERSION = "0.4.1";
+var RCG_PACKAGE_VERSION = "0.4.2";
 var ROB_FILL_MAX_WEEKS = 4;
 var ROB_FILL_DEFAULT_WEEKS = 2;
 var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
@@ -4306,6 +4306,7 @@ function robNativePost(row) {
 }
 async function publishApprovedRobPost(row, deps) {
   if (!isRobNativeNetwork(row.network)) return { handled: false };
+  if (!(0, import_social8.socialPublishPauseGate)("rcg native publish")) return { handled: true, published: false, reason: import_social8.SOCIAL_PUBLISH_PAUSED_LOG, publishPaused: true };
   const problems = robSourceCopyProblems(row.caption, { source: robPostSource(row), linkUrl: row.linkUrl });
   if (problems.length) return { handled: true, published: false, reason: problems[0] };
   if (row.status !== "scheduled" || !row.approvedBy) {
@@ -4313,6 +4314,9 @@ async function publishApprovedRobPost(row, deps) {
   }
   if (Date.parse(row.scheduledAt) > Date.now()) {
     return { handled: true, published: false, reason: "It publishes at its scheduled time." };
+  }
+  if ((0, import_social8.socialPostPastDue)(row.scheduledAt)) {
+    return { handled: true, published: false, reason: `Not sent: ${import_social8.SOCIAL_PAST_DUE_REASON}. It moves to its next open slot.`, pastDue: true };
   }
   const formatProblem = robFormatProblem(row.network, row.format);
   if (formatProblem) {

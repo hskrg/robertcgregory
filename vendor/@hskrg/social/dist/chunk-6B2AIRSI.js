@@ -11,10 +11,15 @@ import {
 import {
   publishBlockText,
   socialPublishGateVerified
-} from "./chunk-N2J45HAW.js";
+} from "./chunk-N5UNTLPO.js";
 import {
+  SOCIAL_PUBLISH_PAUSED_LOG,
+  socialPublishPauseGate
+} from "./chunk-GBYBNFYZ.js";
+import {
+  nextFreeDay,
   republishNoDuplicateRefusal
-} from "./chunk-PJKTVM23.js";
+} from "./chunk-CUFZ3ODB.js";
 import {
   gbpHashtagMessage,
   gbpSendText,
@@ -1001,6 +1006,7 @@ function socialAutoFixCount(aiMeta) {
 }
 async function gateBeforeSocialSend(deps) {
   var _a, _b, _c;
+  if (!socialPublishPauseGate("send gate")) return { ok: false, held: false, deferred: true, reason: SOCIAL_PUBLISH_PAUSED_LOG, publishPaused: true };
   const gateOf = async (post2) => {
     var _a2;
     return socialPublishGateVerified(__spreadValues({ post: post2, send: (_a2 = deps.send) == null ? void 0 : _a2.call(deps, post2), required: deps.requiredResults, brand: deps.brand, mediaFetch: deps.mediaFetch }, deps.now ? { now: deps.now } : {}));
@@ -1058,6 +1064,86 @@ async function gateBeforeSocialSend(deps) {
   await deps.hold(reason, block);
   if (alertError) throw alertError;
   return { ok: false, held: true, check: block.check, reason, attempts: count };
+}
+
+// src/past-due.ts
+var SOCIAL_PAST_DUE_GRACE_MINUTES = 30;
+var SOCIAL_PAST_DUE_GRACE_MS = SOCIAL_PAST_DUE_GRACE_MINUTES * 6e4;
+var SOCIAL_PAST_DUE_REASON = "past due at resume";
+var SOCIAL_PAST_DUE_CHANNELS = Object.freeze(["facebook", "instagram", "linkedin", "youtube"]);
+var SOCIAL_PAST_DUE_CATCH_UP_CHANNELS = Object.freeze(["tiktok", "google_business"]);
+var SOCIAL_PAST_DUE_HORIZON_DAYS = 60;
+function channelKey(channel) {
+  const c = String(channel || "").trim().toLowerCase();
+  if (c === "meta") return "facebook";
+  if (c === "gbp" || c === "google-business") return "google_business";
+  return c;
+}
+function socialPastDueChannel(channel) {
+  return SOCIAL_PAST_DUE_CHANNELS.includes(channelKey(channel));
+}
+function socialPostPastDue(scheduledAt, now = Date.now(), graceMs = SOCIAL_PAST_DUE_GRACE_MS) {
+  const t = scheduledAt instanceof Date ? scheduledAt.getTime() : Date.parse(String(scheduledAt || ""));
+  if (!Number.isFinite(t)) return false;
+  const n = now instanceof Date ? now.getTime() : now;
+  return t < n - graceMs;
+}
+var LABEL = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", youtube: "YouTube" };
+function socialPastDueSlot(post, siblings, now = Date.now(), timeZone = "America/New_York") {
+  const n = now instanceof Date ? now.getTime() : now;
+  const notBefore = n + SOCIAL_PAST_DUE_GRACE_MS;
+  const t = Date.parse(String(post.scheduledAt || ""));
+  if (!Number.isFinite(t)) return null;
+  const DAY = 864e5;
+  const base = t > notBefore ? t : t + Math.ceil((notBefore - t) / DAY) * DAY;
+  return nextFreeDay({ id: post.id, channel: channelKey(post.channel), caption: "", scheduledAt: new Date(base).toISOString() }, siblings, 0, timeZone, notBefore - 1);
+}
+function planPastDueReslots(opts) {
+  var _a, _b;
+  const now = opts.now instanceof Date ? opts.now.getTime() : (_a = opts.now) != null ? _a : Date.now();
+  const grace = (_b = opts.graceMs) != null ? _b : SOCIAL_PAST_DUE_GRACE_MS;
+  const out = [];
+  const due = [];
+  for (const p of opts.posts) {
+    if (!socialPastDueChannel(p.channel)) {
+      out.push({ id: p.id, action: "skip", reason: "TikTok and Google Business go through the Buffer catch-up." });
+      continue;
+    }
+    if (p.bufferPostId) {
+      out.push({ id: p.id, action: "skip", reason: "Buffer already holds this post at its time." });
+      continue;
+    }
+    if (!socialPostPastDue(p.scheduledAt, now, grace)) {
+      out.push({ id: p.id, action: "skip", reason: "Not past due." });
+      continue;
+    }
+    due.push(p);
+  }
+  due.sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt) || a.id.localeCompare(b.id));
+  const working = opts.siblings.map((s) => __spreadProps(__spreadValues({}, s), { channel: channelKey(s.channel) }));
+  for (const p of due) {
+    const scope = working.filter((s) => s.workspaceId === p.workspaceId);
+    const to = socialPastDueSlot(p, scope, now, p.timeZone || "America/New_York");
+    if (!to) {
+      out.push({
+        id: p.id,
+        action: "hold",
+        from: p.scheduledAt,
+        reason: `Held: ${SOCIAL_PAST_DUE_REASON}. No open ${LABEL[channelKey(p.channel)] || p.channel} day in the next ${SOCIAL_PAST_DUE_HORIZON_DAYS} days, so it was not sent late. Pick a day by hand and approve it again.`
+      });
+      continue;
+    }
+    const mine = working.find((s) => s.id === p.id);
+    if (mine) {
+      mine.scheduledAt = to;
+      mine.status = "scheduled";
+    } else working.push({ id: p.id, workspaceId: p.workspaceId, channel: channelKey(p.channel), status: "scheduled", scheduledAt: to });
+    out.push({ id: p.id, action: "reslot", from: p.scheduledAt, to, reason: SOCIAL_PAST_DUE_REASON });
+  }
+  return out;
+}
+function socialPastDueLogEntry(d, at = Date.now()) {
+  return { at: new Date(at instanceof Date ? at.getTime() : at).toISOString(), from: new Date(d.from).toISOString(), to: new Date(d.to).toISOString(), reason: SOCIAL_PAST_DUE_REASON };
 }
 
 // src/publish-proof.ts
@@ -1622,7 +1708,7 @@ function retryReady(post, nowMs) {
   if (!Number.isFinite(last)) return true;
   return nowMs - last >= bufferRetryDelayMs(post.attempts);
 }
-function channelKey(post) {
+function channelKey2(post) {
   return bufferCutoverKey(post.workspaceId, post.channel);
 }
 function selectBufferSends(posts, flags, nowIso) {
@@ -1630,7 +1716,7 @@ function selectBufferSends(posts, flags, nowIso) {
   const queued = /* @__PURE__ */ new Map();
   for (const post of posts) {
     if (post.handoff !== "queued") continue;
-    const key = channelKey(post);
+    const key = channelKey2(post);
     queued.set(key, (queued.get(key) || 0) + 1);
   }
   const eligible = posts.filter((post) => {
@@ -1648,7 +1734,7 @@ function selectBufferSends(posts, flags, nowIso) {
   const taken = /* @__PURE__ */ new Map();
   const out = [];
   for (const post of eligible) {
-    const key = channelKey(post);
+    const key = channelKey2(post);
     const waiting = (queued.get(key) || 0) + (taken.get(key) || 0);
     if (waiting >= BUFFER_FREE_QUEUE_CAP) continue;
     taken.set(key, (taken.get(key) || 0) + 1);
@@ -1760,7 +1846,7 @@ function bufferPilotPreview(posts, nowIso) {
 }
 function bufferQueueRoom(posts, workspaceId, channel) {
   const key = bufferCutoverKey(workspaceId, channel);
-  const waiting = posts.filter((p) => p.handoff === "queued" && channelKey(p) === key).length;
+  const waiting = posts.filter((p) => p.handoff === "queued" && channelKey2(p) === key).length;
   return Math.max(0, BUFFER_FREE_QUEUE_CAP - waiting);
 }
 function bufferWorkspaceChannel(workspaceId, channel) {
@@ -2889,7 +2975,7 @@ function loggedSchedulerStore(store, log, ctx) {
     const p = claimed.get(id);
     return p && ctx.workspaceFor ? ctx.workspaceFor(p) : "";
   };
-  return __spreadProps(__spreadValues({}, store.heldAlerts ? { heldAlerts: true } : {}), {
+  return __spreadProps(__spreadValues(__spreadValues({}, store.heldAlerts ? { heldAlerts: true } : {}), store.reslotPastDue ? { reslotPastDue: (o) => store.reslotPastDue(o) } : {}), {
     async claimDue(limit) {
       var _a, _b, _c, _d;
       const due = await store.claimDue(limit);
@@ -3018,6 +3104,17 @@ export {
   SOCIAL_AUTO_FIX_MAX,
   socialAutoFixCount,
   gateBeforeSocialSend,
+  SOCIAL_PAST_DUE_GRACE_MINUTES,
+  SOCIAL_PAST_DUE_GRACE_MS,
+  SOCIAL_PAST_DUE_REASON,
+  SOCIAL_PAST_DUE_CHANNELS,
+  SOCIAL_PAST_DUE_CATCH_UP_CHANNELS,
+  SOCIAL_PAST_DUE_HORIZON_DAYS,
+  socialPastDueChannel,
+  socialPostPastDue,
+  socialPastDueSlot,
+  planPastDueReslots,
+  socialPastDueLogEntry,
   SOCIAL_UNVERIFIED_CODE,
   platformPostProof,
   socialRowPublishVerdict,
